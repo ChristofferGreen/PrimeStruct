@@ -14,20 +14,20 @@ namespace primec::semantics {
 namespace {
 
 std::string explicitCallPathForCandidate(const Expr &candidate) {
-  if (candidate.kind != Expr::Kind::Call || candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.name().empty()) {
     return "";
   }
-  if (!candidate.name.empty() && candidate.name.front() == '/') {
-    return candidate.name;
+  if (!candidate.name().empty() && candidate.name().front() == '/') {
+    return candidate.name();
   }
-  std::string namespacePrefix = candidate.namespacePrefix;
+  std::string namespacePrefix = candidate.namespacePrefix();
   if (!namespacePrefix.empty() && namespacePrefix.front() != '/') {
     namespacePrefix.insert(namespacePrefix.begin(), '/');
   }
   if (namespacePrefix.empty()) {
-    return "/" + candidate.name;
+    return "/" + candidate.name();
   }
-  return namespacePrefix + "/" + candidate.name;
+  return namespacePrefix + "/" + candidate.name();
 }
 
 bool isBareKeyValueAccessHelperName(std::string_view helperName) {
@@ -108,22 +108,22 @@ std::string preferredKeyValueHelperLoweringPathForRewrite(
 
 size_t NameResolver::keyValueHelperReceiverIndex(
     const Expr &candidate, const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
-  if (hasNamedArguments(candidate.argNames)) {
-    for (size_t i = 0; i < candidate.args.size(); ++i) {
-      if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
-          *candidate.argNames[i] == "values") {
+  if (hasNamedArguments(candidate.argNames())) {
+    for (size_t i = 0; i < candidate.args().size(); ++i) {
+      if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+          *candidate.argNames()[i] == "values") {
         return i;
       }
     }
   }
-  if (dispatchResolvers.resolveMapTarget == nullptr || candidate.args.empty()) {
+  if (dispatchResolvers.resolveMapTarget == nullptr || candidate.args().empty()) {
     return 0;
   }
   std::string keyType;
   std::string valueType;
-  if (!dispatchResolvers.resolveMapTarget(candidate.args.front(), keyType, valueType)) {
-    for (size_t i = 1; i < candidate.args.size(); ++i) {
-      if (dispatchResolvers.resolveMapTarget(candidate.args[i], keyType, valueType)) {
+  if (!dispatchResolvers.resolveMapTarget(candidate.args().front(), keyType, valueType)) {
+    for (size_t i = 1; i < candidate.args().size(); ++i) {
+      if (dispatchResolvers.resolveMapTarget(candidate.args()[i], keyType, valueType)) {
         return i;
       }
     }
@@ -138,21 +138,21 @@ bool NameResolver::bareKeyValueHelperOperandIndices(
     size_t &keyIndexOut) const {
   receiverIndexOut = 0;
   keyIndexOut = 0;
-  if (candidate.kind != Expr::Kind::Call || candidate.args.size() != 2 ||
+  if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 2 ||
       dispatchResolvers.resolveMapTarget == nullptr) {
     return false;
   }
   receiverIndexOut = keyValueHelperReceiverIndex(candidate, dispatchResolvers);
-  if (receiverIndexOut >= candidate.args.size()) {
+  if (receiverIndexOut >= candidate.args().size()) {
     return false;
   }
   std::string keyType;
   std::string valueType;
-  if (!dispatchResolvers.resolveMapTarget(candidate.args[receiverIndexOut], keyType, valueType)) {
+  if (!dispatchResolvers.resolveMapTarget(candidate.args()[receiverIndexOut], keyType, valueType)) {
     return false;
   }
   keyIndexOut = receiverIndexOut == 0 ? 1 : 0;
-  return keyIndexOut < candidate.args.size();
+  return keyIndexOut < candidate.args().size();
 }
 
 std::string NameResolver::preferredBareKeyValueHelperTarget(std::string_view helperName) const {
@@ -344,7 +344,7 @@ bool NameResolver::tryRewriteBareKeyValueHelperCall(
     std::string_view helperName,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     Expr &rewrittenOut) const {
-  if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.args.empty() ||
+  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.args().empty() ||
       dispatchResolvers.resolveMapTarget == nullptr) {
     return false;
   }
@@ -355,31 +355,32 @@ bool NameResolver::tryRewriteBareKeyValueHelperCall(
     return false;
   }
   const size_t receiverIndex = keyValueHelperReceiverIndex(candidate, dispatchResolvers);
-  if (receiverIndex >= candidate.args.size()) {
+  if (receiverIndex >= candidate.args().size()) {
     return false;
   }
   std::string keyType;
   std::string valueType;
-  if (!dispatchResolvers.resolveMapTarget(candidate.args[receiverIndex], keyType, valueType)) {
+  if (!dispatchResolvers.resolveMapTarget(candidate.args()[receiverIndex], keyType, valueType)) {
     return false;
   }
   rewrittenOut = candidate;
   if (dispatchResolvers.resolveKeyValueTarget != nullptr &&
-      dispatchResolvers.resolveKeyValueTarget(candidate.args[receiverIndex], keyType, valueType)) {
+      dispatchResolvers.resolveKeyValueTarget(
+          candidate.args()[receiverIndex], keyType, valueType)) {
     if (isBareKeyValueAccessHelperName(helperName)) {
       return false;
     }
-    rewrittenOut.name =
-        specializedExperimentalKeyValueHelperTarget(helperName, keyType, valueType);
-    if (rewrittenOut.name.find("__t") != std::string::npos) {
-      rewrittenOut.templateArgs.clear();
-    } else if (rewrittenOut.templateArgs.empty()) {
-      rewrittenOut.templateArgs = {keyType, valueType};
+    rewrittenOut.setName(
+        specializedExperimentalKeyValueHelperTarget(helperName, keyType, valueType));
+    if (rewrittenOut.name().find("__t") != std::string::npos) {
+      rewrittenOut.mutableTemplateArgs().clear();
+    } else if (rewrittenOut.templateArgs().empty()) {
+      rewrittenOut.mutableTemplateArgs() = {keyType, valueType};
     }
   } else {
-    rewrittenOut.name = preferredBareKeyValueHelperTarget(helperName);
+    rewrittenOut.setName(preferredBareKeyValueHelperTarget(helperName));
   }
-  rewrittenOut.namespacePrefix.clear();
+  rewrittenOut.mutableNamespacePrefix().clear();
   return true;
 }
 
@@ -388,14 +389,13 @@ bool NameResolver::tryRewriteBareVectorHelperCall(
     std::string_view helperName,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     Expr &rewrittenOut) const {
-  if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.args.empty() ||
+  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.args().empty() ||
       dispatchResolvers.resolveVectorTarget == nullptr) {
     return false;
   }
-  const bool isBareHelperSpelling =
-      candidate.name == helperName &&
-      candidate.name.find('/') == std::string::npos &&
-      candidate.namespacePrefix.empty();
+  const bool isBareHelperSpelling = candidate.name() == helperName &&
+                                    candidate.name().find('/') == std::string::npos &&
+                                    candidate.namespacePrefix().empty();
   if (!isBareHelperSpelling) {
     return false;
   }
@@ -404,10 +404,10 @@ bool NameResolver::tryRewriteBareVectorHelperCall(
     return false;
   }
   size_t receiverIndex = 0;
-  if (hasNamedArguments(candidate.argNames)) {
-    for (size_t i = 0; i < candidate.args.size(); ++i) {
-      if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
-          *candidate.argNames[i] == "values") {
+  if (hasNamedArguments(candidate.argNames())) {
+    for (size_t i = 0; i < candidate.args().size(); ++i) {
+      if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+          *candidate.argNames()[i] == "values") {
         receiverIndex = i;
         break;
       }
@@ -424,25 +424,26 @@ bool NameResolver::tryRewriteBareVectorHelperCall(
               dispatchResolvers.resolveCollectionVectorTarget(receiverCandidate,
                                                                elemType));
     };
-    if (!resolvesVectorTarget(candidate.args.front())) {
-      for (size_t i = 1; i < candidate.args.size(); ++i) {
-        if (resolvesVectorTarget(candidate.args[i])) {
+    if (!resolvesVectorTarget(candidate.args().front())) {
+      for (size_t i = 1; i < candidate.args().size(); ++i) {
+        if (resolvesVectorTarget(candidate.args()[i])) {
           receiverIndex = i;
           break;
         }
       }
     }
   }
-  if (receiverIndex >= candidate.args.size()) {
+  if (receiverIndex >= candidate.args().size()) {
     return false;
   }
   std::string builtinElemType;
   const bool resolvesBuiltinVector =
-      dispatchResolvers.resolveVectorTarget(candidate.args[receiverIndex], builtinElemType);
+      dispatchResolvers.resolveVectorTarget(candidate.args()[receiverIndex], builtinElemType);
   std::string experimentalElemType;
   const bool resolvesCollectionVector =
       dispatchResolvers.resolveCollectionVectorValueTarget != nullptr &&
-      dispatchResolvers.resolveCollectionVectorValueTarget(candidate.args[receiverIndex], experimentalElemType);
+      dispatchResolvers.resolveCollectionVectorValueTarget(candidate.args()[receiverIndex],
+                                                           experimentalElemType);
   if (!resolvesBuiltinVector && !resolvesCollectionVector) {
     return false;
   }
@@ -452,13 +453,13 @@ bool NameResolver::tryRewriteBareVectorHelperCall(
         preferredBareVectorHelperTarget(helperName);
     if (hasImportedDefinitionPath(preferredHelperPath) ||
         hasDeclaredDefinitionPath(preferredHelperPath)) {
-      rewrittenOut.name = preferredHelperPath;
-      rewrittenOut.namespacePrefix.clear();
+      rewrittenOut.setName(preferredHelperPath);
+      rewrittenOut.mutableNamespacePrefix().clear();
       return true;
     }
     if (isPublishedVectorMutatorHelperName(helperName)) {
-      rewrittenOut.name = preferredHelperPath;
-      rewrittenOut.namespacePrefix.clear();
+      rewrittenOut.setName(preferredHelperPath);
+      rewrittenOut.mutableNamespacePrefix().clear();
       return true;
     }
     const std::string experimentalHelperPath =
@@ -476,23 +477,23 @@ bool NameResolver::tryRewriteBareVectorHelperCall(
          experimentalHelperPath.find("__t") != std::string::npos &&
          state_.defMap.count(experimentalHelperPath) > 0);
     if (!hasVisibleExperimentalVectorHelperPath) {
-      rewrittenOut.name = preferredBareVectorHelperTarget(helperName);
-    } else if (receiverIndex == 0 && !hasNamedArguments(candidate.argNames)) {
+      rewrittenOut.setName(preferredBareVectorHelperTarget(helperName));
+    } else if (receiverIndex == 0 && !hasNamedArguments(candidate.argNames())) {
       rewrittenOut.isMethodCall = true;
-      rewrittenOut.name = std::string(helperName);
-      rewrittenOut.namespacePrefix.clear();
+      rewrittenOut.setName(std::string(helperName));
+      rewrittenOut.mutableNamespacePrefix().clear();
     } else {
-      rewrittenOut.name = experimentalHelperPath;
-      if (rewrittenOut.name.find("__t") != std::string::npos) {
-        rewrittenOut.templateArgs.clear();
-      } else if (rewrittenOut.templateArgs.empty()) {
-        rewrittenOut.templateArgs = {experimentalElemType};
+      rewrittenOut.setName(experimentalHelperPath);
+      if (rewrittenOut.name().find("__t") != std::string::npos) {
+        rewrittenOut.mutableTemplateArgs().clear();
+      } else if (rewrittenOut.templateArgs().empty()) {
+        rewrittenOut.mutableTemplateArgs() = {experimentalElemType};
       }
     }
   } else {
-    rewrittenOut.name = preferredBareVectorHelperTarget(helperName);
+    rewrittenOut.setName(preferredBareVectorHelperTarget(helperName));
   }
-  rewrittenOut.namespacePrefix.clear();
+  rewrittenOut.mutableNamespacePrefix().clear();
   return true;
 }
 
@@ -500,7 +501,7 @@ bool NameResolver::tryRewriteCanonicalExperimentalVectorHelperCall(
     const Expr &candidate,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     Expr &rewrittenOut) const {
-  if (candidate.kind != Expr::Kind::Call || candidate.args.empty() ||
+  if (candidate.kind() != Expr::Kind::Call || candidate.args().empty() ||
       dispatchResolvers.resolveCollectionVectorTarget == nullptr ||
       dispatchResolvers.resolveCollectionVectorValueTarget == nullptr) {
     return false;
@@ -519,7 +520,7 @@ bool NameResolver::tryRewriteCanonicalExperimentalVectorHelperCall(
   std::string helperName;
   Expr canonicalCandidate = candidate;
   if (candidate.isMethodCall) {
-    std::string normalizedMethod = candidate.name;
+    std::string normalizedMethod = candidate.name();
     if (!normalizedMethod.empty() && normalizedMethod.front() == '/') {
       normalizedMethod.erase(normalizedMethod.begin());
     }
@@ -530,9 +531,9 @@ bool NameResolver::tryRewriteCanonicalExperimentalVectorHelperCall(
     }
     const size_t lastSlash = canonicalPath.find_last_of('/');
     canonicalCandidate.isMethodCall = false;
-    canonicalCandidate.name = helperName;
-    canonicalCandidate.namespacePrefix =
-        lastSlash == std::string::npos ? std::string() : canonicalPath.substr(0, lastSlash);
+    canonicalCandidate.setName(helperName);
+    canonicalCandidate.setNamespacePrefix(
+        lastSlash == std::string::npos ? std::string() : canonicalPath.substr(0, lastSlash));
   } else if (!canonicalExperimentalVectorHelperPath(resolveCalleePath(candidate),
                                                     canonicalPath,
                                                     helperName)) {
@@ -540,11 +541,11 @@ bool NameResolver::tryRewriteCanonicalExperimentalVectorHelperCall(
   }
 
   size_t receiverIndex = 0;
-  if (!candidate.isMethodCall && hasNamedArguments(canonicalCandidate.argNames)) {
-    for (size_t i = 0; i < canonicalCandidate.args.size(); ++i) {
-      if (i < canonicalCandidate.argNames.size() &&
-          canonicalCandidate.argNames[i].has_value() &&
-          *canonicalCandidate.argNames[i] == "values") {
+  if (!candidate.isMethodCall && hasNamedArguments(canonicalCandidate.argNames())) {
+    for (size_t i = 0; i < canonicalCandidate.args().size(); ++i) {
+      if (i < canonicalCandidate.argNames().size() &&
+          canonicalCandidate.argNames()[i].has_value() &&
+          *canonicalCandidate.argNames()[i] == "values") {
         receiverIndex = i;
         break;
       }
@@ -561,23 +562,21 @@ bool NameResolver::tryRewriteCanonicalExperimentalVectorHelperCall(
               dispatchResolvers.resolveCollectionVectorTarget(receiverCandidate,
                                                                elemType));
     };
-    if (!resolvesVectorTarget(canonicalCandidate.args.front())) {
-      for (size_t i = 1; i < canonicalCandidate.args.size(); ++i) {
-        if (resolvesVectorTarget(canonicalCandidate.args[i])) {
+    if (!resolvesVectorTarget(canonicalCandidate.args().front())) {
+      for (size_t i = 1; i < canonicalCandidate.args().size(); ++i) {
+        if (resolvesVectorTarget(canonicalCandidate.args()[i])) {
           receiverIndex = i;
           break;
         }
       }
     }
   }
-  if (receiverIndex >= canonicalCandidate.args.size()) {
+  if (receiverIndex >= canonicalCandidate.args().size()) {
     return false;
   }
-  const Expr &receiverExpr = canonicalCandidate.args[receiverIndex];
-  if (!candidate.isMethodCall &&
-      !candidate.templateArgs.empty() &&
-      receiverExpr.kind == Expr::Kind::Call &&
-      !receiverExpr.isBinding &&
+  const Expr &receiverExpr = canonicalCandidate.args()[receiverIndex];
+  if (!candidate.isMethodCall && !candidate.templateArgs().empty() &&
+      receiverExpr.kind() == Expr::Kind::Call && !receiverExpr.isBinding &&
       !receiverExpr.isMethodCall) {
     return false;
   }
@@ -626,7 +625,7 @@ bool NameResolver::tryRewriteCanonicalExperimentalKeyValueHelperCall(
     const Expr &candidate,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     Expr &rewrittenOut) const {
-  if (candidate.kind != Expr::Kind::Call || candidate.args.empty() ||
+  if (candidate.kind() != Expr::Kind::Call || candidate.args().empty() ||
       dispatchResolvers.resolveKeyValueTarget == nullptr ||
       dispatchResolvers.resolveDirectKeyValueTarget == nullptr) {
     return false;
@@ -637,7 +636,7 @@ bool NameResolver::tryRewriteCanonicalExperimentalKeyValueHelperCall(
   Expr canonicalCandidate = candidate;
   bool directExperimentalKeyValueHelperSpelling = false;
   if (candidate.isMethodCall) {
-    std::string normalizedMethod = candidate.name;
+    std::string normalizedMethod = candidate.name();
     if (!normalizedMethod.empty() && normalizedMethod.front() == '/') {
       normalizedMethod.erase(normalizedMethod.begin());
     }
@@ -647,34 +646,33 @@ bool NameResolver::tryRewriteCanonicalExperimentalKeyValueHelperCall(
       return false;
     }
     if (isBareKeyValueAccessHelperName(helperName) &&
-        candidate.args.front().kind == Expr::Kind::Call) {
+        candidate.args().front().kind() == Expr::Kind::Call) {
       return false;
     }
     if (helperName == "insert") {
       std::string keyType;
       std::string valueType;
       const bool resolvesBorrowedExperimentalKeyValue =
-          dispatchResolvers.resolveKeyValueTarget(candidate.args.front(), keyType,
-                                                         valueType) &&
+          dispatchResolvers.resolveKeyValueTarget(candidate.args().front(), keyType, valueType) &&
           !dispatchResolvers.resolveDirectKeyValueTarget(
-              candidate.args.front(), keyType, valueType);
+              candidate.args().front(), keyType, valueType);
       if (!resolvesBorrowedExperimentalKeyValue) {
         return false;
       }
       rewrittenOut = candidate;
       rewrittenOut.isMethodCall = false;
       rewrittenOut.isFieldAccess = false;
-      rewrittenOut.name = preferredKeyValueHelperLoweringPathForRewrite(
-          collection_helpers::kInsertRef, experimentalCollectionConstructorRootLocal("map"));
-      if (rewrittenOut.name.empty()) {
-        rewrittenOut.name = canonicalKeyValueHelperPathForRewrite(collection_helpers::kInsertRef);
+      rewrittenOut.setName(preferredKeyValueHelperLoweringPathForRewrite(
+          collection_helpers::kInsertRef, experimentalCollectionConstructorRootLocal("map")));
+      if (rewrittenOut.name().empty()) {
+        rewrittenOut.setName(canonicalKeyValueHelperPathForRewrite(collection_helpers::kInsertRef));
       }
-      if (rewrittenOut.name.empty()) {
+      if (rewrittenOut.name().empty()) {
         return false;
       }
-      rewrittenOut.namespacePrefix.clear();
-      if (rewrittenOut.templateArgs.empty()) {
-        rewrittenOut.templateArgs = {keyType, valueType};
+      rewrittenOut.mutableNamespacePrefix().clear();
+      if (rewrittenOut.templateArgs().empty()) {
+        rewrittenOut.mutableTemplateArgs() = {keyType, valueType};
       }
       return true;
     }
@@ -685,9 +683,9 @@ bool NameResolver::tryRewriteCanonicalExperimentalKeyValueHelperCall(
     }
     const size_t lastSlash = canonicalPath.find_last_of('/');
     canonicalCandidate.isMethodCall = false;
-    canonicalCandidate.name = helperName;
-    canonicalCandidate.namespacePrefix =
-        lastSlash == std::string::npos ? std::string() : canonicalPath.substr(0, lastSlash);
+    canonicalCandidate.setName(helperName);
+    canonicalCandidate.setNamespacePrefix(
+        lastSlash == std::string::npos ? std::string() : canonicalPath.substr(0, lastSlash));
   } else {
     const std::string explicitTarget = explicitCallPathForCandidate(candidate);
     const std::string resolvedOrExplicitPath = [&]() {
@@ -713,19 +711,18 @@ bool NameResolver::tryRewriteCanonicalExperimentalKeyValueHelperCall(
   }
   const size_t receiverIndex =
       candidate.isMethodCall ? 0 : keyValueHelperReceiverIndex(canonicalCandidate, dispatchResolvers);
-  if (receiverIndex >= canonicalCandidate.args.size()) {
+  if (receiverIndex >= canonicalCandidate.args().size()) {
     return false;
   }
-  const Expr &receiverExpr = canonicalCandidate.args[receiverIndex];
+  const Expr &receiverExpr = canonicalCandidate.args()[receiverIndex];
   auto isPublishedKeyValueConstructorReceiver = [](const Expr &candidateExpr) {
-    if (candidateExpr.kind != Expr::Kind::Call || candidateExpr.isMethodCall ||
-        candidateExpr.name.empty()) {
+    if (candidateExpr.kind() != Expr::Kind::Call || candidateExpr.isMethodCall ||
+        candidateExpr.name().empty()) {
       return false;
     }
-    std::string normalizedName = candidateExpr.name;
-    if (!candidateExpr.namespacePrefix.empty() &&
-        normalizedName.find('/') == std::string::npos) {
-      std::string normalizedPrefix = candidateExpr.namespacePrefix;
+    std::string normalizedName = candidateExpr.name();
+    if (!candidateExpr.namespacePrefix().empty() && normalizedName.find('/') == std::string::npos) {
+      std::string normalizedPrefix = candidateExpr.namespacePrefix();
       if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
         normalizedPrefix.erase(normalizedPrefix.begin());
       }
@@ -743,10 +740,8 @@ bool NameResolver::tryRewriteCanonicalExperimentalKeyValueHelperCall(
       !isPublishedKeyValueConstructorReceiver(receiverExpr)) {
     return false;
   }
-  if (!candidate.isMethodCall &&
-      !candidate.templateArgs.empty() &&
-      receiverExpr.kind == Expr::Kind::Call &&
-      !receiverExpr.isBinding &&
+  if (!candidate.isMethodCall && !candidate.templateArgs().empty() &&
+      receiverExpr.kind() == Expr::Kind::Call && !receiverExpr.isBinding &&
       !receiverExpr.isMethodCall) {
     return false;
   }
@@ -776,10 +771,9 @@ bool NameResolver::tryRewriteCanonicalExperimentalKeyValueHelperCall(
   // Explicit template arguments that disagree with the receiver's key/value
   // types must stay on the call so the argument type check rejects them,
   // rather than being overwritten by the receiver's specialization.
-  if (!candidate.isMethodCall && candidate.templateArgs.size() == 2 &&
-      (normalizeBindingTypeName(candidate.templateArgs[0]) !=
-           normalizeBindingTypeName(keyType) ||
-       normalizeBindingTypeName(candidate.templateArgs[1]) !=
+  if (!candidate.isMethodCall && candidate.templateArgs().size() == 2 &&
+      (normalizeBindingTypeName(candidate.templateArgs()[0]) != normalizeBindingTypeName(keyType) ||
+       normalizeBindingTypeName(candidate.templateArgs()[1]) !=
            normalizeBindingTypeName(valueType))) {
     return false;
   }
@@ -788,16 +782,16 @@ bool NameResolver::tryRewriteCanonicalExperimentalKeyValueHelperCall(
     return false;
   }
   if (candidate.isMethodCall) {
-    rewrittenOut.templateArgs.clear();
-  } else if (rewrittenOut.templateArgs.empty()) {
-    rewrittenOut.templateArgs = {keyType, valueType};
+    rewrittenOut.mutableTemplateArgs().clear();
+  } else if (rewrittenOut.templateArgs().empty()) {
+    rewrittenOut.mutableTemplateArgs() = {keyType, valueType};
   }
   if (!candidate.isMethodCall) {
-    rewrittenOut.name =
-        specializedExperimentalKeyValueHelperTarget(helperName, keyType, valueType);
-    rewrittenOut.namespacePrefix.clear();
-    if (rewrittenOut.name.find("__t") != std::string::npos) {
-      rewrittenOut.templateArgs.clear();
+    rewrittenOut.setName(
+        specializedExperimentalKeyValueHelperTarget(helperName, keyType, valueType));
+    rewrittenOut.mutableNamespacePrefix().clear();
+    if (rewrittenOut.name().find("__t") != std::string::npos) {
+      rewrittenOut.mutableTemplateArgs().clear();
     }
   }
   return true;
@@ -807,7 +801,7 @@ bool NameResolver::explicitCanonicalExperimentalKeyValueBorrowedHelperPath(
     const Expr &candidate,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     std::string &resolvedPathOut) const {
-  if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.args.empty() ||
+  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.args().empty() ||
       dispatchResolvers.resolveKeyValueTarget == nullptr ||
       dispatchResolvers.resolveDirectKeyValueTarget == nullptr) {
     return false;
@@ -830,18 +824,17 @@ bool NameResolver::explicitCanonicalExperimentalKeyValueBorrowedHelperPath(
     return false;
   }
   const size_t receiverIndex = keyValueHelperReceiverIndex(candidate, dispatchResolvers);
-  if (receiverIndex >= candidate.args.size()) {
+  if (receiverIndex >= candidate.args().size()) {
     return false;
   }
   auto isRootKeyValueConstructorCandidate = [](const Expr &receiverExpr) {
-    if (receiverExpr.kind != Expr::Kind::Call || receiverExpr.isMethodCall ||
-        receiverExpr.name.empty()) {
+    if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isMethodCall ||
+        receiverExpr.name().empty()) {
       return false;
     }
-    std::string normalizedName = receiverExpr.name;
-    if (!receiverExpr.namespacePrefix.empty() &&
-        normalizedName.find('/') == std::string::npos) {
-      std::string normalizedPrefix = receiverExpr.namespacePrefix;
+    std::string normalizedName = receiverExpr.name();
+    if (!receiverExpr.namespacePrefix().empty() && normalizedName.find('/') == std::string::npos) {
+      std::string normalizedPrefix = receiverExpr.namespacePrefix();
       if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
         normalizedPrefix.erase(normalizedPrefix.begin());
       }
@@ -854,13 +847,15 @@ bool NameResolver::explicitCanonicalExperimentalKeyValueBorrowedHelperPath(
     }
     return normalizedName == "map" || normalizedName.rfind("map__", 0) == 0;
   };
-  if (isRootKeyValueConstructorCandidate(candidate.args[receiverIndex])) {
+  if (isRootKeyValueConstructorCandidate(candidate.args()[receiverIndex])) {
     return false;
   }
   std::string keyType;
   std::string valueType;
-  return dispatchResolvers.resolveKeyValueTarget(candidate.args[receiverIndex], keyType, valueType) &&
-         !dispatchResolvers.resolveDirectKeyValueTarget(candidate.args[receiverIndex], keyType, valueType);
+  return dispatchResolvers.resolveKeyValueTarget(
+             candidate.args()[receiverIndex], keyType, valueType) &&
+         !dispatchResolvers.resolveDirectKeyValueTarget(
+             candidate.args()[receiverIndex], keyType, valueType);
 }
 
 bool NameResolver::hasResolvableKeyValueHelperPath(const std::string &path) const {
@@ -896,8 +891,7 @@ bool NameResolver::deriveKeyValueTypesFromEntryPackCall(const Expr &target,
                                                         std::string &valueTypeOut) const {
   keyTypeOut.clear();
   valueTypeOut.clear();
-  if (target.kind != Expr::Kind::Call || target.isMethodCall ||
-      target.args.empty()) {
+  if (target.kind() != Expr::Kind::Call || target.isMethodCall || target.args().empty()) {
     return false;
   }
   const StdlibSurfaceMetadata *helperMetadata =
@@ -906,21 +900,20 @@ bool NameResolver::deriveKeyValueTypesFromEntryPackCall(const Expr &target,
     return false;
   }
   auto rootedArgPath = [](const Expr &argExpr) -> std::string {
-    if (argExpr.kind != Expr::Kind::Call || argExpr.isMethodCall ||
-        argExpr.name.empty()) {
+    if (argExpr.kind() != Expr::Kind::Call || argExpr.isMethodCall || argExpr.name().empty()) {
       return {};
     }
-    if (argExpr.name.front() == '/') {
-      return argExpr.name;
+    if (argExpr.name().front() == '/') {
+      return argExpr.name();
     }
-    std::string prefix = argExpr.namespacePrefix;
+    std::string prefix = argExpr.namespacePrefix();
     if (!prefix.empty() && prefix.front() != '/') {
       prefix.insert(prefix.begin(), '/');
     }
-    return prefix.empty() ? "/" + argExpr.name : prefix + "/" + argExpr.name;
+    return prefix.empty() ? "/" + argExpr.name() : prefix + "/" + argExpr.name();
   };
   std::string firstEntryPath;
-  for (const Expr &argExpr : target.args) {
+  for (const Expr &argExpr : target.args()) {
     const std::string argPath = rootedArgPath(argExpr);
     if (argPath.empty() ||
         resolveStdlibSurfaceMemberName(*helperMetadata, argPath) != "entry") {
@@ -949,12 +942,12 @@ bool NameResolver::deriveKeyValueTypesFromEntryPackCall(const Expr &target,
     keyTypeOut.clear();
     valueTypeOut.clear();
   }
-  const Expr &firstEntry = target.args.front();
-  if (firstEntry.templateArgs.size() == 2 &&
-      firstEntry.templateArgs[0].find('/') == std::string::npos &&
-      firstEntry.templateArgs[1].find('/') == std::string::npos) {
-    keyTypeOut = firstEntry.templateArgs[0];
-    valueTypeOut = firstEntry.templateArgs[1];
+  const Expr &firstEntry = target.args().front();
+  if (firstEntry.templateArgs().size() == 2 &&
+      firstEntry.templateArgs()[0].find('/') == std::string::npos &&
+      firstEntry.templateArgs()[1].find('/') == std::string::npos) {
+    keyTypeOut = firstEntry.templateArgs()[0];
+    valueTypeOut = firstEntry.templateArgs()[1];
     return true;
   }
   return false;

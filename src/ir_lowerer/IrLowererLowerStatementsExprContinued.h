@@ -1,33 +1,30 @@
-          if (statementsExprHelpers.resolveSameFamilyKeyValueHelperMemberName(
-              expr, expr.args.front(), keyValueCountHelperName, localsIn) &&
-            keyValueCountHelperName == "count" &&
-            statementsExprHelpers.hasSemanticKeyValueHelperDefinition(keyValueCountHelperName)) {
-            if (const auto *metadata = statementsExprHelpers.keyValueHelperMetadata();
-              metadata != nullptr) {
-              const std::string canonicalCountPath =
-              stdlibSurfaceCanonicalHelperPath(metadata->id,
-                keyValueCountHelperName);
-              if (!canonicalCountPath.empty()) {
-                countAccessExpr.name = canonicalCountPath;
-                countAccessExpr.namespacePrefix.clear();
-                countAccessExpr.semanticNodeId = 0;
-                if (expr.args.front().kind != Expr::Kind::Call) {
-                  if (const Definition *canonicalCountDef =
-                    statementsExprHelpers.findDirectHelperDefinition(canonicalCountPath);
-                    canonicalCountDef != nullptr) {
-                    if (!emitInlineDefinitionCall(
-                        countAccessExpr, *canonicalCountDef, localsIn, true)) {
-                      return false;
-                    }
-                    return true;
-                  }
-                }
-              }
-            }
+if (statementsExprHelpers.resolveSameFamilyKeyValueHelperMemberName(
+        expr, expr.args().front(), keyValueCountHelperName, localsIn) &&
+    keyValueCountHelperName == "count" &&
+    statementsExprHelpers.hasSemanticKeyValueHelperDefinition(keyValueCountHelperName)) {
+  if (const auto *metadata = statementsExprHelpers.keyValueHelperMetadata(); metadata != nullptr) {
+    const std::string canonicalCountPath =
+        stdlibSurfaceCanonicalHelperPath(metadata->id, keyValueCountHelperName);
+    if (!canonicalCountPath.empty()) {
+      countAccessExpr.setName(canonicalCountPath);
+      countAccessExpr.mutableNamespacePrefix().clear();
+      countAccessExpr.semanticNodeId = 0;
+      if (expr.args().front().kind() != Expr::Kind::Call) {
+        if (const Definition *canonicalCountDef =
+                statementsExprHelpers.findDirectHelperDefinition(canonicalCountPath);
+            canonicalCountDef != nullptr) {
+          if (!emitInlineDefinitionCall(countAccessExpr, *canonicalCountDef, localsIn, true)) {
+            return false;
           }
+          return true;
+        }
+      }
+    }
+  }
+}
         }  // end if (!expr.isMethodCall && expr.args.size() == 1) [key-value count fast path]
 
-        if (!countAccessExpr.isMethodCall && countAccessExpr.args.size() == 1) {
+        if (!countAccessExpr.isMethodCall && countAccessExpr.args().size() == 1) {
           std::string vectorMetadataHelperName;
           const std::string vectorMetadataPath = resolveExprPath(countAccessExpr);
           if ((resolveVectorHelperAliasName(
@@ -205,8 +202,8 @@
               }
               return structPath;
             };
-            if (receiver.kind == Expr::Kind::Name) {
-              auto localIt = localsIn.find(receiver.name);
+            if (receiver.kind() == Expr::Kind::Name) {
+              auto localIt = localsIn.find(receiver.name());
               if (localIt != localsIn.end()) {
                 std::string localStructPath =
                 unwrapInternalSoaMetadataPath(localIt->second.structTypeName);
@@ -245,8 +242,8 @@
             structPath == collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "SoaFieldView");
           };
           auto emitInternalSoaMetadataBase = [&](const Expr &receiver) {
-            if (receiver.kind == Expr::Kind::Name) {
-              auto localIt = localsIn.find(receiver.name);
+            if (receiver.kind() == Expr::Kind::Name) {
+              auto localIt = localsIn.find(receiver.name());
               if (localIt != localsIn.end() &&
                 isInternalSoaMetadataReceiver(receiver)) {
                 function.instructions.push_back(
@@ -256,11 +253,10 @@
             }
             return emitExpr(receiver, localsIn);
           };
-          if (expr.args.size() == 1 &&
-            (isSimpleCallName(expr, "field_count") ||
-              isSimpleCallName(expr, "field_capacity")) &&
-            isInternalSoaMetadataReceiver(expr.args.front())) {
-            if (!emitInternalSoaMetadataBase(expr.args.front())) {
+          if (expr.args().size() == 1 &&
+              (isSimpleCallName(expr, "field_count") || isSimpleCallName(expr, "field_capacity")) &&
+              isInternalSoaMetadataReceiver(expr.args().front())) {
+            if (!emitInternalSoaMetadataBase(expr.args().front())) {
               return false;
             }
             const uint64_t slotOffset =
@@ -276,14 +272,17 @@
           if (methodCallee == nullptr) {
             methodCallee = statementsExprHelpers.findDirectHelperDefinition(resolveExprPath(expr));
           }
-          if (methodCallee != nullptr && expr.args.size() == 1 &&
-            (isSimpleCallName(expr, "field_count") ||
-              isSimpleCallName(expr, "field_capacity")) &&
-            (methodCallee->fullPath.rfind(
-                collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, collection_paths::kSoaColumnTypeName), 0) == 0 ||
-              methodCallee->fullPath.rfind(
-                collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "SoaFieldView"), 0) == 0)) {
-            if (!emitInternalSoaMetadataBase(expr.args.front())) {
+          if (methodCallee != nullptr && expr.args().size() == 1 &&
+              (isSimpleCallName(expr, "field_count") || isSimpleCallName(expr, "field_capacity")) &&
+              (methodCallee->fullPath.rfind(
+                   collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
+                                                collection_paths::kSoaColumnTypeName),
+                   0) == 0 ||
+               methodCallee->fullPath.rfind(
+                   collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
+                                                "SoaFieldView"),
+                   0) == 0)) {
+            if (!emitInternalSoaMetadataBase(expr.args().front())) {
               return false;
             }
             const uint64_t slotOffset =
@@ -312,11 +311,9 @@
               return resolveStructTypeName(
                 typeName, methodCallee->namespacePrefix, resolvedStructPath);
             };
-            auto isWrapperReturnedKeyValueAccessCall =
-            [&](const Expr &candidate) {
-              if (candidate.kind != Expr::Kind::Call ||
-                candidate.args.size() < 2 ||
-                candidate.args.front().kind != Expr::Kind::Call) {
+            auto isWrapperReturnedKeyValueAccessCall = [&](const Expr &candidate) {
+              if (candidate.kind() != Expr::Kind::Call || candidate.args().size() < 2 ||
+                  candidate.args().front().kind() != Expr::Kind::Call) {
                 return false;
               }
               std::string helperName;
@@ -334,13 +331,13 @@
                 path == primec::collection_helpers::kCanonicalMapAt ||
                 path == primec::collection_helpers::kCanonicalMapAtUnsafe;
               };
-              return isAccessHelperPath(candidate.name) ||
-              isAccessHelperPath(statementsExprHelpers.resolveDirectHelperPath(candidate)) ||
-              isAccessHelperPath(resolveExprPath(candidate));
+              return isAccessHelperPath(candidate.name()) ||
+                     isAccessHelperPath(statementsExprHelpers.resolveDirectHelperPath(candidate)) ||
+                     isAccessHelperPath(resolveExprPath(candidate));
             };
-            if (expr.args.size() == 1 && methodCalleeFirstParameterIsStruct() &&
-                isWrapperReturnedKeyValueAccessCall(expr.args.front()) &&
-                !readsStatementVectorTemporary(expr.args.front(), localsIn)) {
+            if (expr.args().size() == 1 && methodCalleeFirstParameterIsStruct() &&
+                isWrapperReturnedKeyValueAccessCall(expr.args().front()) &&
+                !readsStatementVectorTemporary(expr.args().front(), localsIn)) {
               error = "struct parameter type mismatch";
               return false;
             }
@@ -357,30 +354,28 @@
           error = "native backend does not support variadic entry map constructors";
           return false;
         }
-        if (!expr.isMethodCall && isSimpleCallName(expr, "capacity") &&
-          expr.args.size() == 1) {
+        if (!expr.isMethodCall && isSimpleCallName(expr, "capacity") && expr.args().size() == 1) {
           std::string receiverCollectionName;
           const bool isDirectVectorConstructor =
-          expr.args.front().kind == Expr::Kind::Call &&
-          getBuiltinCollectionName(expr.args.front(), receiverCollectionName) &&
-          receiverCollectionName == "vector";
-          const auto targetInfo =
-          ir_lowerer::resolveArrayVectorAccessTargetInfo(
-            expr.args.front(),
-            localsIn,
-            [&](const Expr &targetCallExpr, ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
-              return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
-                targetCallExpr, targetInfoOut, localsIn);
-            },
-            semanticProgram,
-            &callResolutionAdapters.semanticProductTargets.semanticIndex);
-          const std::string structPath = inferStructExprPath(expr.args.front(), localsIn);
+              expr.args().front().kind() == Expr::Kind::Call &&
+              getBuiltinCollectionName(expr.args().front(), receiverCollectionName) &&
+              receiverCollectionName == "vector";
+          const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
+              expr.args().front(),
+              localsIn,
+              [&](const Expr &targetCallExpr,
+                  ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
+                return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
+                    targetCallExpr, targetInfoOut, localsIn);
+              },
+              semanticProgram,
+              &callResolutionAdapters.semanticProductTargets.semanticIndex);
+          const std::string structPath = inferStructExprPath(expr.args().front(), localsIn);
           const bool isSemanticVectorTarget =
           (targetInfo.isArrayOrVectorTarget && targetInfo.isVectorTarget) ||
           statementsExprHelpers.isCollectionVectorRecordTypePath(structPath);
           if (!isDirectVectorConstructor &&
-            (expr.args.front().kind == Expr::Kind::Call ||
-              isSemanticVectorTarget)) {
+              (expr.args().front().kind() == Expr::Kind::Call || isSemanticVectorTarget)) {
             if (const Definition *directVectorMetadataCallee =
               statementsExprHelpers.resolveDirectHelperDefinition(expr);
               directVectorMetadataCallee != nullptr &&
@@ -399,7 +394,7 @@
                   expr, *directVectorMetadataCallee, localsIn, true);
               }
             }
-            if (!emitExpr(expr.args.front(), localsIn)) {
+            if (!emitExpr(expr.args().front(), localsIn)) {
               return false;
             }
             function.instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
@@ -423,14 +418,13 @@
             return true;
           }
         }
-        if (expr.isMethodCall && expr.args.size() == 2) {
+        if (expr.isMethodCall && expr.args().size() == 2) {
           std::string vectorAccessName;
           if ((resolveVectorHelperAliasName(expr, vectorAccessName) ||
-              getBuiltinArrayAccessName(expr, vectorAccessName) ||
-              ((isSimpleCallName(expr, "at") ||
-                  isSimpleCallName(expr, "at_unsafe")) &&
-                (vectorAccessName = expr.name, true))) &&
-            (vectorAccessName == "at" || vectorAccessName == "at_unsafe")) {
+               getBuiltinArrayAccessName(expr, vectorAccessName) ||
+               ((isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe")) &&
+                (vectorAccessName = expr.name(), true))) &&
+              (vectorAccessName == "at" || vectorAccessName == "at_unsafe")) {
             std::string borrowedAccessName;
             if (const Definition *directVectorAccessCallee =
                     statementsExprHelpers.resolveDirectHelperDefinition(expr);
@@ -440,17 +434,14 @@
               return emitInlineDefinitionCall(
                 expr, *directVectorAccessCallee, localsIn, true);
             }
-            const auto arrayVectorTargetInfo =
-            ir_lowerer::resolveArrayVectorAccessTargetInfo(
-              expr.args.front(),
-              localsIn,
-              {},
-              semanticProgram,
-              &callResolutionAdapters.semanticProductTargets.semanticIndex);
-            const bool localVectorTarget =
-            expr.args.front().kind == Expr::Kind::Name &&
-            [&]() {
-              auto localIt = localsIn.find(expr.args.front().name);
+            const auto arrayVectorTargetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
+                expr.args().front(),
+                localsIn,
+                {},
+                semanticProgram,
+                &callResolutionAdapters.semanticProductTargets.semanticIndex);
+            const bool localVectorTarget = expr.args().front().kind() == Expr::Kind::Name && [&]() {
+              auto localIt = localsIn.find(expr.args().front().name());
               return localIt != localsIn.end() &&
               (localIt->second.kind == LocalInfo::Kind::Vector ||
                 localIt->second.referenceToVector ||
@@ -461,26 +452,24 @@
                 arrayVectorTargetInfo.isVectorTarget) ||
               localVectorTarget) {
               return ir_lowerer::emitArrayVectorIndexedAccess(
-                vectorAccessName,
-                expr.args.front(),
-                expr.args[1],
-                localsIn,
-                [&](const Expr &indexExpr, const LocalMap &indexLocals) {
-                  return inferExprKind(indexExpr, indexLocals);
-                },
-                [&]() { return allocTempLocal(); },
-                [&](const Expr &nestedExpr, const LocalMap &nestedLocals) {
-                  return emitExpr(nestedExpr, nestedLocals);
-                },
-                [&]() { emitArrayIndexOutOfBounds(); },
-                [&]() { return function.instructions.size(); },
-                [&](IrOpcode op, uint64_t imm) {
-                  function.instructions.push_back({op, imm});
-                },
-                [&](size_t indexToPatch, uint64_t target) {
-                  function.instructions[indexToPatch].imm = target;
-                },
-                error);
+                  vectorAccessName,
+                  expr.args().front(),
+                  expr.args()[1],
+                  localsIn,
+                  [&](const Expr &indexExpr, const LocalMap &indexLocals) {
+                    return inferExprKind(indexExpr, indexLocals);
+                  },
+                  [&]() { return allocTempLocal(); },
+                  [&](const Expr &nestedExpr, const LocalMap &nestedLocals) {
+                    return emitExpr(nestedExpr, nestedLocals);
+                  },
+                  [&]() { emitArrayIndexOutOfBounds(); },
+                  [&]() { return function.instructions.size(); },
+                  [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+                  [&](size_t indexToPatch, uint64_t target) {
+                    function.instructions[indexToPatch].imm = target;
+                  },
+                  error);
             }
             // TODO-5301: a genuine named-local `Reference<map<K,V>>`
             // receiver's bracket-index access (`ref[key]`) is desugared by
@@ -500,44 +489,40 @@
             // other method-call "at"/"at_unsafe" shape (e.g. a real
             // user-defined method named "at").
             const auto methodCallKeyValueTargetInfo =
-            statementsExprHelpers.resolveKeyValueAccessReceiverInfo(
-              expr, expr.args.front(), localsIn);
+                statementsExprHelpers.resolveKeyValueAccessReceiverInfo(
+                    expr, expr.args().front(), localsIn);
             if (methodCallKeyValueTargetInfo.isKeyValueTarget) {
-              if (expr.args.front().kind == Expr::Kind::Call &&
-                !inferStructExprPath(expr, localsIn).empty()) {
+              if (expr.args().front().kind() == Expr::Kind::Call &&
+                  !inferStructExprPath(expr, localsIn).empty()) {
                 error = "struct parameter type mismatch";
                 return false;
               }
               return ir_lowerer::emitKeyValueLookupAccess(
-                vectorAccessName,
-                methodCallKeyValueTargetInfo.keyValueKeyKind,
-                methodCallKeyValueTargetInfo.structTypeName,
-                expr.args.front(),
-                expr.args[1],
-                localsIn,
-                [&]() { return allocTempLocal(); },
-                [&](const Expr &nestedExpr,
-                  const ir_lowerer::LocalMap &nestedLocals) {
-                  return emitExpr(nestedExpr, nestedLocals);
-                },
-                resolveStringTableTarget,
-                [&](const Expr &nestedExpr,
-                  const ir_lowerer::LocalMap &nestedLocals) {
-                  return inferExprKind(nestedExpr, nestedLocals);
-                },
-                [&]() { emitMapKeyNotFound(); },
-                [&]() { return function.instructions.size(); },
-                [&](IrOpcode op, uint64_t imm) {
-                  function.instructions.push_back({op, imm});
-                },
-                [&](size_t indexToPatch, uint64_t target) {
-                  function.instructions[indexToPatch].imm = target;
-                },
-                error);
+                  vectorAccessName,
+                  methodCallKeyValueTargetInfo.keyValueKeyKind,
+                  methodCallKeyValueTargetInfo.structTypeName,
+                  expr.args().front(),
+                  expr.args()[1],
+                  localsIn,
+                  [&]() { return allocTempLocal(); },
+                  [&](const Expr &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
+                    return emitExpr(nestedExpr, nestedLocals);
+                  },
+                  resolveStringTableTarget,
+                  [&](const Expr &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
+                    return inferExprKind(nestedExpr, nestedLocals);
+                  },
+                  [&]() { emitMapKeyNotFound(); },
+                  [&]() { return function.instructions.size(); },
+                  [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+                  [&](size_t indexToPatch, uint64_t target) {
+                    function.instructions[indexToPatch].imm = target;
+                  },
+                  error);
             }
           }
-        }  // end if (expr.isMethodCall && expr.args.size() == 2)
-        if (!expr.isMethodCall && expr.args.size() == 2) {
+        } // end if (expr.isMethodCall && expr.args.size() == 2)
+        if (!expr.isMethodCall && expr.args().size() == 2) {
           std::string vectorAccessName;
           const std::string vectorAccessPath = resolveExprPath(expr);
           if (!statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(vectorAccessPath) &&
@@ -562,47 +547,43 @@
                 directVectorAccessCallee != nullptr &&
                 !ir_lowerer::borrowedVectorElementAccessName(directVectorAccessCallee->fullPath,
                                                              borrowedAccessName)) {
-              return emitInlineDefinitionCall(
-                expr, *directVectorAccessCallee, localsIn, true);
+              return emitInlineDefinitionCall(expr, *directVectorAccessCallee, localsIn, true);
             }
-            const auto keyValueTargetInfo =
-            statementsExprHelpers.resolveKeyValueAccessReceiverInfo(expr, expr.args.front(), localsIn);
-            const auto arrayVectorTargetInfo =
-            ir_lowerer::resolveArrayVectorAccessTargetInfo(
-              expr.args.front(),
-              localsIn,
-              {},
-              semanticProgram,
-              &callResolutionAdapters.semanticProductTargets.semanticIndex);
-            if (!keyValueTargetInfo.isKeyValueTarget &&
-              arrayVectorTargetInfo.isArrayOrVectorTarget) {
-              return ir_lowerer::emitArrayVectorIndexedAccess(
-                vectorAccessName,
-                expr.args.front(),
-                expr.args[1],
+            const auto keyValueTargetInfo = statementsExprHelpers.resolveKeyValueAccessReceiverInfo(
+                expr, expr.args().front(), localsIn);
+            const auto arrayVectorTargetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
+                expr.args().front(),
                 localsIn,
                 {},
-                [&](const Expr &indexExpr, const LocalMap &indexLocals) {
-                  return inferExprKind(indexExpr, indexLocals);
-                },
-                [&]() { return allocTempLocal(); },
-                [&](const Expr &nestedExpr, const LocalMap &nestedLocals) {
-                  return emitExpr(nestedExpr, nestedLocals);
-                },
-                [&]() { emitArrayIndexOutOfBounds(); },
-                [&]() { return function.instructions.size(); },
-                [&](IrOpcode op, uint64_t imm) {
-                  function.instructions.push_back({op, imm});
-                },
-                [&](size_t indexToPatch, uint64_t target) {
-                  function.instructions[indexToPatch].imm = target;
-                },
-                error,
                 semanticProgram,
                 &callResolutionAdapters.semanticProductTargets.semanticIndex);
+            if (!keyValueTargetInfo.isKeyValueTarget &&
+                arrayVectorTargetInfo.isArrayOrVectorTarget) {
+              return ir_lowerer::emitArrayVectorIndexedAccess(
+                  vectorAccessName,
+                  expr.args().front(),
+                  expr.args()[1],
+                  localsIn,
+                  {},
+                  [&](const Expr &indexExpr, const LocalMap &indexLocals) {
+                    return inferExprKind(indexExpr, indexLocals);
+                  },
+                  [&]() { return allocTempLocal(); },
+                  [&](const Expr &nestedExpr, const LocalMap &nestedLocals) {
+                    return emitExpr(nestedExpr, nestedLocals);
+                  },
+                  [&]() { emitArrayIndexOutOfBounds(); },
+                  [&]() { return function.instructions.size(); },
+                  [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+                  [&](size_t indexToPatch, uint64_t target) {
+                    function.instructions[indexToPatch].imm = target;
+                  },
+                  error,
+                  semanticProgram,
+                  &callResolutionAdapters.semanticProductTargets.semanticIndex);
             }
           }
-        }  // end if (!expr.isMethodCall && expr.args.size() == 2)
+        } // end if (!expr.isMethodCall && expr.args.size() == 2)
         std::string bareKeyValueAccessName;
         const std::string bareKeyValueAccessPath = resolveExprPath(expr);
         std::string bareKeyValueAccessLeaf = bareKeyValueAccessPath;
@@ -617,23 +598,19 @@
         const bool isCanonicalBareKeyValueAccess =
         (bareKeyValueAccessPath.rfind(primec::collection_helpers::kCanonicalMapAt, 0) == 0 ||
           bareKeyValueAccessPath.rfind("std/collections/map/at", 0) == 0);
-        if (!expr.isMethodCall &&
-          expr.args.size() == 2 &&
-          ((getBuiltinArrayAccessName(expr, bareKeyValueAccessName) &&
-              (bareKeyValueAccessName == "at" ||
-                bareKeyValueAccessName == "at_unsafe")) ||
-            (resolveKeyValueHelperAliasName(expr, bareKeyValueAccessName) &&
-              (bareKeyValueAccessName == "at" ||
-                bareKeyValueAccessName == "at_unsafe" ||
-                bareKeyValueAccessName == primec::collection_helpers::kAtRef ||
-                bareKeyValueAccessName == primec::collection_helpers::kAtUnsafeRef)) ||
-            (isCanonicalBareKeyValueAccess &&
+        if (!expr.isMethodCall && expr.args().size() == 2 &&
+            ((getBuiltinArrayAccessName(expr, bareKeyValueAccessName) &&
+              (bareKeyValueAccessName == "at" || bareKeyValueAccessName == "at_unsafe")) ||
+             (resolveKeyValueHelperAliasName(expr, bareKeyValueAccessName) &&
+              (bareKeyValueAccessName == "at" || bareKeyValueAccessName == "at_unsafe" ||
+               bareKeyValueAccessName == primec::collection_helpers::kAtRef ||
+               bareKeyValueAccessName == primec::collection_helpers::kAtUnsafeRef)) ||
+             (isCanonicalBareKeyValueAccess &&
               (bareKeyValueAccessName = bareKeyValueAccessLeaf, true)) ||
-            ((isSimpleCallName(expr, "at") ||
-                isSimpleCallName(expr, "at_unsafe")) &&
-              (bareKeyValueAccessName = expr.name, true))) &&
-          (primec::collection_helpers::isAtHelperName(bareKeyValueAccessName) ||
-            primec::collection_helpers::isAtUnsafeHelperName(bareKeyValueAccessName))) {
+             ((isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe")) &&
+              (bareKeyValueAccessName = expr.name(), true))) &&
+            (primec::collection_helpers::isAtHelperName(bareKeyValueAccessName) ||
+             primec::collection_helpers::isAtUnsafeHelperName(bareKeyValueAccessName))) {
           if (bareKeyValueAccessName == primec::collection_helpers::kAtRef) {
             bareKeyValueAccessName = "at";
           } else if (bareKeyValueAccessName == primec::collection_helpers::kAtUnsafeRef) {
@@ -642,85 +619,80 @@
           auto resolveAccessTargetInfo = [&](const Expr &receiverExpr) {
             return statementsExprHelpers.resolveKeyValueAccessReceiverInfo(expr, receiverExpr, localsIn);
           };
-          auto targetInfo = resolveAccessTargetInfo(expr.args.front());
+          auto targetInfo = resolveAccessTargetInfo(expr.args().front());
           size_t receiverArgIndex = 0;
-          if (!targetInfo.isKeyValueTarget && expr.args.size() > 1) {
-            auto alternateTargetInfo = resolveAccessTargetInfo(expr.args[1]);
+          if (!targetInfo.isKeyValueTarget && expr.args().size() > 1) {
+            auto alternateTargetInfo = resolveAccessTargetInfo(expr.args()[1]);
             if (alternateTargetInfo.isKeyValueTarget) {
               targetInfo = std::move(alternateTargetInfo);
               receiverArgIndex = 1;
             }
           }
           if (isCanonicalBareKeyValueAccess && !targetInfo.isKeyValueTarget) {
-            const auto arrayVectorTargetInfo =
-            ir_lowerer::resolveArrayVectorAccessTargetInfo(
-              expr.args.front(),
-              localsIn,
-              {},
-              semanticProgram,
-              &callResolutionAdapters.semanticProductTargets.semanticIndex);
+            const auto arrayVectorTargetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
+                expr.args().front(),
+                localsIn,
+                {},
+                semanticProgram,
+                &callResolutionAdapters.semanticProductTargets.semanticIndex);
             if (arrayVectorTargetInfo.isArrayOrVectorTarget) {
               return ir_lowerer::emitArrayVectorIndexedAccess(
-                bareKeyValueAccessName,
-                expr.args.front(),
-                expr.args[1],
-                localsIn,
-                [&](const Expr &indexExpr, const LocalMap &indexLocals) {
-                  return inferExprKind(indexExpr, indexLocals);
-                },
-                [&]() { return allocTempLocal(); },
-                [&](const Expr &nestedExpr, const LocalMap &nestedLocals) {
-                  return emitExpr(nestedExpr, nestedLocals);
-                },
-                [&]() { emitArrayIndexOutOfBounds(); },
-                [&]() { return function.instructions.size(); },
-                [&](IrOpcode op, uint64_t imm) {
-                  function.instructions.push_back({op, imm});
-                },
-                [&](size_t indexToPatch, uint64_t target) {
-                  function.instructions[indexToPatch].imm = target;
-                },
-                error);
+                  bareKeyValueAccessName,
+                  expr.args().front(),
+                  expr.args()[1],
+                  localsIn,
+                  [&](const Expr &indexExpr, const LocalMap &indexLocals) {
+                    return inferExprKind(indexExpr, indexLocals);
+                  },
+                  [&]() { return allocTempLocal(); },
+                  [&](const Expr &nestedExpr, const LocalMap &nestedLocals) {
+                    return emitExpr(nestedExpr, nestedLocals);
+                  },
+                  [&]() { emitArrayIndexOutOfBounds(); },
+                  [&]() { return function.instructions.size(); },
+                  [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+                  [&](size_t indexToPatch, uint64_t target) {
+                    function.instructions[indexToPatch].imm = target;
+                  },
+                  error);
             }
           }
           if (targetInfo.isKeyValueTarget) {
             Expr accessExpr = expr;
-            if (receiverArgIndex != 0 && accessExpr.args.size() > receiverArgIndex) {
-              std::swap(accessExpr.args[0], accessExpr.args[receiverArgIndex]);
+            if (receiverArgIndex != 0 && accessExpr.args().size() > receiverArgIndex) {
+              std::swap(accessExpr.mutableArgs()[0], accessExpr.mutableArgs()[receiverArgIndex]);
             }
             if (bareKeyValueAccessName == "at" ||
               bareKeyValueAccessName == "at_unsafe") {
-              if (accessExpr.args.front().kind == Expr::Kind::Call &&
-                !inferStructExprPath(expr, localsIn).empty()) {
+              if (accessExpr.args().front().kind() == Expr::Kind::Call &&
+                  !inferStructExprPath(expr, localsIn).empty()) {
                 error = "struct parameter type mismatch";
                 return false;
               }
               if (!ir_lowerer::emitKeyValueLookupAccess(
-                  bareKeyValueAccessName,
-                  targetInfo.keyValueKeyKind,
-                  targetInfo.structTypeName,
-                  accessExpr.args.front(),
-                  accessExpr.args[1],
-                  localsIn,
-                  [&]() { return allocTempLocal(); },
-                  [&](const Expr &nestedExpr,
-                    const ir_lowerer::LocalMap &nestedLocals) {
-                    return emitExpr(nestedExpr, nestedLocals);
-                  },
-                  resolveStringTableTarget,
-                  [&](const Expr &nestedExpr,
-                    const ir_lowerer::LocalMap &nestedLocals) {
-                    return inferExprKind(nestedExpr, nestedLocals);
-                  },
-                  [&]() { emitMapKeyNotFound(); },
-                  [&]() { return function.instructions.size(); },
-                  [&](IrOpcode op, uint64_t imm) {
-                    function.instructions.push_back({op, imm});
-                  },
-                  [&](size_t indexToPatch, uint64_t target) {
-                    function.instructions[indexToPatch].imm = target;
-                  },
-                  error)) {
+                      bareKeyValueAccessName,
+                      targetInfo.keyValueKeyKind,
+                      targetInfo.structTypeName,
+                      accessExpr.args().front(),
+                      accessExpr.args()[1],
+                      localsIn,
+                      [&]() { return allocTempLocal(); },
+                      [&](const Expr &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
+                        return emitExpr(nestedExpr, nestedLocals);
+                      },
+                      resolveStringTableTarget,
+                      [&](const Expr &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
+                        return inferExprKind(nestedExpr, nestedLocals);
+                      },
+                      [&]() { emitMapKeyNotFound(); },
+                      [&]() { return function.instructions.size(); },
+                      [&](IrOpcode op, uint64_t imm) {
+                        function.instructions.push_back({op, imm});
+                      },
+                      [&](size_t indexToPatch, uint64_t target) {
+                        function.instructions[indexToPatch].imm = target;
+                      },
+                      error)) {
                 return false;
               }
               return true;
@@ -735,19 +707,17 @@
             }
             std::string receiverStructPath = targetInfo.structTypeName;
             if (receiverStructPath.empty()) {
-              receiverStructPath =
-              inferStructExprPath(accessExpr.args.front(), localsIn);
+              receiverStructPath = inferStructExprPath(accessExpr.args().front(), localsIn);
             }
             Expr methodExpr = accessExpr;
-            methodExpr.name = statementsExprHelpers.keyValueImplementationMethodSpelling(
-              receiverStructPath, bareKeyValueAccessName);
-            methodExpr.namespacePrefix.clear();
+            methodExpr.setName(statementsExprHelpers.keyValueImplementationMethodSpelling(
+                receiverStructPath, bareKeyValueAccessName));
+            methodExpr.mutableNamespacePrefix().clear();
             methodExpr.isMethodCall = true;
             methodExpr.semanticNodeId = 0;
-            auto emitAccessMethodCall =
-            [&](const Definition &methodCallee) -> bool {
+            auto emitAccessMethodCall = [&](const Definition &methodCallee) -> bool {
               if (!receiverStructPath.empty() &&
-                methodCallee.parameters.size() + 1 == methodExpr.args.size()) {
+                  methodCallee.parameters.size() + 1 == methodExpr.args().size()) {
                 Definition calleeWithThis = methodCallee;
                 calleeWithThis.isNested = false;
                 calleeWithThis.parameters.insert(
@@ -769,8 +739,8 @@
             }
             if (!receiverStructPath.empty()) {
               Expr methodLookup;
-              methodLookup.kind = Expr::Kind::Call;
-              methodLookup.name = receiverStructPath + "/" + methodExpr.name;
+              methodLookup.setKind(Expr::Kind::Call);
+              methodLookup.setName(receiverStructPath + "/" + methodExpr.name());
               if (const Definition *methodCallee =
                 resolveDefinitionCall(methodLookup);
                 methodCallee != nullptr) {
@@ -782,7 +752,7 @@
             return emitExpr(methodExpr, localsIn);
           }  // end if (targetInfo.isKeyValueTarget)
         }
-        if (!expr.isMethodCall && expr.args.size() == 1) {
+        if (!expr.isMethodCall && expr.args().size() == 1) {
           std::string vectorMetadataHelperName;
           const std::string vectorMetadataPath = resolveExprPath(expr);
           if (((resolveVectorHelperAliasName(expr, vectorMetadataHelperName) &&
@@ -815,7 +785,7 @@
                 semanticProgram == nullptr) {
                 return false;
               }
-              const Expr &targetExpr = expr.args.front();
+              const Expr &targetExpr = expr.args().front();
               if (inferExprKind(targetExpr, localsIn) ==
                 LocalInfo::ValueKind::String) {
                 return true;
@@ -854,19 +824,19 @@
                 statementsExprHelpers.findDirectHelperDefinition(primec::collection_helpers::kRootedStringCount);
                 stringCountCallee != nullptr) {
                 Expr stringCountExpr = expr;
-                stringCountExpr.name = primec::collection_helpers::kRootedStringCount;
-                stringCountExpr.namespacePrefix.clear();
+                stringCountExpr.setName(primec::collection_helpers::kRootedStringCount);
+                stringCountExpr.mutableNamespacePrefix().clear();
                 stringCountExpr.semanticNodeId = 0;
                 return emitInlineDefinitionCall(
                   stringCountExpr, *stringCountCallee, localsIn, true);
               }
-              if (!emitExpr(expr.args.front(), localsIn)) {
+              if (!emitExpr(expr.args().front(), localsIn)) {
                 return false;
               }
               function.instructions.push_back({IrOpcode::LoadStringLength, 0});
               return true;
             }
-            if (!emitExpr(expr.args.front(), localsIn)) {
+            if (!emitExpr(expr.args().front(), localsIn)) {
               return false;
             }
             if (vectorMetadataHelperName == "capacity") {
@@ -876,12 +846,13 @@
             function.instructions.push_back({IrOpcode::LoadIndirect, 0});
             return true;
           }
-        }  // end if (!expr.isMethodCall && expr.args.size() == 1) [vector count/capacity fast path]
-        error =
-        "native backend only supports arithmetic/comparison/clamp/min/max/abs/sign/saturate/convert/pointer/assign/increment/decrement calls in expressions (call=" +
-        resolveExprPath(expr) + ", name=" + expr.name +
-        ", args=" + std::to_string(expr.args.size()) +
-        ", method=" + std::string(expr.isMethodCall ? "true" : "false") + ")";
+        } // end if (!expr.isMethodCall && expr.args.size() == 1) [vector count/capacity fast path]
+        error = "native backend only supports "
+                "arithmetic/comparison/clamp/min/max/abs/sign/saturate/convert/pointer/assign/"
+                "increment/decrement calls in expressions (call=" +
+                resolveExprPath(expr) + ", name=" + expr.name() +
+                ", args=" + std::to_string(expr.args().size()) +
+                ", method=" + std::string(expr.isMethodCall ? "true" : "false") + ")";
         return false;
       }
       default:

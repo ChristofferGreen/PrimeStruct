@@ -18,8 +18,8 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
     return binding.typeName == "uninitialized" && !binding.typeTemplateArg.empty();
   };
   auto effectiveBindingNamespace = [&](const Expr &stmt) -> std::string {
-    if (!stmt.namespacePrefix.empty()) {
-      return stmt.namespacePrefix;
+    if (!stmt.namespacePrefix().empty()) {
+      return stmt.namespacePrefix();
     }
     return state_.currentValidationState.context.definitionPath;
   };
@@ -74,20 +74,20 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
   };
 
   auto integerLiteralCount = [](const Expr &expr) -> std::optional<uint64_t> {
-    if (expr.kind != Expr::Kind::Literal) {
+    if (expr.kind() != Expr::Kind::Literal) {
       return std::nullopt;
     }
     if (expr.isUnsigned) {
-      return expr.literalValue;
+      return expr.literalValue();
     }
     if (expr.intWidth == 32) {
-      const int32_t value = static_cast<int32_t>(expr.literalValue);
+      const int32_t value = static_cast<int32_t>(expr.literalValue());
       if (value < 0) {
         return std::nullopt;
       }
       return static_cast<uint64_t>(value);
     }
-    const int64_t value = static_cast<int64_t>(expr.literalValue);
+    const int64_t value = static_cast<int64_t>(expr.literalValue());
     if (value < 0) {
       return std::nullopt;
     }
@@ -104,7 +104,7 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
   };
 
   auto boundedRepeatCount = [&](const Expr &countExpr) -> std::optional<size_t> {
-    if (countExpr.kind == Expr::Kind::BoolLiteral) {
+    if (countExpr.kind() == Expr::Kind::BoolLiteral) {
       return countExpr.boolValue ? static_cast<size_t>(1) : static_cast<size_t>(0);
     }
     return boundedLoopCount(countExpr);
@@ -113,7 +113,7 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
   std::function<bool(const Expr &, std::string &)> resolveLocationRootBindingName;
   resolveLocationRootBindingName = [&](const Expr &pointerExpr, std::string &rootNameOut) -> bool {
     rootNameOut.clear();
-    if (pointerExpr.kind == Expr::Kind::Name) {
+    if (pointerExpr.kind() == Expr::Kind::Name) {
       auto resolveNamedRoot = [&](const BindingInfo &binding) -> bool {
         const std::string normalizedType = normalizeBindingTypeName(binding.typeName);
         if ((normalizedType == "Reference" || normalizedType == "Pointer") &&
@@ -124,12 +124,12 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
         return false;
       };
       for (const auto &param : params) {
-        if (param.name == pointerExpr.name && resolveNamedRoot(param.binding)) {
+        if (param.name == pointerExpr.name() && resolveNamedRoot(param.binding)) {
           return true;
         }
       }
       for (const auto &stmt : statements) {
-        if (!stmt.isBinding || stmt.name != pointerExpr.name || stmt.args.size() != 1) {
+        if (!stmt.isBinding || stmt.name() != pointerExpr.name() || stmt.args().size() != 1) {
           continue;
         }
         BindingInfo info;
@@ -151,20 +151,20 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
         if (normalizedType != "Reference" && normalizedType != "Pointer") {
           return false;
         }
-        return resolveLocationRootBindingName(stmt.args.front(), rootNameOut);
+        return resolveLocationRootBindingName(stmt.args().front(), rootNameOut);
       }
       return false;
     }
-    if (pointerExpr.kind != Expr::Kind::Call) {
+    if (pointerExpr.kind() != Expr::Kind::Call) {
       return false;
     }
     std::string pointerBuiltinName;
-    if (getBuiltinPointerName(pointerExpr, pointerBuiltinName) && pointerBuiltinName == "location" &&
-        pointerExpr.args.size() == 1) {
-      if (pointerExpr.args.front().kind != Expr::Kind::Name) {
+    if (getBuiltinPointerName(pointerExpr, pointerBuiltinName) &&
+        pointerBuiltinName == "location" && pointerExpr.args().size() == 1) {
+      if (pointerExpr.args().front().kind() != Expr::Kind::Name) {
         return false;
       }
-      rootNameOut = pointerExpr.args.front().name;
+      rootNameOut = pointerExpr.args().front().name();
       return true;
     }
     const std::string resolvedPath = nameResolver_.resolveCalleePath(pointerExpr);
@@ -178,14 +178,14 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
     const Definition &helperDef = *defIt->second;
     const Expr *returnedValueExpr = nullptr;
     for (const auto &stmt : helperDef.statements) {
-      if (isReturnCall(stmt) && stmt.args.size() == 1) {
-        returnedValueExpr = &stmt.args.front();
+      if (isReturnCall(stmt) && stmt.args().size() == 1) {
+        returnedValueExpr = &stmt.args().front();
       }
     }
     if (helperDef.returnExpr.has_value()) {
       returnedValueExpr = &*helperDef.returnExpr;
     }
-    if (returnedValueExpr == nullptr || returnedValueExpr->kind != Expr::Kind::Name) {
+    if (returnedValueExpr == nullptr || returnedValueExpr->kind() != Expr::Kind::Name) {
       return false;
     }
     auto paramsIt = state_.paramsByDef.find(resolvedPath);
@@ -194,13 +194,17 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
     }
     std::string orderedArgError;
     std::vector<const Expr *> orderedArgs;
-    if (!buildOrderedArguments(paramsIt->second, pointerExpr.args, pointerExpr.argNames, orderedArgs, orderedArgError)) {
+    if (!buildOrderedArguments(paramsIt->second,
+                               pointerExpr.args(),
+                               pointerExpr.argNames(),
+                               orderedArgs,
+                               orderedArgError)) {
       return false;
     }
     for (size_t index = 0; index < paramsIt->second.size() && index < orderedArgs.size(); ++index) {
       const ParameterInfo &param = paramsIt->second[index];
       const Expr *arg = orderedArgs[index];
-      if (arg == nullptr || param.name != returnedValueExpr->name) {
+      if (arg == nullptr || param.name != returnedValueExpr->name()) {
         continue;
       }
       const std::string normalizedParamType = normalizeBindingTypeName(param.binding.typeName);
@@ -218,16 +222,16 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
                               StateMap &statesIn,
                               bool consumeBorrow) -> std::optional<std::string> {
     std::string targetName;
-    if (target.kind == Expr::Kind::Name) {
-      targetName = target.name;
-    } else if (target.kind == Expr::Kind::Call) {
+    if (target.kind() == Expr::Kind::Name) {
+      targetName = target.name();
+    } else if (target.kind() == Expr::Kind::Call) {
       std::string pointerBuiltinName;
-      if (!getBuiltinPointerName(target, pointerBuiltinName) || pointerBuiltinName != "dereference" ||
-          target.args.size() != 1) {
+      if (!getBuiltinPointerName(target, pointerBuiltinName) ||
+          pointerBuiltinName != "dereference" || target.args().size() != 1) {
         return std::nullopt;
       }
-      if (target.args.front().kind == Expr::Kind::Name) {
-        const std::string &referenceName = target.args.front().name;
+      if (target.args().front().kind() == Expr::Kind::Name) {
+        const std::string &referenceName = target.args().front().name();
         auto localIt = localsIn.find(referenceName);
         if (localIt != localsIn.end()) {
           const std::string normalizedType = normalizeBindingTypeName(localIt->second.typeName);
@@ -236,10 +240,11 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
             targetName = localIt->second.referenceRoot;
           }
         }
-        if (targetName.empty() && !resolveLocationRootBindingName(target.args.front(), targetName)) {
+        if (targetName.empty() &&
+            !resolveLocationRootBindingName(target.args().front(), targetName)) {
           return std::nullopt;
         }
-      } else if (!resolveLocationRootBindingName(target.args.front(), targetName)) {
+      } else if (!resolveLocationRootBindingName(target.args().front(), targetName)) {
         return std::nullopt;
       }
     } else {
@@ -358,8 +363,8 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
         if (isCompileTimeTypeBinding(stmt)) {
           continue;
         }
-        if (stmt.args.size() == 1) {
-          if (auto err = applyExprEffects(stmt.args.front(), localsIn, statesIn)) {
+        if (stmt.args().size() == 1) {
+          if (auto err = applyExprEffects(stmt.args().front(), localsIn, statesIn)) {
             return err;
           }
         }
@@ -379,21 +384,22 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
           return error;
         }
         const std::string normalizedType = normalizeBindingTypeName(info.typeName);
-        if ((normalizedType == "Reference" || normalizedType == "Pointer") && stmt.args.size() == 1) {
+        if ((normalizedType == "Reference" || normalizedType == "Pointer") &&
+            stmt.args().size() == 1) {
           std::string referenceRoot;
-          if (resolveLocationRootBindingName(stmt.args.front(), referenceRoot)) {
+          if (resolveLocationRootBindingName(stmt.args().front(), referenceRoot)) {
             info.referenceRoot = std::move(referenceRoot);
           }
         }
         const bool uninitializedBinding = isUninitializedBinding(info);
-        localScope.add(stmt.name, std::move(info));
+        localScope.add(stmt.name(), std::move(info));
         if (uninitializedBinding) {
-          statesIn[stmt.name] = UninitState::Uninitialized;
+          statesIn[stmt.name()] = UninitState::Uninitialized;
         }
         continue;
       }
       if (isReturnCall(stmt)) {
-        for (const auto &arg : stmt.args) {
+        for (const auto &arg : stmt.args()) {
           if (auto err = applyExprEffects(arg, localsIn, statesIn)) {
             return err;
           }
@@ -403,8 +409,9 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
       if (!stmt.isMethodCall &&
           (isSimpleCallName(stmt, "init") || isSimpleCallName(stmt, "drop") ||
            isSimpleCallName(stmt, "take") || isSimpleCallName(stmt, "borrow")) &&
-          !stmt.args.empty()) {
-        if (auto err = applyStorageCall(stmt.name, stmt.args.front(), localsIn, statesIn, false)) {
+          !stmt.args().empty()) {
+        if (auto err =
+                applyStorageCall(stmt.name(), stmt.args().front(), localsIn, statesIn, false)) {
           return err;
         }
         if (isLast) {
@@ -428,13 +435,13 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
     applyExprEffects = [&](const Expr &expr,
                            std::unordered_map<std::string, BindingInfo> &locals,
                            StateMap &states) -> std::optional<std::string> {
-      if (expr.kind != Expr::Kind::Call) {
+      if (expr.kind() != Expr::Kind::Call) {
         return std::nullopt;
       }
       if (!expr.isMethodCall &&
           (isSimpleCallName(expr, "take") || isSimpleCallName(expr, "borrow")) &&
-          !expr.args.empty()) {
-        if (auto err = applyStorageCall(expr.name, expr.args.front(), locals, states, false)) {
+          !expr.args().empty()) {
+        if (auto err = applyStorageCall(expr.name(), expr.args().front(), locals, states, false)) {
           return err;
         }
       }
@@ -446,25 +453,27 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
         }
         return applyExprEffects(expanded, locals, states);
       }
-      if (isIfCall(expr) && expr.args.size() == 3) {
-        if (auto err = applyExprEffects(expr.args[0], locals, states)) {
+      if (isIfCall(expr) && expr.args().size() == 3) {
+        if (auto err = applyExprEffects(expr.args()[0], locals, states)) {
           return err;
         }
         StateMap thenStates = states;
         StateMap elseStates = states;
-        const Expr &thenArg = expr.args[1];
-        const Expr &elseArg = expr.args[2];
-        if (thenArg.kind == Expr::Kind::Call && (thenArg.hasBodyArguments || !thenArg.bodyArguments.empty())) {
+        const Expr &thenArg = expr.args()[1];
+        const Expr &elseArg = expr.args()[2];
+        if (thenArg.kind() == Expr::Kind::Call &&
+            (thenArg.hasBodyArguments || !thenArg.bodyArguments().empty())) {
           LocalBindingScope thenScope(locals);
-          if (auto err = analyzeValueBlock(thenArg.bodyArguments, locals, thenStates)) {
+          if (auto err = analyzeValueBlock(thenArg.bodyArguments(), locals, thenStates)) {
             return err;
           }
         } else if (auto err = applyExprEffects(thenArg, locals, thenStates)) {
           return err;
         }
-        if (elseArg.kind == Expr::Kind::Call && (elseArg.hasBodyArguments || !elseArg.bodyArguments.empty())) {
+        if (elseArg.kind() == Expr::Kind::Call &&
+            (elseArg.hasBodyArguments || !elseArg.bodyArguments().empty())) {
           LocalBindingScope elseScope(locals);
-          if (auto err = analyzeValueBlock(elseArg.bodyArguments, locals, elseStates)) {
+          if (auto err = analyzeValueBlock(elseArg.bodyArguments(), locals, elseStates)) {
             return err;
           }
         } else if (auto err = applyExprEffects(elseArg, locals, elseStates)) {
@@ -473,14 +482,14 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
         states = mergeStates(states, thenStates, elseStates);
         return std::nullopt;
       }
-      for (const auto &arg : expr.args) {
+      for (const auto &arg : expr.args()) {
         if (auto err = applyExprEffects(arg, locals, states)) {
           return err;
         }
       }
-      if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+      if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
         LocalBindingScope bodyScope(locals);
-        if (auto err = analyzeValueBlock(expr.bodyArguments, locals, states)) {
+        if (auto err = analyzeValueBlock(expr.bodyArguments(), locals, states)) {
           return err;
         }
       }
@@ -491,8 +500,8 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
       if (isCompileTimeTypeBinding(stmt)) {
         return {};
       }
-      if (stmt.args.size() == 1) {
-        if (auto err = applyExprEffects(stmt.args.front(), localsIn, statesIn)) {
+      if (stmt.args().size() == 1) {
+        if (auto err = applyExprEffects(stmt.args().front(), localsIn, statesIn)) {
           return {err, false};
         }
       }
@@ -512,29 +521,29 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
         return {error, false};
       }
       const std::string normalizedType = normalizeBindingTypeName(info.typeName);
-      if ((normalizedType == "Reference" || normalizedType == "Pointer") && stmt.args.size() == 1) {
+      if ((normalizedType == "Reference" || normalizedType == "Pointer") &&
+          stmt.args().size() == 1) {
         std::string referenceRoot;
-        if (resolveLocationRootBindingName(stmt.args.front(), referenceRoot)) {
+        if (resolveLocationRootBindingName(stmt.args().front(), referenceRoot)) {
           info.referenceRoot = std::move(referenceRoot);
         }
       }
-      localsIn.emplace(stmt.name, info);
+      localsIn.emplace(stmt.name(), info);
       if (isUninitializedBinding(info)) {
-        statesIn[stmt.name] = UninitState::Uninitialized;
+        statesIn[stmt.name()] = UninitState::Uninitialized;
       }
       return {};
     }
-    if (stmt.kind != Expr::Kind::Call) {
+    if (stmt.kind() != Expr::Kind::Call) {
       return {};
     }
     if (isReturnCall(stmt)) {
-      for (const auto &arg : stmt.args) {
+      for (const auto &arg : stmt.args()) {
         if (!arg.isMethodCall &&
             (isSimpleCallName(arg, "take") || isSimpleCallName(arg, "borrow")) &&
-            !arg.args.empty()) {
+            !arg.args().empty()) {
           if (auto err =
-                  applyStorageCall(arg.name, arg.args.front(), localsIn,
-                                   statesIn, true)) {
+                  applyStorageCall(arg.name(), arg.args().front(), localsIn, statesIn, true)) {
             return {err, false};
           }
           continue;
@@ -556,26 +565,28 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
       }
       return analyzeStatement(expanded, localsIn, statesIn);
     }
-    if (isIfCall(stmt) && stmt.args.size() == 3) {
-      if (auto err = applyExprEffects(stmt.args.front(), localsIn, statesIn)) {
+    if (isIfCall(stmt) && stmt.args().size() == 3) {
+      if (auto err = applyExprEffects(stmt.args().front(), localsIn, statesIn)) {
         return {err, false};
       }
-      const Expr &thenArg = stmt.args[1];
-      const Expr &elseArg = stmt.args[2];
+      const Expr &thenArg = stmt.args()[1];
+      const Expr &elseArg = stmt.args()[2];
       StateMap thenStates = statesIn;
       StateMap elseStates = statesIn;
       FlowResult thenResult;
       FlowResult elseResult;
-      if (thenArg.kind == Expr::Kind::Call && (thenArg.hasBodyArguments || !thenArg.bodyArguments.empty())) {
+      if (thenArg.kind() == Expr::Kind::Call &&
+          (thenArg.hasBodyArguments || !thenArg.bodyArguments().empty())) {
         LocalBindingScope thenScope(localsIn);
-        thenResult = analyzeStatements(thenArg.bodyArguments, localsIn, thenStates);
+        thenResult = analyzeStatements(thenArg.bodyArguments(), localsIn, thenStates);
         if (thenResult.error.has_value()) {
           return thenResult;
         }
       }
-      if (elseArg.kind == Expr::Kind::Call && (elseArg.hasBodyArguments || !elseArg.bodyArguments.empty())) {
+      if (elseArg.kind() == Expr::Kind::Call &&
+          (elseArg.hasBodyArguments || !elseArg.bodyArguments().empty())) {
         LocalBindingScope elseScope(localsIn);
-        elseResult = analyzeStatements(elseArg.bodyArguments, localsIn, elseStates);
+        elseResult = analyzeStatements(elseArg.bodyArguments(), localsIn, elseStates);
         if (elseResult.error.has_value()) {
           return elseResult;
         }
@@ -599,10 +610,11 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
                                const StateMap &statesBase,
                                StateMap &statesOut,
                                bool &terminatedOut) -> FlowResult {
-      if (body.kind == Expr::Kind::Call && (body.hasBodyArguments || !body.bodyArguments.empty())) {
+      if (body.kind() == Expr::Kind::Call &&
+          (body.hasBodyArguments || !body.bodyArguments().empty())) {
         StateMap bodyStates = statesBase;
         LocalBindingScope bodyScope(localsBase);
-        FlowResult result = analyzeStatements(body.bodyArguments, localsBase, bodyStates);
+        FlowResult result = analyzeStatements(body.bodyArguments(), localsBase, bodyStates);
         statesOut = std::move(bodyStates);
         terminatedOut = result.terminated;
         return result;
@@ -612,16 +624,18 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
       return {};
     };
     if (isLoopCall(stmt)) {
-      if (stmt.args.size() >= 2) {
-        if (auto err = applyExprEffects(stmt.args.front(), localsIn, statesIn)) {
+      if (stmt.args().size() >= 2) {
+        if (auto err = applyExprEffects(stmt.args().front(), localsIn, statesIn)) {
           return {err, false};
         }
-        if (auto exactIterations = boundedLoopCount(stmt.args.front()); exactIterations.has_value()) {
+        if (auto exactIterations = boundedLoopCount(stmt.args().front());
+            exactIterations.has_value()) {
           StateMap iterStates = statesIn;
           for (size_t i = 0; i < *exactIterations; ++i) {
             StateMap bodyStates;
             bool bodyTerminated = false;
-            FlowResult result = analyzeLoopBody(stmt.args[1], localsIn, iterStates, bodyStates, bodyTerminated);
+            FlowResult result =
+                analyzeLoopBody(stmt.args()[1], localsIn, iterStates, bodyStates, bodyTerminated);
             if (result.error.has_value()) {
               return result;
             }
@@ -640,7 +654,8 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
         for (size_t i = 0; i < maxIterations; ++i) {
           StateMap bodyStates;
           bool bodyTerminated = false;
-          FlowResult result = analyzeLoopBody(stmt.args[1], localsIn, loopHead, bodyStates, bodyTerminated);
+          FlowResult result =
+              analyzeLoopBody(stmt.args()[1], localsIn, loopHead, bodyStates, bodyTerminated);
           if (result.error.has_value()) {
             return result;
           }
@@ -661,14 +676,14 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
       return {};
     }
     if (isWhileCall(stmt)) {
-      if (stmt.args.size() >= 2) {
+      if (stmt.args().size() >= 2) {
         StateMap loopHead = statesIn;
         StateMap exitStates = statesIn;
         bool hasExitStates = false;
         const size_t maxIterations = loopIterationLimit(loopHead);
         for (size_t i = 0; i < maxIterations; ++i) {
           StateMap conditionStates = loopHead;
-          if (auto err = applyExprEffects(stmt.args.front(), localsIn, conditionStates)) {
+          if (auto err = applyExprEffects(stmt.args().front(), localsIn, conditionStates)) {
             return {err, false};
           }
           if (!hasExitStates) {
@@ -679,7 +694,8 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
           }
           StateMap bodyStates;
           bool bodyTerminated = false;
-          FlowResult result = analyzeLoopBody(stmt.args[1], localsIn, conditionStates, bodyStates, bodyTerminated);
+          FlowResult result = analyzeLoopBody(
+              stmt.args()[1], localsIn, conditionStates, bodyStates, bodyTerminated);
           if (result.error.has_value()) {
             return result;
           }
@@ -715,32 +731,33 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
         }
         return {};
       };
-      if (stmt.args.size() >= 1) {
-        FlowResult result = analyzeStatement(stmt.args[0], loopLocals, loopStates);
+      if (stmt.args().size() >= 1) {
+        FlowResult result = analyzeStatement(stmt.args()[0], loopLocals, loopStates);
         if (result.error.has_value()) {
           return result;
         }
       }
-      if (stmt.args.size() < 2) {
+      if (stmt.args().size() < 2) {
         statesIn = loopStates;
         return {};
       }
-      FlowResult initialCondition = applyForCondition(stmt.args[1], loopLocals, loopStates);
+      FlowResult initialCondition = applyForCondition(stmt.args()[1], loopLocals, loopStates);
       if (initialCondition.error.has_value()) {
         return initialCondition;
       }
       StateMap exitStates = loopStates;
-      if (stmt.args.size() >= 4) {
+      if (stmt.args().size() >= 4) {
         StateMap bodyStates;
         bool bodyTerminated = false;
-        FlowResult result = analyzeLoopBody(stmt.args[3], loopLocals, loopStates, bodyStates, bodyTerminated);
+        FlowResult result =
+            analyzeLoopBody(stmt.args()[3], loopLocals, loopStates, bodyStates, bodyTerminated);
         if (result.error.has_value()) {
           return result;
         }
         if (!bodyTerminated) {
           StateMap iterStates = bodyStates;
-          if (stmt.args.size() >= 3) {
-            FlowResult stepResult = analyzeStatement(stmt.args[2], loopLocals, iterStates);
+          if (stmt.args().size() >= 3) {
+            FlowResult stepResult = analyzeStatement(stmt.args()[2], loopLocals, iterStates);
             if (stepResult.error.has_value()) {
               return stepResult;
             }
@@ -749,7 +766,7 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
               return {};
             }
           }
-          FlowResult nextCondition = applyForCondition(stmt.args[1], loopLocals, iterStates);
+          FlowResult nextCondition = applyForCondition(stmt.args()[1], loopLocals, iterStates);
           if (nextCondition.error.has_value()) {
             return nextCondition;
           }
@@ -762,18 +779,19 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
       return {};
     }
     if (isRepeatCall(stmt)) {
-      if (!stmt.args.empty()) {
-        if (auto err = applyExprEffects(stmt.args.front(), localsIn, statesIn)) {
+      if (!stmt.args().empty()) {
+        if (auto err = applyExprEffects(stmt.args().front(), localsIn, statesIn)) {
           return {err, false};
         }
-        if (auto exactIterations = boundedRepeatCount(stmt.args.front()); exactIterations.has_value()) {
+        if (auto exactIterations = boundedRepeatCount(stmt.args().front());
+            exactIterations.has_value()) {
           StateMap iterStates = statesIn;
           for (size_t i = 0; i < *exactIterations; ++i) {
             StateMap bodyStates = iterStates;
             FlowResult result;
             {
               LocalBindingScope bodyScope(localsIn);
-              result = analyzeStatements(stmt.bodyArguments, localsIn, bodyStates);
+              result = analyzeStatements(stmt.bodyArguments(), localsIn, bodyStates);
             }
             if (result.error.has_value()) {
               return result;
@@ -796,7 +814,7 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
         FlowResult result;
         {
           LocalBindingScope bodyScope(localsIn);
-          result = analyzeStatements(stmt.bodyArguments, localsIn, bodyStates);
+          result = analyzeStatements(stmt.bodyArguments(), localsIn, bodyStates);
         }
         if (result.error.has_value()) {
           return result;
@@ -816,12 +834,12 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
       statesIn = exitStates;
       return {};
     }
-    if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
       StateMap bodyStates = statesIn;
       FlowResult result;
       {
         LocalBindingScope bodyScope(localsIn);
-        result = analyzeStatements(stmt.bodyArguments, localsIn, bodyStates);
+        result = analyzeStatements(stmt.bodyArguments(), localsIn, bodyStates);
       }
       if (result.error.has_value()) {
         return result;
@@ -839,9 +857,9 @@ TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo>
     if (!stmt.isMethodCall &&
         (isSimpleCallName(stmt, "init") || isSimpleCallName(stmt, "drop") ||
          isSimpleCallName(stmt, "take") || isSimpleCallName(stmt, "borrow")) &&
-        !stmt.args.empty()) {
-      const std::string name = stmt.name;
-      if (auto err = applyStorageCall(name, stmt.args.front(), localsIn, statesIn, false)) {
+        !stmt.args().empty()) {
+      const std::string name = stmt.name();
+      if (auto err = applyStorageCall(name, stmt.args().front(), localsIn, statesIn, false)) {
         return {err, false};
       }
       return {};

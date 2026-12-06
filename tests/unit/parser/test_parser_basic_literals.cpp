@@ -12,8 +12,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(program.definitions[0].returnExpr->literalValue == 42);
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(program.definitions[0].returnExpr->literalValue() == 42);
 }
 
 TEST_CASE("parses unsigned hex integer literals") {
@@ -26,10 +26,10 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::Literal);
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::Literal);
   CHECK(program.definitions[0].returnExpr->intWidth == 64);
   CHECK(program.definitions[0].returnExpr->isUnsigned);
-  CHECK(program.definitions[0].returnExpr->literalValue == 255);
+  CHECK(program.definitions[0].returnExpr->literalValue() == 255);
 }
 
 TEST_CASE("parses uppercase hex integer literals") {
@@ -42,10 +42,10 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::Literal);
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::Literal);
   CHECK(program.definitions[0].returnExpr->intWidth == 32);
   CHECK_FALSE(program.definitions[0].returnExpr->isUnsigned);
-  CHECK(program.definitions[0].returnExpr->literalValue == 42);
+  CHECK(program.definitions[0].returnExpr->literalValue() == 42);
 }
 
 TEST_CASE("parses integer literals with underscore separators") {
@@ -58,8 +58,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(program.definitions[0].returnExpr->literalValue == 1000);
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(program.definitions[0].returnExpr->literalValue() == 1000);
 }
 
 TEST_CASE("parses a comma between digits as an argument separator") {
@@ -73,11 +73,11 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &call = *program.definitions[0].returnExpr;
-  CHECK(call.kind == primec::Expr::Kind::Call);
-  CHECK(call.name == "add");
-  REQUIRE(call.args.size() == 2);
-  CHECK(call.args[0].literalValue == 1);
-  CHECK(call.args[1].literalValue == 2);
+  CHECK(call.kind() == primec::Expr::Kind::Call);
+  CHECK(call.name() == "add");
+  REQUIRE(call.args().size() == 2);
+  CHECK(call.args()[0].literalValue() == 1);
+  CHECK(call.args()[1].literalValue() == 2);
 }
 
 TEST_CASE("parses hex literals with underscore separators") {
@@ -90,8 +90,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(program.definitions[0].returnExpr->literalValue == 65535);
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(program.definitions[0].returnExpr->literalValue() == 65535);
 }
 
 TEST_CASE("parses i64 and u64 integer literals") {
@@ -104,10 +104,10 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::Literal);
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::Literal);
   CHECK(program.definitions[0].returnExpr->intWidth == 64);
   CHECK_FALSE(program.definitions[0].returnExpr->isUnsigned);
-  CHECK(program.definitions[0].returnExpr->literalValue == 9);
+  CHECK(program.definitions[0].returnExpr->literalValue() == 9);
 
   const std::string sourceUnsigned = R"(
 [return<int>]
@@ -118,10 +118,10 @@ main() {
   const auto programUnsigned = parseProgram(sourceUnsigned);
   REQUIRE(programUnsigned.definitions.size() == 1);
   REQUIRE(programUnsigned.definitions[0].returnExpr.has_value());
-  CHECK(programUnsigned.definitions[0].returnExpr->kind == primec::Expr::Kind::Literal);
+  CHECK(programUnsigned.definitions[0].returnExpr->kind() == primec::Expr::Kind::Literal);
   CHECK(programUnsigned.definitions[0].returnExpr->intWidth == 64);
   CHECK(programUnsigned.definitions[0].returnExpr->isUnsigned);
-  CHECK(programUnsigned.definitions[0].returnExpr->literalValue == 10);
+  CHECK(programUnsigned.definitions[0].returnExpr->literalValue() == 10);
 }
 
 TEST_CASE("rejects u32 integer literals") {
@@ -284,10 +284,10 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::Literal);
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::Literal);
   CHECK(program.definitions[0].returnExpr->intWidth == 32);
   CHECK_FALSE(program.definitions[0].returnExpr->isUnsigned);
-  CHECK(program.definitions[0].returnExpr->literalValue == 42);
+  CHECK(program.definitions[0].returnExpr->literalValue() == 42);
 }
 
 TEST_CASE("parses float literals") {
@@ -300,8 +300,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "1.25");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "1.25");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -315,8 +315,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "1000.5");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "1000.5");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -330,8 +330,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "2.5");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "2.5");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -345,8 +345,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "1.");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "1.");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -360,8 +360,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == ".5");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == ".5");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -375,8 +375,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "-.5");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "-.5");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -390,8 +390,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "1.");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "1.");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -405,8 +405,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "1");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "1");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -420,8 +420,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "1.e2");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "1.e2");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -435,8 +435,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "1e3");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "1e3");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -450,8 +450,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "1e-3");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "1e-3");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -465,8 +465,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "1E+3");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "1E+3");
   CHECK(program.definitions[0].returnExpr->floatWidth == 64);
 }
 
@@ -515,8 +515,8 @@ main() {
   CHECK(error.empty());
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "1.5");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "1.5");
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
@@ -535,8 +535,8 @@ main() {
   CHECK(error.empty());
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "2.25");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "2.25");
   CHECK(program.definitions[0].returnExpr->floatWidth == 64);
 }
 
@@ -550,8 +550,8 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::FloatLiteral);
-  CHECK(program.definitions[0].returnExpr->floatValue == "3.0");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::FloatLiteral);
+  CHECK(program.definitions[0].returnExpr->floatValue() == "3.0");
   CHECK(program.definitions[0].returnExpr->floatWidth == 64);
 }
 
@@ -566,10 +566,10 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &expr = *program.definitions[0].returnExpr;
-  CHECK(expr.kind == primec::Expr::Kind::Literal);
+  CHECK(expr.kind() == primec::Expr::Kind::Literal);
   CHECK_FALSE(expr.isUnsigned);
   CHECK(expr.intWidth == 64);
-  CHECK(expr.literalValue == 0x8000000000000000ULL);
+  CHECK(expr.literalValue() == 0x8000000000000000ULL);
 }
 
 TEST_CASE("parses signed i32 min literal") {
@@ -583,10 +583,10 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &expr = *program.definitions[0].returnExpr;
-  CHECK(expr.kind == primec::Expr::Kind::Literal);
+  CHECK(expr.kind() == primec::Expr::Kind::Literal);
   CHECK_FALSE(expr.isUnsigned);
   CHECK(expr.intWidth == 32);
-  CHECK(expr.literalValue == 0xFFFFFFFF80000000ULL);
+  CHECK(expr.literalValue() == 0xFFFFFFFF80000000ULL);
 }
 
 TEST_CASE("parses string literal arguments") {
@@ -600,10 +600,10 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 1);
   const auto &stmt = program.definitions[0].statements[0];
-  CHECK(stmt.kind == primec::Expr::Kind::Call);
-  REQUIRE(stmt.args.size() == 1);
-  CHECK(stmt.args[0].kind == primec::Expr::Kind::StringLiteral);
-  CHECK(stmt.args[0].stringValue == "\"hello\"utf8");
+  CHECK(stmt.kind() == primec::Expr::Kind::Call);
+  REQUIRE(stmt.args().size() == 1);
+  CHECK(stmt.args()[0].kind() == primec::Expr::Kind::StringLiteral);
+  CHECK(stmt.args()[0].stringValue() == "\"hello\"utf8");
 }
 
 TEST_CASE("parses string literal escape sequences") {
@@ -617,10 +617,10 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 1);
   const auto &stmt = program.definitions[0].statements[0];
-  CHECK(stmt.kind == primec::Expr::Kind::Call);
-  REQUIRE(stmt.args.size() == 1);
-  CHECK(stmt.args[0].kind == primec::Expr::Kind::StringLiteral);
-  CHECK(stmt.args[0].stringValue == std::string("\"hello\\nworld\"utf8"));
+  CHECK(stmt.kind() == primec::Expr::Kind::Call);
+  REQUIRE(stmt.args().size() == 1);
+  CHECK(stmt.args()[0].kind() == primec::Expr::Kind::StringLiteral);
+  CHECK(stmt.args()[0].stringValue() == std::string("\"hello\\nworld\"utf8"));
 }
 
 TEST_CASE("parses single-quoted string literal arguments") {
@@ -634,10 +634,10 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 1);
   const auto &stmt = program.definitions[0].statements[0];
-  CHECK(stmt.kind == primec::Expr::Kind::Call);
-  REQUIRE(stmt.args.size() == 1);
-  CHECK(stmt.args[0].kind == primec::Expr::Kind::StringLiteral);
-  CHECK(stmt.args[0].stringValue == "\"hello\"utf8");
+  CHECK(stmt.kind() == primec::Expr::Kind::Call);
+  REQUIRE(stmt.args().size() == 1);
+  CHECK(stmt.args()[0].kind() == primec::Expr::Kind::StringLiteral);
+  CHECK(stmt.args()[0].stringValue() == "\"hello\"utf8");
 }
 
 TEST_CASE("parses single-quoted string literal raw content") {
@@ -651,10 +651,10 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 1);
   const auto &stmt = program.definitions[0].statements[0];
-  CHECK(stmt.kind == primec::Expr::Kind::Call);
-  REQUIRE(stmt.args.size() == 1);
-  CHECK(stmt.args[0].kind == primec::Expr::Kind::StringLiteral);
-  CHECK(stmt.args[0].stringValue == std::string("\"hello\\\\nworld\"utf8"));
+  CHECK(stmt.kind() == primec::Expr::Kind::Call);
+  REQUIRE(stmt.args().size() == 1);
+  CHECK(stmt.args()[0].kind() == primec::Expr::Kind::StringLiteral);
+  CHECK(stmt.args()[0].stringValue() == std::string("\"hello\\\\nworld\"utf8"));
 }
 
 TEST_CASE("parses single-quoted string literal unknown escape") {
@@ -668,10 +668,10 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 1);
   const auto &stmt = program.definitions[0].statements[0];
-  CHECK(stmt.kind == primec::Expr::Kind::Call);
-  REQUIRE(stmt.args.size() == 1);
-  CHECK(stmt.args[0].kind == primec::Expr::Kind::StringLiteral);
-  CHECK(stmt.args[0].stringValue == std::string("\"hello\\\\q\"utf8"));
+  CHECK(stmt.kind() == primec::Expr::Kind::Call);
+  REQUIRE(stmt.args().size() == 1);
+  CHECK(stmt.args()[0].kind() == primec::Expr::Kind::StringLiteral);
+  CHECK(stmt.args()[0].stringValue() == std::string("\"hello\\\\q\"utf8"));
 }
 
 TEST_SUITE_END();

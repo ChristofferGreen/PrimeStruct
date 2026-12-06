@@ -155,8 +155,8 @@ bool isPackedResultReturnValue(
     const std::function<bool(const Definition &)> &returnsStdlibResultSum,
     const std::function<std::string(const Expr &, const LocalMap &)> &inferStructPath,
     const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferKind) {
-  if (valueExpr.kind == Expr::Kind::Name) {
-    const auto localIt = locals.find(valueExpr.name);
+  if (valueExpr.kind() == Expr::Kind::Name) {
+    const auto localIt = locals.find(valueExpr.name());
     if (localIt == locals.end() || !localIt->second.structTypeName.empty() ||
         localIt->second.kind != LocalInfo::Kind::Value) {
       return false;
@@ -164,12 +164,12 @@ bool isPackedResultReturnValue(
     if (localIt->second.isResult) {
       return true;
     }
-  } else if (valueExpr.kind == Expr::Kind::Call) {
+  } else if (valueExpr.kind() == Expr::Kind::Call) {
     if (const Definition *callee = resolveDefinitionCall(valueExpr);
         callee != nullptr && returnsStdlibResultSum(*callee)) {
       return false;
     }
-  } else if (valueExpr.kind != Expr::Kind::Literal) {
+  } else if (valueExpr.kind() != Expr::Kind::Literal) {
     return false;
   }
   if (!inferStructPath(valueExpr, locals).empty()) {
@@ -181,11 +181,11 @@ bool isPackedResultReturnValue(
 }
 
 bool isTaskVectorWait(const Expr &expr, const LocalMap &locals) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.name != "wait" ||
-      expr.args.size() != 1 || expr.args.front().kind != Expr::Kind::Name) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.name() != "wait" ||
+      expr.args().size() != 1 || expr.args().front().kind() != Expr::Kind::Name) {
     return false;
   }
-  const auto handleIt = locals.find(expr.args.front().name);
+  const auto handleIt = locals.find(expr.args().front().name());
   return handleIt != locals.end() && !handleIt->second.taskResultVectorElementText.empty();
 }
 
@@ -206,9 +206,9 @@ bool emitRealCallVectorReturn(const Expr &returnStmt,
                               LocalMap &rewrittenLocals,
                               std::string &error) {
   constexpr int32_t VectorRecordSlots = 5;
-  const Expr &valueExpr = returnStmt.args.front();
+  const Expr &valueExpr = returnStmt.args().front();
   const auto vectorIt =
-      valueExpr.kind == Expr::Kind::Name ? locals.find(valueExpr.name) : locals.end();
+      valueExpr.kind() == Expr::Kind::Name ? locals.find(valueExpr.name()) : locals.end();
   if (vectorIt == locals.end() || vectorIt->second.kind != LocalInfo::Kind::Vector ||
       vectorIt->second.dropFlagLocal < 0) {
     error = "a real call that returns a vector returns a local vector that owns its buffer";
@@ -234,9 +234,9 @@ bool emitRealCallVectorReturn(const Expr &returnStmt,
   rewrittenLocals.emplace(tempName, returnInfo);
   rewrittenStmt = returnStmt;
   Expr nameExpr;
-  nameExpr.kind = Expr::Kind::Name;
-  nameExpr.name = tempName;
-  rewrittenStmt.args.front() = std::move(nameExpr);
+  nameExpr.setKind(Expr::Kind::Name);
+  nameExpr.setName(tempName);
+  rewrittenStmt.mutableArgs().front() = std::move(nameExpr);
   return true;
 }
 

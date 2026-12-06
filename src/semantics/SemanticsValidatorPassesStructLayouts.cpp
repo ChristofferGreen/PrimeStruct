@@ -204,7 +204,7 @@ bool TypeChecker::validateStructLayouts() {
   computeStructLayout = [&](const Definition &def, LayoutInfo &out) -> bool {
     SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     auto isStaticField = [&](const Expr &stmt) -> bool {
-      for (const auto &transform : stmt.transforms) {
+      for (const auto &transform : stmt.transforms()) {
         if (transform.name == "static" || transform.name == "ctor_only") {
           return true;
         }
@@ -247,8 +247,8 @@ bool TypeChecker::validateStructLayouts() {
       // A struct-typed field (static or not) initialized with a bare scalar
       // (`[ShaderLibrary] shader{0i32}`) is not a construction: the scalar
       // would stand in for the struct's address. Require a struct value.
-      if (def.templateArgs.empty() && stmt.args.size() == 1 && binding.typeTemplateArg.empty() &&
-          !hasNamedArguments(stmt.argNames)) {
+      if (def.templateArgs.empty() && stmt.args().size() == 1 && binding.typeTemplateArg.empty() &&
+          !hasNamedArguments(stmt.argNames())) {
         const std::string fieldTypeName = normalizeBindingTypeName(binding.typeName);
         const std::string expectedStruct = semantics::resolveStructTypePath(
             fieldTypeName, def.namespacePrefix, state_.structNames);
@@ -256,7 +256,7 @@ bool TypeChecker::validateStructLayouts() {
             returnKindForTypeName(fieldTypeName) == ReturnKind::Unknown) {
           const std::vector<ParameterInfo> noParams;
           const std::unordered_map<std::string, BindingInfo> noLocals;
-          switch (inference_.inferExprReturnKind(stmt.args.front(), noParams, noLocals)) {
+          switch (inference_.inferExprReturnKind(stmt.args().front(), noParams, noLocals)) {
           case ReturnKind::Int:
           case ReturnKind::Int64:
           case ReturnKind::UInt64:
@@ -266,7 +266,7 @@ bool TypeChecker::validateStructLayouts() {
           case ReturnKind::Bool:
           case ReturnKind::String:
             return failPassesStructLayoutsDiagnostic(
-                "struct field initializer type mismatch: " + def.fullPath + "/" + stmt.name +
+                "struct field initializer type mismatch: " + def.fullPath + "/" + stmt.name() +
                 " expected " + expectedStruct +
                 ", got a scalar; construct it with labeled entries or " + fieldTypeName + "{...}");
           default:
@@ -277,22 +277,20 @@ bool TypeChecker::validateStructLayouts() {
       if (fieldIsStatic) {
         continue;
       }
-      if (def.templateArgs.empty() && stmt.args.size() == 1 &&
-          binding.typeTemplateArg.empty()) {
+      if (def.templateArgs.empty() && stmt.args().size() == 1 && binding.typeTemplateArg.empty()) {
         const std::string expectedStruct = semantics::resolveStructTypePath(
             normalizeBindingTypeName(binding.typeName), def.namespacePrefix, state_.structNames);
         if (!expectedStruct.empty()) {
           const std::vector<ParameterInfo> noParams;
           const std::unordered_map<std::string, BindingInfo> noLocals;
           const std::string actualStruct =
-              inference_.inferStructReturnPath(stmt.args.front(), noParams, noLocals);
+              inference_.inferStructReturnPath(stmt.args().front(), noParams, noLocals);
           if (state_.structNames.count(actualStruct) > 0 &&
               actualStruct.substr(0, actualStruct.find("__t")) !=
                   expectedStruct.substr(0, expectedStruct.find("__t"))) {
             return failPassesStructLayoutsDiagnostic(
-                "struct field initializer type mismatch: " + def.fullPath +
-                "/" + stmt.name + " expected " + expectedStruct + ", got " +
-                actualStruct);
+                "struct field initializer type mismatch: " + def.fullPath + "/" + stmt.name() +
+                " expected " + expectedStruct + ", got " + actualStruct);
           }
         }
       }
@@ -302,8 +300,8 @@ bool TypeChecker::validateStructLayouts() {
       }
       uint32_t explicitFieldAlign = 1;
       bool hasFieldAlign = false;
-      const std::string fieldContext = "field " + def.fullPath + "/" + stmt.name;
-      if (!extractAlignment(stmt.transforms, fieldContext, explicitFieldAlign, hasFieldAlign)) {
+      const std::string fieldContext = "field " + def.fullPath + "/" + stmt.name();
+      if (!extractAlignment(stmt.transforms(), fieldContext, explicitFieldAlign, hasFieldAlign)) {
         return false;
       }
       if (hasFieldAlign && explicitFieldAlign < fieldLayout.alignmentBytes) {

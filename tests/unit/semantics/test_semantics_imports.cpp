@@ -210,11 +210,11 @@ main() {
                                   });
   REQUIRE(mainIt != program.definitions.end());
   REQUIRE(mainIt->returnExpr.has_value());
-  CHECK(mainIt->returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(mainIt->returnExpr->literalValue == 7);
+  CHECK(mainIt->returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(mainIt->returnExpr->literalValue() == 7);
   REQUIRE_FALSE(mainIt->statements.empty());
-  CHECK(mainIt->statements.front().kind == primec::Expr::Kind::Call);
-  CHECK(mainIt->statements.front().name == "return");
+  CHECK(mainIt->statements.front().kind() == primec::Expr::Kind::Call);
+  CHECK(mainIt->statements.front().name() == "return");
   CHECK(std::none_of(mainIt->transforms.begin(), mainIt->transforms.end(),
                     [](const primec::Transform &transform) {
                       return transform.name == "make_seven";
@@ -252,8 +252,8 @@ main() {
                                   });
   REQUIRE(mainIt != program.definitions.end());
   REQUIRE(mainIt->returnExpr.has_value());
-  CHECK(mainIt->returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(mainIt->returnExpr->literalValue == 9);
+  CHECK(mainIt->returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(mainIt->returnExpr->literalValue() == 9);
   CHECK(std::none_of(mainIt->transforms.begin(), mainIt->transforms.end(),
                     [](const primec::Transform &transform) {
                       return transform.name == "make_nine";

@@ -329,7 +329,7 @@ std::optional<std::string>
 requirementOverloadArgumentTypeText(const Expr &arg,
                                     const LocalTypeMap *locals,
                                     const std::vector<semantics::ParameterInfo> *params) {
-  switch (arg.kind) {
+  switch (arg.kind()) {
   case Expr::Kind::Literal:
     if (arg.isUnsigned) {
       return arg.intWidth == 64 ? std::optional<std::string>("u64")
@@ -346,14 +346,14 @@ requirementOverloadArgumentTypeText(const Expr &arg,
     return std::string("string");
   case Expr::Kind::Name:
     if (locals != nullptr) {
-      auto localIt = locals->find(arg.name);
+      auto localIt = locals->find(arg.name());
       if (localIt != locals->end()) {
         return bindingTypeTextForRequirementOverloadSelection(localIt->second);
       }
     }
     if (params != nullptr) {
       for (const auto &param : *params) {
-        if (param.name == arg.name) {
+        if (param.name == arg.name()) {
           return bindingTypeTextForRequirementOverloadSelection(param.binding);
         }
       }
@@ -375,7 +375,7 @@ std::string requirementOverloadSourceLocation(int line, int column) {
 
 
 std::string requirementOverloadExprDisplayText(const Expr &expr) {
-  switch (expr.kind) {
+  switch (expr.kind()) {
   case Expr::Kind::Literal: {
     std::string suffix;
     if (expr.isUnsigned) {
@@ -383,18 +383,18 @@ std::string requirementOverloadExprDisplayText(const Expr &expr) {
     } else {
       suffix = expr.intWidth == 64 ? "i64" : "i32";
     }
-    return std::to_string(expr.literalValue) + suffix;
+    return std::to_string(expr.literalValue()) + suffix;
   }
   case Expr::Kind::BoolLiteral:
     return expr.boolValue ? "true" : "false";
   case Expr::Kind::FloatLiteral:
-    return expr.floatValue + (expr.floatWidth == 64 ? "f64" : "f32");
+    return expr.floatValue() + (expr.floatWidth == 64 ? "f64" : "f32");
   case Expr::Kind::StringLiteral:
-    return "\"" + expr.stringValue + "\"";
+    return "\"" + expr.stringValue() + "\"";
   case Expr::Kind::Name:
-    return expr.name.empty() ? "<anonymous>" : expr.name;
+    return expr.name().empty() ? "<anonymous>" : expr.name();
   case Expr::Kind::Call:
-    return (expr.sourceName.empty() ? expr.name : expr.sourceName) + "(...)";
+    return (expr.sourceName().empty() ? expr.name() : expr.sourceName()) + "(...)";
   }
   return "<expr>";
 }
@@ -406,12 +406,12 @@ std::string formatRequirementOverloadArgumentFacts(
     const std::vector<semantics::ParameterInfo> *params) {
   std::ostringstream out;
   out << "concrete inferred argument facts:";
-  if (expr.args.empty()) {
+  if (expr.args().empty()) {
     out << "\n- none";
     return out.str();
   }
-  for (std::size_t i = 0; i < expr.args.size(); ++i) {
-    const Expr &arg = expr.args[i];
+  for (std::size_t i = 0; i < expr.args().size(); ++i) {
+    const Expr &arg = expr.args()[i];
     const std::optional<std::string> typeText =
         requirementOverloadArgumentTypeText(arg, locals, params);
     out << "\n- arg" << i << " type="
@@ -427,9 +427,9 @@ std::string formatRequirementOverloadArgumentFacts(
 
 std::string formatRequirementOverloadCallSite(const Expr &expr,
                                               const std::string &resolvedPath) {
-  const std::string callee =
-      expr.sourceName.empty() ? (expr.name.empty() ? resolvedPath : expr.name)
-                              : expr.sourceName;
+  const std::string callee = expr.sourceName().empty()
+                                 ? (expr.name().empty() ? resolvedPath : expr.name())
+                                 : expr.sourceName();
   return "call site: " + callee + " at " +
          requirementOverloadSourceLocation(expr.sourceLine, expr.sourceColumn);
 }
@@ -474,18 +474,18 @@ std::string overloadSpecializationSourceText(const std::string &typeText, const 
 // type it declares with `return<T>`. Anything else (an overloaded or templated callee, an inferred return type, a
 // method call) has no type here and keeps every overload viable.
 std::optional<std::string> callArgumentTypeTextForOverloadSelection(const Expr &arg, const Context &ctx) {
-  if (arg.kind != Expr::Kind::Call || arg.isBinding || arg.isMethodCall || arg.name.empty()) {
+  if (arg.kind() != Expr::Kind::Call || arg.isBinding || arg.isMethodCall || arg.name().empty()) {
     return std::nullopt;
   }
   std::vector<std::string> candidates;
-  if (arg.name.front() == '/') {
-    candidates.push_back(arg.name);
+  if (arg.name().front() == '/') {
+    candidates.push_back(arg.name());
   } else {
-    if (!arg.namespacePrefix.empty()) {
-      candidates.push_back(arg.namespacePrefix + "/" + arg.name);
+    if (!arg.namespacePrefix().empty()) {
+      candidates.push_back(arg.namespacePrefix() + "/" + arg.name());
     }
-    candidates.push_back("/" + arg.name);
-    auto aliasIt = ctx.importAliases.find(arg.name);
+    candidates.push_back("/" + arg.name());
+    auto aliasIt = ctx.importAliases.find(arg.name());
     if (aliasIt != ctx.importAliases.end()) {
       candidates.push_back(aliasIt->second);
     }
@@ -537,14 +537,14 @@ RequirementOverloadViability evaluateRequirementOverloadViability(
 
   // A struct method has no `this` parameter yet, and a call of it spells the receiver as the first argument.
   const std::size_t argOffset =
-      expr.isMethodCall && expr.args.size() == def.parameters.size() + 1 ? 1 : 0;
+      expr.isMethodCall && expr.args().size() == def.parameters.size() + 1 ? 1 : 0;
   std::vector<std::pair<std::string, std::string>> inferredTemplateParamTypes;
   for (std::size_t i = 0; i < def.parameters.size(); ++i) {
     semantics::ParameterInfo param;
-    param.name = def.parameters[i].name;
+    param.name = def.parameters[i].name();
     extractExplicitBindingType(def.parameters[i], param.binding);
-    if (i + argOffset < expr.args.size()) {
-      const Expr &argExpr = expr.args[i + argOffset];
+    if (i + argOffset < expr.args().size()) {
+      const Expr &argExpr = expr.args()[i + argOffset];
       std::optional<std::string> argType = requirementOverloadArgumentTypeText(argExpr, locals, params);
       if (!argType.has_value()) {
         argType = callArgumentTypeTextForOverloadSelection(argExpr, ctx);
@@ -910,33 +910,31 @@ std::string selectHelperOverloadPath(const Expr &expr,
     return resolvedPath;
   }
   auto explicitCallPath = [](const Expr &callExpr) -> std::string {
-    if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall || callExpr.name.empty()) {
+    if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall || callExpr.name().empty()) {
       return {};
     }
-    if (callExpr.name.front() == '/') {
-      return callExpr.name;
+    if (callExpr.name().front() == '/') {
+      return callExpr.name();
     }
-    std::string prefix = callExpr.namespacePrefix;
+    std::string prefix = callExpr.namespacePrefix();
     if (!prefix.empty() && prefix.front() != '/') {
       prefix.insert(prefix.begin(), '/');
     }
     if (prefix.empty()) {
-      return "/" + callExpr.name;
+      return "/" + callExpr.name();
     }
-    return prefix + "/" + callExpr.name;
+    return prefix + "/" + callExpr.name();
   };
   auto isKeyValueEntryConstructorExpr = [&](const Expr &argExpr) {
-    if (argExpr.kind != Expr::Kind::Call || argExpr.isMethodCall) {
+    if (argExpr.kind() != Expr::Kind::Call || argExpr.isMethodCall) {
       return false;
     }
     return isTemplateMonomorphMapEntryConstructorPath(explicitCallPath(argExpr));
   };
   const bool preferKeyValueEntryArgsPackOverload =
-      !expr.isMethodCall &&
-      isTemplateMonomorphMapConstructorCallPath(resolvedPath) &&
-      !expr.args.empty() &&
-      ([&]() {
-        for (const Expr &argExpr : expr.args) {
+      !expr.isMethodCall && isTemplateMonomorphMapConstructorCallPath(resolvedPath) &&
+      !expr.args().empty() && ([&]() {
+        for (const Expr &argExpr : expr.args()) {
           if (!isKeyValueEntryConstructorExpr(argExpr)) {
             return false;
           }
@@ -961,10 +959,10 @@ std::string selectHelperOverloadPath(const Expr &expr,
     // but some monomorphized internal helper paths have already peeled it
     // away. Prefer the raw call shape first and fall back to the self-counted
     // arity for those stripped-receiver paths.
-    candidateCounts.push_back(expr.args.size());
-    candidateCounts.push_back(expr.args.size() + 1);
+    candidateCounts.push_back(expr.args().size());
+    candidateCounts.push_back(expr.args().size() + 1);
   } else {
-    candidateCounts.push_back(expr.args.size());
+    candidateCounts.push_back(expr.args().size());
   }
   for (size_t candidateCount : candidateCounts) {
     std::vector<const HelperOverloadEntry *> candidates;

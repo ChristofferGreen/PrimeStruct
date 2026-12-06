@@ -45,6 +45,9 @@ void publishSumVariantMetadataFacts(
         entry.sourceColumn,
         entry.semanticNodeId,
         makeSemanticProvenanceHandle(entry.semanticNodeId),
+        entry.hasPayload
+            ? semanticProgramInternTypeText(state.semanticProgram, entry.payloadTypeText)
+            : InvalidTypeId,
     });
     const std::size_t entryIndex =
         state.semanticProgram.sumVariantMetadata.size() - 1;
@@ -109,6 +112,8 @@ void publishBindingFacts(
     entry.resolvedPathId = semanticProgramInternCallTargetString(state.semanticProgram, resolvedPath);
     entry.bindingTypeTextId =
         semanticProgramInternCallTargetString(state.semanticProgram, entry.bindingTypeText);
+    entry.bindingTypeId =
+        semanticProgramInternTypeText(state.semanticProgram, entry.bindingTypeText);
     entry.referenceRootId =
         semanticProgramInternCallTargetString(state.semanticProgram, entry.referenceRoot);
     const std::string moduleScopePath =
@@ -164,6 +169,12 @@ void publishReturnFacts(
     entry.structPathId = semanticProgramInternCallTargetString(state.semanticProgram, entry.structPath);
     entry.bindingTypeTextId =
         semanticProgramInternCallTargetString(state.semanticProgram, entry.bindingTypeText);
+    entry.returnTypeId = semanticProgramInternTypeText(state.semanticProgram,
+                                                       !entry.structPath.empty()
+                                                           ? std::string_view(entry.structPath)
+                                                           : std::string_view(entry.returnKind));
+    entry.bindingTypeId =
+        semanticProgramInternTypeText(state.semanticProgram, entry.bindingTypeText);
     entry.referenceRootId =
         semanticProgramInternCallTargetString(state.semanticProgram, entry.referenceRoot);
     state.semanticProgram.returnFacts.push_back(std::move(entry));
@@ -229,6 +240,10 @@ void publishArrayExtentFacts(
         semanticProgramInternCallTargetString(state.semanticProgram, entry.bindingTypeText);
     entry.elementTypeTextId =
         semanticProgramInternCallTargetString(state.semanticProgram, entry.elementTypeText);
+    entry.bindingTypeId =
+        semanticProgramInternTypeText(state.semanticProgram, entry.bindingTypeText);
+    entry.elementTypeId =
+        semanticProgramInternTypeText(state.semanticProgram, entry.elementTypeText);
     entry.extentExpressionId =
         semanticProgramInternCallTargetString(state.semanticProgram, entry.extentExpression);
     const std::string_view moduleScopePath =
@@ -350,6 +365,22 @@ void publishLocalAutoFacts(
         state.semanticProgram, entry.initializerMethodCallResolvedPath);
     entry.initializerMethodCallReturnKindId = semanticProgramInternCallTargetString(
         state.semanticProgram, entry.initializerMethodCallReturnKind);
+    entry.bindingTypeId =
+        semanticProgramInternTypeText(state.semanticProgram, entry.bindingTypeText);
+    entry.initializerBindingTypeId =
+        semanticProgramInternTypeText(state.semanticProgram, entry.initializerBindingTypeText);
+    entry.initializerReceiverBindingTypeId = semanticProgramInternTypeText(
+        state.semanticProgram, entry.initializerReceiverBindingTypeText);
+    entry.initializerQueryTypeId =
+        semanticProgramInternTypeText(state.semanticProgram, entry.initializerQueryTypeText);
+    entry.initializerResultValueTypeIdTyped =
+        semanticProgramInternTypeText(state.semanticProgram, entry.initializerResultValueType);
+    entry.initializerResultErrorTypeIdTyped =
+        semanticProgramInternTypeText(state.semanticProgram, entry.initializerResultErrorType);
+    entry.initializerTryValueTypeIdTyped =
+        semanticProgramInternTypeText(state.semanticProgram, entry.initializerTryValueType);
+    entry.initializerTryErrorTypeIdTyped =
+        semanticProgramInternTypeText(state.semanticProgram, entry.initializerTryErrorType);
     state.semanticProgram.localAutoFacts.push_back(std::move(entry));
     const std::size_t entryIndex = state.semanticProgram.localAutoFacts.size() - 1;
     const auto &publishedEntry = state.semanticProgram.localAutoFacts.back();
@@ -410,6 +441,15 @@ void publishQueryFacts(SemanticPublicationBuilderState &state,
         semanticProgramInternCallTargetString(state.semanticProgram, entry.resultValueType);
     entry.resultErrorTypeId =
         semanticProgramInternCallTargetString(state.semanticProgram, entry.resultErrorType);
+    entry.queryTypeId = semanticProgramInternTypeText(state.semanticProgram, entry.queryTypeText);
+    entry.bindingTypeId =
+        semanticProgramInternTypeText(state.semanticProgram, entry.bindingTypeText);
+    entry.receiverBindingTypeId =
+        semanticProgramInternTypeText(state.semanticProgram, entry.receiverBindingTypeText);
+    entry.resultValueTypeIdTyped =
+        semanticProgramInternTypeText(state.semanticProgram, entry.resultValueType);
+    entry.resultErrorTypeIdTyped =
+        semanticProgramInternTypeText(state.semanticProgram, entry.resultErrorType);
     const std::string_view moduleScopePath =
         entry.scopePathId != InvalidSymbolId
             ? semanticProgramResolveCallTargetString(state.semanticProgram, entry.scopePathId)
@@ -488,6 +528,12 @@ void publishTryFacts(
         semanticProgramInternCallTargetString(state.semanticProgram, entry.onErrorHandlerPath);
     entry.onErrorErrorTypeId =
         semanticProgramInternCallTargetString(state.semanticProgram, entry.onErrorErrorType);
+    entry.operandBindingTypeId =
+        semanticProgramInternTypeText(state.semanticProgram, entry.operandBindingTypeText);
+    entry.operandQueryTypeId =
+        semanticProgramInternTypeText(state.semanticProgram, entry.operandQueryTypeText);
+    entry.valueTypeIdTyped = semanticProgramInternTypeText(state.semanticProgram, entry.valueType);
+    entry.errorTypeIdTyped = semanticProgramInternTypeText(state.semanticProgram, entry.errorType);
     state.semanticProgram.tryFacts.push_back(std::move(entry));
     const std::size_t entryIndex = state.semanticProgram.tryFacts.size() - 1;
     const auto &publishedEntry = state.semanticProgram.tryFacts.back();
@@ -548,6 +594,11 @@ void publishOnErrorFacts(
         state.semanticProgram, entry.returnResultValueType);
     entry.returnResultErrorTypeId = semanticProgramInternCallTargetString(
         state.semanticProgram, entry.returnResultErrorType);
+    entry.errorTypeIdTyped = semanticProgramInternTypeText(state.semanticProgram, entry.errorType);
+    entry.returnResultValueTypeIdTyped =
+        semanticProgramInternTypeText(state.semanticProgram, entry.returnResultValueType);
+    entry.returnResultErrorTypeIdTyped =
+        semanticProgramInternTypeText(state.semanticProgram, entry.returnResultErrorType);
     state.semanticProgram.onErrorFacts.push_back(std::move(entry));
     const std::size_t entryIndex = state.semanticProgram.onErrorFacts.size() - 1;
     const auto &publishedEntry = state.semanticProgram.onErrorFacts.back();

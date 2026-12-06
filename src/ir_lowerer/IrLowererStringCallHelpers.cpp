@@ -17,10 +17,10 @@ StringCallEmitResult emitLiteralOrBindingStringCallValue(const Expr &arg,
   stringIndexOut = -1;
   argvCheckedOut = true;
 
-  if (arg.kind == Expr::Kind::StringLiteral) {
+  if (arg.kind() == Expr::Kind::StringLiteral) {
     ParsedStringLiteral parsed;
     std::string parseError;
-    if (!parseStringLiteralToken(arg.stringValue, parsed, parseError)) {
+    if (!parseStringLiteralToken(arg.stringValue(), parsed, parseError)) {
       error = parseError.empty() ? "invalid string literal" : parseError;
       return StringCallEmitResult::Error;
     }
@@ -35,10 +35,10 @@ StringCallEmitResult emitLiteralOrBindingStringCallValue(const Expr &arg,
     return StringCallEmitResult::Handled;
   }
 
-  if (arg.kind == Expr::Kind::Name) {
-    const StringBindingInfo binding = lookupBinding(arg.name);
+  if (arg.kind() == Expr::Kind::Name) {
+    const StringBindingInfo binding = lookupBinding(arg.name());
     if (!binding.found) {
-      error = "native backend does not know identifier: " + arg.name;
+      error = "native backend does not know identifier: " + arg.name();
       return StringCallEmitResult::Error;
     }
     if (binding.inferredKind != LocalInfo::ValueKind::Unknown &&
@@ -77,17 +77,17 @@ StringCallEmitResult emitCallStringCallValue(const Expr &arg,
                                              bool &argvCheckedOut,
                                              std::string &error) {
   (void)inferCallReturnsString;
-  if (arg.kind != Expr::Kind::Call) {
+  if (arg.kind() != Expr::Kind::Call) {
     return StringCallEmitResult::NotHandled;
   }
 
   std::string accessName;
   if (resolveArrayAccessName(arg, accessName)) {
-    if (arg.args.size() != 2) {
+    if (arg.args().size() != 2) {
       error = accessName + " requires exactly two arguments";
       return StringCallEmitResult::Error;
     }
-    if (!isEntryArgsName(arg.args.front())) {
+    if (!isEntryArgsName(arg.args().front())) {
       if (!emitExpr(arg)) {
         return StringCallEmitResult::Error;
       }
@@ -97,12 +97,12 @@ StringCallEmitResult emitCallStringCallValue(const Expr &arg,
     }
 
     StringIndexOps indexOps;
-    if (!resolveStringIndexOps(arg.args[1], accessName, indexOps, error)) {
+    if (!resolveStringIndexOps(arg.args()[1], accessName, indexOps, error)) {
       return StringCallEmitResult::Error;
     }
 
     const int32_t argvIndexLocal = allocTempLocal();
-    if (!emitExpr(arg.args[1])) {
+    if (!emitExpr(arg.args()[1])) {
       return StringCallEmitResult::Error;
     }
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(argvIndexLocal));
@@ -204,8 +204,8 @@ bool emitStringValueForCallFromLocals(const Expr &arg,
         }
         binding.found = true;
         Expr nameExpr;
-        nameExpr.kind = Expr::Kind::Name;
-        nameExpr.name = name;
+        nameExpr.setKind(Expr::Kind::Name);
+        nameExpr.setName(name);
         if (inferCallValueKind) {
           binding.inferredKind = inferCallValueKind(nameExpr);
         }

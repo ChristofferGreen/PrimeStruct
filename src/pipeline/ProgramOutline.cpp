@@ -178,12 +178,12 @@ bool isExpandedEnum(const Definition &definition) {
     if (!statement.isBinding) {
       return false;
     }
-    if (!hasTransform(statement.transforms, "static")) {
-      if (statement.name != "value") {
+    if (!hasTransform(statement.transforms(), "static")) {
+      if (statement.name() != "value") {
         return false;
       }
       ++fields;
-    } else if (hasTransform(statement.transforms, definition.fullPath.c_str())) {
+    } else if (hasTransform(statement.transforms(), definition.fullPath.c_str())) {
       ++constants;
     } else {
       return false;
@@ -237,16 +237,16 @@ public:
 
 private:
   void addExpr(const Expr &expr) {
-    if (!expr.resolvedCallPath.empty()) {
-      callees_.insert(outlinePathOf(expr.resolvedCallPath));
+    if (!expr.resolvedCallPath().empty()) {
+      callees_.insert(outlinePathOf(expr.resolvedCallPath()));
     }
-    for (const Expr &arg : expr.args) {
+    for (const Expr &arg : expr.args()) {
       addExpr(arg);
     }
-    for (const Expr &body : expr.bodyArguments) {
+    for (const Expr &body : expr.bodyArguments()) {
       addExpr(body);
     }
-    for (const Expr &capture : expr.lambdaInitCaptures) {
+    for (const Expr &capture : expr.lambdaInitCaptures()) {
       addExpr(capture);
     }
   }

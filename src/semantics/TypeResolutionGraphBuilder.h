@@ -136,10 +136,10 @@ inline void countInvalidationExpr(const Expr &expr,
         counts, TypeResolutionGraphInvalidationEditFamily::ReceiverType);
     appendUniqueString(counts.receiverTypeScopes, scopePath);
   }
-  for (const auto &arg : expr.args) {
+  for (const auto &arg : expr.args()) {
     countInvalidationExpr(arg, counts, scopePath);
   }
-  for (const auto &bodyExpr : expr.bodyArguments) {
+  for (const auto &bodyExpr : expr.bodyArguments()) {
     countInvalidationExpr(bodyExpr, counts, scopePath);
   }
 }
@@ -170,7 +170,7 @@ inline InvalidationCounts computeInvalidationCounts(const Program &program) {
       if (stmt.isBinding) {
         recordInvalidationObservation(
             counts, TypeResolutionGraphInvalidationEditFamily::LocalBinding);
-        if (!stmt.args.empty() || !stmt.bodyArguments.empty()) {
+        if (!stmt.args().empty() || !stmt.bodyArguments().empty()) {
           recordInvalidationObservation(
               counts, TypeResolutionGraphInvalidationEditFamily::InitializerShape);
         }
@@ -378,7 +378,7 @@ inline bool hasTransformNamed(const std::vector<Transform> &transforms, std::str
 }
 
 inline std::optional<std::string> explicitBindingTypeName(const Expr &expr) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (isBindingAuxTransformName(transform.name)) {
       continue;
     }
@@ -391,8 +391,9 @@ inline std::pair<int, int> graphLocalAutoSourceLocation(const Expr &expr) {
   if (expr.sourceLine > 0 && expr.sourceColumn > 0) {
     return {expr.sourceLine, expr.sourceColumn};
   }
-  if (!expr.args.empty() && expr.args.front().sourceLine > 0 && expr.args.front().sourceColumn > 0) {
-    return {expr.args.front().sourceLine, expr.args.front().sourceColumn};
+  if (!expr.args().empty() && expr.args().front().sourceLine > 0 &&
+      expr.args().front().sourceColumn > 0) {
+    return {expr.args().front().sourceLine, expr.args().front().sourceColumn};
   }
   return {expr.sourceLine, expr.sourceColumn};
 }
@@ -600,17 +601,17 @@ private:
   }
 
   std::string resolveCallTargetPath(const Expr &expr) const {
-    if (expr.name.empty()) {
+    if (expr.name().empty()) {
       return {};
     }
-    if (expr.name.front() == '/') {
-      return expr.name;
+    if (expr.name().front() == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      std::string normalizedPrefix = expr.namespacePrefix;
+    if (!expr.namespacePrefix().empty()) {
+      std::string normalizedPrefix = expr.namespacePrefix();
       if (normalizedPrefix.front() != '/') {
         normalizedPrefix.insert(normalizedPrefix.begin(), '/');
       }
@@ -618,12 +619,12 @@ private:
       const std::string_view suffix =
           lastSlash == std::string::npos ? std::string_view(normalizedPrefix)
                                          : std::string_view(normalizedPrefix).substr(lastSlash + 1);
-      if (suffix == expr.name && definedPaths_.count(normalizedPrefix) > 0) {
+      if (suffix == expr.name() && definedPaths_.count(normalizedPrefix) > 0) {
         return normalizedPrefix;
       }
       std::string prefix = normalizedPrefix;
       while (!prefix.empty()) {
-        const std::string candidate = prefix + "/" + expr.name;
+        const std::string candidate = prefix + "/" + expr.name();
         if (definedPaths_.count(candidate) > 0) {
           return candidate;
         }
@@ -633,18 +634,18 @@ private:
         }
         prefix = prefix.substr(0, slash);
       }
-      auto importIt = importAliases_.find(expr.name);
+      auto importIt = importAliases_.find(expr.name());
       if (importIt != importAliases_.end()) {
         return importIt->second;
       }
-      return normalizedPrefix + "/" + expr.name;
+      return normalizedPrefix + "/" + expr.name();
     }
-    auto importIt = importAliases_.find(expr.name);
+    auto importIt = importAliases_.find(expr.name());
     if (importIt != importAliases_.end()) {
       return importIt->second;
     }
     if (expr.isMethodCall && !expr.isFieldAccess) {
-      const std::string suffix = "/" + expr.name;
+      const std::string suffix = "/" + expr.name();
       std::string uniqueMethodTarget;
       for (const auto &def : program_.definitions) {
         if (callableDefinitionPaths_.count(def.fullPath) == 0 ||
@@ -664,7 +665,7 @@ private:
       }
       return {};
     }
-    return "/" + expr.name;
+    return "/" + expr.name();
   }
 
   // The method `expr` calls when its receiver is a parameter of the definition being traversed whose written type
@@ -673,19 +674,19 @@ private:
   std::string resolveParameterMethodTargetPath(const Expr &expr,
                                                const TraversalContext &context) const {
     if (context.definition == nullptr || !expr.isMethodCall || expr.isFieldAccess ||
-        expr.args.empty() || expr.args.front().kind != Expr::Kind::Name || expr.name.empty() ||
-        expr.name.find('/') != std::string::npos) {
+        expr.args().empty() || expr.args().front().kind() != Expr::Kind::Name ||
+        expr.name().empty() || expr.name().find('/') != std::string::npos) {
       return {};
     }
     for (const auto &param : context.definition->parameters) {
-      if (param.name != expr.args.front().name) {
+      if (param.name() != expr.args().front().name()) {
         continue;
       }
-      for (const auto &transform : param.transforms) {
+      for (const auto &transform : param.transforms()) {
         if (transform.name.empty() || transform.name.front() != '/') {
           continue;
         }
-        std::string candidate = transform.name + "/" + expr.name;
+        std::string candidate = transform.name + "/" + expr.name();
         if (callableDefinitionPaths_.count(candidate) > 0) {
           return candidate;
         }
@@ -698,7 +699,7 @@ private:
   bool isGraphCallSite(const Expr &expr,
                        const TraversalContext &context,
                        std::string &resolvedPathOut) const {
-    if (expr.kind != Expr::Kind::Call || expr.isBinding) {
+    if (expr.kind() != Expr::Kind::Call || expr.isBinding) {
       return false;
     }
     resolvedPathOut = resolveCallTargetPath(expr);
@@ -719,16 +720,16 @@ private:
   void visitExpr(const Expr &expr, TraversalContext &context, std::vector<uint32_t> *callIdsOut) {
     if (expr.isBinding) {
       std::vector<uint32_t> initializerCallIds;
-      for (const auto &arg : expr.args) {
+      for (const auto &arg : expr.args()) {
         visitExpr(arg, context, &initializerCallIds);
       }
-      for (const auto &bodyExpr : expr.bodyArguments) {
+      for (const auto &bodyExpr : expr.bodyArguments()) {
         visitExpr(bodyExpr, context, &initializerCallIds);
       }
       if (isLocalAutoConstraint(expr)) {
         const auto [sourceLine, sourceColumn] = graphLocalAutoSourceLocation(expr);
-        const std::string label =
-            context.scopePath + "::auto:" + expr.name + "#" + std::to_string(context.localAutoOrdinal++);
+        const std::string label = context.scopePath + "::auto:" + expr.name() + "#" +
+                                  std::to_string(context.localAutoOrdinal++);
         const uint32_t localNodeId = addNode(
             TypeResolutionNodeKind::LocalAuto, label, context.scopePath, {}, sourceLine, sourceColumn);
         for (uint32_t callNodeId : initializerCallIds) {
@@ -741,10 +742,10 @@ private:
 
     if (isReturnCall(expr)) {
       std::vector<uint32_t> returnCallIds;
-      for (const auto &arg : expr.args) {
+      for (const auto &arg : expr.args()) {
         visitExpr(arg, context, &returnCallIds);
       }
-      for (const auto &bodyExpr : expr.bodyArguments) {
+      for (const auto &bodyExpr : expr.bodyArguments()) {
         visitExpr(bodyExpr, context, &returnCallIds);
       }
       if (context.hasDefinitionReturnNode) {
@@ -779,10 +780,10 @@ private:
       }
     }
 
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       visitExpr(arg, context, callIdsOut);
     }
-    for (const auto &bodyExpr : expr.bodyArguments) {
+    for (const auto &bodyExpr : expr.bodyArguments()) {
       visitExpr(bodyExpr, context, callIdsOut);
     }
   }
@@ -799,10 +800,10 @@ private:
     }
 
     for (const auto &param : def.parameters) {
-      for (const auto &arg : param.args) {
+      for (const auto &arg : param.args()) {
         visitExpr(arg, context, nullptr);
       }
-      for (const auto &bodyExpr : param.bodyArguments) {
+      for (const auto &bodyExpr : param.bodyArguments()) {
         visitExpr(bodyExpr, context, nullptr);
       }
     }
@@ -831,14 +832,14 @@ private:
     context.scopePath = exec.fullPath;
 
     Expr executionCall;
-    executionCall.kind = Expr::Kind::Call;
-    executionCall.name = exec.name.empty() ? exec.fullPath : exec.name;
-    executionCall.namespacePrefix = exec.namespacePrefix;
-    executionCall.args = exec.arguments;
-    executionCall.argNames = exec.argumentNames;
-    executionCall.bodyArguments = exec.bodyArguments;
+    executionCall.setKind(Expr::Kind::Call);
+    executionCall.setName(exec.name.empty() ? exec.fullPath : exec.name);
+    executionCall.setNamespacePrefix(exec.namespacePrefix);
+    executionCall.mutableArgs() = exec.arguments;
+    executionCall.mutableArgNames() = exec.argumentNames;
+    executionCall.mutableBodyArguments() = exec.bodyArguments;
     executionCall.hasBodyArguments = exec.hasBodyArguments;
-    executionCall.templateArgs = exec.templateArgs;
+    executionCall.mutableTemplateArgs() = exec.templateArgs;
     executionCall.sourceLine = exec.sourceLine;
     executionCall.sourceColumn = exec.sourceColumn;
     visitExpr(executionCall, context, nullptr);

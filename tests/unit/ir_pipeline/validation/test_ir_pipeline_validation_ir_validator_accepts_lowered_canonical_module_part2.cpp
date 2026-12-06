@@ -866,20 +866,20 @@ TEST_CASE("ir lowerer effects unit validates program effect traversal") {
   entryDef.transforms.push_back(makeEffectsTransform({"io_out"}));
 
   primec::Expr parameterExpr;
-  parameterExpr.transforms.push_back(makeEffectsTransform({"io_err"}));
+  parameterExpr.mutableTransforms().push_back(makeEffectsTransform({"io_err"}));
   primec::Expr nestedParameterArg;
-  nestedParameterArg.transforms.push_back(makeEffectsTransform({"heap_alloc"}));
-  parameterExpr.args.push_back(nestedParameterArg);
+  nestedParameterArg.mutableTransforms().push_back(makeEffectsTransform({"heap_alloc"}));
+  parameterExpr.mutableArgs().push_back(nestedParameterArg);
   entryDef.parameters.push_back(parameterExpr);
 
   primec::Expr statementExpr;
   primec::Expr nestedBodyArg;
-  nestedBodyArg.transforms.push_back(makeEffectsTransform({"file_write"}));
-  statementExpr.bodyArguments.push_back(nestedBodyArg);
+  nestedBodyArg.mutableTransforms().push_back(makeEffectsTransform({"file_write"}));
+  statementExpr.mutableBodyArguments().push_back(nestedBodyArg);
   entryDef.statements.push_back(statementExpr);
 
   primec::Expr returnExpr;
-  returnExpr.transforms.push_back(makeEffectsTransform({"gpu_dispatch"}));
+  returnExpr.mutableTransforms().push_back(makeEffectsTransform({"gpu_dispatch"}));
   entryDef.returnExpr = returnExpr;
   program.definitions.push_back(entryDef);
 
@@ -887,10 +887,10 @@ TEST_CASE("ir lowerer effects unit validates program effect traversal") {
   execution.fullPath = "/run";
   execution.transforms.push_back(makeEffectsTransform({"pathspace_notify"}));
   primec::Expr execArg;
-  execArg.transforms.push_back(makeEffectsTransform({"pathspace_insert"}));
+  execArg.mutableTransforms().push_back(makeEffectsTransform({"pathspace_insert"}));
   execution.arguments.push_back(execArg);
   primec::Expr execBodyArg;
-  execBodyArg.transforms.push_back(makeEffectsTransform({"pathspace_take"}));
+  execBodyArg.mutableTransforms().push_back(makeEffectsTransform({"pathspace_take"}));
   execution.bodyArguments.push_back(execBodyArg);
   program.executions.push_back(execution);
 
@@ -909,8 +909,8 @@ TEST_CASE("ir lowerer effects unit rejects unsupported nested expression effects
   primec::Transform badEffects;
   badEffects.name = "effects";
   badEffects.arguments = {"unsupported_effect"};
-  nestedArg.transforms.push_back(badEffects);
-  statementExpr.args.push_back(nestedArg);
+  nestedArg.mutableTransforms().push_back(badEffects);
+  statementExpr.mutableArgs().push_back(nestedArg);
   entryDef.statements.push_back(statementExpr);
   program.definitions.push_back(entryDef);
 
@@ -929,8 +929,8 @@ TEST_CASE("ir lowerer vm effects unit reports vm surface diagnostics") {
   primec::Transform badEffects;
   badEffects.name = "effects";
   badEffects.arguments = {"unsupported_effect"};
-  nestedArg.transforms.push_back(badEffects);
-  statementExpr.args.push_back(nestedArg);
+  nestedArg.mutableTransforms().push_back(badEffects);
+  statementExpr.mutableArgs().push_back(nestedArg);
   entryDef.statements.push_back(statementExpr);
   program.definitions.push_back(entryDef);
 
@@ -949,8 +949,8 @@ TEST_CASE("ir lowerer gpu effects unit reports gpu surface diagnostics") {
   primec::Transform badEffects;
   badEffects.name = "effects";
   badEffects.arguments = {"unsupported_effect"};
-  nestedArg.transforms.push_back(badEffects);
-  statementExpr.args.push_back(nestedArg);
+  nestedArg.mutableTransforms().push_back(badEffects);
+  statementExpr.mutableArgs().push_back(nestedArg);
   entryDef.statements.push_back(statementExpr);
   program.definitions.push_back(entryDef);
 
@@ -1129,8 +1129,8 @@ TEST_CASE("ir lowerer effects unit keeps nested expression effect checks syntax 
   primec::Transform badEffects;
   badEffects.name = "effects";
   badEffects.arguments = {"unsupported_effect"};
-  nestedArg.transforms.push_back(badEffects);
-  statementExpr.args.push_back(nestedArg);
+  nestedArg.mutableTransforms().push_back(badEffects);
+  statementExpr.mutableArgs().push_back(nestedArg);
   entryDef.statements.push_back(statementExpr);
   program.definitions.push_back(entryDef);
 

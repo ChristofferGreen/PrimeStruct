@@ -187,16 +187,16 @@ std::string describeSyntaxCallSite(const SyntaxCallSiteProvenance &syntax) {
 
   const Expr &expr = *syntax.expr;
   std::string displayName;
-  if (!expr.name.empty() && expr.name.front() == '/') {
-    displayName = expr.name;
-  } else if (!expr.namespacePrefix.empty()) {
-    displayName = expr.namespacePrefix;
+  if (!expr.name().empty() && expr.name().front() == '/') {
+    displayName = expr.name();
+  } else if (!expr.namespacePrefix().empty()) {
+    displayName = expr.namespacePrefix();
     if (!displayName.empty() && displayName.front() != '/') {
       displayName.insert(displayName.begin(), '/');
     }
-    displayName += "/" + expr.name;
-  } else if (!expr.name.empty()) {
-    displayName = expr.name;
+    displayName += "/" + expr.name();
+  } else if (!expr.name().empty()) {
+    displayName = expr.name();
   } else {
     displayName = "<unnamed>";
   }

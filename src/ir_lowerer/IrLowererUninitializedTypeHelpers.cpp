@@ -50,7 +50,7 @@ bool isPointerRootPreservingStorageCall(const std::string &name) {
 }
 
 bool isIndexedArgsPackAccessCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.args.size() != 2) {
+  if (expr.kind() != Expr::Kind::Call || expr.args().size() != 2) {
     return false;
   }
   std::string accessName;
@@ -247,10 +247,10 @@ bool resolveUninitializedLocalStorageCandidate(const Expr &storage,
   localOut = nullptr;
   typeInfoOut = UninitializedTypeInfo{};
   resolvedOut = false;
-  if (storage.kind != Expr::Kind::Name) {
+  if (storage.kind() != Expr::Kind::Name) {
     return false;
   }
-  auto localIt = localsIn.find(storage.name);
+  auto localIt = localsIn.find(storage.name());
   if (localIt != localsIn.end() &&
       resolveUninitializedTypeInfoFromLocalStorage(localIt->second, typeInfoOut)) {
     localOut = &localIt->second;
@@ -373,20 +373,20 @@ bool findUninitializedFieldTemplateArg(const std::vector<UninitializedFieldBindi
 const Definition *resolveUninitializedReceiverHelperDefinition(
     const Expr &expr,
     const std::unordered_map<std::string, const Definition *> &defMap) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.name().empty()) {
     return nullptr;
   }
 
   std::vector<std::string> candidates;
-  if (expr.name.front() == '/') {
-    candidates.push_back(expr.name);
+  if (expr.name().front() == '/') {
+    candidates.push_back(expr.name());
   } else {
-    if (!expr.namespacePrefix.empty()) {
-      candidates.push_back(expr.namespacePrefix + "/" + expr.name);
+    if (!expr.namespacePrefix().empty()) {
+      candidates.push_back(expr.namespacePrefix() + "/" + expr.name());
     }
-    candidates.push_back("/" + expr.name);
-    if (expr.name.find('/') != std::string::npos) {
-      candidates.push_back(expr.name);
+    candidates.push_back("/" + expr.name());
+    if (expr.name().find('/') != std::string::npos) {
+      candidates.push_back(expr.name());
     }
   }
 
@@ -407,8 +407,8 @@ bool resolveUninitializedFieldReceiverInfo(const Expr &receiverExpr,
   receiverOut = nullptr;
   structPathOut.clear();
 
-  if (receiverExpr.kind == Expr::Kind::Name) {
-    auto recvIt = localsIn.find(receiverExpr.name);
+  if (receiverExpr.kind() == Expr::Kind::Name) {
+    auto recvIt = localsIn.find(receiverExpr.name());
     if (recvIt == localsIn.end() || recvIt->second.structTypeName.empty()) {
       return false;
     }
@@ -417,18 +417,15 @@ bool resolveUninitializedFieldReceiverInfo(const Expr &receiverExpr,
     return true;
   }
 
-  if (receiverExpr.kind != Expr::Kind::Call || receiverExpr.isMethodCall) {
+  if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isMethodCall) {
     return false;
   }
 
   if ((isBareOrInternalSoaHelperCall(receiverExpr, "location") ||
        isBareOrInternalSoaHelperCall(receiverExpr, "dereference")) &&
-      receiverExpr.args.size() == 1) {
-    return resolveUninitializedFieldReceiverInfo(receiverExpr.args.front(),
-                                                 localsIn,
-                                                 defMap,
-                                                 receiverOut,
-                                                 structPathOut);
+      receiverExpr.args().size() == 1) {
+    return resolveUninitializedFieldReceiverInfo(
+        receiverExpr.args().front(), localsIn, defMap, receiverOut, structPathOut);
   }
 
   const Definition *helperDef = resolveUninitializedReceiverHelperDefinition(receiverExpr, defMap);
@@ -438,14 +435,14 @@ bool resolveUninitializedFieldReceiverInfo(const Expr &receiverExpr,
 
   const Expr *returnedValueExpr = nullptr;
   for (const auto &stmt : helperDef->statements) {
-    if (isReturnCall(stmt) && stmt.args.size() == 1) {
-      returnedValueExpr = &stmt.args.front();
+    if (isReturnCall(stmt) && stmt.args().size() == 1) {
+      returnedValueExpr = &stmt.args().front();
     }
   }
   if (helperDef->returnExpr.has_value()) {
     returnedValueExpr = &*helperDef->returnExpr;
   }
-  if (returnedValueExpr == nullptr || returnedValueExpr->kind != Expr::Kind::Name) {
+  if (returnedValueExpr == nullptr || returnedValueExpr->kind() != Expr::Kind::Name) {
     return false;
   }
 
@@ -458,7 +455,7 @@ bool resolveUninitializedFieldReceiverInfo(const Expr &receiverExpr,
   for (size_t index = 0; index < helperDef->parameters.size() && index < orderedArgs.size(); ++index) {
     const auto &param = helperDef->parameters[index];
     const Expr *argExpr = orderedArgs[index];
-    if (argExpr == nullptr || param.name != returnedValueExpr->name) {
+    if (argExpr == nullptr || param.name() != returnedValueExpr->name()) {
       continue;
     }
     std::string paramTypeName;
@@ -489,14 +486,15 @@ bool resolveUninitializedFieldStorageCandidateWithDefinitions(
   receiverOut = nullptr;
   structPathOut.clear();
   typeTemplateArgOut.clear();
-  if (!storage.isFieldAccess || storage.args.size() != 1) {
+  if (!storage.isFieldAccess || storage.args().size() != 1) {
     return false;
   }
-  if (!resolveUninitializedFieldReceiverInfo(storage.args.front(), localsIn, defMap, receiverOut, structPathOut)) {
+  if (!resolveUninitializedFieldReceiverInfo(
+          storage.args().front(), localsIn, defMap, receiverOut, structPathOut)) {
     return false;
   }
   std::string typeTemplateArg;
-  if (!findFieldTemplateArg(structPathOut, storage.name, typeTemplateArg)) {
+  if (!findFieldTemplateArg(structPathOut, storage.name(), typeTemplateArg)) {
     return false;
   }
   typeTemplateArgOut = std::move(typeTemplateArg);
@@ -571,7 +569,7 @@ bool resolveUninitializedFieldStorageAccessWithDefinitions(
   }
 
   StructSlotFieldInfo slot;
-  if (!resolveStructFieldSlot(typeInfo.structPath, storage.name, slot)) {
+  if (!resolveStructFieldSlot(typeInfo.structPath, storage.name(), slot)) {
     return false;
   }
   out.receiver = typeInfo.receiver;
@@ -602,9 +600,9 @@ bool resolveUninitializedStorageAccessWithDefinitions(
   out = UninitializedStorageAccessInfo{};
   resolvedOut = false;
 
-  if (storage.kind == Expr::Kind::Call && isBareOrInternalSoaHelperCall(storage, "dereference") &&
-      storage.args.size() == 1) {
-    const Expr &pointerExpr = storage.args.front();
+  if (storage.kind() == Expr::Kind::Call && isBareOrInternalSoaHelperCall(storage, "dereference") &&
+      storage.args().size() == 1) {
+    const Expr &pointerExpr = storage.args().front();
     auto resolveTargetTypeInfo = [&](const std::string &targetType,
                                      const std::string &namespacePrefix,
                                      UninitializedTypeInfo &typeInfoOut) {
@@ -628,8 +626,8 @@ bool resolveUninitializedStorageAccessWithDefinitions(
           typeInfoOut = UninitializedTypeInfo{};
           pointerResolvedOut = false;
 
-          if (candidate.kind == Expr::Kind::Name) {
-            auto pointerIt = localsIn.find(candidate.name);
+          if (candidate.kind() == Expr::Kind::Name) {
+            auto pointerIt = localsIn.find(candidate.name());
             if (pointerIt != localsIn.end()) {
               if (resolveUninitializedTypeInfoFromPointerTargetLocal(pointerIt->second, typeInfoOut)) {
                 // A pointer local can carry its pointee struct as written (`String` behind an import): resolve
@@ -637,7 +635,7 @@ bool resolveUninitializedStorageAccessWithDefinitions(
                 if (!typeInfoOut.structPath.empty() && typeInfoOut.structPath.front() != '/') {
                   UninitializedTypeInfo scoped;
                   if (resolveUninitializedTypeInfo(
-                          typeInfoOut.structPath, candidate.namespacePrefix, scoped) &&
+                          typeInfoOut.structPath, candidate.namespacePrefix(), scoped) &&
                       !scoped.structPath.empty()) {
                     typeInfoOut.structPath = scoped.structPath;
                   }
@@ -648,13 +646,13 @@ bool resolveUninitializedStorageAccessWithDefinitions(
             }
             return true;
           }
-          if (candidate.kind != Expr::Kind::Call) {
+          if (candidate.kind() != Expr::Kind::Call) {
             return true;
           }
 
           if (isIndexedArgsPackAccessCall(candidate) &&
-              candidate.args.front().kind == Expr::Kind::Name) {
-            auto pointerIt = localsIn.find(candidate.args.front().name);
+              candidate.args().front().kind() == Expr::Kind::Name) {
+            auto pointerIt = localsIn.find(candidate.args().front().name());
             if (pointerIt != localsIn.end() &&
                 resolveUninitializedTypeInfoFromArgsPackPointerTargetLocal(pointerIt->second, typeInfoOut)) {
               pointerOut = &pointerIt->second;
@@ -664,15 +662,13 @@ bool resolveUninitializedStorageAccessWithDefinitions(
           }
 
           const std::string scopedCallPath = resolveScopedCallPath(candidate);
-          if (isPointerRootPreservingStorageCall(scopedCallPath) && !candidate.args.empty()) {
-            return resolveIndirectPointerTargetInfo(candidate.args.front(),
-                                                    pointerOut,
-                                                    typeInfoOut,
-                                                    pointerResolvedOut);
+          if (isPointerRootPreservingStorageCall(scopedCallPath) && !candidate.args().empty()) {
+            return resolveIndirectPointerTargetInfo(
+                candidate.args().front(), pointerOut, typeInfoOut, pointerResolvedOut);
           }
 
-          for (const std::string &templateArg : candidate.templateArgs) {
-            if (resolveTargetTypeInfo(templateArg, candidate.namespacePrefix, typeInfoOut)) {
+          for (const std::string &templateArg : candidate.templateArgs()) {
+            if (resolveTargetTypeInfo(templateArg, candidate.namespacePrefix(), typeInfoOut)) {
               pointerResolvedOut = true;
               return true;
             }
@@ -703,9 +699,9 @@ bool resolveUninitializedStorageAccessWithDefinitions(
           }
           return true;
         };
-    if (pointerExpr.kind == Expr::Kind::Call && isBareOrInternalSoaHelperCall(pointerExpr, "location") &&
-        pointerExpr.args.size() == 1) {
-      return resolveUninitializedStorageAccessWithDefinitions(pointerExpr.args.front(),
+    if (pointerExpr.kind() == Expr::Kind::Call &&
+        isBareOrInternalSoaHelperCall(pointerExpr, "location") && pointerExpr.args().size() == 1) {
+      return resolveUninitializedStorageAccessWithDefinitions(pointerExpr.args().front(),
                                                               localsIn,
                                                               findFieldTemplateArg,
                                                               defMap,

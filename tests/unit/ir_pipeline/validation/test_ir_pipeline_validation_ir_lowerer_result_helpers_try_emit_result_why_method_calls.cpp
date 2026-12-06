@@ -13,17 +13,17 @@ TEST_CASE("ir lowerer result helpers try emit Result.why method calls") {
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
+  expr.setKind(primec::Expr::Kind::Call);
   expr.isMethodCall = true;
-  expr.name = "why";
-  expr.namespacePrefix = "/pkg";
+  expr.setName("why");
+  expr.setNamespacePrefix("/pkg");
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Name;
-  valueExpr.name = "res";
-  expr.args = {resultType, valueExpr};
+  valueExpr.setKind(primec::Expr::Kind::Name);
+  valueExpr.setName("res");
+  expr.mutableArgs() = {resultType, valueExpr};
 
   primec::Definition i32WhyDef;
   i32WhyDef.fullPath = "/i32/why";
@@ -94,7 +94,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.why method calls") {
   CHECK_FALSE(fileErrorCalled);
 
   primec::Expr nonResultExpr = expr;
-  nonResultExpr.name = "map";
+  nonResultExpr.setName("map");
   CHECK(primec::ir_lowerer::tryEmitResultWhyCall(
             nonResultExpr,
             locals,
@@ -123,7 +123,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.why method calls") {
         EmitResult::NotHandled);
 
   primec::Expr invalidArgExpr = expr;
-  invalidArgExpr.args = {resultType};
+  invalidArgExpr.mutableArgs() = {resultType};
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitResultWhyCall(
             invalidArgExpr,
@@ -159,19 +159,19 @@ TEST_CASE("ir lowerer Result.why source queries prefer interned error ids") {
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
+  expr.setKind(primec::Expr::Kind::Call);
   expr.isMethodCall = true;
-  expr.name = "why";
-  expr.namespacePrefix = "/pkg";
+  expr.setName("why");
+  expr.setNamespacePrefix("/pkg");
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Call;
-  valueExpr.name = "makeStatus";
-  valueExpr.namespacePrefix = "/pkg";
+  valueExpr.setKind(primec::Expr::Kind::Call);
+  valueExpr.setName("makeStatus");
+  valueExpr.setNamespacePrefix("/pkg");
   valueExpr.semanticNodeId = 9001;
-  expr.args = {resultType, valueExpr};
+  expr.mutableArgs() = {resultType, valueExpr};
 
   primec::Definition stdResultDef;
   stdResultDef.fullPath = "/std/result/Result";
@@ -245,9 +245,8 @@ TEST_CASE("ir lowerer Result.why source queries prefer interned error ids") {
               resolveDefinitionCalled = true;
               return nullptr;
             },
-            [&](const primec::Expr &candidate,
-                const primec::ir_lowerer::LocalMap &) {
-              CHECK(candidate.name == "makeStatus");
+            [&](const primec::Expr &candidate, const primec::ir_lowerer::LocalMap &) {
+              CHECK(candidate.name() == "makeStatus");
               instructions.push_back({primec::IrOpcode::PushI64, 99});
               return true;
             },
@@ -255,22 +254,12 @@ TEST_CASE("ir lowerer Result.why source queries prefer interned error ids") {
               ++nextTempLocal;
               return nextTempLocal;
             },
-            [&](primec::IrOpcode op, uint64_t imm) {
-              instructions.push_back({op, imm});
-            },
+            [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             [](const std::string &) { return 77; },
-            [](const std::string &, const std::string &, std::string &) {
-              return false;
-            },
-            [](const std::string &, primec::ir_lowerer::ReturnInfo &) {
-              return false;
-            },
-            [](const primec::Expr &) {
-              return primec::ir_lowerer::LocalInfo::Kind::Value;
-            },
-            [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) {
-              return false;
-            },
+            [](const std::string &, const std::string &, std::string &) { return false; },
+            [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; },
+            [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
+            [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
             [](const std::string &typeName) {
               if (typeName == "FileError") {
                 return ValueKind::Int32;
@@ -322,19 +311,19 @@ TEST_CASE("ir lowerer Result.error source queries prefer interned error ids") {
   using EmitResult = primec::ir_lowerer::ResultErrorMethodCallEmitResult;
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
+  expr.setKind(primec::Expr::Kind::Call);
   expr.isMethodCall = true;
-  expr.name = "error";
-  expr.namespacePrefix = "/pkg";
+  expr.setName("error");
+  expr.setNamespacePrefix("/pkg");
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Call;
-  valueExpr.name = "makeStatus";
-  valueExpr.namespacePrefix = "/pkg";
+  valueExpr.setKind(primec::Expr::Kind::Call);
+  valueExpr.setName("makeStatus");
+  valueExpr.setNamespacePrefix("/pkg");
   valueExpr.semanticNodeId = 9002;
-  expr.args = {resultType, valueExpr};
+  expr.mutableArgs() = {resultType, valueExpr};
 
   primec::Definition stdResultDef;
   stdResultDef.fullPath = "/std/result/Result";
@@ -404,9 +393,8 @@ TEST_CASE("ir lowerer Result.error source queries prefer interned error ids") {
               resolveDefinitionCalled = true;
               return nullptr;
             },
-            [&](const primec::Expr &candidate,
-                const primec::ir_lowerer::LocalMap &) {
-              CHECK(candidate.name == "makeStatus");
+            [&](const primec::Expr &candidate, const primec::ir_lowerer::LocalMap &) {
+              CHECK(candidate.name() == "makeStatus");
               instructions.push_back({primec::IrOpcode::PushI64, 101});
               return true;
             },
@@ -414,9 +402,7 @@ TEST_CASE("ir lowerer Result.error source queries prefer interned error ids") {
               ++nextTempLocal;
               return nextTempLocal;
             },
-            [&](primec::IrOpcode op, uint64_t imm) {
-              instructions.push_back({op, imm});
-            },
+            [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             &targets,
             error);
       };
@@ -450,17 +436,17 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr resultWhyExpr;
-  resultWhyExpr.kind = primec::Expr::Kind::Call;
+  resultWhyExpr.setKind(primec::Expr::Kind::Call);
   resultWhyExpr.isMethodCall = true;
-  resultWhyExpr.name = "why";
-  resultWhyExpr.namespacePrefix = "/pkg";
+  resultWhyExpr.setName("why");
+  resultWhyExpr.setNamespacePrefix("/pkg");
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
   primec::Expr resultValue;
-  resultValue.kind = primec::Expr::Kind::Name;
-  resultValue.name = "res";
-  resultWhyExpr.args = {resultType, resultValue};
+  resultValue.setKind(primec::Expr::Kind::Name);
+  resultValue.setName("res");
+  resultWhyExpr.mutableArgs() = {resultType, resultValue};
 
   primec::Definition i32WhyDef;
   i32WhyDef.fullPath = "/i32/why";
@@ -630,13 +616,13 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
   CHECK(fileErrorCalled);
 
   primec::Expr fileErrorWhyExpr;
-  fileErrorWhyExpr.kind = primec::Expr::Kind::Call;
+  fileErrorWhyExpr.setKind(primec::Expr::Kind::Call);
   fileErrorWhyExpr.isMethodCall = true;
-  fileErrorWhyExpr.name = "why";
+  fileErrorWhyExpr.setName("why");
   primec::Expr fileErrorName;
-  fileErrorName.kind = primec::Expr::Kind::Name;
-  fileErrorName.name = "fileErr";
-  fileErrorWhyExpr.args = {fileErrorName};
+  fileErrorName.setKind(primec::Expr::Kind::Name);
+  fileErrorName.setName("fileErr");
+  fileErrorWhyExpr.mutableArgs() = {fileErrorName};
 
   primec::ir_lowerer::LocalMap fileErrorLocals;
   primec::ir_lowerer::LocalInfo fileErrorInfo;
@@ -677,10 +663,10 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
   CHECK(emittedFileErrorLocal == 33);
 
   primec::Expr nonWhyExpr;
-  nonWhyExpr.kind = primec::Expr::Kind::Call;
+  nonWhyExpr.setKind(primec::Expr::Kind::Call);
   nonWhyExpr.isMethodCall = true;
-  nonWhyExpr.name = "map";
-  nonWhyExpr.args = {resultType};
+  nonWhyExpr.setName("map");
+  nonWhyExpr.mutableArgs() = {resultType};
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitResultWhyDispatchCall(
             nonWhyExpr,
@@ -710,7 +696,7 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
         EmitResult::NotHandled);
 
   primec::Expr badResultWhyExpr = resultWhyExpr;
-  badResultWhyExpr.args = {resultType};
+  badResultWhyExpr.mutableArgs() = {resultType};
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitResultWhyDispatchCall(
             badResultWhyExpr,
@@ -741,13 +727,13 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
   CHECK(error == "Result.why requires exactly one argument");
 
   primec::Expr badFileErrorWhyExpr;
-  badFileErrorWhyExpr.kind = primec::Expr::Kind::Call;
+  badFileErrorWhyExpr.setKind(primec::Expr::Kind::Call);
   badFileErrorWhyExpr.isMethodCall = true;
-  badFileErrorWhyExpr.name = "why";
+  badFileErrorWhyExpr.setName("why");
   primec::Expr fileErrorType;
-  fileErrorType.kind = primec::Expr::Kind::Name;
-  fileErrorType.name = "FileError";
-  badFileErrorWhyExpr.args = {fileErrorType};
+  fileErrorType.setKind(primec::Expr::Kind::Name);
+  fileErrorType.setName("FileError");
+  badFileErrorWhyExpr.mutableArgs() = {fileErrorType};
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitResultWhyDispatchCall(
             badFileErrorWhyExpr,
@@ -809,9 +795,9 @@ TEST_CASE("ir lowerer result helpers compose Result.why expression ops") {
 
   primec::ir_lowerer::LocalMap locals;
   const primec::Expr errorExpr = exprOps.makeErrorValueExpr(locals, ValueKind::Int32);
-  CHECK(errorExpr.kind == primec::Expr::Kind::Name);
-  CHECK(errorExpr.name == "__result_why_err_5");
-  CHECK(errorExpr.namespacePrefix == "/pkg");
+  CHECK(errorExpr.kind() == primec::Expr::Kind::Name);
+  CHECK(errorExpr.name() == "__result_why_err_5");
+  CHECK(errorExpr.namespacePrefix() == "/pkg");
   CHECK(tempCounter == 6);
   auto errorIt = locals.find("__result_why_err_5");
   REQUIRE(errorIt != locals.end());
@@ -821,9 +807,9 @@ TEST_CASE("ir lowerer result helpers compose Result.why expression ops") {
 
   instructions.clear();
   const primec::Expr boolExpr = exprOps.makeBoolErrorExpr(locals);
-  CHECK(boolExpr.kind == primec::Expr::Kind::Name);
-  CHECK(boolExpr.name == "__result_why_bool_6");
-  CHECK(boolExpr.namespacePrefix == "/pkg");
+  CHECK(boolExpr.kind() == primec::Expr::Kind::Name);
+  CHECK(boolExpr.name() == "__result_why_bool_6");
+  CHECK(boolExpr.namespacePrefix() == "/pkg");
   CHECK(tempCounter == 7);
   CHECK(allocCalls == 1);
   auto boolIt = locals.find("__result_why_bool_6");
@@ -879,7 +865,7 @@ TEST_CASE("ir lowerer result helpers compose Result.why call ops") {
       },
       [&](const primec::Expr &bindingExpr) {
         bindingKindCalled = true;
-        CHECK(bindingExpr.kind == primec::Expr::Kind::Name);
+        CHECK(bindingExpr.kind() == primec::Expr::Kind::Name);
         return primec::ir_lowerer::LocalInfo::Kind::Value;
       },
       [&](const std::string &structPath, primec::ir_lowerer::StructSlotLayoutInfo &layoutOut) {
@@ -902,22 +888,22 @@ TEST_CASE("ir lowerer result helpers compose Result.why call ops") {
         makeErrorExprCalled = true;
         CHECK(kind == ValueKind::Int32);
         primec::Expr valueExpr;
-        valueExpr.kind = primec::Expr::Kind::Name;
-        valueExpr.name = "err_value";
+        valueExpr.setKind(primec::Expr::Kind::Name);
+        valueExpr.setName("err_value");
         return valueExpr;
       },
       [&](primec::ir_lowerer::LocalMap &) {
         makeBoolExprCalled = true;
         primec::Expr valueExpr;
-        valueExpr.kind = primec::Expr::Kind::Name;
-        valueExpr.name = "err_bool";
+        valueExpr.setKind(primec::Expr::Kind::Name);
+        valueExpr.setName("err_bool");
         return valueExpr;
       },
       [&](const primec::Expr &callExpr,
           const primec::Definition &callee,
           const primec::ir_lowerer::LocalMap &) {
         emitInlineCalled = true;
-        CHECK(callExpr.kind == primec::Expr::Kind::Call);
+        CHECK(callExpr.kind() == primec::Expr::Kind::Call);
         CHECK(callee.fullPath == "/ErrType/why");
         return true;
       },
@@ -942,13 +928,13 @@ TEST_CASE("ir lowerer result helpers compose Result.why call ops") {
   CHECK(getReturnInfoCalled);
 
   primec::Expr typedBinding;
-  typedBinding.kind = primec::Expr::Kind::Name;
+  typedBinding.setKind(primec::Expr::Kind::Name);
   primec::Transform qualifier;
   qualifier.name = "mut";
-  typedBinding.transforms.push_back(qualifier);
+  typedBinding.mutableTransforms().push_back(qualifier);
   primec::Transform typeTransform;
   typeTransform.name = "ErrType";
-  typedBinding.transforms.push_back(typeTransform);
+  typedBinding.mutableTransforms().push_back(typeTransform);
   std::string typeName;
   std::vector<std::string> templateArgs;
   CHECK(ops.extractFirstBindingTypeTransform(typedBinding, typeName, templateArgs));
@@ -975,17 +961,17 @@ TEST_CASE("ir lowerer result helpers compose Result.why call ops") {
 
   primec::ir_lowerer::LocalMap callLocals;
   primec::Expr errorExpr = ops.makeErrorValueExpr(callLocals, ValueKind::Int32);
-  CHECK(errorExpr.kind == primec::Expr::Kind::Name);
-  CHECK(errorExpr.name == "err_value");
+  CHECK(errorExpr.kind() == primec::Expr::Kind::Name);
+  CHECK(errorExpr.name() == "err_value");
   CHECK(makeErrorExprCalled);
 
   primec::Expr boolExpr = ops.makeBoolErrorExpr(callLocals);
-  CHECK(boolExpr.kind == primec::Expr::Kind::Name);
-  CHECK(boolExpr.name == "err_bool");
+  CHECK(boolExpr.kind() == primec::Expr::Kind::Name);
+  CHECK(boolExpr.name() == "err_bool");
   CHECK(makeBoolExprCalled);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
+  callExpr.setKind(primec::Expr::Kind::Call);
   primec::Definition callee;
   callee.fullPath = "/ErrType/why";
   CHECK(ops.emitInlineDefinitionCall(callExpr, callee, callLocals));

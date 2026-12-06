@@ -241,7 +241,7 @@ std::string preferCanonicalStdlibCollectionHelperPath(ExprRewriteContext &rc,
   // The one exception: importing the map module makes the bare `at` of a stdlib vector receiver resolve to the map
   // helper, and the element must keep the vector helper so an import never changes how it is read.
   const bool mapHelperShadowsVectorRead = !expr.isMethodCall &&
-                                          isStdlibVectorElementAccess(expr.name) &&
+                                          isStdlibVectorElementAccess(expr.name()) &&
                                           (path == collection_helpers::kCanonicalMapAt ||
                                            path == collection_helpers::kCanonicalMapAtUnsafe);
   if (hasDefinitionFamilyPath(path) && !mapHelperShadowsVectorRead) {
@@ -283,7 +283,7 @@ std::string preferCanonicalStdlibCollectionHelperPath(ExprRewriteContext &rc,
     if (isTemplateMonomorphSoaReceiverType(inferCollectionReceiverFamily(rc, candidate))) {
       return true;
     }
-    if (candidate->kind != Expr::Kind::Call || candidate->isBinding) {
+    if (candidate->kind() != Expr::Kind::Call || candidate->isBinding) {
       return false;
     }
     std::string resolvedReceiverPath;
@@ -325,12 +325,13 @@ std::string preferCanonicalStdlibCollectionHelperPath(ExprRewriteContext &rc,
              path.find('/', 1) == std::string::npos && ctx.sourceDefs.count(path) == 0 &&
              ctx.helperOverloads.count(path) == 0) {
     helperName = path.substr(1);
-  } else if (!expr.isMethodCall && !expr.name.empty() && expr.name.find('/') == std::string::npos &&
-             ctx.sourceDefs.count(path) == 0 && ctx.helperOverloads.count(path) == 0) {
-    helperName = expr.name;
+  } else if (!expr.isMethodCall && !expr.name().empty() &&
+             expr.name().find('/') == std::string::npos && ctx.sourceDefs.count(path) == 0 &&
+             ctx.helperOverloads.count(path) == 0) {
+    helperName = expr.name();
   } else if (expr.isMethodCall &&
-             (expr.name == "remove_at" || expr.name == "remove_swap" ||
-              isStdlibVectorElementAccess(expr.name)) &&
+             (expr.name() == "remove_at" || expr.name() == "remove_swap" ||
+              isStdlibVectorElementAccess(expr.name())) &&
              ctx.sourceDefs.count(path) == 0 && ctx.helperOverloads.count(path) == 0) {
     // TODO-4753: every branch above this one is explicitly gated on
     // `!expr.isMethodCall` - none of them ever ran for method-call-sugar
@@ -348,9 +349,9 @@ std::string preferCanonicalStdlibCollectionHelperPath(ExprRewriteContext &rc,
     // supposed to interfere with - widening this to all method calls
     // regressed several diagnostic-pinning tests that require those paths
     // to keep rejecting specific visibility-gated shapes.
-    helperName = expr.name;
+    helperName = expr.name();
   } else if (mapHelperShadowsVectorRead) {
-    helperName = expr.name;
+    helperName = expr.name();
   } else {
     return path;
   }
@@ -381,8 +382,8 @@ std::string preferCanonicalStdlibCollectionHelperPath(ExprRewriteContext &rc,
     }
   }
   const bool isBarePublishedVectorMutatorSugar =
-      !expr.isMethodCall && !resolvesVectorFamilyPath && expr.namespacePrefix.empty() &&
-      expr.name == helperName && expr.name.find('/') == std::string::npos &&
+      !expr.isMethodCall && !resolvesVectorFamilyPath && expr.namespacePrefix().empty() &&
+      expr.name() == helperName && expr.name().find('/') == std::string::npos &&
       semantics::isPublishedVectorMutatorHelperName(helperName);
   const bool isMethodPublishedVectorMutatorSugar =
       expr.isMethodCall && semantics::isPublishedVectorMutatorHelperName(helperName);
@@ -401,8 +402,9 @@ std::string preferCanonicalStdlibCollectionHelperPath(ExprRewriteContext &rc,
     if (isBarePublishedVectorMutatorSugar) {
       // The bare call form is not a spelling of the helper: say what to write, where the call is.
       const std::string receiverText =
-          receiverExpr->kind == Expr::Kind::Name && !receiverExpr->name.empty() ? receiverExpr->name
-                                                                                : "<receiver>";
+          receiverExpr->kind() == Expr::Kind::Name && !receiverExpr->name().empty()
+              ? receiverExpr->name()
+              : "<receiver>";
       error += "; call it as a method: " + receiverText + "." + helperName + "(...)";
     }
     ctx.errorSourceLine = expr.sourceLine;
@@ -525,7 +527,7 @@ bool shouldDeferStdlibCollectionHelperTemplateRewrite(ExprRewriteContext &rc,
   const std::vector<semantics::ParameterInfo> &params = rc.params;
   auto &allowMathBare = rc.allowMathBare;
 
-  if (!expr.templateArgs.empty()) {
+  if (!expr.templateArgs().empty()) {
     return false;
   }
   auto forwardedEmptyConstructorPath = [] {

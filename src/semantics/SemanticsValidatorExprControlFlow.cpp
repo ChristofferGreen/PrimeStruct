@@ -7,7 +7,7 @@
 namespace primec::semantics {
 
 bool TypeCheckerExprs::isStructConstructorValueExpr(const Expr &expr) {
-  if (expr.kind == Expr::Kind::Call && !expr.isBinding) {
+  if (expr.kind() == Expr::Kind::Call && !expr.isBinding) {
     const std::string resolved = nameResolver_.resolveCalleePath(expr);
     if (state_.structNames.count(resolved) > 0) {
       return true;
@@ -21,9 +21,9 @@ bool TypeCheckerExprs::isStructConstructorValueExpr(const Expr &expr) {
     }
     return isStructConstructorValueExpr(expanded);
   }
-  if (isIfCall(expr) && expr.args.size() == 3) {
-    const Expr &thenArg = expr.args[1];
-    const Expr &elseArg = expr.args[2];
+  if (isIfCall(expr) && expr.args().size() == 3) {
+    const Expr &thenArg = expr.args()[1];
+    const Expr &elseArg = expr.args()[2];
     const Expr *thenValue = getIfBlockEnvelopeValueExpr(thenArg);
     const Expr *elseValue = getIfBlockEnvelopeValueExpr(elseArg);
     const Expr &thenExpr = thenValue ? *thenValue : thenArg;
@@ -42,19 +42,19 @@ bool TypeCheckerExprs::validateIfExpr(const std::vector<ParameterInfo> &params,
   auto failIfDiagnostic = [&](const Expr &diagnosticExpr, std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
-  if (hasNamedArguments(expr.argNames)) {
+  if (hasNamedArguments(expr.argNames())) {
     return failIfDiagnostic(expr, "named arguments not supported for builtin calls");
   }
-  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+  if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
     return failIfDiagnostic(expr, "if does not accept trailing block arguments");
   }
-  if (expr.args.size() != 3) {
+  if (expr.args().size() != 3) {
     return failIfDiagnostic(expr, "if requires condition, then, else");
   }
 
-  const Expr &cond = expr.args[0];
-  const Expr &thenArg = expr.args[1];
-  const Expr &elseArg = expr.args[2];
+  const Expr &cond = expr.args()[0];
+  const Expr &thenArg = expr.args()[1];
+  const Expr &elseArg = expr.args()[2];
   if (!validateExpr(params, locals, cond)) {
     return false;
   }
@@ -76,7 +76,7 @@ bool TypeCheckerExprs::validateIfExpr(const std::vector<ParameterInfo> &params,
     if (!isIfBlockEnvelope(branch)) {
       return failIfDiagnostic(branch, "if branches require block envelopes");
     }
-    if (branch.bodyArguments.empty()) {
+    if (branch.bodyArguments().empty()) {
       return failIfDiagnostic(branch,
                               std::string(label) + " block must produce a value");
     }
@@ -85,25 +85,24 @@ bool TypeCheckerExprs::validateIfExpr(const std::vector<ParameterInfo> &params,
     LocalBindingScope branchScope(state_, branchLocals);
     const Expr *valueExpr = nullptr;
     bool sawReturn = false;
-    for (const auto &bodyExpr : branch.bodyArguments) {
+    for (const auto &bodyExpr : branch.bodyArguments()) {
       if (isSyntheticBlockValueBinding(bodyExpr)) {
-        if (!validateExpr(params, branchLocals, bodyExpr.args.front())) {
+        if (!validateExpr(params, branchLocals, bodyExpr.args().front())) {
           return false;
         }
         if (!sawReturn) {
-          valueExpr = &bodyExpr.args.front();
+          valueExpr = &bodyExpr.args().front();
         }
         continue;
       }
       if (bodyExpr.isBinding) {
-        if (isParam(params, bodyExpr.name) || branchLocals.count(bodyExpr.name) > 0) {
-          return failIfDiagnostic(bodyExpr,
-                                  "duplicate binding name: " + bodyExpr.name);
+        if (isParam(params, bodyExpr.name()) || branchLocals.count(bodyExpr.name()) > 0) {
+          return failIfDiagnostic(bodyExpr, "duplicate binding name: " + bodyExpr.name());
         }
         BindingInfo info;
         std::optional<std::string> restrictType;
         if (!parseBindingInfo(bodyExpr,
-                              bodyExpr.namespacePrefix,
+                              bodyExpr.namespacePrefix(),
                               state_.structNames,
                               nameResolver_.importAliases(),
                               info,
@@ -112,28 +111,29 @@ bool TypeCheckerExprs::validateIfExpr(const std::vector<ParameterInfo> &params,
                               &state_.sumNames)) {
           return false;
         }
-        if (bodyExpr.args.empty()) {
+        if (bodyExpr.args().empty()) {
           if (!inference_.validateOmittedBindingInitializer(
-                  bodyExpr, info, bodyExpr.namespacePrefix)) {
+                  bodyExpr, info, bodyExpr.namespacePrefix())) {
             return false;
           }
         } else {
-          if (bodyExpr.args.size() != 1) {
+          if (bodyExpr.args().size() != 1) {
             return failIfDiagnostic(bodyExpr,
                                     "binding requires exactly one argument");
           }
-          if (!validateExpr(params, branchLocals, bodyExpr.args.front())) {
+          if (!validateExpr(params, branchLocals, bodyExpr.args().front())) {
             return false;
           }
           ReturnKind initKind =
-              inference_.inferExprReturnKind(bodyExpr.args.front(), params, branchLocals);
-          if (initKind == ReturnKind::Void && !isStructConstructorValueExpr(bodyExpr.args.front())) {
+              inference_.inferExprReturnKind(bodyExpr.args().front(), params, branchLocals);
+          if (initKind == ReturnKind::Void &&
+              !isStructConstructorValueExpr(bodyExpr.args().front())) {
             return failIfDiagnostic(bodyExpr,
                                     "binding initializer requires a value");
           }
           if (!hasExplicitBindingTypeTransform(bodyExpr)) {
             (void)inference_.inferBindingTypeFromInitializer(
-                bodyExpr.args.front(), params, branchLocals, info, &bodyExpr);
+                bodyExpr.args().front(), params, branchLocals, info, &bodyExpr);
           }
         }
         if (restrictType.has_value()) {
@@ -142,28 +142,32 @@ bool TypeCheckerExprs::validateIfExpr(const std::vector<ParameterInfo> &params,
                                       info.typeName,
                                       info.typeTemplateArg,
                                       hasTemplate,
-                                      bodyExpr.namespacePrefix)) {
+                                      bodyExpr.namespacePrefix())) {
             return failIfDiagnostic(bodyExpr,
                                     "restrict type does not match binding type");
           }
         }
-        if (info.typeName == "Reference" && !bodyExpr.args.empty()) {
-          const Expr &init = bodyExpr.args.front();
+        if (info.typeName == "Reference" && !bodyExpr.args().empty()) {
+          const Expr &init = bodyExpr.args().front();
           std::string pointerName;
           auto isReferenceInitializer = [&](const Expr &candidate) {
-            if (candidate.kind != Expr::Kind::Call) {
+            if (candidate.kind() != Expr::Kind::Call) {
               return false;
             }
-            if (getBuiltinPointerName(candidate, pointerName) && pointerName == "location" && candidate.args.size() == 1) {
+            if (getBuiltinPointerName(candidate, pointerName) && pointerName == "location" &&
+                candidate.args().size() == 1) {
               return true;
             }
-            if (!candidate.isMethodCall && isSimpleCallName(candidate, "borrow") && candidate.args.size() == 1) {
-              const Expr &storage = candidate.args.front();
+            if (!candidate.isMethodCall && isSimpleCallName(candidate, "borrow") &&
+                candidate.args().size() == 1) {
+              const Expr &storage = candidate.args().front();
               std::string builtinName;
-              if (storage.kind == Expr::Kind::Name ||
-                  (storage.kind == Expr::Kind::Call && storage.isFieldAccess && storage.args.size() == 1) ||
-                  (storage.kind == Expr::Kind::Call && getBuiltinPointerName(storage, builtinName) &&
-                   builtinName == "dereference" && storage.args.size() == 1)) {
+              if (storage.kind() == Expr::Kind::Name ||
+                  (storage.kind() == Expr::Kind::Call && storage.isFieldAccess &&
+                   storage.args().size() == 1) ||
+                  (storage.kind() == Expr::Kind::Call &&
+                   getBuiltinPointerName(storage, builtinName) && builtinName == "dereference" &&
+                   storage.args().size() == 1)) {
                 BindingInfo binding;
                 bool resolved = false;
                 if (inference_.resolveUninitializedStorageBinding(
@@ -198,20 +202,20 @@ bool TypeCheckerExprs::validateIfExpr(const std::vector<ParameterInfo> &params,
                                     "Reference bindings require location(...)");
           }
         }
-        inference_.insertLocalBinding(branchLocals, bodyExpr.name, std::move(info));
+        inference_.insertLocalBinding(branchLocals, bodyExpr.name(), std::move(info));
         continue;
       }
 
       if (isReturnCall(bodyExpr)) {
-        if (bodyExpr.args.size() != 1) {
+        if (bodyExpr.args().size() != 1) {
           return failIfDiagnostic(
               bodyExpr,
               std::string("return requires a value in ") + label + " block");
         }
-        if (!validateExpr(params, branchLocals, bodyExpr.args.front())) {
+        if (!validateExpr(params, branchLocals, bodyExpr.args().front())) {
           return false;
         }
-        valueExpr = &bodyExpr.args.front();
+        valueExpr = &bodyExpr.args().front();
         sawReturn = true;
         continue;
       }

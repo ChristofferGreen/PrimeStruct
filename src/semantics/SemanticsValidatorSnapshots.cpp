@@ -49,9 +49,9 @@ std::vector<LocalAutoBindingSnapshotEntry> TypeChecker::localAutoBindingSnapshot
           initializerResolvedPath = fact.initializerResolvedPath;
         }
         std::string initializerDirectCallResolvedPath;
-        const bool hasDirectCallInitializer = expr.args.size() == 1 &&
-                                              expr.args.front().kind == Expr::Kind::Call &&
-                                              !expr.args.front().isMethodCall;
+        const bool hasDirectCallInitializer = expr.args().size() == 1 &&
+                                              expr.args().front().kind() == Expr::Kind::Call &&
+                                              !expr.args().front().isMethodCall;
         if (!fact.directCallResolvedPath.empty()) {
           initializerDirectCallResolvedPath = fact.directCallResolvedPath;
         } else if (hasDirectCallInitializer && !fact.initializerResolvedPath.empty()) {
@@ -66,7 +66,7 @@ std::vector<LocalAutoBindingSnapshotEntry> TypeChecker::localAutoBindingSnapshot
         }
         std::string initializerMethodCallResolvedPath;
         const bool hasMethodCallInitializer =
-            expr.args.size() == 1 && expr.args.front().isMethodCall;
+            expr.args().size() == 1 && expr.args().front().isMethodCall;
         if (!fact.methodCallResolvedPath.empty()) {
           initializerMethodCallResolvedPath = fact.methodCallResolvedPath;
         } else if (hasMethodCallInitializer && !fact.initializerResolvedPath.empty()) {
@@ -125,7 +125,7 @@ std::vector<LocalAutoBindingSnapshotEntry> TypeChecker::localAutoBindingSnapshot
         }
         entries.push_back(LocalAutoBindingSnapshotEntry{
             scopePath,
-            expr.name,
+            expr.name(),
             sourceLine,
             sourceColumn,
             fact.binding,
@@ -155,20 +155,20 @@ std::vector<LocalAutoBindingSnapshotEntry> TypeChecker::localAutoBindingSnapshot
         });
       }
     }
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       visitExpr(scopePath, arg);
     }
-    for (const auto &bodyExpr : expr.bodyArguments) {
+    for (const auto &bodyExpr : expr.bodyArguments()) {
       visitExpr(scopePath, bodyExpr);
     }
   };
 
   for (const auto &definition : state_.program.definitions) {
     for (const auto &parameter : definition.parameters) {
-      for (const auto &arg : parameter.args) {
+      for (const auto &arg : parameter.args()) {
         visitExpr(definition.fullPath, arg);
       }
-      for (const auto &bodyExpr : parameter.bodyArguments) {
+      for (const auto &bodyExpr : parameter.bodyArguments()) {
         visitExpr(definition.fullPath, bodyExpr);
       }
     }

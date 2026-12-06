@@ -18,39 +18,39 @@ bool NameResolver::resolveStringTarget(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
-  if (target.kind == Expr::Kind::StringLiteral) {
+  if (target.kind() == Expr::Kind::StringLiteral) {
     return true;
   }
-  if (target.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (target.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       return paramBinding->typeName == "string";
     }
-    auto it = locals.find(target.name);
+    auto it = locals.find(target.name());
     return it != locals.end() && it->second.typeName == "string";
   }
   BindingInfo fieldBinding;
   if (resolveFieldBindingTarget(params, locals, target, fieldBinding)) {
     return fieldBinding.typeName == "string";
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     std::string collectionTypePath;
     if (resolveCallCollectionTypePath(target, params, locals, collectionTypePath) &&
         collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::String)) {
       return true;
     }
-    if (target.isMethodCall && target.name == "why" && !target.args.empty()) {
-      const Expr &receiverExpr = target.args.front();
-      if (receiverExpr.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name)) {
+    if (target.isMethodCall && target.name() == "why" && !target.args().empty()) {
+      const Expr &receiverExpr = target.args().front();
+      if (receiverExpr.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name())) {
           if (normalizeBindingTypeName(paramBinding->typeName) == "FileError") {
             return true;
           }
-        } else if (auto it = locals.find(receiverExpr.name); it != locals.end()) {
+        } else if (auto it = locals.find(receiverExpr.name()); it != locals.end()) {
           if (normalizeBindingTypeName(it->second.typeName) == "FileError") {
             return true;
           }
         }
-        if (receiverExpr.name == "Result") {
+        if (receiverExpr.name() == "Result") {
           return true;
         }
       }
@@ -63,7 +63,7 @@ bool NameResolver::resolveStringTarget(
       }
     }
     std::string builtinName;
-    if (getBuiltinArrayAccessName(target, builtinName) && target.args.size() == 2) {
+    if (getBuiltinArrayAccessName(target, builtinName) && target.args().size() == 2) {
       if (const Expr *accessReceiver = resolveBuiltinAccessReceiverExpr(target)) {
         std::string elemType;
         std::string keyValueValueType;

@@ -164,24 +164,24 @@ bool transformsMentionName(const std::vector<Transform> &transforms, const std::
 }
 
 bool exprMentionsName(const Expr &expr, const std::string &name) {
-  if ((expr.kind == Expr::Kind::Name || expr.kind == Expr::Kind::Call) && !expr.isFieldAccess &&
-      !expr.isMethodCall && expr.name == name) {
+  if ((expr.kind() == Expr::Kind::Name || expr.kind() == Expr::Kind::Call) && !expr.isFieldAccess &&
+      !expr.isMethodCall && expr.name() == name) {
     return true;
   }
-  if (transformsMentionName(expr.transforms, name)) {
+  if (transformsMentionName(expr.transforms(), name)) {
     return true;
   }
-  for (const std::string &arg : expr.templateArgs) {
+  for (const std::string &arg : expr.templateArgs()) {
     if (mentionsUnqualifiedName(arg, name)) {
       return true;
     }
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     if (exprMentionsName(arg, name)) {
       return true;
     }
   }
-  for (const Expr &arg : expr.bodyArguments) {
+  for (const Expr &arg : expr.bodyArguments()) {
     if (exprMentionsName(arg, name)) {
       return true;
     }

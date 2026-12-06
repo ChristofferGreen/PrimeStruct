@@ -58,12 +58,12 @@ PhaseStatus TypeCheckerExprs::resolveCollectionMethodTargets(ExprCallContext &cc
   methodResolutionContext.unavailableMethodDiagnostic =
       methodCompatibilitySetup.unavailableMethodDiagnostic;
   const bool isIndexedArgsPackKeyValueMethodReceiver = [&]() {
-    if (!expr.isMethodCall || expr.args.empty() ||
+    if (!expr.isMethodCall || expr.args().empty() ||
         !nameResolver_.isIndexedArgsPackKeyValueReceiverTarget(
-            expr.args.front(), dispatchBootstrap.dispatchResolvers)) {
+            expr.args().front(), dispatchBootstrap.dispatchResolvers)) {
       return false;
     }
-    std::string methodName = nameResolver_.normalizeCollectionMethodName(expr.name);
+    std::string methodName = nameResolver_.normalizeCollectionMethodName(expr.name());
     const size_t slash = methodName.find_last_of('/');
     if (slash != std::string::npos) {
       methodName = methodName.substr(slash + 1);
@@ -75,9 +75,9 @@ PhaseStatus TypeCheckerExprs::resolveCollectionMethodTargets(ExprCallContext &cc
            collection_helpers::isAtUnsafeHelperName(methodName) ||
            collection_helpers::isInsertHelperName(methodName);
   }();
-  if (expr.isMethodCall && !expr.args.empty() && !isIndexedArgsPackKeyValueMethodReceiver &&
-      expr.args.front().kind == Expr::Kind::Call) {
-    if (!validateExpr(params, locals, expr.args.front())) {
+  if (expr.isMethodCall && !expr.args().empty() && !isIndexedArgsPackKeyValueMethodReceiver &&
+      expr.args().front().kind() == Expr::Kind::Call) {
+    if (!validateExpr(params, locals, expr.args().front())) {
       return cc.done(false);
     }
   }
@@ -111,15 +111,16 @@ PhaseStatus TypeCheckerExprs::resolveCollectionMethodTargets(ExprCallContext &cc
         return "Unknown";
       };
       std::string receiverSummary = "none";
-      if (!expr.args.empty()) {
-        const Expr &receiver = expr.args.front();
-        receiverSummary = std::string(exprKindName(receiver.kind)) + ":" + receiver.name +
-                          " ns=" + receiver.namespacePrefix;
+      if (!expr.args().empty()) {
+        const Expr &receiver = expr.args().front();
+        receiverSummary = std::string(exprKindName(receiver.kind())) + ":" + receiver.name() +
+                          " ns=" + receiver.namespacePrefix();
       }
       return cc.done(failExprRootDiagnostic(
-          "validateExprMethodCallTarget failed name=" + expr.name + " ns=" + expr.namespacePrefix +
-          " resolved=" + resolved + " templateArgs=" + std::to_string(expr.templateArgs.size()) +
-          " args=" + std::to_string(expr.args.size()) + " receiver=" + receiverSummary));
+          "validateExprMethodCallTarget failed name=" + expr.name() +
+          " ns=" + expr.namespacePrefix() + " resolved=" + resolved +
+          " templateArgs=" + std::to_string(expr.templateArgs().size()) +
+          " args=" + std::to_string(expr.args().size()) + " receiver=" + receiverSummary));
     }
     return cc.done(false);
   }
@@ -186,60 +187,61 @@ PhaseStatus TypeCheckerExprs::resolveCollectionMethodTargets(ExprCallContext &cc
                                               std::string &ignoreBorrowNameOut) -> bool {
       borrowRootOut.clear();
       ignoreBorrowNameOut.clear();
-      if (receiverExpr.kind == Expr::Kind::Name) {
-        const BindingInfo *binding = resolveNamedBinding(receiverExpr.name);
+      if (receiverExpr.kind() == Expr::Kind::Name) {
+        const BindingInfo *binding = resolveNamedBinding(receiverExpr.name());
         if (binding == nullptr || !isSoaBorrowBinding(*binding)) {
           return false;
         }
         const std::string normalizedType = normalizeBindingTypeName(binding->typeName);
         if (normalizedType == "Reference" || normalizedType == "Pointer") {
-          ignoreBorrowNameOut = receiverExpr.name;
+          ignoreBorrowNameOut = receiverExpr.name();
           if (!binding->referenceRoot.empty()) {
             borrowRootOut = binding->referenceRoot;
           } else {
-            borrowRootOut = receiverExpr.name;
+            borrowRootOut = receiverExpr.name();
           }
           return true;
         }
-        borrowRootOut = receiverExpr.name;
+        borrowRootOut = receiverExpr.name();
         return true;
       }
-      if (receiverExpr.kind != Expr::Kind::Call) {
+      if (receiverExpr.kind() != Expr::Kind::Call) {
         return false;
       }
       std::string builtinName;
       if (getBuiltinPointerName(receiverExpr, builtinName) && builtinName == "dereference" &&
-          receiverExpr.args.size() == 1) {
-        const Expr &pointerExpr = receiverExpr.args.front();
-        if (pointerExpr.kind == Expr::Kind::Name) {
-          const BindingInfo *binding = resolveNamedBinding(pointerExpr.name);
+          receiverExpr.args().size() == 1) {
+        const Expr &pointerExpr = receiverExpr.args().front();
+        if (pointerExpr.kind() == Expr::Kind::Name) {
+          const BindingInfo *binding = resolveNamedBinding(pointerExpr.name());
           if (binding == nullptr || binding->referenceRoot.empty() ||
               !isSoaBorrowBinding(*binding)) {
             return false;
           }
-          ignoreBorrowNameOut = pointerExpr.name;
+          ignoreBorrowNameOut = pointerExpr.name();
           borrowRootOut = binding->referenceRoot;
           return true;
         }
         if (getBuiltinPointerName(pointerExpr, builtinName) && builtinName == "location" &&
-            pointerExpr.args.size() == 1 && pointerExpr.args.front().kind == Expr::Kind::Name) {
-          const BindingInfo *binding = resolveNamedBinding(pointerExpr.args.front().name);
+            pointerExpr.args().size() == 1 &&
+            pointerExpr.args().front().kind() == Expr::Kind::Name) {
+          const BindingInfo *binding = resolveNamedBinding(pointerExpr.args().front().name());
           if (binding == nullptr || !isSoaBorrowBinding(*binding)) {
             return false;
           }
-          borrowRootOut = pointerExpr.args.front().name;
+          borrowRootOut = pointerExpr.args().front().name();
           return true;
         }
       }
       return false;
     };
     const Expr *receiverExpr = nullptr;
-    if (hasMethodReceiverIndex && methodReceiverIndex < expr.args.size()) {
-      receiverExpr = &expr.args[methodReceiverIndex];
-    } else if (expr.isMethodCall && !expr.args.empty()) {
-      receiverExpr = &expr.args.front();
-    } else if (!expr.args.empty()) {
-      receiverExpr = &expr.args.front();
+    if (hasMethodReceiverIndex && methodReceiverIndex < expr.args().size()) {
+      receiverExpr = &expr.args()[methodReceiverIndex];
+    } else if (expr.isMethodCall && !expr.args().empty()) {
+      receiverExpr = &expr.args().front();
+    } else if (!expr.args().empty()) {
+      receiverExpr = &expr.args().front();
     }
     if (receiverExpr != nullptr) {
       std::string borrowRoot;
@@ -339,18 +341,18 @@ PhaseStatus TypeCheckerExprs::resolveCollectionTargets(ExprCallContext &cc) {
     // vector field (`grid.rows.pop()`) stays a statement; elements of a variadic pack have no
     // in-place mutation.
     bool keepsStatementContext = false;
-    if (const Expr &receiver = rewrittenDirectCollectionFallbackCall->args.empty()
+    if (const Expr &receiver = rewrittenDirectCollectionFallbackCall->args().empty()
                                    ? expr
-                                   : rewrittenDirectCollectionFallbackCall->args.front();
-        receiver.kind == Expr::Kind::Call &&
-        ((receiver.isFieldAccess && receiver.args.size() == 1) ||
-         (!receiver.isFieldAccess && receiver.args.size() == 2 &&
+                                   : rewrittenDirectCollectionFallbackCall->args().front();
+        receiver.kind() == Expr::Kind::Call &&
+        ((receiver.isFieldAccess && receiver.args().size() == 1) ||
+         (!receiver.isFieldAccess && receiver.args().size() == 2 &&
           (isSimpleCallName(receiver, "at") || isSimpleCallName(receiver, "at_unsafe"))))) {
       const Expr *root = BorrowChecker::containerPlaceRoot(receiver);
       const BindingInfo *rootBinding =
-          root->kind == Expr::Kind::Name ? findParamBinding(params, root->name) : nullptr;
-      if (rootBinding == nullptr && root->kind == Expr::Kind::Name) {
-        if (const auto it = locals.find(root->name); it != locals.end()) {
+          root->kind() == Expr::Kind::Name ? findParamBinding(params, root->name()) : nullptr;
+      if (rootBinding == nullptr && root->kind() == Expr::Kind::Name) {
+        if (const auto it = locals.find(root->name()); it != locals.end()) {
           rootBinding = &it->second;
         }
       }
@@ -414,7 +416,7 @@ PhaseStatus TypeCheckerExprs::resolveCollectionTargets(ExprCallContext &cc) {
     return cc.done(false);
   }
   auto validateResolvedCanonicalKeyValueAccessKey = [&]() -> bool {
-    if (expr.isMethodCall || expr.args.size() != 2) {
+    if (expr.isMethodCall || expr.args().size() != 2) {
       return true;
     }
     const StdlibSurfaceMetadata *metadata = keyValueHelperSurfaceMetadataLocal();
@@ -430,10 +432,11 @@ PhaseStatus TypeCheckerExprs::resolveCollectionTargets(ExprCallContext &cc) {
     }
     std::string keyValueKeyType;
     if (!nameResolver_.resolveKeyValueKeyType(
-            expr.args.front(), dispatchBootstrap.dispatchResolvers, keyValueKeyType)) {
+            expr.args().front(), dispatchBootstrap.dispatchResolvers, keyValueKeyType)) {
       std::string receiverTypeText;
       std::string keyValueValueType;
-      if (!inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) ||
+      if (!inference_.inferQueryExprTypeText(
+              expr.args().front(), params, locals, receiverTypeText) ||
           !extractKeyValueCollectionTypesFromTypeText(
               receiverTypeText, keyValueKeyType, keyValueValueType)) {
         return true;
@@ -442,16 +445,16 @@ PhaseStatus TypeCheckerExprs::resolveCollectionTargets(ExprCallContext &cc) {
     auto failKeyValueKeyDiagnostic = [&]() {
       if (collection_helpers::isTryAtHelperName(helperName)) {
         if (normalizeBindingTypeName(keyValueKeyType) == "string") {
-          return diagnostics_.failExprDiagnostic(expr.args[1], "tryAt requires string map key");
+          return diagnostics_.failExprDiagnostic(expr.args()[1], "tryAt requires string map key");
         }
-        return diagnostics_.failExprDiagnostic(expr.args[1],
+        return diagnostics_.failExprDiagnostic(expr.args()[1],
                                                "tryAt requires map key type " + keyValueKeyType);
       }
       return diagnostics_.failExprDiagnostic(
-          expr.args[1], "argument type mismatch for " + resolved + " parameter key");
+          expr.args()[1], "argument type mismatch for " + resolved + " parameter key");
     };
     if (normalizeBindingTypeName(keyValueKeyType) == "string") {
-      if (!nameResolver_.isStringExprForArgumentValidation(expr.args[1],
+      if (!nameResolver_.isStringExprForArgumentValidation(expr.args()[1],
                                                            dispatchBootstrap.dispatchResolvers)) {
         return failKeyValueKeyDiagnostic();
       }
@@ -462,10 +465,10 @@ PhaseStatus TypeCheckerExprs::resolveCollectionTargets(ExprCallContext &cc) {
       return true;
     }
     if (dispatchBootstrap.dispatchResolvers.resolveStringTarget != nullptr &&
-        dispatchBootstrap.dispatchResolvers.resolveStringTarget(expr.args[1])) {
+        dispatchBootstrap.dispatchResolvers.resolveStringTarget(expr.args()[1])) {
       return failKeyValueKeyDiagnostic();
     }
-    const ReturnKind argKind = inference_.inferExprReturnKind(expr.args[1], params, locals);
+    const ReturnKind argKind = inference_.inferExprReturnKind(expr.args()[1], params, locals);
     if (argKind != ReturnKind::Unknown && argKind != keyKind) {
       return failKeyValueKeyDiagnostic();
     }

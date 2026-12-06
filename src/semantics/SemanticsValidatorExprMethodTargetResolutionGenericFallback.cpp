@@ -150,7 +150,7 @@ bool NameResolver::resolveMethodTargetGenericFallback(
       return true;
     }
   }
-  if (receiver.kind == Expr::Kind::Name && receiver.name == "FileError" &&
+  if (receiver.kind() == Expr::Kind::Name && receiver.name() == "FileError" &&
       (normalizedMethodName == "why" || normalizedMethodName == "is_eof" ||
        normalizedMethodName == "eof" || normalizedMethodName == "status" ||
        normalizedMethodName == "result")) {
@@ -170,7 +170,7 @@ bool NameResolver::resolveMethodTargetGenericFallback(
     return setCollectionMethodTarget(collection_helpers::kRootedStringPrefix + normalizedMethodName);
   }
   if (typeName.empty()) {
-    if (receiver.kind == Expr::Kind::Call && !host_.validateExpr(params, locals, receiver)) {
+    if (receiver.kind() == Expr::Kind::Call && !host_.validateExpr(params, locals, receiver)) {
       stampFileErrorResultFailure("validate-receiver-call", typeName, {});
       return false;
     }
@@ -250,7 +250,7 @@ bool NameResolver::resolveMethodTargetGenericFallback(
         }
       }
       const std::string lookupNamespace =
-          !receiver.namespacePrefix.empty() ? receiver.namespacePrefix : currentNamespace;
+          !receiver.namespacePrefix().empty() ? receiver.namespacePrefix() : currentNamespace;
       std::string normalizedPointeeBaseType = normalizedPointeeType;
       if (!normalizedPointeeBaseType.empty() &&
           normalizedPointeeBaseType.front() == '/') {
@@ -296,15 +296,16 @@ bool NameResolver::resolveMethodTargetGenericFallback(
   if (normalizedBaseTypeName == "args") {
     return false;
   }
-  std::string resolvedType = resolveMethodTargetStructTypePath(typeName, receiver.namespacePrefix);
+  std::string resolvedType =
+      resolveMethodTargetStructTypePath(typeName, receiver.namespacePrefix());
   if (resolvedType.empty()) {
-    resolvedType = resolveSumTypePath(
-        typeName.empty() || typeTemplateArg.empty() ? typeName
-                                                     : typeName + "<" + typeTemplateArg + ">",
-        receiver.namespacePrefix);
+    resolvedType = resolveSumTypePath(typeName.empty() || typeTemplateArg.empty()
+                                          ? typeName
+                                          : typeName + "<" + typeTemplateArg + ">",
+                                      receiver.namespacePrefix());
   }
   if (resolvedType.empty()) {
-    resolvedType = resolveTypePath(typeName, receiver.namespacePrefix);
+    resolvedType = resolveTypePath(typeName, receiver.namespacePrefix());
   }
   if (resolveDeclaredSumMethodTarget(resolvedType, normalizedMethodName, resolvedOut,
                                      isBuiltinOut)) {
@@ -316,15 +317,13 @@ bool NameResolver::resolveMethodTargetGenericFallback(
       handledRetiredMaybeMutableHelper) {
     return ok;
   }
-  if (traceFileErrorResult && receiver.kind == Expr::Kind::Name &&
-      receiver.name == "FileError" && resolvedType.empty()) {
+  if (traceFileErrorResult && receiver.kind() == Expr::Kind::Name &&
+      receiver.name() == "FileError" && resolvedType.empty()) {
     return failMethodTargetResolutionDiagnostic(
         "resolveMethodTarget FileError-result-fallthrough receiver.kind=" +
-        std::string(exprKindName(receiver.kind)) +
-        " receiver.name=" + receiver.name +
-        " receiver.namespace=" + receiver.namespacePrefix +
-        " call.namespace=" + callNamespacePrefix +
-        " typeName=" + typeName);
+        std::string(exprKindName(receiver.kind())) + " receiver.name=" + receiver.name() +
+        " receiver.namespace=" + receiver.namespacePrefix() +
+        " call.namespace=" + callNamespacePrefix + " typeName=" + typeName);
   }
   if ((normalizedMethodName == "count" || normalizedMethodName == "capacity" ||
        normalizedMethodName == "at" || normalizedMethodName == "at_unsafe") &&

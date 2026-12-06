@@ -30,20 +30,21 @@ bool TypeCheckerInference::resolveUninitializedStorageBinding(
   };
   std::function<bool(const Expr &, BindingInfo &)> resolvePointerBinding;
   resolvePointerBinding = [&](const Expr &pointerExpr, BindingInfo &pointerBinding) -> bool {
-    if (pointerExpr.kind == Expr::Kind::Name) {
-      if (const BindingInfo *binding = findBinding(params, locals, pointerExpr.name)) {
+    if (pointerExpr.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *binding = findBinding(params, locals, pointerExpr.name())) {
         pointerBinding = *binding;
         return true;
       }
       return false;
     }
-    if (pointerExpr.kind != Expr::Kind::Call) {
+    if (pointerExpr.kind() != Expr::Kind::Call) {
       return false;
     }
     std::string accessBuiltin;
-    if (getBuiltinArrayAccessName(pointerExpr, accessBuiltin) && pointerExpr.args.size() == 2 &&
-        pointerExpr.args.front().kind == Expr::Kind::Name) {
-      if (const BindingInfo *binding = findBinding(params, locals, pointerExpr.args.front().name)) {
+    if (getBuiltinArrayAccessName(pointerExpr, accessBuiltin) && pointerExpr.args().size() == 2 &&
+        pointerExpr.args().front().kind() == Expr::Kind::Name) {
+      if (const BindingInfo *binding =
+              findBinding(params, locals, pointerExpr.args().front().name())) {
         std::string elementType;
         if (getArgsPackElementType(*binding, elementType)) {
           BindingInfo elementBinding;
@@ -65,14 +66,11 @@ bool TypeCheckerInference::resolveUninitializedStorageBinding(
     }
     std::string pointerBuiltin;
     if (getBuiltinPointerName(pointerExpr, pointerBuiltin) && pointerBuiltin == "location" &&
-        pointerExpr.args.size() == 1) {
+        pointerExpr.args().size() == 1) {
       BindingInfo pointeeBinding;
       bool pointeeResolved = false;
-      if (!resolveUninitializedStorageBinding(params,
-                                              locals,
-                                              pointerExpr.args.front(),
-                                              pointeeBinding,
-                                              pointeeResolved)) {
+      if (!resolveUninitializedStorageBinding(
+              params, locals, pointerExpr.args().front(), pointeeBinding, pointeeResolved)) {
         return false;
       }
       if (!pointeeResolved) {
@@ -110,18 +108,18 @@ bool TypeCheckerInference::resolveUninitializedStorageBinding(
     }
     return false;
   };
-  if (storage.kind == Expr::Kind::Name) {
-    if (const BindingInfo *binding = findBinding(params, locals, storage.name)) {
+  if (storage.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *binding = findBinding(params, locals, storage.name())) {
       bindingOut = *binding;
       resolvedOut = true;
     }
     return true;
   }
-  if (storage.kind == Expr::Kind::Call) {
+  if (storage.kind() == Expr::Kind::Call) {
     std::string pointerBuiltin;
     if (getBuiltinPointerName(storage, pointerBuiltin) && pointerBuiltin == "dereference" &&
-        storage.args.size() == 1) {
-      const Expr &pointerExpr = storage.args.front();
+        storage.args().size() == 1) {
+      const Expr &pointerExpr = storage.args().front();
       BindingInfo pointerBinding;
       if (resolvePointerBinding(pointerExpr, pointerBinding)) {
         const std::string normalizedPointerType = normalizeBindingTypeName(pointerBinding.typeName);
@@ -135,7 +133,7 @@ bool TypeCheckerInference::resolveUninitializedStorageBinding(
       return true;
     }
   }
-  if (!storage.isFieldAccess || storage.args.size() != 1) {
+  if (!storage.isFieldAccess || storage.args().size() != 1) {
     return true;
   }
   auto resolveStructReceiverPath = [&](const Expr &receiver, std::string &structPathOut) -> bool {
@@ -155,8 +153,8 @@ bool TypeCheckerInference::resolveUninitializedStorageBinding(
       }
       return !structPathOut.empty();
     };
-    if (receiver.kind == Expr::Kind::Name) {
-      const BindingInfo *receiverBinding = findBinding(params, locals, receiver.name);
+    if (receiver.kind() == Expr::Kind::Name) {
+      const BindingInfo *receiverBinding = findBinding(params, locals, receiver.name());
       if (!receiverBinding) {
         return false;
       }
@@ -165,9 +163,9 @@ bool TypeCheckerInference::resolveUninitializedStorageBinding(
           !receiverBinding->typeTemplateArg.empty()) {
         receiverType = receiverBinding->typeTemplateArg;
       }
-      return assignStructPathFromType(receiverType, receiver.namespacePrefix);
+      return assignStructPathFromType(receiverType, receiver.namespacePrefix());
     }
-    if (receiver.kind != Expr::Kind::Call || receiver.isBinding) {
+    if (receiver.kind() != Expr::Kind::Call || receiver.isBinding) {
       return false;
     }
     std::string inferredStruct = inferStructReturnPath(receiver, params, locals);
@@ -182,7 +180,7 @@ bool TypeCheckerInference::resolveUninitializedStorageBinding(
     }
     return false;
   };
-  const Expr &receiver = storage.args.front();
+  const Expr &receiver = storage.args().front();
   std::string structPath;
   if (!resolveStructReceiverPath(receiver, structPath)) {
     return true;
@@ -192,7 +190,7 @@ bool TypeCheckerInference::resolveUninitializedStorageBinding(
     return true;
   }
   auto isStaticField = [](const Expr &stmt) -> bool {
-    for (const auto &transform : stmt.transforms) {
+    for (const auto &transform : stmt.transforms()) {
       if (transform.name == "static" || transform.name == "ctor_only") {
         return true;
       }
@@ -204,7 +202,7 @@ bool TypeCheckerInference::resolveUninitializedStorageBinding(
         isCompileTimeTypeBinding(stmt)) {
       continue;
     }
-    if (stmt.name != storage.name) {
+    if (stmt.name() != storage.name()) {
       continue;
     }
     BindingInfo fieldBinding;

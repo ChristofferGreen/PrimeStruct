@@ -130,7 +130,7 @@ bool isRemovedCountFallbackKeyValueHelper(std::string_view helperName) {
 }
 
 bool isArgsPackParam(const Expr &param) {
-  for (const auto &transform : param.transforms) {
+  for (const auto &transform : param.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
     }
@@ -146,11 +146,8 @@ bool isArgsPackParam(const Expr &param) {
 }
 
 bool isEmptyBraceBlockArgument(const Expr &arg) {
-  return arg.kind == Expr::Kind::Call &&
-         arg.name == "block" &&
-         arg.args.empty() &&
-         arg.bodyArguments.empty() &&
-         arg.hasBodyArguments;
+  return arg.kind() == Expr::Kind::Call && arg.name() == "block" && arg.args().empty() &&
+         arg.bodyArguments().empty() && arg.hasBodyArguments;
 }
 
 } // namespace
@@ -195,20 +192,20 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
   std::string &error,
   std::function<bool(const Expr &)> isCollectionAccessReceiverExpr) {
   auto resolveDirectHelperPath = [&]() {
-    if (!expr.name.empty() && expr.name.front() == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name().front() == '/') {
+      return expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      std::string scoped = expr.namespacePrefix;
+    if (!expr.namespacePrefix().empty()) {
+      std::string scoped = expr.namespacePrefix();
       if (!scoped.empty() && scoped.front() != '/') {
         scoped.insert(scoped.begin(), '/');
       }
-      return scoped + "/" + expr.name;
+      return scoped + "/" + expr.name();
     }
-    return expr.name;
+    return expr.name();
   };
   auto isExplicitRemovedCountLikeAliasCall = [&](std::string_view helperName) {
-    if (expr.kind != Expr::Kind::Call || expr.isMethodCall) {
+    if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
       return false;
     }
     const std::string directHelperPath = resolveDirectHelperPath();
@@ -222,7 +219,7 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
            matchesCollectionRoot("soa");
   };
   auto isExplicitRemovedKeyValueHelperAliasCall = [&]() {
-    if (expr.kind != Expr::Kind::Call || expr.isMethodCall) {
+    if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
       return false;
     }
     const std::string directHelperPath = resolveDirectHelperPath();
@@ -274,13 +271,14 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
   } else if (isVectorMutatorCall) {
     expectedArgCount = expectedVectorMutatorArgCount();
   }
-  if (expr.isMethodCall || (!isCountCall && !isCapacityCall && !isAccessCall && !isVectorMutatorCall) ||
-      expr.args.size() != expectedArgCount) {
+  if (expr.isMethodCall ||
+      (!isCountCall && !isCapacityCall && !isAccessCall && !isVectorMutatorCall) ||
+      expr.args().size() != expectedArgCount) {
     return CountMethodFallbackResult::NotHandled;
   }
 
   auto hasNamedArgs = [&]() {
-    for (const auto &argName : expr.argNames) {
+    for (const auto &argName : expr.argNames()) {
       if (argName.has_value()) {
         return true;
       }
@@ -292,25 +290,25 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
     methodExpr.isMethodCall = true;
     methodExpr.semanticNodeId = 0;
     if (hasVectorHelperAlias) {
-      methodExpr.name = normalizedVectorHelperName;
+      methodExpr.setName(normalizedVectorHelperName);
     } else if (std::string borrowedKeyValueHelperName; resolveBorrowedKeyValueHelperAliasName(methodExpr, borrowedKeyValueHelperName)) {
-      methodExpr.name = borrowedKeyValueHelperName;
+      methodExpr.setName(borrowedKeyValueHelperName);
     } else if (hasKeyValueHelperAlias) {
-      methodExpr.name = normalizedKeyValueHelperName;
+      methodExpr.setName(normalizedKeyValueHelperName);
     }
-    if (receiverIndex != 0 && receiverIndex < methodExpr.args.size()) {
-      std::swap(methodExpr.args[0], methodExpr.args[receiverIndex]);
-      if (methodExpr.argNames.size() < methodExpr.args.size()) {
-        methodExpr.argNames.resize(methodExpr.args.size());
+    if (receiverIndex != 0 && receiverIndex < methodExpr.args().size()) {
+      std::swap(methodExpr.mutableArgs()[0], methodExpr.mutableArgs()[receiverIndex]);
+      if (methodExpr.argNames().size() < methodExpr.args().size()) {
+        methodExpr.mutableArgNames().resize(methodExpr.args().size());
       }
-      std::swap(methodExpr.argNames[0], methodExpr.argNames[receiverIndex]);
+      std::swap(methodExpr.mutableArgNames()[0], methodExpr.mutableArgNames()[receiverIndex]);
     }
     return methodExpr;
   };
 
   std::vector<size_t> receiverIndices;
   auto appendReceiverIndex = [&](size_t index) {
-    if (index >= expr.args.size()) {
+    if (index >= expr.args().size()) {
       return;
     }
     for (size_t existing : receiverIndices) {
@@ -322,14 +320,14 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
   };
   const bool hasNamedArgsValue = hasNamedArgs();
   const bool primaryReceiverIsFallbackCandidate =
-      expr.args.empty() || !isCollectionAccessReceiverExpr ||
-      isCollectionAccessReceiverExpr(expr.args.front());
+      expr.args().empty() || !isCollectionAccessReceiverExpr ||
+      isCollectionAccessReceiverExpr(expr.args().front());
   if (hasNamedArgsValue) {
     bool hasValuesNamedReceiver = false;
     if (isVectorMutatorCall || isAccessCall) {
-      for (size_t i = 0; i < expr.args.size(); ++i) {
-        if (i < expr.argNames.size() && expr.argNames[i].has_value() &&
-            *expr.argNames[i] == "values") {
+      for (size_t i = 0; i < expr.args().size(); ++i) {
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+            *expr.argNames()[i] == "values") {
           appendReceiverIndex(i);
           hasValuesNamedReceiver = true;
         }
@@ -339,7 +337,7 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
       if (primaryReceiverIsFallbackCandidate) {
         appendReceiverIndex(0);
       }
-      for (size_t i = 1; i < expr.args.size(); ++i) {
+      for (size_t i = 1; i < expr.args().size(); ++i) {
         appendReceiverIndex(i);
       }
     }
@@ -349,36 +347,40 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
     }
   }
   const bool probePositionalReorderedVectorMutatorReceiver =
-      isVectorMutatorCall && !hasNamedArgsValue && expr.args.size() > 1 &&
-      (expr.args.front().kind == Expr::Kind::Literal || expr.args.front().kind == Expr::Kind::BoolLiteral ||
-       expr.args.front().kind == Expr::Kind::FloatLiteral || expr.args.front().kind == Expr::Kind::StringLiteral ||
-       expr.args.front().kind == Expr::Kind::Name);
+      isVectorMutatorCall && !hasNamedArgsValue && expr.args().size() > 1 &&
+      (expr.args().front().kind() == Expr::Kind::Literal ||
+       expr.args().front().kind() == Expr::Kind::BoolLiteral ||
+       expr.args().front().kind() == Expr::Kind::FloatLiteral ||
+       expr.args().front().kind() == Expr::Kind::StringLiteral ||
+       expr.args().front().kind() == Expr::Kind::Name);
   if (probePositionalReorderedVectorMutatorReceiver) {
-    for (size_t i = 1; i < expr.args.size(); ++i) {
+    for (size_t i = 1; i < expr.args().size(); ++i) {
       appendReceiverIndex(i);
     }
   }
   const bool probePositionalReorderedAccessReceiver =
-      isAccessCall && !hasNamedArgsValue && expr.args.size() > 1 &&
-      (expr.args.front().kind == Expr::Kind::Literal || expr.args.front().kind == Expr::Kind::BoolLiteral ||
-       expr.args.front().kind == Expr::Kind::FloatLiteral || expr.args.front().kind == Expr::Kind::StringLiteral ||
-       (expr.args.front().kind == Expr::Kind::Name &&
-        (!isCollectionAccessReceiverExpr ||
-         !isCollectionAccessReceiverExpr(expr.args.front()))));
+      isAccessCall && !hasNamedArgsValue && expr.args().size() > 1 &&
+      (expr.args().front().kind() == Expr::Kind::Literal ||
+       expr.args().front().kind() == Expr::Kind::BoolLiteral ||
+       expr.args().front().kind() == Expr::Kind::FloatLiteral ||
+       expr.args().front().kind() == Expr::Kind::StringLiteral ||
+       (expr.args().front().kind() == Expr::Kind::Name &&
+        (!isCollectionAccessReceiverExpr || !isCollectionAccessReceiverExpr(expr.args().front()))));
   if (probePositionalReorderedAccessReceiver) {
-    for (size_t i = 1; i < expr.args.size(); ++i) {
+    for (size_t i = 1; i < expr.args().size(); ++i) {
       appendReceiverIndex(i);
     }
   }
   const bool hasAlternativeCollectionReceiver =
       probePositionalReorderedAccessReceiver && isCollectionAccessReceiverExpr &&
       std::any_of(receiverIndices.begin(), receiverIndices.end(), [&](size_t index) {
-        return index > 0 && index < expr.args.size() && isCollectionAccessReceiverExpr(expr.args[index]);
+        return index > 0 && index < expr.args().size() &&
+               isCollectionAccessReceiverExpr(expr.args()[index]);
       });
 
   const std::string priorError = error;
   auto prefersBuiltinCountFallbackOverShadow = [&](const Definition &callee) {
-    if (expr.name != "count" || !expr.namespacePrefix.empty() || expr.args.size() != 1) {
+    if (expr.name() != "count" || !expr.namespacePrefix().empty() || expr.args().size() != 1) {
       return false;
     }
     if (callee.fullPath == collection_helpers::kRootedArrayCount) {
@@ -404,8 +406,8 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
       continue;
     }
     if (callee != nullptr && isAccessCall && isCollectionAccessReceiverExpr &&
-        receiverIndex < expr.args.size() &&
-        isCollectionAccessReceiverExpr(expr.args[receiverIndex])) {
+        receiverIndex < expr.args().size() &&
+        isCollectionAccessReceiverExpr(expr.args()[receiverIndex])) {
       error = priorError;
       continue;
     }
@@ -426,18 +428,18 @@ bool buildOrderedCallArguments(const Expr &callExpr,
                                const std::vector<Expr> &params,
                                std::vector<const Expr *> &ordered,
                                std::string &error) {
-  const std::string callName = callExpr.name.empty() ? "<anonymous>" : callExpr.name;
+  const std::string callName = callExpr.name().empty() ? "<anonymous>" : callExpr.name();
   ordered.assign(params.size(), nullptr);
   size_t positionalIndex = 0;
-  for (size_t i = 0; i < callExpr.args.size(); ++i) {
-    if (isEmptyBraceBlockArgument(callExpr.args[i])) {
+  for (size_t i = 0; i < callExpr.args().size(); ++i) {
+    if (isEmptyBraceBlockArgument(callExpr.args()[i])) {
       continue;
     }
-    if (i < callExpr.argNames.size() && callExpr.argNames[i].has_value()) {
-      const std::string &name = *callExpr.argNames[i];
+    if (i < callExpr.argNames().size() && callExpr.argNames()[i].has_value()) {
+      const std::string &name = *callExpr.argNames()[i];
       size_t index = params.size();
       for (size_t p = 0; p < params.size(); ++p) {
-        if (params[p].name == name) {
+        if (params[p].name() == name) {
           index = p;
           break;
         }
@@ -450,7 +452,7 @@ bool buildOrderedCallArguments(const Expr &callExpr,
         error = "named argument duplicates parameter: " + name;
         return false;
       }
-      ordered[index] = &callExpr.args[i];
+      ordered[index] = &callExpr.args()[i];
       continue;
     }
     while (positionalIndex < ordered.size() && ordered[positionalIndex] != nullptr) {
@@ -460,7 +462,7 @@ bool buildOrderedCallArguments(const Expr &callExpr,
       error = "argument count mismatch for " + callName;
       return false;
     }
-    ordered[positionalIndex] = &callExpr.args[i];
+    ordered[positionalIndex] = &callExpr.args()[i];
     ++positionalIndex;
   }
 
@@ -468,8 +470,8 @@ bool buildOrderedCallArguments(const Expr &callExpr,
     if (ordered[i] != nullptr) {
       continue;
     }
-    if (!params[i].args.empty()) {
-      ordered[i] = &params[i].args.front();
+    if (!params[i].args().empty()) {
+      ordered[i] = &params[i].args().front();
       continue;
     }
     error = "argument count mismatch for " + callName;
@@ -484,7 +486,7 @@ bool buildOrderedCallArgumentsWithPackedArgs(const Expr &callExpr,
                                             std::vector<const Expr *> &packedArgs,
                                             size_t &packedParamIndex,
                                             std::string &error) {
-  const std::string callName = callExpr.name.empty() ? "<anonymous>" : callExpr.name;
+  const std::string callName = callExpr.name().empty() ? "<anonymous>" : callExpr.name();
   ordered.assign(params.size(), nullptr);
   packedArgs.clear();
   packedParamIndex = params.size();
@@ -493,15 +495,15 @@ bool buildOrderedCallArgumentsWithPackedArgs(const Expr &callExpr,
   }
 
   size_t positionalIndex = 0;
-  for (size_t i = 0; i < callExpr.args.size(); ++i) {
-    if (isEmptyBraceBlockArgument(callExpr.args[i])) {
+  for (size_t i = 0; i < callExpr.args().size(); ++i) {
+    if (isEmptyBraceBlockArgument(callExpr.args()[i])) {
       continue;
     }
-    if (i < callExpr.argNames.size() && callExpr.argNames[i].has_value()) {
-      const std::string &name = *callExpr.argNames[i];
+    if (i < callExpr.argNames().size() && callExpr.argNames()[i].has_value()) {
+      const std::string &name = *callExpr.argNames()[i];
       size_t index = params.size();
       for (size_t p = 0; p < params.size(); ++p) {
-        if (params[p].name == name) {
+        if (params[p].name() == name) {
           index = p;
           break;
         }
@@ -518,16 +520,16 @@ bool buildOrderedCallArgumentsWithPackedArgs(const Expr &callExpr,
         error = "named argument duplicates parameter: " + name;
         return false;
       }
-      ordered[index] = &callExpr.args[i];
+      ordered[index] = &callExpr.args()[i];
       continue;
     }
 
-    if (callExpr.args[i].isSpread) {
+    if (callExpr.args()[i].isSpread) {
       if (packedParamIndex >= params.size()) {
         error = "spread argument requires variadic parameter";
         return false;
       }
-      packedArgs.push_back(&callExpr.args[i]);
+      packedArgs.push_back(&callExpr.args()[i]);
       continue;
     }
 
@@ -535,14 +537,14 @@ bool buildOrderedCallArgumentsWithPackedArgs(const Expr &callExpr,
       ++positionalIndex;
     }
     if (packedParamIndex < params.size() && positionalIndex >= packedParamIndex) {
-      packedArgs.push_back(&callExpr.args[i]);
+      packedArgs.push_back(&callExpr.args()[i]);
       continue;
     }
     if (positionalIndex >= params.size()) {
       error = "argument count mismatch for " + callName;
       return false;
     }
-    ordered[positionalIndex] = &callExpr.args[i];
+    ordered[positionalIndex] = &callExpr.args()[i];
     ++positionalIndex;
   }
 
@@ -553,8 +555,8 @@ bool buildOrderedCallArgumentsWithPackedArgs(const Expr &callExpr,
     if (ordered[i] != nullptr) {
       continue;
     }
-    if (!params[i].args.empty()) {
-      ordered[i] = &params[i].args.front();
+    if (!params[i].args().empty()) {
+      ordered[i] = &params[i].args().front();
       continue;
     }
     error = "argument count mismatch for " + callName;
@@ -574,9 +576,7 @@ bool definitionHasTransform(const Definition &def, const std::string &transformN
 }
 
 bool isStructConstructorCallShape(const Expr &expr) {
-  return expr.kind == Expr::Kind::Call &&
-         !expr.isMethodCall &&
-         !expr.isFieldAccess;
+  return expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isFieldAccess;
 }
 
 bool isStructTransformName(const std::string &name) {
@@ -680,23 +680,23 @@ bool isStructHelperDefinition(const Definition &def,
 
 Expr makeStructHelperThisParam(const std::string &structPath, bool isMutable) {
   Expr param;
-  param.kind = Expr::Kind::Name;
+  param.setKind(Expr::Kind::Name);
   param.isBinding = true;
-  param.name = "this";
+  param.setName("this");
   Transform typeTransform;
   typeTransform.name = "Reference";
   typeTransform.templateArgs.push_back(structPath);
-  param.transforms.push_back(std::move(typeTransform));
+  param.mutableTransforms().push_back(std::move(typeTransform));
   if (isMutable) {
     Transform mutTransform;
     mutTransform.name = "mut";
-    param.transforms.push_back(std::move(mutTransform));
+    param.mutableTransforms().push_back(std::move(mutTransform));
   }
   return param;
 }
 
 bool isStaticFieldBinding(const Expr &expr) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "static") {
       return true;
     }
@@ -760,20 +760,21 @@ bool buildInlineCallOrderedArguments(const Expr &callExpr,
   if (!buildInlineCallParameterList(callee, structNames, paramsOut, error)) {
     return false;
   }
-  if (callExpr.isMethodCall && !callExpr.args.empty()) {
-    const Expr &receiver = callExpr.args.front();
-    if (receiver.kind == Expr::Kind::Name && callerLocals.find(receiver.name) == callerLocals.end()) {
+  if (callExpr.isMethodCall && !callExpr.args().empty()) {
+    const Expr &receiver = callExpr.args().front();
+    if (receiver.kind() == Expr::Kind::Name &&
+        callerLocals.find(receiver.name()) == callerLocals.end()) {
       const size_t methodSlash = callee.fullPath.find_last_of('/');
       if (methodSlash != std::string::npos && methodSlash > 0) {
         const std::string receiverPath = callee.fullPath.substr(0, methodSlash);
         const size_t receiverSlash = receiverPath.find_last_of('/');
         const std::string receiverTypeName =
             receiverSlash == std::string::npos ? receiverPath : receiverPath.substr(receiverSlash + 1);
-        if (receiverTypeName == receiver.name) {
+        if (receiverTypeName == receiver.name()) {
           Expr trimmedCallExpr = callExpr;
-          trimmedCallExpr.args.erase(trimmedCallExpr.args.begin());
-          if (!trimmedCallExpr.argNames.empty()) {
-            trimmedCallExpr.argNames.erase(trimmedCallExpr.argNames.begin());
+          trimmedCallExpr.mutableArgs().erase(trimmedCallExpr.args().begin());
+          if (!trimmedCallExpr.argNames().empty()) {
+            trimmedCallExpr.mutableArgNames().erase(trimmedCallExpr.argNames().begin());
           }
           return buildOrderedCallArgumentsWithPackedArgs(
               trimmedCallExpr, paramsOut, orderedArgsOut, packedArgsOut, packedParamIndexOut, error);

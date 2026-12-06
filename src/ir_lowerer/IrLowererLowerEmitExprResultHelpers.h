@@ -8,8 +8,9 @@
             return false;
           }
           if (!structType.empty() && packedValueKind != LocalInfo::ValueKind::Unknown &&
-              valueExpr.kind == Expr::Kind::Call && !valueExpr.isMethodCall && valueExpr.args.size() == 1) {
-            return emitExpr(valueExpr.args.front(), valueLocals);
+              valueExpr.kind() == Expr::Kind::Call && !valueExpr.isMethodCall &&
+              valueExpr.args().size() == 1) {
+            return emitExpr(valueExpr.args().front(), valueLocals);
           }
           if (!emitExpr(valueExpr, valueLocals)) {
             return false;
@@ -37,15 +38,17 @@
           }
           return true;
         };
-        auto tryEmitResultMapCall = [&](const Expr &callExpr, const LocalMap &callLocals) -> std::optional<bool> {
-          if (!(callExpr.kind == Expr::Kind::Call && callExpr.name == "map" && callExpr.args.size() == 3 &&
-                callExpr.args.front().kind == Expr::Kind::Name && callExpr.args.front().name == "Result")) {
+        auto tryEmitResultMapCall = [&](const Expr &callExpr,
+                                        const LocalMap &callLocals) -> std::optional<bool> {
+          if (!(callExpr.kind() == Expr::Kind::Call && callExpr.name() == "map" &&
+                callExpr.args().size() == 3 && callExpr.args().front().kind() == Expr::Kind::Name &&
+                callExpr.args().front().name() == "Result")) {
             return std::nullopt;
           }
 
           ir_lowerer::ResultExprInfo sourceResultInfo;
           if (!resolveResultExprInfo ||
-              !resolveResultExprInfo(callExpr.args[1], callLocals, sourceResultInfo) ||
+              !resolveResultExprInfo(callExpr.args()[1], callLocals, sourceResultInfo) ||
               !sourceResultInfo.isResult) {
             error = "Result.map requires Result argument";
             return false;
@@ -63,21 +66,21 @@
             return false;
           }
 
-          const Expr &lambdaExpr = callExpr.args[2];
+          const Expr &lambdaExpr = callExpr.args()[2];
           if (!lambdaExpr.isLambda) {
             error = "Result.map requires a lambda argument";
             return false;
           }
-          if (lambdaExpr.args.size() != 1) {
+          if (lambdaExpr.args().size() != 1) {
             error = "Result.map requires a single-parameter lambda";
             return false;
           }
-          if (lambdaExpr.bodyArguments.empty()) {
+          if (lambdaExpr.bodyArguments().empty()) {
             error = "IR backends require Result.map lambda bodies";
             return false;
           }
 
-          if (!emitExpr(callExpr.args[1], callLocals)) {
+          if (!emitExpr(callExpr.args()[1], callLocals)) {
             return false;
           }
           const int32_t resultLocal = allocTempLocal();
@@ -131,7 +134,7 @@
               sourceResultInfo.valueKind == LocalInfo::ValueKind::String) {
             paramInfo.stringSource = LocalInfo::StringSource::RuntimeIndex;
           }
-          lambdaLocals[lambdaExpr.args.front().name] = paramInfo;
+          lambdaLocals[lambdaExpr.args().front().name()] = paramInfo;
 
           const Expr *mappedValueExpr = nullptr;
           if (!resolveResultLambdaValueExpr(lambdaExpr, lambdaLocals, "Result.map", mappedValueExpr)) {
@@ -152,15 +155,17 @@
           function.instructions[jumpEnd].imm = static_cast<int32_t>(endIndex);
           return true;
         };
-        auto tryEmitResultAndThenCall = [&](const Expr &callExpr, const LocalMap &callLocals) -> std::optional<bool> {
-          if (!(callExpr.kind == Expr::Kind::Call && callExpr.name == "and_then" && callExpr.args.size() == 3 &&
-                callExpr.args.front().kind == Expr::Kind::Name && callExpr.args.front().name == "Result")) {
+        auto tryEmitResultAndThenCall = [&](const Expr &callExpr,
+                                            const LocalMap &callLocals) -> std::optional<bool> {
+          if (!(callExpr.kind() == Expr::Kind::Call && callExpr.name() == "and_then" &&
+                callExpr.args().size() == 3 && callExpr.args().front().kind() == Expr::Kind::Name &&
+                callExpr.args().front().name() == "Result")) {
             return std::nullopt;
           }
 
           ir_lowerer::ResultExprInfo sourceResultInfo;
           if (!resolveResultExprInfo ||
-              !resolveResultExprInfo(callExpr.args[1], callLocals, sourceResultInfo) ||
+              !resolveResultExprInfo(callExpr.args()[1], callLocals, sourceResultInfo) ||
               !sourceResultInfo.isResult) {
             error = "Result.and_then requires Result argument";
             return false;
@@ -178,21 +183,21 @@
             return false;
           }
 
-          const Expr &lambdaExpr = callExpr.args[2];
+          const Expr &lambdaExpr = callExpr.args()[2];
           if (!lambdaExpr.isLambda) {
             error = "Result.and_then requires a lambda argument";
             return false;
           }
-          if (lambdaExpr.args.size() != 1) {
+          if (lambdaExpr.args().size() != 1) {
             error = "Result.and_then requires a single-parameter lambda";
             return false;
           }
-          if (lambdaExpr.bodyArguments.empty()) {
+          if (lambdaExpr.bodyArguments().empty()) {
             error = "IR backends require Result.and_then lambda bodies";
             return false;
           }
 
-          if (!emitExpr(callExpr.args[1], callLocals)) {
+          if (!emitExpr(callExpr.args()[1], callLocals)) {
             return false;
           }
           const int32_t resultLocal = allocTempLocal();
@@ -246,7 +251,7 @@
               sourceResultInfo.valueKind == LocalInfo::ValueKind::String) {
             paramInfo.stringSource = LocalInfo::StringSource::RuntimeIndex;
           }
-          lambdaLocals[lambdaExpr.args.front().name] = paramInfo;
+          lambdaLocals[lambdaExpr.args().front().name()] = paramInfo;
 
           const Expr *chainedResultExpr = nullptr;
           if (!resolveResultLambdaValueExpr(lambdaExpr, lambdaLocals, "Result.and_then", chainedResultExpr)) {
@@ -283,18 +288,20 @@
           function.instructions[jumpEnd].imm = static_cast<int32_t>(endIndex);
           return true;
         };
-        auto tryEmitResultMap2Call = [&](const Expr &callExpr, const LocalMap &callLocals) -> std::optional<bool> {
-          if (!(callExpr.kind == Expr::Kind::Call && callExpr.name == "map2" && callExpr.args.size() == 4 &&
-                callExpr.args.front().kind == Expr::Kind::Name && callExpr.args.front().name == "Result")) {
+        auto tryEmitResultMap2Call = [&](const Expr &callExpr,
+                                         const LocalMap &callLocals) -> std::optional<bool> {
+          if (!(callExpr.kind() == Expr::Kind::Call && callExpr.name() == "map2" &&
+                callExpr.args().size() == 4 && callExpr.args().front().kind() == Expr::Kind::Name &&
+                callExpr.args().front().name() == "Result")) {
             return std::nullopt;
           }
 
           ir_lowerer::ResultExprInfo leftResultInfo;
           ir_lowerer::ResultExprInfo rightResultInfo;
           if (!resolveResultExprInfo ||
-              !resolveResultExprInfo(callExpr.args[1], callLocals, leftResultInfo) ||
+              !resolveResultExprInfo(callExpr.args()[1], callLocals, leftResultInfo) ||
               !leftResultInfo.isResult ||
-              !resolveResultExprInfo(callExpr.args[2], callLocals, rightResultInfo) ||
+              !resolveResultExprInfo(callExpr.args()[2], callLocals, rightResultInfo) ||
               !rightResultInfo.isResult) {
             error = "Result.map2 requires Result arguments";
             return false;
@@ -322,21 +329,21 @@
             return false;
           }
 
-          const Expr &lambdaExpr = callExpr.args[3];
+          const Expr &lambdaExpr = callExpr.args()[3];
           if (!lambdaExpr.isLambda) {
             error = "Result.map2 requires a lambda argument";
             return false;
           }
-          if (lambdaExpr.args.size() != 2) {
+          if (lambdaExpr.args().size() != 2) {
             error = "Result.map2 requires a two-parameter lambda";
             return false;
           }
-          if (lambdaExpr.bodyArguments.empty()) {
+          if (lambdaExpr.bodyArguments().empty()) {
             error = "IR backends require Result.map2 lambda bodies";
             return false;
           }
 
-          if (!emitExpr(callExpr.args[1], callLocals)) {
+          if (!emitExpr(callExpr.args()[1], callLocals)) {
             return false;
           }
           const int32_t leftResultLocal = allocTempLocal();
@@ -355,7 +362,7 @@
           const size_t jumpLeftError = function.instructions.size();
           function.instructions.push_back({IrOpcode::JumpIfZero, 0});
 
-          if (!emitExpr(callExpr.args[2], callLocals)) {
+          if (!emitExpr(callExpr.args()[2], callLocals)) {
             return false;
           }
           const int32_t rightResultLocal = allocTempLocal();
@@ -417,7 +424,7 @@
               leftResultInfo.valueKind == LocalInfo::ValueKind::String) {
             leftParamInfo.stringSource = LocalInfo::StringSource::RuntimeIndex;
           }
-          lambdaLocals[lambdaExpr.args[0].name] = leftParamInfo;
+          lambdaLocals[lambdaExpr.args()[0].name()] = leftParamInfo;
 
           LocalInfo rightParamInfo;
           if (ir_lowerer::isSupportedPackedResultCollectionKind(rightResultInfo.valueCollectionKind) ||
@@ -445,7 +452,7 @@
               rightResultInfo.valueKind == LocalInfo::ValueKind::String) {
             rightParamInfo.stringSource = LocalInfo::StringSource::RuntimeIndex;
           }
-          lambdaLocals[lambdaExpr.args[1].name] = rightParamInfo;
+          lambdaLocals[lambdaExpr.args()[1].name()] = rightParamInfo;
 
           const Expr *mappedValueExpr = nullptr;
           if (!resolveResultLambdaValueExpr(lambdaExpr, lambdaLocals, "Result.map2", mappedValueExpr)) {

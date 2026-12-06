@@ -35,13 +35,13 @@ bool rewriteExperimentalConstructorArgsForTarget(Expr &callExpr,
   }
   std::vector<const Expr *> orderedArgs(callParams.size(), nullptr);
   size_t callArgStart = 0;
-  if (methodCallSyntax && callExpr.args.size() == callParams.size() + 1) {
+  if (methodCallSyntax && callExpr.args().size() == callParams.size() + 1) {
     callArgStart = 1;
   }
   size_t positionalIndex = 0;
-  for (size_t i = callArgStart; i < callExpr.args.size(); ++i) {
-    if (i < callExpr.argNames.size() && callExpr.argNames[i].has_value()) {
-      const std::string &name = *callExpr.argNames[i];
+  for (size_t i = callArgStart; i < callExpr.args().size(); ++i) {
+    if (i < callExpr.argNames().size() && callExpr.argNames()[i].has_value()) {
+      const std::string &name = *callExpr.argNames()[i];
       size_t index = callParams.size();
       for (size_t p = 0; p < callParams.size(); ++p) {
         if (callParams[p].name == name) {
@@ -52,7 +52,7 @@ bool rewriteExperimentalConstructorArgsForTarget(Expr &callExpr,
       if (index >= callParams.size() || orderedArgs[index] != nullptr) {
         return true;
       }
-      orderedArgs[index] = &callExpr.args[i];
+      orderedArgs[index] = &callExpr.mutableArgs()[i];
       continue;
     }
     while (positionalIndex < orderedArgs.size() && orderedArgs[positionalIndex] != nullptr) {
@@ -61,7 +61,7 @@ bool rewriteExperimentalConstructorArgsForTarget(Expr &callExpr,
     if (positionalIndex >= orderedArgs.size()) {
       return true;
     }
-    orderedArgs[positionalIndex] = &callExpr.args[i];
+    orderedArgs[positionalIndex] = &callExpr.mutableArgs()[i];
     ++positionalIndex;
   }
   for (size_t paramIndex = 0; paramIndex < callParams.size() && paramIndex < orderedArgs.size(); ++paramIndex) {
@@ -74,7 +74,7 @@ bool rewriteExperimentalConstructorArgsForTarget(Expr &callExpr,
     if (orderedArg == nullptr) {
       continue;
     }
-    for (auto &argExpr : callExpr.args) {
+    for (auto &argExpr : callExpr.mutableArgsSpan()) {
       if (&argExpr != orderedArg) {
         continue;
       }

@@ -363,14 +363,14 @@ bool EffectChecker::validateCalleeEffects(const Expr &expr,
 bool EffectChecker::validateFunctionBoxEffects(const Expr &expr,
                                                const Expr *diagnosticSite,
                                                const EffectCallerContext &caller) {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall || expr.isFieldAccess ||
-      expr.args.size() != 1) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall ||
+      expr.isFieldAccess || expr.args().size() != 1) {
     return true;
   }
-  const size_t slash = expr.name.find_last_of('/');
+  const size_t slash = expr.name().find_last_of('/');
   const std::string_view leaf = slash == std::string::npos
-                                    ? std::string_view(expr.name)
-                                    : std::string_view(expr.name).substr(slash + 1);
+                                    ? std::string_view(expr.name())
+                                    : std::string_view(expr.name()).substr(slash + 1);
   if (leaf.rfind("__fn_box", 0) != 0) {
     return true;
   }
@@ -463,12 +463,12 @@ bool EffectChecker::validateExprTreeFunctionBoxEffects(const Expr &expr,
   if (!validateFunctionBoxEffects(expr, &diagnosticSite, caller)) {
     return false;
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     if (!validateExprTreeFunctionBoxEffects(arg, diagnosticSite, caller)) {
       return false;
     }
   }
-  for (const Expr &arg : expr.bodyArguments) {
+  for (const Expr &arg : expr.bodyArguments()) {
     if (!validateExprTreeFunctionBoxEffects(arg, diagnosticSite, caller)) {
       return false;
     }
@@ -489,10 +489,10 @@ bool EffectChecker::resolveExecutionEffects(
   std::unordered_set<std::string> capabilities;
   std::string context = host_.resolveCalleePath(expr);
   if (context.empty()) {
-    context = expr.name.empty() ? "<execution>" : expr.name;
+    context = expr.name().empty() ? "<execution>" : expr.name();
   }
   std::string transformError;
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects") {
       if (sawEffects) {
         return failExecutionEffectDiagnostic("duplicate effects transform on " + context);

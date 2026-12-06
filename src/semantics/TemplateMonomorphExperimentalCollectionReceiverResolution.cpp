@@ -103,14 +103,13 @@ bool isSpecializedCanonicalKeyValueBackingTypeForReceiverResolution(
 }
 
 bool isRootMapConstructorReceiverExpr(const Expr *receiverExpr) {
-  if (receiverExpr == nullptr || receiverExpr->kind != Expr::Kind::Call ||
-      receiverExpr->isMethodCall || receiverExpr->name.empty()) {
+  if (receiverExpr == nullptr || receiverExpr->kind() != Expr::Kind::Call ||
+      receiverExpr->isMethodCall || receiverExpr->name().empty()) {
     return false;
   }
-  std::string normalizedName = receiverExpr->name;
-  if (!receiverExpr->namespacePrefix.empty() &&
-      normalizedName.find('/') == std::string::npos) {
-    std::string normalizedPrefix = receiverExpr->namespacePrefix;
+  std::string normalizedName = receiverExpr->name();
+  if (!receiverExpr->namespacePrefix().empty() && normalizedName.find('/') == std::string::npos) {
+    std::string normalizedPrefix = receiverExpr->namespacePrefix();
     if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
       normalizedPrefix.erase(normalizedPrefix.begin());
     }
@@ -127,7 +126,7 @@ bool isRootMapConstructorReceiverExpr(const Expr *receiverExpr) {
 bool isPublishedMapConstructorReceiverExpr(const Expr *receiverExpr,
                                            const std::string &namespacePrefix,
                                            Context &ctx) {
-  if (receiverExpr == nullptr || receiverExpr->kind != Expr::Kind::Call ||
+  if (receiverExpr == nullptr || receiverExpr->kind() != Expr::Kind::Call ||
       receiverExpr->isMethodCall || receiverExpr->isBinding) {
     return false;
   }
@@ -147,25 +146,24 @@ bool inferPublishedMapConstructorReceiverTemplateArgs(
   if (!isPublishedMapConstructorReceiverExpr(receiverExpr, namespacePrefix, ctx)) {
     return false;
   }
-  if (receiverExpr->templateArgs.size() == 2) {
-    templateArgsOut = receiverExpr->templateArgs;
+  if (receiverExpr->templateArgs().size() == 2) {
+    templateArgsOut = receiverExpr->templateArgs();
     return true;
   }
-  if (!receiverExpr->templateArgs.empty() || receiverExpr->args.empty() ||
-      receiverExpr->args.size() % 2 != 0) {
+  if (!receiverExpr->templateArgs().empty() || receiverExpr->args().empty() ||
+      receiverExpr->args().size() % 2 != 0) {
     return false;
   }
   {
     // Entry-pack constructor receivers: derive K/V from the first entry's
     // template args instead of peeking at argument types pairwise.
     const auto isEntryConstructorArg = [&](const Expr &argExpr) {
-      if (argExpr.kind != Expr::Kind::Call || argExpr.isMethodCall ||
-          argExpr.name.empty()) {
+      if (argExpr.kind() != Expr::Kind::Call || argExpr.isMethodCall || argExpr.name().empty()) {
         return false;
       }
-      std::string path = argExpr.name;
+      std::string path = argExpr.name();
       if (path.front() != '/') {
-        std::string prefix = argExpr.namespacePrefix;
+        std::string prefix = argExpr.namespacePrefix();
         if (!prefix.empty() && prefix.front() != '/') {
           prefix.insert(prefix.begin(), '/');
         }
@@ -173,11 +171,11 @@ bool inferPublishedMapConstructorReceiverTemplateArgs(
       }
       return isTemplateMonomorphMapEntryConstructorPath(path);
     };
-    if (std::all_of(receiverExpr->args.begin(), receiverExpr->args.end(),
-                    isEntryConstructorArg)) {
-      const Expr &firstEntry = receiverExpr->args.front();
-      if (firstEntry.templateArgs.size() == 2) {
-        templateArgsOut = firstEntry.templateArgs;
+    if (std::all_of(
+            receiverExpr->args().begin(), receiverExpr->args().end(), isEntryConstructorArg)) {
+      const Expr &firstEntry = receiverExpr->args().front();
+      if (firstEntry.templateArgs().size() == 2) {
+        templateArgsOut = firstEntry.templateArgs();
         return true;
       }
       return false;
@@ -193,17 +191,19 @@ bool inferPublishedMapConstructorReceiverTemplateArgs(
   };
   std::string keyType;
   std::string valueType;
-  if (!inferArgType(receiverExpr->args[0], keyType) ||
-      !inferArgType(receiverExpr->args[1], valueType)) {
+  if (!inferArgType(receiverExpr->args()[0], keyType) ||
+      !inferArgType(receiverExpr->args()[1], valueType)) {
     return false;
   }
-  for (size_t i = 2; i + 1 < receiverExpr->args.size(); i += 2) {
+  for (size_t i = 2; i + 1 < receiverExpr->args().size(); i += 2) {
     std::string nextKeyType;
     std::string nextValueType;
-    if (!inferArgType(receiverExpr->args[i], nextKeyType) ||
-        !inferArgType(receiverExpr->args[i + 1], nextValueType) ||
-        semantics::normalizeBindingTypeName(nextKeyType) != semantics::normalizeBindingTypeName(keyType) ||
-        semantics::normalizeBindingTypeName(nextValueType) != semantics::normalizeBindingTypeName(valueType)) {
+    if (!inferArgType(receiverExpr->args()[i], nextKeyType) ||
+        !inferArgType(receiverExpr->args()[i + 1], nextValueType) ||
+        semantics::normalizeBindingTypeName(nextKeyType) !=
+            semantics::normalizeBindingTypeName(keyType) ||
+        semantics::normalizeBindingTypeName(nextValueType) !=
+            semantics::normalizeBindingTypeName(valueType)) {
       return false;
     }
   }
@@ -261,7 +261,7 @@ bool extractCollectionVectorElementTypeFromTypeText(const std::string &typeText,
       return false;
     }
     for (const auto &fieldExpr : defIt->second.statements) {
-      if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+      if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
         continue;
       }
       semantics::BindingInfo fieldBinding;
@@ -349,9 +349,9 @@ bool extractExperimentalKeyValueReceiverTemplateArgsFromTypeText(const std::stri
     if (!extractCollectionVectorElementTypeFromTypeText(bindingTypeToString(fieldBinding), ctx, fieldValueType)) {
       continue;
     }
-    if (fieldExpr.name == "keys") {
+    if (fieldExpr.name() == "keys") {
       keyType = fieldValueType;
-    } else if (fieldExpr.name == "payloads") {
+    } else if (fieldExpr.name() == "payloads") {
       valueType = fieldValueType;
     }
   }
@@ -396,7 +396,7 @@ bool extractCollectionVectorValueReceiverTemplateArgsFromTypeText(const std::str
     return false;
   }
   for (const auto &fieldExpr : defIt->second.statements) {
-    if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+    if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
       continue;
     }
     semantics::BindingInfo fieldBinding;
@@ -476,7 +476,7 @@ bool extractExperimentalSoaVectorValueReceiverTemplateArgsFromTypeText(const std
     return false;
   }
   for (const auto &fieldExpr : defIt->second.statements) {
-    if (!fieldExpr.isBinding || fieldExpr.name != "storage") {
+    if (!fieldExpr.isBinding || fieldExpr.name() != "storage") {
       continue;
     }
     semantics::BindingInfo fieldBinding;
@@ -586,14 +586,14 @@ bool resolvesCollectionVectorValueReceiver(const Expr *receiverExpr,
   if (receiverExpr == nullptr) {
     return false;
   }
-  if (receiverExpr->kind == Expr::Kind::Name) {
-    if (auto localIt = locals.find(receiverExpr->name); localIt != locals.end()) {
+  if (receiverExpr->kind() == Expr::Kind::Name) {
+    if (auto localIt = locals.find(receiverExpr->name()); localIt != locals.end()) {
       if (resolvesCollectionVectorValueTypeText(bindingTypeToString(localIt->second))) {
         return true;
       }
     }
     for (const auto &param : params) {
-      if (param.name == receiverExpr->name &&
+      if (param.name == receiverExpr->name() &&
           resolvesCollectionVectorValueTypeText(bindingTypeToString(param.binding))) {
         return true;
       }
@@ -950,15 +950,15 @@ bool resolveCollectionVectorValueReceiverTemplateArgs(const Expr *receiverExpr,
   if (receiverExpr == nullptr) {
     return false;
   }
-  if (receiverExpr->kind == Expr::Kind::Name) {
-    if (auto localIt = locals.find(receiverExpr->name); localIt != locals.end()) {
+  if (receiverExpr->kind() == Expr::Kind::Name) {
+    if (auto localIt = locals.find(receiverExpr->name()); localIt != locals.end()) {
       if (extractCollectionVectorValueReceiverTemplateArgsFromTypeText(
               bindingTypeToString(localIt->second), ctx, templateArgsOut)) {
         return true;
       }
     }
     for (const auto &param : params) {
-      if (param.name == receiverExpr->name &&
+      if (param.name == receiverExpr->name() &&
           extractCollectionVectorValueReceiverTemplateArgsFromTypeText(
               bindingTypeToString(param.binding), ctx, templateArgsOut)) {
         return true;

@@ -17,25 +17,25 @@ namespace primec::ir_lowerer {
 namespace base_kind_internal {
 
 inline std::string resolveScopedExprPath(const Expr &expr) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return {};
   }
-  if (!expr.namespacePrefix.empty()) {
-    return expr.namespacePrefix + "/" + expr.name;
+  if (!expr.namespacePrefix().empty()) {
+    return expr.namespacePrefix() + "/" + expr.name();
   }
-  return expr.name;
+  return expr.name();
 }
 
 inline bool isBaseSetupResultTypeCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call ||
-      (expr.name != "ok" && expr.name != "error" && expr.name != "why")) {
+  if (expr.kind() != Expr::Kind::Call ||
+      (expr.name() != "ok" && expr.name() != "error" && expr.name() != "why")) {
     return false;
   }
-  if (!expr.args.empty() && expr.args.front().kind == Expr::Kind::Name &&
-      expr.args.front().name == "Result") {
+  if (!expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
+      expr.args().front().name() == "Result") {
     return true;
   }
-  std::string normalizedPrefix = expr.namespacePrefix;
+  std::string normalizedPrefix = expr.namespacePrefix();
   if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
     normalizedPrefix.erase(normalizedPrefix.begin());
   }
@@ -43,7 +43,7 @@ inline bool isBaseSetupResultTypeCall(const Expr &expr) {
 }
 
 inline bool isBaseSetupResultOrTryCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
   if (isSimpleCallName(expr, "try")) {
@@ -94,24 +94,24 @@ inline bool inferBaseSetupResultTypeCallKind(const Expr &expr,
   }
   const bool hasSemanticResultContext =
       hasSemanticProductResultMethodFactContext(expr, semanticProgram, semanticIndex);
-  if (hasSemanticResultContext && (expr.name == "error" || expr.name == "why")) {
+  if (hasSemanticResultContext && (expr.name() == "error" || expr.name() == "why")) {
     return true;
   }
-  if (expr.name == "error") {
+  if (expr.name() == "error") {
     kindOut = LocalInfo::ValueKind::Bool;
     return true;
   }
-  if (expr.name == "why") {
+  if (expr.name() == "why") {
     kindOut = LocalInfo::ValueKind::String;
     return true;
   }
-  const bool hasExplicitResultReceiverArg =
-      !expr.args.empty() && expr.args.front().kind == Expr::Kind::Name &&
-      expr.args.front().name == "Result";
+  const bool hasExplicitResultReceiverArg = !expr.args().empty() &&
+                                            expr.args().front().kind() == Expr::Kind::Name &&
+                                            expr.args().front().name() == "Result";
   const size_t payloadArgCount =
-      hasExplicitResultReceiverArg ? expr.args.size() - 1 : expr.args.size();
+      hasExplicitResultReceiverArg ? expr.args().size() - 1 : expr.args().size();
   ResultExprInfo resultInfo;
-  if (expr.name == "ok" && hasSemanticResultContext &&
+  if (expr.name() == "ok" && hasSemanticResultContext &&
       resolveBaseSetupResultExprInfo(expr,
                                      localsIn,
                                      resolveMethodCall,
@@ -131,10 +131,10 @@ inline bool inferBaseSetupResultTypeCallKind(const Expr &expr,
     }
     return true;
   }
-  if (expr.name == "ok" && hasSemanticResultContext) {
+  if (expr.name() == "ok" && hasSemanticResultContext) {
     return true;
   }
-  if (expr.name == "ok") {
+  if (expr.name() == "ok") {
     kindOut = payloadArgCount > 0 ? LocalInfo::ValueKind::Int64 : LocalInfo::ValueKind::Int32;
     return true;
   }
@@ -153,8 +153,8 @@ inline bool hasSemanticProductResultMethodFactContext(const Expr &expr,
   if (hasSemanticProductBaseSetupSite(expr, semanticProgram, semanticIndex)) {
     return true;
   }
-  return semanticProgram != nullptr && semanticIndex != nullptr && expr.name == "ok" &&
-         expr.args.size() > 1 && expr.args[1].semanticNodeId != 0;
+  return semanticProgram != nullptr && semanticIndex != nullptr && expr.name() == "ok" &&
+         expr.args().size() > 1 && expr.args()[1].semanticNodeId != 0;
 }
 
 
@@ -177,8 +177,7 @@ inline const SemanticProgramQueryFact *findBaseSetupSemanticQueryFactForExpr(
     return nullptr;
   }
   for (const SemanticProgramQueryFact &candidate : semanticProgram->queryFacts) {
-    if (candidate.callName == expr.name &&
-        candidate.sourceLine == expr.sourceLine &&
+    if (candidate.callName == expr.name() && candidate.sourceLine == expr.sourceLine &&
         candidate.sourceColumn == expr.sourceColumn) {
       return &candidate;
     }
@@ -394,7 +393,7 @@ inline bool inferBaseSetupSemanticTryFactValueKind(const Expr &expr,
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticTrySiteOut = false;
   if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0 ||
-      expr.kind != Expr::Kind::Call || !isSimpleCallName(expr, "try")) {
+      expr.kind() != Expr::Kind::Call || !isSimpleCallName(expr, "try")) {
     return false;
   }
   hasSemanticTrySiteOut = true;
@@ -461,35 +460,35 @@ inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
                                                   const SemanticProgram *semanticProgram,
                                                   const SemanticProductIndex *semanticIndex,
                                                   const ExprLocalsValueKindFn *fallbackInferExprKind) {
-  switch (expr.kind) {
-    case Expr::Kind::Literal:
-      if (expr.isUnsigned) {
-        return expr.intWidth == 8 ? LocalInfo::ValueKind::UInt8 : LocalInfo::ValueKind::UInt64;
-      }
-      return (expr.intWidth == 64) ? LocalInfo::ValueKind::Int64 : LocalInfo::ValueKind::Int32;
-    case Expr::Kind::FloatLiteral:
-      return (expr.floatWidth == 64) ? LocalInfo::ValueKind::Float64 : LocalInfo::ValueKind::Float32;
-    case Expr::Kind::BoolLiteral:
-      return LocalInfo::ValueKind::Bool;
-    case Expr::Kind::StringLiteral:
-      return LocalInfo::ValueKind::String;
-    case Expr::Kind::Name: {
-      auto it = localsIn.find(expr.name);
-      if (it == localsIn.end()) {
-        return LocalInfo::ValueKind::Unknown;
-      }
-      if (it->second.kind == LocalInfo::Kind::Value) {
-        return it->second.valueKind;
-      }
-      if (it->second.kind == LocalInfo::Kind::Reference && !it->second.referenceToArray &&
-          !it->second.referenceToVector && it->second.structTypeName.empty()) {
-        return it->second.valueKind;
-      }
+  switch (expr.kind()) {
+  case Expr::Kind::Literal:
+    if (expr.isUnsigned) {
+      return expr.intWidth == 8 ? LocalInfo::ValueKind::UInt8 : LocalInfo::ValueKind::UInt64;
+    }
+    return (expr.intWidth == 64) ? LocalInfo::ValueKind::Int64 : LocalInfo::ValueKind::Int32;
+  case Expr::Kind::FloatLiteral:
+    return (expr.floatWidth == 64) ? LocalInfo::ValueKind::Float64 : LocalInfo::ValueKind::Float32;
+  case Expr::Kind::BoolLiteral:
+    return LocalInfo::ValueKind::Bool;
+  case Expr::Kind::StringLiteral:
+    return LocalInfo::ValueKind::String;
+  case Expr::Kind::Name: {
+    auto it = localsIn.find(expr.name());
+    if (it == localsIn.end()) {
       return LocalInfo::ValueKind::Unknown;
     }
+    if (it->second.kind == LocalInfo::Kind::Value) {
+      return it->second.valueKind;
+    }
+    if (it->second.kind == LocalInfo::Kind::Reference && !it->second.referenceToArray &&
+        !it->second.referenceToVector && it->second.structTypeName.empty()) {
+      return it->second.valueKind;
+    }
+    return LocalInfo::ValueKind::Unknown;
+  }
     case Expr::Kind::Call: {
-      if (!expr.isMethodCall && expr.args.empty() && expr.templateArgs.empty() &&
-          !expr.hasBodyArguments && expr.bodyArguments.empty()) {
+      if (!expr.isMethodCall && expr.args().empty() && expr.templateArgs().empty() &&
+          !expr.hasBodyArguments && expr.bodyArguments().empty()) {
         const std::string resolvedPrimitivePath = resolveScopedExprPath(expr);
         const size_t slash = resolvedPrimitivePath.find_last_of('/');
         const std::string leaf = slash == std::string::npos
@@ -556,7 +555,7 @@ inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
     }
     default:
       return LocalInfo::ValueKind::Unknown;
-  }
+    }
 }
 
 } // namespace base_kind_internal

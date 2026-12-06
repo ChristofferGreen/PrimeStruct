@@ -100,15 +100,15 @@ PhaseStatus TypeCheckerStatements::recordSoaFieldViewBinding(BindingContext &ctx
         resolvedCallPath = nameResolver_.resolveCalleePath(callExpr);
       }
       if (callExpr.isMethodCall) {
-        if (callExpr.args.empty()) {
+        if (callExpr.args().empty()) {
           return false;
         }
         bool isBuiltin = false;
         if (!nameResolver_.resolveMethodTarget(params,
                                                locals,
-                                               callExpr.namespacePrefix,
-                                               callExpr.args.front(),
-                                               callExpr.name,
+                                               callExpr.namespacePrefix(),
+                                               callExpr.args().front(),
+                                               callExpr.name(),
                                                resolvedCallPath,
                                                isBuiltin)) {
           return false;
@@ -130,14 +130,17 @@ PhaseStatus TypeCheckerStatements::recordSoaFieldViewBinding(BindingContext &ctx
       const auto &nestedParams = paramsIt->second;
       std::string nestedArgError;
       std::vector<const Expr *> nestedOrderedArgs;
-      if (!buildOrderedArguments(
-              nestedParams, callExpr.args, callExpr.argNames, nestedOrderedArgs, nestedArgError)) {
+      if (!buildOrderedArguments(nestedParams,
+                                 callExpr.args(),
+                                 callExpr.argNames(),
+                                 nestedOrderedArgs,
+                                 nestedArgError)) {
         return false;
       }
       const Definition &nestedDef = *defIt->second;
       for (const auto &stmtExpr : nestedDef.statements) {
-        if (isReturnCall(stmtExpr) && stmtExpr.args.size() == 1) {
-          returnedValueExprOut = &stmtExpr.args.front();
+        if (isReturnCall(stmtExpr) && stmtExpr.args().size() == 1) {
+          returnedValueExprOut = &stmtExpr.args().front();
         }
       }
       if (nestedDef.returnExpr.has_value()) {
@@ -165,23 +168,23 @@ PhaseStatus TypeCheckerStatements::recordSoaFieldViewBinding(BindingContext &ctx
     resolveReceiverRootExpr = [&](const Expr &expr,
                                   const ExprSubstitutions &substitutions,
                                   std::string &rootOut) -> bool {
-      if (expr.kind == Expr::Kind::Name) {
+      if (expr.kind() == Expr::Kind::Name) {
         size_t matchedIndex = 0;
         if (const Expr *substitutedExpr =
-                findSubstitutedExpr(substitutions, expr.name, &matchedIndex)) {
+                findSubstitutedExpr(substitutions, expr.name(), &matchedIndex)) {
           const ExprSubstitutions reducedSubstitutions =
               removeSubstitutionAt(substitutions, matchedIndex);
           return resolveReceiverRootExpr(*substitutedExpr, reducedSubstitutions, rootOut);
         }
-        return resolveBorrowRootName(expr.name, rootOut);
+        return resolveBorrowRootName(expr.name(), rootOut);
       }
-      if (expr.kind != Expr::Kind::Call) {
+      if (expr.kind() != Expr::Kind::Call) {
         return false;
       }
       std::string builtinName;
-      if (getBuiltinPointerName(expr, builtinName) && expr.args.size() == 1) {
+      if (getBuiltinPointerName(expr, builtinName) && expr.args().size() == 1) {
         if (builtinName == "location" || builtinName == "dereference") {
-          return resolveReceiverRootExpr(expr.args.front(), substitutions, rootOut);
+          return resolveReceiverRootExpr(expr.args().front(), substitutions, rootOut);
         }
       }
       ExprSubstitutions nestedSubstitutions;
@@ -194,29 +197,29 @@ PhaseStatus TypeCheckerStatements::recordSoaFieldViewBinding(BindingContext &ctx
     resolveStandaloneFieldViewRootExpr = [&](const Expr &expr,
                                              const ExprSubstitutions &substitutions,
                                              std::string &rootOut) -> bool {
-      if (expr.kind == Expr::Kind::Name) {
+      if (expr.kind() == Expr::Kind::Name) {
         size_t matchedIndex = 0;
         if (const Expr *substitutedExpr =
-                findSubstitutedExpr(substitutions, expr.name, &matchedIndex)) {
+                findSubstitutedExpr(substitutions, expr.name(), &matchedIndex)) {
           const ExprSubstitutions reducedSubstitutions =
               removeSubstitutionAt(substitutions, matchedIndex);
           return resolveStandaloneFieldViewRootExpr(
               *substitutedExpr, reducedSubstitutions, rootOut);
         }
-        const BindingInfo *binding = findParamBinding(params, expr.name);
+        const BindingInfo *binding = findParamBinding(params, expr.name());
         if (binding == nullptr) {
-          auto localIt = locals.find(expr.name);
+          auto localIt = locals.find(expr.name());
           if (localIt != locals.end()) {
             binding = &localIt->second;
           }
         }
         if (binding != nullptr && isBorrowTrackedBindingType(*binding)) {
-          rootOut = referenceRootForBorrowBinding(expr.name, *binding);
+          rootOut = referenceRootForBorrowBinding(expr.name(), *binding);
           return !rootOut.empty();
         }
         return false;
       }
-      if (expr.kind == Expr::Kind::Call && expr.args.size() >= 1) {
+      if (expr.kind() == Expr::Kind::Call && expr.args().size() >= 1) {
         std::string resolvedFieldViewPath =
             nameResolver_.preferredCollectionHelperResolvedPath(expr);
         if (resolvedFieldViewPath.empty()) {
@@ -224,13 +227,13 @@ PhaseStatus TypeCheckerStatements::recordSoaFieldViewBinding(BindingContext &ctx
         }
         if (nameResolver_.isBuiltinSoaFieldViewExpr(expr, params, locals, nullptr) ||
             isExperimentalSoaFieldViewHelperPath(resolvedFieldViewPath)) {
-          const Expr *receiverExpr = &expr.args.front();
+          const Expr *receiverExpr = &expr.args().front();
           if (resolveReceiverRootExpr(*receiverExpr, substitutions, rootOut)) {
             return !rootOut.empty();
           }
         }
       }
-      if (expr.kind != Expr::Kind::Call) {
+      if (expr.kind() != Expr::Kind::Call) {
         return false;
       }
       ExprSubstitutions nestedSubstitutions;
@@ -251,7 +254,7 @@ PhaseStatus TypeCheckerStatements::recordSoaFieldViewBinding(BindingContext &ctx
             params, locals, borrowRoot, info.isMutable, borrowReadContext())) {
       return ctx.done(failBindingDiagnostic(ctx,
                                             "borrow conflict: " + borrowRoot + " (root: " +
-                                                borrowRoot + ", sink: " + stmt.name + ")"));
+                                                borrowRoot + ", sink: " + stmt.name() + ")"));
     }
     if (info.isMutable && !isMutableRootBinding(borrowRoot)) {
       return ctx.done(
@@ -270,7 +273,7 @@ PhaseStatus TypeCheckerStatements::recordBinding(BindingContext &ctx) {
   if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
     return ctx.done(false);
   }
-  inference_.insertLocalBinding(locals, stmt.name, std::move(info));
+  inference_.insertLocalBinding(locals, stmt.name(), std::move(info));
   return ctx.done(true);
   return PhaseStatus::Continue;
 }

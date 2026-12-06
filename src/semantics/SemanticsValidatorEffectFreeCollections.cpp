@@ -183,7 +183,7 @@ TypeCheckerInference::effectFreeCollectionPathFromBinding(const BindingInfo &bin
 }
 
 std::string TypeCheckerInference::effectFreeCollectionPathFromCallExpr(const Expr &callExpr) const {
-  if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall) {
+  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
     return "";
   }
   std::string builtinCollection;
@@ -191,11 +191,12 @@ std::string TypeCheckerInference::effectFreeCollectionPathFromCallExpr(const Exp
     if (builtinCollection == "string") {
       return collection_helpers::kRootedString;
     }
-    if ((builtinCollection == "array" || builtinCollection == "vector" || builtinCollection == "soa") &&
-        callExpr.templateArgs.size() == 1) {
+    if ((builtinCollection == "array" || builtinCollection == "vector" ||
+         builtinCollection == "soa") &&
+        callExpr.templateArgs().size() == 1) {
       return "/" + builtinCollection;
     }
-    if (builtinCollection == "map" && callExpr.templateArgs.size() == 2) {
+    if (builtinCollection == "map" && callExpr.templateArgs().size() == 2) {
       return collection_helpers::kRootedMap;
     }
   }
@@ -227,11 +228,11 @@ std::string TypeCheckerInference::effectFreeCollectionPathFromCallExpr(const Exp
 std::string
 TypeCheckerInference::resolveEffectFreeBareMapCallPath(const Expr &callExpr,
                                                        const EffectFreeContext &ctx) const {
-  if (callExpr.isMethodCall || callExpr.args.empty()) {
+  if (callExpr.isMethodCall || callExpr.args().empty()) {
     return "";
   }
   std::string helperName;
-  std::string normalizedName = callExpr.name;
+  std::string normalizedName = callExpr.name();
   if (!normalizedName.empty() && normalizedName.front() == '/') {
     normalizedName.erase(normalizedName.begin());
   }
@@ -257,23 +258,23 @@ TypeCheckerInference::resolveEffectFreeBareMapCallPath(const Expr &callExpr,
     return "";
   }
   auto tryResolveReceiverIndex = [&](size_t index) -> bool {
-    if (index >= callExpr.args.size()) {
+    if (index >= callExpr.args().size()) {
       return false;
     }
-    const Expr &receiver = callExpr.args[index];
-    if (receiver.kind == Expr::Kind::Name) {
-      auto it = ctx.locals.find(receiver.name);
+    const Expr &receiver = callExpr.args()[index];
+    if (receiver.kind() == Expr::Kind::Name) {
+      auto it = ctx.locals.find(receiver.name());
       if (it != ctx.locals.end() && collection_helpers::isCollectionFamilyRoot(effectFreeCollectionPathFromBinding(it->second), collection_helpers::CollectionFamily::Map)) {
         return true;
       }
     }
     return collection_helpers::isCollectionFamilyRoot(effectFreeCollectionPathFromCallExpr(receiver), collection_helpers::CollectionFamily::Map);
   };
-  if (hasNamedArguments(callExpr.argNames)) {
+  if (hasNamedArguments(callExpr.argNames())) {
     bool foundValues = false;
-    for (size_t i = 0; i < callExpr.args.size(); ++i) {
-      if (i < callExpr.argNames.size() && callExpr.argNames[i].has_value() &&
-          *callExpr.argNames[i] == "values") {
+    for (size_t i = 0; i < callExpr.args().size(); ++i) {
+      if (i < callExpr.argNames().size() && callExpr.argNames()[i].has_value() &&
+          *callExpr.argNames()[i] == "values") {
         foundValues = true;
         if (tryResolveReceiverIndex(i)) {
           return canonicalKeyValueHelperPathLocal(helperName);
@@ -282,14 +283,14 @@ TypeCheckerInference::resolveEffectFreeBareMapCallPath(const Expr &callExpr,
       }
     }
     if (!foundValues) {
-      for (size_t i = 0; i < callExpr.args.size(); ++i) {
+      for (size_t i = 0; i < callExpr.args().size(); ++i) {
         if (tryResolveReceiverIndex(i)) {
           return canonicalKeyValueHelperPathLocal(helperName);
         }
       }
     }
   } else {
-    for (size_t i = 0; i < callExpr.args.size(); ++i) {
+    for (size_t i = 0; i < callExpr.args().size(); ++i) {
       if (tryResolveReceiverIndex(i)) {
         return canonicalKeyValueHelperPathLocal(helperName);
       }

@@ -123,10 +123,14 @@ std::vector<const Definition *> conversionCallees(const Expr &expr, const Expect
   std::string path;
   if (expr.isMethodCall) {
     std::string receiverPath = resolveStructLikeExprPathForTemplatedVectorFallback(
-        expr.args.front(), scope.locals, scope.namespacePrefix, ctx, scope.allowMathBare);
+        expr.args().front(), scope.locals, scope.namespacePrefix, ctx, scope.allowMathBare);
     if (receiverPath.empty()) {
       semantics::BindingInfo receiverInfo;
-      if (!inferBindingTypeForMonomorph(expr.args.front(), scope.params, scope.locals, scope.allowMathBare, ctx,
+      if (!inferBindingTypeForMonomorph(expr.args().front(),
+                                        scope.params,
+                                        scope.locals,
+                                        scope.allowMathBare,
+                                        ctx,
                                         receiverInfo)) {
         return {};
       }
@@ -139,7 +143,7 @@ std::vector<const Definition *> conversionCallees(const Expr &expr, const Expect
     if (receiverPath.empty() || receiverPath.front() != '/') {
       return {};
     }
-    path = receiverPath + "/" + expr.name;
+    path = receiverPath + "/" + expr.name();
   } else {
     path = resolveCalleePath(expr, scope.namespacePrefix, ctx, &scope.locals, &scope.params);
   }
@@ -152,7 +156,7 @@ std::vector<const Definition *> conversionCallees(const Expr &expr, const Expect
     return {};
   }
   // An overload's arity counts the receiver of a method (`this` or `self`), as the call's arguments do.
-  const size_t argumentCount = expr.args.size();
+  const size_t argumentCount = expr.args().size();
   std::vector<const Definition *> candidates;
   for (const HelperOverloadEntry &entry : overloadIt->second) {
     if (entry.isVariadic || entry.parameterCount != argumentCount) {
@@ -169,10 +173,11 @@ std::vector<const Definition *> conversionCallees(const Expr &expr, const Expect
 
 // The parameter type `callee` expects of each argument of `expr`; unset where it is not known.
 std::vector<std::optional<ExpectedType>> expectedParameterTypes(const Expr &expr, const Definition &callee) {
-  std::vector<std::optional<ExpectedType>> expected(expr.args.size());
+  std::vector<std::optional<ExpectedType>> expected(expr.args().size());
   size_t offset = 0;
-  if (expr.isMethodCall && (callee.parameters.size() < expr.args.size() || callee.parameters.empty() ||
-                            callee.parameters.front().name != "self")) {
+  if (expr.isMethodCall &&
+      (callee.parameters.size() < expr.args().size() || callee.parameters.empty() ||
+       callee.parameters.front().name() != "self")) {
     offset = 1;  // the receiver is the implicit `this`
   }
   std::optional<Transform> variadic;
@@ -180,14 +185,14 @@ std::vector<std::optional<ExpectedType>> expectedParameterTypes(const Expr &expr
     variadic = variadicElementType(callee.parameters.back());
   }
   size_t positional = 0;
-  for (size_t i = offset; i < expr.args.size(); ++i) {
-    if (expr.args[i].isSpread) {
+  for (size_t i = offset; i < expr.args().size(); ++i) {
+    if (expr.args()[i].isSpread) {
       break;
     }
     const Expr *param = nullptr;
-    if (i < expr.argNames.size() && expr.argNames[i].has_value()) {
+    if (i < expr.argNames().size() && expr.argNames()[i].has_value()) {
       for (const Expr &candidate : callee.parameters) {
-        if (candidate.name == *expr.argNames[i]) {
+        if (candidate.name() == *expr.argNames()[i]) {
           param = &candidate;
           break;
         }
@@ -213,9 +218,9 @@ bool rewriteCallSite(Expr &expr,
                      std::string &error) {
   // Resolve the callee only when an argument may need a conversion.
   bool anyCandidateArgument = false;
-  for (size_t i = expr.isMethodCall ? 1 : 0; i < expr.args.size() && !anyCandidateArgument; ++i) {
+  for (size_t i = expr.isMethodCall ? 1 : 0; i < expr.args().size() && !anyCandidateArgument; ++i) {
     for (const ExpectedTypeConversion *conversion : active) {
-      if (conversion->mayConvert(expr.args[i], scope)) {
+      if (conversion->mayConvert(expr.args()[i], scope)) {
         anyCandidateArgument = true;
         break;
       }
@@ -238,12 +243,12 @@ bool rewriteCallSite(Expr &expr,
   perCallee.reserve(callees.size());
   for (const Definition *callee : callees) {
     if (callee == nullptr || isStructDefinition(*callee)) {
-      perCallee.emplace_back(expr.args.size());
+      perCallee.emplace_back(expr.args().size());
     } else {
       perCallee.push_back(expectedParameterTypes(expr, *callee));
     }
   }
-  for (size_t i = expr.isMethodCall ? 1 : 0; i < expr.args.size(); ++i) {
+  for (size_t i = expr.isMethodCall ? 1 : 0; i < expr.args().size(); ++i) {
     std::vector<const ExpectedType *> expected;
     std::vector<const ExpectedTypeConversion *> conversions;
     for (const auto &types : perCallee) {
@@ -258,7 +263,8 @@ bool rewriteCallSite(Expr &expr,
         }
       }
     }
-    if (!conversions.empty() && !convertAt(expr.args[i], conversions, expected, scope, error)) {
+    if (!conversions.empty() &&
+        !convertAt(expr.mutableArgs()[i], conversions, expected, scope, error)) {
       return false;
     }
   }
@@ -271,7 +277,7 @@ bool rewriteBraceConstructorSite(Expr &expr,
                                  std::string &error) {
   std::vector<const ExpectedTypeConversion *> active;
   for (const ExpectedTypeConversion *conversion : conversions) {
-    if (!conversion->skipsConstructor(expr.name)) {
+    if (!conversion->skipsConstructor(expr.name())) {
       active.push_back(conversion);
     }
   }
@@ -314,7 +320,7 @@ bool rewriteBraceConstructorSite(Expr &expr,
   std::vector<const Expr *> fields;
   for (const Expr &stmt : structDef.statements) {
     bool isStatic = false;
-    for (const Transform &transform : stmt.transforms) {
+    for (const Transform &transform : stmt.transforms()) {
       isStatic = isStatic || transform.name == "static";
     }
     if (stmt.isBinding && !isStatic) {
@@ -322,11 +328,11 @@ bool rewriteBraceConstructorSite(Expr &expr,
     }
   }
   size_t positional = 0;
-  for (size_t i = 0; i < expr.args.size(); ++i) {
+  for (size_t i = 0; i < expr.args().size(); ++i) {
     const Expr *field = nullptr;
-    if (i < expr.argNames.size() && expr.argNames[i].has_value()) {
+    if (i < expr.argNames().size() && expr.argNames()[i].has_value()) {
       for (const Expr *candidate : fields) {
-        if (candidate->name == *expr.argNames[i]) {
+        if (candidate->name() == *expr.argNames()[i]) {
           field = candidate;
           break;
         }
@@ -336,8 +342,11 @@ bool rewriteBraceConstructorSite(Expr &expr,
     }
     const Transform *type = field == nullptr ? nullptr : bindingTypeTransform(*field);
     if (type != nullptr && !namesTemplateParam(*type) &&
-        !convertAtSingle(
-            expr.args[i], active, ExpectedType{*type, structDef.namespacePrefix}, scope, error)) {
+        !convertAtSingle(expr.mutableArgs()[i],
+                         active,
+                         ExpectedType{*type, structDef.namespacePrefix},
+                         scope,
+                         error)) {
       return false;
     }
   }
@@ -369,7 +378,7 @@ bool rewriteReturnSite(Expr &expr,
       return true;
     }
     const ExpectedType expected{*type, scope.namespacePrefix, &scope.mapping, &scope.allowedParams};
-    if (!convertAtSingle(expr.args.front(), active, expected, scope, error)) {
+    if (!convertAtSingle(expr.mutableArgs().front(), active, expected, scope, error)) {
       return false;
     }
   }
@@ -381,11 +390,11 @@ bool rewriteAssignmentSite(Expr &expr,
                            const ExpectedTypeScope &scope,
                            std::string &error) {
   const semantics::BindingInfo *target = nullptr;
-  if (auto localIt = scope.locals.find(expr.args.front().name); localIt != scope.locals.end()) {
+  if (auto localIt = scope.locals.find(expr.args().front().name()); localIt != scope.locals.end()) {
     target = &localIt->second;
   } else {
     for (const semantics::ParameterInfo &param : scope.params) {
-      if (param.name == expr.args.front().name) {
+      if (param.name == expr.args().front().name()) {
         target = &param.binding;
         break;
       }
@@ -401,7 +410,7 @@ bool rewriteAssignmentSite(Expr &expr,
   }
   expected.typeNamespace = scope.namespacePrefix;
   expected.resolved = true;
-  return convertAtSingle(expr.args[1], active, expected, scope, error);
+  return convertAtSingle(expr.mutableArgs()[1], active, expected, scope, error);
 }
 
 } // namespace
@@ -413,7 +422,7 @@ bool isFieldQualifierTransformName(const std::string &name) {
 }
 
 const Transform *bindingTypeTransform(const Expr &binding) {
-  for (const Transform &transform : binding.transforms) {
+  for (const Transform &transform : binding.transforms()) {
     if (!isFieldQualifierTransformName(transform.name)) {
       return &transform;
     }
@@ -430,7 +439,7 @@ bool rewriteExpectedTypeSites(Expr &expr,
                               const std::vector<const ExpectedTypeConversion *> &conversions,
                               const ExpectedTypeScope &scope,
                               std::string &error) {
-  if (expr.kind != Expr::Kind::Call || expr.args.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.args().empty()) {
     return true;
   }
   std::vector<const ExpectedTypeConversion *> active;
@@ -444,10 +453,10 @@ bool rewriteExpectedTypeSites(Expr &expr,
   }
   // `[T mut] name{value}`: the binding's own type, already rewritten.
   if (expr.isBinding) {
-    if (expr.args.size() == 1) {
+    if (expr.args().size() == 1) {
       if (const Transform *type = bindingTypeTransform(expr)) {
         const ExpectedType expected{*type, scope.namespacePrefix, &scope.mapping, &scope.allowedParams};
-        return convertAtSingle(expr.args.front(), active, expected, scope, error);
+        return convertAtSingle(expr.mutableArgs().front(), active, expected, scope, error);
       }
     }
     return true;
@@ -455,17 +464,18 @@ bool rewriteExpectedTypeSites(Expr &expr,
   if (expr.isFieldAccess || expr.isLambda) {
     return true;
   }
-  if (!expr.isMethodCall && !expr.isBraceConstructor && expr.args.size() == 1 && expr.name == "return") {
+  if (!expr.isMethodCall && !expr.isBraceConstructor && expr.args().size() == 1 &&
+      expr.name() == "return") {
     return rewriteReturnSite(expr, active, scope, error);
   }
-  if (!expr.isMethodCall && !expr.isBraceConstructor && expr.args.size() == 2 && expr.name == "assign" &&
-      expr.args.front().kind == Expr::Kind::Name) {
+  if (!expr.isMethodCall && !expr.isBraceConstructor && expr.args().size() == 2 &&
+      expr.name() == "assign" && expr.args().front().kind() == Expr::Kind::Name) {
     return rewriteAssignmentSite(expr, active, scope, error);
   }
   if (expr.isBraceConstructor) {
     return rewriteBraceConstructorSite(expr, active, scope, error);
   }
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return true;
   }
   return rewriteCallSite(expr, active, scope, error);

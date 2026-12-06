@@ -43,7 +43,7 @@ std::string resolveReflectionFieldTypeName(const ReflectionMetadataRewriteContex
                                            const Expr &stmt) {
   std::string typeCandidate;
   bool hasExplicitType = false;
-  for (const auto &transform : stmt.transforms) {
+  for (const auto &transform : stmt.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
     }
@@ -67,9 +67,9 @@ std::string resolveReflectionFieldTypeName(const ReflectionMetadataRewriteContex
     break;
   }
 
-  if (!hasExplicitType && stmt.args.size() == 1) {
+  if (!hasExplicitType && stmt.args().size() == 1) {
     BindingInfo inferred;
-    if (tryInferBindingTypeFromInitializer(stmt.args.front(), {}, {}, inferred, true)) {
+    if (tryInferBindingTypeFromInitializer(stmt.args().front(), {}, {}, inferred, true)) {
       typeCandidate = inferred.typeName;
       if (!inferred.typeTemplateArg.empty()) {
         typeCandidate += "<" + inferred.typeTemplateArg + ">";
@@ -95,9 +95,9 @@ struct LayoutInfo {
 };
 
 bool isStaticReflectionField(const Expr &stmt) {
-  return std::any_of(stmt.transforms.begin(), stmt.transforms.end(), [](const Transform &transform) {
-    return transform.name == "static";
-  });
+  return std::any_of(stmt.transforms().begin(),
+                     stmt.transforms().end(),
+                     [](const Transform &transform) { return transform.name == "static"; });
 }
 
 uint32_t alignReflectionValue(uint32_t value, uint32_t alignment) {
@@ -448,7 +448,7 @@ ReflectionMetadataRewriteContext buildReflectionMetadataRewriteContext(const Pro
 
       uint32_t explicitFieldAlign = 1;
       bool hasFieldAlign = false;
-      if (!extractReflectionAlignment(stmt.transforms, explicitFieldAlign, hasFieldAlign)) {
+      if (!extractReflectionAlignment(stmt.transforms(), explicitFieldAlign, hasFieldAlign)) {
         layoutStack.erase(def.fullPath);
         return false;
       }
@@ -469,7 +469,7 @@ ReflectionMetadataRewriteContext buildReflectionMetadataRewriteContext(const Pro
         return false;
       }
 
-      metadata.fieldOffsetBytes.emplace(stmt.name, alignedOffset);
+      metadata.fieldOffsetBytes.emplace(stmt.name(), alignedOffset);
       offset = alignedOffset + fieldLayout.sizeBytes;
       structAlign = std::max(structAlign, fieldAlign);
     }
@@ -510,10 +510,10 @@ ReflectionMetadataRewriteContext buildReflectionMetadataRewriteContext(const Pro
         continue;
       }
       ReflectionFieldMetadata field;
-      field.name = stmt.name;
+      field.name = stmt.name();
       field.typeName = resolveReflectionFieldTypeName(context, def, stmt);
       field.visibility = "public";
-      for (const auto &transform : stmt.transforms) {
+      for (const auto &transform : stmt.transforms()) {
         if (transform.name == "private") {
           field.visibility = "private";
           break;

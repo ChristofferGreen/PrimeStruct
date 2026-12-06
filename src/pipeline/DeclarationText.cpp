@@ -21,11 +21,11 @@ void appendTemplateArgs(std::string &out, const std::vector<std::string> &args) 
 
 void appendLiteral(std::string &out, const Expr &expr) {
   if (expr.isUnsigned) {
-    out += std::to_string(expr.literalValue);
+    out += std::to_string(expr.literalValue());
     out += expr.intWidth == 8 ? "u8" : "u64";
     return;
   }
-  out += std::to_string(static_cast<int64_t>(expr.literalValue));
+  out += std::to_string(static_cast<int64_t>(expr.literalValue()));
   out += expr.intWidth == 64 ? "i64" : "i32";
 }
 
@@ -34,36 +34,36 @@ void appendExpr(std::string &out, const Expr &expr);
 // `T{}` parses to a constructor with one argument, an empty `block() {}`; printed as an argument it would be an
 // expression without a value, so the empty initializer is left out.
 bool isEmptyInitializer(const Expr &expr) {
-  return expr.kind == Expr::Kind::Call && expr.name == "block" && expr.args.empty() &&
-         expr.bodyArguments.empty() && !expr.isLambda && !expr.isMethodCall;
+  return expr.kind() == Expr::Kind::Call && expr.name() == "block" && expr.args().empty() &&
+         expr.bodyArguments().empty() && !expr.isLambda && !expr.isMethodCall;
 }
 
 void appendArgs(std::string &out, const Expr &expr, size_t first) {
-  if (expr.args.size() == first + 1 && isEmptyInitializer(expr.args[first]) &&
+  if (expr.args().size() == first + 1 && isEmptyInitializer(expr.args()[first]) &&
       (expr.isBinding || expr.isBraceConstructor)) {
     return;
   }
-  for (size_t i = first; i < expr.args.size(); ++i) {
+  for (size_t i = first; i < expr.args().size(); ++i) {
     if (i > first) {
       out += ", ";
     }
-    if (i < expr.argNames.size() && expr.argNames[i].has_value()) {
-      out += "[" + *expr.argNames[i] + "] ";
+    if (i < expr.argNames().size() && expr.argNames()[i].has_value()) {
+      out += "[" + *expr.argNames()[i] + "] ";
     }
-    appendExpr(out, expr.args[i]);
+    appendExpr(out, expr.args()[i]);
   }
 }
 
 void appendBodyArguments(std::string &out, const Expr &expr) {
-  if (!expr.hasBodyArguments && expr.bodyArguments.empty()) {
+  if (!expr.hasBodyArguments && expr.bodyArguments().empty()) {
     return;
   }
   out += " {";
-  for (size_t i = 0; i < expr.bodyArguments.size(); ++i) {
+  for (size_t i = 0; i < expr.bodyArguments().size(); ++i) {
     out += i == 0 ? " " : "; ";
-    appendExpr(out, expr.bodyArguments[i]);
+    appendExpr(out, expr.bodyArguments()[i]);
   }
-  out += expr.bodyArguments.empty() ? "}" : " }";
+  out += expr.bodyArguments().empty() ? "}" : " }";
 }
 
 void appendCall(std::string &out, const Expr &expr) {
@@ -75,49 +75,49 @@ void appendCall(std::string &out, const Expr &expr) {
       out += first ? "" : ", ";
       first = false;
     };
-    for (const std::string &capture : expr.lambdaCaptures) {
+    for (const std::string &capture : expr.lambdaCaptures()) {
       separate();
       out += capture;
     }
-    for (const Expr &capture : expr.lambdaInitCaptures) {
+    for (const Expr &capture : expr.lambdaInitCaptures()) {
       separate();
-      for (const Transform &transform : capture.transforms) {
+      for (const Transform &transform : capture.transforms()) {
         out += transform.name + " ";
       }
-      out += capture.name + "{";
+      out += capture.name() + "{";
       appendArgs(out, capture, 0);
       out += "}";
     }
-    for (const Transform &transform : expr.transforms) {
+    for (const Transform &transform : expr.transforms()) {
       separate();
       out += transform.name;
       appendTemplateArgs(out, transform.templateArgs);
     }
     out += "] ";
     // A lambda is `[captures]<templates>(params) { body }`; it has no name.
-    appendTemplateArgs(out, expr.templateArgs);
+    appendTemplateArgs(out, expr.templateArgs());
     out += "(";
-    for (size_t i = 0; i < expr.args.size(); ++i) {
+    for (size_t i = 0; i < expr.args().size(); ++i) {
       out += i == 0 ? "" : ", ";
-      out += declarationParameterText(expr.args[i]);
+      out += declarationParameterText(expr.args()[i]);
     }
     out += ")";
     appendBodyArguments(out, expr);
     return;
   }
-  if (expr.isMethodCall && !expr.args.empty()) {
-    appendExpr(out, expr.args.front());
-    out += "." + expr.name;
+  if (expr.isMethodCall && !expr.args().empty()) {
+    appendExpr(out, expr.args().front());
+    out += "." + expr.name();
     if (!expr.isFieldAccess) {
-      appendTemplateArgs(out, expr.templateArgs);
+      appendTemplateArgs(out, expr.templateArgs());
       out += "(";
       appendArgs(out, expr, 1);
       out += ")";
     }
   } else {
-    out += declarationTransformListText(expr.transforms);
-    out += expr.name;
-    appendTemplateArgs(out, expr.templateArgs);
+    out += declarationTransformListText(expr.transforms());
+    out += expr.name();
+    appendTemplateArgs(out, expr.templateArgs());
     const bool braces = expr.isBinding || expr.isBraceConstructor;
     out += braces ? "{" : "(";
     appendArgs(out, expr, 0);
@@ -130,7 +130,7 @@ void appendExpr(std::string &out, const Expr &expr) {
   if (expr.isSpread) {
     out += "[spread] ";
   }
-  switch (expr.kind) {
+  switch (expr.kind()) {
   case Expr::Kind::Literal:
     appendLiteral(out, expr);
     break;
@@ -138,15 +138,15 @@ void appendExpr(std::string &out, const Expr &expr) {
     out += expr.boolValue ? "true" : "false";
     break;
   case Expr::Kind::FloatLiteral:
-    out += expr.floatValue;
+    out += expr.floatValue();
     out += expr.floatWidth == 64 ? "f64" : "f32";
     break;
   case Expr::Kind::StringLiteral:
-    out += expr.stringValue;
+    out += expr.stringValue();
     break;
   case Expr::Kind::Name:
-    out += declarationTransformListText(expr.transforms);
-    out += expr.name;
+    out += declarationTransformListText(expr.transforms());
+    out += expr.name();
     break;
   case Expr::Kind::Call:
     appendCall(out, expr);
@@ -201,8 +201,8 @@ std::string declarationExprText(const Expr &expr) {
 }
 
 std::string declarationParameterText(const Expr &parameter) {
-  std::string out = declarationTransformListText(parameter.transforms) + parameter.name;
-  if (!parameter.args.empty()) {
+  std::string out = declarationTransformListText(parameter.transforms()) + parameter.name();
+  if (!parameter.args().empty()) {
     out += "{";
     appendArgs(out, parameter, 0);
     out += "}";
@@ -211,7 +211,7 @@ std::string declarationParameterText(const Expr &parameter) {
 }
 
 std::string declarationBindingText(const Expr &binding) {
-  std::string out = declarationTransformListText(binding.transforms) + binding.name;
+  std::string out = declarationTransformListText(binding.transforms()) + binding.name();
   out += "{";
   appendArgs(out, binding, 0);
   out += "}";

@@ -45,16 +45,19 @@ bool inferCallBindingTypeForMonomorph(const Expr &initializer,
                                       semantics::BindingInfo &infoOut,
                                       bool &handledOut) {
   handledOut = false;
-  if (initializer.kind != Expr::Kind::Call) {
+  if (initializer.kind() != Expr::Kind::Call) {
     return false;
   }
 
-  if (initializer.isMethodCall && initializer.name == "ok" && initializer.args.size() == 2 &&
-      initializer.templateArgs.empty() && !initializer.hasBodyArguments && initializer.bodyArguments.empty()) {
-    const Expr &receiver = initializer.args.front();
-    if (receiver.kind == Expr::Kind::Name && semantics::normalizeBindingTypeName(receiver.name) == "Result") {
+  if (initializer.isMethodCall && initializer.name() == "ok" && initializer.args().size() == 2 &&
+      initializer.templateArgs().empty() && !initializer.hasBodyArguments &&
+      initializer.bodyArguments().empty()) {
+    const Expr &receiver = initializer.args().front();
+    if (receiver.kind() == Expr::Kind::Name &&
+        semantics::normalizeBindingTypeName(receiver.name()) == "Result") {
       semantics::BindingInfo payloadInfo;
-      if (!inferBindingTypeForMonomorph(initializer.args.back(), params, locals, allowMathBare, ctx, payloadInfo)) {
+      if (!inferBindingTypeForMonomorph(
+              initializer.args().back(), params, locals, allowMathBare, ctx, payloadInfo)) {
         handledOut = true;
         return false;
       }
@@ -68,11 +71,13 @@ bool inferCallBindingTypeForMonomorph(const Expr &initializer,
       return true;
     }
   }
-  if (semantics::isIfCall(initializer) && initializer.args.size() == 3) {
+  if (semantics::isIfCall(initializer) && initializer.args().size() == 3) {
     semantics::BindingInfo thenInfo;
     semantics::BindingInfo elseInfo;
-    if (!inferBindingTypeForMonomorph(initializer.args[1], params, locals, allowMathBare, ctx, thenInfo) ||
-        !inferBindingTypeForMonomorph(initializer.args[2], params, locals, allowMathBare, ctx, elseInfo)) {
+    if (!inferBindingTypeForMonomorph(
+            initializer.args()[1], params, locals, allowMathBare, ctx, thenInfo) ||
+        !inferBindingTypeForMonomorph(
+            initializer.args()[2], params, locals, allowMathBare, ctx, elseInfo)) {
       handledOut = true;
       return false;
     }
@@ -90,25 +95,25 @@ bool inferCallBindingTypeForMonomorph(const Expr &initializer,
       resolved.clear();
     }
   } else {
-    resolved = resolveCalleePath(initializer, initializer.namespacePrefix, ctx, &locals, &params);
+    resolved = resolveCalleePath(initializer, initializer.namespacePrefix(), ctx, &locals, &params);
   }
 
-  if (!initializer.isMethodCall && initializer.templateArgs.size() == 1) {
+  if (!initializer.isMethodCall && initializer.templateArgs().size() == 1) {
     const std::string experimentalPath = experimentalVectorConstructorInferencePath(resolved);
     if (!experimentalPath.empty() && ctx.sourceDefs.count(experimentalPath) > 0) {
       handledOut = true;
       infoOut.typeName = semantics::canonicalVectorTypeIdentityPrefix() + "Vector";
-      infoOut.typeTemplateArg = semantics::joinTemplateArgs(initializer.templateArgs);
+      infoOut.typeTemplateArg = semantics::joinTemplateArgs(initializer.templateArgs());
       return true;
     }
     if (isCollectionVectorConstructorHelperPath(resolved)) {
       handledOut = true;
       infoOut.typeName = semantics::canonicalVectorTypeIdentityPrefix() + "Vector";
-      infoOut.typeTemplateArg = semantics::joinTemplateArgs(initializer.templateArgs);
+      infoOut.typeTemplateArg = semantics::joinTemplateArgs(initializer.templateArgs());
       return true;
     }
   }
-  if (!initializer.isMethodCall && initializer.templateArgs.empty()) {
+  if (!initializer.isMethodCall && initializer.templateArgs().empty()) {
     const std::string experimentalVectorPath = experimentalVectorConstructorInferencePath(resolved);
     if (!experimentalVectorPath.empty() && ctx.sourceDefs.count(experimentalVectorPath) > 0) {
       auto defIt = ctx.sourceDefs.find(resolved);
@@ -121,7 +126,7 @@ bool inferCallBindingTypeForMonomorph(const Expr &initializer,
                                       params,
                                       SubstMap{},
                                       {},
-                                      initializer.namespacePrefix,
+                                      initializer.namespacePrefix(),
                                       ctx,
                                       allowMathBare,
                                       inferredArgs,
@@ -164,7 +169,7 @@ bool inferCallBindingTypeForMonomorph(const Expr &initializer,
                                       params,
                                       SubstMap{},
                                       {},
-                                      initializer.namespacePrefix,
+                                      initializer.namespacePrefix(),
                                       ctx,
                                       allowMathBare,
                                       inferredArgs,
@@ -212,13 +217,13 @@ bool inferCallBindingTypeForMonomorph(const Expr &initializer,
     // so a consumer (such as an [auto] parameter) sees the concrete
     // specialization.
     if (!initializer.isMethodCall && !defIt->second.templateArgs.empty() &&
-        initializer.templateArgs.size() == defIt->second.templateArgs.size()) {
-      infoOut.typeTemplateArg = semantics::joinTemplateArgs(initializer.templateArgs);
+        initializer.templateArgs().size() == defIt->second.templateArgs.size()) {
+      infoOut.typeTemplateArg = semantics::joinTemplateArgs(initializer.templateArgs());
     }
     return true;
   }
 
-  std::vector<std::string> effectiveTemplateArgs = initializer.templateArgs;
+  std::vector<std::string> effectiveTemplateArgs = initializer.templateArgs();
   if (effectiveTemplateArgs.empty() && !defIt->second.templateArgs.empty()) {
     std::string inferError;
     if (!inferImplicitTemplateArgs(defIt->second,
@@ -227,7 +232,7 @@ bool inferCallBindingTypeForMonomorph(const Expr &initializer,
                                    params,
                                    SubstMap{},
                                    {},
-                                   initializer.namespacePrefix,
+                                   initializer.namespacePrefix(),
                                    ctx,
                                    allowMathBare,
                                    effectiveTemplateArgs,

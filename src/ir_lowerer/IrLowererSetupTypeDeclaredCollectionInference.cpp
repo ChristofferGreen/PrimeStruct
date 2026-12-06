@@ -98,32 +98,33 @@ bool inferDeclaredReturnCollection(const Definition &definition,
   };
   auto inferLiteralTypeName = [&](const Expr &value, std::string &typeOut) {
     typeOut.clear();
-    if (value.kind == Expr::Kind::Literal) {
+    if (value.kind() == Expr::Kind::Literal) {
       typeOut = value.integerTypeName();
       return true;
     }
-    if (value.kind == Expr::Kind::BoolLiteral) {
+    if (value.kind() == Expr::Kind::BoolLiteral) {
       typeOut = "bool";
       return true;
     }
-    if (value.kind == Expr::Kind::FloatLiteral) {
+    if (value.kind() == Expr::Kind::FloatLiteral) {
       typeOut = value.floatWidth == 64 ? "f64" : "f32";
       return true;
     }
-    if (value.kind == Expr::Kind::StringLiteral) {
+    if (value.kind() == Expr::Kind::StringLiteral) {
       typeOut = "string";
       return true;
     }
     return false;
   };
   auto isEnvelopeValueExpr = [&](const Expr &candidate, bool allowAnyName) -> bool {
-    if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
-    if (!candidate.args.empty() || !candidate.templateArgs.empty() || hasNamedArguments(candidate.argNames)) {
+    if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
+        hasNamedArguments(candidate.argNames())) {
       return false;
     }
-    if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
+    if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
       return false;
     }
     return allowAnyName || isBlockCall(candidate);
@@ -133,7 +134,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
       return nullptr;
     }
     const Expr *valueExpr = nullptr;
-    for (const auto &bodyExpr : candidate.bodyArguments) {
+    for (const auto &bodyExpr : candidate.bodyArguments()) {
       if (bodyExpr.isBinding) {
         continue;
       }
@@ -146,24 +147,24 @@ bool inferDeclaredReturnCollection(const Definition &definition,
                                        std::vector<std::string> &argsOut) -> bool {
     nameOut.clear();
     argsOut.clear();
-    if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
     std::string collection;
     if (getBuiltinCollectionName(candidate, collection)) {
       if ((collection == "array" || collection == "vector" || collection == "soa") &&
-          candidate.templateArgs.size() == 1) {
+          candidate.templateArgs().size() == 1) {
         nameOut = collection;
-        argsOut = candidate.templateArgs;
+        argsOut = candidate.templateArgs();
         return true;
       }
-      if (collection == "map" && candidate.templateArgs.size() == 2) {
+      if (collection == "map" && candidate.templateArgs().size() == 2) {
         nameOut = "map";
-        argsOut = candidate.templateArgs;
+        argsOut = candidate.templateArgs();
         return true;
       }
     }
-    auto normalizedName = candidate.name;
+    auto normalizedName = candidate.name();
     if (!normalizedName.empty() && normalizedName.front() == '/') {
       normalizedName.erase(normalizedName.begin());
     }
@@ -193,21 +194,20 @@ bool inferDeclaredReturnCollection(const Definition &definition,
                  candidate,
                  metadata->id);
     };
-    if (isDirectKeyValueConstructor() && candidate.templateArgs.size() == 2) {
+    if (isDirectKeyValueConstructor() && candidate.templateArgs().size() == 2) {
       nameOut = "map";
-      argsOut = candidate.templateArgs;
+      argsOut = candidate.templateArgs();
       return true;
     }
-    if (isDirectKeyValueConstructor() &&
-        candidate.args.size() % 2 == 0 &&
-        !candidate.args.empty()) {
+    if (isDirectKeyValueConstructor() && candidate.args().size() % 2 == 0 &&
+        !candidate.args().empty()) {
       std::string keyType;
       std::string valueType;
-      for (size_t i = 0; i < candidate.args.size(); i += 2) {
+      for (size_t i = 0; i < candidate.args().size(); i += 2) {
         std::string currentKeyType;
         std::string currentValueType;
-        if (!inferLiteralTypeName(candidate.args[i], currentKeyType) ||
-            !inferLiteralTypeName(candidate.args[i + 1], currentValueType)) {
+        if (!inferLiteralTypeName(candidate.args()[i], currentKeyType) ||
+            !inferLiteralTypeName(candidate.args()[i + 1], currentValueType)) {
           return false;
         }
         if (keyType.empty()) {
@@ -225,14 +225,14 @@ bool inferDeclaredReturnCollection(const Definition &definition,
       argsOut = {keyType, valueType};
       return true;
     }
-    if (isDirectVectorConstructor() && candidate.templateArgs.size() == 1) {
+    if (isDirectVectorConstructor() && candidate.templateArgs().size() == 1) {
       nameOut = "vector";
-      argsOut = candidate.templateArgs;
+      argsOut = candidate.templateArgs();
       return true;
     }
-    if (isDirectVectorConstructor() && !candidate.args.empty()) {
+    if (isDirectVectorConstructor() && !candidate.args().empty()) {
       std::string elementType;
-      for (const auto &arg : candidate.args) {
+      for (const auto &arg : candidate.args()) {
         std::string currentElementType;
         if (!inferLiteralTypeName(arg, currentElementType)) {
           return false;
@@ -255,7 +255,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
   std::function<bool(const std::string &)> inferCollectionFromNamedValue;
   inferCollectionFromNamedValue = [&](const std::string &name) {
     for (const auto &parameter : definition.parameters) {
-      if (parameter.name != name) {
+      if (parameter.name() != name) {
         continue;
       }
       const std::string declaredType = extractDeclaredExprTypeName(parameter);
@@ -266,7 +266,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
                                      inferCollectionFromType);
     }
     for (const auto &stmt : definition.statements) {
-      if (!stmt.isBinding || stmt.name != name) {
+      if (!stmt.isBinding || stmt.name() != name) {
         continue;
       }
       const std::string declaredType = extractDeclaredExprTypeName(stmt);
@@ -274,21 +274,20 @@ bool inferDeclaredReturnCollection(const Definition &definition,
         return inferCollectionFromType(trimTemplateTypeText(declaredType),
                                        inferCollectionFromType);
       }
-      if (stmt.args.size() == 1) {
-        return inferCollectionFromExpr(stmt.args.front());
+      if (stmt.args().size() == 1) {
+        return inferCollectionFromExpr(stmt.args().front());
       }
       return false;
     }
     return false;
   };
   inferCollectionFromExpr = [&](const Expr &candidate) -> bool {
-    if (candidate.kind == Expr::Kind::Name &&
-        inferCollectionFromNamedValue(candidate.name)) {
+    if (candidate.kind() == Expr::Kind::Name && inferCollectionFromNamedValue(candidate.name())) {
       return true;
     }
-    if (isIfCall(candidate) && candidate.args.size() == 3) {
-      const Expr &thenArg = candidate.args[1];
-      const Expr &elseArg = candidate.args[2];
+    if (isIfCall(candidate) && candidate.args().size() == 3) {
+      const Expr &thenArg = candidate.args()[1];
+      const Expr &elseArg = candidate.args()[2];
       const Expr *thenValue = getEnvelopeValueExpr(thenArg, true);
       const Expr *elseValue = getEnvelopeValueExpr(elseArg, true);
       std::string thenName;
@@ -313,8 +312,8 @@ bool inferDeclaredReturnCollection(const Definition &definition,
       return true;
     }
     if (const Expr *valueExpr = getEnvelopeValueExpr(candidate, false)) {
-      if (isReturnCall(*valueExpr) && !valueExpr->args.empty()) {
-        return inferCollectionFromExpr(valueExpr->args.front());
+      if (isReturnCall(*valueExpr) && !valueExpr->args().empty()) {
+        return inferCollectionFromExpr(valueExpr->args().front());
       }
       return inferCollectionFromExpr(*valueExpr);
     }
@@ -327,10 +326,10 @@ bool inferDeclaredReturnCollection(const Definition &definition,
       continue;
     }
     if (isReturnCall(stmt)) {
-      if (stmt.args.size() != 1) {
+      if (stmt.args().size() != 1) {
         return false;
       }
-      valueExpr = &stmt.args.front();
+      valueExpr = &stmt.args().front();
       sawReturn = true;
       continue;
     }

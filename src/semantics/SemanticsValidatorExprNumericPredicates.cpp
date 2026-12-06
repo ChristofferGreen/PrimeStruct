@@ -32,21 +32,21 @@ bool TypeCheckerExprs::isNumericExpr(const std::vector<ParameterInfo> &params,
     return false;
   }
   if (kind == ReturnKind::Unknown) {
-    if (expr.kind == Expr::Kind::StringLiteral) {
+    if (expr.kind() == Expr::Kind::StringLiteral) {
       return false;
     }
     if (isPointerExpr(expr, params, locals)) {
       return false;
     }
-    if (expr.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, expr.name)) {
+    if (expr.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, expr.name())) {
         ReturnKind paramKind = returnKindForBinding(*paramBinding);
         return paramKind == ReturnKind::Int || paramKind == ReturnKind::Int64 || (paramKind == ReturnKind::UInt64 || paramKind == ReturnKind::UInt8) ||
                paramKind == ReturnKind::Float32 || paramKind == ReturnKind::Float64 ||
                paramKind == ReturnKind::Integer || paramKind == ReturnKind::Decimal ||
                paramKind == ReturnKind::Complex;
       }
-      auto it = locals.find(expr.name);
+      auto it = locals.find(expr.name());
       if (it != locals.end()) {
         ReturnKind localKind = returnKindForBinding(it->second);
         return localKind == ReturnKind::Int || localKind == ReturnKind::Int64 || (localKind == ReturnKind::UInt64 || localKind == ReturnKind::UInt8) ||
@@ -88,22 +88,22 @@ bool TypeCheckerExprs::isFloatExpr(const std::vector<ParameterInfo> &params,
     return false;
   }
   if (kind == ReturnKind::Unknown) {
-    if (expr.kind == Expr::Kind::FloatLiteral) {
+    if (expr.kind() == Expr::Kind::FloatLiteral) {
       return true;
     }
-    if (expr.kind == Expr::Kind::StringLiteral) {
+    if (expr.kind() == Expr::Kind::StringLiteral) {
       return false;
     }
     if (isPointerExpr(expr, params, locals)) {
       return false;
     }
-    if (expr.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, expr.name)) {
+    if (expr.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, expr.name())) {
         ReturnKind paramKind = returnKindForBinding(*paramBinding);
         return paramKind == ReturnKind::Float32 || paramKind == ReturnKind::Float64 ||
                paramKind == ReturnKind::Decimal;
       }
-      auto it = locals.find(expr.name);
+      auto it = locals.find(expr.name());
       if (it != locals.end()) {
         ReturnKind localKind = returnKindForBinding(it->second);
         return localKind == ReturnKind::Float32 || localKind == ReturnKind::Float64 ||
@@ -144,21 +144,21 @@ bool TypeCheckerExprs::isComparisonOperand(
     return false;
   }
   if (kind == ReturnKind::Unknown) {
-    if (expr.kind == Expr::Kind::StringLiteral) {
+    if (expr.kind() == Expr::Kind::StringLiteral) {
       return false;
     }
     if (isPointerExpr(expr, params, locals)) {
       return false;
     }
-    if (expr.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, expr.name)) {
+    if (expr.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, expr.name())) {
         ReturnKind paramKind = returnKindForBinding(*paramBinding);
         return paramKind == ReturnKind::Bool || paramKind == ReturnKind::Int || paramKind == ReturnKind::Int64 ||
                (paramKind == ReturnKind::UInt64 || paramKind == ReturnKind::UInt8) || paramKind == ReturnKind::Float32 ||
                paramKind == ReturnKind::Float64 || paramKind == ReturnKind::Integer ||
                paramKind == ReturnKind::Decimal || paramKind == ReturnKind::Complex;
       }
-      auto it = locals.find(expr.name);
+      auto it = locals.find(expr.name());
       if (it != locals.end()) {
         ReturnKind localKind = returnKindForBinding(it->second);
         return localKind == ReturnKind::Bool || localKind == ReturnKind::Int || localKind == ReturnKind::Int64 ||
@@ -218,18 +218,19 @@ bool TypeCheckerExprs::resolveReflectedStructEqualityHelperPath(
   helperPathOut.clear();
   // `==` routes through a generated `Equal`, `!=` through a generated `NotEqual`.
   const bool isEqual = builtinName == "equal";
-  if ((!isEqual && builtinName != "not_equal") || expr.kind != Expr::Kind::Call ||
-      expr.args.size() != 2) {
+  if ((!isEqual && builtinName != "not_equal") || expr.kind() != Expr::Kind::Call ||
+      expr.args().size() != 2) {
     return false;
   }
   const std::string generatorName = isEqual ? "Equal" : "NotEqual";
 
-  const std::string leftStructPath = inference_.inferStructReturnPath(expr.args[0], params, locals);
+  const std::string leftStructPath =
+      inference_.inferStructReturnPath(expr.args()[0], params, locals);
   if (leftStructPath.empty()) {
     return false;
   }
   const std::string rightStructPath =
-      inference_.inferStructReturnPath(expr.args[1], params, locals);
+      inference_.inferStructReturnPath(expr.args()[1], params, locals);
   if (rightStructPath.empty() || rightStructPath != leftStructPath) {
     return false;
   }

@@ -23,9 +23,9 @@ Transform namedTransform(std::string name) {
 
 Expr nameExpr(const std::string &name, const Expr &origin) {
   Expr out;
-  out.kind = Expr::Kind::Name;
-  out.name = name;
-  out.namespacePrefix = origin.namespacePrefix;
+  out.setKind(Expr::Kind::Name);
+  out.setName(name);
+  out.setNamespacePrefix(origin.namespacePrefix());
   out.sourceLine = origin.sourceLine;
   out.sourceColumn = origin.sourceColumn;
   return out;
@@ -33,12 +33,12 @@ Expr nameExpr(const std::string &name, const Expr &origin) {
 
 void collectBoundNames(const Expr &expr, NameSet &out) {
   if (expr.isBinding) {
-    out.insert(expr.name);
+    out.insert(expr.name());
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     collectBoundNames(arg, out);
   }
-  for (const Expr &arg : expr.bodyArguments) {
+  for (const Expr &arg : expr.bodyArguments()) {
     collectBoundNames(arg, out);
   }
 }
@@ -72,7 +72,7 @@ struct ForwarderGenerator {
       if (!param.isBinding || param.isSpread) {
         return false;
       }
-      for (const Transform &transform : param.transforms) {
+      for (const Transform &transform : param.transforms()) {
         if (transform.name == "args") {
           return false;
         }
@@ -142,29 +142,29 @@ struct ForwarderGenerator {
     }
     method.parameters = target.parameters;
     Expr origin;
-    origin.namespacePrefix = structPath;
+    origin.setNamespacePrefix(structPath);
     origin.sourceLine = target.sourceLine;
     origin.sourceColumn = target.sourceColumn;
     Expr forward;
-    forward.kind = Expr::Kind::Call;
-    forward.name = targetPath;
-    forward.namespacePrefix = structPath;
+    forward.setKind(Expr::Kind::Call);
+    forward.setName(targetPath);
+    forward.setNamespacePrefix(structPath);
     forward.sourceLine = target.sourceLine;
     forward.sourceColumn = target.sourceColumn;
     for (const Expr &param : target.parameters) {
-      forward.args.push_back(nameExpr(param.name, origin));
-      forward.argNames.push_back(std::nullopt);
+      forward.mutableArgs().push_back(nameExpr(param.name(), origin));
+      forward.mutableArgNames().push_back(std::nullopt);
     }
     if (returnsValue) {
       Expr returnCall;
-      returnCall.kind = Expr::Kind::Call;
-      returnCall.name = "return";
-      returnCall.sourceName = "return";
-      returnCall.namespacePrefix = structPath;
+      returnCall.setKind(Expr::Kind::Call);
+      returnCall.setName("return");
+      returnCall.setSourceName("return");
+      returnCall.setNamespacePrefix(structPath);
       returnCall.sourceLine = target.sourceLine;
       returnCall.sourceColumn = target.sourceColumn;
-      returnCall.args.push_back(forward);
-      returnCall.argNames.push_back(std::nullopt);
+      returnCall.mutableArgs().push_back(forward);
+      returnCall.mutableArgNames().push_back(std::nullopt);
       method.statements.push_back(std::move(returnCall));
       method.hasReturnStatement = true;
       method.returnExpr = std::move(forward);
@@ -185,27 +185,29 @@ struct ForwarderGenerator {
   }
 
   void forwardNamedArguments(Expr &expr, const NameSet &bound, const std::string &namespacePrefix) {
-    if (expr.kind == Expr::Kind::Call && expr.name != "dispatch") {
-      const bool box = !expr.isMethodCall && expr.name == "/__fn_box";
-      for (Expr &arg : expr.args) {
+    if (expr.kind() == Expr::Kind::Call && expr.name() != "dispatch") {
+      const bool box = !expr.isMethodCall && expr.name() == "/__fn_box";
+      for (Expr &arg : expr.mutableArgsSpan()) {
         Expr *named = &arg;
-        if (box && arg.kind == Expr::Kind::Call && arg.name == "block" && arg.bodyArguments.size() == 1) {
-          named = &arg.bodyArguments.front();  // `Function<R, A...>{name}` parses as a value block
+        if (box && arg.kind() == Expr::Kind::Call && arg.name() == "block" &&
+            arg.bodyArguments().size() == 1) {
+          named = &arg.mutableBodyArguments()
+                       .front(); // `Function<R, A...>{name}` parses as a value block
         }
-        if (named->kind != Expr::Kind::Name || bound.count(named->name) > 0) {
+        if (named->kind() != Expr::Kind::Name || bound.count(named->name()) > 0) {
           continue;
         }
-        const std::string target = forwardableDefinition(named->name, namespacePrefix);
+        const std::string target = forwardableDefinition(named->name(), namespacePrefix);
         if (target.empty()) {
           continue;
         }
         const std::string structPath = ensureForwarder(target);
         if (box) {
           Expr construct;
-          construct.kind = Expr::Kind::Call;
-          construct.name = structPath;
-          construct.sourceName = named->name;
-          construct.namespacePrefix = named->namespacePrefix;
+          construct.setKind(Expr::Kind::Call);
+          construct.setName(structPath);
+          construct.setSourceName(named->name());
+          construct.setNamespacePrefix(named->namespacePrefix());
           construct.isBraceConstructor = true;
           construct.sourceLine = named->sourceLine > 0 ? named->sourceLine : expr.sourceLine;
           construct.sourceColumn = named->sourceLine > 0 ? named->sourceColumn : expr.sourceColumn;
@@ -213,13 +215,13 @@ struct ForwarderGenerator {
         }
       }
     }
-    for (Expr &arg : expr.args) {
+    for (Expr &arg : expr.mutableArgsSpan()) {
       forwardNamedArguments(arg, bound, namespacePrefix);
     }
-    for (Expr &arg : expr.bodyArguments) {
+    for (Expr &arg : expr.mutableBodyArgumentsSpan()) {
       forwardNamedArguments(arg, bound, namespacePrefix);
     }
-    for (Expr &init : expr.lambdaInitCaptures) {
+    for (Expr &init : expr.mutableLambdaInitCapturesSpan()) {
       forwardNamedArguments(init, bound, namespacePrefix);
     }
   }

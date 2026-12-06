@@ -139,14 +139,14 @@ TEST_CASE("ir lowerer call helpers emit map lookup access") {
   using Kind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr targetExpr;
-  targetExpr.kind = primec::Expr::Kind::Name;
-  targetExpr.name = "mapTarget";
+  targetExpr.setKind(primec::Expr::Kind::Name);
+  targetExpr.setName("mapTarget");
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Name;
-  keyExpr.name = "mapKey";
+  keyExpr.setKind(primec::Expr::Kind::Name);
+  keyExpr.setName("mapKey");
   primec::ir_lowerer::LocalMap locals;
-  locals[targetExpr.name] = primec::ir_lowerer::LocalInfo{};
-  locals[keyExpr.name] = primec::ir_lowerer::LocalInfo{};
+  locals[targetExpr.name()] = primec::ir_lowerer::LocalInfo{};
+  locals[keyExpr.name()] = primec::ir_lowerer::LocalInfo{};
 
   std::vector<primec::IrInstruction> instructions;
   int nextLocal = 20;

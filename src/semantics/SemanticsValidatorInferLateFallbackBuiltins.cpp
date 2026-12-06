@@ -172,15 +172,14 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
   if (!expr.isMethodCall &&
       (isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, "to_aos") ||
        isSimpleCallName(expr, collection_helpers::kToAosRef)) &&
-      expr.args.size() == 1 && resolvedIt == state_.defMap.end()) {
+      expr.args().size() == 1 && resolvedIt == state_.defMap.end()) {
     std::string elemType;
     if (isSimpleCallName(expr, "to_soa")) {
-      if (resolveVectorTarget != nullptr &&
-          resolveVectorTarget(expr.args.front(), elemType)) {
+      if (resolveVectorTarget != nullptr && resolveVectorTarget(expr.args().front(), elemType)) {
         return finish(ReturnKind::Array);
       }
     } else if (resolveSoaVectorTarget != nullptr &&
-               resolveSoaVectorTarget(expr.args.front(), elemType)) {
+               resolveSoaVectorTarget(expr.args().front(), elemType)) {
       return finish(ReturnKind::Array);
     }
   }
@@ -201,8 +200,8 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
   const bool isBuiltinGetRef = isSimpleCallName(expr, collection_helpers::kGetRef);
   const bool isBuiltinRef = isSimpleCallName(expr, "ref");
   if (!expr.isMethodCall &&
-      ((inferCollectionDispatchSetup.isBuiltinAccess && !expr.args.empty()) ||
-       ((isBuiltinGet || isBuiltinGetRef || isBuiltinRef) && expr.args.size() == 2)) &&
+      ((inferCollectionDispatchSetup.isBuiltinAccess && !expr.args().empty()) ||
+       ((isBuiltinGet || isBuiltinGetRef || isBuiltinRef) && expr.args().size() == 2)) &&
       (resolvedIt == state_.defMap.end() ||
        inferCollectionDispatchSetup.shouldDeferNamespacedVectorAccessCall ||
        inferCollectionDispatchSetup.shouldDeferNamespacedKeyValueAccessCall)) {
@@ -226,13 +225,12 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
              (resolveExperimentalKeyValueTarget != nullptr &&
               resolveExperimentalKeyValueTarget(candidate, keyType, valueType));
     };
-    auto tryResolveReceiverIndex = [&](size_t index,
-                                       bool skipResolvedResult,
-                                       ReturnKind &resolvedKindOut) -> bool {
-      if (index >= expr.args.size()) {
+    auto tryResolveReceiverIndex =
+        [&](size_t index, bool skipResolvedResult, ReturnKind &resolvedKindOut) -> bool {
+      if (index >= expr.args().size()) {
         return false;
       }
-      const Expr &receiverCandidate = expr.args[index];
+      const Expr &receiverCandidate = expr.args()[index];
       std::string methodResolved;
       std::string elemType;
       std::string keyType;
@@ -290,21 +288,21 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
       resolvedKindOut = kindIt != state_.returnKinds.end() ? kindIt->second : ReturnKind::Unknown;
       return true;
     };
-    const bool hasNamedArgs = hasNamedArguments(expr.argNames);
+    const bool hasNamedArgs = hasNamedArguments(expr.argNames());
     const bool probePositionalReorderedReceiver =
-        !hasNamedArgs && expr.args.size() > 1 &&
-        (expr.args.front().kind == Expr::Kind::Literal ||
-         expr.args.front().kind == Expr::Kind::BoolLiteral ||
-         expr.args.front().kind == Expr::Kind::FloatLiteral ||
-         expr.args.front().kind == Expr::Kind::StringLiteral ||
-         (expr.args.front().kind == Expr::Kind::Name &&
-          !isCollectionAccessReceiverExpr(expr.args.front())));
+        !hasNamedArgs && expr.args().size() > 1 &&
+        (expr.args().front().kind() == Expr::Kind::Literal ||
+         expr.args().front().kind() == Expr::Kind::BoolLiteral ||
+         expr.args().front().kind() == Expr::Kind::FloatLiteral ||
+         expr.args().front().kind() == Expr::Kind::StringLiteral ||
+         (expr.args().front().kind() == Expr::Kind::Name &&
+          !isCollectionAccessReceiverExpr(expr.args().front())));
     ReturnKind resolvedKind = ReturnKind::Unknown;
     if (hasNamedArgs) {
       bool hasValuesNamedReceiver = false;
-      for (size_t i = 0; i < expr.args.size(); ++i) {
-        if (i < expr.argNames.size() && expr.argNames[i].has_value() &&
-            *expr.argNames[i] == "values") {
+      for (size_t i = 0; i < expr.args().size(); ++i) {
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+            *expr.argNames()[i] == "values") {
           hasValuesNamedReceiver = true;
           if (tryResolveReceiverIndex(i, false, resolvedKind)) {
             return finish(resolvedKind);
@@ -315,7 +313,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
         if (tryResolveReceiverIndex(0, false, resolvedKind)) {
           return finish(resolvedKind);
         }
-        for (size_t i = 1; i < expr.args.size(); ++i) {
+        for (size_t i = 1; i < expr.args().size(); ++i) {
           if (tryResolveReceiverIndex(i, false, resolvedKind)) {
             return finish(resolvedKind);
           }
@@ -324,8 +322,8 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     } else {
       bool hasAlternativeCollectionReceiver = false;
       if (probePositionalReorderedReceiver) {
-        for (size_t i = 1; i < expr.args.size(); ++i) {
-          if (isCollectionAccessReceiverExpr(expr.args[i])) {
+        for (size_t i = 1; i < expr.args().size(); ++i) {
+          if (isCollectionAccessReceiverExpr(expr.args()[i])) {
             hasAlternativeCollectionReceiver = true;
             break;
           }
@@ -335,7 +333,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
         return finish(resolvedKind);
       }
       if (probePositionalReorderedReceiver) {
-        for (size_t i = 1; i < expr.args.size(); ++i) {
+        for (size_t i = 1; i < expr.args().size(); ++i) {
           if (tryResolveReceiverIndex(i, false, resolvedKind)) {
             return finish(resolvedKind);
           }
@@ -392,14 +390,14 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
        inferCollectionDispatchSetup.shouldAllowStdAccessCompatibilityFallback) &&
       (!inferCollectionDispatchSetup.isStdNamespacedKeyValueAccessSpelling ||
        inferCollectionDispatchSetup.hasStdNamespacedKeyValueAccessDefinition) &&
-      expr.args.size() == 2) {
+      expr.args().size() == 2) {
     builtinAccessName = inferCollectionDispatchSetup.builtinAccessName;
     size_t receiverIndex = 0;
     size_t keyIndex = 1;
     const bool hasBareKeyValueOperands = nameResolver_.bareKeyValueHelperOperandIndices(
         expr, builtinCollectionDispatchResolvers, receiverIndex, keyIndex);
     const Expr &receiverExpr =
-        hasBareKeyValueOperands ? expr.args[receiverIndex] : expr.args.front();
+        hasBareKeyValueOperands ? expr.args()[receiverIndex] : expr.args().front();
     std::string elemType;
     if (resolveStringTarget != nullptr && resolveStringTarget(receiverExpr)) {
       return finish(ReturnKind::Int);
@@ -426,14 +424,14 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
   }
 
   if (resolvedIt == state_.defMap.end() && !expr.isMethodCall &&
-      isSimpleCallName(expr, "contains") && expr.args.size() == 2 &&
+      isSimpleCallName(expr, "contains") && expr.args().size() == 2 &&
       inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueContainsCall) {
     size_t receiverIndex = 0;
     size_t keyIndex = 1;
     const bool hasBareKeyValueOperands = nameResolver_.bareKeyValueHelperOperandIndices(
         expr, builtinCollectionDispatchResolvers, receiverIndex, keyIndex);
     const Expr &receiverExpr =
-        hasBareKeyValueOperands ? expr.args[receiverIndex] : expr.args.front();
+        hasBareKeyValueOperands ? expr.args()[receiverIndex] : expr.args().front();
     std::string keyType;
     std::string valueType;
     if (resolveKeyValueTarget != nullptr &&
@@ -443,7 +441,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     return finish(ReturnKind::Unknown);
   }
 
-  if (!expr.isMethodCall && resolvedIt == state_.defMap.end() && expr.args.size() == 2 &&
+  if (!expr.isMethodCall && resolvedIt == state_.defMap.end() && expr.args().size() == 2 &&
       (isSimpleCallName(expr, "contains") || isSimpleCallName(expr, "tryAt") ||
        inferCollectionDispatchSetup.hasBuiltinAccessSpelling)) {
     builtinAccessName = inferCollectionDispatchSetup.builtinAccessName;
@@ -469,14 +467,14 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     std::string valueType;
     const size_t keyValueReceiverIndex =
         nameResolver_.keyValueHelperReceiverIndex(expr, builtinCollectionDispatchResolvers);
-    const Expr &receiverExpr = keyValueReceiverIndex < expr.args.size()
-                                   ? expr.args[keyValueReceiverIndex]
-                                   : expr.args.front();
+    const Expr &receiverExpr = keyValueReceiverIndex < expr.args().size()
+                                   ? expr.args()[keyValueReceiverIndex]
+                                   : expr.args().front();
     if (resolveKeyValueTarget != nullptr &&
         resolveKeyValueTarget(receiverExpr, keyType, valueType)) {
       std::string methodResolved;
       if (context.resolveMethodCallPath != nullptr &&
-          context.resolveMethodCallPath(expr.name, methodResolved)) {
+          context.resolveMethodCallPath(expr.name(), methodResolved)) {
         if (isCanonicalKeyValueContainsHelperPath(methodResolved) &&
             !inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueContainsCall &&
             !inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(receiverExpr) &&
@@ -537,9 +535,9 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     return finish(ReturnKind::Int);
   }
 
-  if (!expr.isMethodCall && isSimpleCallName(expr, "try") && expr.args.size() == 1) {
+  if (!expr.isMethodCall && isSimpleCallName(expr, "try") && expr.args().size() == 1) {
     ResultTypeInfo argResult;
-    if (resolveResultTypeForExpr(expr.args.front(), params, locals, argResult) &&
+    if (resolveResultTypeForExpr(expr.args().front(), params, locals, argResult) &&
         argResult.isResult && argResult.hasValue) {
       return finish(
           returnKindForTypeName(normalizeBindingTypeName(argResult.valueType)));
@@ -547,11 +545,9 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     return finish(ReturnKind::Unknown);
   }
 
-  if (!expr.isMethodCall && isSimpleCallName(expr, "buffer_load") &&
-      expr.args.size() == 2) {
+  if (!expr.isMethodCall && isSimpleCallName(expr, "buffer_load") && expr.args().size() == 2) {
     std::string elemType;
-    if (resolveBufferTarget != nullptr &&
-        resolveBufferTarget(expr.args.front(), elemType)) {
+    if (resolveBufferTarget != nullptr && resolveBufferTarget(expr.args().front(), elemType)) {
       const ReturnKind kind = returnKindForTypeName(elemType);
       return finish(kind == ReturnKind::Unknown ? ReturnKind::Unknown : kind);
     }
@@ -566,13 +562,13 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
 
   if (!expr.isMethodCall && isSimpleCallName(expr, "contains") &&
       inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueContainsCall &&
-      expr.args.size() == 2) {
+      expr.args().size() == 2) {
     size_t receiverIndex = 0;
     size_t keyIndex = 1;
     const bool hasBareKeyValueOperands = nameResolver_.bareKeyValueHelperOperandIndices(
         expr, builtinCollectionDispatchResolvers, receiverIndex, keyIndex);
     const Expr &receiverExpr =
-        hasBareKeyValueOperands ? expr.args[receiverIndex] : expr.args.front();
+        hasBareKeyValueOperands ? expr.args()[receiverIndex] : expr.args().front();
     std::string keyType;
     std::string valueType;
     if (resolveKeyValueTarget != nullptr &&
@@ -581,10 +577,10 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     }
   }
 
-  if (!expr.isMethodCall && isSimpleCallName(expr, "tryAt") && expr.args.size() == 2 &&
+  if (!expr.isMethodCall && isSimpleCallName(expr, "tryAt") && expr.args().size() == 2 &&
       (inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueTryAtCall ||
        inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(
-           expr.args[nameResolver_.keyValueHelperReceiverIndex(
+           expr.args()[nameResolver_.keyValueHelperReceiverIndex(
                expr, builtinCollectionDispatchResolvers)]))) {
     ResultTypeInfo argResult;
     if (resolveResultTypeForExpr(expr, params, locals, argResult) &&
@@ -594,10 +590,10 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
   }
 
   if (!expr.isMethodCall && inferCollectionDispatchSetup.hasBuiltinAccessSpelling &&
-      expr.args.size() == 2 &&
+      expr.args().size() == 2 &&
       (inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueAccessCall ||
        inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(
-           expr.args[nameResolver_.keyValueHelperReceiverIndex(
+           expr.args()[nameResolver_.keyValueHelperReceiverIndex(
                expr, builtinCollectionDispatchResolvers)]))) {
     builtinAccessName = inferCollectionDispatchSetup.builtinAccessName;
     size_t receiverIndex = 0;
@@ -605,7 +601,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     const bool hasBareKeyValueOperands = nameResolver_.bareKeyValueHelperOperandIndices(
         expr, builtinCollectionDispatchResolvers, receiverIndex, keyIndex);
     const Expr &receiverExpr =
-        hasBareKeyValueOperands ? expr.args[receiverIndex] : expr.args.front();
+        hasBareKeyValueOperands ? expr.args()[receiverIndex] : expr.args().front();
     std::string keyType;
     std::string valueType;
     if (resolveKeyValueTarget != nullptr &&
@@ -616,14 +612,13 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     }
   }
 
-  if (!expr.isMethodCall &&
-      inferCollectionDispatchSetup.hasBuiltinAccessSpelling &&
-      expr.args.size() == 2) {
+  if (!expr.isMethodCall && inferCollectionDispatchSetup.hasBuiltinAccessSpelling &&
+      expr.args().size() == 2) {
     builtinAccessName = inferCollectionDispatchSetup.builtinAccessName;
     std::string elemType;
     std::string keyType;
     std::string valueType;
-    const Expr &receiver = expr.args[nameResolver_.keyValueHelperReceiverIndex(
+    const Expr &receiver = expr.args()[nameResolver_.keyValueHelperReceiverIndex(
         expr, builtinCollectionDispatchResolvers)];
     const bool hasCollectionReceiver =
         (resolveArgsPackAccessTarget != nullptr &&

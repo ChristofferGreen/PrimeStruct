@@ -92,86 +92,83 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
 
   std::function<ReturnKind(const Expr &)> pointerTargetKind =
       [&](const Expr &pointerExpr) -> ReturnKind {
-    if (pointerExpr.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding =
-              findParamBinding(params, pointerExpr.name)) {
+    if (pointerExpr.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, pointerExpr.name())) {
         if ((paramBinding->typeName == "Pointer" ||
              paramBinding->typeName == "Reference") &&
             !paramBinding->typeTemplateArg.empty()) {
           return inferReferenceTargetKind(paramBinding->typeTemplateArg,
-                                          pointerExpr.namespacePrefix);
+                                          pointerExpr.namespacePrefix());
         }
         return ReturnKind::Unknown;
       }
-      auto it = locals.find(pointerExpr.name);
+      auto it = locals.find(pointerExpr.name());
       if (it != locals.end()) {
         if ((it->second.typeName == "Pointer" ||
              it->second.typeName == "Reference") &&
             !it->second.typeTemplateArg.empty()) {
           return inferReferenceTargetKind(it->second.typeTemplateArg,
-                                          pointerExpr.namespacePrefix);
+                                          pointerExpr.namespacePrefix());
         }
       }
       return ReturnKind::Unknown;
     }
-    if (pointerExpr.kind == Expr::Kind::Call) {
+    if (pointerExpr.kind() == Expr::Kind::Call) {
       std::string pointerName;
-      if (getBuiltinPointerName(pointerExpr, pointerName) &&
-          pointerName == "location" && pointerExpr.args.size() == 1) {
-        const Expr &target = pointerExpr.args.front();
-        if (target.kind != Expr::Kind::Name) {
+      if (getBuiltinPointerName(pointerExpr, pointerName) && pointerName == "location" &&
+          pointerExpr.args().size() == 1) {
+        const Expr &target = pointerExpr.args().front();
+        if (target.kind() != Expr::Kind::Name) {
           return ReturnKind::Unknown;
         }
-        if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
           if (paramBinding->typeName == "Reference" &&
               !paramBinding->typeTemplateArg.empty()) {
             return inferReferenceTargetKind(paramBinding->typeTemplateArg,
-                                            target.namespacePrefix);
+                                            target.namespacePrefix());
           }
           return returnKindForTypeName(paramBinding->typeName);
         }
-        auto it = locals.find(target.name);
+        auto it = locals.find(target.name());
         if (it != locals.end()) {
           if (it->second.typeName == "Reference" &&
               !it->second.typeTemplateArg.empty()) {
-            return inferReferenceTargetKind(it->second.typeTemplateArg,
-                                            target.namespacePrefix);
+            return inferReferenceTargetKind(it->second.typeTemplateArg, target.namespacePrefix());
           }
           return returnKindForTypeName(it->second.typeName);
         }
       }
       if (getBuiltinMemoryName(pointerExpr, pointerName)) {
-        if (pointerName == "alloc" && pointerExpr.templateArgs.size() == 1 &&
-            pointerExpr.args.size() == 1) {
-          return inferReferenceTargetKind(pointerExpr.templateArgs.front(),
-                                          pointerExpr.namespacePrefix);
+        if (pointerName == "alloc" && pointerExpr.templateArgs().size() == 1 &&
+            pointerExpr.args().size() == 1) {
+          return inferReferenceTargetKind(pointerExpr.templateArgs().front(),
+                                          pointerExpr.namespacePrefix());
         }
-        if (pointerName == "realloc" && pointerExpr.args.size() == 2) {
-          return pointerTargetKind(pointerExpr.args.front());
+        if (pointerName == "realloc" && pointerExpr.args().size() == 2) {
+          return pointerTargetKind(pointerExpr.args().front());
         }
-        if (pointerName == "at" && pointerExpr.templateArgs.empty() &&
-            pointerExpr.args.size() == 3) {
-          return pointerTargetKind(pointerExpr.args.front());
+        if (pointerName == "at" && pointerExpr.templateArgs().empty() &&
+            pointerExpr.args().size() == 3) {
+          return pointerTargetKind(pointerExpr.args().front());
         }
-        if (pointerName == "at_unsafe" && pointerExpr.templateArgs.empty() &&
-            pointerExpr.args.size() == 2) {
-          return pointerTargetKind(pointerExpr.args.front());
+        if (pointerName == "at_unsafe" && pointerExpr.templateArgs().empty() &&
+            pointerExpr.args().size() == 2) {
+          return pointerTargetKind(pointerExpr.args().front());
         }
-        if (pointerName == "reinterpret" && pointerExpr.templateArgs.size() == 1 &&
-            pointerExpr.args.size() == 1) {
-          return inferReferenceTargetKind(pointerExpr.templateArgs.front(),
-                                          pointerExpr.namespacePrefix);
+        if (pointerName == "reinterpret" && pointerExpr.templateArgs().size() == 1 &&
+            pointerExpr.args().size() == 1) {
+          return inferReferenceTargetKind(pointerExpr.templateArgs().front(),
+                                          pointerExpr.namespacePrefix());
         }
       }
       std::string opName;
-      if (getBuiltinOperatorName(pointerExpr, opName) &&
-          (opName == "plus" || opName == "minus") &&
-          pointerExpr.args.size() == 2) {
-        ReturnKind leftKind = pointerTargetKind(pointerExpr.args[0]);
+      if (getBuiltinOperatorName(pointerExpr, opName) && (opName == "plus" || opName == "minus") &&
+          pointerExpr.args().size() == 2) {
+        ReturnKind leftKind = pointerTargetKind(pointerExpr.args()[0]);
         if (leftKind != ReturnKind::Unknown) {
           return leftKind;
         }
-        return pointerTargetKind(pointerExpr.args[1]);
+        return pointerTargetKind(pointerExpr.args()[1]);
       }
     }
     return ReturnKind::Unknown;
@@ -232,30 +229,28 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
     return candidates;
   };
   auto isTemplateCompatibleDefinition = [&](const Definition &def) {
-    if (expr.templateArgs.empty()) {
+    if (expr.templateArgs().empty()) {
       return true;
     }
-    return !def.templateArgs.empty() &&
-           def.templateArgs.size() == expr.templateArgs.size();
+    return !def.templateArgs.empty() && def.templateArgs.size() == expr.templateArgs().size();
   };
 
   std::string earlyPointerBuiltin;
-  if (getBuiltinPointerName(expr, earlyPointerBuiltin) && expr.args.size() == 1) {
+  if (getBuiltinPointerName(expr, earlyPointerBuiltin) && expr.args().size() == 1) {
     if (earlyPointerBuiltin == "dereference") {
-      ReturnKind targetKind = pointerTargetKind(expr.args.front());
+      ReturnKind targetKind = pointerTargetKind(expr.args().front());
       if (targetKind != ReturnKind::Unknown) {
         return finish(targetKind);
       }
     }
     return finish(ReturnKind::Unknown);
   }
-  if (expr.isMethodCall && !expr.args.empty() &&
-      expr.args.front().kind == Expr::Kind::Name &&
-      expr.args.front().name == "Result") {
-    if (expr.name == "error" && expr.args.size() == 2) {
+  if (expr.isMethodCall && !expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
+      expr.args().front().name() == "Result") {
+    if (expr.name() == "error" && expr.args().size() == 2) {
       return finish(ReturnKind::Bool);
     }
-    if (expr.name == "why" && expr.args.size() == 2) {
+    if (expr.name() == "why" && expr.args().size() == 2) {
       return finish(ReturnKind::String);
     }
   }
@@ -343,22 +338,21 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
         break;
       }
     }
-    if (!firstTemplateCompatibleCandidate.empty() && !expr.templateArgs.empty() &&
+    if (!firstTemplateCompatibleCandidate.empty() && !expr.templateArgs().empty() &&
         state_.returnStructs.find(context.resolved) == state_.returnStructs.end()) {
       context.resolved = firstTemplateCompatibleCandidate;
       hasResolvedPath = true;
     }
   }
-  if (expr.isMethodCall && expr.name == "ok" && expr.args.size() >= 1) {
-    const Expr &receiver = expr.args.front();
-    if (receiver.kind == Expr::Kind::Name && receiver.name == "Result") {
-      return finish((expr.args.size() > 1) ? ReturnKind::Int64
-                                           : ReturnKind::Int);
+  if (expr.isMethodCall && expr.name() == "ok" && expr.args().size() >= 1) {
+    const Expr &receiver = expr.args().front();
+    if (receiver.kind() == Expr::Kind::Name && receiver.name() == "Result") {
+      return finish((expr.args().size() > 1) ? ReturnKind::Int64 : ReturnKind::Int);
     }
   }
-  if (expr.isMethodCall && expr.name == "why" && expr.args.size() == 2) {
-    const Expr &receiver = expr.args.front();
-    if (receiver.kind == Expr::Kind::Name && receiver.name == "Result") {
+  if (expr.isMethodCall && expr.name() == "why" && expr.args().size() == 2) {
+    const Expr &receiver = expr.args().front();
+    if (receiver.kind() == Expr::Kind::Name && receiver.name() == "Result") {
       return finish(ReturnKind::String);
     }
   }
@@ -372,11 +366,11 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
     }
   }
   if (expr.isMethodCall && nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "count") &&
-      expr.args.size() == 1 &&
+      expr.args().size() == 1 &&
       !nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(
           expr, builtinCollectionDispatchResolvers)) {
     std::string elemType;
-    if (resolveArgsPackCountTarget(expr.args.front(), elemType)) {
+    if (resolveArgsPackCountTarget(expr.args().front(), elemType)) {
       const std::string methodPath =
           nameResolver_.preferVectorStdlibHelperPath(collection_helpers::kRootedArrayCount);
       if (!nameResolver_.hasDefinitionPath(methodPath)) {
@@ -384,14 +378,14 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
       }
       context.resolved = methodPath;
       hasResolvedPath = true;
-    } else if (resolveVectorTarget(expr.args.front(), elemType)) {
+    } else if (resolveVectorTarget(expr.args().front(), elemType)) {
       const std::string methodPath = nameResolver_.preferredBareVectorHelperTarget("count");
       if (!nameResolver_.hasDefinitionPath(methodPath)) {
         return finish(ReturnKind::Int);
       }
       context.resolved = methodPath;
       hasResolvedPath = true;
-    } else if (resolveArrayTarget(expr.args.front(), elemType)) {
+    } else if (resolveArrayTarget(expr.args().front(), elemType)) {
       const std::string methodPath =
           nameResolver_.preferVectorStdlibHelperPath(collection_helpers::kRootedArrayCount);
       if (!nameResolver_.hasDefinitionPath(methodPath)) {
@@ -399,7 +393,7 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
       }
       context.resolved = methodPath;
       hasResolvedPath = true;
-    } else if (resolveStringTarget(expr.args.front())) {
+    } else if (resolveStringTarget(expr.args().front())) {
       if (!nameResolver_.hasDefinitionPath(collection_helpers::kRootedStringCount)) {
         return finish(ReturnKind::Int);
       }
@@ -408,9 +402,9 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
     }
   }
   if (expr.isMethodCall && nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity") &&
-      expr.args.size() == 1) {
+      expr.args().size() == 1) {
     std::string elemType;
-    if (resolveVectorTarget(expr.args.front(), elemType)) {
+    if (resolveVectorTarget(expr.args().front(), elemType)) {
       const std::string methodPath = nameResolver_.preferredBareVectorHelperTarget("capacity");
       if (!nameResolver_.hasDefinitionPath(methodPath)) {
         return finish(ReturnKind::Int);
@@ -423,15 +417,15 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
     std::string methodResolved;
     bool resolvedMethodTarget = false;
     bool isBuiltinMethod = false;
-    if (!expr.args.empty() && nameResolver_.resolveMethodTarget(params,
-                                                                locals,
-                                                                expr.namespacePrefix,
-                                                                expr.args.front(),
-                                                                expr.name,
-                                                                methodResolved,
-                                                                isBuiltinMethod)) {
+    if (!expr.args().empty() && nameResolver_.resolveMethodTarget(params,
+                                                                  locals,
+                                                                  expr.namespacePrefix(),
+                                                                  expr.args().front(),
+                                                                  expr.name(),
+                                                                  methodResolved,
+                                                                  isBuiltinMethod)) {
       resolvedMethodTarget = true;
-    } else if (resolveMethodCallPath(expr.name, methodResolved)) {
+    } else if (resolveMethodCallPath(expr.name(), methodResolved)) {
       resolvedMethodTarget = true;
     }
     if (resolvedMethodTarget) {
@@ -483,7 +477,7 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
         if (isStdNamespacedVectorCompatibilityHelperPath(logicalMethodResolved, "at") ||
             isStdNamespacedVectorCompatibilityHelperPath(logicalMethodResolved, "at_unsafe")) {
           std::string builtinReceiverElemType;
-          if (resolveVectorTarget(expr.args.front(), builtinReceiverElemType)) {
+          if (resolveVectorTarget(expr.args().front(), builtinReceiverElemType)) {
             const auto exactIt = state_.defMap.find(logicalMethodResolved);
             return exactIt != state_.defMap.end() && exactIt->second != nullptr;
           }
@@ -493,11 +487,10 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
       if (isVisibleStdlibKeyValueMethodWithBuiltinReturn(logicalMethodResolved) &&
           !hasDefinitionForReceiver) {
         ReturnKind builtinMethodKind = ReturnKind::Unknown;
-        if (resolveBuiltinCollectionMethodReturnKind(
-                logicalMethodResolved,
-                expr.args.front(),
-                builtinCollectionDispatchResolvers,
-                builtinMethodKind)) {
+        if (resolveBuiltinCollectionMethodReturnKind(logicalMethodResolved,
+                                                     expr.args().front(),
+                                                     builtinCollectionDispatchResolvers,
+                                                     builtinMethodKind)) {
           return finish(builtinMethodKind);
         }
       }
@@ -506,14 +499,14 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
       if (isMissingStdlibKeyValueMethodDefinition(logicalMethodResolved) &&
           !nameResolver_.hasDefinitionPath(logicalMethodResolved) &&
           !resolveKeyValueTarget(
-              expr.args.front(), builtinKeyValueKeyType, builtinKeyValueValueType)) {
+              expr.args().front(), builtinKeyValueKeyType, builtinKeyValueValueType)) {
         return failInferPreDispatchDiagnostic(
             soaUnavailableMethodDiagnostic(methodResolved));
       }
       ReturnKind builtinMethodKind = ReturnKind::Unknown;
       if (!hasDefinitionForReceiver &&
           resolveBuiltinCollectionMethodReturnKind(logicalMethodResolved,
-                                                   expr.args.front(),
+                                                   expr.args().front(),
                                                    builtinCollectionDispatchResolvers,
                                                    builtinMethodKind)) {
         return finish(builtinMethodKind);
@@ -529,7 +522,7 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
   }
   if (!expr.isMethodCall) {
     std::string vectorHelper;
-    if (nameResolver_.getVectorMutatorHelperName(expr, vectorHelper) && !expr.args.empty()) {
+    if (nameResolver_.getVectorMutatorHelperName(expr, vectorHelper) && !expr.args().empty()) {
       std::string namespacedCollection;
       std::string namespacedHelper;
       const bool isNamespacedCollectionHelperCall =
@@ -546,15 +539,14 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
           !(isStdNamespacedVectorCanonicalHelperCall &&
             !nameResolver_.hasDefinitionPath(context.resolved))) {
         auto isVectorHelperReceiverName = [&](const Expr &candidate) -> bool {
-          if (candidate.kind != Expr::Kind::Name) {
+          if (candidate.kind() != Expr::Kind::Name) {
             return false;
           }
           std::string typeName;
-          if (const BindingInfo *paramBinding =
-                  findParamBinding(params, candidate.name)) {
+          if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name())) {
             typeName = normalizeBindingTypeName(paramBinding->typeName);
           } else {
-            auto it = locals.find(candidate.name);
+            auto it = locals.find(candidate.name());
             if (it != locals.end()) {
               typeName = normalizeBindingTypeName(it->second.typeName);
             }
@@ -562,10 +554,10 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
           return typeName == "vector" || typeName == "soa";
         };
         auto tryResolveReceiverIndex = [&](size_t index) -> std::optional<ReturnKind> {
-          if (index >= expr.args.size()) {
+          if (index >= expr.args().size()) {
             return std::nullopt;
           }
-          const Expr &receiverCandidate = expr.args[index];
+          const Expr &receiverCandidate = expr.args()[index];
           std::string methodResolved;
           if (!nameResolver_.resolveVectorHelperMethodTarget(
                   params, locals, receiverCandidate, vectorHelper, methodResolved)) {
@@ -583,12 +575,12 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
           }
           return std::nullopt;
         };
-        const bool hasNamedArgs = hasNamedArguments(expr.argNames);
+        const bool hasNamedArgs = hasNamedArguments(expr.argNames());
         if (hasNamedArgs) {
           bool hasValuesNamedReceiver = false;
-          for (size_t i = 0; i < expr.args.size(); ++i) {
-            if (i < expr.argNames.size() && expr.argNames[i].has_value() &&
-                *expr.argNames[i] == "values") {
+          for (size_t i = 0; i < expr.args().size(); ++i) {
+            if (i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+                *expr.argNames()[i] == "values") {
               hasValuesNamedReceiver = true;
               if (const auto receiverKind = tryResolveReceiverIndex(i);
                   receiverKind.has_value()) {
@@ -601,7 +593,7 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
                 receiverKind.has_value()) {
               return finish(*receiverKind);
             }
-            for (size_t i = 1; i < expr.args.size(); ++i) {
+            for (size_t i = 1; i < expr.args().size(); ++i) {
               if (const auto receiverKind = tryResolveReceiverIndex(i);
                   receiverKind.has_value()) {
                 return finish(*receiverKind);
@@ -615,15 +607,15 @@ ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
           }
         }
         const bool probePositionalReorderedReceiver =
-            !hasNamedArgs && expr.args.size() > 1 &&
-            (expr.args.front().kind == Expr::Kind::Literal ||
-             expr.args.front().kind == Expr::Kind::BoolLiteral ||
-             expr.args.front().kind == Expr::Kind::FloatLiteral ||
-             expr.args.front().kind == Expr::Kind::StringLiteral ||
-             (expr.args.front().kind == Expr::Kind::Name &&
-              !isVectorHelperReceiverName(expr.args.front())));
+            !hasNamedArgs && expr.args().size() > 1 &&
+            (expr.args().front().kind() == Expr::Kind::Literal ||
+             expr.args().front().kind() == Expr::Kind::BoolLiteral ||
+             expr.args().front().kind() == Expr::Kind::FloatLiteral ||
+             expr.args().front().kind() == Expr::Kind::StringLiteral ||
+             (expr.args().front().kind() == Expr::Kind::Name &&
+              !isVectorHelperReceiverName(expr.args().front())));
         if (probePositionalReorderedReceiver) {
-          for (size_t i = 1; i < expr.args.size(); ++i) {
+          for (size_t i = 1; i < expr.args().size(); ++i) {
             if (const auto receiverKind = tryResolveReceiverIndex(i);
                 receiverKind.has_value()) {
               return finish(*receiverKind);

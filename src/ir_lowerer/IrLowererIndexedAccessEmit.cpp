@@ -114,7 +114,7 @@ DynamicStringAccessEmitResult tryEmitDynamicStringAccessLoad(
   if (semanticTargetKind == SemanticStringAccessTargetKind::NonString) {
     return DynamicStringAccessEmitResult::NotHandled;
   }
-  if (targetExpr.kind == Expr::Kind::Name) {
+  if (targetExpr.kind() == Expr::Kind::Name) {
     const LocalInfo::ValueKind targetKind =
         semanticTargetKind == SemanticStringAccessTargetKind::String
             ? LocalInfo::ValueKind::String
@@ -123,7 +123,7 @@ DynamicStringAccessEmitResult tryEmitDynamicStringAccessLoad(
         targetKind != LocalInfo::ValueKind::String) {
       return DynamicStringAccessEmitResult::NotHandled;
     }
-    auto it = localsIn.find(targetExpr.name);
+    auto it = localsIn.find(targetExpr.name());
     if (it != localsIn.end() && it->second.kind == LocalInfo::Kind::Value &&
         it->second.valueKind == LocalInfo::ValueKind::String) {
       if (it->second.stringSource == LocalInfo::StringSource::ArgvIndex) {
@@ -139,10 +139,10 @@ DynamicStringAccessEmitResult tryEmitDynamicStringAccessLoad(
       error = "native backend only supports entry argument indexing in print calls or string bindings";
       return DynamicStringAccessEmitResult::Error;
     }
-    if (targetExpr.kind == Expr::Kind::Call) {
+    if (targetExpr.kind() == Expr::Kind::Call) {
       std::string nestedAccessName;
-      if (getBuiltinArrayAccessName(targetExpr, nestedAccessName) && targetExpr.args.size() == 2 &&
-          isEntryArgsName(targetExpr.args.front(), localsIn)) {
+      if (getBuiltinArrayAccessName(targetExpr, nestedAccessName) &&
+          targetExpr.args().size() == 2 && isEntryArgsName(targetExpr.args().front(), localsIn)) {
         error = "native backend only supports entry argument indexing in print calls or string bindings";
         return DynamicStringAccessEmitResult::Error;
       }
@@ -299,11 +299,9 @@ bool emitArrayVectorIndexedAccess(
 
   const int32_t ptrLocal = allocTempLocal();
   const Expr *emittedTargetExpr = &targetExpr;
-  if (arrayVectorTargetInfo.isArgsPackTarget &&
-      isSimpleCallName(targetExpr, "dereference") &&
-      targetExpr.args.size() == 1 &&
-      targetExpr.args.front().kind == Expr::Kind::Name) {
-    emittedTargetExpr = &targetExpr.args.front();
+  if (arrayVectorTargetInfo.isArgsPackTarget && isSimpleCallName(targetExpr, "dereference") &&
+      targetExpr.args().size() == 1 && targetExpr.args().front().kind() == Expr::Kind::Name) {
+    emittedTargetExpr = &targetExpr.args().front();
   }
   if (!emitExpr(*emittedTargetExpr, localsIn)) {
     return false;
@@ -487,12 +485,9 @@ bool emitBuiltinArrayAccess(
   // comment. See TODO-5292 for the concrete unification/fix this gap
   // motivates.
   const bool isMapArgsPackElementTarget =
-      arrayVectorTargetInfo.isArgsPackTarget &&
-      targetExpr.kind == Expr::Kind::Call &&
-      getBuiltinArrayAccessName(targetExpr, nestedAccessName) &&
-      targetExpr.args.size() == 2 &&
-      (arrayVectorTargetInfo.isKeyValueTarget ||
-       arrayVectorTargetInfo.isWrappedKeyValueTarget);
+      arrayVectorTargetInfo.isArgsPackTarget && targetExpr.kind() == Expr::Kind::Call &&
+      getBuiltinArrayAccessName(targetExpr, nestedAccessName) && targetExpr.args().size() == 2 &&
+      (arrayVectorTargetInfo.isKeyValueTarget || arrayVectorTargetInfo.isWrappedKeyValueTarget);
   if (arrayVectorTargetInfo.isArgsPackTarget && !isMapArgsPackElementTarget) {
     return emitArrayVectorIndexedAccess(
         accessName,

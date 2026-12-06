@@ -38,9 +38,9 @@ main() {
   CHECK(generated->hasReturnStatement);
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::Call);
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::Call);
   CHECK(returnExpr.isBraceConstructor);
-  CHECK(returnExpr.name == "/Pair");
+  CHECK(returnExpr.name() == "/Pair");
 }
 
 TEST_CASE("generate Default supports static-only structs") {
@@ -73,9 +73,9 @@ main() {
   REQUIRE(generated != nullptr);
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::Call);
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::Call);
   CHECK(returnExpr.isBraceConstructor);
-  CHECK(returnExpr.name == "/Marker");
+  CHECK(returnExpr.name() == "/Marker");
 }
 
 TEST_CASE("generate Default rejects existing helper collision") {
@@ -133,21 +133,21 @@ main() {
   CHECK(generated->hasReturnStatement);
   REQUIRE(generated->statements.size() == 1);
   CHECK(generated->statements.front().isBinding);
-  CHECK(generated->statements.front().name == "defaultValue");
-  REQUIRE(generated->statements.front().args.size() == 1);
-  const primec::Expr &defaultCall = generated->statements.front().args.front();
-  REQUIRE(defaultCall.kind == primec::Expr::Kind::Call);
+  CHECK(generated->statements.front().name() == "defaultValue");
+  REQUIRE(generated->statements.front().args().size() == 1);
+  const primec::Expr &defaultCall = generated->statements.front().args().front();
+  REQUIRE(defaultCall.kind() == primec::Expr::Kind::Call);
   CHECK(defaultCall.isBraceConstructor);
-  CHECK(defaultCall.name == "/Pair");
+  CHECK(defaultCall.name() == "/Pair");
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::Call);
-  CHECK(returnExpr.name == "and");
-  REQUIRE(returnExpr.args.size() == 2);
-  CHECK(returnExpr.args[0].kind == primec::Expr::Kind::Call);
-  CHECK(returnExpr.args[1].kind == primec::Expr::Kind::Call);
-  CHECK(returnExpr.args[0].name == "equal");
-  CHECK(returnExpr.args[1].name == "equal");
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::Call);
+  CHECK(returnExpr.name() == "and");
+  REQUIRE(returnExpr.args().size() == 2);
+  CHECK(returnExpr.args()[0].kind() == primec::Expr::Kind::Call);
+  CHECK(returnExpr.args()[1].kind() == primec::Expr::Kind::Call);
+  CHECK(returnExpr.args()[0].name() == "equal");
+  CHECK(returnExpr.args()[1].name() == "equal");
 }
 
 TEST_CASE("generate IsDefault supports static-only structs") {
@@ -181,7 +181,7 @@ main() {
   CHECK(generated->statements.empty());
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::BoolLiteral);
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::BoolLiteral);
   CHECK(returnExpr.boolValue);
 }
 
@@ -241,14 +241,14 @@ main() {
   CHECK(generated->hasReturnStatement);
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::Call);
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::Call);
   CHECK(returnExpr.isBraceConstructor);
-  CHECK(returnExpr.name == "/Pair");
-  REQUIRE(returnExpr.args.size() == 2);
-  CHECK(returnExpr.args[0].kind == primec::Expr::Kind::Call);
-  CHECK(returnExpr.args[1].kind == primec::Expr::Kind::Call);
-  CHECK(returnExpr.args[0].isFieldAccess);
-  CHECK(returnExpr.args[1].isFieldAccess);
+  CHECK(returnExpr.name() == "/Pair");
+  REQUIRE(returnExpr.args().size() == 2);
+  CHECK(returnExpr.args()[0].kind() == primec::Expr::Kind::Call);
+  CHECK(returnExpr.args()[1].kind() == primec::Expr::Kind::Call);
+  CHECK(returnExpr.args()[0].isFieldAccess);
+  CHECK(returnExpr.args()[1].isFieldAccess);
 }
 
 TEST_CASE("generate Clone supports static-only structs") {
@@ -282,10 +282,10 @@ main() {
   REQUIRE(generated != nullptr);
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::Call);
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::Call);
   CHECK(returnExpr.isBraceConstructor);
-  CHECK(returnExpr.name == "/Marker");
-  CHECK(returnExpr.args.empty());
+  CHECK(returnExpr.name() == "/Marker");
+  CHECK(returnExpr.args().empty());
 }
 
 TEST_CASE("generate Clone rejects existing helper collision") {
@@ -357,10 +357,10 @@ main() {
   CHECK_FALSE(generated->hasReturnStatement);
   REQUIRE(generated->statements.size() == 4);
   for (const auto &stmt : generated->statements) {
-    REQUIRE(stmt.kind == primec::Expr::Kind::Call);
-    CHECK(stmt.name == "/print_line");
-    REQUIRE(stmt.args.size() == 1);
-    CHECK(stmt.args.front().kind == primec::Expr::Kind::StringLiteral);
+    REQUIRE(stmt.kind() == primec::Expr::Kind::Call);
+    CHECK(stmt.name() == "/print_line");
+    REQUIRE(stmt.args().size() == 1);
+    CHECK(stmt.args().front().kind() == primec::Expr::Kind::StringLiteral);
   }
 }
 
@@ -394,8 +394,8 @@ main() {
   }
   REQUIRE(generated != nullptr);
   REQUIRE(generated->statements.size() == 1);
-  REQUIRE(generated->statements.front().kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements.front().name == "/print_line");
+  REQUIRE(generated->statements.front().kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements.front().name() == "/print_line");
 }
 
 TEST_CASE("generate DebugPrint accepts non-printable field types") {

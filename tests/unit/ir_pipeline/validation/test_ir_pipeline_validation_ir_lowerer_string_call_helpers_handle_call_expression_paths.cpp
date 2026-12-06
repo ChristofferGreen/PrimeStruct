@@ -11,15 +11,15 @@ TEST_CASE("ir lowerer string call helpers handle call-expression paths") {
   auto patchInstructionImm = [&](size_t index, int32_t imm) { instructions.at(index).imm = imm; };
 
   primec::Expr argvExpr;
-  argvExpr.kind = primec::Expr::Kind::Name;
-  argvExpr.name = "argv";
+  argvExpr.setKind(primec::Expr::Kind::Name);
+  argvExpr.setName("argv");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 2;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(2);
   primec::Expr atCall;
-  atCall.kind = primec::Expr::Kind::Call;
-  atCall.name = "at";
-  atCall.args = {argvExpr, indexExpr};
+  atCall.setKind(primec::Expr::Kind::Call);
+  atCall.setName("at");
+  atCall.mutableArgs() = {argvExpr, indexExpr};
 
   primec::ir_lowerer::StringCallSource source = primec::ir_lowerer::StringCallSource::None;
   bool argvChecked = false;
@@ -29,16 +29,19 @@ TEST_CASE("ir lowerer string call helpers handle call-expression paths") {
   CHECK(primec::ir_lowerer::emitCallStringCallValue(
             atCall,
             [](const primec::Expr &callExpr, std::string &nameOut) {
-              if (callExpr.name == "at" || callExpr.name == "unchecked_at") {
-                nameOut = callExpr.name;
+              if (callExpr.name() == "at" || callExpr.name() == "unchecked_at") {
+                nameOut = callExpr.name();
                 return true;
               }
               return false;
             },
             [](const primec::Expr &targetExpr) {
-              return targetExpr.kind == primec::Expr::Kind::Name && targetExpr.name == "argv";
+              return targetExpr.kind() == primec::Expr::Kind::Name && targetExpr.name() == "argv";
             },
-            [](const primec::Expr &, const std::string &, primec::ir_lowerer::StringIndexOps &ops, std::string &) {
+            [](const primec::Expr &,
+               const std::string &,
+               primec::ir_lowerer::StringIndexOps &ops,
+               std::string &) {
               ops.pushZero = primec::IrOpcode::PushI32;
               ops.cmpLt = primec::IrOpcode::CmpLtI32;
               ops.cmpGe = primec::IrOpcode::CmpGeI32;
@@ -72,8 +75,8 @@ TEST_CASE("ir lowerer string call helpers handle call-expression paths") {
   argvChecked = true;
   bool runtimeExprEmitted = false;
   primec::Expr runtimeCall;
-  runtimeCall.kind = primec::Expr::Kind::Call;
-  runtimeCall.name = "build_string";
+  runtimeCall.setKind(primec::Expr::Kind::Call);
+  runtimeCall.setName("build_string");
   CHECK(primec::ir_lowerer::emitCallStringCallValue(
             runtimeCall,
             [](const primec::Expr &, std::string &) { return false; },
@@ -101,8 +104,8 @@ TEST_CASE("ir lowerer string call helpers handle call-expression paths") {
 
 TEST_CASE("ir lowerer string call helpers report call-expression diagnostics") {
   primec::Expr badCall;
-  badCall.kind = primec::Expr::Kind::Call;
-  badCall.name = "bad";
+  badCall.setKind(primec::Expr::Kind::Call);
+  badCall.setName("bad");
 
   primec::ir_lowerer::StringCallSource source = primec::ir_lowerer::StringCallSource::None;
   bool argvChecked = true;

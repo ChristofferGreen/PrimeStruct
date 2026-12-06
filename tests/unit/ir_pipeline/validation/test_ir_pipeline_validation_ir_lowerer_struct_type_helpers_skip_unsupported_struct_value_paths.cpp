@@ -6,10 +6,10 @@ TEST_CASE("ir lowerer struct type helpers skip unsupported struct value paths") 
   auto resolveStruct = [](const std::string &, const std::string &, std::string &) { return false; };
 
   primec::Expr typedBinding;
-  typedBinding.namespacePrefix = "/pkg";
+  typedBinding.setNamespacePrefix("/pkg");
   primec::Transform typed;
   typed.name = "Foo";
-  typedBinding.transforms.push_back(typed);
+  typedBinding.mutableTransforms().push_back(typed);
 
   primec::ir_lowerer::LocalInfo unresolvedInfo;
   unresolvedInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
@@ -22,10 +22,10 @@ TEST_CASE("ir lowerer struct type helpers skip unsupported struct value paths") 
   CHECK(nonValueInfo.structTypeName.empty());
 
   primec::Expr pointerWithoutTemplate;
-  pointerWithoutTemplate.namespacePrefix = "/pkg";
+  pointerWithoutTemplate.setNamespacePrefix("/pkg");
   primec::Transform pointerType;
   pointerType.name = "Pointer";
-  pointerWithoutTemplate.transforms.push_back(pointerType);
+  pointerWithoutTemplate.mutableTransforms().push_back(pointerType);
 
   primec::ir_lowerer::LocalInfo pointerInfo;
   pointerInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
@@ -45,11 +45,11 @@ TEST_CASE("ir lowerer struct type helpers skip known scalar-like value bindings"
   };
 
   primec::Expr fileBinding;
-  fileBinding.namespacePrefix = "/std/file";
+  fileBinding.setNamespacePrefix("/std/file");
   primec::Transform fileType;
   fileType.name = "File";
   fileType.templateArgs = {"Read"};
-  fileBinding.transforms.push_back(fileType);
+  fileBinding.mutableTransforms().push_back(fileType);
 
   primec::ir_lowerer::LocalInfo fileInfo;
   fileInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
@@ -185,8 +185,8 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve local storage candidate
   REQUIRE(localIt != locals.end());
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Name;
-  storageExpr.name = "slot";
+  storageExpr.setKind(primec::Expr::Kind::Name);
+  storageExpr.setName("slot");
 
   const primec::ir_lowerer::LocalInfo *localOut = nullptr;
   primec::ir_lowerer::UninitializedTypeInfo typeInfoOut;
@@ -198,14 +198,14 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve local storage candidate
   CHECK(typeInfoOut.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(typeInfoOut.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
-  storageExpr.name = "missing";
+  storageExpr.setName("missing");
   REQUIRE(primec::ir_lowerer::resolveUninitializedLocalStorageCandidate(
       storageExpr, locals, localOut, typeInfoOut, resolved));
   CHECK_FALSE(resolved);
   CHECK(localOut == nullptr);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
+  callExpr.setKind(primec::Expr::Kind::Call);
   CHECK_FALSE(primec::ir_lowerer::resolveUninitializedLocalStorageCandidate(
       callExpr, locals, localOut, typeInfoOut, resolved));
 }
@@ -221,8 +221,8 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve local storage access") 
   REQUIRE(localIt != locals.end());
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Name;
-  storageExpr.name = "slot";
+  storageExpr.setKind(primec::Expr::Kind::Name);
+  storageExpr.setName("slot");
 
   primec::ir_lowerer::UninitializedLocalStorageAccessInfo out;
   bool resolved = false;
@@ -232,12 +232,12 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve local storage access") 
   CHECK(out.typeInfo.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(out.typeInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
-  storageExpr.name = "missing";
+  storageExpr.setName("missing");
   REQUIRE(primec::ir_lowerer::resolveUninitializedLocalStorageAccess(storageExpr, locals, out, resolved));
   CHECK_FALSE(resolved);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
+  callExpr.setKind(primec::Expr::Kind::Call);
   CHECK_FALSE(primec::ir_lowerer::resolveUninitializedLocalStorageAccess(callExpr, locals, out, resolved));
 }
 
@@ -470,13 +470,13 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled struct and uninit
   REQUIRE(receiverIt != locals.end());
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "self";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("self");
   primec::Expr fieldExpr;
-  fieldExpr.kind = primec::Expr::Kind::Call;
+  fieldExpr.setKind(primec::Expr::Kind::Call);
   fieldExpr.isFieldAccess = true;
-  fieldExpr.name = "slot";
-  fieldExpr.args.push_back(receiverExpr);
+  fieldExpr.setName("slot");
+  fieldExpr.mutableArgs().push_back(receiverExpr);
 
   primec::ir_lowerer::UninitializedStorageAccessInfo access;
   bool resolved = false;
@@ -577,8 +577,8 @@ TEST_CASE(
   CHECK(error.empty());
 
   primec::Expr mathCall;
-  mathCall.kind = primec::Expr::Kind::Call;
-  mathCall.name = "sin";
+  mathCall.setKind(primec::Expr::Kind::Call);
+  mathCall.setName("sin");
   std::string builtinName;
   CHECK(setup.setupMathAndBindingAdapters.setupMathResolvers.getMathBuiltinName(mathCall, builtinName));
   CHECK(builtinName == "sin");
@@ -586,7 +586,7 @@ TEST_CASE(
   primec::Expr stringBinding;
   primec::Transform stringType;
   stringType.name = "string";
-  stringBinding.transforms.push_back(stringType);
+  stringBinding.mutableTransforms().push_back(stringType);
   CHECK(setup.setupMathAndBindingAdapters.bindingTypeAdapters.isStringBinding(stringBinding));
   CHECK_FALSE(setup.setupMathAndBindingAdapters.bindingTypeAdapters.isFileErrorBinding(stringBinding));
 
@@ -620,10 +620,10 @@ TEST_CASE("ir lowerer uninitialized type helpers infer call target struct paths 
             appendFieldBinding("/pkg/Ctor", {"slot", "uninitialized", "i64", false});
           });
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.name == "Ctor") {
+    if (expr.name() == "Ctor") {
       return std::string("/pkg/Ctor");
     }
-    if (expr.name == "factory") {
+    if (expr.name() == "factory") {
       return std::string("/pkg/factory");
     }
     return std::string("/pkg/unknown");
@@ -636,20 +636,20 @@ TEST_CASE("ir lowerer uninitialized type helpers infer call target struct paths 
   };
 
   primec::Expr ctorCall;
-  ctorCall.kind = primec::Expr::Kind::Call;
-  ctorCall.name = "Ctor";
+  ctorCall.setKind(primec::Expr::Kind::Call);
+  ctorCall.setName("Ctor");
   CHECK(primec::ir_lowerer::inferStructPathFromCallTargetWithFieldBindingIndex(
             ctorCall, resolveExprPath, fieldIndex, inferDefinitionStructReturnPath) == "/pkg/Ctor");
 
   primec::Expr factoryCall;
-  factoryCall.kind = primec::Expr::Kind::Call;
-  factoryCall.name = "factory";
+  factoryCall.setKind(primec::Expr::Kind::Call);
+  factoryCall.setName("factory");
   CHECK(primec::ir_lowerer::inferStructPathFromCallTargetWithFieldBindingIndex(
             factoryCall, resolveExprPath, fieldIndex, inferDefinitionStructReturnPath) == "/pkg/FromDef");
 
   primec::Expr unknownCall;
-  unknownCall.kind = primec::Expr::Kind::Call;
-  unknownCall.name = "unknown";
+  unknownCall.setKind(primec::Expr::Kind::Call);
+  unknownCall.setName("unknown");
   CHECK(primec::ir_lowerer::inferStructPathFromCallTargetWithFieldBindingIndex(
             unknownCall, resolveExprPath, fieldIndex, inferDefinitionStructReturnPath).empty());
 }

@@ -11,8 +11,8 @@ TEST_CASE("ir lowerer file write helpers emit write-bytes loops") {
   auto patchInstructionImm = [&](size_t index, int32_t imm) { instructions.at(index).imm = imm; };
 
   primec::Expr bytesExpr;
-  bytesExpr.kind = primec::Expr::Kind::Name;
-  bytesExpr.name = "bytes";
+  bytesExpr.setKind(primec::Expr::Kind::Name);
+  bytesExpr.setName("bytes");
 
   int nextLocal = 10;
   int emitExprCalls = 0;
@@ -78,17 +78,17 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   auto patchInstructionImm = [&](size_t index, int32_t imm) { instructions.at(index).imm = imm; };
 
   primec::Expr receiver;
-  receiver.kind = primec::Expr::Kind::Name;
-  receiver.name = "file";
+  receiver.setKind(primec::Expr::Kind::Name);
+  receiver.setName("file");
   primec::Expr valueArg;
-  valueArg.kind = primec::Expr::Kind::Name;
-  valueArg.name = "value";
+  valueArg.setKind(primec::Expr::Kind::Name);
+  valueArg.setName("value");
 
   primec::Expr writeExpr;
-  writeExpr.kind = primec::Expr::Kind::Call;
-  writeExpr.name = "write";
+  writeExpr.setKind(primec::Expr::Kind::Call);
+  writeExpr.setName("write");
   writeExpr.isMethodCall = true;
-  writeExpr.args = {receiver, valueArg};
+  writeExpr.mutableArgs() = {receiver, valueArg};
 
   int emitExprCalls = 0;
   int nextLocal = 20;
@@ -122,15 +122,15 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   emitExprCalls = 0;
   nextLocal = 20;
   primec::Expr closeExpr;
-  closeExpr.kind = primec::Expr::Kind::Call;
-  closeExpr.name = "close";
+  closeExpr.setKind(primec::Expr::Kind::Call);
+  closeExpr.setName("close");
   closeExpr.isMethodCall = true;
-  closeExpr.args = {receiver};
+  closeExpr.mutableArgs() = {receiver};
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             closeExpr,
             locals,
             [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &) {
-              return callExpr.name == "close";
+              return callExpr.name() == "close";
             },
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
               return false;
@@ -155,10 +155,10 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   emitExprCalls = 0;
   nextLocal = 20;
   primec::Expr readExpr;
-  readExpr.kind = primec::Expr::Kind::Call;
-  readExpr.name = "read_byte";
+  readExpr.setKind(primec::Expr::Kind::Call);
+  readExpr.setName("read_byte");
   readExpr.isMethodCall = true;
-  readExpr.args = {receiver, valueArg};
+  readExpr.mutableArgs() = {receiver, valueArg};
   valueInfo.isMutable = true;
   valueInfo.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
   locals["value"] = valueInfo;
@@ -190,10 +190,10 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   CHECK(instructions[1].imm == 11);
 
   primec::Expr badWriteByteExpr;
-  badWriteByteExpr.kind = primec::Expr::Kind::Call;
-  badWriteByteExpr.name = "write_byte";
+  badWriteByteExpr.setKind(primec::Expr::Kind::Call);
+  badWriteByteExpr.setName("write_byte");
   badWriteByteExpr.isMethodCall = true;
-  badWriteByteExpr.args = {receiver};
+  badWriteByteExpr.mutableArgs() = {receiver};
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             badWriteByteExpr,
@@ -214,10 +214,10 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   CHECK(error == "write_byte requires exactly one argument");
 
   primec::Expr unknownMethodExpr;
-  unknownMethodExpr.kind = primec::Expr::Kind::Call;
-  unknownMethodExpr.name = "noop";
+  unknownMethodExpr.setKind(primec::Expr::Kind::Call);
+  unknownMethodExpr.setName("noop");
   unknownMethodExpr.isMethodCall = true;
-  unknownMethodExpr.args = {receiver, valueArg};
+  unknownMethodExpr.mutableArgs() = {receiver, valueArg};
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             unknownMethodExpr,
@@ -237,13 +237,13 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
             error) == Result::NotMatched);
 
   primec::Expr nonFileReceiver;
-  nonFileReceiver.kind = primec::Expr::Kind::Name;
-  nonFileReceiver.name = "value";
+  nonFileReceiver.setKind(primec::Expr::Kind::Name);
+  nonFileReceiver.setName("value");
   primec::Expr nonFileExpr;
-  nonFileExpr.kind = primec::Expr::Kind::Call;
-  nonFileExpr.name = "write";
+  nonFileExpr.setKind(primec::Expr::Kind::Call);
+  nonFileExpr.setName("write");
   nonFileExpr.isMethodCall = true;
-  nonFileExpr.args = {nonFileReceiver, valueArg};
+  nonFileExpr.mutableArgs() = {nonFileReceiver, valueArg};
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             nonFileExpr,
@@ -272,21 +272,21 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   locals["values"] = borrowedPackInfo;
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessExpr;
-  accessExpr.kind = primec::Expr::Kind::Call;
-  accessExpr.name = "at";
-  accessExpr.args = {valuesName, indexExpr};
+  accessExpr.setKind(primec::Expr::Kind::Call);
+  accessExpr.setName("at");
+  accessExpr.mutableArgs() = {valuesName, indexExpr};
   primec::Expr derefReceiver;
-  derefReceiver.kind = primec::Expr::Kind::Call;
-  derefReceiver.name = "dereference";
-  derefReceiver.args = {accessExpr};
+  derefReceiver.setKind(primec::Expr::Kind::Call);
+  derefReceiver.setName("dereference");
+  derefReceiver.mutableArgs() = {accessExpr};
   primec::Expr borrowedWriteExpr = writeExpr;
-  borrowedWriteExpr.args = {derefReceiver, valueArg};
+  borrowedWriteExpr.mutableArgs() = {derefReceiver, valueArg};
 
   instructions.clear();
   int receiverEmitCalls = 0;
@@ -304,7 +304,8 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
             [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-              if (valueExpr.kind == primec::Expr::Kind::Call && valueExpr.name == "dereference") {
+              if (valueExpr.kind() == primec::Expr::Kind::Call &&
+                  valueExpr.name() == "dereference") {
                 ++receiverEmitCalls;
                 emitInstruction(primec::IrOpcode::PushI64, 55);
                 return true;
@@ -329,13 +330,13 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   locals["values_ptr"] = pointerPackInfo;
 
   primec::Expr pointerValuesName = valuesName;
-  pointerValuesName.name = "values_ptr";
+  pointerValuesName.setName("values_ptr");
   primec::Expr pointerAccessExpr = accessExpr;
-  pointerAccessExpr.args = {pointerValuesName, indexExpr};
+  pointerAccessExpr.mutableArgs() = {pointerValuesName, indexExpr};
   primec::Expr pointerDerefReceiver = derefReceiver;
-  pointerDerefReceiver.args = {pointerAccessExpr};
+  pointerDerefReceiver.mutableArgs() = {pointerAccessExpr};
   primec::Expr pointerWriteExpr = writeExpr;
-  pointerWriteExpr.args = {pointerDerefReceiver, valueArg};
+  pointerWriteExpr.mutableArgs() = {pointerDerefReceiver, valueArg};
 
   instructions.clear();
   receiverEmitCalls = 0;
@@ -353,7 +354,8 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
             [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-              if (valueExpr.kind == primec::Expr::Kind::Call && valueExpr.name == "dereference") {
+              if (valueExpr.kind() == primec::Expr::Kind::Call &&
+                  valueExpr.name() == "dereference") {
                 ++receiverEmitCalls;
                 emitInstruction(primec::IrOpcode::PushI64, 77);
                 return true;
@@ -432,8 +434,8 @@ TEST_CASE("ir lowerer string call helpers emit values from locals") {
   locals.emplace("text", localString);
 
   primec::Expr nameArg;
-  nameArg.kind = primec::Expr::Kind::Name;
-  nameArg.name = "text";
+  nameArg.setKind(primec::Expr::Kind::Name);
+  nameArg.setName("text");
   primec::ir_lowerer::LocalInfo::StringSource sourceOut = primec::ir_lowerer::LocalInfo::StringSource::None;
   int32_t stringIndexOut = -1;
   bool argvCheckedOut = false;
@@ -498,7 +500,7 @@ TEST_CASE("ir lowerer string call helpers emit values from locals") {
   CHECK(stringIndexOut == -1);
 
   primec::Expr badName = nameArg;
-  badName.name = "missing";
+  badName.setName("missing");
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::emitStringValueForCallFromLocals(badName,
                                                                     locals,
@@ -529,15 +531,15 @@ TEST_CASE("ir lowerer string call helpers emit entry-args call values from local
   auto patchInstructionImm = [&](size_t index, int32_t imm) { instructions.at(index).imm = imm; };
 
   primec::Expr argvExpr;
-  argvExpr.kind = primec::Expr::Kind::Name;
-  argvExpr.name = "argv";
+  argvExpr.setKind(primec::Expr::Kind::Name);
+  argvExpr.setName("argv");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 2;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(2);
   primec::Expr atCall;
-  atCall.kind = primec::Expr::Kind::Call;
-  atCall.name = "at";
-  atCall.args = {argvExpr, indexExpr};
+  atCall.setKind(primec::Expr::Kind::Call);
+  atCall.setName("at");
+  atCall.mutableArgs() = {argvExpr, indexExpr};
 
   primec::ir_lowerer::LocalInfo::StringSource sourceOut = primec::ir_lowerer::LocalInfo::StringSource::None;
   int32_t stringIndexOut = -1;
@@ -551,16 +553,19 @@ TEST_CASE("ir lowerer string call helpers emit entry-args call values from local
       [](const std::string &) { return 0; },
       emitInstruction,
       [](const primec::Expr &callExpr, std::string &nameOut) {
-        if (callExpr.name != "at" && callExpr.name != "unchecked_at") {
+        if (callExpr.name() != "at" && callExpr.name() != "unchecked_at") {
           return false;
         }
-        nameOut = callExpr.name;
+        nameOut = callExpr.name();
         return true;
       },
       [](const primec::Expr &targetExpr) {
-        return targetExpr.kind == primec::Expr::Kind::Name && targetExpr.name == "argv";
+        return targetExpr.kind() == primec::Expr::Kind::Name && targetExpr.name() == "argv";
       },
-      [](const primec::Expr &, const std::string &, primec::ir_lowerer::StringIndexOps &ops, std::string &) {
+      [](const primec::Expr &,
+         const std::string &,
+         primec::ir_lowerer::StringIndexOps &ops,
+         std::string &) {
         ops.pushZero = primec::IrOpcode::PushI32;
         ops.cmpLt = primec::IrOpcode::CmpLtI32;
         ops.cmpGe = primec::IrOpcode::CmpGeI32;
@@ -597,8 +602,8 @@ TEST_CASE("ir lowerer string call helpers surface errors and not-handled cases")
   auto internString = [](const std::string &) -> int32_t { return 1; };
 
   primec::Expr badLiteral;
-  badLiteral.kind = primec::Expr::Kind::StringLiteral;
-  badLiteral.stringValue = "\"x\"bogus";
+  badLiteral.setKind(primec::Expr::Kind::StringLiteral);
+  badLiteral.setStringValue("\"x\"bogus");
   primec::ir_lowerer::StringCallSource source = primec::ir_lowerer::StringCallSource::None;
   int32_t stringIndex = -1;
   bool argvChecked = true;
@@ -616,8 +621,8 @@ TEST_CASE("ir lowerer string call helpers surface errors and not-handled cases")
 
   instructions.clear();
   primec::Expr unknownName;
-  unknownName.kind = primec::Expr::Kind::Name;
-  unknownName.name = "missing";
+  unknownName.setKind(primec::Expr::Kind::Name);
+  unknownName.setName("missing");
   CHECK(primec::ir_lowerer::emitLiteralOrBindingStringCallValue(
             unknownName,
             internString,
@@ -631,8 +636,8 @@ TEST_CASE("ir lowerer string call helpers surface errors and not-handled cases")
 
   instructions.clear();
   primec::Expr callArg;
-  callArg.kind = primec::Expr::Kind::Call;
-  callArg.name = "at";
+  callArg.setKind(primec::Expr::Kind::Call);
+  callArg.setName("at");
   CHECK(primec::ir_lowerer::emitLiteralOrBindingStringCallValue(
             callArg,
             internString,

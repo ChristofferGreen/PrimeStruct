@@ -30,32 +30,32 @@ bool TypeCheckerExprs::validateExprEarlyPointerBuiltin(
   handledOut = false;
 
   auto isAcceptedLocationTarget = [&](const Expr &target, const auto &self) -> bool {
-    if (target.kind == Expr::Kind::Name) {
-      return !host_.isEntryArgsName(target.name) &&
-             (locals.count(target.name) != 0 || isParam(params, target.name));
+    if (target.kind() == Expr::Kind::Name) {
+      return !host_.isEntryArgsName(target.name()) &&
+             (locals.count(target.name()) != 0 || isParam(params, target.name()));
     }
-    if (target.kind != Expr::Kind::Call) {
+    if (target.kind() != Expr::Kind::Call) {
       return false;
     }
     if (dispatchBootstrap.isDeclaredPointerLikeCall != nullptr &&
         dispatchBootstrap.isDeclaredPointerLikeCall(target)) {
       return true;
     }
-    if (target.isFieldAccess && target.args.size() == 1) {
-      return self(target.args.front(), self);
+    if (target.isFieldAccess && target.args().size() == 1) {
+      return self(target.args().front(), self);
     }
     // `location(at(values, index))`: the address of an element of a local array.
-    if (!target.isMethodCall && target.args.size() == 2 &&
-        (target.name == "at" || target.name == "at_unsafe") &&
-        target.args.front().kind == Expr::Kind::Name &&
-        !host_.isEntryArgsName(target.args.front().name) &&
-        (locals.count(target.args.front().name) != 0 ||
-         isParam(params, target.args.front().name))) {
+    if (!target.isMethodCall && target.args().size() == 2 &&
+        (target.name() == "at" || target.name() == "at_unsafe") &&
+        target.args().front().kind() == Expr::Kind::Name &&
+        !host_.isEntryArgsName(target.args().front().name()) &&
+        (locals.count(target.args().front().name()) != 0 ||
+         isParam(params, target.args().front().name()))) {
       const BindingInfo *arrayBinding = nullptr;
-      if (const auto localIt = locals.find(target.args.front().name); localIt != locals.end()) {
+      if (const auto localIt = locals.find(target.args().front().name()); localIt != locals.end()) {
         arrayBinding = &localIt->second;
       } else {
-        arrayBinding = findParamBinding(params, target.args.front().name);
+        arrayBinding = findParamBinding(params, target.args().front().name());
       }
       if (arrayBinding != nullptr) {
         std::string bindingType = normalizeBindingTypeName(arrayBinding->typeName);
@@ -97,30 +97,30 @@ bool TypeCheckerExprs::validateExprEarlyPointerBuiltin(
   auto failExprCallResolution = [&](std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
-  if (hasNamedArguments(expr.argNames)) {
+  if (hasNamedArguments(expr.argNames())) {
     return failExprCallResolution("named arguments not supported for builtin calls");
   }
-  if (!expr.templateArgs.empty()) {
+  if (!expr.templateArgs().empty()) {
     return failExprCallResolution("pointer helpers do not accept template arguments");
   }
-  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+  if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
     return failExprCallResolution("pointer helpers do not accept block arguments");
   }
-  if (expr.args.size() != 1) {
+  if (expr.args().size() != 1) {
     return failExprCallResolution("argument count mismatch for builtin " + earlyPointerBuiltin);
   }
   if (earlyPointerBuiltin == "location") {
-    const Expr &target = expr.args.front();
+    const Expr &target = expr.args().front();
     if (!isAcceptedLocationTarget(target, isAcceptedLocationTarget)) {
       return failExprCallResolution("location requires a local binding");
     }
   }
   if (earlyPointerBuiltin == "dereference" &&
-      !isPointerLikeExpr(expr.args.front(), params, locals) &&
-      !dispatchBootstrap.isDeclaredPointerLikeCall(expr.args.front())) {
+      !isPointerLikeExpr(expr.args().front(), params, locals) &&
+      !dispatchBootstrap.isDeclaredPointerLikeCall(expr.args().front())) {
     return failExprCallResolution("dereference requires a pointer or reference");
   }
-  return validateExpr(params, locals, expr.args.front());
+  return validateExpr(params, locals, expr.args().front());
 }
 
 std::optional<std::string>
@@ -129,8 +129,8 @@ TypeCheckerExprs::pendingFieldViewNameFromRewrittenHelper(ExprCallContext &cc) {
   const std::unordered_map<std::string, BindingInfo> &locals = cc.locals;
   const Expr &expr = cc.expr;
 
-  if (expr.kind != Expr::Kind::Call || expr.args.size() < 2 ||
-      expr.args[1].kind != Expr::Kind::Literal) {
+  if (expr.kind() != Expr::Kind::Call || expr.args().size() < 2 ||
+      expr.args()[1].kind() != Expr::Kind::Literal) {
     return std::nullopt;
   }
   const std::string resolvedPath = nameResolver_.resolveCalleePath(expr);
@@ -139,13 +139,13 @@ TypeCheckerExprs::pendingFieldViewNameFromRewrittenHelper(ExprCallContext &cc) {
     return std::nullopt;
   }
   auto inferStructTypeText = [&]() -> std::optional<std::string> {
-    if (!expr.templateArgs.empty()) {
-      return expr.templateArgs.front();
+    if (!expr.templateArgs().empty()) {
+      return expr.templateArgs().front();
     }
-    if (expr.args.empty()) {
+    if (expr.args().empty()) {
       return std::nullopt;
     }
-    const Expr &receiverExpr = expr.args.front();
+    const Expr &receiverExpr = expr.args().front();
     auto extractReceiverStructType = [&](const BindingInfo &binding) -> std::optional<std::string> {
       std::string elemType;
       if (nameResolver_.extractExperimentalSoaVectorElementType(binding, elemType)) {
@@ -153,11 +153,11 @@ TypeCheckerExprs::pendingFieldViewNameFromRewrittenHelper(ExprCallContext &cc) {
       }
       return std::nullopt;
     };
-    if (receiverExpr.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name)) {
+    if (receiverExpr.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name())) {
         return extractReceiverStructType(*paramBinding);
       }
-      auto localIt = locals.find(receiverExpr.name);
+      auto localIt = locals.find(receiverExpr.name());
       if (localIt != locals.end()) {
         return extractReceiverStructType(localIt->second);
       }
@@ -197,18 +197,18 @@ TypeCheckerExprs::pendingFieldViewNameFromRewrittenHelper(ExprCallContext &cc) {
     }
   }
   const std::string lookupNamespace =
-      !expr.namespacePrefix.empty() ? expr.namespacePrefix : currentNamespace;
+      !expr.namespacePrefix().empty() ? expr.namespacePrefix() : currentNamespace;
   const std::string structPath = resolveStructTypePath(
       normalizeBindingTypeName(*structTypeText), lookupNamespace, state_.structNames);
   auto defIt = state_.defMap.find(structPath);
   if (structPath.empty() || defIt == state_.defMap.end() || defIt->second == nullptr) {
     return std::nullopt;
   }
-  const size_t fieldIndex = static_cast<size_t>(expr.args[1].literalValue);
+  const size_t fieldIndex = static_cast<size_t>(expr.args()[1].literalValue());
   size_t currentFieldIndex = 0;
   for (const auto &fieldStmt : defIt->second->statements) {
     bool isStaticField = false;
-    for (const auto &transform : fieldStmt.transforms) {
+    for (const auto &transform : fieldStmt.transforms()) {
       if (transform.name == "static" || transform.name == "ctor_only") {
         isStaticField = true;
         break;
@@ -218,7 +218,7 @@ TypeCheckerExprs::pendingFieldViewNameFromRewrittenHelper(ExprCallContext &cc) {
       continue;
     }
     if (currentFieldIndex == fieldIndex) {
-      return fieldStmt.name;
+      return fieldStmt.name();
     }
     ++currentFieldIndex;
   }
@@ -289,20 +289,20 @@ PhaseStatus TypeCheckerExprs::checkCallFormAndTasks(ExprCallContext &cc) {
     return cc.done(true);
   }
   if (expr.isMethodCall &&
-      (expr.name == "count" || collection_helpers::isGetHelperName(expr.name) ||
-       expr.name == "ref") &&
+      (expr.name() == "count" || collection_helpers::isGetHelperName(expr.name()) ||
+       expr.name() == "ref") &&
       nameResolver_.hasVisibleDefinitionPathForCurrentImports(collection_helpers::kRootedSoaPrefix +
-                                                              expr.name)) {
-    for (const Expr &arg : expr.args) {
+                                                              expr.name())) {
+    for (const Expr &arg : expr.args()) {
       if (!validateExpr(params, locals, arg, enclosingStatements, statementIndex)) {
         return cc.done(false);
       }
     }
     return cc.done(true);
   }
-  if (!expr.isMethodCall && !expr.isFieldAccess && expr.args.size() == 2 &&
-      expr.args.front().kind == Expr::Kind::Call) {
-    const std::string canonicalSoaGetPath = canonicalizeLegacySoaGetHelperPath(expr.name);
+  if (!expr.isMethodCall && !expr.isFieldAccess && expr.args().size() == 2 &&
+      expr.args().front().kind() == Expr::Kind::Call) {
+    const std::string canonicalSoaGetPath = canonicalizeLegacySoaGetHelperPath(expr.name());
     std::string soaGetHelper;
     if (isLegacyOrCanonicalSoaHelperPath(canonicalSoaGetPath, "get")) {
       soaGetHelper = "get";
@@ -310,16 +310,17 @@ PhaseStatus TypeCheckerExprs::checkCallFormAndTasks(ExprCallContext &cc) {
       soaGetHelper = collection_helpers::kGetRef;
     }
     const bool usesCanonicalSoaGetSurface =
-        expr.name.rfind(collection_paths::modulePrefix(collection_paths::kLegacySoaVectorFolder),
-                        0) == 0 ||
-        expr.namespacePrefix ==
+        expr.name().rfind(collection_paths::modulePrefix(collection_paths::kLegacySoaVectorFolder),
+                          0) == 0 ||
+        expr.namespacePrefix() ==
             collection_paths::moduleRootBare(collection_paths::kLegacySoaVectorFolder) ||
-        expr.namespacePrefix ==
+        expr.namespacePrefix() ==
             collection_paths::moduleRoot(collection_paths::kLegacySoaVectorFolder);
     if (!soaGetHelper.empty() && usesCanonicalSoaGetSurface) {
       std::string receiverTypeText;
       const bool receiverIsExperimentalSoa =
-          inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) &&
+          inference_.inferQueryExprTypeText(
+              expr.args().front(), params, locals, receiverTypeText) &&
           (receiverTypeText.find(collection_paths::kSoaVectorTypeName) != std::string::npos ||
            receiverTypeText.find(collection_paths::kExperimentalSoaVectorFolder) !=
                std::string::npos);
@@ -327,35 +328,37 @@ PhaseStatus TypeCheckerExprs::checkCallFormAndTasks(ExprCallContext &cc) {
         return cc.done(failExprRootDiagnostic(soaUnavailableMethodDiagnostic(
             collection_paths::memberPath(collection_paths::kLegacySoaVectorFolder, soaGetHelper))));
       }
-      if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+      if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
         return cc.done(failExprRootDiagnostic(soaGetHelper + " does not accept block arguments"));
       }
-      if (!expr.templateArgs.empty()) {
+      if (!expr.templateArgs().empty()) {
         return cc.done(
             failExprRootDiagnostic(soaGetHelper + " does not accept template arguments"));
       }
-      const Expr &indexExpr = expr.args[1];
-      if (indexExpr.kind == Expr::Kind::BoolLiteral || indexExpr.kind == Expr::Kind::FloatLiteral ||
-          indexExpr.kind == Expr::Kind::StringLiteral) {
+      const Expr &indexExpr = expr.args()[1];
+      if (indexExpr.kind() == Expr::Kind::BoolLiteral ||
+          indexExpr.kind() == Expr::Kind::FloatLiteral ||
+          indexExpr.kind() == Expr::Kind::StringLiteral) {
         return cc.done(failExprRootDiagnostic(soaGetHelper + " requires integer index"));
       }
       return cc.done(
-          validateExpr(params, locals, expr.args.front(), enclosingStatements, statementIndex) &&
-          validateExpr(params, locals, expr.args[1], enclosingStatements, statementIndex));
+          validateExpr(params, locals, expr.args().front(), enclosingStatements, statementIndex) &&
+          validateExpr(params, locals, expr.args()[1], enclosingStatements, statementIndex));
     }
   }
-  if (expr.isFieldAccess && expr.args.size() == 1 && expr.args.front().kind == Expr::Kind::Call) {
+  if (expr.isFieldAccess && expr.args().size() == 1 &&
+      expr.args().front().kind() == Expr::Kind::Call) {
     const auto elementAccessHelper =
-        nameResolver_.builtinSoaAccessHelperName(expr.args.front(), params, locals);
+        nameResolver_.builtinSoaAccessHelperName(expr.args().front(), params, locals);
     if (elementAccessHelper.has_value() &&
         (*elementAccessHelper == "get" || *elementAccessHelper == collection_helpers::kGetRef ||
          *elementAccessHelper == "ref" || *elementAccessHelper == collection_helpers::kRefRef)) {
       if (auto noImportSoaDiagnostic =
-              nameResolver_.noImportSoaHelperCallDiagnostic(expr.args.front(), params, locals)) {
-        return cc.done(
-            diagnostics_.failExprDiagnostic(expr.args.front(), std::move(*noImportSoaDiagnostic)));
+              nameResolver_.noImportSoaHelperCallDiagnostic(expr.args().front(), params, locals)) {
+        return cc.done(diagnostics_.failExprDiagnostic(expr.args().front(),
+                                                       std::move(*noImportSoaDiagnostic)));
       }
-      for (const Expr &arg : expr.args.front().args) {
+      for (const Expr &arg : expr.args().front().args()) {
         if (!validateExpr(params, locals, arg, enclosingStatements, statementIndex)) {
           return cc.done(false);
         }
@@ -381,28 +384,28 @@ PhaseStatus TypeCheckerExprs::checkNamedArgumentsAndControlFlow(ExprCallContext 
   [[maybe_unused]] auto failExprRootDiagnostic = [&](std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
-  if (!hasNamedArguments(expr.argNames)) {
+  if (!hasNamedArguments(expr.argNames())) {
     if (const auto pendingFieldName = pendingFieldViewNameFromRewrittenHelper(cc)) {
       std::string fieldViewPath = nameResolver_.resolveCalleePath(expr);
       if (const size_t suffix = fieldViewPath.find("__"); suffix != std::string::npos) {
         fieldViewPath.erase(suffix);
       }
       if (fieldViewPath == collection_helpers::kCanonicalSoaFieldView) {
-        for (const Expr &arg : expr.args) {
+        for (const Expr &arg : expr.args()) {
           if (!validateExpr(params, locals, arg, enclosingStatements, statementIndex)) {
             return cc.done(false);
           }
         }
         return cc.done(true);
       }
-      if (!expr.args.empty() && expr.args.front().kind == Expr::Kind::Call) {
+      if (!expr.args().empty() && expr.args().front().kind() == Expr::Kind::Call) {
         const auto elementAccessHelper =
-            nameResolver_.builtinSoaAccessHelperName(expr.args.front(), params, locals);
+            nameResolver_.builtinSoaAccessHelperName(expr.args().front(), params, locals);
         if (elementAccessHelper.has_value() &&
             (*elementAccessHelper == "get" || *elementAccessHelper == collection_helpers::kGetRef ||
              *elementAccessHelper == "ref" ||
              *elementAccessHelper == collection_helpers::kRefRef)) {
-          for (const Expr &arg : expr.args.front().args) {
+          for (const Expr &arg : expr.args().front().args()) {
             if (!validateExpr(params, locals, arg, enclosingStatements, statementIndex)) {
               return cc.done(false);
             }
@@ -415,17 +418,17 @@ PhaseStatus TypeCheckerExprs::checkNamedArgumentsAndControlFlow(ExprCallContext 
     }
   }
   auto isPendingSoaSchemaHelperCall = [&]() {
-    if (expr.isMethodCall || expr.name.empty()) {
+    if (expr.isMethodCall || expr.name().empty()) {
       return false;
     }
-    std::string normalizedName = expr.name;
+    std::string normalizedName = expr.name();
     if (!normalizedName.empty() && normalizedName.front() == '/') {
       normalizedName.erase(normalizedName.begin());
     }
     const std::string normalizedNamespace =
-        !expr.namespacePrefix.empty() && expr.namespacePrefix.front() == '/'
-            ? expr.namespacePrefix.substr(1)
-            : expr.namespacePrefix;
+        !expr.namespacePrefix().empty() && expr.namespacePrefix().front() == '/'
+            ? expr.namespacePrefix().substr(1)
+            : expr.namespacePrefix();
     const bool isQualifiedStructSchemaCall = normalizedName == "Struct/SoaSchemaFieldCount" ||
                                              normalizedName == "Struct/SoaSchemaElementStride" ||
                                              normalizedName == "Struct/SoaSchemaFieldOffset";
@@ -440,14 +443,14 @@ PhaseStatus TypeCheckerExprs::checkNamedArgumentsAndControlFlow(ExprCallContext 
         state_.currentValidationState.context.definitionPath);
   };
   if (isPendingSoaSchemaHelperCall()) {
-    for (const Expr &arg : expr.args) {
+    for (const Expr &arg : expr.args()) {
       if (!validateExpr(params, locals, arg, enclosingStatements, statementIndex)) {
         return cc.done(false);
       }
     }
     return cc.done(true);
   }
-  if (!hasNamedArguments(expr.argNames)) {
+  if (!hasNamedArguments(expr.argNames())) {
     if (const auto pendingPath =
             nameResolver_.builtinSoaDirectPendingHelperPath(expr, params, locals)) {
       std::string pendingFieldName;
@@ -456,7 +459,7 @@ PhaseStatus TypeCheckerExprs::checkNamedArgumentsAndControlFlow(ExprCallContext 
       }
     }
   }
-  if (!expr.transforms.empty()) {
+  if (!expr.transforms().empty()) {
     std::unordered_set<std::string> executionEffects;
     if (!effectChecker_.resolveExecutionEffects(
             expr, state_.currentValidationState.context.activeEffects, executionEffects)) {
@@ -479,16 +482,16 @@ PhaseStatus TypeCheckerExprs::checkNamedArgumentsAndControlFlow(ExprCallContext 
     return cc.done(validateIfExpr(params, locals, expr));
   }
   if (!expr.isMethodCall && isSimpleCallName(expr, "uninitialized")) {
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return cc.done(failExprRootDiagnostic("named arguments not supported for builtin calls"));
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return cc.done(failExprRootDiagnostic("uninitialized does not accept block arguments"));
     }
-    if (!expr.args.empty()) {
+    if (!expr.args().empty()) {
       return cc.done(failExprRootDiagnostic("uninitialized does not accept arguments"));
     }
-    if (expr.templateArgs.size() != 1) {
+    if (expr.templateArgs().size() != 1) {
       return cc.done(
           failExprRootDiagnostic("uninitialized requires exactly one template argument"));
     }
@@ -496,7 +499,7 @@ PhaseStatus TypeCheckerExprs::checkNamedArgumentsAndControlFlow(ExprCallContext 
   }
   if (!expr.isMethodCall && (isSimpleCallName(expr, "init") || isSimpleCallName(expr, "drop") ||
                              isSimpleCallName(expr, "take") || isSimpleCallName(expr, "borrow"))) {
-    const std::string name = expr.name;
+    const std::string name = expr.name();
     auto isUninitializedStorage = [&](const Expr &arg) -> bool {
       BindingInfo binding;
       bool resolved = false;
@@ -509,19 +512,19 @@ PhaseStatus TypeCheckerExprs::checkNamedArgumentsAndControlFlow(ExprCallContext 
       return true;
     };
     const bool treatAsUninitializedHelper =
-        (name != "take") || (!expr.args.empty() && isUninitializedStorage(expr.args.front()));
+        (name != "take") || (!expr.args().empty() && isUninitializedStorage(expr.args().front()));
     if (treatAsUninitializedHelper) {
-      if (hasNamedArguments(expr.argNames)) {
+      if (hasNamedArguments(expr.argNames())) {
         return cc.done(failExprRootDiagnostic("named arguments not supported for builtin calls"));
       }
-      if (!expr.templateArgs.empty()) {
+      if (!expr.templateArgs().empty()) {
         return cc.done(failExprRootDiagnostic(name + " does not accept template arguments"));
       }
-      if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+      if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
         return cc.done(failExprRootDiagnostic(name + " does not accept block arguments"));
       }
       const size_t expectedArgs = (name == "init") ? 2 : 1;
-      if (expr.args.size() != expectedArgs) {
+      if (expr.args().size() != expectedArgs) {
         return cc.done(failExprRootDiagnostic(name + " requires exactly " +
                                               std::to_string(expectedArgs) + " argument" +
                                               (expectedArgs == 1 ? "" : "s")));
@@ -529,12 +532,12 @@ PhaseStatus TypeCheckerExprs::checkNamedArgumentsAndControlFlow(ExprCallContext 
       if (name == "init" || name == "drop") {
         return cc.done(failExprRootDiagnostic(name + " is only supported as a statement"));
       }
-      for (const auto &arg : expr.args) {
+      for (const auto &arg : expr.args()) {
         if (!validateExpr(params, locals, arg)) {
           return cc.done(false);
         }
       }
-      if (!isUninitializedStorage(expr.args.front())) {
+      if (!isUninitializedStorage(expr.args().front())) {
         return cc.done(failExprRootDiagnostic(name + " requires uninitialized<T> storage"));
       }
       return cc.done(true);

@@ -54,7 +54,7 @@ void applyTypeLocalFactsToBindingEnvelope(
   if (!expr.isBinding || semantics::isCompileTimeTypeBinding(expr)) {
     return;
   }
-  for (Transform &transform : expr.transforms) {
+  for (Transform &transform : expr.mutableTransformsSpan()) {
     if (transform.name == "effects" || transform.name == "capabilities" ||
         transform.name == "return" ||
         semantics::isBindingAuxTransformName(transform.name)) {
@@ -83,7 +83,7 @@ bool bindingEnvelopeTypeText(const Expr &expr, std::string &typeTextOut) {
   if (!expr.isBinding || !semantics::hasExplicitBindingTypeTransform(expr)) {
     return false;
   }
-  for (const Transform &transform : expr.transforms) {
+  for (const Transform &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities" ||
         transform.name == "return" ||
         semantics::isBindingAuxTransformName(transform.name)) {
@@ -106,40 +106,37 @@ bool resolveTypeLocalInitializer(
     const std::unordered_map<std::string, std::string> &valueFacts,
     const std::unordered_map<std::string, std::string> &typeFacts,
     std::string &typeTextOut) {
-  if (!semantics::isCompileTimeTypeBinding(expr) || expr.args.size() != 1) {
+  if (!semantics::isCompileTimeTypeBinding(expr) || expr.args().size() != 1) {
     return false;
   }
-  const Expr *typeExpr = &expr.args.front();
-  const Expr &initializer = expr.args.front();
-  if (initializer.kind == Expr::Kind::Call && initializer.name == "block" &&
-      initializer.hasBodyArguments && initializer.args.empty() &&
-      initializer.templateArgs.empty() &&
-      !semantics::hasNamedArguments(initializer.argNames)) {
-    if (initializer.bodyArguments.size() != 1) {
+  const Expr *typeExpr = &expr.args().front();
+  const Expr &initializer = expr.args().front();
+  if (initializer.kind() == Expr::Kind::Call && initializer.name() == "block" &&
+      initializer.hasBodyArguments && initializer.args().empty() &&
+      initializer.templateArgs().empty() && !semantics::hasNamedArguments(initializer.argNames())) {
+    if (initializer.bodyArguments().size() != 1) {
       return false;
     }
-    typeExpr = &initializer.bodyArguments.front();
+    typeExpr = &initializer.bodyArguments().front();
   }
-  if (typeExpr->kind == Expr::Kind::Name) {
-    auto typeIt = typeFacts.find(typeExpr->name);
+  if (typeExpr->kind() == Expr::Kind::Name) {
+    auto typeIt = typeFacts.find(typeExpr->name());
     if (typeIt != typeFacts.end()) {
       typeTextOut = typeIt->second;
       return true;
     }
-    if (!typeExpr->name.empty() && typeExpr->name != "auto") {
-      typeTextOut = semantics::normalizeBindingTypeName(typeExpr->name);
+    if (!typeExpr->name().empty() && typeExpr->name() != "auto") {
+      typeTextOut = semantics::normalizeBindingTypeName(typeExpr->name());
       return true;
     }
     return false;
   }
-  if (typeExpr->kind != Expr::Kind::Call || typeExpr->name != "typeof" ||
-      typeExpr->templateArgs.size() != 1 ||
-      typeExpr->templateArgDetails.size() != 1 ||
-      typeExpr->templateArgDetails.front().kind !=
-          TemplateArgumentKind::Symbol) {
+  if (typeExpr->kind() != Expr::Kind::Call || typeExpr->name() != "typeof" ||
+      typeExpr->templateArgs().size() != 1 || typeExpr->templateArgDetails().size() != 1 ||
+      typeExpr->templateArgDetails().front().kind != TemplateArgumentKind::Symbol) {
     return false;
   }
-  const std::string &symbol = typeExpr->templateArgs.front();
+  const std::string &symbol = typeExpr->templateArgs().front();
   auto valueIt = valueFacts.find(symbol);
   if (valueIt != valueFacts.end()) {
     typeTextOut = valueIt->second;
@@ -161,7 +158,7 @@ void eraseCompileTimeTypeBindingsFromExprs(
     if (semantics::isCompileTimeTypeBinding(expr)) {
       std::string typeText;
       if (resolveTypeLocalInitializer(expr, valueFacts, typeFacts, typeText)) {
-        typeFacts[expr.name] = std::move(typeText);
+        typeFacts[expr.name()] = std::move(typeText);
       }
       continue;
     }
@@ -169,7 +166,7 @@ void eraseCompileTimeTypeBindingsFromExprs(
     eraseCompileTimeTypeBindingsFromExpr(expr);
     std::string valueType;
     if (bindingEnvelopeTypeText(expr, valueType)) {
-      valueFacts[expr.name] = std::move(valueType);
+      valueFacts[expr.name()] = std::move(valueType);
     }
   }
   exprs.erase(std::remove_if(exprs.begin(), exprs.end(), [](const Expr &expr) {
@@ -179,8 +176,12 @@ void eraseCompileTimeTypeBindingsFromExprs(
 }
 
 void eraseCompileTimeTypeBindingsFromExpr(Expr &expr) {
-  eraseCompileTimeTypeBindingsFromExprs(expr.args);
-  eraseCompileTimeTypeBindingsFromExprs(expr.bodyArguments);
+  if (!expr.args().empty()) {
+    eraseCompileTimeTypeBindingsFromExprs(expr.mutableArgs());
+  }
+  if (!expr.bodyArguments().empty()) {
+    eraseCompileTimeTypeBindingsFromExprs(expr.mutableBodyArguments());
+  }
 }
 
 void applyEnclosingTypeLocalsToNestedStructs(Program &program) {
@@ -215,7 +216,7 @@ void applyEnclosingTypeLocalsToNestedStructs(Program &program) {
     for (const Expr &param : parent.parameters) {
       std::string valueType;
       if (bindingEnvelopeTypeText(param, valueType)) {
-        valueFacts[param.name] = std::move(valueType);
+        valueFacts[param.name()] = std::move(valueType);
       }
     }
     for (const Expr &stmt : parent.statements) {
@@ -225,13 +226,13 @@ void applyEnclosingTypeLocalsToNestedStructs(Program &program) {
       if (semantics::isCompileTimeTypeBinding(stmt)) {
         std::string typeText;
         if (resolveTypeLocalInitializer(stmt, valueFacts, typeFacts, typeText)) {
-          typeFacts[stmt.name] = std::move(typeText);
+          typeFacts[stmt.name()] = std::move(typeText);
         }
         continue;
       }
       std::string valueType;
       if (bindingEnvelopeTypeText(stmt, valueType)) {
-        valueFacts[stmt.name] = std::move(valueType);
+        valueFacts[stmt.name()] = std::move(valueType);
       }
     }
     for (Expr &field : nestedDef.statements) {
@@ -248,7 +249,7 @@ void eraseCompileTimeTypeBindings(Program &program) {
     for (const Expr &param : def.parameters) {
       std::string valueType;
       if (bindingEnvelopeTypeText(param, valueType)) {
-        parameterValueFacts[param.name] = std::move(valueType);
+        parameterValueFacts[param.name()] = std::move(valueType);
       }
     }
     eraseCompileTimeTypeBindingsFromExprs(def.statements,
@@ -276,15 +277,15 @@ std::string joinCompileTimeIfTemplateArgs(const std::vector<std::string> &args) 
 
 bool serializeCompileTimeIfPredicateExpr(const Expr &expr, std::string &out) {
   out.clear();
-  switch (expr.kind) {
+  switch (expr.kind()) {
   case Expr::Kind::Name:
-    out = expr.name;
+    out = expr.name();
     return !out.empty();
   case Expr::Kind::BoolLiteral:
     out = expr.boolValue ? "true" : "false";
     return true;
   case Expr::Kind::Literal:
-    out = std::to_string(static_cast<std::int64_t>(expr.literalValue));
+    out = std::to_string(static_cast<std::int64_t>(expr.literalValue()));
     if (expr.isUnsigned) {
       out += expr.intWidth == 64 ? "u64" : "u8";
     } else {
@@ -292,39 +293,38 @@ bool serializeCompileTimeIfPredicateExpr(const Expr &expr, std::string &out) {
     }
     return true;
   case Expr::Kind::StringLiteral:
-    out = expr.stringValue;
+    out = expr.stringValue();
     return !out.empty();
   case Expr::Kind::FloatLiteral:
-    out = expr.floatValue + (expr.floatWidth == 64 ? "f64" : "f32");
+    out = expr.floatValue() + (expr.floatWidth == 64 ? "f64" : "f32");
     return true;
   case Expr::Kind::Call:
     break;
   }
 
-  if (expr.isMethodCall || expr.isFieldAccess || expr.isBinding ||
-      expr.isBraceConstructor || !expr.transforms.empty() ||
-      expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+  if (expr.isMethodCall || expr.isFieldAccess || expr.isBinding || expr.isBraceConstructor ||
+      !expr.transforms().empty() || expr.hasBodyArguments || !expr.bodyArguments().empty()) {
     return false;
   }
   std::ostringstream printed;
-  printed << (expr.sourceName.empty() ? expr.name : expr.sourceName);
-  if (!expr.templateArgs.empty()) {
-    printed << "<" << joinCompileTimeIfTemplateArgs(expr.templateArgs) << ">";
+  printed << (expr.sourceName().empty() ? expr.name() : expr.sourceName());
+  if (!expr.templateArgs().empty()) {
+    printed << "<" << joinCompileTimeIfTemplateArgs(expr.templateArgs()) << ">";
   }
   printed << "(";
-  for (std::size_t i = 0; i < expr.args.size(); ++i) {
+  for (std::size_t i = 0; i < expr.args().size(); ++i) {
     if (i != 0) {
       printed << ", ";
     }
     std::string argText;
-    if (!serializeCompileTimeIfPredicateExpr(expr.args[i], argText)) {
+    if (!serializeCompileTimeIfPredicateExpr(expr.args()[i], argText)) {
       return false;
     }
     printed << argText;
   }
   printed << ")";
   out = printed.str();
-  return !expr.name.empty();
+  return !expr.name().empty();
 }
 
 bool isTransformNamed(const std::vector<Transform> &transforms,
@@ -412,7 +412,7 @@ CompileTimeIfCandidateFacts buildCompileTimeIfCandidateFacts(
     }
     callable.hasReturnExpr = candidate.returnExpr.has_value();
     if (candidate.returnExpr.has_value() &&
-        candidate.returnExpr->kind == Expr::Kind::BoolLiteral) {
+        candidate.returnExpr->kind() == Expr::Kind::BoolLiteral) {
       callable.returnExprIsBoolLiteral = true;
       callable.returnBoolValue = candidate.returnExpr->boolValue;
     }
@@ -460,8 +460,8 @@ CompileTimeIfCandidateFacts buildCompileTimeIfCandidateFacts(
       }
     }
     for (const Expr &stmt : candidate.statements) {
-      if (!stmt.isBinding || isTransformNamed(stmt.transforms, "static") ||
-          isTransformNamed(stmt.transforms, "ctor_only") ||
+      if (!stmt.isBinding || isTransformNamed(stmt.transforms(), "static") ||
+          isTransformNamed(stmt.transforms(), "ctor_only") ||
           semantics::isCompileTimeTypeBinding(stmt)) {
         continue;
       }
@@ -479,9 +479,9 @@ CompileTimeIfCandidateFacts buildCompileTimeIfCandidateFacts(
       }
       semantics::RequirementPredicateDefinitionContext::StructFieldFact field;
       field.structPath = candidate.fullPath;
-      field.fieldName = stmt.name;
+      field.fieldName = stmt.name();
       field.typeText = compileTimeIfBindingTypeText(binding);
-      field.isPrivate = isTransformNamed(stmt.transforms, "private");
+      field.isPrivate = isTransformNamed(stmt.transforms(), "private");
       facts.structFields.push_back(std::move(field));
     }
   }
@@ -517,8 +517,7 @@ makeCompileTimeIfRequirementContext(
                                     nullptr,
                                     nullptr,
                                     /*allowCapabilityArg=*/true)) {
-      context.params.push_back(
-          semantics::ParameterInfo{param.name, binding, nullptr});
+      context.params.push_back(semantics::ParameterInfo{param.name(), binding, nullptr});
     }
   }
 
@@ -588,8 +587,7 @@ private:
 };
 
 bool isCompileTimeIfEnvelope(const Expr &expr, std::string_view expectedName) {
-  return expr.kind == Expr::Kind::Call && expr.name == expectedName &&
-         expr.hasBodyArguments;
+  return expr.kind() == Expr::Kind::Call && expr.name() == expectedName && expr.hasBodyArguments;
 }
 
 enum class CompileTimeIfDecision {
@@ -667,14 +665,13 @@ bool evaluateCompileTimeIfDecision(
     bool allowDeferred,
     CompileTimeIfDecision &decision,
     std::string &error) {
-  if (stmt.args.size() != 3 ||
-      !isCompileTimeIfEnvelope(stmt.args[1], "then") ||
-      !isCompileTimeIfEnvelope(stmt.args[2], "else")) {
+  if (stmt.args().size() != 3 || !isCompileTimeIfEnvelope(stmt.args()[1], "then") ||
+      !isCompileTimeIfEnvelope(stmt.args()[2], "else")) {
     error = "ct_if requires condition, then, else on " + definitionPath;
     return false;
   }
   std::string conditionText;
-  if (!serializeCompileTimeIfPredicateExpr(stmt.args[0], conditionText)) {
+  if (!serializeCompileTimeIfPredicateExpr(stmt.args()[0], conditionText)) {
     error = formatCompileTimeIfConditionShapeDiagnostic(stmt, definitionPath);
     return false;
   }
@@ -773,68 +770,67 @@ void rewriteCompileTimeIfBranchTransformReferences(
 void rewriteCompileTimeIfBranchTypeReferences(
     Expr &expr,
     const std::unordered_map<std::string, std::string> &branchTypes) {
-  expr.name = rewriteCompileTimeIfBranchTypeText(expr.name, branchTypes);
-  rewriteCompileTimeIfBranchTemplateArgs(expr.templateArgs,
-                                         expr.templateArgDetails,
-                                         branchTypes);
-  for (Transform &transform : expr.transforms) {
+  if (expr.isName() || expr.isCall()) {
+    expr.setName(rewriteCompileTimeIfBranchTypeText(expr.name(), branchTypes));
+  }
+  if (!expr.templateArgs().empty() || !expr.templateArgDetails().empty()) {
+    rewriteCompileTimeIfBranchTemplateArgs(
+        expr.mutableTemplateArgs(), expr.mutableTemplateArgDetails(), branchTypes);
+  }
+  for (Transform &transform : expr.mutableTransformsSpan()) {
     rewriteCompileTimeIfBranchTransformReferences(transform, branchTypes);
   }
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     rewriteCompileTimeIfBranchTypeReferences(arg, branchTypes);
   }
-  for (Expr &bodyArg : expr.bodyArguments) {
+  for (Expr &bodyArg : expr.mutableBodyArgumentsSpan()) {
     rewriteCompileTimeIfBranchTypeReferences(bodyArg, branchTypes);
   }
 }
 
 bool isCompileTimeIfBranchGeneratedStructExpr(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || !expr.isBinding ||
-      expr.name.empty() || expr.args.size() != 1) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isBinding || expr.name().empty() ||
+      expr.args().size() != 1) {
     return false;
   }
-  if (!std::any_of(expr.transforms.begin(),
-                   expr.transforms.end(),
-                   [](const Transform &transform) {
-                     return transform.name == "struct";
-                   })) {
+  if (!std::any_of(expr.transforms().begin(),
+                   expr.transforms().end(),
+                   [](const Transform &transform) { return transform.name == "struct"; })) {
     return false;
   }
-  const Expr &initializer = expr.args.front();
-  return initializer.kind == Expr::Kind::Call &&
-         initializer.name == "struct" &&
+  const Expr &initializer = expr.args().front();
+  return initializer.kind() == Expr::Kind::Call && initializer.name() == "struct" &&
          initializer.isBraceConstructor;
 }
 
 void normalizeCompileTimeIfGeneratedStructField(Expr &field) {
-  if (field.isBinding || field.transforms.empty()) {
+  if (field.isBinding || field.transforms().empty()) {
     return;
   }
   field.isBinding = true;
-  if (field.args.size() != 1) {
+  if (field.args().size() != 1) {
     return;
   }
-  Expr &initializer = field.args.front();
-  if (initializer.kind != Expr::Kind::Call || initializer.name != "block" ||
-      !initializer.hasBodyArguments || initializer.bodyArguments.size() != 1) {
+  Expr &initializer = field.mutableArgs().front();
+  if (initializer.kind() != Expr::Kind::Call || initializer.name() != "block" ||
+      !initializer.hasBodyArguments || initializer.bodyArguments().size() != 1) {
     return;
   }
-  field.args.front() = std::move(initializer.bodyArguments.front());
-  field.argNames.assign(1, std::nullopt);
+  field.mutableArgs().front() = std::move(initializer.mutableBodyArguments().front());
+  field.mutableArgNames().assign(1, std::nullopt);
 }
 
 std::vector<Expr> takeCompileTimeIfGeneratedStructFields(Expr &initializer) {
-  std::vector<Expr> fields = std::move(initializer.args);
-  for (std::size_t i = 0; i < fields.size() && i < initializer.argNames.size();
-       ++i) {
-    if (!initializer.argNames[i].has_value() || !fields[i].transforms.empty()) {
+  std::vector<Expr> fields = std::move(initializer.mutableArgs());
+  for (std::size_t i = 0; i < fields.size() && i < initializer.argNames().size(); ++i) {
+    if (!initializer.argNames()[i].has_value() || !fields[i].transforms().empty()) {
       continue;
     }
     Transform typeTransform;
-    typeTransform.name = *initializer.argNames[i];
+    typeTransform.name = *initializer.argNames()[i];
     typeTransform.sourceLine = fields[i].sourceLine;
     typeTransform.sourceColumn = fields[i].sourceColumn;
-    fields[i].transforms.push_back(std::move(typeTransform));
+    fields[i].mutableTransforms().push_back(std::move(typeTransform));
   }
   for (Expr &field : fields) {
     normalizeCompileTimeIfGeneratedStructField(field);
@@ -845,9 +841,8 @@ std::vector<Expr> takeCompileTimeIfGeneratedStructFields(Expr &initializer) {
 std::string makeCompileTimeIfGeneratedStructName(
     const Expr &expr,
     CompileTimeIfDecision decision) {
-  return expr.name + "__ct_if_" + compileTimeIfDecisionText(decision) +
-         "_" + std::to_string(expr.sourceLine) +
-         "_" + std::to_string(expr.sourceColumn);
+  return expr.name() + "__ct_if_" + compileTimeIfDecisionText(decision) + "_" +
+         std::to_string(expr.sourceLine) + "_" + std::to_string(expr.sourceColumn);
 }
 
 bool materializeCompileTimeIfGeneratedStructs(
@@ -867,9 +862,8 @@ bool materializeCompileTimeIfGeneratedStructs(
       retained.push_back(std::move(stmt));
       continue;
     }
-    if (branchTypes.count(stmt.name) > 0) {
-      error = "duplicate branch-local generated struct: " + stmt.name +
-              " on " + definitionPath;
+    if (branchTypes.count(stmt.name()) > 0) {
+      error = "duplicate branch-local generated struct: " + stmt.name() + " on " + definitionPath;
       return false;
     }
     Definition generated;
@@ -878,16 +872,15 @@ bool materializeCompileTimeIfGeneratedStructs(
     generated.fullPath = definitionPath + "/" + generated.name;
     generated.sourceLine = stmt.sourceLine;
     generated.sourceColumn = stmt.sourceColumn;
-    generated.transforms = stmt.transforms;
+    generated.transforms = stmt.transforms();
     generated.isNested = true;
-    generated.statements =
-        takeCompileTimeIfGeneratedStructFields(stmt.args.front());
+    generated.statements = takeCompileTimeIfGeneratedStructFields(stmt.mutableArgs().front());
     if (structNames.count(generated.fullPath) > 0) {
       error = "duplicate branch-local generated struct path: " +
               generated.fullPath;
       return false;
     }
-    branchTypes.emplace(stmt.name, generated.fullPath);
+    branchTypes.emplace(stmt.mutableName(), generated.fullPath);
     structNames.insert(generated.fullPath);
     generatedDefinitions.push_back(std::move(generated));
   }
@@ -898,9 +891,8 @@ bool materializeCompileTimeIfGeneratedStructs(
   }
 
   for (Expr &stmt : retained) {
-    if (stmt.isBinding && branchTypes.count(stmt.name) > 0) {
-      error = "branch-local generated struct name shadows local binding: " +
-              stmt.name;
+    if (stmt.isBinding && branchTypes.count(stmt.name()) > 0) {
+      error = "branch-local generated struct name shadows local binding: " + stmt.name();
       return false;
     }
     rewriteCompileTimeIfBranchTypeReferences(stmt, branchTypes);
@@ -937,7 +929,7 @@ bool rewriteCompileTimeIfStatement(Expr &stmt,
                                    std::vector<Definition> &generatedDefinitions,
                                    bool allowDeferred,
                                    std::string &error) {
-  if (stmt.kind != Expr::Kind::Call || stmt.name != "ct_if") {
+  if (stmt.kind() != Expr::Kind::Call || stmt.name() != "ct_if") {
     if (!rewriteCompileTimeIfExpression(
             stmt, context, definitionPath, allowDeferred, error)) {
       return false;
@@ -954,10 +946,9 @@ bool rewriteCompileTimeIfStatement(Expr &stmt,
     out.push_back(std::move(stmt));
     return true;
   }
-  std::vector<Expr> selected =
-      decision == CompileTimeIfDecision::SelectedThen
-          ? std::move(stmt.args[1].bodyArguments)
-          : std::move(stmt.args[2].bodyArguments);
+  std::vector<Expr> selected = decision == CompileTimeIfDecision::SelectedThen
+                                   ? std::move(stmt.mutableArgs()[1].mutableBodyArguments())
+                                   : std::move(stmt.mutableArgs()[2].mutableBodyArguments());
   if (!materializeCompileTimeIfGeneratedStructs(selected,
                                                 definitionPath,
                                                 decision,
@@ -1002,7 +993,7 @@ bool rewriteCompileTimeIfExpression(
     const std::string &definitionPath,
     bool allowDeferred,
     std::string &error) {
-  if (expr.kind == Expr::Kind::Call && expr.name == "ct_if") {
+  if (expr.kind() == Expr::Kind::Call && expr.name() == "ct_if") {
     CompileTimeIfDecision decision = CompileTimeIfDecision::Deferred;
     if (!evaluateCompileTimeIfDecision(
             expr, context, definitionPath, allowDeferred, decision, error)) {
@@ -1011,10 +1002,9 @@ bool rewriteCompileTimeIfExpression(
     if (decision == CompileTimeIfDecision::Deferred) {
       return true;
     }
-    std::vector<Expr> &selected =
-        decision == CompileTimeIfDecision::SelectedThen
-            ? expr.args[1].bodyArguments
-            : expr.args[2].bodyArguments;
+    std::vector<Expr> &selected = decision == CompileTimeIfDecision::SelectedThen
+                                      ? expr.mutableArgs()[1].mutableBodyArguments()
+                                      : expr.mutableArgs()[2].mutableBodyArguments();
     if (selected.size() != 1 || selected.front().isBinding) {
       error = "ct_if expression requires exactly one selected branch value on " +
               definitionPath;
@@ -1029,13 +1019,13 @@ bool rewriteCompileTimeIfExpression(
     return true;
   }
 
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     if (!rewriteCompileTimeIfExpression(
             arg, context, definitionPath, allowDeferred, error)) {
       return false;
     }
   }
-  for (Expr &bodyArg : expr.bodyArguments) {
+  for (Expr &bodyArg : expr.mutableBodyArgumentsSpan()) {
     if (!rewriteCompileTimeIfExpression(
             bodyArg, context, definitionPath, allowDeferred, error)) {
       return false;

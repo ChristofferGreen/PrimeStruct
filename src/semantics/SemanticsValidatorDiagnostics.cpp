@@ -34,10 +34,10 @@ bool isExplicitStdNamespacedVectorHelperCall(const Expr &expr,
   if (!relativePath.empty() && relativePath.front() == '/') {
     relativePath.erase(relativePath.begin());
   }
-  if (expr.name == absolutePath || expr.name == relativePath) {
+  if (expr.name() == absolutePath || expr.name() == relativePath) {
     return true;
   }
-  std::string normalizedNamespace = expr.namespacePrefix;
+  std::string normalizedNamespace = expr.namespacePrefix();
   if (!normalizedNamespace.empty() && normalizedNamespace.front() == '/') {
     normalizedNamespace.erase(normalizedNamespace.begin());
   }
@@ -45,8 +45,7 @@ bool isExplicitStdNamespacedVectorHelperCall(const Expr &expr,
   if (!vectorNamespace.empty() && vectorNamespace.front() == '/') {
     vectorNamespace.erase(vectorNamespace.begin());
   }
-  return normalizedNamespace == vectorNamespace &&
-         expr.name == helperName;
+  return normalizedNamespace == vectorNamespace && expr.name() == helperName;
 }
 
 } // namespace
@@ -95,18 +94,14 @@ bool SemanticDiagnostics::failExprDiagnostic(const Expr &expr, std::string messa
       "unknown call target: " + canonicalVectorCompatibilityHelperPathOrFallback("count");
   const std::string unknownVectorCapacityTarget =
       "unknown call target: " + canonicalVectorCompatibilityHelperPathOrFallback("capacity");
-  if (message.rfind(unknownVectorCountTarget, 0) == 0 &&
-      expr.args.size() != 1 &&
+  if (message.rfind(unknownVectorCountTarget, 0) == 0 && expr.args().size() != 1 &&
       !isExplicitStdNamespacedVectorHelperCall(expr, "count")) {
-    message = hasNamedArguments(expr.argNames)
-                  ? "named arguments not supported for builtin calls"
-                  : "argument count mismatch for builtin count";
-  } else if (message.rfind(unknownVectorCapacityTarget, 0) == 0 &&
-             expr.args.size() != 1 &&
+    message = hasNamedArguments(expr.argNames()) ? "named arguments not supported for builtin calls"
+                                                 : "argument count mismatch for builtin count";
+  } else if (message.rfind(unknownVectorCapacityTarget, 0) == 0 && expr.args().size() != 1 &&
              !isExplicitStdNamespacedVectorHelperCall(expr, "capacity")) {
-    message = hasNamedArguments(expr.argNames)
-                  ? "named arguments not supported for builtin calls"
-                  : "argument count mismatch for builtin capacity";
+    message = hasNamedArguments(expr.argNames()) ? "named arguments not supported for builtin calls"
+                                                 : "argument count mismatch for builtin capacity";
   }
   // A failure the validator already dropped (an inference that failed, cleared `error_` and went another way) leaves
   // the spans its scopes captured. The primary span is only set when none is set, so a new failure, which starts
@@ -412,7 +407,7 @@ SemanticDiagnostics::formatLocalGeneratedStructEscapeDiagnostic(const Program &p
     if (!isCompileTimeTypeBinding(stmt)) {
       continue;
     }
-    typeLocals.push_back({stmt.name, stmt.sourceLine, stmt.sourceColumn});
+    typeLocals.push_back({stmt.name(), stmt.sourceLine, stmt.sourceColumn});
   }
 
   auto referencesTypeLocal = [](const Transform &transform, const TypeLocalFact &fact) {
@@ -437,7 +432,7 @@ SemanticDiagnostics::formatLocalGeneratedStructEscapeDiagnostic(const Program &p
 
   std::vector<TypeLocalFact> referencedFacts;
   for (const auto &field : structDef->statements) {
-    for (const auto &transform : field.transforms) {
+    for (const auto &transform : field.transforms()) {
       if (isBindingAuxTransformName(transform.name)) {
         continue;
       }

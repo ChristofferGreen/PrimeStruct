@@ -338,7 +338,7 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
     for (const Expr &param : callee.parameters) {
       textStructParam.push_back(isHostStringTypeText(extractParameterTypeNameStatic(param)));
       bool bytePointerParam = false;
-      for (const Transform &transform : param.transforms) {
+      for (const Transform &transform : param.transforms()) {
         bytePointerParam = bytePointerParam ||
                            (transform.name == "Pointer" && transform.templateArgs.size() == 1 &&
                             transform.templateArgs.front() == "u8");
@@ -605,8 +605,8 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
           return false;
         }
         receiverSlots = layout.totalSlots;
-        if (argExpr->kind == Expr::Kind::Name) {
-          const auto localIt = callerLocals.find(argExpr->name);
+        if (argExpr->kind() == Expr::Kind::Name) {
+          const auto localIt = callerLocals.find(argExpr->name());
           if (localIt != callerLocals.end() &&
               (localIt->second.kind == LocalInfo::Kind::Reference ||
                (localIt->second.kind == LocalInfo::Kind::Value &&
@@ -659,9 +659,9 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
 #include "IrLowererLowerInlineCallsBody.h"
     if (addressAbiCallImm.has_value()) {
       for (const Expr &param : callParams) {
-        const auto paramIt = calleeLocals.find(param.name);
+        const auto paramIt = calleeLocals.find(param.name());
         if (paramIt == calleeLocals.end() || paramIt->second.index < 0) {
-          error = "internal error: real-call parameter is not bound: " + param.name + " of " +
+          error = "internal error: real-call parameter is not bound: " + param.name() + " of " +
                   callee.fullPath;
           popInlineStack();
           return false;
@@ -756,7 +756,7 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
         callee.fullPath.rfind(collection_paths::specializedTypePrefix(collection_paths::kMapFolder, "insertRefImpl"), 0) == 0;
     if (isGeneratedMapInsertHelper) {
       auto extractParameterTypeName = [](const Expr &paramExpr) {
-        for (const auto &transform : paramExpr.transforms) {
+        for (const auto &transform : paramExpr.transforms()) {
           if (transform.name == "mut" || transform.name == "public" ||
               transform.name == "private" || transform.name == "static" ||
               transform.name == "ctor_only" || transform.name == "shared" ||
@@ -966,15 +966,15 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
       const Expr *originalValuesArg = nullptr;
       if (!orderedArgs.empty() && orderedArgs.front() != nullptr) {
         originalValuesArg = orderedArgs.front();
-        if (originalValuesArg->kind == Expr::Kind::Call &&
+        if (originalValuesArg->kind() == Expr::Kind::Call &&
             isSimpleCallName(*originalValuesArg, "dereference") &&
-            originalValuesArg->args.size() == 1 &&
-            originalValuesArg->args.front().kind == Expr::Kind::Name) {
-          originalValuesArg = &originalValuesArg->args.front();
+            originalValuesArg->args().size() == 1 &&
+            originalValuesArg->args().front().kind() == Expr::Kind::Name) {
+          originalValuesArg = &originalValuesArg->args().front();
         }
         tryPopulateMapKindsFromSemanticReceiver(*originalValuesArg, valuesIt->second);
-        if (originalValuesArg->kind == Expr::Kind::Name) {
-          auto callerValuesIt = callerLocals.find(originalValuesArg->name);
+        if (originalValuesArg->kind() == Expr::Kind::Name) {
+          auto callerValuesIt = callerLocals.find(originalValuesArg->name());
           if (callerValuesIt != callerLocals.end() &&
               valuesIt->second.keyValueKeyKind == LocalInfo::ValueKind::Unknown &&
               callerValuesIt->second.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
@@ -993,8 +993,8 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
       bool receiverUsesExperimentalMapStruct =
           isExperimentalMapStructPath(valuesIt->second.structTypeName);
       if (!receiverUsesExperimentalMapStruct && originalValuesArg != nullptr &&
-          originalValuesArg->kind == Expr::Kind::Name) {
-        auto callerValuesIt = callerLocals.find(originalValuesArg->name);
+          originalValuesArg->kind() == Expr::Kind::Name) {
+        auto callerValuesIt = callerLocals.find(originalValuesArg->name());
         if (callerValuesIt != callerLocals.end()) {
           receiverUsesExperimentalMapStruct =
               isExperimentalMapStructPath(callerValuesIt->second.structTypeName);
@@ -1028,8 +1028,8 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
         int32_t valuesWrapperLocal = -1;
         int32_t ptrLocal = valuesIt->second.index;
         if (originalValuesArg != nullptr) {
-          if (originalValuesArg->kind == Expr::Kind::Name) {
-            auto callerValuesIt = callerLocals.find(originalValuesArg->name);
+          if (originalValuesArg->kind() == Expr::Kind::Name) {
+            auto callerValuesIt = callerLocals.find(originalValuesArg->name());
             if (callerValuesIt != callerLocals.end()) {
               if (isDirectMapStorageLocal(callerValuesIt->second)) {
                 valuesLocal = callerValuesIt->second.index;

@@ -15,7 +15,7 @@ namespace {
 
 bool isNonMapSoaConversionCall(const Expr &candidate,
                                const std::function<std::string(const Expr &)> &resolveCalleePathFn) {
-  if (candidate.kind != Expr::Kind::Call || candidate.args.size() != 1) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 1) {
     return false;
   }
   if (isSimpleCallName(candidate, "to_soa") ||
@@ -47,8 +47,8 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       [=, &params, &locals, this](const Expr &target, std::string &keyTypeOut, std::string &valueTypeOut) -> bool {
     keyTypeOut.clear();
     valueTypeOut.clear();
-    if (target.kind != Expr::Kind::Call || target.args.empty() ||
-        target.args.size() % 2 != 0) {
+    if (target.kind() != Expr::Kind::Call || target.args().empty() ||
+        target.args().size() % 2 != 0) {
       return false;
     }
     {
@@ -57,13 +57,11 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       const StdlibSurfaceMetadata *entryMetadata =
           keyValueHelperSurfaceMetadataLocal();
       const auto isEntryConstructorArg = [&](const Expr &argExpr) {
-        return entryMetadata != nullptr && argExpr.kind == Expr::Kind::Call &&
-               !argExpr.isMethodCall && !argExpr.name.empty() &&
-               resolveStdlibSurfaceMemberName(*entryMetadata, argExpr.name) ==
-                   "entry";
+        return entryMetadata != nullptr && argExpr.kind() == Expr::Kind::Call &&
+               !argExpr.isMethodCall && !argExpr.name().empty() &&
+               resolveStdlibSurfaceMemberName(*entryMetadata, argExpr.name()) == "entry";
       };
-      if (std::all_of(target.args.begin(), target.args.end(),
-                      isEntryConstructorArg)) {
+      if (std::all_of(target.args().begin(), target.args().end(), isEntryConstructorArg)) {
         return false;
       }
     }
@@ -81,15 +79,15 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
                         : inferred.typeName + "<" + inferred.typeTemplateArg + ">";
       return true;
     };
-    if (!inferTypeText(target.args[0], keyTypeOut) ||
-        !inferTypeText(target.args[1], valueTypeOut)) {
+    if (!inferTypeText(target.args()[0], keyTypeOut) ||
+        !inferTypeText(target.args()[1], valueTypeOut)) {
       return false;
     }
-    for (size_t i = 2; i + 1 < target.args.size(); i += 2) {
+    for (size_t i = 2; i + 1 < target.args().size(); i += 2) {
       std::string nextKeyType;
       std::string nextValueType;
-      if (!inferTypeText(target.args[i], nextKeyType) ||
-          !inferTypeText(target.args[i + 1], nextValueType) ||
+      if (!inferTypeText(target.args()[i], nextKeyType) ||
+          !inferTypeText(target.args()[i + 1], nextValueType) ||
           normalizeBindingTypeName(nextKeyType) != normalizeBindingTypeName(keyTypeOut) ||
           normalizeBindingTypeName(nextValueType) != normalizeBindingTypeName(valueTypeOut)) {
         keyTypeOut.clear();
@@ -137,11 +135,12 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
     };
     auto resolveIndexedArgsPackReferenceBuffer = [&](const Expr &targetExpr, std::string &elemTypeOut) -> bool {
       std::string accessName;
-      if (targetExpr.kind != Expr::Kind::Call || !getBuiltinArrayAccessName(targetExpr, accessName) ||
-          targetExpr.args.size() != 2 || targetExpr.args.front().kind != Expr::Kind::Name) {
+      if (targetExpr.kind() != Expr::Kind::Call ||
+          !getBuiltinArrayAccessName(targetExpr, accessName) || targetExpr.args().size() != 2 ||
+          targetExpr.args().front().kind() != Expr::Kind::Name) {
         return false;
       }
-      const std::string &targetName = targetExpr.args.front().name;
+      const std::string &targetName = targetExpr.args().front().name();
       if (const BindingInfo *paramBinding = findParamBinding(params, targetName)) {
         if (resolveArgsPackReferenceBufferType(paramBinding->typeName, paramBinding->typeTemplateArg, elemTypeOut)) {
           return true;
@@ -153,11 +152,12 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
     };
     auto resolveIndexedArgsPackValueBuffer = [&](const Expr &targetExpr, std::string &elemTypeOut) -> bool {
       std::string accessName;
-      if (targetExpr.kind != Expr::Kind::Call || !getBuiltinArrayAccessName(targetExpr, accessName) ||
-          targetExpr.args.size() != 2 || targetExpr.args.front().kind != Expr::Kind::Name) {
+      if (targetExpr.kind() != Expr::Kind::Call ||
+          !getBuiltinArrayAccessName(targetExpr, accessName) || targetExpr.args().size() != 2 ||
+          targetExpr.args().front().kind() != Expr::Kind::Name) {
         return false;
       }
-      const std::string &targetName = targetExpr.args.front().name;
+      const std::string &targetName = targetExpr.args().front().name();
       auto resolveBinding = [&](const BindingInfo &binding) {
         std::string packElemType;
         std::string base;
@@ -171,15 +171,15 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       auto it = locals.find(targetName);
       return it != locals.end() && resolveBinding(it->second);
     };
-    if (target.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+    if (target.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
         if (normalizeBindingTypeName(paramBinding->typeName) == "Buffer" &&
             !paramBinding->typeTemplateArg.empty()) {
           elemType = paramBinding->typeTemplateArg;
           return true;
         }
       }
-      auto it = locals.find(target.name);
+      auto it = locals.find(target.name());
       if (it != locals.end()) {
         if (normalizeBindingTypeName(it->second.typeName) == "Buffer" &&
             !it->second.typeTemplateArg.empty()) {
@@ -189,19 +189,19 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       }
       return false;
     }
-    if (target.kind == Expr::Kind::Call) {
+    if (target.kind() == Expr::Kind::Call) {
       if (resolveIndexedArgsPackValueBuffer(target, elemType)) {
         return true;
       }
-      if (isSimpleCallName(target, "dereference") && target.args.size() == 1) {
-        const Expr &innerTarget = target.args.front();
-        if (innerTarget.kind == Expr::Kind::Name) {
-          if (const BindingInfo *paramBinding = findParamBinding(params, innerTarget.name)) {
+      if (isSimpleCallName(target, "dereference") && target.args().size() == 1) {
+        const Expr &innerTarget = target.args().front();
+        if (innerTarget.kind() == Expr::Kind::Name) {
+          if (const BindingInfo *paramBinding = findParamBinding(params, innerTarget.name())) {
             if (resolveReferenceBufferType(paramBinding->typeName, paramBinding->typeTemplateArg, elemType)) {
               return true;
             }
           }
-          auto it = locals.find(innerTarget.name);
+          auto it = locals.find(innerTarget.name());
           if (it != locals.end() &&
               resolveReferenceBufferType(it->second.typeName, it->second.typeTemplateArg, elemType)) {
             return true;
@@ -211,12 +211,12 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
           return true;
         }
       }
-      if (isSimpleCallName(target, "buffer") && target.templateArgs.size() == 1) {
-        elemType = target.templateArgs.front();
+      if (isSimpleCallName(target, "buffer") && target.templateArgs().size() == 1) {
+        elemType = target.templateArgs().front();
         return true;
       }
-      if (isSimpleCallName(target, "upload") && target.args.size() == 1) {
-        return lockedState->resolveArrayTarget(target.args.front(), elemType);
+      if (isSimpleCallName(target, "upload") && target.args().size() == 1) {
+        return lockedState->resolveArrayTarget(target.args().front(), elemType);
       }
     }
     return false;
@@ -229,20 +229,21 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
     keyTypeOut.clear();
     valueTypeOut.clear();
     auto explicitCallPath = [](const Expr &candidate) -> std::string {
-      if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.name.empty()) {
+      if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
+          candidate.name().empty()) {
         return {};
       }
-      if (candidate.name.front() == '/') {
-        return candidate.name;
+      if (candidate.name().front() == '/') {
+        return candidate.name();
       }
-      std::string prefix = candidate.namespacePrefix;
+      std::string prefix = candidate.namespacePrefix();
       if (!prefix.empty() && prefix.front() != '/') {
         prefix.insert(prefix.begin(), '/');
       }
       if (prefix.empty()) {
-        return "/" + candidate.name;
+        return "/" + candidate.name();
       }
-      return prefix + "/" + candidate.name;
+      return prefix + "/" + candidate.name();
     };
     auto hasRootKeyValueDefinitionFamily = [&]() {
       const std::string alias = mapCollectionAliasToken();
@@ -261,7 +262,7 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       }
       return false;
     };
-    if (target.kind == Expr::Kind::Call) {
+    if (target.kind() == Expr::Kind::Call) {
       const std::string resolvedTarget = resolveCalleePath(target);
       const std::string explicitTarget = explicitCallPath(target);
       if (isRootMapConstructorAliasPath(resolvedTarget) ||
@@ -281,7 +282,7 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
     // reuse the already-proven `deriveKeyValueTypesFromEntryPackCall`
     // (also used for the binding-initializer case in
     // TODO-4683 rounds 5-7) instead of duplicating that shape logic.
-    if (target.kind == Expr::Kind::Call && !target.isMethodCall) {
+    if (target.kind() == Expr::Kind::Call && !target.isMethodCall) {
       std::string entryPackKeyType;
       std::string entryPackValueType;
       if (deriveKeyValueTypesFromEntryPackCall(target, entryPackKeyType,
@@ -292,10 +293,8 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       }
     }
     BindingInfo binding;
-    if (target.kind == Expr::Kind::Call &&
-        target.isFieldAccess &&
-        target.args.size() == 1 &&
-        resolveStructFieldBinding(params, locals, target.args.front(), target.name, binding) &&
+    if (target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1 &&
+        resolveStructFieldBinding(params, locals, target.args().front(), target.name(), binding) &&
         resolveKeyValueBinding(binding, keyTypeOut, valueTypeOut)) {
       return true;
     }
@@ -309,8 +308,7 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
             target, [&](const Expr &candidate) { return resolveCalleePath(candidate); }) &&
         host_.inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
       const bool skipRootKeyValueAliasInference =
-          target.kind == Expr::Kind::Call &&
-          ([&]() {
+          target.kind() == Expr::Kind::Call && ([&]() {
             const std::string resolvedPath = resolveCalleePath(target);
             return isRootMapConstructorAliasPath(resolvedPath);
           })();
@@ -329,7 +327,7 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
         return true;
       }
     }
-    if (target.kind == Expr::Kind::Call) {
+    if (target.kind() == Expr::Kind::Call) {
       const auto *mapConstructorMetadata = keyValueConstructorSurfaceMetadataLocal();
       const bool hasVisibleCanonicalKeyValueConstructor =
           mapConstructorMetadata != nullptr &&
@@ -338,11 +336,10 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       const bool allowRootKeyValueConstructorAlias =
           hasVisibleCanonicalKeyValueConstructor && !hasRootKeyValueDefinitionFamily();
       const std::string resolvedTarget = resolveCalleePath(target);
-      if (isDirectMapConstructorPath(resolvedTarget) &&
-          target.templateArgs.size() == 2 &&
+      if (isDirectMapConstructorPath(resolvedTarget) && target.templateArgs().size() == 2 &&
           (!isRootMapConstructorAliasPath(resolvedTarget) || allowRootKeyValueConstructorAlias)) {
-        keyTypeOut = target.templateArgs[0];
-        valueTypeOut = target.templateArgs[1];
+        keyTypeOut = target.templateArgs()[0];
+        valueTypeOut = target.templateArgs()[1];
         return true;
       }
       if (isDirectMapConstructorPath(resolvedTarget) &&
@@ -359,13 +356,11 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       }
       std::string builtinCollectionName;
       const std::string collectionAlias = mapCollectionAliasToken();
-      if (getBuiltinCollectionName(target, builtinCollectionName) &&
-          !collectionAlias.empty() &&
-          builtinCollectionName == collectionAlias &&
-          target.templateArgs.size() == 2 &&
+      if (getBuiltinCollectionName(target, builtinCollectionName) && !collectionAlias.empty() &&
+          builtinCollectionName == collectionAlias && target.templateArgs().size() == 2 &&
           (!isRootMapConstructorAliasPath(resolvedTarget) || allowRootKeyValueConstructorAlias)) {
-        keyTypeOut = target.templateArgs[0];
-        valueTypeOut = target.templateArgs[1];
+        keyTypeOut = target.templateArgs()[0];
+        valueTypeOut = target.templateArgs()[1];
         return true;
       }
       std::string elemType;
@@ -382,17 +377,17 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
         return true;
       }
       std::string accessName;
-      if (getBuiltinArrayAccessName(target, accessName) && target.args.size() == 2) {
+      if (getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2) {
         const Expr *accessReceiver = resolveBuiltinAccessReceiverExpr(target);
-        if (accessReceiver != nullptr && accessReceiver->kind == Expr::Kind::Name) {
-          if (const BindingInfo *paramBinding = findParamBinding(params, accessReceiver->name)) {
+        if (accessReceiver != nullptr && accessReceiver->kind() == Expr::Kind::Name) {
+          if (const BindingInfo *paramBinding = findParamBinding(params, accessReceiver->name())) {
             std::string packElemType;
             if (getArgsPackElementType(*paramBinding, packElemType) &&
                 extractKeyValueCollectionTypesFromTypeText(packElemType, keyTypeOut, valueTypeOut)) {
               return true;
             }
           }
-          auto it = locals.find(accessReceiver->name);
+          auto it = locals.find(accessReceiver->name());
           if (it != locals.end()) {
             std::string packElemType;
             if (getArgsPackElementType(it->second, packElemType) &&
@@ -476,7 +471,7 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
     if (resolveBindingTarget(target, binding)) {
       return extractExperimentalKeyValueFieldTypes(binding, keyTypeOut, valueTypeOut);
     }
-    if (target.kind != Expr::Kind::Call) {
+    if (target.kind() != Expr::Kind::Call) {
       return false;
     }
     if (isDirectKeyValueConstructorCall(target)) {
@@ -533,8 +528,7 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
     if (resolveBindingTarget(target, binding)) {
       return extractValueBinding(binding);
     }
-    if (target.kind == Expr::Kind::Call &&
-        isDirectKeyValueConstructorCall(target) &&
+    if (target.kind() == Expr::Kind::Call && isDirectKeyValueConstructorCall(target) &&
         inferKeyValueConstructorArgTypes(target, keyTypeOut, valueTypeOut)) {
       return true;
     }
@@ -548,8 +542,7 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
         return true;
       }
     }
-    return target.kind == Expr::Kind::Call &&
-           inferCallBinding(target, binding) &&
+    return target.kind() == Expr::Kind::Call && inferCallBinding(target, binding) &&
            extractValueBinding(binding);
   };
 }

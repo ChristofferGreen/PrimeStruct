@@ -45,10 +45,10 @@ std::vector<semantics::ParameterInfo> buildExperimentalConstructorRewriteParams(
     callParams.reserve(targetDef.parameters.size());
     for (const auto &paramExpr : targetDef.parameters) {
       semantics::ParameterInfo paramInfo;
-      paramInfo.name = paramExpr.name;
+      paramInfo.name = paramExpr.name();
       inferCallTargetBinding(paramExpr, allowMathBare, ctx, paramInfo.binding);
-      if (paramExpr.args.size() == 1) {
-        paramInfo.defaultExpr = &paramExpr.args.front();
+      if (paramExpr.args().size() == 1) {
+        paramInfo.defaultExpr = &paramExpr.args().front();
       }
       callParams.push_back(std::move(paramInfo));
     }
@@ -62,10 +62,10 @@ std::vector<semantics::ParameterInfo> buildExperimentalConstructorRewriteParams(
       continue;
     }
     semantics::ParameterInfo fieldInfo;
-    fieldInfo.name = fieldExpr.name;
+    fieldInfo.name = fieldExpr.name();
     inferCallTargetBinding(fieldExpr, allowMathBare, ctx, fieldInfo.binding);
-    if (fieldExpr.args.size() == 1) {
-      fieldInfo.defaultExpr = &fieldExpr.args.front();
+    if (fieldExpr.args().size() == 1) {
+      fieldInfo.defaultExpr = &fieldExpr.args().front();
     }
     callParams.push_back(std::move(fieldInfo));
   }

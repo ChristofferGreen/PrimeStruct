@@ -52,11 +52,11 @@ bool isStringTyped(const semantics::BindingInfo &binding) {
 
 // The binding a name refers to, if it is a local or a parameter.
 const semantics::BindingInfo *nameBinding(const Expr &arg, const ExpectedTypeScope &scope) {
-  if (auto localIt = scope.locals.find(arg.name); localIt != scope.locals.end()) {
+  if (auto localIt = scope.locals.find(arg.name()); localIt != scope.locals.end()) {
     return &localIt->second;
   }
   for (const semantics::ParameterInfo &param : scope.params) {
-    if (param.name == arg.name) {
+    if (param.name == arg.name()) {
       return &param.binding;
     }
   }
@@ -65,14 +65,15 @@ const semantics::BindingInfo *nameBinding(const Expr &arg, const ExpectedTypeSco
 
 // Whether `arg` is a `string`: a literal, a `string` local or parameter, or an expression whose type is `string`.
 bool isStringValue(const Expr &arg, const ExpectedTypeScope &scope) {
-  if (arg.kind == Expr::Kind::StringLiteral) {
+  if (arg.kind() == Expr::Kind::StringLiteral) {
     return true;
   }
-  if (arg.kind == Expr::Kind::Name) {
+  if (arg.kind() == Expr::Kind::Name) {
     const semantics::BindingInfo *binding = nameBinding(arg, scope);
     return binding != nullptr && isStringTyped(*binding);
   }
-  if (arg.kind != Expr::Kind::Call || arg.isBinding || arg.isLambda || arg.isBraceConstructor || arg.isSpread) {
+  if (arg.kind() != Expr::Kind::Call || arg.isBinding || arg.isLambda || arg.isBraceConstructor ||
+      arg.isSpread) {
     return false;
   }
   semantics::BindingInfo info;
@@ -103,15 +104,16 @@ bool TextViewConversion::mayConvert(const Expr &arg, const ExpectedTypeScope &sc
   if (arg.isSpread) {
     return false;
   }
-  if (arg.kind == Expr::Kind::StringLiteral) {
+  if (arg.kind() == Expr::Kind::StringLiteral) {
     return true;
   }
-  if (arg.kind == Expr::Kind::Name) {
+  if (arg.kind() == Expr::Kind::Name) {
     const semantics::BindingInfo *binding = nameBinding(arg, scope);
     return binding != nullptr && isStringTyped(*binding);
   }
   // A call may return a `string`; its type is inferred once the callee is known to expect a StringView.
-  return arg.kind == Expr::Kind::Call && !arg.isBinding && !arg.isLambda && !arg.isBraceConstructor;
+  return arg.kind() == Expr::Kind::Call && !arg.isBinding && !arg.isLambda &&
+         !arg.isBraceConstructor;
 }
 
 bool TextViewConversion::convert(Expr &arg,
@@ -144,14 +146,14 @@ bool TextViewConversion::convert(Expr &arg,
     return true;
   }
   Expr view;
-  view.kind = Expr::Kind::Call;
-  view.name = TextOfPath;
-  view.sourceName = "textOf";
-  view.namespacePrefix = scope.namespacePrefix;
+  view.setKind(Expr::Kind::Call);
+  view.setName(TextOfPath);
+  view.setSourceName("textOf");
+  view.setNamespacePrefix(scope.namespacePrefix);
   view.sourceLine = arg.sourceLine;
   view.sourceColumn = arg.sourceColumn;
-  view.args.push_back(std::move(arg));
-  view.argNames.push_back(std::nullopt);
+  view.mutableArgs().push_back(std::move(arg));
+  view.mutableArgNames().push_back(std::nullopt);
   arg = std::move(view);
   return true;
 }

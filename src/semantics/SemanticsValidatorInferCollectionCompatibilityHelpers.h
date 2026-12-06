@@ -30,11 +30,11 @@ inline bool isSoaSamePathHelperName(std::string_view helperName) {
 }
 
 inline std::string explicitOldSoaHelperPath(const Expr &candidate) {
-  if (candidate.kind != Expr::Kind::Call || candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.name().empty()) {
     return "";
   }
-  std::string normalizedName = std::string(trimLeadingSlash(candidate.name));
-  std::string normalizedPrefix = std::string(trimLeadingSlash(candidate.namespacePrefix));
+  std::string normalizedName = std::string(trimLeadingSlash(candidate.name()));
+  std::string normalizedPrefix = std::string(trimLeadingSlash(candidate.namespacePrefix()));
   if (normalizedPrefix == "soa" &&
       isSoaSamePathHelperName(normalizedName)) {
     return collection_helpers::kRootedSoaPrefix + normalizedName;
@@ -51,20 +51,20 @@ inline std::string explicitOldSoaHelperPath(const Expr &candidate) {
 }
 
 inline std::string explicitCallPathForCandidate(const Expr &candidate) {
-  if (candidate.kind != Expr::Kind::Call || candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.name().empty()) {
     return "";
   }
-  if (!candidate.name.empty() && candidate.name.front() == '/') {
-    return candidate.name;
+  if (!candidate.name().empty() && candidate.name().front() == '/') {
+    return candidate.name();
   }
-  std::string namespacePrefix = candidate.namespacePrefix;
+  std::string namespacePrefix = candidate.namespacePrefix();
   if (!namespacePrefix.empty() && namespacePrefix.front() != '/') {
     namespacePrefix.insert(namespacePrefix.begin(), '/');
   }
   if (namespacePrefix.empty()) {
-    return "/" + candidate.name;
+    return "/" + candidate.name();
   }
-  return namespacePrefix + "/" + candidate.name;
+  return namespacePrefix + "/" + candidate.name();
 }
 
 inline bool hasExplicitDefinitionFamilyPath(

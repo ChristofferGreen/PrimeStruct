@@ -112,17 +112,17 @@ inline bool resolveSpecializedExperimentalVectorElementKind(const std::string &t
     return false;
   }
   Expr syntheticExpr;
-  syntheticExpr.kind = Expr::Kind::Call;
-  syntheticExpr.name = trimTemplateTypeText(typeText);
-  if (!syntheticExpr.name.empty() && syntheticExpr.name.front() != '/') {
-    syntheticExpr.name.insert(syntheticExpr.name.begin(), '/');
+  syntheticExpr.setKind(Expr::Kind::Call);
+  syntheticExpr.setName(trimTemplateTypeText(typeText));
+  if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
+    syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');
   }
   const Definition *structDef = resolveDefinitionCall(syntheticExpr);
   if (structDef == nullptr || !isStructDefinition(*structDef)) {
     return false;
   }
   for (const auto &fieldExpr : structDef->statements) {
-    if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+    if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
       continue;
     }
     std::string typeName;
@@ -152,10 +152,10 @@ inline bool resolveSpecializedExperimentalMapTypeKinds(const std::string &typeTe
     return false;
   }
   Expr syntheticExpr;
-  syntheticExpr.kind = Expr::Kind::Call;
-  syntheticExpr.name = trimTemplateTypeText(typeText);
-  if (!syntheticExpr.name.empty() && syntheticExpr.name.front() != '/') {
-    syntheticExpr.name.insert(syntheticExpr.name.begin(), '/');
+  syntheticExpr.setKind(Expr::Kind::Call);
+  syntheticExpr.setName(trimTemplateTypeText(typeText));
+  if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
+    syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');
   }
   const Definition *structDef = resolveDefinitionCall(syntheticExpr);
   if (structDef == nullptr || !isStructDefinition(*structDef)) {
@@ -180,9 +180,9 @@ inline bool resolveSpecializedExperimentalMapTypeKinds(const std::string &typeTe
     if (fieldKind == LocalInfo::ValueKind::Unknown) {
       continue;
     }
-    if (fieldExpr.name == "keys") {
+    if (fieldExpr.name() == "keys") {
       keyKindOut = fieldKind;
-    } else if (fieldExpr.name == "payloads") {
+    } else if (fieldExpr.name() == "payloads") {
       valueKindOut = fieldKind;
     }
   }
@@ -259,13 +259,14 @@ inline bool resolveSpecializedExperimentalSoaVectorStructPath(const std::string 
 }
 
 inline bool isIfBlockEnvelopeForBindingTypeInfo(const Expr &candidate) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
     return false;
   }
-  if (!candidate.args.empty() || !candidate.templateArgs.empty() || hasNamedArguments(candidate.argNames)) {
+  if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
+      hasNamedArguments(candidate.argNames())) {
     return false;
   }
-  return candidate.hasBodyArguments || !candidate.bodyArguments.empty();
+  return candidate.hasBodyArguments || !candidate.bodyArguments().empty();
 }
 
 inline bool tryResolveCanonicalStructTypePath(
@@ -278,9 +279,9 @@ inline bool tryResolveCanonicalStructTypePath(
   }
 
   Expr syntheticExpr;
-  syntheticExpr.kind = Expr::Kind::Call;
-  syntheticExpr.name = trimTemplateTypeText(typeText);
-  if (syntheticExpr.name.empty()) {
+  syntheticExpr.setKind(Expr::Kind::Call);
+  syntheticExpr.setName(trimTemplateTypeText(typeText));
+  if (syntheticExpr.name().empty()) {
     return false;
   }
 
@@ -311,15 +312,15 @@ inline const Expr *findIfBranchValueExprForBindingTypeInfo(const Expr &candidate
     return &candidate;
   }
   const Expr *valueExpr = nullptr;
-  for (const auto &bodyExpr : candidate.bodyArguments) {
+  for (const auto &bodyExpr : candidate.bodyArguments()) {
     if (bodyExpr.isBinding) {
       continue;
     }
     if (isReturnCall(bodyExpr)) {
-      if (bodyExpr.args.size() != 1) {
+      if (bodyExpr.args().size() != 1) {
         return nullptr;
       }
-      return &bodyExpr.args.front();
+      return &bodyExpr.args().front();
     }
     valueExpr = &bodyExpr;
   }
@@ -664,7 +665,7 @@ inline bool populateBindingTypeInfoFromSemanticTryFact(
     StatementBindingTypeInfo &infoOut) {
   // A try fact describes a `try` call itself. A field access on a `try` shares its source position,
   // so the position fallback below would hand the field the struct type of the payload.
-  if (expr.kind != Expr::Kind::Call || expr.isFieldAccess || expr.isMethodCall ||
+  if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess || expr.isMethodCall ||
       !isSimpleCallName(expr, "try")) {
     return false;
   }
@@ -709,8 +710,8 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
           expr, resolveDefinitionCall, semanticProgram, semanticIndex, infoOut)) {
     return true;
   }
-  if (expr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       return false;
     }
@@ -729,32 +730,32 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
     infoOut.usesBuiltinCollectionLayout = it->second.usesBuiltinCollectionLayout;
     return true;
   }
-  if (expr.kind == Expr::Kind::Literal) {
+  if (expr.kind() == Expr::Kind::Literal) {
     infoOut.kind = LocalInfo::Kind::Value;
     infoOut.valueKind = expr.isUnsigned ? (expr.intWidth == 8 ? LocalInfo::ValueKind::UInt8 : LocalInfo::ValueKind::UInt64)
                                         : (expr.intWidth == 64 ? LocalInfo::ValueKind::Int64
                                                                : LocalInfo::ValueKind::Int32);
     return true;
   }
-  if (expr.kind == Expr::Kind::BoolLiteral) {
+  if (expr.kind() == Expr::Kind::BoolLiteral) {
     infoOut.kind = LocalInfo::Kind::Value;
     infoOut.valueKind = LocalInfo::ValueKind::Bool;
     return true;
   }
-  if (expr.kind == Expr::Kind::FloatLiteral) {
+  if (expr.kind() == Expr::Kind::FloatLiteral) {
     infoOut.kind = LocalInfo::Kind::Value;
     infoOut.valueKind =
         expr.floatWidth == 64 ? LocalInfo::ValueKind::Float64 : LocalInfo::ValueKind::Float32;
     return true;
   }
-  if (expr.kind == Expr::Kind::StringLiteral) {
+  if (expr.kind() == Expr::Kind::StringLiteral) {
     infoOut.kind = LocalInfo::Kind::Value;
     infoOut.valueKind = LocalInfo::ValueKind::String;
     return true;
   }
-  if (isIfCall(expr) && expr.args.size() == 3) {
-    const Expr *thenValue = findIfBranchValueExprForBindingTypeInfo(expr.args[1]);
-    const Expr *elseValue = findIfBranchValueExprForBindingTypeInfo(expr.args[2]);
+  if (isIfCall(expr) && expr.args().size() == 3) {
+    const Expr *thenValue = findIfBranchValueExprForBindingTypeInfo(expr.args()[1]);
+    const Expr *elseValue = findIfBranchValueExprForBindingTypeInfo(expr.args()[2]);
     if (thenValue == nullptr || elseValue == nullptr) {
       return false;
     }
@@ -790,7 +791,7 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
     infoOut = thenInfo;
     return true;
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
 
@@ -802,14 +803,14 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
   std::string collection;
   if (getBuiltinCollectionName(expr, collection)) {
     if ((collection == "array" || collection == "vector" || collection == "soa") &&
-        expr.templateArgs.size() == 1) {
+        expr.templateArgs().size() == 1) {
       infoOut.kind = collection == "array" ? LocalInfo::Kind::Array : LocalInfo::Kind::Vector;
       infoOut.usesBuiltinCollectionLayout = (collection == "soa");
-      const std::string elementType = trimTemplateTypeText(expr.templateArgs.front());
+      const std::string elementType = trimTemplateTypeText(expr.templateArgs().front());
       infoOut.valueKind = valueKindFromTypeName(elementType);
       if (collection == "soa") {
-        resolveSpecializedExperimentalSoaVectorStructPath(
-            expr.name + "<" + elementType + ">", infoOut.structTypeName);
+        resolveSpecializedExperimentalSoaVectorStructPath(expr.name() + "<" + elementType + ">",
+                                                          infoOut.structTypeName);
       } else {
         infoOut.structTypeName =
             infoOut.valueKind == LocalInfo::ValueKind::Unknown
@@ -819,10 +820,11 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
       }
       return true;
     }
-    if (collection == "map" && expr.templateArgs.size() == 2) {
+    if (collection == "map" && expr.templateArgs().size() == 2) {
       infoOut.kind = LocalInfo::Kind::Value;
-      infoOut.keyValueKeyKind = valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs[0]));
-      infoOut.keyValueValueKind = valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs[1]));
+      infoOut.keyValueKeyKind = valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs()[0]));
+      infoOut.keyValueValueKind =
+          valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs()[1]));
       infoOut.valueKind = infoOut.keyValueValueKind;
       return true;
     }

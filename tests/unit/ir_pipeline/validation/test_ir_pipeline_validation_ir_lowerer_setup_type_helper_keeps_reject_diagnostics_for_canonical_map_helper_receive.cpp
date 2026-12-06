@@ -10,24 +10,24 @@ TEST_CASE("ir lowerer setup type helper keeps reject diagnostics for canonical m
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Literal;
+  keyExpr.setKind(primec::Expr::Kind::Literal);
   keyExpr.intWidth = 32;
-  keyExpr.literalValue = 1;
+  keyExpr.setLiteralValue(1);
 
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "/std/collections/map/at";
-  receiverCall.args = {valuesExpr, keyExpr};
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("/std/collections/map/at");
+  receiverCall.mutableArgs() = {valuesExpr, keyExpr};
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "tag";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("tag");
   methodCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valuesLocal;
@@ -37,12 +37,12 @@ TEST_CASE("ir lowerer setup type helper keeps reject diagnostics for canonical m
 
   std::string error;
   CHECK(primec::validation_test_support::resolveMethodCallNoClassifiers(
-      methodCall,
-      locals,
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            methodCall,
+            locals,
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &expr) { return expr.name; },
+            [](const primec::Expr &expr) { return expr.name(); },
             defMap,
             error) == nullptr);
   CHECK(error == "unknown method target for tag");
@@ -56,13 +56,13 @@ TEST_CASE("ir lowerer setup type helper rejects bare map access primitive receiv
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Literal;
+  keyExpr.setKind(primec::Expr::Kind::Literal);
   keyExpr.intWidth = 32;
-  keyExpr.literalValue = 1;
+  keyExpr.setLiteralValue(1);
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valuesLocal;
@@ -88,26 +88,27 @@ TEST_CASE("ir lowerer setup type helper rejects bare map access primitive receiv
 
   auto expectReject = [&](const char *receiverName, bool isMethodCall) {
     primec::Expr receiverCall;
-    receiverCall.kind = primec::Expr::Kind::Call;
-    receiverCall.name = receiverName;
+    receiverCall.setKind(primec::Expr::Kind::Call);
+    receiverCall.setName(receiverName);
     receiverCall.isMethodCall = isMethodCall;
-    receiverCall.args = {valuesExpr, keyExpr};
+    receiverCall.mutableArgs() = {valuesExpr, keyExpr};
 
     primec::Expr methodCall;
-    methodCall.kind = primec::Expr::Kind::Call;
-    methodCall.name = "tag";
+    methodCall.setKind(primec::Expr::Kind::Call);
+    methodCall.setName("tag");
     methodCall.isMethodCall = true;
-    methodCall.args = {receiverCall};
+    methodCall.mutableArgs() = {receiverCall};
 
     std::string error;
-    const primec::Definition *resolved = primec::validation_test_support::resolveMethodCallNoClassifiers(
-      methodCall,
-      locals,
-      inferExprKind,
-        [](const primec::Expr &expr) { return expr.name; },
-        {},
-        defMap,
-        error);
+    const primec::Definition *resolved =
+        primec::validation_test_support::resolveMethodCallNoClassifiers(
+            methodCall,
+            locals,
+            inferExprKind,
+            [](const primec::Expr &expr) { return expr.name(); },
+            {},
+            defMap,
+            error);
     CHECK(resolved == nullptr);
     CHECK(error == "unknown method target for tag");
   };
@@ -126,13 +127,13 @@ TEST_CASE("ir lowerer setup type helper rejects bare map tryAt receiver fallback
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Literal;
+  keyExpr.setKind(primec::Expr::Kind::Literal);
   keyExpr.intWidth = 32;
-  keyExpr.literalValue = 1;
+  keyExpr.setLiteralValue(1);
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valuesLocal;
@@ -158,26 +159,27 @@ TEST_CASE("ir lowerer setup type helper rejects bare map tryAt receiver fallback
 
   auto expectReject = [&](bool isMethodCall) {
     primec::Expr receiverCall;
-    receiverCall.kind = primec::Expr::Kind::Call;
-    receiverCall.name = "tryAt";
+    receiverCall.setKind(primec::Expr::Kind::Call);
+    receiverCall.setName("tryAt");
     receiverCall.isMethodCall = isMethodCall;
-    receiverCall.args = {valuesExpr, keyExpr};
+    receiverCall.mutableArgs() = {valuesExpr, keyExpr};
 
     primec::Expr methodCall;
-    methodCall.kind = primec::Expr::Kind::Call;
-    methodCall.name = "tag";
+    methodCall.setKind(primec::Expr::Kind::Call);
+    methodCall.setName("tag");
     methodCall.isMethodCall = true;
-    methodCall.args = {receiverCall};
+    methodCall.mutableArgs() = {receiverCall};
 
     std::string error;
-    const primec::Definition *resolved = primec::validation_test_support::resolveMethodCallNoClassifiers(
-      methodCall,
-      locals,
-      inferExprKind,
-        [](const primec::Expr &expr) { return expr.name; },
-        {},
-        defMap,
-        error);
+    const primec::Definition *resolved =
+        primec::validation_test_support::resolveMethodCallNoClassifiers(
+            methodCall,
+            locals,
+            inferExprKind,
+            [](const primec::Expr &expr) { return expr.name(); },
+            {},
+            defMap,
+            error);
     CHECK(resolved == nullptr);
     CHECK(error == "unknown method target for tag");
   };
@@ -229,17 +231,17 @@ TEST_CASE("ir lowerer setup type helper prefers semantic map receiver probe fact
   addCollectionFact(7402, "i32", "i32");
 
   primec::Expr scalarTarget;
-  scalarTarget.kind = primec::Expr::Kind::Name;
-  scalarTarget.name = "target";
+  scalarTarget.setKind(primec::Expr::Kind::Name);
+  scalarTarget.setName("target");
   scalarTarget.semanticNodeId = 7401;
 
   primec::Expr mapTarget = scalarTarget;
   mapTarget.semanticNodeId = 7402;
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Literal;
+  keyExpr.setKind(primec::Expr::Kind::Literal);
   keyExpr.intWidth = 32;
-  keyExpr.literalValue = 1;
+  keyExpr.setLiteralValue(1);
 
   primec::ir_lowerer::LocalMap staleMapLocals;
   primec::ir_lowerer::LocalInfo staleMapInfo;
@@ -257,20 +259,20 @@ TEST_CASE("ir lowerer setup type helper prefers semantic map receiver probe fact
   auto inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
     return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
   };
-  auto resolveExprPath = [](const primec::Expr &expr) { return expr.name; };
+  auto resolveExprPath = [](const primec::Expr &expr) { return expr.name(); };
 
   auto makeMethodCall = [&](const primec::Expr &targetExpr,
                             const char *accessName) {
     primec::Expr receiverCall;
-    receiverCall.kind = primec::Expr::Kind::Call;
-    receiverCall.name = accessName;
-    receiverCall.args = {targetExpr, keyExpr};
+    receiverCall.setKind(primec::Expr::Kind::Call);
+    receiverCall.setName(accessName);
+    receiverCall.mutableArgs() = {targetExpr, keyExpr};
 
     primec::Expr methodCall;
-    methodCall.kind = primec::Expr::Kind::Call;
-    methodCall.name = "tag";
+    methodCall.setKind(primec::Expr::Kind::Call);
+    methodCall.setName("tag");
     methodCall.isMethodCall = true;
-    methodCall.args = {receiverCall};
+    methodCall.mutableArgs() = {receiverCall};
     return methodCall;
   };
 
@@ -321,25 +323,25 @@ TEST_CASE("ir lowerer setup type helper keeps namespaced canonical contains rece
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Literal;
+  keyExpr.setKind(primec::Expr::Kind::Literal);
   keyExpr.intWidth = 32;
-  keyExpr.literalValue = 1;
+  keyExpr.setLiteralValue(1);
 
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "contains";
-  receiverCall.namespacePrefix = "/std/collections/map";
-  receiverCall.args = {valuesExpr, keyExpr};
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("contains");
+  receiverCall.setNamespacePrefix("/std/collections/map");
+  receiverCall.mutableArgs() = {valuesExpr, keyExpr};
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "tag";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("tag");
   methodCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valuesLocal;
@@ -364,19 +366,20 @@ TEST_CASE("ir lowerer setup type helper keeps namespaced canonical contains rece
   };
 
   std::string error;
-  const primec::Definition *resolved = primec::validation_test_support::resolveMethodCallNoClassifiers(
-      methodCall,
-      locals,
-      inferExprKind,
-      [](const primec::Expr &expr) {
-        if (!expr.namespacePrefix.empty()) {
-          return expr.namespacePrefix + "/" + expr.name;
-        }
-        return expr.name;
-      },
-      {},
-      defMap,
-      error);
+  const primec::Definition *resolved =
+      primec::validation_test_support::resolveMethodCallNoClassifiers(
+          methodCall,
+          locals,
+          inferExprKind,
+          [](const primec::Expr &expr) {
+            if (!expr.namespacePrefix().empty()) {
+              return expr.namespacePrefix() + "/" + expr.name();
+            }
+            return expr.name();
+          },
+          {},
+          defMap,
+          error);
   CHECK(resolved == &markerTagDef);
   CHECK(error.empty());
 }
@@ -400,25 +403,25 @@ TEST_CASE("ir lowerer setup type helper rejects alias receiver fallback when exp
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "at";
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("at");
   receiverCall.isMethodCall = true;
-  receiverCall.args = {valuesExpr, indexExpr};
+  receiverCall.mutableArgs() = {valuesExpr, indexExpr};
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "tag";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("tag");
   methodCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valuesLocal;
@@ -426,20 +429,21 @@ TEST_CASE("ir lowerer setup type helper rejects alias receiver fallback when exp
   locals.emplace("values", valuesLocal);
 
   std::string error;
-  const primec::Definition *resolved = primec::validation_test_support::resolveMethodCallNoClassifiers(
-      methodCall,
-      locals,
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      [](const primec::Expr &expr) {
-        if (expr.kind == primec::Expr::Kind::Call) {
-          return std::string();
-        }
-        return expr.name;
-      },
-      defMap,
-      error);
+  const primec::Definition *resolved =
+      primec::validation_test_support::resolveMethodCallNoClassifiers(
+          methodCall,
+          locals,
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+          [](const primec::Expr &expr) {
+            if (expr.kind() == primec::Expr::Kind::Call) {
+              return std::string();
+            }
+            return expr.name();
+          },
+          defMap,
+          error);
   CHECK(resolved == &markerTagDef);
   CHECK(error.empty());
 }
@@ -460,25 +464,25 @@ TEST_CASE("ir lowerer setup type helper keeps reject diagnostics when expr path 
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "at";
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("at");
   receiverCall.isMethodCall = true;
-  receiverCall.args = {valuesExpr, indexExpr};
+  receiverCall.mutableArgs() = {valuesExpr, indexExpr};
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "tag";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("tag");
   methodCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valuesLocal;
@@ -487,16 +491,16 @@ TEST_CASE("ir lowerer setup type helper keeps reject diagnostics when expr path 
 
   std::string error;
   CHECK(primec::validation_test_support::resolveMethodCallNoClassifiers(
-      methodCall,
-      locals,
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            methodCall,
+            locals,
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             [](const primec::Expr &expr) {
-              if (expr.kind == primec::Expr::Kind::Call) {
+              if (expr.kind() == primec::Expr::Kind::Call) {
                 return std::string();
               }
-              return expr.name;
+              return expr.name();
             },
             defMap,
             error) == nullptr);
@@ -519,19 +523,19 @@ TEST_CASE("ir lowerer setup type helper keeps auto-wrapper primitive diagnostics
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "project";
-  receiverCall.args = {valuesExpr};
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("project");
+  receiverCall.mutableArgs() = {valuesExpr};
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "tag";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("tag");
   methodCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valuesLocal;
@@ -539,27 +543,28 @@ TEST_CASE("ir lowerer setup type helper keeps auto-wrapper primitive diagnostics
   locals.emplace("values", valuesLocal);
 
   std::string error;
-  const primec::Definition *resolved = primec::validation_test_support::resolveMethodCallNoClassifiers(
-      methodCall,
-      locals,
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      [](const primec::Expr &expr) {
-        if (expr.kind == primec::Expr::Kind::Call && expr.name == "project") {
-          return std::string("/project");
-        }
-        return expr.name;
-      },
-      [&](const std::string &path, primec::ir_lowerer::ReturnInfo &infoOut) {
-        if (path != "/project") {
-          return false;
-        }
-        infoOut.kind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-        return true;
-      },
-      defMap,
-      error);
+  const primec::Definition *resolved =
+      primec::validation_test_support::resolveMethodCallNoClassifiers(
+          methodCall,
+          locals,
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+          [](const primec::Expr &expr) {
+            if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "project") {
+              return std::string("/project");
+            }
+            return expr.name();
+          },
+          [&](const std::string &path, primec::ir_lowerer::ReturnInfo &infoOut) {
+            if (path != "/project") {
+              return false;
+            }
+            infoOut.kind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+            return true;
+          },
+          defMap,
+          error);
   CHECK(resolved == &i32TagDef);
   CHECK(error.empty());
 }
@@ -572,24 +577,24 @@ TEST_CASE("ir lowerer setup type helper accepts direct alias primitive fallback 
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "/vector/at";
-  receiverCall.args = {valuesExpr, indexExpr};
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("/vector/at");
+  receiverCall.mutableArgs() = {valuesExpr, indexExpr};
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "tag";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("tag");
   methodCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
 
   std::string error;
   const primec::Definition *resolved = primec::ir_lowerer::resolveMethodCallDefinitionFromExpr(
@@ -601,12 +606,12 @@ TEST_CASE("ir lowerer setup type helper accepts direct alias primitive fallback 
       {},
       {},
       [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.kind == primec::Expr::Kind::Call && expr.name == "/vector/at") {
+        if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "/vector/at") {
           return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         }
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       {},
       defMap,
       error);
@@ -622,24 +627,24 @@ TEST_CASE("ir lowerer setup type helper rejects slash-method alias primitive fal
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "/vector/at";
-  receiverCall.args = {valuesExpr, indexExpr};
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("/vector/at");
+  receiverCall.mutableArgs() = {valuesExpr, indexExpr};
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "tag";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("tag");
   methodCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valuesLocal;
@@ -647,19 +652,21 @@ TEST_CASE("ir lowerer setup type helper rejects slash-method alias primitive fal
   locals.emplace("values", valuesLocal);
 
   std::string error;
-  const primec::Definition *resolved = primec::validation_test_support::resolveMethodCallNoClassifiers(
-      methodCall,
-      locals,
-      [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.kind == primec::Expr::Kind::Call && expr.isMethodCall && expr.name == "/vector/at") {
-          return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-        }
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      [](const primec::Expr &expr) { return expr.name; },
-      {},
-      defMap,
-      error);
+  const primec::Definition *resolved =
+      primec::validation_test_support::resolveMethodCallNoClassifiers(
+          methodCall,
+          locals,
+          [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            if (expr.kind() == primec::Expr::Kind::Call && expr.isMethodCall &&
+                expr.name() == "/vector/at") {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+            }
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+          [](const primec::Expr &expr) { return expr.name(); },
+          {},
+          defMap,
+          error);
   CHECK(resolved == nullptr);
   CHECK(error == "unknown method target for tag");
 }
@@ -701,25 +708,25 @@ TEST_CASE("ir lowerer setup type helper keeps explicit vector access receiver sa
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "/vector/at";
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("/vector/at");
   receiverCall.isMethodCall = false;
-  receiverCall.args = {valuesExpr, indexExpr};
+  receiverCall.mutableArgs() = {valuesExpr, indexExpr};
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "tag";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("tag");
   methodCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
 
   std::string error;
   const primec::Definition *resolved = primec::ir_lowerer::resolveMethodCallDefinitionFromExpr(
@@ -733,15 +740,15 @@ TEST_CASE("ir lowerer setup type helper keeps explicit vector access receiver sa
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       {},
       defMap,
       error);
   CHECK(resolved == &aliasTagDef);
   CHECK(error.empty());
 
-  receiverCall.name = "/std/collections/vector/at";
-  methodCall.args = {receiverCall};
+  receiverCall.setName("/std/collections/vector/at");
+  methodCall.mutableArgs() = {receiverCall};
   error.clear();
   resolved = primec::ir_lowerer::resolveMethodCallDefinitionFromExpr(
       methodCall,
@@ -754,16 +761,16 @@ TEST_CASE("ir lowerer setup type helper keeps explicit vector access receiver sa
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       {},
       defMap,
       error);
   CHECK(resolved == &canonicalTagDef);
   CHECK(error.empty());
 
-  receiverCall.name = "/vector/at_unsafe";
+  receiverCall.setName("/vector/at_unsafe");
   receiverCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
   error.clear();
   resolved = primec::ir_lowerer::resolveMethodCallDefinitionFromExpr(
       methodCall,
@@ -776,16 +783,16 @@ TEST_CASE("ir lowerer setup type helper keeps explicit vector access receiver sa
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       {},
       defMap,
       error);
   CHECK(resolved == &aliasTagDef);
   CHECK(error.empty());
 
-  receiverCall.name = "/std/collections/vector/at_unsafe";
+  receiverCall.setName("/std/collections/vector/at_unsafe");
   receiverCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
   error.clear();
   resolved = primec::ir_lowerer::resolveMethodCallDefinitionFromExpr(
       methodCall,
@@ -798,7 +805,7 @@ TEST_CASE("ir lowerer setup type helper keeps explicit vector access receiver sa
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       {},
       defMap,
       error);
@@ -814,25 +821,25 @@ TEST_CASE("ir lowerer setup type helper rejects slash-method vector alias primit
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "/vector/at";
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("/vector/at");
   receiverCall.isMethodCall = true;
-  receiverCall.args = {valuesExpr, indexExpr};
+  receiverCall.mutableArgs() = {valuesExpr, indexExpr};
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "tag";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("tag");
   methodCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valuesLocal;
@@ -857,14 +864,15 @@ TEST_CASE("ir lowerer setup type helper rejects slash-method vector alias primit
   };
 
   std::string error;
-  const primec::Definition *resolved = primec::validation_test_support::resolveMethodCallNoClassifiers(
-      methodCall,
-      locals,
-      inferExprKind,
-      [](const primec::Expr &expr) { return expr.name; },
-      {},
-      defMap,
-      error);
+  const primec::Definition *resolved =
+      primec::validation_test_support::resolveMethodCallNoClassifiers(
+          methodCall,
+          locals,
+          inferExprKind,
+          [](const primec::Expr &expr) { return expr.name(); },
+          {},
+          defMap,
+          error);
   CHECK(resolved == nullptr);
   CHECK_FALSE(error.empty());
 }
@@ -877,24 +885,24 @@ TEST_CASE("ir lowerer setup type helper rejects wrapper string access primitive 
   };
 
   primec::Expr wrapTextCall;
-  wrapTextCall.kind = primec::Expr::Kind::Call;
-  wrapTextCall.name = "wrapText";
+  wrapTextCall.setKind(primec::Expr::Kind::Call);
+  wrapTextCall.setName("wrapText");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "/std/collections/vector/at";
-  receiverCall.args = {wrapTextCall, indexExpr};
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("/std/collections/vector/at");
+  receiverCall.mutableArgs() = {wrapTextCall, indexExpr};
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "tag";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("tag");
   methodCall.isMethodCall = true;
-  methodCall.args = {receiverCall};
+  methodCall.mutableArgs() = {receiverCall};
 
   auto getReturnInfo = [&](const std::string &path, primec::ir_lowerer::ReturnInfo &infoOut) {
     if (path != "/wrapText") {
@@ -907,7 +915,7 @@ TEST_CASE("ir lowerer setup type helper rejects wrapper string access primitive 
   };
 
   auto inferExprKind = [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
-    if (expr.kind == primec::Expr::Kind::Call && expr.name == "wrapText") {
+    if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "wrapText") {
       return primec::ir_lowerer::LocalInfo::ValueKind::String;
     }
     primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -936,10 +944,10 @@ TEST_CASE("ir lowerer setup type helper rejects wrapper string access primitive 
       {},
       inferExprKind,
       [](const primec::Expr &expr) {
-        if (expr.kind == primec::Expr::Kind::Call && expr.name == "wrapText") {
+        if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "wrapText") {
           return std::string("/wrapText");
         }
-        return expr.name;
+        return expr.name();
       },
       getReturnInfo,
       defMap,

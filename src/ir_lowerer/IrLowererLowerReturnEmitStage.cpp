@@ -251,7 +251,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   // that the vector keeps owning, not a temporary a read destroys.
   auto isBuiltinVectorElementHelperCall =
       [&](const Expr &callExpr, const Definition &callee, const LocalMap &locals) {
-        if (callExpr.args.size() != 2) {
+        if (callExpr.args().size() != 2) {
           return false;
         }
         std::string path = callee.fullPath;
@@ -266,8 +266,8 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
           return false;
         }
         // A local of the stdlib vector struct calls the helper, which returns a copy of the element.
-        if (callExpr.args.front().kind == Expr::Kind::Name) {
-          const auto receiverLocal = locals.find(callExpr.args.front().name);
+        if (callExpr.args().front().kind() == Expr::Kind::Name) {
+          const auto receiverLocal = locals.find(callExpr.args().front().name());
           // A `mut` parameter of the struct is a Reference to the caller's record.
           if (receiverLocal != locals.end() &&
               (receiverLocal->second.kind == LocalInfo::Kind::Value ||
@@ -281,25 +281,25 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
         }
         // So does a field that holds the stdlib vector struct, spelled with the capital; a `vector<Item>` field
         // is the builtin vector.
-        const Expr &receiver = callExpr.args.front();
-        if (receiver.kind == Expr::Kind::Call && receiver.isFieldAccess &&
-            receiver.args.size() == 1) {
-          const std::string ownerPath = inferStructExprPath(receiver.args.front(), locals);
+        const Expr &receiver = callExpr.args().front();
+        if (receiver.kind() == Expr::Kind::Call && receiver.isFieldAccess &&
+            receiver.args().size() == 1) {
+          const std::string ownerPath = inferStructExprPath(receiver.args().front(), locals);
           StructSlotFieldInfo fieldInfo;
-          if (!ownerPath.empty() && resolveStructFieldSlot(ownerPath, receiver.name, fieldInfo) &&
+          if (!ownerPath.empty() && resolveStructFieldSlot(ownerPath, receiver.name(), fieldInfo) &&
               ir_lowerer::isCollectionVectorRecordPath(fieldInfo.structPath)) {
             return false;
           }
         }
         // So does the stdlib vector record a reference holds (`dereference(r)`).
-        if (receiver.kind == Expr::Kind::Call && !receiver.isMethodCall &&
-            receiver.args.size() == 1 && isSimpleCallName(receiver, "dereference") &&
+        if (receiver.kind() == Expr::Kind::Call && !receiver.isMethodCall &&
+            receiver.args().size() == 1 && isSimpleCallName(receiver, "dereference") &&
             ir_lowerer::isCollectionVectorRecordPath(inferStructExprPath(receiver, locals))) {
           return false;
         }
         // So does the stdlib vector record a call returns by value: the call result is a temporary the
         // statement destroys, and the element read is a copy.
-        if (receiver.kind == Expr::Kind::Call && !receiver.isFieldAccess && !receiver.isBinding &&
+        if (receiver.kind() == Expr::Kind::Call && !receiver.isFieldAccess && !receiver.isBinding &&
             ir_lowerer::isCollectionVectorRecordPath(inferStructExprPath(receiver, locals))) {
           const Definition *receiverCallee = receiver.isMethodCall
                                                  ? resolveMethodCallDefinition(receiver, locals)
@@ -309,7 +309,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
           }
         }
         const auto receiverInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
-            callExpr.args.front(),
+            callExpr.args().front(),
             locals,
             {},
             semanticProgram,
@@ -325,7 +325,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   auto ownedTemporaryStructPath = [&](const Expr &callExpr,
                                       const LocalMap &locals,
                                       bool allowSum = false) {
-    if (callExpr.kind != Expr::Kind::Call || callExpr.isBinding || callExpr.isFieldAccess ||
+    if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding || callExpr.isFieldAccess ||
         isReturnCall(callExpr)) {
       return std::string{};
     }
@@ -383,7 +383,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       return structPath;
     }
     // A definition returning a builtin `map<K, V>` by value: the discarded map owns two buffers.
-    if (stmtExpr.kind == Expr::Kind::Call && !stmtExpr.isBinding && !stmtExpr.isFieldAccess) {
+    if (stmtExpr.kind() == Expr::Kind::Call && !stmtExpr.isBinding && !stmtExpr.isFieldAccess) {
       const Definition *mapCallee = stmtExpr.isMethodCall
                                         ? resolveMethodCallDefinition(stmtExpr, locals)
                                         : resolveDefinitionCall(stmtExpr);
@@ -403,7 +403,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
         }
       }
     }
-    if (stmtExpr.kind != Expr::Kind::Call || stmtExpr.isBinding ||
+    if (stmtExpr.kind() != Expr::Kind::Call || stmtExpr.isBinding ||
         !ir_lowerer::isStructConstructorCallShape(stmtExpr)) {
       return std::string{};
     }
@@ -473,8 +473,8 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
                                        int32_t destPtrLocal,
                                        int32_t srcPtrLocal,
                                        const std::string &elementStructPath) {
-    if (valueExpr.kind == Expr::Kind::Name) {
-      const auto sourceIt = locals.find(valueExpr.name);
+    if (valueExpr.kind() == Expr::Kind::Name) {
+      const auto sourceIt = locals.find(valueExpr.name());
       if (sourceIt != locals.end() && sourceIt->second.dropFlagLocal >= 0) {
         return true;
       }
@@ -558,7 +558,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   // resolves to (`isBuiltinVectorElementHelperCall`). That element is a place the vector keeps owning, whatever
   // `at` it was spelled as; every decision between a place and a temporary asks this one predicate.
   stateOut.isBuiltinVectorElementPlace = [&](const Expr &callExpr, const LocalMap &locals) {
-    if (callExpr.kind != Expr::Kind::Call || callExpr.isBinding || callExpr.args.size() != 2) {
+    if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding || callExpr.args().size() != 2) {
       return false;
     }
     const Definition *callee = callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)
@@ -773,17 +773,17 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     const int32_t firstStatementSlot = setupStage.nextLocal;
     // `return(c)` of an array local that owns a heap buffer, or of a call that returns one, passes the ownership on
     // to the caller (IrLowererReturnedArray.h).
-    const bool returnsOwnedArray = isReturnCall(stmt) && stmt.args.size() == 1 &&
+    const bool returnsOwnedArray = isReturnCall(stmt) && stmt.args().size() == 1 &&
                                    activeInlineContext != nullptr &&
                                    activeInlineContext->ownedResultFlagLocal >= 0;
     if (returnsOwnedArray) {
-      const Expr &returned = stmt.args.front();
+      const Expr &returned = stmt.args().front();
       const auto returnedIt =
-          returned.kind == Expr::Kind::Name ? localsIn.find(returned.name) : localsIn.end();
+          returned.kind() == Expr::Kind::Name ? localsIn.find(returned.name()) : localsIn.end();
       if (returnedIt != localsIn.end()) {
         ir_lowerer::emitReturnedArrayHandoff(
             function.instructions, returnedIt->second, activeInlineContext->ownedResultFlagLocal);
-      } else if (returned.kind == Expr::Kind::Call && !returned.isBinding &&
+      } else if (returned.kind() == Expr::Kind::Call && !returned.isBinding &&
                  !returned.isMethodCall) {
         const Definition *returnedCallee = resolveDefinitionCall(returned);
         activeInlineContext->forwardDefPath =

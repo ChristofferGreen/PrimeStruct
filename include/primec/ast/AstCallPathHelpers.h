@@ -8,7 +8,7 @@
 namespace primec {
 
 inline std::string normalizedCallName(const Expr &expr) {
-  std::string normalized = expr.name;
+  std::string normalized = expr.name();
   if (!normalized.empty() && normalized.front() == '/') {
     normalized.erase(normalized.begin());
   }
@@ -19,7 +19,8 @@ inline bool isCanonicalCollectionHelperCall(const Expr &expr,
                                             std::string_view collectionPath,
                                             std::string_view helperName,
                                             size_t argumentCount) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty() || expr.args.size() != argumentCount) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty() ||
+      expr.args().size() != argumentCount) {
     return false;
   }
 
@@ -34,7 +35,8 @@ inline bool isCanonicalCollectionHelperCall(const Expr &expr,
   }
 
   const std::string collectionPathWithSlash = "/" + std::string(collectionPath);
-  return expr.namespacePrefix == collectionPathWithSlash || expr.namespacePrefix == collectionPath;
+  return expr.namespacePrefix() == collectionPathWithSlash ||
+         expr.namespacePrefix() == collectionPath;
 }
 
 } // namespace primec

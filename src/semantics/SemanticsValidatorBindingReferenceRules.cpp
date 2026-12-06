@@ -25,15 +25,15 @@ PhaseStatus TypeCheckerStatements::classifyReferenceInitializer(BindingReference
   auto &info = st.info;
   const Expr &init = ctx.init;
   std::string pointerName;
-  const bool initIsLocation = init.kind == Expr::Kind::Call &&
+  const bool initIsLocation = init.kind() == Expr::Kind::Call &&
                               getBuiltinPointerName(init, pointerName) &&
-                              pointerName == "location" && init.args.size() == 1;
+                              pointerName == "location" && init.args().size() == 1;
   std::string safeTargetType;
   const bool initIsDirectBorrowStorage =
       resolveDirectBorrowStorageTargetType(ctx, init, safeTargetType);
   const bool initIsPointerLike = resolvePointerTargetType(ctx, init, safeTargetType);
-  const bool initIsBorrowedFieldAccess = init.kind == Expr::Kind::Call && init.isFieldAccess &&
-                                         init.args.size() == 1 && initIsPointerLike;
+  const bool initIsBorrowedFieldAccess = init.kind() == Expr::Kind::Call && init.isFieldAccess &&
+                                         init.args().size() == 1 && initIsPointerLike;
   if (!initIsLocation && !initIsDirectBorrowStorage && !initIsPointerLike &&
       !state_.currentValidationState.context.definitionIsUnsafe) {
     return ctx.done(st.done(failBindingDiagnostic(st, "Reference bindings require location(...)")));
@@ -59,7 +59,7 @@ PhaseStatus TypeCheckerStatements::classifyReferenceInitializer(BindingReference
         return ctx.done(st.done(failBindingDiagnostic(st,
                                                       "borrow conflict: " + borrowRoot +
                                                           " (root: " + borrowRoot +
-                                                          ", sink: " + stmt.name + ")")));
+                                                          ", sink: " + stmt.name() + ")")));
       }
       if (info.isMutable && !isMutableRootBinding(ctx, borrowRoot)) {
         return ctx.done(st.done(
@@ -70,7 +70,7 @@ PhaseStatus TypeCheckerStatements::classifyReferenceInitializer(BindingReference
     if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
       return ctx.done(st.done(false));
     }
-    inference_.insertLocalBinding(locals, stmt.name, std::move(info));
+    inference_.insertLocalBinding(locals, stmt.name(), std::move(info));
     return ctx.done(st.done(true));
   }
   // `borrow(...)` takes the ordinary borrow path in unsafe bodies too; other non-`location`
@@ -93,10 +93,10 @@ PhaseStatus TypeCheckerStatements::classifyReferenceInitializer(BindingReference
     if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
       return ctx.done(st.done(false));
     }
-    inference_.insertLocalBinding(locals, stmt.name, std::move(info));
+    inference_.insertLocalBinding(locals, stmt.name(), std::move(info));
     return ctx.done(st.done(true));
   }
-  ctx.target = &((initIsLocation || initIsDirectBorrowStorage) ? init.args.front() : init);
+  ctx.target = &((initIsLocation || initIsDirectBorrowStorage) ? init.args().front() : init);
   return PhaseStatus::Continue;
 }
 
@@ -116,9 +116,10 @@ PhaseStatus TypeCheckerStatements::bindReferenceRoot(BindingReferenceContext &ct
   const bool conflict = borrowChecker_.hasBorrowConflictForRoot(
       params, locals, borrowRoot, info.isMutable, borrowReadContext());
   if (conflict && !state_.currentValidationState.context.definitionIsUnsafe) {
-    return ctx.done(st.done(failBindingDiagnostic(st,
-                                                  "borrow conflict: " + borrowRoot + " (root: " +
-                                                      borrowRoot + ", sink: " + stmt.name + ")")));
+    return ctx.done(
+        st.done(failBindingDiagnostic(st,
+                                      "borrow conflict: " + borrowRoot + " (root: " + borrowRoot +
+                                          ", sink: " + stmt.name() + ")")));
   }
   info.referenceRoot = std::move(borrowRoot);
   info.isUnsafeReference = state_.currentValidationState.context.definitionIsUnsafe;

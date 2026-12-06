@@ -72,15 +72,16 @@ bool TypeCheckerInference::inferCollectionBindingFromExpr(
     bindingOut = it->second;
     return true;
   };
-  if (expr.kind == Expr::Kind::Name) {
-    return copyNamedBinding(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    return copyNamedBinding(expr.name());
   }
-  if (expr.kind != Expr::Kind::Call) return false;
+  if (expr.kind() != Expr::Kind::Call)
+    return false;
   // A field that holds a collection (`bag.items`) has the collection type its declaration gives it.
-  if (expr.isFieldAccess && expr.args.size() == 1) {
+  if (expr.isFieldAccess && expr.args().size() == 1) {
     return diagnostics_.runWithPreservedDiagnostic([&]() {
       return nameResolver_.resolveStructFieldBinding(
-          params, locals, expr.args.front(), expr.name, bindingOut);
+          params, locals, expr.args().front(), expr.name(), bindingOut);
     });
   }
   std::string resolvedCollectionPath = nameResolver_.preferredCollectionHelperResolvedPath(expr);
@@ -94,29 +95,29 @@ bool TypeCheckerInference::inferCollectionBindingFromExpr(
       resolvedCollectionPath = concreteResolvedCollectionPath;
     }
   }
-  if (expr.templateArgs.size() == 1 &&
+  if (expr.templateArgs().size() == 1 &&
       (isImportedExperimentalVectorConstructorPath(resolvedCollectionPath) ||
-       (expr.name == "vector" && expr.namespacePrefix.empty() &&
+       (expr.name() == "vector" && expr.namespacePrefix().empty() &&
         nameResolver_.hasDirectExperimentalVectorImport()))) {
     bindingOut.typeName = "Vector";
-    bindingOut.typeTemplateArg = expr.templateArgs.front();
+    bindingOut.typeTemplateArg = expr.templateArgs().front();
     return true;
   }
   std::string collection;
   if (getBuiltinCollectionName(expr, collection)) {
     if ((collection == "array" || collection == "vector" || collection == "soa") &&
-        expr.templateArgs.size() == 1) {
+        expr.templateArgs().size() == 1) {
       bindingOut.typeName = collection;
-      bindingOut.typeTemplateArg = expr.templateArgs.front();
+      bindingOut.typeTemplateArg = expr.templateArgs().front();
       return true;
     }
-    if (isKeyValueSurfaceTypeName(collection) && expr.templateArgs.size() == 2) {
+    if (isKeyValueSurfaceTypeName(collection) && expr.templateArgs().size() == 2) {
       const std::string keyValueAlias = mapCollectionAliasToken();
       if (keyValueAlias.empty()) {
         return false;
       }
       bindingOut.typeName = keyValueAlias;
-      bindingOut.typeTemplateArg = joinTemplateArgs(expr.templateArgs);
+      bindingOut.typeTemplateArg = joinTemplateArgs(expr.templateArgs());
       return true;
     }
   }
@@ -202,11 +203,12 @@ bool TypeCheckerInference::inferBuiltinCollectionValueBinding(
     }
     return false;
   };
-  if (expr.kind != Expr::Kind::Call) return false;
+  if (expr.kind() != Expr::Kind::Call)
+    return false;
   std::string builtinAccessName;
-  if (getBuiltinArrayAccessName(expr, builtinAccessName) && expr.args.size() == 2) {
+  if (getBuiltinArrayAccessName(expr, builtinAccessName) && expr.args().size() == 2) {
     BindingInfo collectionBinding;
-    if (!inferCollectionBindingFromExpr(expr.args.front(), params, locals, bindingOut)) {
+    if (!inferCollectionBindingFromExpr(expr.args().front(), params, locals, bindingOut)) {
       return false;
     }
     collectionBinding = bindingOut;
@@ -250,15 +252,13 @@ bool TypeCheckerInference::inferBuiltinCollectionValueBinding(
       resolveVectorCompatibilityHelperNameFromResolvedPath(
           canonicalResolvedCallPath, vectorCompatibilityHelperName);
   const bool isVectorAccessLike =
-      expr.args.size() == 2 &&
-      (isSimpleCallName(expr, "at") ||
-       isSimpleCallName(expr, "at_unsafe") ||
+      expr.args().size() == 2 &&
+      (isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe") ||
        (isVectorCompatibilityResolvedCall &&
-        (vectorCompatibilityHelperName == "at" ||
-         vectorCompatibilityHelperName == "at_unsafe")));
+        (vectorCompatibilityHelperName == "at" || vectorCompatibilityHelperName == "at_unsafe")));
   if (isVectorAccessLike) {
     BindingInfo collectionBinding;
-    if (!inferCollectionBindingFromExpr(expr.args.front(), params, locals, collectionBinding)) {
+    if (!inferCollectionBindingFromExpr(expr.args().front(), params, locals, collectionBinding)) {
       return false;
     }
     std::string keyType;
@@ -277,20 +277,18 @@ bool TypeCheckerInference::inferBuiltinCollectionValueBinding(
     return false;
   }
   const bool isCountLike =
-      expr.args.size() == 1 &&
-      (isSimpleCallName(expr, "count") ||
-       isSimpleCallName(expr, collection_helpers::kCountRef) ||
+      expr.args().size() == 1 &&
+      (isSimpleCallName(expr, "count") || isSimpleCallName(expr, collection_helpers::kCountRef) ||
        isSimpleCallName(expr, "capacity") ||
        isLegacyOrCanonicalSoaHelperPath(resolvedCallPath, "count") ||
        isLegacyOrCanonicalSoaHelperPath(resolvedCallPath, collection_helpers::kCountRef) ||
        (isVectorCompatibilityResolvedCall &&
-        (vectorCompatibilityHelperName == "count" ||
-         vectorCompatibilityHelperName == "capacity")));
+        (vectorCompatibilityHelperName == "count" || vectorCompatibilityHelperName == "capacity")));
   if (!isCountLike) {
     return false;
   }
   BindingInfo collectionBinding;
-  if (!inferCollectionBindingFromExpr(expr.args.front(), params, locals, bindingOut)) {
+  if (!inferCollectionBindingFromExpr(expr.args().front(), params, locals, bindingOut)) {
     return false;
   }
   collectionBinding = bindingOut;
@@ -319,8 +317,8 @@ bool TypeCheckerInference::inferBuiltinPointerBinding(
       }
       return binding.typeName + "<" + binding.typeTemplateArg + ">";
     };
-    if (candidate.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name)) {
+    if (candidate.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name())) {
         if ((paramBinding->typeName == "Pointer" || paramBinding->typeName == "Reference") &&
             !paramBinding->typeTemplateArg.empty()) {
           targetOut = paramBinding->typeTemplateArg;
@@ -328,7 +326,7 @@ bool TypeCheckerInference::inferBuiltinPointerBinding(
         }
         return false;
       }
-      auto it = locals.find(candidate.name);
+      auto it = locals.find(candidate.name());
       if (it == locals.end()) {
         return false;
       }
@@ -339,27 +337,27 @@ bool TypeCheckerInference::inferBuiltinPointerBinding(
       }
       return false;
     }
-    if (candidate.kind != Expr::Kind::Call) {
+    if (candidate.kind() != Expr::Kind::Call) {
       return false;
     }
     std::string builtinName;
     if (getBuiltinPointerName(candidate, builtinName) && builtinName == "location" &&
-        candidate.args.size() == 1) {
-      const Expr &target = candidate.args.front();
-      if (target.kind == Expr::Kind::Call && target.isFieldAccess && target.args.size() == 1) {
+        candidate.args().size() == 1) {
+      const Expr &target = candidate.args().front();
+      if (target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1) {
         // `location(this.state)`: the pointee is the field's declared type.
         BindingInfo fieldBinding;
         if (!nameResolver_.resolveStructFieldBinding(
-                params, locals, target.args.front(), target.name, fieldBinding)) {
+                params, locals, target.args().front(), target.name(), fieldBinding)) {
           return false;
         }
         targetOut = formatBindingType(fieldBinding);
         return !targetOut.empty();
       }
-      if (target.kind != Expr::Kind::Name) {
+      if (target.kind() != Expr::Kind::Name) {
         return false;
       }
-      if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
         if (paramBinding->typeName == "Reference" && !paramBinding->typeTemplateArg.empty()) {
           targetOut = paramBinding->typeTemplateArg;
         } else {
@@ -367,7 +365,7 @@ bool TypeCheckerInference::inferBuiltinPointerBinding(
         }
         return true;
       }
-      auto it = locals.find(target.name);
+      auto it = locals.find(target.name());
       if (it == locals.end()) {
         return false;
       }
@@ -379,81 +377,85 @@ bool TypeCheckerInference::inferBuiltinPointerBinding(
       return true;
     }
     if (getBuiltinMemoryName(candidate, builtinName)) {
-      if (builtinName == "alloc" && candidate.templateArgs.size() == 1 && candidate.args.size() == 1) {
-        targetOut = candidate.templateArgs.front();
+      if (builtinName == "alloc" && candidate.templateArgs().size() == 1 &&
+          candidate.args().size() == 1) {
+        targetOut = candidate.templateArgs().front();
         return true;
       }
-      if (builtinName == "realloc" && candidate.args.size() == 2) {
-        return resolvePointerTargetType(candidate.args.front(), targetOut);
+      if (builtinName == "realloc" && candidate.args().size() == 2) {
+        return resolvePointerTargetType(candidate.args().front(), targetOut);
       }
-      if (builtinName == "at" && candidate.templateArgs.empty() && candidate.args.size() == 3) {
-        return resolvePointerTargetType(candidate.args.front(), targetOut);
+      if (builtinName == "at" && candidate.templateArgs().empty() && candidate.args().size() == 3) {
+        return resolvePointerTargetType(candidate.args().front(), targetOut);
       }
-      if (builtinName == "at_unsafe" && candidate.templateArgs.empty() && candidate.args.size() == 2) {
-        return resolvePointerTargetType(candidate.args.front(), targetOut);
+      if (builtinName == "at_unsafe" && candidate.templateArgs().empty() &&
+          candidate.args().size() == 2) {
+        return resolvePointerTargetType(candidate.args().front(), targetOut);
       }
-      if (builtinName == "reinterpret" && candidate.templateArgs.size() == 1 && candidate.args.size() == 1) {
-        targetOut = candidate.templateArgs.front();
+      if (builtinName == "reinterpret" && candidate.templateArgs().size() == 1 &&
+          candidate.args().size() == 1) {
+        targetOut = candidate.templateArgs().front();
         return true;
       }
     }
     std::string opName;
     if (getBuiltinOperatorName(candidate, opName) && (opName == "plus" || opName == "minus") &&
-        candidate.args.size() == 2) {
-      if (!isPointerExpr(candidate.args.front(), params, locals) ||
-          isPointerLikeExpr(candidate.args[1], params, locals)) {
+        candidate.args().size() == 2) {
+      if (!isPointerExpr(candidate.args().front(), params, locals) ||
+          isPointerLikeExpr(candidate.args()[1], params, locals)) {
         return false;
       }
-      return resolvePointerTargetType(candidate.args.front(), targetOut);
+      return resolvePointerTargetType(candidate.args().front(), targetOut);
     }
     return false;
   };
-  if (expr.kind != Expr::Kind::Call) return false;
+  if (expr.kind() != Expr::Kind::Call)
+    return false;
   std::string builtinName;
   std::string targetType;
   if (getBuiltinPointerName(expr, builtinName) && builtinName == "location") {
-    if (expr.args.size() != 1 || !resolvePointerTargetType(expr, targetType)) {
+    if (expr.args().size() != 1 || !resolvePointerTargetType(expr, targetType)) {
       return false;
     }
   } else if (getBuiltinMemoryName(expr, builtinName)) {
     if (builtinName == "alloc") {
-      if (expr.templateArgs.size() != 1 || expr.args.size() != 1) {
+      if (expr.templateArgs().size() != 1 || expr.args().size() != 1) {
         return false;
       }
-      targetType = expr.templateArgs.front();
+      targetType = expr.templateArgs().front();
     } else if (builtinName == "realloc") {
-      if (expr.args.size() != 2 || !resolvePointerTargetType(expr.args.front(), targetType)) {
+      if (expr.args().size() != 2 || !resolvePointerTargetType(expr.args().front(), targetType)) {
         return false;
       }
     } else if (builtinName == "at") {
-      if (!expr.templateArgs.empty() || expr.args.size() != 3 ||
-          !resolvePointerTargetType(expr.args.front(), targetType)) {
+      if (!expr.templateArgs().empty() || expr.args().size() != 3 ||
+          !resolvePointerTargetType(expr.args().front(), targetType)) {
         return false;
       }
     } else if (builtinName == "at_unsafe") {
-      if (!expr.templateArgs.empty() || expr.args.size() != 2 ||
-          !resolvePointerTargetType(expr.args.front(), targetType)) {
+      if (!expr.templateArgs().empty() || expr.args().size() != 2 ||
+          !resolvePointerTargetType(expr.args().front(), targetType)) {
         return false;
       }
     } else if (builtinName == "reinterpret") {
-      if (expr.templateArgs.size() != 1 || expr.args.size() != 1) {
+      if (expr.templateArgs().size() != 1 || expr.args().size() != 1) {
         return false;
       }
-      targetType = expr.templateArgs.front();
+      targetType = expr.templateArgs().front();
     } else {
       return false;
     }
   } else {
     std::string opName;
     if (!getBuiltinOperatorName(expr, opName) || (opName != "plus" && opName != "minus") ||
-        expr.args.size() != 2) {
+        expr.args().size() != 2) {
       return false;
     }
-    if (!isPointerExpr(expr.args.front(), params, locals) ||
-        isPointerLikeExpr(expr.args[1], params, locals)) {
+    if (!isPointerExpr(expr.args().front(), params, locals) ||
+        isPointerLikeExpr(expr.args()[1], params, locals)) {
       return false;
     }
-    if (!resolvePointerTargetType(expr.args.front(), targetType)) {
+    if (!resolvePointerTargetType(expr.args().front(), targetType)) {
       return false;
     }
   }
@@ -470,14 +472,15 @@ bool TypeCheckerInference::inferCallInitializerBinding(
     const std::unordered_map<std::string, BindingInfo> &locals,
     BindingInfo &bindingOut,
     const Expr *bindingExpr) {
-  if (initializer.kind != Expr::Kind::Call) return false;
+  if (initializer.kind() != Expr::Kind::Call)
+    return false;
   const Expr *initializerExprForInference = &initializer;
   auto isResolvedKeyValueConstructorPath = [](std::string resolvedPath) {
     return ::isResolvedPublishedKeyValueConstructorPath(std::move(resolvedPath));
   };
   auto substituteCallTemplateArgsInBinding =
       [&](const std::string &resolvedPath, BindingInfo &binding) {
-        if (initializer.templateArgs.empty()) {
+        if (initializer.templateArgs().empty()) {
           return;
         }
         const auto defIt = state_.defMap.find(resolvedPath);
@@ -493,12 +496,11 @@ bool TypeCheckerInference::inferCallInitializerBinding(
             return typeText;
           }
           for (size_t i = 0;
-               i < definition.templateArgs.size() &&
-               i < initializer.templateArgs.size();
+               i < definition.templateArgs.size() && i < initializer.templateArgs().size();
                ++i) {
             if (normalizeBindingTypeName(definition.templateArgs[i]) ==
                 normalized) {
-              return initializer.templateArgs[i];
+              return initializer.templateArgs()[i];
             }
           }
           std::string base;
@@ -573,7 +575,7 @@ bool TypeCheckerInference::inferCallInitializerBinding(
     return false;
   };
   auto inferRawBuiltinSoaCanonicalToAosBinding = [&](const Expr &candidate) -> bool {
-    if (candidate.kind != Expr::Kind::Call || candidate.args.size() != 1) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 1) {
       return false;
     }
     std::string resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(candidate);
@@ -597,7 +599,7 @@ bool TypeCheckerInference::inferCallInitializerBinding(
       return false;
     }
     std::string receiverTypeText;
-    if (!inferQueryExprTypeText(candidate.args.front(), params, locals, receiverTypeText)) {
+    if (!inferQueryExprTypeText(candidate.args().front(), params, locals, receiverTypeText)) {
       return false;
     }
     std::string elemType;
@@ -610,7 +612,7 @@ bool TypeCheckerInference::inferCallInitializerBinding(
     return true;
   };
   auto isUnresolvedActiveInferenceCall = [&](const Expr &candidate) {
-    if (candidate.kind != Expr::Kind::Call) {
+    if (candidate.kind() != Expr::Kind::Call) {
       return false;
     }
     std::string resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(candidate);
@@ -638,7 +640,7 @@ bool TypeCheckerInference::inferCallInitializerBinding(
   auto inferBuiltinSoaFieldViewBinding = [&](const Expr &candidate) -> bool {
     std::string fieldName;
     if (!nameResolver_.isBuiltinSoaFieldViewExpr(candidate, params, locals, &fieldName) ||
-        fieldName.empty() || candidate.args.empty()) {
+        fieldName.empty() || candidate.args().empty()) {
       return false;
     }
 
@@ -659,15 +661,13 @@ bool TypeCheckerInference::inferCallInitializerBinding(
       targetBinding.typeTemplateArg.clear();
       return true;
     };
-    auto inferReceiverBinding = [&](const Expr &receiver,
-                                    BindingInfo &receiverBinding) -> bool {
-      if (receiver.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding =
-                findParamBinding(params, receiver.name)) {
+    auto inferReceiverBinding = [&](const Expr &receiver, BindingInfo &receiverBinding) -> bool {
+      if (receiver.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name())) {
           receiverBinding = *paramBinding;
           return true;
         }
-        auto localIt = locals.find(receiver.name);
+        auto localIt = locals.find(receiver.name());
         if (localIt != locals.end()) {
           receiverBinding = localIt->second;
           return true;
@@ -698,7 +698,7 @@ bool TypeCheckerInference::inferCallInitializerBinding(
 
     std::string elemType;
     if (!nameResolver_.resolveSoaVectorOrExperimentalBorrowedReceiver(
-            candidate.args.front(), params, locals, resolveDirectReceiver, elemType) ||
+            candidate.args().front(), params, locals, resolveDirectReceiver, elemType) ||
         elemType.empty()) {
       return false;
     }
@@ -710,10 +710,9 @@ bool TypeCheckerInference::inferCallInitializerBinding(
         currentNamespace = state_.currentValidationState.context.definitionPath.substr(0, slash);
       }
     }
-    const std::string lookupNamespace =
-        !candidate.args.front().namespacePrefix.empty()
-            ? candidate.args.front().namespacePrefix
-            : currentNamespace;
+    const std::string lookupNamespace = !candidate.args().front().namespacePrefix().empty()
+                                            ? candidate.args().front().namespacePrefix()
+                                            : currentNamespace;
     const std::string elementStructPath = resolveStructTypePath(
         normalizeBindingTypeName(elemType), lookupNamespace, state_.structNames);
     auto structIt = state_.defMap.find(elementStructPath);
@@ -724,13 +723,13 @@ bool TypeCheckerInference::inferCallInitializerBinding(
 
     for (const auto &fieldStmt : structIt->second->statements) {
       bool isStaticField = false;
-      for (const auto &transform : fieldStmt.transforms) {
+      for (const auto &transform : fieldStmt.transforms()) {
         if (transform.name == "static" || transform.name == "ctor_only") {
           isStaticField = true;
           break;
         }
       }
-      if (!fieldStmt.isBinding || isStaticField || fieldStmt.name != fieldName) {
+      if (!fieldStmt.isBinding || isStaticField || fieldStmt.name() != fieldName) {
         continue;
       }
       BindingInfo fieldBinding;
@@ -793,7 +792,7 @@ bool TypeCheckerInference::inferCallInitializerBinding(
       return true;
     }
   }
-  if (initializer.isMethodCall && !initializer.args.empty() && !initializer.name.empty()) {
+  if (initializer.isMethodCall && !initializer.args().empty() && !initializer.name().empty()) {
     if (hasGraphPreferredMethodResolvedInitializer) {
       if (inferResolvedCallBinding(graphPreferredMethodResolvedInitializer, bindingOut)) {
         return true;
@@ -806,9 +805,9 @@ bool TypeCheckerInference::inferCallInitializerBinding(
     bool methodBuiltin = false;
     if (nameResolver_.resolveMethodTarget(params,
                                           locals,
-                                          initializer.namespacePrefix,
-                                          initializer.args.front(),
-                                          initializer.name,
+                                          initializer.namespacePrefix(),
+                                          initializer.args().front(),
+                                          initializer.name(),
                                           resolvedMethodInitializer,
                                           methodBuiltin) &&
         !resolvedMethodInitializer.empty()) {
@@ -1024,12 +1023,13 @@ bool TypeCheckerInference::inferCallInitializerBinding(
         std::string collectionName;
         if (initializerExprForInference != nullptr &&
             getBuiltinCollectionName(*initializerExprForInference, collectionName)) {
-          if ((collectionName == "array" || collectionName == "vector" || collectionName == "soa") &&
-              initializerExprForInference->templateArgs.size() == 1) {
+          if ((collectionName == "array" || collectionName == "vector" ||
+               collectionName == "soa") &&
+              initializerExprForInference->templateArgs().size() == 1) {
             bindingOut.typeName = collectionName;
-            bindingOut.typeTemplateArg = initializerExprForInference->templateArgs.front();
+            bindingOut.typeTemplateArg = initializerExprForInference->templateArgs().front();
           } else if (isKeyValueSurfaceTypeName(collectionName) &&
-                     initializerExprForInference->templateArgs.size() == 2) {
+                     initializerExprForInference->templateArgs().size() == 2) {
             std::vector<std::string> collectionArgs;
             if (!nameResolver_.resolveCallCollectionTemplateArgs(
                     *initializerExprForInference, "map", params, locals, collectionArgs) ||
@@ -1041,7 +1041,8 @@ bool TypeCheckerInference::inferCallInitializerBinding(
               return false;
             }
             bindingOut.typeName = keyValueAlias;
-            bindingOut.typeTemplateArg = joinTemplateArgs(initializerExprForInference->templateArgs);
+            bindingOut.typeTemplateArg =
+                joinTemplateArgs(initializerExprForInference->templateArgs());
           }
         }
         return true;

@@ -10,7 +10,7 @@ TEST_CASE("monomorphizes template definition bindings") {
   program.definitions.push_back(identity);
 
   primec::Expr call = makeCall("/identity", {makeLiteral(1)});
-  call.templateArgs = {"i32"};
+  call.mutableTemplateArgs() = {"i32"};
   program.definitions.push_back(
       makeDefinition("/main", {makeTransform("return", std::string("int"))}, {makeCall("/return", {call})}));
 
@@ -20,10 +20,10 @@ TEST_CASE("monomorphizes template definition bindings") {
 
 TEST_CASE("typeof symbol works after template monomorphization") {
   primec::Expr typeOfValue;
-  typeOfValue.kind = primec::Expr::Kind::Call;
-  typeOfValue.name = "typeof";
-  typeOfValue.templateArgs = {"value"};
-  typeOfValue.templateArgDetails = {primec::TemplateArgument::symbol("value")};
+  typeOfValue.setKind(primec::Expr::Kind::Call);
+  typeOfValue.setName("typeof");
+  typeOfValue.mutableTemplateArgs() = {"value"};
+  typeOfValue.mutableTemplateArgDetails() = {primec::TemplateArgument::symbol("value")};
 
   primec::Definition identity =
       makeDefinition("/identity", {makeTransform("return", std::string("T"))},
@@ -36,7 +36,7 @@ TEST_CASE("typeof symbol works after template monomorphization") {
   program.definitions.push_back(identity);
 
   primec::Expr call = makeCall("/identity", {makeLiteral(1)});
-  call.templateArgs = {"i32"};
+  call.mutableTemplateArgs() = {"i32"};
   program.definitions.push_back(
       makeDefinition("/main", {makeTransform("return", std::string("int"))},
                      {makeCall("/return", {call})}));
@@ -56,7 +56,7 @@ TEST_CASE("template argument count mismatch fails") {
   program.definitions.push_back(wrap);
 
   primec::Expr call = makeCall("/wrap", {makeLiteral(1)});
-  call.templateArgs = {"i32", "i64"};
+  call.mutableTemplateArgs() = {"i32", "i64"};
   program.definitions.push_back(
       makeDefinition("/main", {makeTransform("return", std::string("int"))}, {makeCall("/return", {call})}));
 
@@ -93,8 +93,8 @@ TEST_CASE("monomorphizes integer template arguments distinctly") {
   program.definitions.push_back(stamp);
 
   primec::Expr call = makeCall("/stamp");
-  call.templateArgs = {"0"};
-  call.templateArgDetails = {primec::TemplateArgument::integer("0", 0)};
+  call.mutableTemplateArgs() = {"0"};
+  call.mutableTemplateArgDetails() = {primec::TemplateArgument::integer("0", 0)};
   program.definitions.push_back(
       makeDefinition("/main",
                      {makeTransform("return", std::string("i32"))},
@@ -134,8 +134,8 @@ TEST_CASE("integer template arguments cannot substitute type positions") {
   program.definitions.push_back(bad);
 
   primec::Expr call = makeCall("/bad");
-  call.templateArgs = {"0"};
-  call.templateArgDetails = {primec::TemplateArgument::integer("0", 0)};
+  call.mutableTemplateArgs() = {"0"};
+  call.mutableTemplateArgDetails() = {primec::TemplateArgument::integer("0", 0)};
   program.definitions.push_back(
       makeDefinition("/main",
                      {makeTransform("return", std::string("i32"))},
@@ -159,9 +159,9 @@ TEST_CASE("type pack specializations bind zero one and many arguments") {
 
   primec::Expr zeroCall = makeCall("/stamp");
   primec::Expr oneCall = makeCall("/stamp");
-  oneCall.templateArgs = {"i32"};
+  oneCall.mutableTemplateArgs() = {"i32"};
   primec::Expr manyCall = makeCall("/stamp");
-  manyCall.templateArgs = {"i32", "bool", "string"};
+  manyCall.mutableTemplateArgs() = {"i32", "bool", "string"};
   program.definitions.push_back(
       makeDefinition("/main",
                      {makeTransform("return", std::string("i32"))},
@@ -246,7 +246,7 @@ TEST_CASE("type pack parameters cannot be used as scalar types before expansion"
   program.definitions.push_back(bad);
 
   primec::Expr call = makeCall("/bad", {makeLiteral(1)});
-  call.templateArgs = {"i32"};
+  call.mutableTemplateArgs() = {"i32"};
   program.definitions.push_back(
       makeDefinition("/main",
                      {makeTransform("return", std::string("i32"))},
@@ -274,11 +274,11 @@ TEST_CASE("type pack storage expands into deterministic struct fields") {
   emptyCtor.isBraceConstructor = true;
   primec::Expr oneCtor = makeCall("/Tuple", {makeLiteral(1)});
   oneCtor.isBraceConstructor = true;
-  oneCtor.templateArgs = {"i32"};
+  oneCtor.mutableTemplateArgs() = {"i32"};
   primec::Expr manyCtor =
       makeCall("/Tuple", {makeLiteral(1), makeBool(true), makeLiteral(8)});
   manyCtor.isBraceConstructor = true;
-  manyCtor.templateArgs = {"i32", "bool", "i32"};
+  manyCtor.mutableTemplateArgs() = {"i32", "bool", "i32"};
   program.definitions.push_back(
       makeDefinition("/main",
                      {makeTransform("return", std::string("i32"))},
@@ -324,13 +324,13 @@ TEST_CASE("type pack storage expands into deterministic struct fields") {
   REQUIRE(many != nullptr);
   CHECK(zero->statements.empty());
   REQUIRE(one->statements.size() == 1);
-  CHECK(one->statements[0].name == "__pack_values_0");
-  REQUIRE(one->statements[0].transforms.size() == 1);
-  CHECK(one->statements[0].transforms[0].name == "i32");
+  CHECK(one->statements[0].name() == "__pack_values_0");
+  REQUIRE(one->statements[0].transforms().size() == 1);
+  CHECK(one->statements[0].transforms()[0].name == "i32");
   REQUIRE(many->statements.size() == 3);
-  CHECK(many->statements[0].name == "__pack_values_0");
-  CHECK(many->statements[1].name == "__pack_values_1");
-  CHECK(many->statements[2].name == "__pack_values_2");
+  CHECK(many->statements[0].name() == "__pack_values_0");
+  CHECK(many->statements[1].name() == "__pack_values_1");
+  CHECK(many->statements[2].name() == "__pack_values_2");
 
   std::vector<std::string> manyFieldTypes;
   for (const auto &entry : semanticProgram.structFieldMetadata) {
@@ -370,7 +370,7 @@ TEST_CASE("type pack storage rejects invalid placements and shapes") {
         makePackStorageStruct("/Bad", {privateTransform, makePackTransform()}));
     primec::Expr ctor = makeCall("/Bad", {makeLiteral(1)});
     ctor.isBraceConstructor = true;
-    ctor.templateArgs = {"i32"};
+    ctor.mutableTemplateArgs() = {"i32"};
     program.definitions.push_back(
         makeDefinition("/main",
                        {makeTransform("return", std::string("i32"))},
@@ -393,7 +393,7 @@ TEST_CASE("type pack storage rejects invalid placements and shapes") {
     bad.templateArgIsPack = {true};
     program.definitions.push_back(std::move(bad));
     primec::Expr call = makeCall("/bad");
-    call.templateArgs = {"i32"};
+    call.mutableTemplateArgs() = {"i32"};
     program.definitions.push_back(
         makeDefinition("/main",
                        {makeTransform("return", std::string("i32"))},
@@ -410,7 +410,7 @@ TEST_CASE("type pack storage rejects invalid placements and shapes") {
         makePackStorageStruct("/Tuple", {makePackTransform()}));
     primec::Expr ctor = makeCall("/Tuple", {makeLiteral(1)});
     ctor.isBraceConstructor = true;
-    ctor.templateArgs = {"i32", "bool"};
+    ctor.mutableTemplateArgs() = {"i32", "bool"};
     program.definitions.push_back(
         makeDefinition("/main",
                        {makeTransform("return", std::string("i32"))},
@@ -427,10 +427,10 @@ TEST_CASE("type pack storage rejects invalid placements and shapes") {
         makePackStorageStruct("/Node", {makePackTransform()}));
     primec::Expr childCtor = makeCall("/Node", {makeLiteral(1)});
     childCtor.isBraceConstructor = true;
-    childCtor.templateArgs = {"i32"};
+    childCtor.mutableTemplateArgs() = {"i32"};
     primec::Expr parentCtor = makeCall("/Node", {makeName("child")});
     parentCtor.isBraceConstructor = true;
-    parentCtor.templateArgs = {"Node<i32>"};
+    parentCtor.mutableTemplateArgs() = {"Node<i32>"};
     program.definitions.push_back(
         makeDefinition("/main",
                        {makeTransform("return", std::string("i32"))},
@@ -457,7 +457,7 @@ TEST_CASE("type pack helper bindings expand parameters locals and return envelop
   auto makeTupleCtor = [](std::vector<primec::Expr> args) {
     primec::Expr ctor = makeCall("/Tuple", std::move(args));
     ctor.isBraceConstructor = true;
-    ctor.templateArgs = {"Ts..."};
+    ctor.mutableTemplateArgs() = {"Ts..."};
     return ctor;
   };
 
@@ -511,9 +511,9 @@ TEST_CASE("type pack helper bindings expand parameters locals and return envelop
 
   primec::Expr emptyCall = makeCall("/make_empty");
   primec::Expr singleCall = makeCall("/make_single", {unitCtor("/UnitA")});
-  singleCall.templateArgs = {"UnitA"};
+  singleCall.mutableTemplateArgs() = {"UnitA"};
   primec::Expr pairCall = makeCall("/make_pair", {unitCtor("/UnitA"), unitCtor("/UnitB")});
-  pairCall.templateArgs = {"UnitA", "UnitB"};
+  pairCall.mutableTemplateArgs() = {"UnitA", "UnitB"};
   program.definitions.push_back(
       makeDefinition("/main",
                      {makeTransform("return", std::string("i32"))},
@@ -542,19 +542,19 @@ TEST_CASE("type pack helper bindings expand parameters locals and return envelop
   REQUIRE(pairSpecialization != nullptr);
 
   REQUIRE(singleSpecialization->parameters.size() == 1);
-  CHECK(singleSpecialization->parameters[0].name == "__pack_values_0");
+  CHECK(singleSpecialization->parameters[0].name() == "__pack_values_0");
   REQUIRE(singleSpecialization->statements.size() == 2);
-  CHECK(singleSpecialization->statements[0].name == "__pack_scratch_0");
+  CHECK(singleSpecialization->statements[0].name() == "__pack_scratch_0");
   REQUIRE(singleSpecialization->transforms.size() == 1);
   REQUIRE(singleSpecialization->transforms[0].templateArgs.size() == 1);
   CHECK(singleSpecialization->transforms[0].templateArgs[0].rfind("/Tuple__t", 0) == 0);
 
   REQUIRE(pairSpecialization->parameters.size() == 2);
-  CHECK(pairSpecialization->parameters[0].name == "__pack_values_0");
-  CHECK(pairSpecialization->parameters[1].name == "__pack_values_1");
+  CHECK(pairSpecialization->parameters[0].name() == "__pack_values_0");
+  CHECK(pairSpecialization->parameters[1].name() == "__pack_values_1");
   REQUIRE(pairSpecialization->statements.size() == 3);
-  CHECK(pairSpecialization->statements[0].name == "__pack_scratch_0");
-  CHECK(pairSpecialization->statements[1].name == "__pack_scratch_1");
+  CHECK(pairSpecialization->statements[0].name() == "__pack_scratch_0");
+  CHECK(pairSpecialization->statements[1].name() == "__pack_scratch_1");
 }
 
 TEST_CASE("type pack reflection helpers follow expanded field order") {
@@ -587,9 +587,9 @@ TEST_CASE("type pack reflection helpers follow expanded field order") {
 
   primec::Expr ctor = makeCall("/Tuple", {unitCtor("/UnitA"), unitCtor("/UnitB")});
   ctor.isBraceConstructor = true;
-  ctor.templateArgs = {"UnitA", "UnitB"};
+  ctor.mutableTemplateArgs() = {"UnitA", "UnitB"};
   primec::Expr fieldCountCall = makeCall("/meta/field_count");
-  fieldCountCall.templateArgs = {"Tuple<UnitA, UnitB>"};
+  fieldCountCall.mutableTemplateArgs() = {"Tuple<UnitA, UnitB>"};
   program.definitions.push_back(
       makeDefinition("/main",
                      {makeTransform("return", std::string("i32"))},
@@ -646,16 +646,16 @@ TEST_CASE("type pack reflection helpers follow expanded field order") {
   }
   REQUIRE(cloneHelper != nullptr);
   REQUIRE(cloneHelper->returnExpr.has_value());
-  REQUIRE(cloneHelper->returnExpr->args.size() == 2);
-  CHECK(cloneHelper->returnExpr->args[0].name == "__pack_values_0");
-  CHECK(cloneHelper->returnExpr->args[1].name == "__pack_values_1");
+  REQUIRE(cloneHelper->returnExpr->args().size() == 2);
+  CHECK(cloneHelper->returnExpr->args()[0].name() == "__pack_values_0");
+  CHECK(cloneHelper->returnExpr->args()[1].name() == "__pack_values_1");
 
   REQUIRE(copyFromHelper != nullptr);
   REQUIRE(copyFromHelper->statements.size() == 2);
-  REQUIRE(copyFromHelper->statements[0].args.size() == 2);
-  REQUIRE(copyFromHelper->statements[1].args.size() == 2);
-  CHECK(copyFromHelper->statements[0].args[0].name == "__pack_values_0");
-  CHECK(copyFromHelper->statements[1].args[0].name == "__pack_values_1");
+  REQUIRE(copyFromHelper->statements[0].args().size() == 2);
+  REQUIRE(copyFromHelper->statements[1].args().size() == 2);
+  CHECK(copyFromHelper->statements[0].args()[0].name() == "__pack_values_0");
+  CHECK(copyFromHelper->statements[1].args()[0].name() == "__pack_values_1");
 }
 
 TEST_CASE("implicit auto template inference for calls") {
@@ -835,8 +835,8 @@ TEST_CASE("match rejects incompatible case patterns") {
   primec::Program program;
   primec::Expr valueBinding = makeBinding("value", {makeTransform("i32")}, {makeLiteral(2)});
   primec::Expr stringLiteral;
-  stringLiteral.kind = primec::Expr::Kind::StringLiteral;
-  stringLiteral.stringValue = "\"nope\"utf8";
+  stringLiteral.setKind(primec::Expr::Kind::StringLiteral);
+  stringLiteral.setStringValue("\"nope\"utf8");
   primec::Expr caseOne = makeCall("case", {stringLiteral}, {}, {makeLiteral(10)});
   caseOne.hasBodyArguments = true;
   primec::Expr elseCall = makeCall("else", {}, {}, {makeLiteral(30)});

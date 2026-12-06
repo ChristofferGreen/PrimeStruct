@@ -68,43 +68,43 @@ void rewriteFunctionTransform(Transform &transform, std::set<size_t> &arities) {
 }
 
 bool rewriteFunctionTypes(Expr &expr, std::set<size_t> &arities, std::string &error) {
-  for (Transform &transform : expr.transforms) {
+  for (Transform &transform : expr.mutableTransformsSpan()) {
     rewriteFunctionTransform(transform, arities);
   }
-  for (std::string &arg : expr.templateArgs) {
+  for (std::string &arg : expr.mutableTemplateArgsSpan()) {
     arg = rewriteFunctionTypeText(arg, arities);
   }
-  for (TemplateArgument &detail : expr.templateArgDetails) {
+  for (TemplateArgument &detail : expr.mutableTemplateArgDetailsSpan()) {
     detail.text = rewriteFunctionTypeText(detail.text, arities);
   }
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     if (!rewriteFunctionTypes(arg, arities, error)) {
       return false;
     }
   }
-  for (Expr &arg : expr.bodyArguments) {
+  for (Expr &arg : expr.mutableBodyArgumentsSpan()) {
     if (!rewriteFunctionTypes(arg, arities, error)) {
       return false;
     }
   }
-  for (Expr &init : expr.lambdaInitCaptures) {
+  for (Expr &init : expr.mutableLambdaInitCapturesSpan()) {
     if (!rewriteFunctionTypes(init, arities, error)) {
       return false;
     }
   }
   // `Function<R, A...>{closure}`: box the closure.
-  if (expr.kind == Expr::Kind::Call && expr.isBraceConstructor && expr.name == "Function" &&
-      !expr.templateArgs.empty() && expr.args.size() == 1 &&
-      (expr.argNames.empty() || !expr.argNames.front().has_value())) {
+  if (expr.kind() == Expr::Kind::Call && expr.isBraceConstructor && expr.name() == "Function" &&
+      !expr.templateArgs().empty() && expr.args().size() == 1 &&
+      (expr.argNames().empty() || !expr.argNames().front().has_value())) {
     // `Function<R>{[captures](...) {...}}` parses as a value block holding the lambda.
-    const Expr *closurePtr = &expr.args.front();
-    if (closurePtr->kind == Expr::Kind::Call && closurePtr->name == "block" &&
-        closurePtr->bodyArguments.size() == 1) {
-      closurePtr = &closurePtr->bodyArguments.front();
+    const Expr *closurePtr = &expr.mutableArgs().front();
+    if (closurePtr->kind() == Expr::Kind::Call && closurePtr->name() == "block" &&
+        closurePtr->bodyArguments().size() == 1) {
+      closurePtr = &closurePtr->bodyArguments().front();
     }
     const Expr &closure = *closurePtr;
     if (closure.isLambda) {
-      for (const std::string &capture : closure.lambdaCaptures) {
+      for (const std::string &capture : closure.lambdaCaptures()) {
         if (capture == "&" || capture.rfind("ref ", 0) == 0) {
           error = "closure escapes via Function (root: " +
                   (capture == "&" ? std::string("[&]") : capture.substr(4)) + ")";
@@ -112,10 +112,10 @@ bool rewriteFunctionTypes(Expr &expr, std::set<size_t> &arities, std::string &er
         }
       }
     }
-    const size_t arity = expr.templateArgs.size() - 1;
+    const size_t arity = expr.templateArgs().size() - 1;
     arities.insert(arity);
-    expr.name = "/__Function" + std::to_string(arity);
-    fillFunctionConstruction(expr, std::move(expr.args.front()));
+    expr.setName("/__Function" + std::to_string(arity));
+    fillFunctionConstruction(expr, std::move(expr.mutableArgs().front()));
   }
   return true;
 }
@@ -123,32 +123,32 @@ bool rewriteFunctionTypes(Expr &expr, std::set<size_t> &arities, std::string &er
 void fillFunctionConstruction(Expr &construct, Expr closure) {
   const auto placeholder = [&]() {
     Expr zero;
-    zero.kind = Expr::Kind::Literal;
-    zero.literalValue = 0;
+    zero.setKind(Expr::Kind::Literal);
+    zero.setLiteralValue(0);
     zero.intWidth = 64;
     zero.isUnsigned = true;
-    zero.namespacePrefix = construct.namespacePrefix;
+    zero.setNamespacePrefix(construct.namespacePrefix());
     zero.sourceLine = construct.sourceLine;
     zero.sourceColumn = construct.sourceColumn;
     return zero;
   };
   Expr box;
-  box.kind = Expr::Kind::Call;
-  box.name = "/__fn_box";
-  box.sourceName = "Function";
-  box.namespacePrefix = construct.namespacePrefix;
+  box.setKind(Expr::Kind::Call);
+  box.setName("/__fn_box");
+  box.setSourceName("Function");
+  box.setNamespacePrefix(construct.namespacePrefix());
   box.sourceLine = construct.sourceLine;
   box.sourceColumn = construct.sourceColumn;
-  box.args.push_back(std::move(closure));
-  box.argNames.push_back(std::nullopt);
-  construct.args.clear();
-  construct.argNames.clear();
+  box.mutableArgs().push_back(std::move(closure));
+  box.mutableArgNames().push_back(std::nullopt);
+  construct.mutableArgs().clear();
+  construct.mutableArgNames().clear();
   for (const char *label : {"invoke", "clone", "release"}) {
-    construct.args.push_back(placeholder());
-    construct.argNames.push_back(std::string(label));
+    construct.mutableArgs().push_back(placeholder());
+    construct.mutableArgNames().push_back(std::string(label));
   }
-  construct.args.push_back(std::move(box));
-  construct.argNames.push_back(std::string("env"));
+  construct.mutableArgs().push_back(std::move(box));
+  construct.mutableArgNames().push_back(std::string("env"));
 }
 
 bool parseGeneratedDefinitions(const std::string &text,

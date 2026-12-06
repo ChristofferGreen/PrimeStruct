@@ -56,21 +56,21 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool methodResolved = false;
 
   primec::Expr aliasCountCall;
-  aliasCountCall.kind = primec::Expr::Kind::Call;
-  aliasCountCall.name = "/vector/count";
-  aliasCountCall.args = {receiverExpr};
+  aliasCountCall.setKind(primec::Expr::Kind::Call);
+  aliasCountCall.setName("/vector/count");
+  aliasCountCall.mutableArgs() = {receiverExpr};
 
   int aliasCountResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
@@ -81,7 +81,7 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasCountResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "count");
+        CHECK(methodExpr.name() == "count");
         return &countDef;
       },
       getReturnInfo,
@@ -93,9 +93,9 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
   CHECK(aliasCountResolveCalls == 0);
 
   primec::Expr canonicalCountCall;
-  canonicalCountCall.kind = primec::Expr::Kind::Call;
-  canonicalCountCall.name = "/std/collections/vector/count";
-  canonicalCountCall.args = {receiverExpr};
+  canonicalCountCall.setKind(primec::Expr::Kind::Call);
+  canonicalCountCall.setName("/std/collections/vector/count");
+  canonicalCountCall.mutableArgs() = {receiverExpr};
   int canonicalCountResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
       canonicalCountCall,
@@ -117,9 +117,9 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   primec::Expr canonicalAtCall;
-  canonicalAtCall.kind = primec::Expr::Kind::Call;
-  canonicalAtCall.name = "/std/collections/vector/at";
-  canonicalAtCall.args = {receiverExpr, indexExpr};
+  canonicalAtCall.setKind(primec::Expr::Kind::Call);
+  canonicalAtCall.setName("/std/collections/vector/at");
+  canonicalAtCall.mutableArgs() = {receiverExpr, indexExpr};
   int canonicalAtResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
       canonicalAtCall,
@@ -129,7 +129,7 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++canonicalAtResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "at");
+        CHECK(methodExpr.name() == "at");
         return &canonicalAtDef;
       },
       getReturnInfo,
@@ -143,9 +143,9 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   primec::Expr aliasAtCall;
-  aliasAtCall.kind = primec::Expr::Kind::Call;
-  aliasAtCall.name = "/vector/at";
-  aliasAtCall.args = {receiverExpr, indexExpr};
+  aliasAtCall.setKind(primec::Expr::Kind::Call);
+  aliasAtCall.setName("/vector/at");
+  aliasAtCall.mutableArgs() = {receiverExpr, indexExpr};
   int aliasAtResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
       aliasAtCall,
@@ -155,7 +155,7 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasAtResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "/vector/at");
+        CHECK(methodExpr.name() == "/vector/at");
         return &canonicalAtDef;
       },
       getReturnInfo,
@@ -169,9 +169,9 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   primec::Expr aliasAtUnsafeCall;
-  aliasAtUnsafeCall.kind = primec::Expr::Kind::Call;
-  aliasAtUnsafeCall.name = "/vector/at_unsafe";
-  aliasAtUnsafeCall.args = {receiverExpr, indexExpr};
+  aliasAtUnsafeCall.setKind(primec::Expr::Kind::Call);
+  aliasAtUnsafeCall.setName("/vector/at_unsafe");
+  aliasAtUnsafeCall.mutableArgs() = {receiverExpr, indexExpr};
   int aliasAtUnsafeResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
       aliasAtUnsafeCall,
@@ -181,7 +181,7 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasAtUnsafeResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "/vector/at_unsafe");
+        CHECK(methodExpr.name() == "/vector/at_unsafe");
         return &canonicalAtUnsafeDef;
       },
       getReturnInfo,
@@ -195,9 +195,9 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   primec::Expr aliasPushCall;
-  aliasPushCall.kind = primec::Expr::Kind::Call;
-  aliasPushCall.name = "/vector/push";
-  aliasPushCall.args = {indexExpr, receiverExpr};
+  aliasPushCall.setKind(primec::Expr::Kind::Call);
+  aliasPushCall.setName("/vector/push");
+  aliasPushCall.mutableArgs() = {indexExpr, receiverExpr};
   int aliasPushResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
       aliasPushCall,
@@ -207,9 +207,10 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasPushResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "push");
-        if (!methodExpr.args.empty() && methodExpr.args.front().kind == primec::Expr::Kind::Name &&
-            methodExpr.args.front().name == "items") {
+        CHECK(methodExpr.name() == "push");
+        if (!methodExpr.args().empty() &&
+            methodExpr.args().front().kind() == primec::Expr::Kind::Name &&
+            methodExpr.args().front().name() == "items") {
           return &pushDef;
         }
         return static_cast<const primec::Definition *>(nullptr);
@@ -225,9 +226,9 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   primec::Expr canonicalCapacityCall;
-  canonicalCapacityCall.kind = primec::Expr::Kind::Call;
-  canonicalCapacityCall.name = "/std/collections/vector/capacity";
-  canonicalCapacityCall.args = {receiverExpr};
+  canonicalCapacityCall.setKind(primec::Expr::Kind::Call);
+  canonicalCapacityCall.setName("/std/collections/vector/capacity");
+  canonicalCapacityCall.mutableArgs() = {receiverExpr};
   int canonicalCapacityResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCapacityMethodCallReturnKind(
       canonicalCapacityCall,
@@ -235,7 +236,7 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++canonicalCapacityResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "capacity");
+        CHECK(methodExpr.name() == "capacity");
         return &canonicalCapacityDef;
       },
       getReturnInfo,
@@ -249,9 +250,9 @@ TEST_CASE("ir lowerer setup type helper skips explicit vector helper call routin
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   primec::Expr removedArrayCapacityCall;
-  removedArrayCapacityCall.kind = primec::Expr::Kind::Call;
-  removedArrayCapacityCall.name = "/array/capacity";
-  removedArrayCapacityCall.args = {receiverExpr};
+  removedArrayCapacityCall.setKind(primec::Expr::Kind::Call);
+  removedArrayCapacityCall.setName("/array/capacity");
+  removedArrayCapacityCall.mutableArgs() = {receiverExpr};
   int removedArrayCapacityResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCapacityMethodCallReturnKind(
       removedArrayCapacityCall,
@@ -293,21 +294,21 @@ TEST_CASE("ir lowerer setup type helper rejects direct vector access helper rout
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool methodResolved = false;
 
   primec::Expr aliasAtCall;
-  aliasAtCall.kind = primec::Expr::Kind::Call;
-  aliasAtCall.name = "/vector/at";
-  aliasAtCall.args = {receiverExpr, indexExpr};
+  aliasAtCall.setKind(primec::Expr::Kind::Call);
+  aliasAtCall.setName("/vector/at");
+  aliasAtCall.mutableArgs() = {receiverExpr, indexExpr};
 
   int aliasAtResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
@@ -318,7 +319,7 @@ TEST_CASE("ir lowerer setup type helper rejects direct vector access helper rout
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasAtResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "/vector/at");
+        CHECK(methodExpr.name() == "/vector/at");
         return &atDef;
       },
       getReturnInfo,
@@ -332,9 +333,9 @@ TEST_CASE("ir lowerer setup type helper rejects direct vector access helper rout
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   primec::Expr aliasAtUnsafeCall;
-  aliasAtUnsafeCall.kind = primec::Expr::Kind::Call;
-  aliasAtUnsafeCall.name = "/vector/at_unsafe";
-  aliasAtUnsafeCall.args = {receiverExpr, indexExpr};
+  aliasAtUnsafeCall.setKind(primec::Expr::Kind::Call);
+  aliasAtUnsafeCall.setName("/vector/at_unsafe");
+  aliasAtUnsafeCall.mutableArgs() = {receiverExpr, indexExpr};
 
   int aliasAtUnsafeResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
@@ -345,7 +346,7 @@ TEST_CASE("ir lowerer setup type helper rejects direct vector access helper rout
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasAtUnsafeResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "/vector/at_unsafe");
+        CHECK(methodExpr.name() == "/vector/at_unsafe");
         return &atUnsafeDef;
       },
       getReturnInfo,
@@ -389,21 +390,21 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map helper return kinds
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Literal;
+  keyExpr.setKind(primec::Expr::Kind::Literal);
   keyExpr.intWidth = 32;
-  keyExpr.literalValue = 1;
+  keyExpr.setLiteralValue(1);
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool methodResolved = false;
 
   primec::Expr aliasCountCall;
-  aliasCountCall.kind = primec::Expr::Kind::Call;
-  aliasCountCall.name = "/map/count";
-  aliasCountCall.args = {receiverExpr};
+  aliasCountCall.setKind(primec::Expr::Kind::Call);
+  aliasCountCall.setName("/map/count");
+  aliasCountCall.mutableArgs() = {receiverExpr};
 
   int aliasCountResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
@@ -414,7 +415,7 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map helper return kinds
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasCountResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "count");
+        CHECK(methodExpr.name() == "count");
         return &countDef;
       },
       getReturnInfo,
@@ -428,9 +429,9 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map helper return kinds
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   primec::Expr aliasAtCall;
-  aliasAtCall.kind = primec::Expr::Kind::Call;
-  aliasAtCall.name = "/map/at";
-  aliasAtCall.args = {receiverExpr, keyExpr};
+  aliasAtCall.setKind(primec::Expr::Kind::Call);
+  aliasAtCall.setName("/map/at");
+  aliasAtCall.mutableArgs() = {receiverExpr, keyExpr};
   int aliasAtResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
       aliasAtCall,
@@ -440,7 +441,7 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map helper return kinds
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasAtResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "at");
+        CHECK(methodExpr.name() == "at");
         return &atDef;
       },
       getReturnInfo,
@@ -454,9 +455,9 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map helper return kinds
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   primec::Expr aliasAtUnsafeCall;
-  aliasAtUnsafeCall.kind = primec::Expr::Kind::Call;
-  aliasAtUnsafeCall.name = "/map/at_unsafe";
-  aliasAtUnsafeCall.args = {keyExpr, receiverExpr};
+  aliasAtUnsafeCall.setKind(primec::Expr::Kind::Call);
+  aliasAtUnsafeCall.setName("/map/at_unsafe");
+  aliasAtUnsafeCall.mutableArgs() = {keyExpr, receiverExpr};
   int aliasAtUnsafeResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
       aliasAtUnsafeCall,
@@ -466,9 +467,10 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map helper return kinds
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasAtUnsafeResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "at_unsafe");
-        if (!methodExpr.args.empty() && methodExpr.args.front().kind == primec::Expr::Kind::Name &&
-            methodExpr.args.front().name == "items") {
+        CHECK(methodExpr.name() == "at_unsafe");
+        if (!methodExpr.args().empty() &&
+            methodExpr.args().front().kind() == primec::Expr::Kind::Name &&
+            methodExpr.args().front().name() == "items") {
           return &atUnsafeDef;
         }
         return static_cast<const primec::Definition *>(nullptr);
@@ -484,13 +486,13 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map helper return kinds
 
 TEST_CASE("ir lowerer setup type helper rejects explicit slash-method map access return kinds") {
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Literal;
+  keyExpr.setKind(primec::Expr::Kind::Literal);
   keyExpr.intWidth = 32;
-  keyExpr.literalValue = 1;
+  keyExpr.setLiteralValue(1);
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo itemsLocal;
@@ -500,10 +502,10 @@ TEST_CASE("ir lowerer setup type helper rejects explicit slash-method map access
 
   auto expectUnknownKind = [&](const char *methodName) {
     primec::Expr methodCall;
-    methodCall.kind = primec::Expr::Kind::Call;
-    methodCall.name = methodName;
+    methodCall.setKind(primec::Expr::Kind::Call);
+    methodCall.setName(methodName);
     methodCall.isMethodCall = true;
-    methodCall.args = {receiverExpr, keyExpr};
+    methodCall.mutableArgs() = {receiverExpr, keyExpr};
 
     primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
     bool methodResolved = false;
@@ -530,13 +532,13 @@ TEST_CASE("ir lowerer setup type helper rejects explicit slash-method map access
 
 TEST_CASE("ir lowerer setup type helper rejects explicit slash-method vector access return kinds") {
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo itemsLocal;
@@ -546,10 +548,10 @@ TEST_CASE("ir lowerer setup type helper rejects explicit slash-method vector acc
 
   auto expectUnknownKind = [&](const char *methodName) {
     primec::Expr methodCall;
-    methodCall.kind = primec::Expr::Kind::Call;
-    methodCall.name = methodName;
+    methodCall.setKind(primec::Expr::Kind::Call);
+    methodCall.setName(methodName);
     methodCall.isMethodCall = true;
-    methodCall.args = {receiverExpr, indexExpr};
+    methodCall.mutableArgs() = {receiverExpr, indexExpr};
 
     primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
     bool methodResolved = false;
@@ -576,21 +578,21 @@ TEST_CASE("ir lowerer setup type helper rejects explicit slash-method vector acc
 
 TEST_CASE("ir lowerer setup type helper rejects explicit slash-method vector access return kinds for constructor receivers") {
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Call;
-  receiverExpr.name = "vector";
-  receiverExpr.templateArgs = {"i32"};
+  receiverExpr.setKind(primec::Expr::Kind::Call);
+  receiverExpr.setName("vector");
+  receiverExpr.mutableTemplateArgs() = {"i32"};
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   auto expectUnknownKind = [&](const char *methodName) {
     primec::Expr methodCall;
-    methodCall.kind = primec::Expr::Kind::Call;
-    methodCall.name = methodName;
+    methodCall.setKind(primec::Expr::Kind::Call);
+    methodCall.setName(methodName);
     methodCall.isMethodCall = true;
-    methodCall.args = {receiverExpr, indexExpr};
+    methodCall.mutableArgs() = {receiverExpr, indexExpr};
 
     primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
     bool methodResolved = false;
@@ -617,13 +619,13 @@ TEST_CASE("ir lowerer setup type helper rejects explicit slash-method vector acc
 
 TEST_CASE("ir lowerer setup type helper rejects bare vector access method return kinds") {
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo itemsLocal;
@@ -633,10 +635,10 @@ TEST_CASE("ir lowerer setup type helper rejects bare vector access method return
 
   auto expectUnknownKind = [&](const char *methodName) {
     primec::Expr methodCall;
-    methodCall.kind = primec::Expr::Kind::Call;
-    methodCall.name = methodName;
+    methodCall.setKind(primec::Expr::Kind::Call);
+    methodCall.setName(methodName);
     methodCall.isMethodCall = true;
-    methodCall.args = {receiverExpr, indexExpr};
+    methodCall.mutableArgs() = {receiverExpr, indexExpr};
 
     primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
     bool methodResolved = false;

@@ -10,14 +10,14 @@ bool carriesOwnWriteAccess(const BindingInfo &binding) {
 }
 
 bool isFieldRead(const Expr &expr) {
-  return expr.kind == Expr::Kind::Call && expr.isFieldAccess && expr.args.size() == 1;
+  return expr.kind() == Expr::Kind::Call && expr.isFieldAccess && expr.args().size() == 1;
 }
 
 // `items[i]`, `at(items, i)` and `at_unsafe(items, i)`: the shape of an element read. Whether `items` is a
 // collection is the lookup's question (`readsOwnedCollectionElement`).
 bool isElementReadShape(const Expr &expr) {
   std::string accessName;
-  return expr.kind == Expr::Kind::Call && !expr.isFieldAccess && expr.args.size() == 2 &&
+  return expr.kind() == Expr::Kind::Call && !expr.isFieldAccess && expr.args().size() == 2 &&
          getBuiltinArrayAccessName(expr, accessName);
 }
 
@@ -37,25 +37,25 @@ bool readsOwnedCollectionElement(const Expr &expr, const ReadOnlyRootLookup &loo
   BindingInfo collection;
   BindingInfo element;
   return isElementReadShape(expr) && lookup.typeOf &&
-         lookup.typeOf(expr.args.front(), collection) && isCollection(collection) &&
+         lookup.typeOf(expr.args().front(), collection) && isCollection(collection) &&
          lookup.typeOf(expr, element) && !carriesOwnWriteAccess(element);
 }
 
 // The place as the program spells it; a capture is spelled by its name, not as the `this.name` the body reads.
 std::string placeText(const Expr &place, const ReadOnlyRoot &root) {
-  if (place.kind == Expr::Kind::Name) {
-    return place.name;
+  if (place.kind() == Expr::Kind::Name) {
+    return place.name();
   }
   if (isFieldRead(place)) {
-    const Expr &receiver = place.args.front();
-    if (root.kind == ReadOnlyRoot::Kind::Capture && receiver.kind == Expr::Kind::Name &&
-        receiver.name == "this") {
-      return place.name;
+    const Expr &receiver = place.args().front();
+    if (root.kind == ReadOnlyRoot::Kind::Capture && receiver.kind() == Expr::Kind::Name &&
+        receiver.name() == "this") {
+      return place.name();
     }
-    return placeText(receiver, root) + "." + place.name;
+    return placeText(receiver, root) + "." + place.name();
   }
   if (isElementReadShape(place)) {
-    return placeText(place.args.front(), root) + "[...]";
+    return placeText(place.args().front(), root) + "[...]";
   }
   return "?";
 }
@@ -107,10 +107,10 @@ std::optional<ReadOnlyRoot> findReadOnlyRoot(const Expr &place, const ReadOnlyRo
   const Expr *current = &place;
   const Expr *above = nullptr;
   bool onTheWay = placeIsReceiver;
-  while (current->kind != Expr::Kind::Name) {
+  while (current->kind() != Expr::Kind::Name) {
     if (isFieldRead(*current)) {
       BindingInfo field;
-      if (onTheWay && (!lookup.fieldOf(current->args.front(), current->name, field) ||
+      if (onTheWay && (!lookup.fieldOf(current->args().front(), current->name(), field) ||
                        carriesOwnWriteAccess(field))) {
         return std::nullopt;
       }
@@ -118,21 +118,21 @@ std::optional<ReadOnlyRoot> findReadOnlyRoot(const Expr &place, const ReadOnlyRo
       return std::nullopt;
     }
     above = current;
-    current = &current->args.front();
+    current = &current->args().front();
     onTheWay = true;
   }
   bool isParameter = false;
-  const BindingInfo *binding = lookup.bindingOf(current->name, isParameter);
+  const BindingInfo *binding = lookup.bindingOf(current->name(), isParameter);
   if (binding == nullptr || binding->isMutable) {
     return std::nullopt;
   }
   ReadOnlyRoot root;
-  root.name = current->name;
-  if (current->name == "this") {
+  root.name = current->name();
+  if (current->name() == "this") {
     root.kind = ReadOnlyRoot::Kind::Receiver;
     if (lookup.inClosureBody && above != nullptr && isFieldRead(*above)) {
       root.kind = ReadOnlyRoot::Kind::Capture;
-      root.name = above->name;
+      root.name = above->name();
     }
     return root;
   }
@@ -168,7 +168,7 @@ readOnlyCallableDiagnostic(const Expr &callable, const ReadOnlyRoot &root, bool 
   // A read-only local or capture that is the callable itself has one fix; a callable reached through anything else
   // can also be copied, and the copy called.
   const bool rootIsCallable =
-      callable.kind == Expr::Kind::Name || root.kind == ReadOnlyRoot::Kind::Capture;
+      callable.kind() == Expr::Kind::Name || root.kind == ReadOnlyRoot::Kind::Capture;
   if (!(rootIsCallable && root.kind != ReadOnlyRoot::Kind::Parameter)) {
     fix += std::string(", or call a mut copy: ") + (isFunction ? "[Function<...> mut]" : "[mut]") +
            " h{" + place + "}";

@@ -125,8 +125,8 @@ inline bool resolveReceiverType(const Expr &receiver,
                          const Context &ctx,
                          CanonicalReceiverType &out) {
   out = CanonicalReceiverType{};
-  if (receiver.kind == Expr::Kind::Name) {
-    auto it = locals.find(receiver.name);
+  if (receiver.kind() == Expr::Kind::Name) {
+    auto it = locals.find(receiver.name());
     if (it == locals.end()) {
       return false;
     }
@@ -156,7 +156,7 @@ inline bool resolveReceiverType(const Expr &receiver,
         }
         if (!isCollectionModuleAliasCollisionName(base)) {
           if (const std::string *importAlias =
-                  lookupScopedImportAliasForNamespace(base, receiver.namespacePrefix, ctx);
+                  lookupScopedImportAliasForNamespace(base, receiver.namespacePrefix(), ctx);
               importAlias != nullptr) {
             return *importAlias + "<" + argText + ">";
           }
@@ -165,7 +165,7 @@ inline bool resolveReceiverType(const Expr &receiver,
       }
       if (!isCollectionModuleAliasCollisionName(typeText)) {
         if (const std::string *importAlias =
-                lookupScopedImportAliasForNamespace(typeText, receiver.namespacePrefix, ctx);
+                lookupScopedImportAliasForNamespace(typeText, receiver.namespacePrefix(), ctx);
             importAlias != nullptr) {
           return *importAlias;
         }
@@ -213,19 +213,19 @@ inline bool resolveReceiverType(const Expr &receiver,
     }
     return !out.collectionBaseName.empty();
   }
-  if (receiver.kind == Expr::Kind::Literal) {
+  if (receiver.kind() == Expr::Kind::Literal) {
     out.collectionBaseName = receiver.integerTypeName();
     return true;
   }
-  if (receiver.kind == Expr::Kind::BoolLiteral) {
+  if (receiver.kind() == Expr::Kind::BoolLiteral) {
     out.collectionBaseName = "bool";
     return true;
   }
-  if (receiver.kind == Expr::Kind::FloatLiteral) {
+  if (receiver.kind() == Expr::Kind::FloatLiteral) {
     out.collectionBaseName = receiver.floatWidth == 64 ? "f64" : "f32";
     return true;
   }
-  if (receiver.kind == Expr::Kind::StringLiteral) {
+  if (receiver.kind() == Expr::Kind::StringLiteral) {
     out.collectionBaseName = "string";
     return true;
   }
@@ -284,7 +284,7 @@ inline bool resolveReceiverTypeFromCallExprForTemplateMonomorph(
     std::string &structConstructorReceiverPathOut) {
   out = CanonicalReceiverType{};
   structConstructorReceiverPathOut.clear();
-  if (receiver.kind != Expr::Kind::Call) {
+  if (receiver.kind() != Expr::Kind::Call) {
     return false;
   }
   std::function<std::string(std::string)> qualifyImportedCollectionTypeText =
@@ -306,7 +306,7 @@ inline bool resolveReceiverTypeFromCallExprForTemplateMonomorph(
       }
       if (!isCollectionModuleAliasCollisionName(base)) {
         if (const std::string *importAlias =
-                lookupScopedImportAliasForNamespace(base, receiver.namespacePrefix, ctx);
+                lookupScopedImportAliasForNamespace(base, receiver.namespacePrefix(), ctx);
             importAlias != nullptr) {
           return *importAlias + "<" + argText + ">";
         }
@@ -315,7 +315,7 @@ inline bool resolveReceiverTypeFromCallExprForTemplateMonomorph(
     }
     if (!isCollectionModuleAliasCollisionName(typeText)) {
       if (const std::string *importAlias =
-              lookupScopedImportAliasForNamespace(typeText, receiver.namespacePrefix, ctx);
+              lookupScopedImportAliasForNamespace(typeText, receiver.namespacePrefix(), ctx);
           importAlias != nullptr) {
         return *importAlias;
       }
@@ -360,9 +360,9 @@ inline bool resolveReceiverTypeFromCallExprForTemplateMonomorph(
     typeName = unwrapImportedCollectionReceiverType(receiverInfo);
   }
   if (typeName.empty()) {
-    const std::string inferredTypeText = qualifyImportedCollectionTypeText(
-        inferExprTypeTextForTemplatedVectorFallback(
-            receiver, locals, receiver.namespacePrefix, ctx, hasMathImport(ctx)));
+    const std::string inferredTypeText =
+        qualifyImportedCollectionTypeText(inferExprTypeTextForTemplatedVectorFallback(
+            receiver, locals, receiver.namespacePrefix(), ctx, hasMathImport(ctx)));
     isBorrowedSoaReceiver = isBorrowedSoaReceiverType(inferredTypeText);
     typeName = unwrapCollectionReceiverEnvelope(inferredTypeText);
   }
@@ -373,7 +373,7 @@ inline bool resolveReceiverTypeFromCallExprForTemplateMonomorph(
         resolved.clear();
       }
     } else {
-      resolved = resolveCalleePath(receiver, receiver.namespacePrefix, ctx);
+      resolved = resolveCalleePath(receiver, receiver.namespacePrefix(), ctx);
     }
     auto defIt = ctx.sourceDefs.find(resolved);
     if (defIt != ctx.sourceDefs.end()) {

@@ -50,10 +50,10 @@ bool resolveMethodCallTemplateTarget(const Expr &expr,
                                      std::string &pathOut,
                                      const std::vector<semantics::ParameterInfo> *params) {
   pathOut.clear();
-  if (!expr.isMethodCall || expr.args.empty() || expr.name.empty()) {
+  if (!expr.isMethodCall || expr.args().empty() || expr.name().empty()) {
     return false;
   }
-  const std::string rawMethodName = expr.name;
+  const std::string rawMethodName = expr.name();
   std::string methodName = rawMethodName;
   if (!methodName.empty() && methodName.front() == '/') {
     methodName.erase(methodName.begin());
@@ -109,7 +109,7 @@ bool resolveMethodCallTemplateTarget(const Expr &expr,
     if (familyIt == ctx.helperOverloads.end()) {
       return resolvedPath;
     }
-    const size_t argumentCount = expr.args.empty() ? 0 : expr.args.size() - 1;
+    const size_t argumentCount = expr.args().empty() ? 0 : expr.args().size() - 1;
     for (const auto &entry : familyIt->second) {
       if (entry.parameterCount == argumentCount) {
         return entry.internalPath;
@@ -200,19 +200,19 @@ bool resolveMethodCallTemplateTarget(const Expr &expr,
     }
     return std::string(helperName);
   };
-  const Expr &receiver = expr.args.front();
+  const Expr &receiver = expr.args().front();
   auto resolveIndexedArgsPackMapMethodTarget = [&]() -> bool {
-    if (receiver.kind != Expr::Kind::Call || receiver.isBinding ||
-        receiver.isMethodCall || receiver.args.size() != 2 ||
+    if (receiver.kind() != Expr::Kind::Call || receiver.isBinding || receiver.isMethodCall ||
+        receiver.args().size() != 2 ||
         (!semantics::isSimpleCallName(receiver, "at") &&
          !semantics::isSimpleCallName(receiver, "at_unsafe"))) {
       return false;
     }
-    const Expr &packReceiver = receiver.args.front();
-    if (packReceiver.kind != Expr::Kind::Name) {
+    const Expr &packReceiver = receiver.args().front();
+    if (packReceiver.kind() != Expr::Kind::Name) {
       return false;
     }
-    auto bindingIt = locals.find(packReceiver.name);
+    auto bindingIt = locals.find(packReceiver.name());
     if (bindingIt == locals.end()) {
       return false;
     }
@@ -254,7 +254,8 @@ bool resolveMethodCallTemplateTarget(const Expr &expr,
   };
   bool isBorrowedSoaReceiver = false;
   std::string wrappedReceiverTypeName;
-  if (receiver.kind == Expr::Kind::Name && semantics::normalizeBindingTypeName(receiver.name) == "FileError") {
+  if (receiver.kind() == Expr::Kind::Name &&
+      semantics::normalizeBindingTypeName(receiver.name()) == "FileError") {
     if (methodName == "result") {
       pathOut = selectStaticHelperOverloadPath("/std/file/FileError/result");
       return true;
@@ -277,9 +278,9 @@ bool resolveMethodCallTemplateTarget(const Expr &expr,
     }
   }
   std::string typeName;
-  if (receiver.kind == Expr::Kind::Name || receiver.kind == Expr::Kind::Literal ||
-      receiver.kind == Expr::Kind::BoolLiteral || receiver.kind == Expr::Kind::FloatLiteral ||
-      receiver.kind == Expr::Kind::StringLiteral) {
+  if (receiver.kind() == Expr::Kind::Name || receiver.kind() == Expr::Kind::Literal ||
+      receiver.kind() == Expr::Kind::BoolLiteral || receiver.kind() == Expr::Kind::FloatLiteral ||
+      receiver.kind() == Expr::Kind::StringLiteral) {
     // Step 1c (docs/ReceiverTargetResolutionConsolidation.md): migrated onto
     // resolveReceiverType for Name-kind and primitive-literal-kind receivers
     // (F3-N1/N2, F3-L/B/Fl/S). Call-kind is migrated too, just onto the
@@ -289,7 +290,7 @@ bool resolveMethodCallTemplateTarget(const Expr &expr,
     wrappedReceiverTypeName = canonical.wrappedBaseTypeName;
     isBorrowedSoaReceiver = canonical.isBorrowed;
     typeName = canonical.collectionBaseName;
-  } else if (receiver.kind == Expr::Kind::Call) {
+  } else if (receiver.kind() == Expr::Kind::Call) {
     // Step 1c (docs/ReceiverTargetResolutionConsolidation.md): migrated onto
     // resolveReceiverTypeFromCallExprForTemplateMonomorph for Call-kind
     // receivers (F3-C1/C2/C3b/c/d), replacing the old inline cascade. F3-C3a
@@ -322,7 +323,7 @@ bool resolveMethodCallTemplateTarget(const Expr &expr,
   if (typeName.empty()) {
     return false;
   }
-  if (!expr.templateArgs.empty() && !wrappedReceiverTypeName.empty()) {
+  if (!expr.templateArgs().empty() && !wrappedReceiverTypeName.empty()) {
     std::string wrapperBase;
     std::string wrapperArgText;
     if (semantics::splitTemplateTypeName(semantics::normalizeBindingTypeName(wrappedReceiverTypeName),
@@ -356,10 +357,10 @@ bool resolveMethodCallTemplateTarget(const Expr &expr,
       return builtinPath;
     }
     if ((normalizedHelperName == "write" || normalizedHelperName == "write_line") &&
-        expr.args.size() > 10) {
+        expr.args().size() > 10) {
       return builtinPath;
     }
-    if (receiver.kind == Expr::Kind::Name && receiver.name == "self") {
+    if (receiver.kind() == Expr::Kind::Name && receiver.name() == "self") {
       return builtinPath;
     }
     const std::string stdlibPath = "/File/" + normalizedHelperName;
@@ -634,11 +635,11 @@ bool resolveMethodCallTemplateTarget(const Expr &expr,
         expr, preferredSamePathSoaRefMethodTarget(helperName), ctx);
     return true;
   }
-  std::string resolvedType = semantics::resolveTypePath(typeName, receiver.namespacePrefix);
+  std::string resolvedType = semantics::resolveTypePath(typeName, receiver.namespacePrefix());
   // The receiver's binding names its type by rooted path (`[/Box] cell`, or a specialization such as
   // /std/sync/Mutex__t...). `typeName` has lost the leading slash by now, so inside a namespace the line above
   // would look for the type under that namespace.
-  if (!receiver.namespacePrefix.empty() && wrappedReceiverTypeName == "/" + typeName &&
+  if (!receiver.namespacePrefix().empty() && wrappedReceiverTypeName == "/" + typeName &&
       ctx.sourceDefs.count(wrappedReceiverTypeName) > 0) {
     resolvedType = wrappedReceiverTypeName;
   }
@@ -686,8 +687,8 @@ bool resolveMethodCallTemplateTarget(const Expr &expr,
       collectionFamilyVerdict == ReceiverElementFamily::Soa ||
       collectionFamilyVerdict == ReceiverElementFamily::KeyValue;
   if (ctx.sourceDefs.count(resolvedType) == 0 && !isCollectionFamilyReceiver) {
-    if (const std::string *importAlias =
-            lookupScopedImportAliasForNamespace(normalizedTypeName, receiver.namespacePrefix, ctx);
+    if (const std::string *importAlias = lookupScopedImportAliasForNamespace(
+            normalizedTypeName, receiver.namespacePrefix(), ctx);
         importAlias != nullptr) {
       resolvedType = *importAlias;
     }

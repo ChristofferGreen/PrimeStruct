@@ -831,22 +831,22 @@ TEST_CASE("semantics rejects conflicting auto returns before lowerer entry summa
   auto makeProgram = []() {
     auto makeLiteral = [](uint64_t value) {
       primec::Expr expr;
-      expr.kind = primec::Expr::Kind::Literal;
-      expr.literalValue = value;
+      expr.setKind(primec::Expr::Kind::Literal);
+      expr.setLiteralValue(value);
       expr.intWidth = 32;
       return expr;
     };
     auto makeBool = [](bool value) {
       primec::Expr expr;
-      expr.kind = primec::Expr::Kind::BoolLiteral;
+      expr.setKind(primec::Expr::Kind::BoolLiteral);
       expr.boolValue = value;
       return expr;
     };
     auto makeCall = [](const std::string &name, std::vector<primec::Expr> args = {}) {
       primec::Expr expr;
-      expr.kind = primec::Expr::Kind::Call;
-      expr.name = name;
-      expr.args = std::move(args);
+      expr.setKind(primec::Expr::Kind::Call);
+      expr.setName(name);
+      expr.mutableArgs() = std::move(args);
       return expr;
     };
 
@@ -894,30 +894,30 @@ TEST_CASE("semantics rejects unresolved auto return before lowerer entry summary
   auto makeProgram = []() {
     auto makeLiteral = [](uint64_t value) {
       primec::Expr expr;
-      expr.kind = primec::Expr::Kind::Literal;
-      expr.literalValue = value;
+      expr.setKind(primec::Expr::Kind::Literal);
+      expr.setLiteralValue(value);
       expr.intWidth = 32;
       return expr;
     };
     auto makeBool = [](bool value) {
       primec::Expr expr;
-      expr.kind = primec::Expr::Kind::BoolLiteral;
+      expr.setKind(primec::Expr::Kind::BoolLiteral);
       expr.boolValue = value;
       return expr;
     };
     auto makeEnvelope = [](const std::string &name, primec::Expr valueExpr) {
       primec::Expr expr;
-      expr.kind = primec::Expr::Kind::Call;
-      expr.name = name;
+      expr.setKind(primec::Expr::Kind::Call);
+      expr.setName(name);
       expr.hasBodyArguments = true;
-      expr.bodyArguments.push_back(std::move(valueExpr));
+      expr.mutableBodyArguments().push_back(std::move(valueExpr));
       return expr;
     };
     auto makeCall = [](const std::string &name, std::vector<primec::Expr> args = {}) {
       primec::Expr expr;
-      expr.kind = primec::Expr::Kind::Call;
-      expr.name = name;
-      expr.args = std::move(args);
+      expr.setKind(primec::Expr::Kind::Call);
+      expr.setName(name);
+      expr.mutableArgs() = std::move(args);
       return expr;
     };
 
@@ -968,30 +968,30 @@ TEST_CASE("semantics rejects unresolved auto return_expr before lowerer entry su
   auto makeProgram = []() {
     auto makeLiteral = [](uint64_t value) {
       primec::Expr expr;
-      expr.kind = primec::Expr::Kind::Literal;
-      expr.literalValue = value;
+      expr.setKind(primec::Expr::Kind::Literal);
+      expr.setLiteralValue(value);
       expr.intWidth = 32;
       return expr;
     };
     auto makeBool = [](bool value) {
       primec::Expr expr;
-      expr.kind = primec::Expr::Kind::BoolLiteral;
+      expr.setKind(primec::Expr::Kind::BoolLiteral);
       expr.boolValue = value;
       return expr;
     };
     auto makeEnvelope = [](const std::string &name, primec::Expr valueExpr) {
       primec::Expr expr;
-      expr.kind = primec::Expr::Kind::Call;
-      expr.name = name;
+      expr.setKind(primec::Expr::Kind::Call);
+      expr.setName(name);
       expr.hasBodyArguments = true;
-      expr.bodyArguments.push_back(std::move(valueExpr));
+      expr.mutableBodyArguments().push_back(std::move(valueExpr));
       return expr;
     };
     auto makeCall = [](const std::string &name, std::vector<primec::Expr> args = {}) {
       primec::Expr expr;
-      expr.kind = primec::Expr::Kind::Call;
-      expr.name = name;
-      expr.args = std::move(args);
+      expr.setKind(primec::Expr::Kind::Call);
+      expr.setName(name);
+      expr.mutableArgs() = std::move(args);
       return expr;
     };
 

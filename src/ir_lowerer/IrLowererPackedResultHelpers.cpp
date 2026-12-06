@@ -155,7 +155,7 @@ bool rewritePackedResultKeyValueConstructorExpr(const Expr &callExpr,
                                            LocalInfo::ValueKind fallbackValueKind,
                                            const ResolveCallDefinitionFn &resolveDefinitionCall,
                                            Expr &rewrittenExpr) {
-  if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall) {
+  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
     return false;
   }
   const Definition *callee = resolveDefinitionCall ? resolveDefinitionCall(callExpr) : nullptr;
@@ -169,17 +169,17 @@ bool rewritePackedResultKeyValueConstructorExpr(const Expr &callExpr,
   }
 
   rewrittenExpr = callExpr;
-  rewrittenExpr.name = canonicalKeyValueConstructorPath();
-  rewrittenExpr.namespacePrefix.clear();
+  rewrittenExpr.setName(canonicalKeyValueConstructorPath());
+  rewrittenExpr.mutableNamespacePrefix().clear();
   rewrittenExpr.isMethodCall = false;
   rewrittenExpr.semanticNodeId = 0;
-  if (!rewrittenExpr.templateArgs.empty()) {
-    return rewrittenExpr.templateArgs.size() == 2;
+  if (!rewrittenExpr.templateArgs().empty()) {
+    return rewrittenExpr.templateArgs().size() == 2;
   }
 
   if (fallbackKeyKind != LocalInfo::ValueKind::Unknown &&
       fallbackValueKind != LocalInfo::ValueKind::Unknown) {
-    rewrittenExpr.templateArgs = {
+    rewrittenExpr.mutableTemplateArgs() = {
         typeNameForValueKind(fallbackKeyKind),
         typeNameForValueKind(fallbackValueKind),
     };
@@ -193,7 +193,7 @@ bool rewritePackedResultKeyValueConstructorExpr(const Expr &callExpr,
       collectionName == "map" && collectionArgs.size() == 2) {
     collectionArgs[0] = trimTemplateTypeText(collectionArgs[0]);
     collectionArgs[1] = trimTemplateTypeText(collectionArgs[1]);
-    rewrittenExpr.templateArgs = std::move(collectionArgs);
+    rewrittenExpr.mutableTemplateArgs() = std::move(collectionArgs);
     return true;
   }
 
@@ -201,23 +201,23 @@ bool rewritePackedResultKeyValueConstructorExpr(const Expr &callExpr,
     const std::string keyTypeName = extractParameterTypeName(callee->parameters[0]);
     const std::string valueTypeName = extractParameterTypeName(callee->parameters[1]);
     if (!keyTypeName.empty() && !valueTypeName.empty()) {
-      rewrittenExpr.templateArgs = {keyTypeName, valueTypeName};
+      rewrittenExpr.mutableTemplateArgs() = {keyTypeName, valueTypeName};
       return true;
     }
   }
 
-  if (callExpr.args.size() % 2 == 0) {
+  if (callExpr.args().size() % 2 == 0) {
     auto inferLiteralKind = [&](const Expr &value) {
-      if (value.kind == Expr::Kind::Literal) {
+      if (value.kind() == Expr::Kind::Literal) {
         return valueKindFromTypeName(value.integerTypeName());
       }
-      if (value.kind == Expr::Kind::BoolLiteral) {
+      if (value.kind() == Expr::Kind::BoolLiteral) {
         return LocalInfo::ValueKind::Bool;
       }
-      if (value.kind == Expr::Kind::FloatLiteral) {
+      if (value.kind() == Expr::Kind::FloatLiteral) {
         return value.floatWidth == 64 ? LocalInfo::ValueKind::Float64 : LocalInfo::ValueKind::Float32;
       }
-      if (value.kind == Expr::Kind::StringLiteral) {
+      if (value.kind() == Expr::Kind::StringLiteral) {
         return LocalInfo::ValueKind::String;
       }
       return LocalInfo::ValueKind::Unknown;
@@ -225,9 +225,9 @@ bool rewritePackedResultKeyValueConstructorExpr(const Expr &callExpr,
     LocalInfo::ValueKind inferredKeyKind = LocalInfo::ValueKind::Unknown;
     LocalInfo::ValueKind inferredValueKind = LocalInfo::ValueKind::Unknown;
     bool validLiteralKeyValue = true;
-    for (size_t index = 0; index < callExpr.args.size(); index += 2) {
-      const LocalInfo::ValueKind currentKeyKind = inferLiteralKind(callExpr.args[index]);
-      const LocalInfo::ValueKind currentValueKind = inferLiteralKind(callExpr.args[index + 1]);
+    for (size_t index = 0; index < callExpr.args().size(); index += 2) {
+      const LocalInfo::ValueKind currentKeyKind = inferLiteralKind(callExpr.args()[index]);
+      const LocalInfo::ValueKind currentValueKind = inferLiteralKind(callExpr.args()[index + 1]);
       if (currentKeyKind == LocalInfo::ValueKind::Unknown ||
           currentValueKind == LocalInfo::ValueKind::Unknown) {
         validLiteralKeyValue = false;
@@ -249,7 +249,7 @@ bool rewritePackedResultKeyValueConstructorExpr(const Expr &callExpr,
     if (validLiteralKeyValue &&
         inferredKeyKind != LocalInfo::ValueKind::Unknown &&
         inferredValueKind != LocalInfo::ValueKind::Unknown) {
-      rewrittenExpr.templateArgs = {
+      rewrittenExpr.mutableTemplateArgs() = {
           typeNameForValueKind(inferredKeyKind),
           typeNameForValueKind(inferredValueKind),
       };
@@ -446,25 +446,24 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
       semanticProductTargets->hasSemanticProduct &&
       findSemanticProductMethodCallTarget(*semanticProductTargets, expr) ==
           "/result/ok";
-  if (expr.kind != Expr::Kind::Call ||
-      (expr.name != "ok" && expr.name != "/result/ok" &&
-       expr.name != "/std/result/ok" && !isSimpleCallName(expr, "Result.ok") &&
-       !semanticResultOkTarget)) {
+  if (expr.kind() != Expr::Kind::Call ||
+      (expr.name() != "ok" && expr.name() != "/result/ok" && expr.name() != "/std/result/ok" &&
+       !isSimpleCallName(expr, "Result.ok") && !semanticResultOkTarget)) {
     return ResultOkMethodCallEmitResult::NotHandled;
   }
-  const bool hasResultReceiver =
-      !expr.args.empty() && expr.args.front().kind == Expr::Kind::Name &&
-      expr.args.front().name == "Result";
+  const bool hasResultReceiver = !expr.args().empty() &&
+                                 expr.args().front().kind() == Expr::Kind::Name &&
+                                 expr.args().front().name() == "Result";
   const size_t payloadIndex = hasResultReceiver ? 1u : 0u;
-  if (expr.args.size() == payloadIndex) {
+  if (expr.args().size() == payloadIndex) {
     emitInstruction(IrOpcode::PushI32, 0);
     return ResultOkMethodCallEmitResult::Emitted;
   }
-  if (expr.args.size() != payloadIndex + 1) {
+  if (expr.args().size() != payloadIndex + 1) {
     error = "Result.ok accepts at most one argument";
     return ResultOkMethodCallEmitResult::Error;
   }
-  const Expr &payloadExpr = expr.args[payloadIndex];
+  const Expr &payloadExpr = expr.args()[payloadIndex];
   ResultOkPayloadSemanticInfo semanticPayload;
   std::string builtinOperator;
   std::string builtinComparison;
@@ -473,19 +472,14 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
   const bool isSyntaxOwnedComparisonPayload =
       getBuiltinComparisonName(payloadExpr, builtinComparison);
   const bool requiresSemanticPayloadInfo =
-      semanticProductTargets != nullptr &&
-      semanticProductTargets->hasSemanticProduct &&
-      payloadExpr.semanticNodeId != 0 &&
-      payloadExpr.kind == Expr::Kind::Call &&
-      !payloadExpr.isMethodCall &&
-      !payloadExpr.isFieldAccess &&
-      !isSyntaxOwnedOperatorPayload &&
+      semanticProductTargets != nullptr && semanticProductTargets->hasSemanticProduct &&
+      payloadExpr.semanticNodeId != 0 && payloadExpr.kind() == Expr::Kind::Call &&
+      !payloadExpr.isMethodCall && !payloadExpr.isFieldAccess && !isSyntaxOwnedOperatorPayload &&
       !isSyntaxOwnedComparisonPayload;
   const bool hasSemanticPayloadInfo =
       resolveSemanticProductResultOkPayloadInfo(payloadExpr, semanticProductTargets, semanticPayload);
   if (requiresSemanticPayloadInfo && !hasSemanticPayloadInfo) {
-    error = "missing semantic-product Result.ok payload metadata: " +
-            payloadExpr.name;
+    error = "missing semantic-product Result.ok payload metadata: " + payloadExpr.name();
     return ResultOkMethodCallEmitResult::Error;
   }
   Expr rewrittenDirectKeyValueExpr;
@@ -579,9 +573,9 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
     }
     return ResultOkMethodCallEmitResult::Emitted;
   }
-  if (payloadInfo.isPackedSingleSlot && payloadExpr.kind == Expr::Kind::Call && !payloadExpr.isMethodCall &&
-      payloadExpr.args.size() == 1) {
-    if (!emitExpr(payloadExpr.args.front(), localsIn)) {
+  if (payloadInfo.isPackedSingleSlot && payloadExpr.kind() == Expr::Kind::Call &&
+      !payloadExpr.isMethodCall && payloadExpr.args().size() == 1) {
+    if (!emitExpr(payloadExpr.args().front(), localsIn)) {
       return ResultOkMethodCallEmitResult::Error;
     }
     return ResultOkMethodCallEmitResult::Emitted;
@@ -629,12 +623,11 @@ bool resolveResultWhyCallInfo(const Expr &expr,
                               const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
                               ResultExprInfo &resultInfo,
                               std::string &error) {
-  if (expr.args.size() != 2) {
+  if (expr.args().size() != 2) {
     error = "Result.why requires exactly one argument";
     return false;
   }
-  if (!resolveResultExprInfo ||
-      !resolveResultExprInfo(expr.args[1], localsIn, resultInfo) ||
+  if (!resolveResultExprInfo || !resolveResultExprInfo(expr.args()[1], localsIn, resultInfo) ||
       !resultInfo.isResult) {
     error = "Result.why requires Result argument";
     return false;
@@ -647,12 +640,11 @@ bool resolveResultErrorCallInfo(const Expr &expr,
                                 const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
                                 ResultExprInfo &resultInfo,
                                 std::string &error) {
-  if (expr.args.size() != 2) {
+  if (expr.args().size() != 2) {
     error = "Result.error requires exactly one argument";
     return false;
   }
-  if (!resolveResultExprInfo ||
-      !resolveResultExprInfo(expr.args[1], localsIn, resultInfo) ||
+  if (!resolveResultExprInfo || !resolveResultExprInfo(expr.args()[1], localsIn, resultInfo) ||
       !resultInfo.isResult) {
     error = "Result.error requires Result argument";
     return false;
@@ -661,31 +653,27 @@ bool resolveResultErrorCallInfo(const Expr &expr,
 }
 
 const Expr *resultErrorValueArgument(const Expr &expr, std::string &error) {
-  const bool methodCall =
-      expr.isMethodCall && !expr.args.empty() &&
-      expr.args.front().kind == Expr::Kind::Name &&
-      expr.args.front().name == "Result" && expr.name == "error";
-  const bool receiverArgCall =
-      !expr.isMethodCall && !expr.args.empty() &&
-      expr.args.front().kind == Expr::Kind::Name &&
-      expr.args.front().name == "Result" && expr.name == "error";
+  const bool methodCall = expr.isMethodCall && !expr.args().empty() &&
+                          expr.args().front().kind() == Expr::Kind::Name &&
+                          expr.args().front().name() == "Result" && expr.name() == "error";
+  const bool receiverArgCall = !expr.isMethodCall && !expr.args().empty() &&
+                               expr.args().front().kind() == Expr::Kind::Name &&
+                               expr.args().front().name() == "Result" && expr.name() == "error";
   const bool qualifiedCall =
       !expr.isMethodCall &&
-      ((expr.name == "error" &&
-        (expr.namespacePrefix == "Result" ||
-         expr.namespacePrefix == "/result/Result" ||
-         expr.namespacePrefix == "/std/result/Result")) ||
-       expr.name == "Result.error" ||
-       expr.sourceName == "Result.error");
+      ((expr.name() == "error" &&
+        (expr.namespacePrefix() == "Result" || expr.namespacePrefix() == "/result/Result" ||
+         expr.namespacePrefix() == "/std/result/Result")) ||
+       expr.name() == "Result.error" || expr.sourceName() == "Result.error");
   if (!methodCall && !receiverArgCall && !qualifiedCall) {
     return nullptr;
   }
   const size_t expectedArgs = (methodCall || receiverArgCall) ? 2u : 1u;
-  if (expr.args.size() != expectedArgs) {
+  if (expr.args().size() != expectedArgs) {
     error = "Result.error requires exactly one argument";
     return nullptr;
   }
-  return &expr.args[(methodCall || receiverArgCall) ? 1u : 0u];
+  return &expr.args()[(methodCall || receiverArgCall) ? 1u : 0u];
 }
 
 ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
@@ -735,7 +723,7 @@ ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
     // A definition returning the stdlib Result sum returns its sum storage, whatever the
     // payload types (the semantic query fact decides when present); the legacy `Result.ok`
     // method form stays packed.
-    if (valueExpr.kind != Expr::Kind::Call || valueExpr.isMethodCall || !resolveDefinitionCall ||
+    if (valueExpr.kind() != Expr::Kind::Call || valueExpr.isMethodCall || !resolveDefinitionCall ||
         !hasImportedStdlibResultSum()) {
       return true;
     }
@@ -745,15 +733,13 @@ ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
       const SemanticProgramQueryFact *queryFact =
           findSemanticProductQueryFact(*semanticProductTargets, valueExpr);
       if (queryFact == nullptr) {
-        error = "missing semantic-product Result.error source query fact: " +
-                valueExpr.name;
+        error = "missing semantic-product Result.error source query fact: " + valueExpr.name();
         return false;
       }
       if (!queryFact->hasResultType || queryFact->resultTypeHasValue != resultInfo.hasValue ||
           resolveSemanticQueryResultErrorTypeText(semanticProductTargets, *queryFact) !=
               trimTemplateTypeText(resultInfo.errorType)) {
-        error = "stale semantic-product Result.error source query metadata: " +
-                valueExpr.name;
+        error = "stale semantic-product Result.error source query metadata: " + valueExpr.name();
         return false;
       }
       returnsResultOut = true;
@@ -783,8 +769,8 @@ ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
   auto tryEmitStdlibResultSumValue = [&](bool &emittedOut) -> bool {
     emittedOut = false;
     const Expr &valueExpr = *valueArg;
-    if (valueExpr.kind == Expr::Kind::Name) {
-      auto localIt = localsIn.find(valueExpr.name);
+    if (valueExpr.kind() == Expr::Kind::Name) {
+      auto localIt = localsIn.find(valueExpr.name());
       if (localIt != localsIn.end()) {
         const std::string &structType = localIt->second.structTypeName;
         if (structType == "/std/result/Result" ||
@@ -794,12 +780,10 @@ ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
         }
       }
     }
-    if (valueExpr.kind == Expr::Kind::Call &&
-        isSimpleCallName(valueExpr, "dereference") &&
-        valueExpr.args.size() == 1 &&
-        valueExpr.args.front().kind == Expr::Kind::Name &&
+    if (valueExpr.kind() == Expr::Kind::Call && isSimpleCallName(valueExpr, "dereference") &&
+        valueExpr.args().size() == 1 && valueExpr.args().front().kind() == Expr::Kind::Name &&
         hasImportedStdlibResultSum()) {
-      auto localIt = localsIn.find(valueExpr.args.front().name);
+      auto localIt = localsIn.find(valueExpr.args().front().name());
       if (localIt != localsIn.end() &&
           (localIt->second.kind == LocalInfo::Kind::Reference ||
            localIt->second.kind == LocalInfo::Kind::Pointer) &&

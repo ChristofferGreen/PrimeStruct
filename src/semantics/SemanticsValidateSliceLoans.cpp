@@ -20,7 +20,7 @@ bool hasTypeLeaf(const Expr &expr, std::string_view leaf) {
   if (!expr.isBinding) {
     return false;
   }
-  for (const Transform &transform : expr.transforms) {
+  for (const Transform &transform : expr.transforms()) {
     if (sliceLoanTypeLeafName(transform.name) == leaf) {
       return true;
     }
@@ -34,15 +34,15 @@ bool listed(const std::array<std::string_view, N> &names, const std::string &nam
 }
 
 bool mentionsName(const Expr &expr, const std::string &name) {
-  if (expr.kind == Expr::Kind::Name && expr.name == name) {
+  if (expr.kind() == Expr::Kind::Name && expr.name() == name) {
     return true;
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     if (mentionsName(arg, name)) {
       return true;
     }
   }
-  for (const Expr &arg : expr.bodyArguments) {
+  for (const Expr &arg : expr.bodyArguments()) {
     if (mentionsName(arg, name)) {
       return true;
     }
@@ -52,7 +52,7 @@ bool mentionsName(const Expr &expr, const std::string &name) {
 
 // Whether the binding has a Write capability: `WriteSlice<T>` or `Slice<T, Write>`.
 bool isWriteView(const Expr &binding) {
-  for (const Transform &transform : binding.transforms) {
+  for (const Transform &transform : binding.transforms()) {
     const std::string leaf = sliceLoanTypeLeafName(transform.name);
     if (leaf == "WriteSlice") {
       return true;
@@ -111,12 +111,12 @@ struct Checker {
       : def(definition), allStructs(structSet), carriers(carrierSet), definitions(definitionMap),
         importAliases(aliases) {
     for (const Expr &param : def.parameters) {
-      parameterNames.insert(param.name);
+      parameterNames.insert(param.name());
       if (hasTypeLeaf(param, "Channel")) {
-        channelNames.insert(param.name);
+        channelNames.insert(param.name());
       }
       if (isSliceLoanViewBinding(param, def.namespacePrefix, carriers, allStructs, importAliases)) {
-        viewParameters.insert(param.name);
+        viewParameters.insert(param.name());
       }
     }
     if (sliceLoanCalleeHasImplicitThis(def, allStructs)) {
@@ -137,14 +137,14 @@ struct Checker {
   // call on a binding takes that binding's roots (or the binding itself when it is not a view).
   std::set<std::string> rootsOf(const Expr &expr) const {
     std::set<std::string> roots;
-    if (expr.kind == Expr::Kind::Name) {
-      const auto it = loanRoots.find(expr.name);
+    if (expr.kind() == Expr::Kind::Name) {
+      const auto it = loanRoots.find(expr.name());
       if (it != loanRoots.end()) {
         roots = it->second;
       }
       return roots;
     }
-    if (expr.kind != Expr::Kind::Call || expr.isBinding) {
+    if (expr.kind() != Expr::Kind::Call || expr.isBinding) {
       return roots;
     }
     if (expr.isBraceConstructor || isCarrierConstructor(expr) || isClosureFactory(expr)) {
@@ -163,12 +163,12 @@ struct Checker {
           std::set<std::string> argRoots = rootsOf(arg);
           if (argRoots.empty()) {
             const Expr *base = sliceLoanPlaceBase(arg);
-            if (base->kind == Expr::Kind::Name) {
-              if (const auto it = loanRoots.find(base->name); it != loanRoots.end()) {
+            if (base->kind() == Expr::Kind::Name) {
+              if (const auto it = loanRoots.find(base->name()); it != loanRoots.end()) {
                 return it->second;
               }
-              if (viewLocals.count(base->name) == 0) {
-                return {base->name};
+              if (viewLocals.count(base->name()) == 0) {
+                return {base->name()};
               }
             }
           }
@@ -178,21 +178,21 @@ struct Checker {
           return rootsFromArg(*mapped.implicitThisArg);
         }
         for (size_t k = 0; k < callee->parameters.size(); ++k) {
-          if (callee->parameters[k].name == targetParam && mapped.ordered[k] != nullptr) {
+          if (callee->parameters[k].name() == targetParam && mapped.ordered[k] != nullptr) {
             return rootsFromArg(*mapped.ordered[k]);
           }
         }
       }
     }
-    if (!expr.args.empty()) {
-      const Expr *base = sliceLoanPlaceBase(expr.args.front());
-      if (base->kind == Expr::Kind::Name) {
-        const auto it = loanRoots.find(base->name);
+    if (!expr.args().empty()) {
+      const Expr *base = sliceLoanPlaceBase(expr.args().front());
+      if (base->kind() == Expr::Kind::Name) {
+        const auto it = loanRoots.find(base->name());
         if (it != loanRoots.end()) {
           roots = it->second;
-        } else if (viewLocals.count(base->name) == 0) {
+        } else if (viewLocals.count(base->name()) == 0) {
           roots.insert(
-              base->name); // an owner; a view of unknown provenance borrows nothing we can name
+              base->name()); // an owner; a view of unknown provenance borrows nothing we can name
         }
       }
     }
@@ -206,17 +206,17 @@ struct Checker {
 
   // A closure factory (`/ns/__lambdaN_make`), made by the lambda-closures pass.
   bool isClosureFactory(const Expr &expr) const {
-    if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall) {
+    if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall) {
       return false;
     }
     const Definition *callee = calleeOf(expr);
-    const std::string leaf = sliceLoanLeafName(callee != nullptr ? callee->fullPath : expr.name);
+    const std::string leaf = sliceLoanLeafName(callee != nullptr ? callee->fullPath : expr.name());
     return leaf.find("__lambda") != std::string::npos && leaf.find("_make") != std::string::npos;
   }
 
   // A constructor of a carrier struct: braces, or the call form it has after validation.
   bool isCarrierConstructor(const Expr &expr) const {
-    if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall) {
+    if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall) {
       return false;
     }
     if (const Definition *callee = calleeOf(expr)) {
@@ -226,8 +226,8 @@ struct Checker {
     }
     if (expr.isBraceConstructor) {
       const std::string &scope =
-          expr.namespacePrefix.empty() ? def.namespacePrefix : expr.namespacePrefix;
-      return isSliceLoanViewTypeName(expr.name, scope, carriers, allStructs, importAliases);
+          expr.namespacePrefix().empty() ? def.namespacePrefix : expr.namespacePrefix();
+      return isSliceLoanViewTypeName(expr.name(), scope, carriers, allStructs, importAliases);
     }
     return false;
   }
@@ -235,7 +235,7 @@ struct Checker {
   // Whether an untyped binding's initializer makes a carrier: a brace constructor of a carrier struct, or a call whose
   // result type is one (a closure factory whose closure borrows).
   bool initializerIsCarrier(const Expr &init) const {
-    if (init.kind != Expr::Kind::Call || init.isBinding) {
+    if (init.kind() != Expr::Kind::Call || init.isBinding) {
       return false;
     }
     if (isCarrierConstructor(init)) {
@@ -254,10 +254,10 @@ struct Checker {
             statement, def.namespacePrefix, carriers, allStructs, importAliases)) {
       return true;
     }
-    if (!statement.isBinding || statement.args.size() != 1) {
+    if (!statement.isBinding || statement.args().size() != 1) {
       return false;
     }
-    for (const Transform &transform : statement.transforms) {
+    for (const Transform &transform : statement.transforms()) {
       const std::string &name = transform.name;
       if (name != "mut" && name != "public" && name != "private" && name != "static" &&
           name != "ctor_only" && name != "copy" && name != "move" && name != "restrict" &&
@@ -265,21 +265,21 @@ struct Checker {
         return false; // an explicit type that is not a carrier
       }
     }
-    return initializerIsCarrier(statement.args.front());
+    return initializerIsCarrier(statement.args().front());
   }
 
   // The bindings a constructor or closure factory call borrows: each `location(name)` argument (a `[ref name]`
   // capture) and the roots of each view argument.
   std::set<std::string> closureRootsOf(const Expr &expr) const {
     std::set<std::string> roots;
-    for (const Expr &arg : expr.args) {
-      if (arg.kind == Expr::Kind::Call && sliceLoanLeafName(arg.name) == "location" &&
-          arg.args.size() == 1 && arg.args.front().kind == Expr::Kind::Name) {
-        const auto it = loanRoots.find(arg.args.front().name);
+    for (const Expr &arg : expr.args()) {
+      if (arg.kind() == Expr::Kind::Call && sliceLoanLeafName(arg.name()) == "location" &&
+          arg.args().size() == 1 && arg.args().front().kind() == Expr::Kind::Name) {
+        const auto it = loanRoots.find(arg.args().front().name());
         if (it != loanRoots.end()) {
           roots.insert(it->second.begin(), it->second.end());
         } else {
-          roots.insert(arg.args.front().name);
+          roots.insert(arg.args().front().name());
         }
         continue;
       }
@@ -352,11 +352,11 @@ struct Checker {
     if (depth > 4) {
       return false;
     }
-    if (value.kind == Expr::Kind::Literal || value.kind == Expr::Kind::BoolLiteral ||
-        value.kind == Expr::Kind::FloatLiteral) {
+    if (value.kind() == Expr::Kind::Literal || value.kind() == Expr::Kind::BoolLiteral ||
+        value.kind() == Expr::Kind::FloatLiteral) {
       return true;
     }
-    if (value.kind != Expr::Kind::Call || value.isBinding) {
+    if (value.kind() != Expr::Kind::Call || value.isBinding) {
       return false;
     }
     static constexpr std::array<std::string_view, 15> Numeric = {"plus",
@@ -374,7 +374,7 @@ struct Checker {
                                                                  "or",
                                                                  "not",
                                                                  "count"};
-    if (listed(Numeric, sliceLoanLeafName(value.name))) {
+    if (listed(Numeric, sliceLoanLeafName(value.name()))) {
       return true;
     }
     return resultCannotBorrow(value, depth);
@@ -388,17 +388,17 @@ struct Checker {
   // The roots of a constructor argument, only when the argument is itself a view: a view name, or a call that makes a
   // view (`s.view()`, `v.slice(a, b)`) or works on one. Arithmetic on parameters is not a borrow.
   std::set<std::string> viewRootsOf(const Expr &expr) const {
-    if (expr.kind == Expr::Kind::Name) {
-      const auto it = loanRoots.find(expr.name);
+    if (expr.kind() == Expr::Kind::Name) {
+      const auto it = loanRoots.find(expr.name());
       if (it != loanRoots.end()) {
         return it->second;
       }
-      if (viewParameters.count(expr.name) > 0) {
-        return {expr.name};
+      if (viewParameters.count(expr.name()) > 0) {
+        return {expr.name()};
       }
       return {};
     }
-    if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.args.empty()) {
+    if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.args().empty()) {
       return {};
     }
     if (isClosureFactory(expr) || isCarrierConstructor(expr)) {
@@ -424,15 +424,15 @@ struct Checker {
                                                                 "trimEnd",
                                                                 "lineAt",
                                                                 "splitPart"};
-    const Expr *base = sliceLoanPlaceBase(expr.args.front());
-    const std::string callLeaf =
-        sliceLoanTypeLeafName(!expr.resolvedCallPath.empty() ? expr.resolvedCallPath : expr.name);
-    if (listed(Makers, callLeaf) || (base->kind == Expr::Kind::Name && isViewish(base->name))) {
+    const Expr *base = sliceLoanPlaceBase(expr.args().front());
+    const std::string callLeaf = sliceLoanTypeLeafName(
+        !expr.resolvedCallPath().empty() ? expr.resolvedCallPath() : expr.name());
+    if (listed(Makers, callLeaf) || (base->kind() == Expr::Kind::Name && isViewish(base->name()))) {
       return rootsOf(expr);
     }
     // A call that takes a view (`parseRequest(buffer.view())`) hands back a borrow of what the view borrows.
     std::set<std::string> roots;
-    for (const Expr &arg : expr.args) {
+    for (const Expr &arg : expr.args()) {
       const std::set<std::string> inner = viewRootsOf(arg);
       roots.insert(inner.begin(), inner.end());
     }
@@ -453,15 +453,15 @@ struct Checker {
     if (hasTypeLeaf(statement, "Channel")) {
       return true;
     }
-    if (statement.args.size() != 1) {
+    if (statement.args().size() != 1) {
       return false;
     }
-    const Expr &initializer = statement.args.front();
-    if (initializer.kind == Expr::Kind::Name) {
-      return channelNames.count(initializer.name) > 0;
+    const Expr &initializer = statement.args().front();
+    if (initializer.kind() == Expr::Kind::Name) {
+      return channelNames.count(initializer.name()) > 0;
     }
-    return initializer.kind == Expr::Kind::Call && !initializer.isBinding &&
-           sliceLoanTypeLeafName(initializer.name) == "Channel";
+    return initializer.kind() == Expr::Kind::Call && !initializer.isBinding &&
+           sliceLoanTypeLeafName(initializer.name()) == "Channel";
   }
 
   bool checkBlock(const std::vector<Expr> &statements) {
@@ -488,30 +488,30 @@ struct Checker {
       const Expr &statement = statements[i];
       blockPosition.back() = i;
       if (statement.isBinding) {
-        scopes.back().insert(statement.name);
-        declarationOrder[statement.name] = ++declarationCount;
+        scopes.back().insert(statement.name());
+        declarationOrder[statement.name()] = ++declarationCount;
         if (isChannelBinding(statement)) {
-          channelNames.insert(statement.name);
+          channelNames.insert(statement.name());
         }
         if (hasTypeLeaf(statement, "StringArena")) {
-          arenas.emplace_back(statement.name, scopes.size());
+          arenas.emplace_back(statement.name(), scopes.size());
           arenaOrder.push_back(declarationCount);
         } else if ((hasTypeLeaf(statement, "String") || hasTypeLeaf(statement, "SharedString")) &&
                    !arenas.empty()) {
-          arenaStrings[statement.name] = arenas.size() - 1;
-        } else if (!arenas.empty() && statement.args.size() == 1 &&
-                   isClosureFactory(statement.args.front())) {
+          arenaStrings[statement.name()] = arenas.size() - 1;
+        } else if (!arenas.empty() && statement.args().size() == 1 &&
+                   isClosureFactory(statement.args().front())) {
           // A closure that captures a String made in an open arena carries that String: same escape rules.
-          for (const Expr &arg : statement.args.front().args) {
+          for (const Expr &arg : statement.args().front().args()) {
             const Expr *base = sliceLoanPlaceBase(arg);
-            if (arg.kind == Expr::Kind::Call && sliceLoanLeafName(arg.name) == "move" &&
-                !arg.args.empty()) {
-              base = sliceLoanPlaceBase(arg.args.front());
+            if (arg.kind() == Expr::Kind::Call && sliceLoanLeafName(arg.name()) == "move" &&
+                !arg.args().empty()) {
+              base = sliceLoanPlaceBase(arg.args().front());
             }
-            if (base->kind == Expr::Kind::Name) {
-              const auto it = arenaStrings.find(base->name);
+            if (base->kind() == Expr::Kind::Name) {
+              const auto it = arenaStrings.find(base->name());
               if (it != arenaStrings.end()) {
-                arenaStrings[statement.name] = it->second;
+                arenaStrings[statement.name()] = it->second;
                 break;
               }
             }
@@ -520,18 +520,18 @@ struct Checker {
       }
       const bool viewLocal = isViewLocal(statement);
       if (viewLocal) {
-        viewLocals.insert(statement.name);
+        viewLocals.insert(statement.name());
       }
-      if (viewLocal && !statement.args.empty()) {
-        std::set<std::string> roots = rootsOf(statement.args.front());
-        roots.erase(statement.name);
+      if (viewLocal && !statement.args().empty()) {
+        std::set<std::string> roots = rootsOf(statement.args().front());
+        roots.erase(statement.name());
         if (roots.empty()) {
-          loanRoots.erase(statement.name);
+          loanRoots.erase(statement.name());
         } else {
-          loanRoots[statement.name] = roots;
+          loanRoots[statement.name()] = roots;
           size_t lastUse = i;
           for (size_t j = i + 1; j < statements.size(); ++j) {
-            if (mentionsName(statements[j], statement.name)) {
+            if (mentionsName(statements[j], statement.name())) {
               lastUse = j;
             }
           }
@@ -541,18 +541,18 @@ struct Checker {
                   sliceLoanPassesToMutableParameter(
                       statements[j], root, def.namespacePrefix, allStructs, definitions)) {
                 return fail("borrowed binding: " + root + " (root: " + root +
-                            ", sink: " + statement.name + ")");
+                            ", sink: " + statement.name() + ")");
               }
             }
           }
           // A Write view conflicts with any other live view of the same owner (the views it was narrowed from excepted).
           std::set<std::string> ancestors;
-          if (!statement.args.empty()) {
-            const Expr *base = sliceLoanPlaceBase(statement.args.front());
-            if (base->kind == Expr::Kind::Name && loanRoots.count(base->name) > 0) {
-              ancestors.insert(base->name);
+          if (!statement.args().empty()) {
+            const Expr *base = sliceLoanPlaceBase(statement.args().front());
+            if (base->kind() == Expr::Kind::Name && loanRoots.count(base->name()) > 0) {
+              ancestors.insert(base->name());
               for (const LiveLoan &loan : liveLoans) {
-                if (loan.name == base->name) {
+                if (loan.name == base->name()) {
                   ancestors.insert(loan.ancestors.begin(), loan.ancestors.end());
                 }
               }
@@ -560,7 +560,7 @@ struct Checker {
           }
           const bool writes = isWriteView(statement);
           for (const LiveLoan &loan : liveLoans) {
-            if (loan.name == statement.name || ancestors.count(loan.name) > 0 ||
+            if (loan.name == statement.name() || ancestors.count(loan.name) > 0 ||
                 (!writes && !loan.write)) {
               continue;
             }
@@ -571,12 +571,12 @@ struct Checker {
             for (const std::string &root : roots) {
               if (loan.roots.count(root) > 0) {
                 return fail("borrowed binding: " + root + " (root: " + root +
-                            ", sink: " + statement.name + ")");
+                            ", sink: " + statement.name() + ")");
               }
             }
           }
           liveLoans.push_back(
-              LiveLoan{statement.name, roots, ancestors, writes, scopes.size(), lastUse});
+              LiveLoan{statement.name(), roots, ancestors, writes, scopes.size(), lastUse});
         }
       }
       if (!checkEscapes(statement)) {
@@ -590,11 +590,11 @@ struct Checker {
   }
 
   bool checkNested(const Expr &statement) {
-    if (!statement.bodyArguments.empty() && !checkBlock(statement.bodyArguments)) {
+    if (!statement.bodyArguments().empty() && !checkBlock(statement.bodyArguments())) {
       return false;
     }
-    for (const Expr &arg : statement.args) {
-      if (arg.kind == Expr::Kind::Call && !arg.bodyArguments.empty() && !checkNested(arg)) {
+    for (const Expr &arg : statement.args()) {
+      if (arg.kind() == Expr::Kind::Call && !arg.bodyArguments().empty() && !checkNested(arg)) {
         return false;
       }
     }
@@ -612,40 +612,40 @@ struct Checker {
       return true;
     }
     auto arenaOf = [&](const Expr &value) -> const std::pair<std::string, size_t> * {
-      if (value.kind != Expr::Kind::Name) {
+      if (value.kind() != Expr::Kind::Name) {
         return nullptr;
       }
-      const auto it = arenaStrings.find(value.name);
+      const auto it = arenaStrings.find(value.name());
       return it == arenaStrings.end() ? nullptr : &arenas[it->second];
     };
     auto arenaIndexOf = [&](const Expr &value) -> size_t {
-      return arenaStrings.find(value.name)->second;
+      return arenaStrings.find(value.name())->second;
     };
     auto madeBefore = [&](const std::string &name, size_t arenaIndex) {
       const auto it = declarationOrder.find(name);
       return it == declarationOrder.end() || it->second < arenaOrder[arenaIndex];
     };
-    if (leaf == "return" && statement.args.size() == 1) {
-      if (const auto *arena = arenaOf(statement.args.front())) {
+    if (leaf == "return" && statement.args().size() == 1) {
+      if (const auto *arena = arenaOf(statement.args().front())) {
         return fail("string escapes its arena via return (arena: " + arena->first + ")");
       }
     }
-    if (leaf == "assign" && statement.args.size() == 2 &&
-        statement.args[0].kind == Expr::Kind::Name) {
-      if (const auto *arena = arenaOf(statement.args[1])) {
-        if (madeBefore(statement.args[0].name, arenaIndexOf(statement.args[1]))) {
-          return fail("string escapes its arena via outer binding " + statement.args[0].name +
+    if (leaf == "assign" && statement.args().size() == 2 &&
+        statement.args()[0].kind() == Expr::Kind::Name) {
+      if (const auto *arena = arenaOf(statement.args()[1])) {
+        if (madeBefore(statement.args()[0].name(), arenaIndexOf(statement.args()[1]))) {
+          return fail("string escapes its arena via outer binding " + statement.args()[0].name() +
                       " (arena: " + arena->first + ")");
         }
       }
     }
-    if ((leaf == "push" || leaf == "insert") && statement.args.size() >= 2) {
-      const Expr *base = sliceLoanPlaceBase(statement.args.front());
-      for (size_t k = 1; k < statement.args.size(); ++k) {
-        if (const auto *arena = arenaOf(statement.args[k])) {
-          if (base->kind == Expr::Kind::Name &&
-              madeBefore(base->name, arenaIndexOf(statement.args[k]))) {
-            return fail("string escapes its arena via container " + base->name +
+    if ((leaf == "push" || leaf == "insert") && statement.args().size() >= 2) {
+      const Expr *base = sliceLoanPlaceBase(statement.args().front());
+      for (size_t k = 1; k < statement.args().size(); ++k) {
+        if (const auto *arena = arenaOf(statement.args()[k])) {
+          if (base->kind() == Expr::Kind::Name &&
+              madeBefore(base->name(), arenaIndexOf(statement.args()[k]))) {
+            return fail("string escapes its arena via container " + base->name() +
                         " (arena: " + arena->first + ")");
           }
         }
@@ -657,29 +657,30 @@ struct Checker {
   // A spawn argument is copied into a task that may outlive the arena, so a String made in an open arena cannot be one.
   // The spawn marker is a transform (`[spawn] f(x)`) or, in a `Task<T>{[spawn] f(x)}` carrier, an argument label.
   bool checkArenaSpawns(const Expr &expr, bool spawnedByLabel = false) {
-    if (arenaStrings.empty() || expr.kind != Expr::Kind::Call) {
+    if (arenaStrings.empty() || expr.kind() != Expr::Kind::Call) {
       return true;
     }
-    const bool spawned =
-        spawnedByLabel ||
-        std::any_of(expr.transforms.begin(), expr.transforms.end(), [](const Transform &transform) {
-          return transform.name == "spawn" || transform.name == "/spawn";
-        });
+    const bool spawned = spawnedByLabel || std::any_of(expr.transforms().begin(),
+                                                       expr.transforms().end(),
+                                                       [](const Transform &transform) {
+                                                         return transform.name == "spawn" ||
+                                                                transform.name == "/spawn";
+                                                       });
     if (spawned) {
-      for (const Expr &arg : expr.args) {
-        if (arg.kind != Expr::Kind::Name) {
+      for (const Expr &arg : expr.args()) {
+        if (arg.kind() != Expr::Kind::Name) {
           continue;
         }
-        if (const auto it = arenaStrings.find(arg.name); it != arenaStrings.end()) {
+        if (const auto it = arenaStrings.find(arg.name()); it != arenaStrings.end()) {
           return fail("string escapes its arena via spawn (arena: " + arenas[it->second].first +
                       ")");
         }
       }
     }
-    for (size_t i = 0; i < expr.args.size(); ++i) {
-      const bool labeled = i < expr.argNames.size() && expr.argNames[i].has_value() &&
-                           (*expr.argNames[i] == "spawn" || *expr.argNames[i] == "/spawn");
-      if (!checkArenaSpawns(expr.args[i], labeled)) {
+    for (size_t i = 0; i < expr.args().size(); ++i) {
+      const bool labeled = i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+                           (*expr.argNames()[i] == "spawn" || *expr.argNames()[i] == "/spawn");
+      if (!checkArenaSpawns(expr.args()[i], labeled)) {
         return false;
       }
     }
@@ -689,26 +690,27 @@ struct Checker {
   // What is sent on a channel is received by a task that may outlive the arena, so a String made in an open arena
   // cannot be sent (`jobs.send(line)` or `jobs.send(move(line))`).
   bool checkArenaSends(const Expr &expr) {
-    if (arenaStrings.empty() || channelNames.empty() || expr.kind != Expr::Kind::Call) {
+    if (arenaStrings.empty() || channelNames.empty() || expr.kind() != Expr::Kind::Call) {
       return true;
     }
-    const std::string callLeaf =
-        sliceLoanTypeLeafName(!expr.resolvedCallPath.empty() ? expr.resolvedCallPath : expr.name);
-    if (!expr.isBinding && callLeaf == "send" && expr.args.size() == 2 &&
-        expr.args[0].kind == Expr::Kind::Name && channelNames.count(expr.args[0].name) > 0) {
-      const Expr *sent = &expr.args[1];
-      if (sent->kind == Expr::Kind::Call && sliceLoanLeafName(sent->name) == "move" &&
-          sent->args.size() == 1) {
-        sent = &sent->args.front();
+    const std::string callLeaf = sliceLoanTypeLeafName(
+        !expr.resolvedCallPath().empty() ? expr.resolvedCallPath() : expr.name());
+    if (!expr.isBinding && callLeaf == "send" && expr.args().size() == 2 &&
+        expr.args()[0].kind() == Expr::Kind::Name &&
+        channelNames.count(expr.args()[0].name()) > 0) {
+      const Expr *sent = &expr.args()[1];
+      if (sent->kind() == Expr::Kind::Call && sliceLoanLeafName(sent->name()) == "move" &&
+          sent->args().size() == 1) {
+        sent = &sent->args().front();
       }
-      if (sent->kind == Expr::Kind::Name) {
-        if (const auto it = arenaStrings.find(sent->name); it != arenaStrings.end()) {
+      if (sent->kind() == Expr::Kind::Name) {
+        if (const auto it = arenaStrings.find(sent->name()); it != arenaStrings.end()) {
           return fail("string escapes its arena via channel (arena: " + arenas[it->second].first +
                       ")");
         }
       }
     }
-    for (const Expr &arg : expr.args) {
+    for (const Expr &arg : expr.args()) {
       if (!checkArenaSends(arg)) {
         return false;
       }
@@ -718,21 +720,22 @@ struct Checker {
 
   // `Function<R, A...>{closure}` moves the closure to the heap (`/__fn_box`): a closure that borrows cannot go there.
   bool checkFunctionBoxes(const Expr &expr) {
-    if (expr.kind == Expr::Kind::Call && !expr.isBinding && !expr.isMethodCall &&
-        expr.args.size() == 1) {
+    if (expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.isMethodCall &&
+        expr.args().size() == 1) {
       const Definition *callee = calleeOf(expr);
-      const std::string leaf = sliceLoanLeafName(callee != nullptr ? callee->fullPath : expr.name);
+      const std::string leaf =
+          sliceLoanLeafName(callee != nullptr ? callee->fullPath : expr.name());
       if (leaf.rfind("__fn_box", 0) == 0) {
-        const Expr *boxed = &expr.args.front();
-        if (boxed->kind == Expr::Kind::Call && boxed->name == "block" &&
-            boxed->bodyArguments.size() == 1) {
-          boxed = &boxed->bodyArguments.front(); // `Function<R>{closure}` parses as a value block
+        const Expr *boxed = &expr.args().front();
+        if (boxed->kind() == Expr::Kind::Call && boxed->name() == "block" &&
+            boxed->bodyArguments().size() == 1) {
+          boxed = &boxed->bodyArguments().front(); // `Function<R>{closure}` parses as a value block
         }
         std::set<std::string> roots = viewRootsOf(*boxed);
         if (roots.empty()) {
           const Expr *base = sliceLoanPlaceBase(*boxed);
-          if (base->kind == Expr::Kind::Name && loanRoots.count(base->name) > 0) {
-            roots = loanRoots.at(base->name);
+          if (base->kind() == Expr::Kind::Name && loanRoots.count(base->name()) > 0) {
+            roots = loanRoots.at(base->name());
           }
         }
         if (!roots.empty()) {
@@ -740,7 +743,7 @@ struct Checker {
         }
       }
     }
-    for (const Expr &arg : expr.args) {
+    for (const Expr &arg : expr.args()) {
       if (!checkFunctionBoxes(arg)) {
         return false;
       }
@@ -759,43 +762,46 @@ struct Checker {
     if (!checkArenaSends(statement)) {
       return false;
     }
-    if (statement.kind != Expr::Kind::Call || statement.isBinding) {
+    if (statement.kind() != Expr::Kind::Call || statement.isBinding) {
       return true;
     }
     const std::string leaf = sliceLoanTypeLeafName(
-        !statement.resolvedCallPath.empty() ? statement.resolvedCallPath : statement.name);
+        !statement.resolvedCallPath().empty() ? statement.resolvedCallPath() : statement.name());
     if (!checkArenaEscapes(statement, leaf)) {
       return false;
     }
-    if (leaf == "assign" && statement.args.size() == 2) {
-      const Expr &target = statement.args[0];
-      const Expr &value = statement.args[1];
+    if (leaf == "assign" && statement.args().size() == 2) {
+      const Expr &target = statement.args()[0];
+      const Expr &value = statement.args()[1];
       const std::set<std::string> roots = viewRootsOf(value);
-      if (!roots.empty() && value.kind == Expr::Kind::Name && target.kind == Expr::Kind::Call &&
+      if (!roots.empty() && value.kind() == Expr::Kind::Name && target.kind() == Expr::Kind::Call &&
           target.isFieldAccess) {
-        return fail("slice escapes via field " + target.name + " (root: " + firstOf(roots) + ")");
+        return fail("slice escapes via field " + target.name() + " (root: " + firstOf(roots) + ")");
       }
-      if (!roots.empty() && target.kind == Expr::Kind::Name && declaredInOuterScope(target.name)) {
+      if (!roots.empty() && target.kind() == Expr::Kind::Name &&
+          declaredInOuterScope(target.name())) {
         for (const std::string &root : roots) {
           if (scopes.back().count(root) > 0) {
-            return fail("slice escapes via outer binding " + target.name + " (root: " + root + ")");
+            return fail("slice escapes via outer binding " + target.name() + " (root: " + root +
+                        ")");
           }
         }
       }
     }
-    if ((leaf == "push" || leaf == "insert") && statement.args.size() >= 2) {
-      for (size_t k = 0; k < statement.args.size(); ++k) {
-        if (k == 0 && (k >= statement.argNames.size() || !statement.argNames[k].has_value())) {
+    if ((leaf == "push" || leaf == "insert") && statement.args().size() >= 2) {
+      for (size_t k = 0; k < statement.args().size(); ++k) {
+        if (k == 0 && (k >= statement.argNames().size() || !statement.argNames()[k].has_value())) {
           continue;
         }
-        const Expr &value = statement.args[k];
-        if (value.kind == Expr::Kind::Name && loanRoots.count(value.name) > 0) {
-          return fail("slice escapes via container (root: " + firstOf(loanRoots[value.name]) + ")");
+        const Expr &value = statement.args()[k];
+        if (value.kind() == Expr::Kind::Name && loanRoots.count(value.name()) > 0) {
+          return fail("slice escapes via container (root: " + firstOf(loanRoots[value.name()]) +
+                      ")");
         }
       }
     }
-    if (leaf == "return" && statement.args.size() == 1) {
-      return checkReturned(statement.args.front());
+    if (leaf == "return" && statement.args().size() == 1) {
+      return checkReturned(statement.args().front());
     }
     return true;
   }

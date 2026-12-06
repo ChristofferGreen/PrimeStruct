@@ -147,16 +147,16 @@ bool definitionAcceptsCallShape(const Definition &def, const Expr &expr) {
   params.reserve(def.parameters.size());
   for (const auto &paramExpr : def.parameters) {
     ParameterInfo param;
-    param.name = paramExpr.name;
+    param.name = paramExpr.name();
     extractExplicitBindingType(paramExpr, param.binding);
-    if (paramExpr.args.size() == 1) {
-      param.defaultExpr = &paramExpr.args.front();
+    if (paramExpr.args().size() == 1) {
+      param.defaultExpr = &paramExpr.args().front();
     }
     params.push_back(std::move(param));
   }
   std::vector<const Expr *> ordered;
   std::string error;
-  return buildOrderedArguments(params, expr.args, expr.argNames, ordered, error);
+  return buildOrderedArguments(params, expr.args(), expr.argNames(), ordered, error);
 }
 
 bool definitionHasArgumentCountMismatch(const Definition &def, const Expr &expr) {
@@ -164,23 +164,23 @@ bool definitionHasArgumentCountMismatch(const Definition &def, const Expr &expr)
   params.reserve(def.parameters.size());
   for (const auto &paramExpr : def.parameters) {
     ParameterInfo param;
-    param.name = paramExpr.name;
+    param.name = paramExpr.name();
     extractExplicitBindingType(paramExpr, param.binding);
-    if (paramExpr.args.size() == 1) {
-      param.defaultExpr = &paramExpr.args.front();
+    if (paramExpr.args().size() == 1) {
+      param.defaultExpr = &paramExpr.args().front();
     }
     params.push_back(std::move(param));
   }
   std::vector<const Expr *> ordered;
   std::string error;
-  if (buildOrderedArguments(params, expr.args, expr.argNames, ordered, error)) {
+  if (buildOrderedArguments(params, expr.args(), expr.argNames(), ordered, error)) {
     return false;
   }
   return error.find("argument count mismatch") != std::string::npos;
 }
 
 bool hasNamedCallArguments(const Expr &expr) {
-  for (const auto &argName : expr.argNames) {
+  for (const auto &argName : expr.argNames()) {
     if (argName.has_value()) {
       return true;
     }

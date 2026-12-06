@@ -90,7 +90,7 @@ PhaseStatus TypeCheckerExprs::resolveCallee(ExprCallContext &cc) {
   cc.calleeParamsIt = state_.paramsByDef.find(resolved);
   // `File<Mode>(path)` is the builtin handle even when the program defines its own `File` struct.
   const bool builtinFileHandleCall = !expr.isMethodCall && isSimpleCallName(expr, "File") &&
-                                     isBuiltinFileHandleCall(expr.templateArgs.size(), resolved);
+                                     isBuiltinFileHandleCall(expr.templateArgs().size(), resolved);
   if (builtinFileHandleCall) {
     it = state_.defMap.end();
     cc.resolvedDefinition = nullptr;
@@ -145,10 +145,10 @@ PhaseStatus TypeCheckerExprs::resolveCallee(ExprCallContext &cc) {
       !matchesActiveSpecialization(resolvedDefinition->fullPath) &&
       (isStdNamespacedVectorCompatibilityHelperPath(resolved, "at") ||
        isStdNamespacedVectorCompatibilityHelperPath(resolved, "at_unsafe")) &&
-      !expr.args.empty() && dispatchBootstrap.dispatchResolvers.resolveVectorTarget) {
+      !expr.args().empty() && dispatchBootstrap.dispatchResolvers.resolveVectorTarget) {
     std::string receiverElemType;
     std::string candidateElemType;
-    if (dispatchBootstrap.dispatchResolvers.resolveVectorTarget(expr.args.front(),
+    if (dispatchBootstrap.dispatchResolvers.resolveVectorTarget(expr.args().front(),
                                                                 receiverElemType) &&
         nameResolver_.extractCollectionVectorElementType(calleeParamsIt->second.front().binding,
                                                          candidateElemType) &&
@@ -159,33 +159,33 @@ PhaseStatus TypeCheckerExprs::resolveCallee(ExprCallContext &cc) {
     }
   }
   if (!expr.isMethodCall && isResolvedKeyValueConstructorPath(resolved) &&
-      expr.templateArgs.size() == 2) {
+      expr.templateArgs().size() == 2) {
     std::string keyError;
-    if (!validateBuiltinComparableKeyType(expr.templateArgs.front(), nullptr, keyError)) {
+    if (!validateBuiltinComparableKeyType(expr.templateArgs().front(), nullptr, keyError)) {
       return cc.done(failExprRootDiagnostic(std::move(keyError)));
     }
-    for (const Expr &arg : expr.args) {
+    for (const Expr &arg : expr.args()) {
       if (!validateExpr(params, locals, arg)) {
         return cc.done(false);
       }
     }
-    for (std::size_t i = 0; i < expr.args.size(); i += 2) {
-      if (i + 1 >= expr.args.size()) {
-        if (!validateExpr(params, locals, expr.args[i])) {
+    for (std::size_t i = 0; i < expr.args().size(); i += 2) {
+      if (i + 1 >= expr.args().size()) {
+        if (!validateExpr(params, locals, expr.args()[i])) {
           return cc.done(false);
         }
         break;
       }
-      if (!validateCollectionElementType(expr.args[i],
-                                         expr.templateArgs[0],
+      if (!validateCollectionElementType(expr.args()[i],
+                                         expr.templateArgs()[0],
                                          "map constructor requires key type ",
                                          params,
                                          locals,
                                          dispatchBootstrap.dispatchResolvers)) {
         return cc.done(false);
       }
-      if (!validateCollectionElementType(expr.args[i + 1],
-                                         expr.templateArgs[1],
+      if (!validateCollectionElementType(expr.args()[i + 1],
+                                         expr.templateArgs()[1],
                                          "map constructor requires value type ",
                                          params,
                                          locals,
@@ -368,27 +368,27 @@ PhaseStatus TypeCheckerExprs::validateResolvedCall(ExprCallContext &cc) {
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   if (!expr.isMethodCall && isResolvedKeyValueConstructorPath(resolved) &&
-      !(hasNamedArguments(expr.argNames) &&
+      !(hasNamedArguments(expr.argNames()) &&
         (state_.defMap.count(resolved) > 0 || nameResolver_.hasImportedDefinitionPath(resolved)))) {
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return cc.done(failExprRootDiagnostic("named arguments not supported for builtin calls"));
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return cc.done(
           failExprRootDiagnostic("block arguments require a definition target: " + resolved));
     }
-    if (expr.templateArgs.size() == 2) {
+    if (expr.templateArgs().size() == 2) {
       std::string keyError;
-      if (!validateBuiltinComparableKeyType(expr.templateArgs.front(), nullptr, keyError)) {
+      if (!validateBuiltinComparableKeyType(expr.templateArgs().front(), nullptr, keyError)) {
         return cc.done(failExprRootDiagnostic(std::move(keyError)));
       }
     }
-    for (const Expr &arg : expr.args) {
+    for (const Expr &arg : expr.args()) {
       if (!validateExpr(params, locals, arg)) {
         return cc.done(false);
       }
     }
-    if (expr.templateArgs.size() == 2 && !expr.args.empty()) {
+    if (expr.templateArgs().size() == 2 && !expr.args().empty()) {
       const Definition *currentDef = nullptr;
       if (!state_.currentValidationState.context.definitionPath.empty()) {
         auto currentDefIt =
@@ -399,12 +399,12 @@ PhaseStatus TypeCheckerExprs::validateResolvedCall(ExprCallContext &cc) {
       }
       const std::vector<std::string> *definitionTemplateArgs =
           currentDef == nullptr ? nullptr : &currentDef->templateArgs;
-      std::string definitionNamespacePrefix = expr.namespacePrefix;
+      std::string definitionNamespacePrefix = expr.namespacePrefix();
       if (currentDef != nullptr && definitionNamespacePrefix.empty()) {
         definitionNamespacePrefix = currentDef->namespacePrefix;
       }
       std::unordered_set<std::string> visitingStructs;
-      const std::string &valueType = expr.templateArgs[1];
+      const std::string &valueType = expr.templateArgs()[1];
       if (!host_.isRelocationTrivialContainerElementType(
               valueType, definitionNamespacePrefix, definitionTemplateArgs, visitingStructs)) {
         return cc.done(failExprRootDiagnostic(
@@ -413,23 +413,23 @@ PhaseStatus TypeCheckerExprs::validateResolvedCall(ExprCallContext &cc) {
             "move/reallocation semantics are implemented: " +
             valueType));
       }
-      for (std::size_t i = 0; i < expr.args.size(); i += 2) {
-        if (i + 1 >= expr.args.size()) {
-          if (!validateExpr(params, locals, expr.args[i])) {
+      for (std::size_t i = 0; i < expr.args().size(); i += 2) {
+        if (i + 1 >= expr.args().size()) {
+          if (!validateExpr(params, locals, expr.args()[i])) {
             return cc.done(false);
           }
           break;
         }
-        if (!validateCollectionElementType(expr.args[i],
-                                           expr.templateArgs[0],
+        if (!validateCollectionElementType(expr.args()[i],
+                                           expr.templateArgs()[0],
                                            "map constructor requires key type ",
                                            params,
                                            locals,
                                            dispatchBootstrap.dispatchResolvers)) {
           return cc.done(false);
         }
-        if (!validateCollectionElementType(expr.args[i + 1],
-                                           expr.templateArgs[1],
+        if (!validateCollectionElementType(expr.args()[i + 1],
+                                           expr.templateArgs()[1],
                                            "map constructor requires value type ",
                                            params,
                                            locals,
@@ -459,36 +459,37 @@ PhaseStatus TypeCheckerExprs::validateResolvedCall(ExprCallContext &cc) {
          isStdNamespacedVectorCompatibilityHelperPath(unknownCallTarget, "remove_at") ||
          isStdNamespacedVectorCompatibilityHelperPath(resolved, "remove_swap") ||
          isStdNamespacedVectorCompatibilityHelperPath(unknownCallTarget, "remove_swap"))) {
-      for (const Expr &arg : expr.args) {
+      for (const Expr &arg : expr.args()) {
         if (!validateExpr(params, locals, arg)) {
           return cc.done(false);
         }
       }
       return cc.done(true);
     }
-    if (isStdNamespacedVectorCompatibilityHelperPath(resolved, "count") && expr.args.size() != 1) {
-      if (hasNamedArguments(expr.argNames)) {
+    if (isStdNamespacedVectorCompatibilityHelperPath(resolved, "count") &&
+        expr.args().size() != 1) {
+      if (hasNamedArguments(expr.argNames())) {
         return cc.done(failExprRootDiagnostic("named arguments not supported for builtin calls"));
       }
       return cc.done(failExprRootDiagnostic("argument count mismatch for builtin count"));
     }
     if (isStdNamespacedVectorCompatibilityHelperPath(resolved, "capacity") &&
-        expr.args.size() != 1) {
-      if (hasNamedArguments(expr.argNames)) {
+        expr.args().size() != 1) {
+      if (hasNamedArguments(expr.argNames())) {
         return cc.done(failExprRootDiagnostic("named arguments not supported for builtin calls"));
       }
       return cc.done(failExprRootDiagnostic("argument count mismatch for builtin capacity"));
     }
     if (expr.isMethodCall && isStdNamespacedVectorCompatibilityHelperPath(resolved, "count") &&
-        expr.args.size() != 1) {
-      if (hasNamedArguments(expr.argNames)) {
+        expr.args().size() != 1) {
+      if (hasNamedArguments(expr.argNames())) {
         return cc.done(failExprRootDiagnostic("named arguments not supported for builtin calls"));
       }
       return cc.done(failExprRootDiagnostic("argument count mismatch for builtin count"));
     }
     if (expr.isMethodCall && isStdNamespacedVectorCompatibilityHelperPath(resolved, "capacity") &&
-        expr.args.size() != 1) {
-      if (hasNamedArguments(expr.argNames)) {
+        expr.args().size() != 1) {
+      if (hasNamedArguments(expr.argNames())) {
         return cc.done(failExprRootDiagnostic("named arguments not supported for builtin calls"));
       }
       return cc.done(failExprRootDiagnostic("argument count mismatch for builtin capacity"));
@@ -503,8 +504,10 @@ PhaseStatus TypeCheckerExprs::validateResolvedCall(ExprCallContext &cc) {
                   [](const Transform &transform) { return transform.name == "unsafe_api"; });
   if (!unsafeApiFromSafeCode) {
     const std::string &callerPath = state_.currentValidationState.context.definitionPath;
-    std::string privateViolation = privateDefinitionCallViolation(
-        state_.defMap, *resolvedDefinition, callerPath.empty() ? expr.namespacePrefix : callerPath);
+    std::string privateViolation =
+        privateDefinitionCallViolation(state_.defMap,
+                                       *resolvedDefinition,
+                                       callerPath.empty() ? expr.namespacePrefix() : callerPath);
     if (!privateViolation.empty()) {
       return cc.done(failExprRootDiagnostic(std::move(privateViolation)));
     }

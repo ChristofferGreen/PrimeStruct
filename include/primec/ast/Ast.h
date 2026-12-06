@@ -1,14 +1,79 @@
 #pragma once
 
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace primec {
+
+template <typename T> class IndirectBox {
+public:
+  IndirectBox() = default;
+  IndirectBox(const IndirectBox &other)
+      : ptr_(other.ptr_ ? std::make_unique<T>(*other.ptr_) : nullptr) {
+  }
+  IndirectBox &operator=(const IndirectBox &other) {
+    if (this == &other) {
+      return *this;
+    }
+    if (!other.ptr_) {
+      ptr_.reset();
+    } else if (ptr_) {
+      *ptr_ = *other.ptr_;
+    } else {
+      ptr_ = std::make_unique<T>(*other.ptr_);
+    }
+    return *this;
+  }
+  IndirectBox(IndirectBox &&) noexcept = default;
+  IndirectBox &operator=(IndirectBox &&) noexcept = default;
+  ~IndirectBox() = default;
+
+  bool hasValue() const noexcept {
+    return ptr_ != nullptr;
+  }
+  explicit operator bool() const noexcept {
+    return ptr_ != nullptr;
+  }
+  const T *get() const noexcept {
+    return ptr_.get();
+  }
+  T *get() noexcept {
+    return ptr_.get();
+  }
+  T &ensure() {
+    if (!ptr_) {
+      ptr_ = std::make_unique<T>();
+    }
+    return *ptr_;
+  }
+  void reset() noexcept {
+    ptr_.reset();
+  }
+  const T &operator*() const {
+    return *ptr_;
+  }
+  T &operator*() {
+    return *ptr_;
+  }
+  const T *operator->() const {
+    return ptr_.get();
+  }
+  T *operator->() {
+    return ptr_.get();
+  }
+
+private:
+  std::unique_ptr<T> ptr_;
+};
 
 enum class TransformPhase { Auto, Text, Semantic };
 
@@ -108,19 +173,91 @@ struct Transform {
   int sourceColumn = 0;
 };
 
-struct Expr {
-  enum class Kind { Literal, BoolLiteral, FloatLiteral, StringLiteral, Call, Name } kind = Kind::Literal;
+struct Expr;
+struct ExprCallColdPayload;
+struct ExprCallPayload;
+
+struct ExprLiteralPayload {
   uint64_t literalValue = 0;
-  // 8 (u8, unsigned only), 32 (i32), or 64 (i64, u64).
-  int intWidth = 32;
-  bool isUnsigned = false;
-  // The `i32` suffix of this literal was written by the `implicit-i32` text filter, not by the user, so the literal
-  // takes the type an expected type asks for. Not printed in dumps.
-  bool hasImplicitSuffix = false;
+};
+struct ExprBoolPayload {};
+struct ExprFloatPayload {
+  std::string floatValue;
+};
+struct ExprStringPayload {
+  std::string stringValue;
+};
+struct ExprNameColdPayload {
+  std::string sourceName;
+  std::vector<Transform> transforms;
+};
+struct ExprNamePayload {
+  std::string name;
+  std::string namespacePrefix;
+  IndirectBox<ExprNameColdPayload> cold;
+};
+
+struct Expr {
+  enum class Kind : uint8_t {
+    Literal = 0,
+    BoolLiteral = 1,
+    FloatLiteral = 2,
+    StringLiteral = 3,
+    Call = 4,
+    Name = 5
+  };
   // A plain literal wider than `i32` keeps its value; it must be retyped by an expected `i64` or `u64`, or validation
   // reports `integer literal out of range`. BeyondI64 is a positive value above the `i64` maximum (`literalValue`
   // holds it unsigned). Only set together with `hasImplicitSuffix`; not printed in dumps.
-  enum class WideLiteral { None, BeyondI32, BeyondI64 } wideLiteral = WideLiteral::None;
+  enum class WideLiteral : uint8_t { None = 0, BeyondI32 = 1, BeyondI64 = 2 };
+
+  using LiteralPayload = ExprLiteralPayload;
+  using BoolPayload = ExprBoolPayload;
+  using FloatPayload = ExprFloatPayload;
+  using StringPayload = ExprStringPayload;
+  using NameColdPayload = ExprNameColdPayload;
+  using NamePayload = ExprNamePayload;
+  using CallColdPayload = ExprCallColdPayload;
+  using CallPayload = ExprCallPayload;
+  using Payload = std::variant<LiteralPayload,
+                               BoolPayload,
+                               FloatPayload,
+                               StringPayload,
+                               IndirectBox<CallPayload>,
+                               NamePayload>;
+
+  inline Expr();
+  inline explicit Expr(Kind initialKind);
+  inline Expr(const Expr &other);
+  inline Expr &operator=(const Expr &other);
+  inline Expr(Expr &&other) noexcept;
+  inline Expr &operator=(Expr &&other) noexcept;
+  inline ~Expr();
+
+  Kind kind() const noexcept {
+    return static_cast<Kind>(payload_.index());
+  }
+  bool isLiteral() const noexcept {
+    return kind() == Kind::Literal;
+  }
+  bool isBoolLiteral() const noexcept {
+    return kind() == Kind::BoolLiteral;
+  }
+  bool isFloatLiteral() const noexcept {
+    return kind() == Kind::FloatLiteral;
+  }
+  bool isStringLiteral() const noexcept {
+    return kind() == Kind::StringLiteral;
+  }
+  bool isCall() const noexcept {
+    return kind() == Kind::Call;
+  }
+  bool isName() const noexcept {
+    return kind() == Kind::Name;
+  }
+
+  inline Kind setKind(Kind nextKind);
+
   // Canonical type name of an integer literal: i32, i64, u64 or u8.
   const char *integerTypeName() const {
     if (isUnsigned) {
@@ -128,24 +265,140 @@ struct Expr {
     }
     return intWidth == 64 ? "i64" : "i32";
   }
-  bool boolValue = false;
-  std::string floatValue;
+
+  uint64_t literalValue() const noexcept {
+    if (const auto *lit = std::get_if<LiteralPayload>(&payload_)) {
+      return lit->literalValue;
+    }
+    return 0;
+  }
+  uint64_t setLiteralValue(uint64_t value) noexcept {
+    assert(isLiteral());
+    if (auto *lit = std::get_if<LiteralPayload>(&payload_)) {
+      lit->literalValue = value;
+      return lit->literalValue;
+    }
+    return 0;
+  }
+  uint64_t &mutableLiteralValue() {
+    assert(isLiteral());
+    return std::get<LiteralPayload>(payload_).literalValue;
+  }
+
+  const std::string &floatValue() const noexcept {
+    if (const auto *flt = std::get_if<FloatPayload>(&payload_)) {
+      return flt->floatValue;
+    }
+    return emptyString();
+  }
+  const std::string &setFloatValue(std::string value) {
+    assert(isFloatLiteral());
+    auto &flt = std::get<FloatPayload>(payload_).floatValue;
+    flt = std::move(value);
+    return flt;
+  }
+  std::string &mutableFloatValue() {
+    assert(isFloatLiteral());
+    return std::get<FloatPayload>(payload_).floatValue;
+  }
+
+  const std::string &stringValue() const noexcept {
+    if (const auto *str = std::get_if<StringPayload>(&payload_)) {
+      return str->stringValue;
+    }
+    return emptyString();
+  }
+  const std::string &setStringValue(std::string value) {
+    assert(isStringLiteral());
+    auto &str = std::get<StringPayload>(payload_).stringValue;
+    str = std::move(value);
+    return str;
+  }
+  std::string &mutableStringValue() {
+    assert(isStringLiteral());
+    return std::get<StringPayload>(payload_).stringValue;
+  }
+
+  inline const std::string &name() const noexcept;
+  inline const std::string &setName(std::string value);
+  inline std::string &mutableName();
+
+  inline const std::string &sourceName() const noexcept;
+  inline const std::string &setSourceName(std::string value);
+  inline std::string &mutableSourceName();
+
+  inline const std::string &namespacePrefix() const noexcept;
+  inline const std::string &setNamespacePrefix(std::string value);
+  inline std::string &mutableNamespacePrefix();
+
+  inline const std::string &resolvedCallPath() const noexcept;
+  inline const std::string &setResolvedCallPath(std::string value);
+  inline std::string &mutableResolvedCallPath();
+
+  inline const std::vector<Expr> &args() const noexcept;
+  inline std::vector<Expr> &mutableArgs();
+  inline std::span<Expr> mutableArgsSpan() noexcept;
+
+  inline const std::vector<std::optional<std::string>> &argNames() const noexcept;
+  inline std::vector<std::optional<std::string>> &mutableArgNames();
+  inline std::span<std::optional<std::string>> mutableArgNamesSpan() noexcept;
+
+  inline const std::vector<Expr> &bodyArguments() const noexcept;
+  inline std::vector<Expr> &mutableBodyArguments();
+  inline std::span<Expr> mutableBodyArgumentsSpan() noexcept;
+
+  inline const std::vector<std::string> &templateArgs() const noexcept;
+  inline std::vector<std::string> &mutableTemplateArgs();
+  inline std::span<std::string> mutableTemplateArgsSpan() noexcept;
+
+  inline const std::vector<TemplateArgument> &templateArgDetails() const noexcept;
+  inline std::vector<TemplateArgument> &mutableTemplateArgDetails();
+  inline std::span<TemplateArgument> mutableTemplateArgDetailsSpan() noexcept;
+
+  inline const std::vector<Transform> &transforms() const noexcept;
+  inline std::vector<Transform> &mutableTransforms();
+  inline std::span<Transform> mutableTransformsSpan() noexcept;
+
+  inline const std::vector<std::string> &lambdaCaptures() const noexcept;
+  inline std::vector<std::string> &mutableLambdaCaptures();
+  inline std::span<std::string> mutableLambdaCapturesSpan() noexcept;
+
+  inline const std::vector<Expr> &lambdaInitCaptures() const noexcept;
+  inline std::vector<Expr> &mutableLambdaInitCaptures();
+  inline std::span<Expr> mutableLambdaInitCapturesSpan() noexcept;
+
+  const NamePayload *namePayloadPtr() const noexcept {
+    return std::get_if<NamePayload>(&payload_);
+  }
+  const CallPayload *callPayloadPtr() const noexcept {
+    if (const auto *box = std::get_if<IndirectBox<CallPayload>>(&payload_)) {
+      return box->get();
+    }
+    return nullptr;
+  }
+  CallPayload *callPayloadPtr() noexcept {
+    if (auto *box = std::get_if<IndirectBox<CallPayload>>(&payload_)) {
+      return box->get();
+    }
+    return nullptr;
+  }
+  inline void releasePayloadStorage() noexcept;
+
+  uint64_t semanticNodeId = 0;
+  int32_t sourceLine = 0;
+  int32_t sourceColumn = 0;
+  // 8 (u8, unsigned only), 32 (i32), or 64 (i64, u64).
+  int intWidth = 32;
   int floatWidth = 32;
-  std::string stringValue;
-  std::string name;
-  // Original parsed callee/member spelling, retained for diagnostics after
-  // semantic rewrites specialize or canonicalize name.
-  std::string sourceName;
+  WideLiteral wideLiteral = WideLiteral::None;
+  bool isUnsigned = false;
+  // The `i32` suffix of this literal was written by the `implicit-i32` text filter, not by the user, so the literal
+  // takes the type an expected type asks for. Not printed in dumps.
+  bool hasImplicitSuffix = false;
+  bool boolValue = false;
   bool sourceIsMethodCall = false;
-  std::vector<Expr> args;
-  std::vector<std::optional<std::string>> argNames;
-  std::vector<Expr> bodyArguments;
   // True when `{ ... }` was present in the source, even if the list is empty.
   bool hasBodyArguments = false;
-  std::vector<std::string> templateArgs;
-  std::vector<TemplateArgument> templateArgDetails;
-  std::string namespacePrefix;
-  std::vector<Transform> transforms;
   bool isBinding = false;
   bool isBraceConstructor = false;
   // True when this call was written (or rewritten) as dot-call syntax,
@@ -157,14 +410,54 @@ struct Expr {
   bool isMethodCall = false;
   bool isFieldAccess = false;
   bool isLambda = false;
+  bool isSpread = false;
+
+private:
+  bool sourceMatchesName_ = false;
+  Payload payload_;
+
+  inline CallPayload &ensureCallPayload();
+
+  static const std::string &emptyString() noexcept {
+    static const std::string Empty;
+    return Empty;
+  }
+  static const std::vector<Expr> &emptyExprVector() noexcept {
+    static const std::vector<Expr> Empty;
+    return Empty;
+  }
+  static const std::vector<std::optional<std::string>> &emptyOptionalStringVector() noexcept {
+    static const std::vector<std::optional<std::string>> Empty;
+    return Empty;
+  }
+  static const std::vector<std::string> &emptyStringVector() noexcept {
+    static const std::vector<std::string> Empty;
+    return Empty;
+  }
+  static const std::vector<TemplateArgument> &emptyTemplateArgumentVector() noexcept {
+    static const std::vector<TemplateArgument> Empty;
+    return Empty;
+  }
+  static const std::vector<Transform> &emptyTransformVector() noexcept {
+    static const std::vector<Transform> Empty;
+    return Empty;
+  }
+};
+
+struct ExprCallColdPayload {
+  std::string sourceName;
+  std::vector<Expr> bodyArguments;
+  std::vector<std::string> templateArgs;
+  std::vector<TemplateArgument> templateArgDetails;
   std::vector<std::string> lambdaCaptures;
   // Init captures (`[mut calls{0i32}]`): binding expressions whose single argument is the initializer, evaluated
   // where the lambda is written. The lambda-closure pass turns them into closure fields.
   std::vector<Expr> lambdaInitCaptures;
-  bool isSpread = false;
-  int sourceLine = 0;
-  int sourceColumn = 0;
-  uint64_t semanticNodeId = 0;
+};
+
+struct ExprCallPayload {
+  std::string name;
+  std::string namespacePrefix;
   // Fully-resolved internal definition path for this call, as decided once
   // by template monomorphization's resolveCalleePath/selectHelperOverloadPath.
   // Populated unconditionally for both direct and method calls, independent
@@ -174,7 +467,417 @@ struct Expr {
   // conventions. Empty when this expression is not a resolvable call (e.g.
   // literals, bindings, compile-time predicate forms).
   std::string resolvedCallPath;
+  std::vector<Expr> args;
+  std::vector<std::optional<std::string>> argNames;
+  std::vector<Transform> transforms;
+  IndirectBox<ExprCallColdPayload> cold;
 };
+
+inline Expr::Expr() = default;
+inline Expr::Expr(Kind initialKind) {
+  setKind(initialKind);
+}
+inline Expr::Expr(const Expr &other) = default;
+inline Expr &Expr::operator=(const Expr &other) = default;
+inline Expr::Expr(Expr &&other) noexcept = default;
+inline Expr &Expr::operator=(Expr &&other) noexcept = default;
+inline Expr::~Expr() = default;
+
+inline Expr::Kind Expr::setKind(Kind nextKind) {
+  if (nextKind == kind()) {
+    return nextKind;
+  }
+  if (nextKind == Kind::Call && isName()) {
+    NamePayload prev = std::move(std::get<NamePayload>(payload_));
+    const bool matchedSourceName = sourceMatchesName_;
+    sourceMatchesName_ = false;
+    auto &call = payload_.emplace<IndirectBox<CallPayload>>().ensure();
+    call.name = std::move(prev.name);
+    call.namespacePrefix = std::move(prev.namespacePrefix);
+    if (prev.cold) {
+      if (!matchedSourceName && !prev.cold->sourceName.empty()) {
+        call.cold.ensure().sourceName = std::move(prev.cold->sourceName);
+      }
+      call.transforms = std::move(prev.cold->transforms);
+    }
+    sourceMatchesName_ = matchedSourceName;
+    return nextKind;
+  }
+  sourceMatchesName_ = false;
+  switch (nextKind) {
+  case Kind::Literal:
+    payload_.emplace<LiteralPayload>();
+    break;
+  case Kind::BoolLiteral:
+    payload_.emplace<BoolPayload>();
+    break;
+  case Kind::FloatLiteral:
+    payload_.emplace<FloatPayload>();
+    break;
+  case Kind::StringLiteral:
+    payload_.emplace<StringPayload>();
+    break;
+  case Kind::Call:
+    payload_.emplace<IndirectBox<CallPayload>>().ensure();
+    break;
+  case Kind::Name:
+    payload_.emplace<NamePayload>();
+    break;
+  }
+  return nextKind;
+}
+
+inline Expr::CallPayload &Expr::ensureCallPayload() {
+  if (isLiteral() || isName()) {
+    setKind(Kind::Call);
+  }
+  assert(isCall());
+  return std::get<IndirectBox<CallPayload>>(payload_).ensure();
+}
+
+inline const std::string &Expr::name() const noexcept {
+  if (const auto *nameData = std::get_if<NamePayload>(&payload_)) {
+    return nameData->name;
+  }
+  if (const auto *callData = callPayloadPtr()) {
+    return callData->name;
+  }
+  return emptyString();
+}
+
+inline const std::string &Expr::setName(std::string value) {
+  if (isLiteral()) {
+    setKind(Kind::Name);
+  }
+  if (auto *nameData = std::get_if<NamePayload>(&payload_)) {
+    if (sourceMatchesName_) {
+      nameData->cold.ensure().sourceName = nameData->name;
+      sourceMatchesName_ = false;
+    }
+    nameData->name = std::move(value);
+    return nameData->name;
+  }
+  assert(isCall());
+  auto &callData = ensureCallPayload();
+  if (sourceMatchesName_) {
+    callData.cold.ensure().sourceName = callData.name;
+    sourceMatchesName_ = false;
+  }
+  callData.name = std::move(value);
+  return callData.name;
+}
+
+inline std::string &Expr::mutableName() {
+  if (isLiteral()) {
+    setKind(Kind::Name);
+  }
+  if (auto *nameData = std::get_if<NamePayload>(&payload_)) {
+    if (sourceMatchesName_) {
+      nameData->cold.ensure().sourceName = nameData->name;
+      sourceMatchesName_ = false;
+    }
+    return nameData->name;
+  }
+  assert(isCall());
+  auto &callData = ensureCallPayload();
+  if (sourceMatchesName_) {
+    callData.cold.ensure().sourceName = callData.name;
+    sourceMatchesName_ = false;
+  }
+  return callData.name;
+}
+
+inline const std::string &Expr::sourceName() const noexcept {
+  if (const auto *nameData = std::get_if<NamePayload>(&payload_)) {
+    if (sourceMatchesName_) {
+      return nameData->name;
+    }
+    if (nameData->cold) {
+      return nameData->cold->sourceName;
+    }
+    return emptyString();
+  }
+  if (const auto *callData = callPayloadPtr()) {
+    if (sourceMatchesName_) {
+      return callData->name;
+    }
+    if (callData->cold) {
+      return callData->cold->sourceName;
+    }
+    return emptyString();
+  }
+  return emptyString();
+}
+
+inline const std::string &Expr::setSourceName(std::string value) {
+  if (isLiteral()) {
+    setKind(Kind::Name);
+  }
+  if (auto *nameData = std::get_if<NamePayload>(&payload_)) {
+    if ((!nameData->cold || nameData->cold->sourceName.empty()) && value == nameData->name) {
+      sourceMatchesName_ = true;
+      return nameData->name;
+    }
+    sourceMatchesName_ = false;
+    auto &src = nameData->cold.ensure().sourceName;
+    src = std::move(value);
+    return src;
+  }
+  if (isCall()) {
+    auto &callData = ensureCallPayload();
+    if ((!callData.cold || callData.cold->sourceName.empty()) && value == callData.name) {
+      sourceMatchesName_ = true;
+      return callData.name;
+    }
+    sourceMatchesName_ = false;
+    auto &src = callData.cold.ensure().sourceName;
+    src = std::move(value);
+    return src;
+  }
+  return emptyString();
+}
+
+inline std::string &Expr::mutableSourceName() {
+  if (isLiteral()) {
+    setKind(Kind::Name);
+  }
+  if (auto *nameData = std::get_if<NamePayload>(&payload_)) {
+    if (sourceMatchesName_) {
+      nameData->cold.ensure().sourceName = nameData->name;
+      sourceMatchesName_ = false;
+    }
+    return nameData->cold.ensure().sourceName;
+  }
+  assert(isCall());
+  auto &callData = ensureCallPayload();
+  if (sourceMatchesName_) {
+    callData.cold.ensure().sourceName = callData.name;
+    sourceMatchesName_ = false;
+  }
+  return callData.cold.ensure().sourceName;
+}
+
+inline const std::string &Expr::namespacePrefix() const noexcept {
+  if (const auto *nameData = std::get_if<NamePayload>(&payload_)) {
+    return nameData->namespacePrefix;
+  }
+  if (const auto *callData = callPayloadPtr()) {
+    return callData->namespacePrefix;
+  }
+  return emptyString();
+}
+
+inline const std::string &Expr::setNamespacePrefix(std::string value) {
+  if (auto *nameData = std::get_if<NamePayload>(&payload_)) {
+    nameData->namespacePrefix = std::move(value);
+    return nameData->namespacePrefix;
+  }
+  if (isCall()) {
+    auto &ns = ensureCallPayload().namespacePrefix;
+    ns = std::move(value);
+    return ns;
+  }
+  return emptyString();
+}
+
+inline std::string &Expr::mutableNamespacePrefix() {
+  if (isLiteral()) {
+    setKind(Kind::Name);
+  }
+  if (auto *nameData = std::get_if<NamePayload>(&payload_)) {
+    return nameData->namespacePrefix;
+  }
+  return ensureCallPayload().namespacePrefix;
+}
+
+inline const std::string &Expr::resolvedCallPath() const noexcept {
+  if (const auto *callData = callPayloadPtr()) {
+    return callData->resolvedCallPath;
+  }
+  return emptyString();
+}
+
+inline const std::string &Expr::setResolvedCallPath(std::string value) {
+  if (isCall()) {
+    auto &path = ensureCallPayload().resolvedCallPath;
+    path = std::move(value);
+    return path;
+  }
+  return emptyString();
+}
+
+inline std::string &Expr::mutableResolvedCallPath() {
+  return ensureCallPayload().resolvedCallPath;
+}
+
+inline const std::vector<Expr> &Expr::args() const noexcept {
+  if (const auto *callData = callPayloadPtr()) {
+    return callData->args;
+  }
+  return emptyExprVector();
+}
+
+inline std::vector<Expr> &Expr::mutableArgs() {
+  return ensureCallPayload().args;
+}
+
+inline std::span<Expr> Expr::mutableArgsSpan() noexcept {
+  if (auto *callData = callPayloadPtr()) {
+    return callData->args;
+  }
+  return {};
+}
+
+inline const std::vector<std::optional<std::string>> &Expr::argNames() const noexcept {
+  if (const auto *callData = callPayloadPtr()) {
+    return callData->argNames;
+  }
+  return emptyOptionalStringVector();
+}
+
+inline std::vector<std::optional<std::string>> &Expr::mutableArgNames() {
+  return ensureCallPayload().argNames;
+}
+
+inline std::span<std::optional<std::string>> Expr::mutableArgNamesSpan() noexcept {
+  if (auto *callData = callPayloadPtr()) {
+    return callData->argNames;
+  }
+  return {};
+}
+
+inline const std::vector<Expr> &Expr::bodyArguments() const noexcept {
+  if (const auto *callData = callPayloadPtr(); callData != nullptr && callData->cold) {
+    return callData->cold->bodyArguments;
+  }
+  return emptyExprVector();
+}
+
+inline std::vector<Expr> &Expr::mutableBodyArguments() {
+  return ensureCallPayload().cold.ensure().bodyArguments;
+}
+
+inline std::span<Expr> Expr::mutableBodyArgumentsSpan() noexcept {
+  if (auto *callData = callPayloadPtr(); callData != nullptr && callData->cold) {
+    return callData->cold->bodyArguments;
+  }
+  return {};
+}
+
+inline const std::vector<std::string> &Expr::templateArgs() const noexcept {
+  if (const auto *callData = callPayloadPtr(); callData != nullptr && callData->cold) {
+    return callData->cold->templateArgs;
+  }
+  return emptyStringVector();
+}
+
+inline std::vector<std::string> &Expr::mutableTemplateArgs() {
+  return ensureCallPayload().cold.ensure().templateArgs;
+}
+
+inline std::span<std::string> Expr::mutableTemplateArgsSpan() noexcept {
+  if (auto *callData = callPayloadPtr(); callData != nullptr && callData->cold) {
+    return callData->cold->templateArgs;
+  }
+  return {};
+}
+
+inline const std::vector<TemplateArgument> &Expr::templateArgDetails() const noexcept {
+  if (const auto *callData = callPayloadPtr(); callData != nullptr && callData->cold) {
+    return callData->cold->templateArgDetails;
+  }
+  return emptyTemplateArgumentVector();
+}
+
+inline std::vector<TemplateArgument> &Expr::mutableTemplateArgDetails() {
+  return ensureCallPayload().cold.ensure().templateArgDetails;
+}
+
+inline std::span<TemplateArgument> Expr::mutableTemplateArgDetailsSpan() noexcept {
+  if (auto *callData = callPayloadPtr(); callData != nullptr && callData->cold) {
+    return callData->cold->templateArgDetails;
+  }
+  return {};
+}
+
+inline const std::vector<Transform> &Expr::transforms() const noexcept {
+  if (const auto *callData = callPayloadPtr()) {
+    return callData->transforms;
+  }
+  if (const auto *nameData = std::get_if<NamePayload>(&payload_);
+      nameData != nullptr && nameData->cold) {
+    return nameData->cold->transforms;
+  }
+  return emptyTransformVector();
+}
+
+inline std::vector<Transform> &Expr::mutableTransforms() {
+  if (isLiteral()) {
+    setKind(Kind::Name);
+  }
+  if (auto *nameData = std::get_if<NamePayload>(&payload_)) {
+    return nameData->cold.ensure().transforms;
+  }
+  return ensureCallPayload().transforms;
+}
+
+inline std::span<Transform> Expr::mutableTransformsSpan() noexcept {
+  if (auto *callData = callPayloadPtr()) {
+    return callData->transforms;
+  }
+  if (auto *nameData = std::get_if<NamePayload>(&payload_); nameData != nullptr && nameData->cold) {
+    return nameData->cold->transforms;
+  }
+  return {};
+}
+
+inline const std::vector<std::string> &Expr::lambdaCaptures() const noexcept {
+  if (const auto *callData = callPayloadPtr(); callData != nullptr && callData->cold) {
+    return callData->cold->lambdaCaptures;
+  }
+  return emptyStringVector();
+}
+
+inline std::vector<std::string> &Expr::mutableLambdaCaptures() {
+  return ensureCallPayload().cold.ensure().lambdaCaptures;
+}
+
+inline std::span<std::string> Expr::mutableLambdaCapturesSpan() noexcept {
+  if (auto *callData = callPayloadPtr(); callData != nullptr && callData->cold) {
+    return callData->cold->lambdaCaptures;
+  }
+  return {};
+}
+
+inline const std::vector<Expr> &Expr::lambdaInitCaptures() const noexcept {
+  if (const auto *callData = callPayloadPtr(); callData != nullptr && callData->cold) {
+    return callData->cold->lambdaInitCaptures;
+  }
+  return emptyExprVector();
+}
+
+inline std::vector<Expr> &Expr::mutableLambdaInitCaptures() {
+  return ensureCallPayload().cold.ensure().lambdaInitCaptures;
+}
+
+inline std::span<Expr> Expr::mutableLambdaInitCapturesSpan() noexcept {
+  if (auto *callData = callPayloadPtr(); callData != nullptr && callData->cold) {
+    return callData->cold->lambdaInitCaptures;
+  }
+  return {};
+}
+
+inline void Expr::releasePayloadStorage() noexcept {
+  sourceMatchesName_ = false;
+  if (auto *box = std::get_if<IndirectBox<CallPayload>>(&payload_)) {
+    box->reset();
+  } else if (auto *nameData = std::get_if<NamePayload>(&payload_)) {
+    nameData->cold.reset();
+  }
+  hasBodyArguments = false;
+}
+
+static_assert(sizeof(Expr) < 128, "Expr must remain compact (< 128 bytes)");
 
 struct SumVariant {
   std::string name;

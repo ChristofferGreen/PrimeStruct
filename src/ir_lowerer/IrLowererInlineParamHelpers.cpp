@@ -23,8 +23,8 @@ bool isBlockPlaceArgumentExpr(
     const Expr &expr,
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     const std::function<bool(const Expr &)> &isElementPlace) {
-  return isSimpleCallName(expr, "block") && expr.args.empty() && !expr.bodyArguments.empty() &&
-         !expr.bodyArguments.back().isBinding &&
+  return isSimpleCallName(expr, "block") && expr.args().empty() && !expr.bodyArguments().empty() &&
+         !expr.bodyArguments().back().isBinding &&
          !isOwnedTemporaryArgumentExpr(expr, resolveDefinitionCall, isElementPlace);
 }
 
@@ -52,7 +52,7 @@ bool callReturnsReference(const Expr &call,
                           const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall,
                           const ResolveInlineParameterDefinitionCallFn &resolveMethodCall,
                           std::string &error) {
-  if (call.kind != Expr::Kind::Call || call.isBinding) {
+  if (call.kind() != Expr::Kind::Call || call.isBinding) {
     return false;
   }
   // A builtin method has no definition: probe without leaking a resolution error.
@@ -270,7 +270,8 @@ bool emitBuiltinSoaToAosStructBridge(
 // a `Reference<T>` or `[T mut]` scalar parameter takes as it is instead of borrowing a temporary copy of it.
 bool isReferenceReturningCallExpr(
     const Expr &arg, const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall) {
-  if (arg.kind != Expr::Kind::Call || arg.isMethodCall || arg.isBinding || !resolveDefinitionCall) {
+  if (arg.kind() != Expr::Kind::Call || arg.isMethodCall || arg.isBinding ||
+      !resolveDefinitionCall) {
     return false;
   }
   const Definition *callee = resolveDefinitionCall(arg);
@@ -284,11 +285,11 @@ bool resolveIdentityReferenceForwardParamIndex(const Definition &callee, size_t 
     return false;
   }
   const Expr &returnExpr = *callee.returnExpr;
-  if (returnExpr.kind != Expr::Kind::Name) {
+  if (returnExpr.kind() != Expr::Kind::Name) {
     return false;
   }
   for (size_t i = 0; i < callee.parameters.size(); ++i) {
-    if (callee.parameters[i].name == returnExpr.name) {
+    if (callee.parameters[i].name() == returnExpr.name()) {
       indexOut = i;
       return true;
     }
@@ -302,12 +303,12 @@ bool peelMapReferenceReceiverExpr(const Expr &receiverExpr,
   const Expr *current = &receiverExpr;
   bool changed = false;
   for (size_t peelSteps = 0; peelSteps < 8; ++peelSteps) {
-    if (current->kind != Expr::Kind::Call) {
+    if (current->kind() != Expr::Kind::Call) {
       break;
     }
     if ((isSimpleCallName(*current, "location") || isSimpleCallName(*current, "dereference")) &&
-        current->args.size() == 1) {
-      current = &current->args.front();
+        current->args().size() == 1) {
+      current = &current->args().front();
       changed = true;
       continue;
     }
@@ -316,11 +317,12 @@ bool peelMapReferenceReceiverExpr(const Expr &receiverExpr,
     }
     const Definition *callee = resolveDefinitionCall(*current);
     size_t forwardedParamIndex = 0;
-    if (callee == nullptr || !resolveIdentityReferenceForwardParamIndex(*callee, forwardedParamIndex) ||
-        forwardedParamIndex >= current->args.size()) {
+    if (callee == nullptr ||
+        !resolveIdentityReferenceForwardParamIndex(*callee, forwardedParamIndex) ||
+        forwardedParamIndex >= current->args().size()) {
       break;
     }
-    current = &current->args[forwardedParamIndex];
+    current = &current->args()[forwardedParamIndex];
     changed = true;
   }
   if (!changed) {
@@ -333,15 +335,16 @@ bool peelMapReferenceReceiverExpr(const Expr &receiverExpr,
 bool rewriteMapReferenceFieldAccessReceiverExpr(const Expr &argExpr,
                                                 const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall,
                                                 Expr &rewrittenExpr) {
-  if (argExpr.kind != Expr::Kind::Call || !argExpr.isFieldAccess || argExpr.args.size() != 1) {
+  if (argExpr.kind() != Expr::Kind::Call || !argExpr.isFieldAccess || argExpr.args().size() != 1) {
     return false;
   }
   Expr peeledReceiver;
-  if (!peelMapReferenceReceiverExpr(argExpr.args.front(), resolveDefinitionCall, peeledReceiver)) {
+  if (!peelMapReferenceReceiverExpr(
+          argExpr.args().front(), resolveDefinitionCall, peeledReceiver)) {
     return false;
   }
   rewrittenExpr = argExpr;
-  rewrittenExpr.args.front() = std::move(peeledReceiver);
+  rewrittenExpr.mutableArgs().front() = std::move(peeledReceiver);
   return true;
 }
 
@@ -436,9 +439,9 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
               isBuiltinVectorElementPlace) &&
           !isSimpleCallName(*orderedArg, "move")));
     // A binding passed to a `move` parameter is the callee's now.
-    if (orderedArg != nullptr && orderedArg->kind == Expr::Kind::Name &&
+    if (orderedArg != nullptr && orderedArg->kind() == Expr::Kind::Name &&
         parameterHasTransform(param, "move")) {
-      emitReleaseDropFlag(callerLocals, orderedArg->name, emitInstruction);
+      emitReleaseDropFlag(callerLocals, orderedArg->name(), emitInstruction);
     }
     LocalInfo paramInfo;
     if (!inferCallParameterLocalInfo(param, paramInfo, error)) {
@@ -544,14 +547,14 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
     // Uniform-field structs lower as array handles; a copy parameter still gets struct storage.
     const bool isCopiedStructArray = isCopyParam && paramInfo.kind == LocalInfo::Kind::Array &&
                                      !paramInfo.structTypeName.empty();
-    if (orderedArg != nullptr && orderedArg->kind == Expr::Kind::Name && !isCopiedStructArray &&
+    if (orderedArg != nullptr && orderedArg->kind() == Expr::Kind::Name && !isCopiedStructArray &&
         isDirectSequentialHandle(paramInfo)) {
-      auto argIt = callerLocals.find(orderedArg->name);
+      auto argIt = callerLocals.find(orderedArg->name());
       if (argIt != callerLocals.end() &&
           sequentialHandleKindsCompatible(paramInfo, argIt->second)) {
         preserveSequentialHandleArgumentInfo(paramInfo, argIt->second);
         emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(argIt->second.index));
-        calleeLocals.emplace(param.name, paramInfo);
+        calleeLocals.emplace(param.name(), paramInfo);
         emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(paramInfo.index));
         continue;
       }
@@ -582,7 +585,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       paramInfo.stringSource = source;
       paramInfo.stringIndex = index;
       paramInfo.argvChecked = argvChecked;
-      calleeLocals.emplace(param.name, paramInfo);
+      calleeLocals.emplace(param.name(), paramInfo);
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(paramInfo.index));
       continue;
     }
@@ -590,16 +593,16 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
     // `box.number` names a place inside a struct local: a scalar reference parameter takes its address (as
     // `location(box.number)` does) instead of borrowing a temporary copy, so a write reaches the field.
     auto isStructFieldPlaceExpr = [&](const Expr &arg, const auto &locals) -> bool {
-      return arg.kind == Expr::Kind::Call && arg.isFieldAccess && arg.args.size() == 1 &&
-             !inferStructExprPath(arg.args.front(), locals).empty();
+      return arg.kind() == Expr::Kind::Call && arg.isFieldAccess && arg.args().size() == 1 &&
+             !inferStructExprPath(arg.args().front(), locals).empty();
     };
     auto emitFieldPlaceAddress = [&](const Expr &arg, const auto &locals) -> bool {
       Expr locationCall;
-      locationCall.kind = Expr::Kind::Call;
-      locationCall.name = "location";
+      locationCall.setKind(Expr::Kind::Call);
+      locationCall.setName("location");
       locationCall.sourceLine = arg.sourceLine;
       locationCall.sourceColumn = arg.sourceColumn;
-      locationCall.args.push_back(arg);
+      locationCall.mutableArgs().push_back(arg);
       return emitExpr(locationCall, locals);
     };
 
@@ -613,8 +616,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       }
       const Expr &argExpr = *orderedArg;
       auto emitMutableScalarReference = [&](const Expr &arg) -> bool {
-        if (arg.kind == Expr::Kind::Name) {
-          auto it = callerLocals.find(arg.name);
+        if (arg.kind() == Expr::Kind::Name) {
+          auto it = callerLocals.find(arg.name());
           if (it != callerLocals.end() && it->second.structTypeName.empty() &&
               it->second.valueKind == paramInfo.valueKind && !it->second.isFileHandle &&
               !it->second.isFileError && !it->second.isResult) {
@@ -653,7 +656,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       }
       LocalInfo aliasedParamInfo = paramInfo;
       aliasedParamInfo.kind = LocalInfo::Kind::Reference;
-      calleeLocals.emplace(param.name, aliasedParamInfo);
+      calleeLocals.emplace(param.name(), aliasedParamInfo);
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(aliasedParamInfo.index));
       continue;
     }
@@ -667,7 +670,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       Expr rewrittenMapReferenceArgExpr;
       const Expr *argExprPtr = orderedArg;
       if (shouldRewriteMapReferenceReceiverForParam(paramInfo) &&
-          orderedArg->kind == Expr::Kind::Call &&
+          orderedArg->kind() == Expr::Kind::Call &&
           rewriteMapReferenceFieldAccessReceiverExpr(
               *orderedArg, resolveDefinitionCall, rewrittenMapReferenceArgExpr)) {
         argExprPtr = &rewrittenMapReferenceArgExpr;
@@ -681,8 +684,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       }
       const Expr &argExpr = *argExprPtr;
       auto emitStructPointer = [&](const Expr &arg) -> bool {
-        if (arg.kind == Expr::Kind::Name) {
-          auto it = callerLocals.find(arg.name);
+        if (arg.kind() == Expr::Kind::Name) {
+          auto it = callerLocals.find(arg.name());
           if (it != callerLocals.end()) {
             if (it->second.kind == LocalInfo::Kind::Reference) {
               emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
@@ -702,15 +705,15 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       }
       LocalInfo aliasedParamInfo = paramInfo;
       aliasedParamInfo.kind = LocalInfo::Kind::Reference;
-      calleeLocals.emplace(param.name, aliasedParamInfo);
+      calleeLocals.emplace(param.name(), aliasedParamInfo);
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(aliasedParamInfo.index));
       continue;
     }
 
     if (paramInfo.kind == LocalInfo::Kind::Value && !paramInfo.isMutable && !isCopyParam &&
         !paramInfo.isFileHandle && !paramInfo.structTypeName.empty() && orderedArg != nullptr &&
-        orderedArg->kind == Expr::Kind::Name) {
-      auto argIt = callerLocals.find(orderedArg->name);
+        orderedArg->kind() == Expr::Kind::Name) {
+      auto argIt = callerLocals.find(orderedArg->name());
       if (argIt != callerLocals.end() &&
           argIt->second.kind == LocalInfo::Kind::Value &&
           isStructParamMatch(calleePath, paramInfo.structTypeName, argIt->second.structTypeName) &&
@@ -719,7 +722,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
           (paramInfo.keyValueValueKind == LocalInfo::ValueKind::Unknown ||
            paramInfo.keyValueValueKind == argIt->second.keyValueValueKind)) {
         emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(argIt->second.index));
-        calleeLocals.emplace(param.name, paramInfo);
+        calleeLocals.emplace(param.name(), paramInfo);
         emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(paramInfo.index));
         continue;
       }
@@ -732,8 +735,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         !paramInfo.isFileHandle && !parameterHasTransform(param, "move") &&
         !paramInfo.structTypeName.empty() &&
         isCollectionVectorRecordPath(paramInfo.structTypeName) && orderedArg != nullptr &&
-        orderedArg->kind == Expr::Kind::Name) {
-      auto argIt = callerLocals.find(orderedArg->name);
+        orderedArg->kind() == Expr::Kind::Name) {
+      auto argIt = callerLocals.find(orderedArg->name());
       const std::string argStruct = inferStructExprPath(*orderedArg, callerLocals);
       if (argIt != callerLocals.end() &&
           (argIt->second.kind == LocalInfo::Kind::Value ||
@@ -749,7 +752,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         if (!emitExpr(*orderedArg, callerLocals)) {
           return false;
         }
-        calleeLocals.emplace(param.name, borrowedParamInfo);
+        calleeLocals.emplace(param.name(), borrowedParamInfo);
         emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(paramInfo.index));
         continue;
       }
@@ -793,7 +796,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
           return false;
         }
         emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(copiedParamInfo.index));
-        calleeLocals.emplace(param.name, copiedParamInfo);
+        calleeLocals.emplace(param.name(), copiedParamInfo);
         continue;
       }
 
@@ -810,11 +813,10 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       const int32_t srcPtrLocal = allocTempLocal();
       bool emittedStructArgsPackAccessArg = false;
       std::string accessName;
-      if (orderedArg->kind == Expr::Kind::Call &&
-          getBuiltinArrayAccessName(*orderedArg, accessName) &&
-          orderedArg->args.size() == 2) {
-        const auto targetInfo =
-            ir_lowerer::resolveArrayVectorAccessTargetInfo(orderedArg->args.front(), callerLocals);
+      if (orderedArg->kind() == Expr::Kind::Call &&
+          getBuiltinArrayAccessName(*orderedArg, accessName) && orderedArg->args().size() == 2) {
+        const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
+            orderedArg->args().front(), callerLocals);
         const bool isStructArgsPackAccess =
             targetInfo.isArgsPackTarget &&
             !targetInfo.isVectorTarget &&
@@ -823,8 +825,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         if (isStructArgsPackAccess) {
           if (!ir_lowerer::emitArrayVectorIndexedAccess(
                   accessName,
-                  orderedArg->args.front(),
-                  orderedArg->args[1],
+                  orderedArg->args().front(),
+                  orderedArg->args()[1],
                   callerLocals,
                   [&](const Expr &valueExpr, const LocalMap &valueLocals) {
                     return inferExprKind(valueExpr, valueLocals);
@@ -897,7 +899,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
                : shouldDisarmStructCopySourceExpr(*orderedArg, isBuiltinVectorElementPlace))) {
         emitDisarmTemporaryStructAfterCopy(emitInstruction, srcPtrLocal, copiedParamInfo.structTypeName);
       }
-      calleeLocals.emplace(param.name, copiedParamInfo);
+      calleeLocals.emplace(param.name(), copiedParamInfo);
       continue;
     }
 
@@ -925,8 +927,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       }
       const Expr &argExpr = *orderedArg;
       auto emitStructReference = [&](const Expr &arg) -> bool {
-        if (arg.kind == Expr::Kind::Name) {
-          auto it = callerLocals.find(arg.name);
+        if (arg.kind() == Expr::Kind::Name) {
+          auto it = callerLocals.find(arg.name());
           if (it != callerLocals.end()) {
             if (it->second.kind == LocalInfo::Kind::Reference) {
               emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
@@ -945,7 +947,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       if (!emitStructReference(argExpr)) {
         return false;
       }
-      calleeLocals.emplace(param.name, paramInfo);
+      calleeLocals.emplace(param.name(), paramInfo);
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(paramInfo.index));
       continue;
     }
@@ -963,8 +965,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       }
       const Expr &argExpr = *orderedArg;
       auto emitScalarReference = [&](const Expr &arg) -> bool {
-        if (arg.kind == Expr::Kind::Name) {
-          auto it = callerLocals.find(arg.name);
+        if (arg.kind() == Expr::Kind::Name) {
+          auto it = callerLocals.find(arg.name());
           if (it != callerLocals.end() && it->second.structTypeName.empty() &&
               it->second.valueKind == paramInfo.valueKind && !it->second.isFileHandle &&
               !it->second.isFileError && !it->second.isResult) {
@@ -981,7 +983,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
           }
         }
 
-        if ((isSimpleCallName(arg, "location") && arg.args.size() == 1) ||
+        if ((isSimpleCallName(arg, "location") && arg.args().size() == 1) ||
             isReferenceReturningCallExpr(arg, resolveDefinitionCall)) {
           ReferenceCallAddressScope addressScope;
           return emitExpr(arg, callerLocals);
@@ -1002,7 +1004,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       if (!emitScalarReference(argExpr)) {
         return false;
       }
-      calleeLocals.emplace(param.name, paramInfo);
+      calleeLocals.emplace(param.name(), paramInfo);
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(paramInfo.index));
       continue;
     }
@@ -1012,12 +1014,12 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         error = "argument count mismatch";
         return false;
       }
-      if (orderedArg->kind == Expr::Kind::Name) {
-        auto it = callerLocals.find(orderedArg->name);
+      if (orderedArg->kind() == Expr::Kind::Name) {
+        auto it = callerLocals.find(orderedArg->name());
         if (it != callerLocals.end() && it->second.isFileHandle) {
           LocalInfo aliasedParamInfo = paramInfo;
           aliasedParamInfo.index = it->second.index;
-          calleeLocals.emplace(param.name, aliasedParamInfo);
+          calleeLocals.emplace(param.name(), aliasedParamInfo);
           continue;
         }
       }
@@ -1040,7 +1042,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
     if (paramInfo.kind == LocalInfo::Kind::Value &&
         paramInfo.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
         paramInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown &&
-        paramInfo.structTypeName.empty() && orderedArg->kind == Expr::Kind::Call &&
+        paramInfo.structTypeName.empty() && orderedArg->kind() == Expr::Kind::Call &&
         rewritePublishedKeyValueConstructorExpr(*orderedArg,
                                                 paramInfo.keyValueKeyKind,
                                                 paramInfo.keyValueValueKind,
@@ -1049,7 +1051,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
                                                 KeyValueConstructorRewriteOptions{true, false})) {
       emittedArgExpr = &rewrittenKeyValueArgExpr;
     } else if (shouldRewriteMapReferenceReceiverForParam(paramInfo) &&
-               orderedArg->kind == Expr::Kind::Call &&
+               orderedArg->kind() == Expr::Kind::Call &&
                rewriteMapReferenceFieldAccessReceiverExpr(
                    *orderedArg, resolveDefinitionCall, rewrittenMapReferenceArgExpr)) {
       emittedArgExpr = &rewrittenMapReferenceArgExpr;
@@ -1060,7 +1062,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
     if (paramInfo.index < 0) {
       paramInfo.index = nextLocal++;
     }
-    calleeLocals.emplace(param.name, paramInfo);
+    calleeLocals.emplace(param.name(), paramInfo);
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(paramInfo.index));
     if (paramInfo.isFileHandle) {
       trackFileHandleLocal(paramInfo.index);

@@ -42,10 +42,10 @@
   // An element read from a fresh builtin vector inside a statement: the vector becomes a hidden local that
   // lives to the end of the statement (see `emitExpr`), so the element is a place like any other.
   auto readsStatementVectorTemporary = [&](const Expr &candidate, const LocalMap &localsIn) {
-    return candidate.kind == Expr::Kind::Call && candidate.args.size() == 2 &&
+    return candidate.kind() == Expr::Kind::Call && candidate.args().size() == 2 &&
            !fileScopeStack.empty() && setupStage.statementNesting > 0 &&
            ir_lowerer::isFreshBuiltinVectorExpr(
-               candidate.args.front(),
+               candidate.args().front(),
                ir_lowerer::makeCallOrMethodResolver(
                    resolveDefinitionCall, resolveMethodCallDefinition, localsIn));
   };
@@ -54,15 +54,15 @@
   // statement ends, so a binding cannot stay a view of it.
   auto isPlaceInStatementVectorTemporary = [&](const Expr &place, const LocalMap &localsIn) {
     const Expr *current = &place;
-    while (current->kind == Expr::Kind::Call && !current->args.empty()) {
+    while (current->kind() == Expr::Kind::Call && !current->args().empty()) {
       if (readsStatementVectorTemporary(*current, localsIn)) {
         return true;
       }
-      if (!(current->isFieldAccess && current->args.size() == 1) &&
+      if (!(current->isFieldAccess && current->args().size() == 1) &&
           !ir_lowerer::isElementAccessCopySourceExpr(*current)) {
         return false;
       }
-      current = &current->args.front();
+      current = &current->args().front();
     }
     return false;
   };
@@ -74,13 +74,13 @@
                                          const LocalMap &localsIn,
                                          Expr &rewrittenOut,
                                          LocalMap &hoistedLocals) -> bool {
-    if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
-        expr.args.empty() || fileScopeStack.empty() || setupStage.statementNesting <= 0) {
+    if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
+        expr.args().empty() || fileScopeStack.empty() || setupStage.statementNesting <= 0) {
       return false;
     }
     const auto returnedArrayCallee = [&](const Expr &arg) -> const Definition * {
-      if (arg.kind != Expr::Kind::Call || arg.isBinding || arg.isMethodCall || arg.isFieldAccess ||
-          arg.isBraceConstructor) {
+      if (arg.kind() != Expr::Kind::Call || arg.isBinding || arg.isMethodCall ||
+          arg.isFieldAccess || arg.isBraceConstructor) {
         return nullptr;
       }
       const Definition *argCallee = resolveDefinitionCall(arg);
@@ -89,7 +89,7 @@
                  ? argCallee
                  : nullptr;
     };
-    if (std::none_of(expr.args.begin(), expr.args.end(), [&](const Expr &arg) {
+    if (std::none_of(expr.args().begin(), expr.args().end(), [&](const Expr &arg) {
           return returnedArrayCallee(arg) != nullptr;
         })) {
       return false;
@@ -100,8 +100,8 @@
       return false;
     }
     bool hoisted = false;
-    for (size_t i = 0; i < expr.args.size(); ++i) {
-      const Expr &arg = expr.args[i];
+    for (size_t i = 0; i < expr.args().size(); ++i) {
+      const Expr &arg = expr.args()[i];
       if (returnedArrayCallee(arg) == nullptr) {
         continue;
       }
@@ -111,13 +111,13 @@
         hoisted = true;
       }
       Expr hiddenBinding;
-      hiddenBinding.kind = Expr::Kind::Call;
+      hiddenBinding.setKind(Expr::Kind::Call);
       hiddenBinding.isBinding = true;
-      hiddenBinding.name = "__returned_array_" + std::to_string(allocTempLocal());
-      hiddenBinding.namespacePrefix = arg.namespacePrefix;
+      hiddenBinding.setName("__returned_array_" + std::to_string(allocTempLocal()));
+      hiddenBinding.setNamespacePrefix(arg.namespacePrefix());
       hiddenBinding.sourceLine = arg.sourceLine;
       hiddenBinding.sourceColumn = arg.sourceColumn;
-      hiddenBinding.args.push_back(arg);
+      hiddenBinding.mutableArgs().push_back(arg);
       const size_t scopeDepth = fileScopeStack.size() - 1;
       const size_t entriesBefore = fileScopeStack[scopeDepth].size();
       if (!emitStatement(hiddenBinding, hoistedLocals)) {
@@ -129,10 +129,10 @@
         }
       }
       Expr nameExpr;
-      nameExpr.kind = Expr::Kind::Name;
-      nameExpr.name = hiddenBinding.name;
-      nameExpr.namespacePrefix = arg.namespacePrefix;
-      rewrittenOut.args[i] = std::move(nameExpr);
+      nameExpr.setKind(Expr::Kind::Name);
+      nameExpr.setName(hiddenBinding.name());
+      nameExpr.setNamespacePrefix(arg.namespacePrefix());
+      rewrittenOut.mutableArgs()[i] = std::move(nameExpr);
     }
     return hoisted;
   };
@@ -152,24 +152,24 @@
     // A fresh builtin vector that is only read (`make_values().count()`, `make_rows()[1i32].id`) is a hidden
     // local of a scope that spans the read: it is lowered like any named vector and destroyed once the scalar
     // result is loaded (docs/spec/value-lifecycle.md, Ownership).
-    if (expr.kind == Expr::Kind::Call && !expr.isBinding && !fileScopeStack.empty()) {
+    if (expr.kind() == Expr::Kind::Call && !expr.isBinding && !fileScopeStack.empty()) {
       size_t fieldDepth = 0;
       const Expr *read = &expr;
-      while (read->isFieldAccess && read->args.size() == 1 &&
-             read->args.front().kind == Expr::Kind::Call) {
-        read = &read->args.front();
+      while (read->isFieldAccess && read->args().size() == 1 &&
+             read->args().front().kind() == Expr::Kind::Call) {
+        read = &read->args().front();
         ++fieldDepth;
       }
       const bool countRead =
-          read->args.size() == 1 && fieldDepth == 0 &&
+          read->args().size() == 1 && fieldDepth == 0 &&
           (isSimpleCallName(*read, "count") || isSimpleCallName(*read, "capacity"));
-      const bool elementRead = read->args.size() == 2 && (isSimpleCallName(*read, "at") ||
-                                                          isSimpleCallName(*read, "at_unsafe"));
+      const bool elementRead = read->args().size() == 2 && (isSimpleCallName(*read, "at") ||
+                                                            isSimpleCallName(*read, "at_unsafe"));
       if ((countRead || elementRead) && !read->isFieldAccess && !read->isBinding &&
-          read->bodyArguments.empty() &&
-          (ir_lowerer::isTaskVectorWait(read->args.front(), localsIn) ||
+          read->bodyArguments().empty() &&
+          (ir_lowerer::isTaskVectorWait(read->args().front(), localsIn) ||
            ir_lowerer::isFreshBuiltinVectorExpr(
-               read->args.front(),
+               read->args().front(),
                ir_lowerer::makeCallOrMethodResolver(
                    resolveDefinitionCall, resolveMethodCallDefinition, localsIn)))) {
         const Definition *reader = read->isMethodCall ? resolveMethodCallDefinition(*read, localsIn)
@@ -185,25 +185,25 @@
             !scalarResult && elementRead && fieldDepth == 0 && setupStage.statementNesting > 0;
         if ((reader == nullptr || reader->fullPath.rfind("/std/", 0) == 0) &&
             (scalarResult || statementLifetime)) {
-          const Expr &receiver = read->args.front();
+          const Expr &receiver = read->args().front();
           Expr hiddenBinding;
-          hiddenBinding.kind = Expr::Kind::Call;
+          hiddenBinding.setKind(Expr::Kind::Call);
           hiddenBinding.isBinding = true;
-          hiddenBinding.name = "__vector_read_" + std::to_string(allocTempLocal());
-          hiddenBinding.namespacePrefix = receiver.namespacePrefix;
+          hiddenBinding.setName("__vector_read_" + std::to_string(allocTempLocal()));
+          hiddenBinding.setNamespacePrefix(receiver.namespacePrefix());
           hiddenBinding.sourceLine = receiver.sourceLine;
           hiddenBinding.sourceColumn = receiver.sourceColumn;
-          hiddenBinding.args.push_back(receiver);
+          hiddenBinding.mutableArgs().push_back(receiver);
           // The declared type of the hidden local: the constructor's element or the callee's return type.
           Transform vectorType;
           vectorType.name = "vector";
           std::string collectionName;
           if (getBuiltinCollectionName(receiver, collectionName)) {
-            vectorType.templateArgs = receiver.templateArgs;
-          } else if (isSimpleCallName(receiver, "wait") && receiver.args.size() == 1 &&
-                     receiver.args.front().kind == Expr::Kind::Name) {
+            vectorType.templateArgs = receiver.templateArgs();
+          } else if (isSimpleCallName(receiver, "wait") && receiver.args().size() == 1 &&
+                     receiver.args().front().kind() == Expr::Kind::Name) {
             // The vector a task returned: its element type is on the handle.
-            const auto handleIt = localsIn.find(receiver.args.front().name);
+            const auto handleIt = localsIn.find(receiver.args().front().name());
             if (handleIt != localsIn.end() &&
                 !handleIt->second.taskResultVectorElementText.empty()) {
               vectorType.templateArgs.push_back(handleIt->second.taskResultVectorElementText);
@@ -211,7 +211,7 @@
           } else if (const Definition *maker = ir_lowerer::makeCallOrMethodResolver(
                          resolveDefinitionCall, resolveMethodCallDefinition, localsIn)(receiver);
                      maker != nullptr) {
-            hiddenBinding.namespacePrefix = maker->namespacePrefix;
+            hiddenBinding.setNamespacePrefix(maker->namespacePrefix);
             for (const auto &transform : maker->transforms) {
               std::string base;
               std::string elementText;
@@ -224,18 +224,18 @@
             }
           }
           if (vectorType.templateArgs.size() == 1) {
-            hiddenBinding.transforms.push_back(std::move(vectorType));
+            hiddenBinding.mutableTransforms().push_back(std::move(vectorType));
           }
           Expr readExpr = expr;
           Expr *readCopy = &readExpr;
           for (size_t depth = 0; depth < fieldDepth; ++depth) {
-            readCopy = &readCopy->args.front();
+            readCopy = &readCopy->mutableArgs().front();
           }
-          Expr &receiverName = readCopy->args.front();
+          Expr &receiverName = readCopy->mutableArgs().front();
           receiverName = Expr{};
-          receiverName.kind = Expr::Kind::Name;
-          receiverName.name = hiddenBinding.name;
-          receiverName.namespacePrefix = receiver.namespacePrefix;
+          receiverName.setKind(Expr::Kind::Name);
+          receiverName.setName(hiddenBinding.name());
+          receiverName.setNamespacePrefix(receiver.namespacePrefix());
           if (statementLifetime) {
             const size_t scopeDepth = fileScopeStack.size() - 1;
             const size_t entriesBefore = fileScopeStack[scopeDepth].size();
@@ -275,40 +275,41 @@
         // A stdlib reader (`at`, `count`, `capacity`) of a stdlib vector record a call returns (the builtin vector
         // keeps its own path). `count(make())` keeps its plain name until the call is emitted, so the name is
         // matched as spelled as well as by the path of the resolved helper.
-        (expr.kind == Expr::Kind::Call && !expr.isBinding && !expr.args.empty() &&
-         (ir_lowerer::isStdlibVectorValueReaderPath(expr.name, expr.args.size()) ||
-          (expr.args.size() == 1 &&
+        (expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.args().empty() &&
+         (ir_lowerer::isStdlibVectorValueReaderPath(expr.name(), expr.args().size()) ||
+          (expr.args().size() == 1 &&
            (isSimpleCallName(expr, "count") || isSimpleCallName(expr, "capacity")))) &&
-         expr.args.front().kind == Expr::Kind::Call &&
+         expr.args().front().kind() == Expr::Kind::Call &&
          ir_lowerer::isCollectionVectorRecordPath(
-             inferStructExprPath(expr.args.front(), localsIn))) ||
-        (expr.args.size() == 2 &&
+             inferStructExprPath(expr.args().front(), localsIn))) ||
+        (expr.args().size() == 2 &&
          (isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe")));
-    if (expr.kind == Expr::Kind::Call && receiverReadForm && !expr.isBinding &&
-        !expr.isFieldAccess && !expr.args.empty() && expr.args.front().kind == Expr::Kind::Call &&
-        !fileScopeStack.empty() && setupStage.statementNesting > 0 &&
+    if (expr.kind() == Expr::Kind::Call && receiverReadForm && !expr.isBinding &&
+        !expr.isFieldAccess && !expr.args().empty() &&
+        expr.args().front().kind() == Expr::Kind::Call && !fileScopeStack.empty() &&
+        setupStage.statementNesting > 0 &&
         // A call shaped like an element access (`bag.at(i)`) is a temporary when it resolves to a user definition
         // that returns the value; a builtin vector's element read is a place (`isTemporaryStructCopySource`).
-        ((!ownedTemporaryStructPath(expr.args.front(), localsIn).empty() &&
-          isTemporaryStructCopySource(expr.args.front(), localsIn)) ||
-         (isSimpleCallName(expr.args.front(), "wait") && expr.args.front().args.size() == 1 &&
-          expr.args.front().args.front().kind == Expr::Kind::Name &&
-          !inferStructExprPath(expr.args.front(), localsIn).empty()))) {
-      const Expr &receiver = expr.args.front();
+        ((!ownedTemporaryStructPath(expr.args().front(), localsIn).empty() &&
+          isTemporaryStructCopySource(expr.args().front(), localsIn)) ||
+         (isSimpleCallName(expr.args().front(), "wait") && expr.args().front().args().size() == 1 &&
+          expr.args().front().args().front().kind() == Expr::Kind::Name &&
+          !inferStructExprPath(expr.args().front(), localsIn).empty()))) {
+      const Expr &receiver = expr.args().front();
       Expr hiddenBinding;
-      hiddenBinding.kind = Expr::Kind::Call;
+      hiddenBinding.setKind(Expr::Kind::Call);
       hiddenBinding.isBinding = true;
-      hiddenBinding.name = "__temporary_receiver_" + std::to_string(allocTempLocal());
-      hiddenBinding.namespacePrefix = receiver.namespacePrefix;
+      hiddenBinding.setName("__temporary_receiver_" + std::to_string(allocTempLocal()));
+      hiddenBinding.setNamespacePrefix(receiver.namespacePrefix());
       hiddenBinding.sourceLine = receiver.sourceLine;
       hiddenBinding.sourceColumn = receiver.sourceColumn;
-      hiddenBinding.args.push_back(receiver);
+      hiddenBinding.mutableArgs().push_back(receiver);
       Expr methodExpr = expr;
-      Expr &receiverName = methodExpr.args.front();
+      Expr &receiverName = methodExpr.mutableArgs().front();
       receiverName = Expr{};
-      receiverName.kind = Expr::Kind::Name;
-      receiverName.name = hiddenBinding.name;
-      receiverName.namespacePrefix = receiver.namespacePrefix;
+      receiverName.setKind(Expr::Kind::Name);
+      receiverName.setName(hiddenBinding.name());
+      receiverName.setNamespacePrefix(receiver.namespacePrefix());
       const size_t scopeDepth = fileScopeStack.size() - 1;
       const size_t entriesBefore = fileScopeStack[scopeDepth].size();
       LocalMap readLocals = localsIn;
@@ -325,35 +326,35 @@
     // A method call on a field of a call result (`make().text.view()`): the view is a loan on the field, which is
     // a place inside the temporary, so the temporary becomes a hidden local that lives to the end of the
     // statement and is destroyed there, after the view was read (docs/spec/value-lifecycle.md, Ownership).
-    if (expr.kind == Expr::Kind::Call && expr.isMethodCall && !expr.isBinding &&
-        !expr.isFieldAccess && !expr.args.empty() && expr.args.front().isFieldAccess &&
+    if (expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.isBinding &&
+        !expr.isFieldAccess && !expr.args().empty() && expr.args().front().isFieldAccess &&
         !fileScopeStack.empty() && setupStage.statementNesting > 0) {
-      const Expr *base = &expr.args.front();
-      while (base->isFieldAccess && base->args.size() == 1) {
-        base = &base->args.front();
+      const Expr *base = &expr.args().front();
+      while (base->isFieldAccess && base->args().size() == 1) {
+        base = &base->args().front();
       }
-      if (base->kind == Expr::Kind::Call && !base->isFieldAccess && !base->isBinding &&
+      if (base->kind() == Expr::Kind::Call && !base->isFieldAccess && !base->isBinding &&
           !ownedTemporaryStructPath(*base, localsIn).empty() &&
           isTemporaryStructCopySource(*base, localsIn)) {
         Expr hiddenBinding;
-        hiddenBinding.kind = Expr::Kind::Call;
+        hiddenBinding.setKind(Expr::Kind::Call);
         hiddenBinding.isBinding = true;
-        hiddenBinding.name = "__temporary_receiver_" + std::to_string(allocTempLocal());
-        hiddenBinding.namespacePrefix = base->namespacePrefix;
+        hiddenBinding.setName("__temporary_receiver_" + std::to_string(allocTempLocal()));
+        hiddenBinding.setNamespacePrefix(base->namespacePrefix());
         hiddenBinding.sourceLine = base->sourceLine;
         hiddenBinding.sourceColumn = base->sourceColumn;
-        hiddenBinding.args.push_back(*base);
+        hiddenBinding.mutableArgs().push_back(*base);
         Expr methodExpr = expr;
-        Expr *rewrite = &methodExpr.args.front();
-        while (rewrite->isFieldAccess && rewrite->args.size() == 1 &&
-               rewrite->args.front().isFieldAccess) {
-          rewrite = &rewrite->args.front();
+        Expr *rewrite = &methodExpr.mutableArgs().front();
+        while (rewrite->isFieldAccess && rewrite->args().size() == 1 &&
+               rewrite->args().front().isFieldAccess) {
+          rewrite = &rewrite->mutableArgs().front();
         }
-        Expr &receiverName = rewrite->args.front();
+        Expr &receiverName = rewrite->mutableArgs().front();
         receiverName = Expr{};
-        receiverName.kind = Expr::Kind::Name;
-        receiverName.name = hiddenBinding.name;
-        receiverName.namespacePrefix = base->namespacePrefix;
+        receiverName.setKind(Expr::Kind::Name);
+        receiverName.setName(hiddenBinding.name());
+        receiverName.setNamespacePrefix(base->namespacePrefix());
         const size_t scopeDepth = fileScopeStack.size() - 1;
         const size_t entriesBefore = fileScopeStack[scopeDepth].size();
         LocalMap readLocals = localsIn;
@@ -382,41 +383,42 @@
         [&](const Expr &argExpr, const LocalMap &argLocals) { return emitExpr(argExpr, argLocals); },
         error);
     if (moveResult != ir_lowerer::UnaryPassthroughCallResult::NotMatched) {
-      if (moveResult == ir_lowerer::UnaryPassthroughCallResult::Emitted && expr.args.size() == 1 &&
-          expr.args.front().kind == Expr::Kind::Name) {
+      if (moveResult == ir_lowerer::UnaryPassthroughCallResult::Emitted &&
+          expr.args().size() == 1 && expr.args().front().kind() == Expr::Kind::Name) {
         ir_lowerer::emitReleaseDropFlag(
-            localsIn, expr.args.front().name, [&](IrOpcode op, uint64_t imm) {
+            localsIn, expr.args().front().name(), [&](IrOpcode op, uint64_t imm) {
               function.instructions.push_back({op, imm});
             });
       }
       return moveResult == ir_lowerer::UnaryPassthroughCallResult::Emitted;
     }
-    switch (expr.kind) {
-      case Expr::Kind::Literal: {
-        if (expr.intWidth == 64 || expr.isUnsigned) {
-          IrInstruction inst;
-          inst.op = IrOpcode::PushI64;
-          inst.imm = expr.literalValue;
-          function.instructions.push_back(inst);
-          return true;
-        }
-        int64_t value = static_cast<int64_t>(expr.literalValue);
-        if (value < std::numeric_limits<int32_t>::min() || value > std::numeric_limits<int32_t>::max()) {
-          error = "i32 literal out of range for native backend";
-          return false;
-        }
+    switch (expr.kind()) {
+    case Expr::Kind::Literal: {
+      if (expr.intWidth == 64 || expr.isUnsigned) {
         IrInstruction inst;
-        inst.op = IrOpcode::PushI32;
-        inst.imm = static_cast<int32_t>(value);
+        inst.op = IrOpcode::PushI64;
+        inst.imm = expr.literalValue();
         function.instructions.push_back(inst);
         return true;
       }
+      int64_t value = static_cast<int64_t>(expr.literalValue());
+      if (value < std::numeric_limits<int32_t>::min() ||
+          value > std::numeric_limits<int32_t>::max()) {
+        error = "i32 literal out of range for native backend";
+        return false;
+      }
+      IrInstruction inst;
+      inst.op = IrOpcode::PushI32;
+      inst.imm = static_cast<int32_t>(value);
+      function.instructions.push_back(inst);
+      return true;
+    }
       case Expr::Kind::FloatLiteral:
         return emitFloatLiteral(expr);
       case Expr::Kind::StringLiteral:
         {
           std::string decoded;
-          if (!ir_lowerer::parseLowererStringLiteral(expr.stringValue, decoded, error)) {
+          if (!ir_lowerer::parseLowererStringLiteral(expr.stringValue(), decoded, error)) {
             return false;
           }
           int32_t index = internString(decoded);
@@ -432,7 +434,7 @@
         return true;
       }
       case Expr::Kind::Name: {
-        auto it = localsIn.find(expr.name);
+        auto it = localsIn.find(expr.name());
         if (it != localsIn.end()) {
           // The wait of a task whose structs crossed in a heap block (LowerSetupStageState::TaskSpawnSite) hands
           // the arguments it lent back to their owners and frees the block.
@@ -513,12 +515,12 @@
           }
           return true;
         }
-        if (hasEntryArgs && expr.name == entryArgsName) {
+        if (hasEntryArgs && expr.name() == entryArgsName) {
           error = "native backend only supports count() on entry arguments";
           return false;
         }
         std::string mathConst;
-        if (getMathConstantName(expr.name, mathConst)) {
+        if (getMathConstantName(expr.name(), mathConst)) {
           double value = 0.0;
           if (mathConst == "pi") {
             value = 3.14159265358979323846;
@@ -532,34 +534,33 @@
           function.instructions.push_back({IrOpcode::PushF64, bits});
           return true;
         }
-        error = "native backend does not know identifier: " + expr.name;
+        error = "native backend does not know identifier: " + expr.name();
         return false;
       }
       case Expr::Kind::Call: {
-        if (!expr.isMethodCall && expr.args.size() == 2 && expr.argNames.size() == 2 &&
-            expr.argNames[0].has_value() && expr.argNames[1].has_value() &&
-            *expr.argNames[0] != "values" && *expr.argNames[1] == "values") {
+        if (!expr.isMethodCall && expr.args().size() == 2 && expr.argNames().size() == 2 &&
+            expr.argNames()[0].has_value() && expr.argNames()[1].has_value() &&
+            *expr.argNames()[0] != "values" && *expr.argNames()[1] == "values") {
           const std::string namedAccessResolvedPath = resolveExprPath(expr);
           const bool isNamedAtAccess =
               namedAccessResolvedPath == primec::soa_paths::collectionPath("vector", "at") ||
               namedAccessResolvedPath == primec::soa_paths::collectionPath("vector", "at_unsafe");
           if (isNamedAtAccess) {
             Expr reorderedExpr = expr;
-            std::swap(reorderedExpr.args[0], reorderedExpr.args[1]);
-            std::swap(reorderedExpr.argNames[0], reorderedExpr.argNames[1]);
+            std::swap(reorderedExpr.mutableArgs()[0], reorderedExpr.mutableArgs()[1]);
+            std::swap(reorderedExpr.mutableArgNames()[0], reorderedExpr.mutableArgNames()[1]);
             return emitExpr(reorderedExpr, localsIn);
           }
         }
         auto isWrapperReturnedKeyValueAccessCall = [&](const Expr &candidate) {
-          if (candidate.kind != Expr::Kind::Call ||
-              candidate.args.size() < 2 ||
-              candidate.args.front().kind != Expr::Kind::Call) {
+          if (candidate.kind() != Expr::Kind::Call || candidate.args().size() < 2 ||
+              candidate.args().front().kind() != Expr::Kind::Call) {
             return false;
           }
           // `holder.items[i]`: a field of a builtin vector is a place, not a wrapper call that returns one.
-          if (candidate.args.front().isFieldAccess) {
+          if (candidate.args().front().isFieldAccess) {
             const auto fieldInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
-                candidate.args.front(),
+                candidate.args().front(),
                 localsIn,
                 {},
                 semanticProgram,
@@ -595,15 +596,14 @@
             return path.rfind("/" + std::string("vector") + "/", 0) == 0 ||
                    path.rfind(collectionMemberRoot("vector"), 0) == 0;
           };
-          if (isVectorAccessPath(candidate.name) ||
+          if (isVectorAccessPath(candidate.name()) ||
               isVectorAccessPath(resolveExprPath(candidate))) {
             const Definition *accessCallee = resolveDefinitionCall(candidate);
             if (accessCallee == nullptr) {
               // Slash-method receivers (`wrapValues()./<helper>(i)`) do not
               // resolve through resolveDefinitionCall; look the explicit
               // helper path up directly.
-              for (const std::string &accessPath :
-                   {resolveExprPath(candidate), candidate.name}) {
+              for (const std::string &accessPath : {resolveExprPath(candidate), candidate.name()}) {
                 auto accessIt = defMap.find(accessPath);
                 if (accessIt != defMap.end() && accessIt->second != nullptr) {
                   accessCallee = accessIt->second;
@@ -622,50 +622,49 @@
               }
             }
           }
-          if (accessLeafMatches(candidate.name) ||
+          if (accessLeafMatches(candidate.name()) ||
               accessLeafMatches(resolveExprPath(candidate))) {
             return true;
           }
-          if (!candidate.namespacePrefix.empty()) {
-            std::string scoped = candidate.namespacePrefix;
+          if (!candidate.namespacePrefix().empty()) {
+            std::string scoped = candidate.namespacePrefix();
             if (!scoped.empty() && scoped.back() != '/') {
               scoped.push_back('/');
             }
-            scoped += candidate.name;
+            scoped += candidate.name();
             return accessLeafMatches(scoped);
           }
           return false;
         };
         // An element of a builtin `vector<vector<T>>` field is an inline vector record, not a
         // struct a wrapper returned.
-        if (expr.args.size() == 1 && !expr.isFieldAccess &&
-            isWrapperReturnedKeyValueAccessCall(expr.args.front()) &&
-            !readsStatementVectorTemporary(expr.args.front(), localsIn) &&
+        if (expr.args().size() == 1 && !expr.isFieldAccess &&
+            isWrapperReturnedKeyValueAccessCall(expr.args().front()) &&
+            !readsStatementVectorTemporary(expr.args().front(), localsIn) &&
             !ir_lowerer::isNestedBuiltinVectorElementAccess(
-                expr.args.front(),
+                expr.args().front(),
                 localsIn,
                 semanticProgram,
                 &callResolutionAdapters.semanticProductTargets.semanticIndex)) {
           error = "struct parameter type mismatch";
           return false;
         }
-        if (!expr.isMethodCall && !expr.isFieldAccess && expr.transforms.empty() &&
-            isSimpleCallName(expr, "wait") && expr.args.size() == 1 &&
-            !expr.hasBodyArguments && expr.bodyArguments.empty() &&
-            expr.templateArgs.empty()) {
-          return emitExpr(expr.args.front(), localsIn);
+        if (!expr.isMethodCall && !expr.isFieldAccess && expr.transforms().empty() &&
+            isSimpleCallName(expr, "wait") && expr.args().size() == 1 && !expr.hasBodyArguments &&
+            expr.bodyArguments().empty() && expr.templateArgs().empty()) {
+          return emitExpr(expr.args().front(), localsIn);
         }
-        if (!expr.isMethodCall && !expr.isFieldAccess && expr.transforms.empty() &&
-            isSimpleCallName(expr, "wait") && expr.args.size() > 1 && !expr.hasBodyArguments &&
-            expr.bodyArguments.empty() && expr.templateArgs.empty()) {
+        if (!expr.isMethodCall && !expr.isFieldAccess && expr.transforms().empty() &&
+            isSimpleCallName(expr, "wait") && expr.args().size() > 1 && !expr.hasBodyArguments &&
+            expr.bodyArguments().empty() && expr.templateArgs().empty()) {
           // A multi-wait that is still a call waits tasks without results (one with results is a tuple
           // constructor by now): each handle in order, and the last wait's 0 is the call's value, which its
           // statement pops.
-          for (size_t argIndex = 0; argIndex < expr.args.size(); ++argIndex) {
-            if (!emitExpr(expr.args[argIndex], localsIn)) {
+          for (size_t argIndex = 0; argIndex < expr.args().size(); ++argIndex) {
+            if (!emitExpr(expr.args()[argIndex], localsIn)) {
               return false;
             }
-            if (argIndex + 1 < expr.args.size()) {
+            if (argIndex + 1 < expr.args().size()) {
               function.instructions.push_back({IrOpcode::Pop, 0});
             }
           }
@@ -679,7 +678,8 @@
           return true;
         }
         if (!expr.isMethodCall && !expr.isFieldAccess) {
-          if (const Definition *sumDef = sumHelpers.resolveSumDefinitionForTypeText(expr.name, expr.namespacePrefix);
+          if (const Definition *sumDef =
+                  sumHelpers.resolveSumDefinitionForTypeText(expr.name(), expr.namespacePrefix());
               sumDef != nullptr) {
             (void)sumDef;
             return sumHelpers.tryEmitLoweredSumConstructorExpr(expr, localsIn);
@@ -706,21 +706,23 @@
           }
         };
         if (expr.isFieldAccess) {
-          if (expr.args.size() != 1) {
+          if (expr.args().size() != 1) {
             error = "field access requires a receiver";
             return false;
           }
-          const Expr &receiver = expr.args.front();
-          if (receiver.kind == Expr::Kind::Name && localsIn.find(receiver.name) == localsIn.end()) {
+          const Expr &receiver = expr.args().front();
+          if (receiver.kind() == Expr::Kind::Name &&
+              localsIn.find(receiver.name()) == localsIn.end()) {
             std::string receiverStructPath;
-            if (resolveStructTypeName(receiver.name, receiver.namespacePrefix, receiverStructPath)) {
+            if (resolveStructTypeName(
+                    receiver.name(), receiver.namespacePrefix(), receiverStructPath)) {
               auto defIt = defMap.find(receiverStructPath);
               if (defIt == defMap.end() || defIt->second == nullptr) {
                 error = "field access requires struct receiver";
                 return false;
               }
               auto isStaticField = [](const Expr &stmt) {
-                for (const auto &transform : stmt.transforms) {
+                for (const auto &transform : stmt.transforms()) {
                   if (transform.name == "static") {
                     return true;
                   }
@@ -728,16 +730,17 @@
                 return false;
               };
               for (const auto &stmt : defIt->second->statements) {
-                if (!stmt.isBinding || !isStaticField(stmt) || stmt.name != expr.name) {
+                if (!stmt.isBinding || !isStaticField(stmt) || stmt.name() != expr.name()) {
                   continue;
                 }
-                if (stmt.args.empty()) {
-                  error = "static field missing initializer: " + receiverStructPath + "/" + expr.name;
+                if (stmt.args().empty()) {
+                  error =
+                      "static field missing initializer: " + receiverStructPath + "/" + expr.name();
                   return false;
                 }
-                return emitExpr(stmt.args.front(), localsIn);
+                return emitExpr(stmt.args().front(), localsIn);
               }
-              error = "unknown struct field: " + expr.name;
+              error = "unknown struct field: " + expr.name();
               return false;
             }
           }
@@ -758,12 +761,12 @@
             receiverInfo.index = receiverPtrLocal;
             LocalMap fieldLocals = localsIn;
             Expr fieldExpr = expr;
-            Expr &receiverName = fieldExpr.args.front();
+            Expr &receiverName = fieldExpr.mutableArgs().front();
             receiverName = Expr{};
-            receiverName.kind = Expr::Kind::Name;
-            receiverName.name = "__temporary_receiver_" + std::to_string(receiverPtrLocal);
-            receiverName.namespacePrefix = receiver.namespacePrefix;
-            fieldLocals.emplace(receiverName.name, receiverInfo);
+            receiverName.setKind(Expr::Kind::Name);
+            receiverName.setName("__temporary_receiver_" + std::to_string(receiverPtrLocal));
+            receiverName.setNamespacePrefix(receiver.namespacePrefix());
+            fieldLocals.emplace(receiverName.mutableName(), receiverInfo);
             if (!emitExpr(fieldExpr, fieldLocals)) {
               return false;
             }
@@ -795,19 +798,19 @@
           if (!fileScopeStack.empty() && setupStage.statementNesting > 0 &&
               !ownedTemporaryStructPath(receiver, localsIn).empty()) {
             Expr hiddenBinding;
-            hiddenBinding.kind = Expr::Kind::Call;
+            hiddenBinding.setKind(Expr::Kind::Call);
             hiddenBinding.isBinding = true;
-            hiddenBinding.name = "__temporary_receiver_" + std::to_string(allocTempLocal());
-            hiddenBinding.namespacePrefix = receiver.namespacePrefix;
+            hiddenBinding.setName("__temporary_receiver_" + std::to_string(allocTempLocal()));
+            hiddenBinding.setNamespacePrefix(receiver.namespacePrefix());
             hiddenBinding.sourceLine = receiver.sourceLine;
             hiddenBinding.sourceColumn = receiver.sourceColumn;
-            hiddenBinding.args.push_back(receiver);
+            hiddenBinding.mutableArgs().push_back(receiver);
             Expr fieldExpr = expr;
-            Expr &receiverName = fieldExpr.args.front();
+            Expr &receiverName = fieldExpr.mutableArgs().front();
             receiverName = Expr{};
-            receiverName.kind = Expr::Kind::Name;
-            receiverName.name = hiddenBinding.name;
-            receiverName.namespacePrefix = receiver.namespacePrefix;
+            receiverName.setKind(Expr::Kind::Name);
+            receiverName.setName(hiddenBinding.name());
+            receiverName.setNamespacePrefix(receiver.namespacePrefix());
             const size_t scopeDepth = fileScopeStack.size() - 1;
             const size_t entriesBefore = fileScopeStack[scopeDepth].size();
             LocalMap readLocals = localsIn;
@@ -822,13 +825,13 @@
             return emitExpr(fieldExpr, readLocals);
           }
           auto describeFieldReceiver = [&](const Expr &receiverExpr) {
-            if (receiverExpr.kind == Expr::Kind::Name && !receiverExpr.name.empty()) {
-              return function.name + " -> " + receiverExpr.name + "." + expr.name;
+            if (receiverExpr.kind() == Expr::Kind::Name && !receiverExpr.name().empty()) {
+              return function.name + " -> " + receiverExpr.name() + "." + expr.name();
             }
-            if (!receiverExpr.name.empty()) {
-              return function.name + " -> " + receiverExpr.name + "." + expr.name;
+            if (!receiverExpr.name().empty()) {
+              return function.name + " -> " + receiverExpr.name() + "." + expr.name();
             }
-            return function.name + " -> <expr>." + expr.name;
+            return function.name + " -> <expr>." + expr.name();
           };
           auto resolveSemanticProductFieldReceiverStructPath =
               [&](const Expr &receiverExpr,
@@ -854,8 +857,7 @@
               const SemanticProgramQueryFact *fallbackQueryFact = nullptr;
               for (const SemanticProgramQueryFact &candidate :
                    semanticTargets.semanticProgram->queryFacts) {
-                if (candidate.callName != expr.name ||
-                    candidate.sourceLine != expr.sourceLine ||
+                if (candidate.callName != expr.name() || candidate.sourceLine != expr.sourceLine ||
                     candidate.sourceColumn != expr.sourceColumn ||
                     (candidate.receiverBindingTypeText.empty() &&
                      candidate.receiverBindingTypeTextId == InvalidSymbolId)) {
@@ -925,17 +927,15 @@
               // its namespace; the collection it indexes still has it, so a bare element type in a namespaced struct
               // (`vector<Item>` inside /lib/Holder) resolves there.
               const std::string collectionNamespace =
-                  receiverExpr.kind == Expr::Kind::Call && !receiverExpr.args.empty()
-                      ? receiverExpr.args.front().namespacePrefix
+                  receiverExpr.kind() == Expr::Kind::Call && !receiverExpr.args().empty()
+                      ? receiverExpr.args().front().namespacePrefix()
                       : std::string();
-              if (resolveStructTypeName(normalizedTypeText,
-                                        receiverExpr.namespacePrefix,
-                                        candidateStructPath) ||
-                  resolveStructTypeName(normalizedTypeText,
-                                        function.name,
-                                        candidateStructPath) ||
-                  (!collectionNamespace.empty() &&
-                   resolveStructTypeName(normalizedTypeText, collectionNamespace, candidateStructPath))) {
+              if (resolveStructTypeName(
+                      normalizedTypeText, receiverExpr.namespacePrefix(), candidateStructPath) ||
+                  resolveStructTypeName(normalizedTypeText, function.name, candidateStructPath) ||
+                  (!collectionNamespace.empty() && resolveStructTypeName(normalizedTypeText,
+                                                                         collectionNamespace,
+                                                                         candidateStructPath))) {
                 structPathOut = std::move(candidateStructPath);
                 return true;
               }
@@ -963,22 +963,24 @@
             return false;
           }
           StructSlotFieldInfo fieldInfo;
-          if (!resolveStructFieldSlot(structPath, expr.name, fieldInfo)) {
-            error = "unknown struct field: " + expr.name;
+          if (!resolveStructFieldSlot(structPath, expr.name(), fieldInfo)) {
+            error = "unknown struct field: " + expr.name();
             return false;
           }
           const auto receiverLocalIt =
-              receiver.kind == Expr::Kind::Name ? localsIn.find(receiver.name) : localsIn.end();
+              receiver.kind() == Expr::Kind::Name ? localsIn.find(receiver.name()) : localsIn.end();
           const bool isRawBuiltinSoaStorageFieldAccess =
-              receiver.kind == Expr::Kind::Name && receiverLocalIt != localsIn.end() &&
+              receiver.kind() == Expr::Kind::Name && receiverLocalIt != localsIn.end() &&
               receiverLocalIt->second.usesBuiltinCollectionLayout &&
-              receiverLocalIt->second.isSoaVector && expr.name == "storage" &&
+              receiverLocalIt->second.isSoaVector && expr.name() == "storage" &&
               receiverLocalIt->second.structTypeName.rfind(
-                  collection_paths::memberPath(
-                      collection_paths::kSoaFolder,
-                      collection_paths::kSoaVectorTypeName),
+                  collection_paths::memberPath(collection_paths::kSoaFolder,
+                                               collection_paths::kSoaVectorTypeName),
                   0) != 0 &&
-              fieldInfo.structPath.rfind(collection_paths::specializedTypePrefix(collection_paths::kInternalSoaStorageFolder, collection_paths::kSoaColumnTypeName), 0) == 0;
+              fieldInfo.structPath.rfind(collection_paths::specializedTypePrefix(
+                                             collection_paths::kInternalSoaStorageFolder,
+                                             collection_paths::kSoaColumnTypeName),
+                                         0) == 0;
           if (isRawBuiltinSoaStorageFieldAccess) {
             StructSlotLayoutInfo storageLayout;
             if (!resolveStructSlotLayout(fieldInfo.structPath, storageLayout)) {
@@ -1049,19 +1051,20 @@
           }
           return true;
         }
-        if (!expr.isMethodCall && !expr.args.empty()) {
+        if (!expr.isMethodCall && !expr.args().empty()) {
           std::string canonicalKeyValueHelperName;
           if (resolveKeyValueHelperAliasName(expr, canonicalKeyValueHelperName) &&
               resolveDefinitionCall(expr) == nullptr &&
-              (canonicalKeyValueHelperName == "count" || canonicalKeyValueHelperName == "contains" ||
+              (canonicalKeyValueHelperName == "count" ||
+               canonicalKeyValueHelperName == "contains" ||
                canonicalKeyValueHelperName == "tryAt" ||
                primec::collection_helpers::isInsertHelperName(canonicalKeyValueHelperName)) &&
-              ((expr.name.find('/') != std::string::npos) || !expr.namespacePrefix.empty() ||
-               !expr.templateArgs.empty())) {
+              ((expr.name().find('/') != std::string::npos) || !expr.namespacePrefix().empty() ||
+               !expr.templateArgs().empty())) {
             Expr rewrittenExpr = expr;
-            rewrittenExpr.name = canonicalKeyValueHelperName;
-            rewrittenExpr.namespacePrefix.clear();
-            rewrittenExpr.templateArgs.clear();
+            rewrittenExpr.setName(canonicalKeyValueHelperName);
+            rewrittenExpr.mutableNamespacePrefix().clear();
+            rewrittenExpr.mutableTemplateArgs().clear();
             return emitExpr(rewrittenExpr, localsIn);
           }
         }
@@ -1072,10 +1075,10 @@
           return *tryHelperResult;
         }
         auto isFileHandleExpr = [&](const Expr &valueExpr, const LocalMap &valueLocals) {
-          if (valueExpr.kind != Expr::Kind::Name) {
+          if (valueExpr.kind() != Expr::Kind::Name) {
             return false;
           }
-          auto localIt = valueLocals.find(valueExpr.name);
+          auto localIt = valueLocals.find(valueExpr.name());
           return localIt != valueLocals.end() && localIt->second.isFileHandle;
         };
         auto resolveResultLambdaValueExpr =
@@ -1084,9 +1087,9 @@
                 const std::string &builtinName,
                 const Expr *&mappedValueExprOut) -> bool {
           mappedValueExprOut = nullptr;
-          for (size_t i = 0; i < lambdaExpr.bodyArguments.size(); ++i) {
-            const Expr &bodyExpr = lambdaExpr.bodyArguments[i];
-            const bool isLast = (i + 1 == lambdaExpr.bodyArguments.size());
+          for (size_t i = 0; i < lambdaExpr.bodyArguments().size(); ++i) {
+            const Expr &bodyExpr = lambdaExpr.bodyArguments()[i];
+            const bool isLast = (i + 1 == lambdaExpr.bodyArguments().size());
             if (bodyExpr.isBinding) {
               if (!emitStatement(bodyExpr, lambdaLocals)) {
                 return false;
@@ -1094,7 +1097,7 @@
               continue;
             }
             if (isSimpleCallName(bodyExpr, "return")) {
-              if (bodyExpr.args.size() != 1) {
+              if (bodyExpr.args().size() != 1) {
                 error = "IR backends require " + builtinName + " lambda returns with a value";
                 return false;
               }
@@ -1102,7 +1105,7 @@
                 error = "IR backends require " + builtinName + " lambda returns to be final";
                 return false;
               }
-              mappedValueExprOut = &bodyExpr.args.front();
+              mappedValueExprOut = &bodyExpr.args().front();
               break;
             }
             if (!isLast) {
@@ -1126,7 +1129,8 @@
           packedKindOut = LocalInfo::ValueKind::Unknown;
           structTypeOut.clear();
           auto isBufferHandleCall = [&](const Expr &candidate) {
-            if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.isBinding) {
+            if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
+                candidate.isBinding) {
               return false;
             }
             const std::string scopedName = resolveExprPath(candidate);
@@ -1139,8 +1143,8 @@
                                              LocalInfo::ValueKind &collectionValueKindOut) {
             collectionKindOut = LocalInfo::Kind::Value;
             collectionValueKindOut = LocalInfo::ValueKind::Unknown;
-            if (valueExpr.kind == Expr::Kind::Name) {
-              auto localIt = valueLocals.find(valueExpr.name);
+            if (valueExpr.kind() == Expr::Kind::Name) {
+              auto localIt = valueLocals.find(valueExpr.name());
               if (localIt == valueLocals.end() ||
                   (!ir_lowerer::isSupportedPackedResultCollectionKind(localIt->second.kind) &&
                    !hasKeyValueKinds(localIt->second))) {
@@ -1150,15 +1154,15 @@
               collectionValueKindOut = localIt->second.valueKind;
               return collectionValueKindOut != LocalInfo::ValueKind::Unknown;
             }
-            if (valueExpr.kind != Expr::Kind::Call) {
+            if (valueExpr.kind() != Expr::Kind::Call) {
               return false;
             }
             std::string collectionName;
             if (!valueExpr.isMethodCall && getBuiltinCollectionName(valueExpr, collectionName) &&
                 ((((collectionName == "array" || collectionName == "vector") &&
-                   valueExpr.templateArgs.size() == 1) ||
-                  (collectionName == "Buffer" && valueExpr.templateArgs.size() == 1) ||
-                  (collectionName == "map" && valueExpr.templateArgs.size() == 2)))) {
+                   valueExpr.templateArgs().size() == 1) ||
+                  (collectionName == "Buffer" && valueExpr.templateArgs().size() == 1) ||
+                  (collectionName == "map" && valueExpr.templateArgs().size() == 2)))) {
               if (collectionName == "array") {
                 collectionKindOut = LocalInfo::Kind::Array;
               } else if (collectionName == "vector") {
@@ -1166,7 +1170,7 @@
               } else if (collectionName == "Buffer") {
                 collectionKindOut = LocalInfo::Kind::Buffer;
               } else if (collectionName == "map") {
-                if (valueKindFromTypeName(trimTemplateTypeText(valueExpr.templateArgs.front())) ==
+                if (valueKindFromTypeName(trimTemplateTypeText(valueExpr.templateArgs().front())) ==
                     LocalInfo::ValueKind::Unknown) {
                   return false;
                 }
@@ -1175,13 +1179,15 @@
                 return false;
               }
               collectionValueKindOut = valueKindFromTypeName(
-                  trimTemplateTypeText(collectionName == "map" ? valueExpr.templateArgs.back()
-                                                               : valueExpr.templateArgs.front()));
+                  trimTemplateTypeText(collectionName == "map" ? valueExpr.templateArgs().back()
+                                                               : valueExpr.templateArgs().front()));
               return collectionValueKindOut != LocalInfo::ValueKind::Unknown;
             }
-            if (!valueExpr.isMethodCall && isBufferHandleCall(valueExpr) && valueExpr.templateArgs.size() == 1) {
+            if (!valueExpr.isMethodCall && isBufferHandleCall(valueExpr) &&
+                valueExpr.templateArgs().size() == 1) {
               collectionKindOut = LocalInfo::Kind::Buffer;
-              collectionValueKindOut = valueKindFromTypeName(trimTemplateTypeText(valueExpr.templateArgs.front()));
+              collectionValueKindOut =
+                  valueKindFromTypeName(trimTemplateTypeText(valueExpr.templateArgs().front()));
               return collectionValueKindOut != LocalInfo::ValueKind::Unknown;
             }
             if (!valueExpr.isMethodCall) {

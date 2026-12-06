@@ -192,7 +192,7 @@ bool anySourceDefStartsWith(const Context &ctx, const std::string &prefix) {
 }
 
 bool isArgsPackParameterExpr(const Expr &param) {
-  for (const Transform &transform : param.transforms) {
+  for (const Transform &transform : param.transforms()) {
     if (transform.name == "args" && transform.templateArgs.size() == 1) {
       return true;
     }

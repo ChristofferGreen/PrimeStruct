@@ -67,14 +67,13 @@ std::string stripGeneratedSumUnitVariantSuffix(std::string name) {
 }
 
 std::string generatedSumUnitVariantName(const Expr &stmt, const Definition &def) {
-  if (def.fullPath.find("__t") == std::string::npos ||
-      stmt.kind != Expr::Kind::Call || stmt.isBinding || stmt.name.empty() ||
-      !stmt.args.empty() || !stmt.argNames.empty() ||
-      !stmt.bodyArguments.empty() || stmt.hasBodyArguments ||
-      !stmt.transforms.empty() || !stmt.templateArgs.empty()) {
+  if (def.fullPath.find("__t") == std::string::npos || stmt.kind() != Expr::Kind::Call ||
+      stmt.isBinding || stmt.name().empty() || !stmt.args().empty() || !stmt.argNames().empty() ||
+      !stmt.bodyArguments().empty() || stmt.hasBodyArguments || !stmt.transforms().empty() ||
+      !stmt.templateArgs().empty()) {
     return {};
   }
-  std::string name = stmt.name;
+  std::string name = stmt.name();
   if (!name.empty() && name.front() == '/') {
     name.erase(name.begin());
   }
@@ -98,10 +97,10 @@ void refreshMonomorphizedSumVariants(Definition &def) {
   def.sumVariants.clear();
   def.sumVariants.reserve(def.statements.size());
   for (const auto &stmt : def.statements) {
-    if (stmt.isBinding && stmt.transforms.size() == 1) {
-      const Transform &payload = stmt.transforms.front();
+    if (stmt.isBinding && stmt.transforms().size() == 1) {
+      const Transform &payload = stmt.transforms().front();
       def.sumVariants.push_back(SumVariant{
-          stmt.name,
+          stmt.name(),
           true,
           payload.name,
           payload.templateArgs,
@@ -128,12 +127,11 @@ void refreshMonomorphizedSumVariants(Definition &def) {
       });
       continue;
     }
-    if (stmt.kind == Expr::Kind::Name && !stmt.name.empty() &&
-        stmt.args.empty() && stmt.argNames.empty() &&
-        stmt.bodyArguments.empty() && !stmt.hasBodyArguments &&
-        stmt.transforms.empty() && stmt.templateArgs.empty()) {
+    if (stmt.kind() == Expr::Kind::Name && !stmt.name().empty() && stmt.args().empty() &&
+        stmt.argNames().empty() && stmt.bodyArguments().empty() && !stmt.hasBodyArguments &&
+        stmt.transforms().empty() && stmt.templateArgs().empty()) {
       def.sumVariants.push_back(SumVariant{
-          stmt.name,
+          stmt.name(),
           false,
           {},
           {},
@@ -292,17 +290,17 @@ const semantics::BindingInfo *findTupleDestructuringOperandBinding(
 bool isTupleDestructuringStatementCandidate(const Expr &stmt,
                                             const std::vector<semantics::ParameterInfo> &params,
                                             const LocalTypeMap &locals) {
-  return stmt.isBinding && stmt.args.empty() && !stmt.transforms.empty() &&
-         !stmt.name.empty() &&
-         findTupleDestructuringOperandBinding(stmt.name, params, locals) != nullptr;
+  return stmt.isBinding && stmt.args().empty() && !stmt.transforms().empty() &&
+         !stmt.name().empty() &&
+         findTupleDestructuringOperandBinding(stmt.name(), params, locals) != nullptr;
 }
 
 Expr makeTupleDestructuringNameExpr(const std::string &name,
                                     const Expr &source) {
   Expr expr;
-  expr.kind = Expr::Kind::Name;
-  expr.name = name;
-  expr.sourceName = name;
+  expr.setKind(Expr::Kind::Name);
+  expr.setName(name);
+  expr.setSourceName(name);
   expr.sourceLine = source.sourceLine;
   expr.sourceColumn = source.sourceColumn;
   return expr;
@@ -313,21 +311,21 @@ Expr makeTupleDestructuringGetExpr(const std::string &receiverName,
                                    const std::vector<std::string> &tupleArgs,
                                    const Expr &source) {
   Expr get;
-  get.kind = Expr::Kind::Call;
-  get.name = "/std/tuple/get";
-  get.sourceName = get.name;
+  get.setKind(Expr::Kind::Call);
+  get.setName("/std/tuple/get");
+  get.setSourceName(get.name());
   get.sourceLine = source.sourceLine;
   get.sourceColumn = source.sourceColumn;
-  get.args.push_back(makeTupleDestructuringNameExpr(receiverName, source));
-  get.argNames.push_back(std::nullopt);
-  get.templateArgs.reserve(tupleArgs.size() + 1);
-  get.templateArgDetails.reserve(tupleArgs.size() + 1);
-  get.templateArgs.push_back(std::to_string(index));
-  get.templateArgDetails.push_back(
-      TemplateArgument::integer(get.templateArgs.front(), index));
+  get.mutableArgs().push_back(makeTupleDestructuringNameExpr(receiverName, source));
+  get.mutableArgNames().push_back(std::nullopt);
+  get.mutableTemplateArgs().reserve(tupleArgs.size() + 1);
+  get.mutableTemplateArgDetails().reserve(tupleArgs.size() + 1);
+  get.mutableTemplateArgs().push_back(std::to_string(index));
+  get.mutableTemplateArgDetails().push_back(
+      TemplateArgument::integer(get.templateArgs().front(), index));
   for (const std::string &tupleArg : tupleArgs) {
-    get.templateArgs.push_back(tupleArg);
-    get.templateArgDetails.push_back(TemplateArgument::type(tupleArg));
+    get.mutableTemplateArgs().push_back(tupleArg);
+    get.mutableTemplateArgDetails().push_back(TemplateArgument::type(tupleArg));
   }
   return get;
 }
@@ -338,22 +336,22 @@ Expr makeTupleDestructuringBindingExpr(const std::string &bindingName,
                                        const std::vector<std::string> &tupleArgs,
                                        const Expr &source) {
   Expr binding;
-  binding.kind = Expr::Kind::Call;
-  binding.name = bindingName;
-  binding.sourceName = bindingName;
+  binding.setKind(Expr::Kind::Call);
+  binding.setName(bindingName);
+  binding.setSourceName(bindingName);
   // Each binding at its own name's position: the type facts of inferred locals are keyed by position, and bindings
   // that shared the statement's would share one type.
-  const Transform &nameEntry = source.transforms[index];
+  const Transform &nameEntry = source.transforms()[index];
   const bool hasNamePosition = nameEntry.sourceLine > 0;
   binding.sourceLine = hasNamePosition ? nameEntry.sourceLine : source.sourceLine;
   binding.sourceColumn = hasNamePosition ? nameEntry.sourceColumn : source.sourceColumn;
   binding.isBinding = true;
   Transform autoTransform;
   autoTransform.name = "auto";
-  binding.transforms.push_back(std::move(autoTransform));
-  binding.args.push_back(
+  binding.mutableTransforms().push_back(std::move(autoTransform));
+  binding.mutableArgs().push_back(
       makeTupleDestructuringGetExpr(receiverName, index, tupleArgs, source));
-  binding.argNames.push_back(std::nullopt);
+  binding.mutableArgNames().push_back(std::nullopt);
   return binding;
 }
 
@@ -370,7 +368,7 @@ bool tryExpandTupleDestructuringStatement(const Expr &stmt,
   }
 
   const semantics::BindingInfo *operandBinding =
-      findTupleDestructuringOperandBinding(stmt.name, params, locals);
+      findTupleDestructuringOperandBinding(stmt.name(), params, locals);
   if (operandBinding == nullptr) {
     return true;
   }
@@ -385,7 +383,7 @@ bool tryExpandTupleDestructuringStatement(const Expr &stmt,
       tupleArgs);
   bool hasFreshEntry = false;
   bool hasKnownEntry = false;
-  for (const Transform &transform : stmt.transforms) {
+  for (const Transform &transform : stmt.transforms()) {
     const bool knownEntry =
         isKnownTupleDestructuringBracketEntry(transform, namespacePrefix, ctx);
     hasKnownEntry = hasKnownEntry || knownEntry;
@@ -400,22 +398,22 @@ bool tryExpandTupleDestructuringStatement(const Expr &stmt,
     return false;
   }
   if (!isTupleOperand) {
-    error = "tuple destructuring operand must have tuple type: " + stmt.name;
+    error = "tuple destructuring operand must have tuple type: " + stmt.name();
     return false;
   }
   if (borrowedOperand) {
     error = "tuple destructuring does not support borrowed tuple operands yet";
     return false;
   }
-  if (stmt.transforms.size() != tupleArgs.size()) {
+  if (stmt.transforms().size() != tupleArgs.size()) {
     error = "tuple destructuring arity mismatch: pattern has " +
-            std::to_string(stmt.transforms.size()) + " names but tuple has " +
+            std::to_string(stmt.transforms().size()) + " names but tuple has " +
             std::to_string(tupleArgs.size()) + " elements";
     return false;
   }
 
   std::unordered_set<std::string> names;
-  for (const Transform &transform : stmt.transforms) {
+  for (const Transform &transform : stmt.transforms()) {
     if (!isTupleDestructuringIdentifier(transform.name)) {
       error = "tuple destructuring binding name must be an identifier: " +
               transform.name;
@@ -432,10 +430,10 @@ bool tryExpandTupleDestructuringStatement(const Expr &stmt,
     }
   }
 
-  expandedOut.reserve(stmt.transforms.size());
-  for (size_t index = 0; index < stmt.transforms.size(); ++index) {
+  expandedOut.reserve(stmt.transforms().size());
+  for (size_t index = 0; index < stmt.transforms().size(); ++index) {
     expandedOut.push_back(makeTupleDestructuringBindingExpr(
-        stmt.transforms[index].name, stmt.name, index, tupleArgs, stmt));
+        stmt.transforms()[index].name, stmt.name(), index, tupleArgs, stmt));
   }
   return true;
 }
@@ -449,13 +447,13 @@ bool trySplitWaitDestructuringStatement(const Expr &stmt,
                                         size_t ordinal,
                                         std::vector<Expr> &splitOut) {
   splitOut.clear();
-  if (stmt.kind != Expr::Kind::Call || stmt.isBinding || stmt.isMethodCall || stmt.isFieldAccess ||
-      stmt.transforms.empty() || stmt.args.size() < 2 || stmt.hasBodyArguments ||
-      !stmt.bodyArguments.empty() || !stmt.templateArgs.empty() ||
+  if (stmt.kind() != Expr::Kind::Call || stmt.isBinding || stmt.isMethodCall ||
+      stmt.isFieldAccess || stmt.transforms().empty() || stmt.args().size() < 2 ||
+      stmt.hasBodyArguments || !stmt.bodyArguments().empty() || !stmt.templateArgs().empty() ||
       !semantics::isSimpleCallName(stmt, "wait")) {
     return false;
   }
-  for (const Transform &transform : stmt.transforms) {
+  for (const Transform &transform : stmt.transforms()) {
     if (isKnownTupleDestructuringBracketEntry(transform, namespacePrefix, ctx)) {
       return false;
     }
@@ -463,29 +461,29 @@ bool trySplitWaitDestructuringStatement(const Expr &stmt,
   const std::string tupleName = "__wait_results" + std::to_string(ordinal);
 
   Expr waitCall = stmt;
-  waitCall.transforms.clear();
+  waitCall.mutableTransforms().clear();
   Expr binding;
-  binding.kind = Expr::Kind::Call;
+  binding.setKind(Expr::Kind::Call);
   binding.isBinding = true;
-  binding.name = tupleName;
-  binding.sourceName = tupleName;
-  binding.namespacePrefix = stmt.namespacePrefix;
+  binding.setName(tupleName);
+  binding.setSourceName(tupleName);
+  binding.setNamespacePrefix(stmt.namespacePrefix());
   // At the first handle's position: local-auto type facts are keyed by position, and the destructured names take the
   // statement's.
-  binding.sourceLine = stmt.args.front().sourceLine;
-  binding.sourceColumn = stmt.args.front().sourceColumn;
-  binding.args.push_back(std::move(waitCall));
-  binding.argNames.push_back(std::nullopt);
+  binding.sourceLine = stmt.args().front().sourceLine;
+  binding.sourceColumn = stmt.args().front().sourceColumn;
+  binding.mutableArgs().push_back(std::move(waitCall));
+  binding.mutableArgNames().push_back(std::nullopt);
 
   Expr destructuring;
-  destructuring.kind = Expr::Kind::Call;
+  destructuring.setKind(Expr::Kind::Call);
   destructuring.isBinding = true;
-  destructuring.name = tupleName;
-  destructuring.sourceName = tupleName;
-  destructuring.namespacePrefix = stmt.namespacePrefix;
+  destructuring.setName(tupleName);
+  destructuring.setSourceName(tupleName);
+  destructuring.setNamespacePrefix(stmt.namespacePrefix());
   destructuring.sourceLine = stmt.sourceLine;
   destructuring.sourceColumn = stmt.sourceColumn;
-  destructuring.transforms = stmt.transforms;
+  destructuring.mutableTransforms() = stmt.transforms();
 
   splitOut.push_back(std::move(binding));
   splitOut.push_back(std::move(destructuring));
@@ -521,7 +519,7 @@ bool expandDestructuringStatementAt(std::vector<Expr> &statements,
 }
 
 bool hasTypePackExpansionTransform(const Expr &expr) {
-  for (const Transform &transform : expr.transforms) {
+  for (const Transform &transform : expr.transforms()) {
     if (transform.isPackExpansion) {
       return true;
     }
@@ -573,9 +571,9 @@ std::string typePackBindingExpansionPath(const Definition &def,
                                          const Expr &binding,
                                          TypePackBindingExpansionKind kind) {
   if (kind == TypePackBindingExpansionKind::StructField) {
-    return def.fullPath + "/" + binding.name;
+    return def.fullPath + "/" + binding.name();
   }
-  return def.fullPath + "(" + binding.name + ")";
+  return def.fullPath + "(" + binding.name() + ")";
 }
 
 bool expandTypePackBindingList(Definition &def,
@@ -607,20 +605,20 @@ bool expandTypePackBindingList(Definition &def,
       continue;
     }
     if (!hasTypePackExpansionTransform(binding)) {
-      if (!binding.name.empty()) {
-        bindingNames.insert(binding.name);
+      if (!binding.name().empty()) {
+        bindingNames.insert(binding.name());
       }
       expandedBindings.push_back(binding);
       continue;
     }
     const char *label = typePackBindingExpansionLabel(kind);
-    if (binding.transforms.size() != 1) {
+    if (binding.transforms().size() != 1) {
       error = std::string("type-pack ") + label +
               " expansion does not accept modifiers: " +
               typePackBindingExpansionPath(def, binding, kind);
       return false;
     }
-    const Transform &packTransform = binding.transforms.front();
+    const Transform &packTransform = binding.transforms().front();
     if (!packTransform.isPackExpansion ||
         !packTransform.templateArgs.empty() ||
         !packTransform.templateArgDetails.empty() ||
@@ -630,7 +628,7 @@ bool expandTypePackBindingList(Definition &def,
               typePackBindingExpansionPath(def, binding, kind);
       return false;
     }
-    if (!binding.args.empty() || !binding.argNames.empty()) {
+    if (!binding.args().empty() || !binding.argNames().empty()) {
       error = std::string("type-pack ") + label +
               " expansion does not accept default initializers: " +
               typePackBindingExpansionPath(def, binding, kind);
@@ -655,12 +653,12 @@ bool expandTypePackBindingList(Definition &def,
         return false;
       }
       Expr expanded = binding;
-      expanded.name = generatedPackFieldName(binding.name, packIndex);
-      expanded.sourceName = expanded.name;
-      expanded.transforms.clear();
-      expanded.transforms.push_back(Transform{});
-      expanded.transforms.back().name = packBinding->arguments[packIndex];
-      if (!bindingNames.insert(expanded.name).second) {
+      expanded.setName(generatedPackFieldName(binding.name(), packIndex));
+      expanded.setSourceName(expanded.name());
+      expanded.mutableTransforms().clear();
+      expanded.mutableTransforms().push_back(Transform{});
+      expanded.mutableTransforms().back().name = packBinding->arguments[packIndex];
+      if (!bindingNames.insert(expanded.name()).second) {
         error = std::string("generated type-pack ") + label +
                 " conflicts with existing binding: " +
                 typePackBindingExpansionPath(def, expanded, kind);
@@ -689,8 +687,8 @@ bool rejectUnsupportedTypePackStatementExpansions(const Definition &def, std::st
   }
   for (const Expr &stmt : def.statements) {
     if (hasTypePackExpansionTransform(stmt) && !stmt.isBinding) {
-      error = "type-pack expansion is only supported in binding declarations: " +
-              def.fullPath + "/" + stmt.name;
+      error = "type-pack expansion is only supported in binding declarations: " + def.fullPath +
+              "/" + stmt.name();
       return false;
     }
   }
@@ -743,7 +741,7 @@ std::string importedStructPath(const std::string &name, const std::string &names
 
 void qualifyImportedStructTypes(Expr &expr, const std::string &namespacePrefix, Context &ctx) {
   if (expr.isBinding) {
-    for (Transform &transform : expr.transforms) {
+    for (Transform &transform : expr.mutableTransformsSpan()) {
       if (transform.templateArgs.empty() && transform.arguments.empty()) {
         const std::string path = importedStructPath(transform.name, namespacePrefix, ctx);
         if (!path.empty()) {
@@ -760,10 +758,10 @@ void qualifyImportedStructTypes(Expr &expr, const std::string &namespacePrefix, 
       }
     }
   }
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     qualifyImportedStructTypes(arg, namespacePrefix, ctx);
   }
-  for (Expr &arg : expr.bodyArguments) {
+  for (Expr &arg : expr.mutableBodyArgumentsSpan()) {
     qualifyImportedStructTypes(arg, namespacePrefix, ctx);
   }
 }
@@ -807,10 +805,10 @@ void adoptRetypedReturnLiteral(Definition &def) {
     return;
   }
   for (auto it = def.statements.rbegin(); it != def.statements.rend(); ++it) {
-    if (it->kind == Expr::Kind::Call && !it->isBinding && it->name == "return" &&
-        it->args.size() == 1) {
-      if (it->args.front().kind == Expr::Kind::Literal) {
-        *def.returnExpr = it->args.front();
+    if (it->kind() == Expr::Kind::Call && !it->isBinding && it->name() == "return" &&
+        it->args().size() == 1) {
+      if (it->args().front().kind() == Expr::Kind::Literal) {
+        *def.returnExpr = it->args().front();
       }
       return;
     }

@@ -231,32 +231,32 @@ inline bool classifySnapshotArrayExtentBinding(const BindingInfo &binding,
 }
 
 inline const Expr *arrayExtentCountTarget(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.args.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.args().empty()) {
     return nullptr;
   }
-  std::string_view name = expr.name;
+  std::string_view name = expr.name();
   if (const std::size_t slash = name.find_last_of('/'); slash != std::string_view::npos) {
     name.remove_prefix(slash + 1);
   }
   if (name != "count") {
     return nullptr;
   }
-  return &expr.args.front();
+  return &expr.args().front();
 }
 
 inline std::optional<int64_t> snapshotSignedLiteralValue(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Literal || expr.isUnsigned) {
+  if (expr.kind() != Expr::Kind::Literal || expr.isUnsigned) {
     return std::nullopt;
   }
   if (expr.intWidth == 64) {
-    return static_cast<int64_t>(expr.literalValue);
+    return static_cast<int64_t>(expr.literalValue());
   }
-  return static_cast<int32_t>(expr.literalValue);
+  return static_cast<int32_t>(expr.literalValue());
 }
 
 inline std::string snapshotExtentExprText(const Expr &expr) {
-  if (expr.kind == Expr::Kind::Name) {
-    return expr.name;
+  if (expr.kind() == Expr::Kind::Name) {
+    return expr.name();
   }
   if (const auto literal = snapshotSignedLiteralValue(expr)) {
     return std::to_string(*literal);
@@ -270,14 +270,14 @@ inline std::optional<std::size_t> staticArrayExtentForBindingInitializer(
     [[maybe_unused]] const std::unordered_map<std::string, std::size_t> &staticExtentsByResolvedPath,
     std::string &extentExpressionOut) {
   extentExpressionOut.clear();
-  if (bindingExpr.args.size() != 1) {
+  if (bindingExpr.args().size() != 1) {
     return std::nullopt;
   }
-  const Expr &initializer = bindingExpr.args.front();
+  const Expr &initializer = bindingExpr.args().front();
   std::string collectionName;
   if (getBuiltinCollectionName(initializer, collectionName) &&
       collectionName == "array") {
-    return initializer.args.size();
+    return initializer.args().size();
   }
   return std::nullopt;
 }
@@ -295,7 +295,7 @@ inline void collectStaticArrayExtentsForBindings(
               scopePath, expr, staticExtentsByResolvedPath, extentExpression);
       if (extent.has_value() || !extentExpression.empty()) {
         const std::string resolvedPath =
-            fallbackSnapshotBindingResolvedPath(scopePath, expr.name);
+            fallbackSnapshotBindingResolvedPath(scopePath, expr.name());
         if (extent.has_value()) {
           staticExtentsByResolvedPath.insert_or_assign(resolvedPath, *extent);
         }
@@ -305,12 +305,10 @@ inline void collectStaticArrayExtentsForBindings(
         }
       }
     }
+    collectStaticArrayExtentsForBindings(
+        scopePath, expr.args(), staticExtentsByResolvedPath, extentExpressionsByResolvedPath);
     collectStaticArrayExtentsForBindings(scopePath,
-                                         expr.args,
-                                         staticExtentsByResolvedPath,
-                                         extentExpressionsByResolvedPath);
-    collectStaticArrayExtentsForBindings(scopePath,
-                                         expr.bodyArguments,
+                                         expr.bodyArguments(),
                                          staticExtentsByResolvedPath,
                                          extentExpressionsByResolvedPath);
   }
@@ -461,14 +459,14 @@ void forEachResolvedNonMethodCallSnapshot(const Program &program,
   };
 
   visitExpr = [&](const std::string &scopePath, const Expr &expr) {
-    if (expr.kind == Expr::Kind::Call && !expr.isMethodCall) {
+    if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall) {
       std::string resolvedPath = resolvePath(expr);
       if (!resolvedPath.empty()) {
         visitor(scopePath, expr, std::move(resolvedPath));
       }
     }
-    visitExprs(scopePath, expr.args);
-    visitExprs(scopePath, expr.bodyArguments);
+    visitExprs(scopePath, expr.args());
+    visitExprs(scopePath, expr.bodyArguments());
   };
 
   for (const auto &def : program.definitions) {
@@ -500,7 +498,7 @@ inline std::vector<std::string> snapshotCapabilities(const std::vector<Transform
 }
 
 inline bool isStaticFieldStatement(const Expr &stmt) {
-  for (const auto &transform : stmt.transforms) {
+  for (const auto &transform : stmt.transforms()) {
     if (transform.name == "static" || transform.name == "ctor_only") {
       return true;
     }

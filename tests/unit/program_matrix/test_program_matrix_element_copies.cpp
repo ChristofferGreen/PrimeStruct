@@ -565,7 +565,7 @@ Route() {
   [i32] code{0i32}
   [Function<i32, i32> mut] handler
 
-  [mut return<i32> effects(none)]
+  [mut return<i32> effects(heap_alloc)]
   run([i32] x) {
     return(this.handler(x))
   }

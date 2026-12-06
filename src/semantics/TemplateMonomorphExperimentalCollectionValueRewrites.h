@@ -28,21 +28,21 @@ bool isBuiltinResultOkPayloadCall(const Expr &candidate);
 
 template <typename RewriteCurrentFn>
 bool rewriteExperimentalConstructorValueTree(Expr &candidate, RewriteCurrentFn &&rewriteCurrent) {
-  if (candidate.isBinding && candidate.args.size() == 1) {
-    return rewriteExperimentalConstructorValueTree(candidate.args.front(), rewriteCurrent);
+  if (candidate.isBinding && candidate.args().size() == 1) {
+    return rewriteExperimentalConstructorValueTree(candidate.mutableArgs().front(), rewriteCurrent);
   }
-  if (candidate.kind != Expr::Kind::Call) {
+  if (candidate.kind() != Expr::Kind::Call) {
     return true;
   }
   if (!rewriteCurrent(candidate)) {
     return false;
   }
-  for (auto &arg : candidate.args) {
+  for (auto &arg : candidate.mutableArgsSpan()) {
     if (!rewriteExperimentalConstructorValueTree(arg, rewriteCurrent)) {
       return false;
     }
   }
-  for (auto &bodyArg : candidate.bodyArguments) {
+  for (auto &bodyArg : candidate.mutableBodyArgumentsSpan()) {
     if (!rewriteExperimentalConstructorValueTree(bodyArg, rewriteCurrent)) {
       return false;
     }
@@ -52,21 +52,22 @@ bool rewriteExperimentalConstructorValueTree(Expr &candidate, RewriteCurrentFn &
 
 template <typename RewriteKeyValueValueFn>
 bool rewriteExperimentalKeyValueResultOkPayloadTree(Expr &candidate, RewriteKeyValueValueFn &&rewriteKeyValueValue) {
-  if (candidate.isBinding && candidate.args.size() == 1) {
-    return rewriteExperimentalKeyValueResultOkPayloadTree(candidate.args.front(), rewriteKeyValueValue);
+  if (candidate.isBinding && candidate.args().size() == 1) {
+    return rewriteExperimentalKeyValueResultOkPayloadTree(candidate.mutableArgs().front(),
+                                                          rewriteKeyValueValue);
   }
-  if (candidate.kind != Expr::Kind::Call) {
+  if (candidate.kind() != Expr::Kind::Call) {
     return true;
   }
   if (isBuiltinResultOkPayloadCall(candidate)) {
-    return rewriteKeyValueValue(candidate.args.back());
+    return rewriteKeyValueValue(candidate.mutableArgs().back());
   }
-  for (auto &arg : candidate.args) {
+  for (auto &arg : candidate.mutableArgsSpan()) {
     if (!rewriteExperimentalKeyValueResultOkPayloadTree(arg, rewriteKeyValueValue)) {
       return false;
     }
   }
-  for (auto &bodyArg : candidate.bodyArguments) {
+  for (auto &bodyArg : candidate.mutableBodyArgumentsSpan()) {
     if (!rewriteExperimentalKeyValueResultOkPayloadTree(bodyArg, rewriteKeyValueValue)) {
       return false;
     }
@@ -145,7 +146,7 @@ bool rewriteExperimentalConstructorBinding(Expr &bindingExpr,
                                            ExpectedTypeFn &&hasExpectedType,
                                            std::string_view compatibilityEnvelope,
                                            RewriteTargetValueFn &&rewriteTargetValue) {
-  if (!bindingExpr.isBinding || bindingExpr.args.size() != 1) {
+  if (!bindingExpr.isBinding || bindingExpr.args().size() != 1) {
     return true;
   }
   semantics::BindingInfo bindingInfo;
@@ -163,11 +164,13 @@ bool rewriteExperimentalConstructorBinding(Expr &bindingExpr,
     if (hasExplicitBindingTransform) {
       return true;
     }
-    if (!inferBindingTypeForMonomorph(bindingExpr.args.front(), params, locals, allowMathBare, ctx, bindingInfo)) {
+    if (!inferBindingTypeForMonomorph(
+            bindingExpr.args().front(), params, locals, allowMathBare, ctx, bindingInfo)) {
       return true;
     }
   } else if (bindingInfo.typeName == "auto") {
-    if (!inferBindingTypeForMonomorph(bindingExpr.args.front(), params, locals, allowMathBare, ctx, bindingInfo)) {
+    if (!inferBindingTypeForMonomorph(
+            bindingExpr.args().front(), params, locals, allowMathBare, ctx, bindingInfo)) {
       return true;
     }
   }
@@ -175,7 +178,7 @@ bool rewriteExperimentalConstructorBinding(Expr &bindingExpr,
   if (!bindingInfo.typeTemplateArg.empty()) {
     bindingTypeText += "<" + bindingInfo.typeTemplateArg + ">";
   }
-  return rewriteTargetValue(bindingTypeText, bindingExpr.args.front());
+  return rewriteTargetValue(bindingTypeText, bindingExpr.mutableArgs().front());
 }
 
 } // namespace primec

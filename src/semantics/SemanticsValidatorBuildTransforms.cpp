@@ -33,14 +33,13 @@ bool isLowerCamelIdentifier(const std::string &name) {
 }
 
 std::string generatedUnitVariantName(const Expr &stmt, const Definition &def) {
-  if (def.fullPath.find("__t") == std::string::npos ||
-      stmt.kind != Expr::Kind::Call || stmt.isBinding || stmt.name.empty() ||
-      !stmt.args.empty() || !stmt.argNames.empty() ||
-      !stmt.bodyArguments.empty() || stmt.hasBodyArguments ||
-      !stmt.transforms.empty() || !stmt.templateArgs.empty()) {
+  if (def.fullPath.find("__t") == std::string::npos || stmt.kind() != Expr::Kind::Call ||
+      stmt.isBinding || stmt.name().empty() || !stmt.args().empty() || !stmt.argNames().empty() ||
+      !stmt.bodyArguments().empty() || stmt.hasBodyArguments || !stmt.transforms().empty() ||
+      !stmt.templateArgs().empty()) {
     return {};
   }
-  std::string name = stmt.name;
+  std::string name = stmt.name();
   if (!name.empty() && name.front() == '/') {
     name.erase(name.begin());
   }
@@ -660,10 +659,9 @@ bool TypeChecker::validateDefinitionBuildTransforms(
     for (const auto &stmt : def.statements) {
       const std::string generatedUnitName = generatedUnitVariantName(stmt, def);
       const bool isUnitVariant =
-          stmt.kind == Expr::Kind::Name && !stmt.name.empty() &&
-          !stmt.isBinding && stmt.args.empty() && stmt.argNames.empty() &&
-          stmt.bodyArguments.empty() && !stmt.hasBodyArguments &&
-          stmt.transforms.empty() && stmt.templateArgs.empty();
+          stmt.kind() == Expr::Kind::Name && !stmt.name().empty() && !stmt.isBinding &&
+          stmt.args().empty() && stmt.argNames().empty() && stmt.bodyArguments().empty() &&
+          !stmt.hasBodyArguments && stmt.transforms().empty() && stmt.templateArgs().empty();
       if (!stmt.isBinding && !isUnitVariant && generatedUnitName.empty()) {
         if (addTransformDiagnostic("sum variants require one payload envelope or bare unit variant on " +
                                    def.fullPath)) {
@@ -671,8 +669,7 @@ bool TypeChecker::validateDefinitionBuildTransforms(
         }
         return true;
       }
-      const std::string variantName =
-          generatedUnitName.empty() ? stmt.name : generatedUnitName;
+      const std::string variantName = generatedUnitName.empty() ? stmt.name() : generatedUnitName;
       if (!isLowerCamelIdentifier(variantName)) {
         if (addTransformDiagnostic("sum variant name must be lowerCamelCase: " + def.fullPath + "/" + variantName)) {
           return false;
@@ -685,8 +682,9 @@ bool TypeChecker::validateDefinitionBuildTransforms(
         }
         return true;
       }
-      if (stmt.args.size() > 0 || stmt.hasBodyArguments || !stmt.argNames.empty()) {
-        if (addTransformDiagnostic("sum variants cannot declare initializers yet: " + def.fullPath + "/" + stmt.name)) {
+      if (stmt.args().size() > 0 || stmt.hasBodyArguments || !stmt.argNames().empty()) {
+        if (addTransformDiagnostic("sum variants cannot declare initializers yet: " + def.fullPath +
+                                   "/" + stmt.name())) {
           return false;
         }
         return true;
@@ -694,17 +692,17 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       if (isUnitVariant || !generatedUnitName.empty()) {
         continue;
       }
-      if (stmt.transforms.size() != 1) {
-        if (addTransformDiagnostic("sum variants require exactly one payload envelope on " + def.fullPath + "/" +
-                                   stmt.name)) {
+      if (stmt.transforms().size() != 1) {
+        if (addTransformDiagnostic("sum variants require exactly one payload envelope on " +
+                                   def.fullPath + "/" + stmt.name())) {
           return false;
         }
         return true;
       }
-      const Transform &payload = stmt.transforms.front();
+      const Transform &payload = stmt.transforms().front();
       if (!payload.arguments.empty() || isUnsupportedSumPayloadEnvelope(payload)) {
-        if (addTransformDiagnostic("unsupported sum payload envelope on " + def.fullPath + "/" + stmt.name + ": " +
-                                   payload.name)) {
+        if (addTransformDiagnostic("unsupported sum payload envelope on " + def.fullPath + "/" +
+                                   stmt.name() + ": " + payload.name)) {
           return false;
         }
         return true;
@@ -716,8 +714,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
               ? &def
               : nameResolver_.resolveSumDefinitionForTypeText(payloadTypeText, def.namespacePrefix);
       if (payloadSum != nullptr && payloadSum->fullPath == def.fullPath) {
-        if (addTransformDiagnostic("recursive sum payload is unsupported on " +
-                                   def.fullPath + "/" + stmt.name)) {
+        if (addTransformDiagnostic("recursive sum payload is unsupported on " + def.fullPath + "/" +
+                                   stmt.name())) {
           return false;
         }
         return true;
@@ -860,7 +858,7 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       bool fieldHasHandle = false;
       bool fieldHasGpuLane = false;
       bool fieldHasPod = false;
-      for (const auto &transform : stmt.transforms) {
+      for (const auto &transform : stmt.transforms()) {
         if (transform.name == "handle") {
           fieldHasHandle = true;
         } else if (transform.name == "pod") {

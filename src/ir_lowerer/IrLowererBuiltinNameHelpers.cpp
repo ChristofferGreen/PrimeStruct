@@ -79,13 +79,13 @@ std::string stripGeneratedSuffix(std::string alias) {
 }
 
 std::string resolveScopedExprName(const Expr &expr) {
-  if (expr.name.find('/') != std::string::npos || expr.namespacePrefix.empty()) {
-    return expr.name;
+  if (expr.name().find('/') != std::string::npos || expr.namespacePrefix().empty()) {
+    return expr.name();
   }
-  if (expr.namespacePrefix == "/") {
-    return "/" + expr.name;
+  if (expr.namespacePrefix() == "/") {
+    return "/" + expr.name();
   }
-  return expr.namespacePrefix + "/" + expr.name;
+  return expr.namespacePrefix() + "/" + expr.name();
 }
 
 std::string resolveMathExprName(const Expr &expr) {
@@ -188,7 +188,7 @@ std::string normalizeInternalSoaStorageBuiltinAlias(std::string name) {
 }
 
 bool classifyMathName(const Expr &expr, std::string &out, bool allowBare, MathFamily family) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   return primec::classifyMathName(
@@ -279,7 +279,7 @@ bool getBuiltinRootName(const Expr &expr, std::string &out, bool allowBare) {
 }
 
 bool getBuiltinConvertName(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string name =
@@ -298,7 +298,7 @@ bool getBuiltinConvertName(const Expr &expr) {
 }
 
 bool getBuiltinMemoryName(const Expr &expr, std::string &out) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string normalized = resolveScopedExprName(expr);
@@ -321,7 +321,7 @@ bool getBuiltinMemoryName(const Expr &expr, std::string &out) {
 }
 
 bool getBuiltinGpuName(const Expr &expr, std::string &out) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return false;
   }
   std::string normalized = resolveScopedExprName(expr);
@@ -373,14 +373,14 @@ primec::BuiltinArrayAccessAliasResult irLowererKeyValueLookup(std::string_view s
 // gate is deliberately kept here rather than inside the shared module (see
 // the header's design notes - the module operates on strings, not `Expr`).
 bool getBuiltinArrayAccessName(const Expr &expr, std::string &out) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string scopedName = resolveScopedExprName(expr);
   if (!scopedName.empty() && scopedName[0] == '/') {
     scopedName.erase(0, 1);
   }
-  std::string rawName = expr.name;
+  std::string rawName = expr.name();
   if (!rawName.empty() && rawName[0] == '/') {
     rawName.erase(0, 1);
   }
@@ -412,14 +412,14 @@ bool getBuiltinArrayAccessName(const Expr &expr, std::string &out) {
 }
 
 bool getBuiltinPointerName(const Expr &expr, std::string &out) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string scopedName = resolveScopedExprName(expr);
   if (!scopedName.empty() && scopedName[0] == '/') {
     scopedName.erase(0, 1);
   }
-  std::string rawName = expr.name;
+  std::string rawName = expr.name();
   if (!rawName.empty() && rawName[0] == '/') {
     rawName.erase(0, 1);
   }
@@ -443,14 +443,14 @@ bool getBuiltinPointerName(const Expr &expr, std::string &out) {
 }
 
 bool getBuiltinCollectionName(const Expr &expr, std::string &out) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string scopedName = resolveScopedExprName(expr);
   if (!scopedName.empty() && scopedName[0] == '/') {
     scopedName.erase(scopedName.begin());
   }
-  std::string rawName = expr.name;
+  std::string rawName = expr.name();
   if (!rawName.empty() && rawName[0] == '/') {
     rawName.erase(rawName.begin());
   }
@@ -497,8 +497,8 @@ bool getBuiltinCollectionName(const Expr &expr, std::string &out) {
 bool getExperimentalVectorConstructorElementTypeAlias(const Expr &expr,
                                                       std::string &out) {
   out.clear();
-  if (expr.kind != Expr::Kind::Call || expr.name.empty() ||
-      expr.isMethodCall || !expr.templateArgs.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty() || expr.isMethodCall ||
+      !expr.templateArgs().empty()) {
     return false;
   }
   std::string scopedName = resolveScopedExprName(expr);

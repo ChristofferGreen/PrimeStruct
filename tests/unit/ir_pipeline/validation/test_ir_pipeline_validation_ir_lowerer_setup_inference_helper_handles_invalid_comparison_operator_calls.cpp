@@ -4,8 +4,8 @@ TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
 TEST_CASE("ir lowerer setup inference helpers tolerate missing callbacks") {
   primec::Expr directCall;
-  directCall.kind = primec::Expr::Kind::Call;
-  directCall.name = "make";
+  directCall.setKind(primec::Expr::Kind::Call);
+  directCall.setName("make");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut =
       primec::ir_lowerer::LocalInfo::ValueKind::Int64;
@@ -19,11 +19,11 @@ TEST_CASE("ir lowerer setup inference helpers tolerate missing callbacks") {
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr receiver;
-  receiver.kind = primec::Expr::Kind::Name;
-  receiver.name = "values";
+  receiver.setKind(primec::Expr::Kind::Name);
+  receiver.setName("values");
   primec::Expr methodCall = directCall;
   methodCall.isMethodCall = true;
-  methodCall.args = {receiver};
+  methodCall.mutableArgs() = {receiver};
   CHECK(primec::ir_lowerer::resolveCallExpressionReturnKind(
             methodCall,
             {},
@@ -34,13 +34,13 @@ TEST_CASE("ir lowerer setup inference helpers tolerate missing callbacks") {
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr index;
-  index.kind = primec::Expr::Kind::Literal;
+  index.setKind(primec::Expr::Kind::Literal);
   index.intWidth = 32;
-  index.literalValue = 0;
+  index.setLiteralValue(0);
   primec::Expr accessCall;
-  accessCall.kind = primec::Expr::Kind::Call;
-  accessCall.name = "at";
-  accessCall.args = {receiver, index};
+  accessCall.setKind(primec::Expr::Kind::Call);
+  accessCall.setName("at");
+  accessCall.mutableArgs() = {receiver, index};
   CHECK(primec::ir_lowerer::resolveArrayKeyValueAccessElementKind(
             accessCall,
             {},
@@ -49,9 +49,9 @@ TEST_CASE("ir lowerer setup inference helpers tolerate missing callbacks") {
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr returnCall;
-  returnCall.kind = primec::Expr::Kind::Call;
-  returnCall.name = "return";
-  returnCall.args = {directCall};
+  returnCall.setKind(primec::Expr::Kind::Call);
+  returnCall.setName("return");
+  returnCall.mutableArgs() = {directCall};
   CHECK(primec::ir_lowerer::inferBodyValueKindWithLocalsScaffolding(
             {returnCall},
             {},
@@ -70,8 +70,8 @@ TEST_CASE("ir lowerer setup inference helper handles invalid comparison/operator
   using Resolution = primec::ir_lowerer::ComparisonOperatorCallReturnKindResolution;
 
   primec::Expr nonOperatorCall;
-  nonOperatorCall.kind = primec::Expr::Kind::Call;
-  nonOperatorCall.name = "clamp";
+  nonOperatorCall.setKind(primec::Expr::Kind::Call);
+  nonOperatorCall.setName("clamp");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
   CHECK(primec::ir_lowerer::inferComparisonOperatorCallReturnKind(
@@ -87,9 +87,9 @@ TEST_CASE("ir lowerer setup inference helper handles invalid comparison/operator
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr invalidNegate;
-  invalidNegate.kind = primec::Expr::Kind::Call;
-  invalidNegate.name = "negate";
-  invalidNegate.args = {};
+  invalidNegate.setKind(primec::Expr::Kind::Call);
+  invalidNegate.setName("negate");
+  invalidNegate.mutableArgs() = {};
   CHECK(primec::ir_lowerer::inferComparisonOperatorCallReturnKind(
             invalidNegate,
             {},
@@ -103,9 +103,9 @@ TEST_CASE("ir lowerer setup inference helper handles invalid comparison/operator
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr invalidPlus;
-  invalidPlus.kind = primec::Expr::Kind::Call;
-  invalidPlus.name = "plus";
-  invalidPlus.args = {nonOperatorCall};
+  invalidPlus.setKind(primec::Expr::Kind::Call);
+  invalidPlus.setName("plus");
+  invalidPlus.mutableArgs() = {nonOperatorCall};
   CHECK(primec::ir_lowerer::inferComparisonOperatorCallReturnKind(
             invalidPlus,
             {},
@@ -123,8 +123,8 @@ TEST_CASE("ir lowerer setup inference helper infers GPU/buffer call return kinds
   using Resolution = primec::ir_lowerer::GpuBufferCallReturnKindResolution;
 
   primec::Expr gpuExpr;
-  gpuExpr.kind = primec::Expr::Kind::Call;
-  gpuExpr.name = "global_id_x";
+  gpuExpr.setKind(primec::Expr::Kind::Call);
+  gpuExpr.setName("global_id_x");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(primec::ir_lowerer::inferGpuBufferCallReturnKind(
@@ -137,20 +137,20 @@ TEST_CASE("ir lowerer setup inference helper infers GPU/buffer call return kinds
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr bufferName;
-  bufferName.kind = primec::Expr::Kind::Name;
-  bufferName.name = "buf";
+  bufferName.setKind(primec::Expr::Kind::Name);
+  bufferName.setName("buf");
   primec::Expr index;
-  index.kind = primec::Expr::Kind::Literal;
-  index.literalValue = 0;
+  index.setKind(primec::Expr::Kind::Literal);
+  index.setLiteralValue(0);
   primec::Expr bufferLoadExpr;
-  bufferLoadExpr.kind = primec::Expr::Kind::Call;
-  bufferLoadExpr.name = "buffer_load";
-  bufferLoadExpr.args = {bufferName, index};
+  bufferLoadExpr.setKind(primec::Expr::Kind::Call);
+  bufferLoadExpr.setName("buffer_load");
+  bufferLoadExpr.mutableArgs() = {bufferName, index};
   CHECK(primec::ir_lowerer::inferGpuBufferCallReturnKind(
             bufferLoadExpr,
             {},
             [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-              if (expr.kind == primec::Expr::Kind::Name && expr.name == "buf") {
+              if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "buf") {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Float32;
               }
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -163,8 +163,8 @@ TEST_CASE("ir lowerer setup inference helper handles invalid GPU/buffer calls") 
   using Resolution = primec::ir_lowerer::GpuBufferCallReturnKindResolution;
 
   primec::Expr nonGpuBuffer;
-  nonGpuBuffer.kind = primec::Expr::Kind::Call;
-  nonGpuBuffer.name = "plus";
+  nonGpuBuffer.setKind(primec::Expr::Kind::Call);
+  nonGpuBuffer.setName("plus");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
   CHECK(primec::ir_lowerer::inferGpuBufferCallReturnKind(
@@ -177,9 +177,9 @@ TEST_CASE("ir lowerer setup inference helper handles invalid GPU/buffer calls") 
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr bufferLoadExpr;
-  bufferLoadExpr.kind = primec::Expr::Kind::Call;
-  bufferLoadExpr.name = "buffer_load";
-  bufferLoadExpr.args = {};
+  bufferLoadExpr.setKind(primec::Expr::Kind::Call);
+  bufferLoadExpr.setName("buffer_load");
+  bufferLoadExpr.mutableArgs() = {};
   CHECK(primec::ir_lowerer::inferGpuBufferCallReturnKind(
             bufferLoadExpr,
             {},
@@ -190,12 +190,12 @@ TEST_CASE("ir lowerer setup inference helper handles invalid GPU/buffer calls") 
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr bufferName;
-  bufferName.kind = primec::Expr::Kind::Name;
-  bufferName.name = "buf";
+  bufferName.setKind(primec::Expr::Kind::Name);
+  bufferName.setName("buf");
   primec::Expr index;
-  index.kind = primec::Expr::Kind::Literal;
-  index.literalValue = 0;
-  bufferLoadExpr.args = {bufferName, index};
+  index.setKind(primec::Expr::Kind::Literal);
+  index.setLiteralValue(0);
+  bufferLoadExpr.mutableArgs() = {bufferName, index};
   CHECK(primec::ir_lowerer::inferGpuBufferCallReturnKind(
             bufferLoadExpr,
             {},
@@ -210,18 +210,18 @@ TEST_CASE("ir lowerer setup inference helper infers count-capacity call return k
   using Resolution = primec::ir_lowerer::CountCapacityCallReturnKindResolution;
 
   primec::Expr arrayCountExpr;
-  arrayCountExpr.kind = primec::Expr::Kind::Call;
-  arrayCountExpr.name = "count";
+  arrayCountExpr.setKind(primec::Expr::Kind::Call);
+  arrayCountExpr.setName("count");
   arrayCountExpr.isMethodCall = true;
 
   primec::Expr stringCountExpr;
-  stringCountExpr.kind = primec::Expr::Kind::Call;
-  stringCountExpr.name = "count";
+  stringCountExpr.setKind(primec::Expr::Kind::Call);
+  stringCountExpr.setName("count");
   stringCountExpr.isMethodCall = true;
 
   primec::Expr vectorCapacityExpr;
-  vectorCapacityExpr.kind = primec::Expr::Kind::Call;
-  vectorCapacityExpr.name = "capacity";
+  vectorCapacityExpr.setKind(primec::Expr::Kind::Call);
+  vectorCapacityExpr.setName("capacity");
   vectorCapacityExpr.isMethodCall = true;
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -229,43 +229,31 @@ TEST_CASE("ir lowerer setup inference helper infers count-capacity call return k
             arrayCountExpr,
             {},
             [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-              return expr.name == "count";
+              return expr.name() == "count";
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return false;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return false;
-            },
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             kindOut) == Resolution::Resolved);
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
   CHECK(primec::ir_lowerer::inferCountCapacityCallReturnKind(
             stringCountExpr,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return false;
-            },
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-              return expr.name == "count";
+              return expr.name() == "count";
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return false;
-            },
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             kindOut) == Resolution::Resolved);
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
   CHECK(primec::ir_lowerer::inferCountCapacityCallReturnKind(
             vectorCapacityExpr,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return false;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return false;
-            },
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-              return expr.name == "capacity";
+              return expr.name() == "capacity";
             },
             kindOut) == Resolution::Resolved);
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
@@ -275,8 +263,8 @@ TEST_CASE("ir lowerer setup inference helper handles non count-capacity calls") 
   using Resolution = primec::ir_lowerer::CountCapacityCallReturnKindResolution;
 
   primec::Expr nonCountExpr;
-  nonCountExpr.kind = primec::Expr::Kind::Call;
-  nonCountExpr.name = "plus";
+  nonCountExpr.setKind(primec::Expr::Kind::Call);
+  nonCountExpr.setName("plus");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Float64;
   CHECK(primec::ir_lowerer::inferCountCapacityCallReturnKind(
@@ -297,12 +285,12 @@ TEST_CASE("ir lowerer setup inference helper handles non count-capacity calls") 
 
 TEST_CASE("ir lowerer statement binding helper infers vector kind from initializer call") {
   primec::Expr stmt;
-  stmt.name = "values";
+  stmt.setName("values");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "vector";
-  init.templateArgs = {"i64"};
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("vector");
+  init.mutableTemplateArgs() = {"i64"};
 
   const primec::ir_lowerer::StatementBindingTypeInfo info = primec::ir_lowerer::inferStatementBindingTypeInfo(
       stmt,
@@ -323,20 +311,20 @@ TEST_CASE("ir lowerer statement binding helper infers vector kind from initializ
 
 TEST_CASE("ir lowerer statement binding helper recovers bool kind from builtin comparison initializer") {
   primec::Expr stmt;
-  stmt.name = "shapeOk";
+  stmt.setName("shapeOk");
 
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Literal;
+  lhs.setKind(primec::Expr::Kind::Literal);
   lhs.intWidth = 32;
-  lhs.literalValue = 1;
+  lhs.setLiteralValue(1);
 
   primec::Expr rhs = lhs;
-  rhs.literalValue = 0;
+  rhs.setLiteralValue(0);
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "greater_than";
-  init.args = {lhs, rhs};
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("greater_than");
+  init.mutableArgs() = {lhs, rhs};
 
   const primec::ir_lowerer::StatementBindingTypeInfo info = primec::ir_lowerer::inferStatementBindingTypeInfo(
       stmt,
@@ -377,16 +365,16 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic temporary facts"
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
 
   primec::Expr stmt;
-  stmt.name = "values";
+  stmt.setName("values");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "makeVec";
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("makeVec");
   init.semanticNodeId = 111;
   primec::Transform staleTransform;
   staleTransform.name = "map";
   staleTransform.templateArgs = {"i32", "i32"};
-  init.transforms.push_back(staleTransform);
+  init.mutableTransforms().push_back(staleTransform);
 
   const primec::ir_lowerer::StatementBindingTypeInfo info = primec::ir_lowerer::inferStatementBindingTypeInfo(
       stmt,
@@ -409,32 +397,34 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic temporary facts"
 
 TEST_CASE("ir lowerer statement binding helper infers pointer kind from alloc initializer call") {
   primec::Expr stmt;
-  stmt.name = "ptr";
+  stmt.setName("ptr");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "/std/intrinsics/memory/alloc";
-  init.templateArgs = {"i32"};
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("/std/intrinsics/memory/alloc");
+  init.mutableTemplateArgs() = {"i32"};
   primec::Expr countExpr;
-  countExpr.kind = primec::Expr::Kind::Literal;
-  countExpr.literalValue = 4;
-  init.args = {countExpr};
+  countExpr.setKind(primec::Expr::Kind::Literal);
+  countExpr.setLiteralValue(4);
+  init.mutableArgs() = {countExpr};
 
-  const primec::ir_lowerer::StatementBindingTypeInfo info = primec::ir_lowerer::inferStatementBindingTypeInfo(
-      stmt,
-      init,
-      {},
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.kind == primec::Expr::Kind::Call && expr.name == "/std/intrinsics/memory/alloc") {
-          return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-        }
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      });
+  const primec::ir_lowerer::StatementBindingTypeInfo info =
+      primec::ir_lowerer::inferStatementBindingTypeInfo(
+          stmt,
+          init,
+          {},
+          [](const primec::Expr &) { return false; },
+          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
+          [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+          [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            if (expr.kind() == primec::Expr::Kind::Call &&
+                expr.name() == "/std/intrinsics/memory/alloc") {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+            }
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          });
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Pointer);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
@@ -442,19 +432,19 @@ TEST_CASE("ir lowerer statement binding helper infers pointer kind from alloc in
 
 TEST_CASE("ir lowerer statement binding helper infers pointer kind from realloc initializer call") {
   primec::Expr stmt;
-  stmt.name = "grown";
+  stmt.setName("grown");
 
   primec::Expr pointerExpr;
-  pointerExpr.kind = primec::Expr::Kind::Name;
-  pointerExpr.name = "ptr";
+  pointerExpr.setKind(primec::Expr::Kind::Name);
+  pointerExpr.setName("ptr");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "/std/intrinsics/memory/realloc";
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("/std/intrinsics/memory/realloc");
   primec::Expr countExpr;
-  countExpr.kind = primec::Expr::Kind::Literal;
-  countExpr.literalValue = 8;
-  init.args = {pointerExpr, countExpr};
+  countExpr.setKind(primec::Expr::Kind::Literal);
+  countExpr.setLiteralValue(8);
+  init.mutableArgs() = {pointerExpr, countExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo sourceInfo;
@@ -463,23 +453,24 @@ TEST_CASE("ir lowerer statement binding helper infers pointer kind from realloc 
   sourceInfo.structTypeName = "/pkg/Pair";
   locals.emplace("ptr", sourceInfo);
 
-  const primec::ir_lowerer::StatementBindingTypeInfo info = primec::ir_lowerer::inferStatementBindingTypeInfo(
-      stmt,
-      init,
-      locals,
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
-        if (expr.kind == primec::Expr::Kind::Name && expr.name == "ptr") {
-          auto it = localsIn.find("ptr");
-          return it == localsIn.end() ? primec::ir_lowerer::LocalInfo::ValueKind::Unknown
-                                      : it->second.valueKind;
-        }
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      });
+  const primec::ir_lowerer::StatementBindingTypeInfo info =
+      primec::ir_lowerer::inferStatementBindingTypeInfo(
+          stmt,
+          init,
+          locals,
+          [](const primec::Expr &) { return false; },
+          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
+          [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+          [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
+            if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "ptr") {
+              auto it = localsIn.find("ptr");
+              return it == localsIn.end() ? primec::ir_lowerer::LocalInfo::ValueKind::Unknown
+                                          : it->second.valueKind;
+            }
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          });
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Pointer);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Float64);
@@ -488,24 +479,24 @@ TEST_CASE("ir lowerer statement binding helper infers pointer kind from realloc 
 
 TEST_CASE("ir lowerer statement binding helper infers pointer kind from checked memory at initializer call") {
   primec::Expr stmt;
-  stmt.name = "second";
+  stmt.setName("second");
 
   primec::Expr pointerExpr;
-  pointerExpr.kind = primec::Expr::Kind::Name;
-  pointerExpr.name = "ptr";
+  pointerExpr.setKind(primec::Expr::Kind::Name);
+  pointerExpr.setName("ptr");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 1;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(1);
 
   primec::Expr countExpr;
-  countExpr.kind = primec::Expr::Kind::Literal;
-  countExpr.literalValue = 2;
+  countExpr.setKind(primec::Expr::Kind::Literal);
+  countExpr.setLiteralValue(2);
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "/std/intrinsics/memory/at";
-  init.args = {pointerExpr, indexExpr, countExpr};
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("/std/intrinsics/memory/at");
+  init.mutableArgs() = {pointerExpr, indexExpr, countExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo sourceInfo;
@@ -514,23 +505,24 @@ TEST_CASE("ir lowerer statement binding helper infers pointer kind from checked 
   sourceInfo.structTypeName = "/pkg/Pair";
   locals.emplace("ptr", sourceInfo);
 
-  const primec::ir_lowerer::StatementBindingTypeInfo info = primec::ir_lowerer::inferStatementBindingTypeInfo(
-      stmt,
-      init,
-      locals,
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
-        if (expr.kind == primec::Expr::Kind::Name && expr.name == "ptr") {
-          auto it = localsIn.find("ptr");
-          return it == localsIn.end() ? primec::ir_lowerer::LocalInfo::ValueKind::Unknown
-                                      : it->second.valueKind;
-        }
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      });
+  const primec::ir_lowerer::StatementBindingTypeInfo info =
+      primec::ir_lowerer::inferStatementBindingTypeInfo(
+          stmt,
+          init,
+          locals,
+          [](const primec::Expr &) { return false; },
+          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
+          [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+          [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
+            if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "ptr") {
+              auto it = localsIn.find("ptr");
+              return it == localsIn.end() ? primec::ir_lowerer::LocalInfo::ValueKind::Unknown
+                                          : it->second.valueKind;
+            }
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          });
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Pointer);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Float64);
@@ -539,20 +531,20 @@ TEST_CASE("ir lowerer statement binding helper infers pointer kind from checked 
 
 TEST_CASE("ir lowerer statement binding helper infers pointer kind from unchecked memory at initializer call") {
   primec::Expr stmt;
-  stmt.name = "second";
+  stmt.setName("second");
 
   primec::Expr pointerExpr;
-  pointerExpr.kind = primec::Expr::Kind::Name;
-  pointerExpr.name = "ptr";
+  pointerExpr.setKind(primec::Expr::Kind::Name);
+  pointerExpr.setName("ptr");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 1;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(1);
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "/std/intrinsics/memory/at_unsafe";
-  init.args = {pointerExpr, indexExpr};
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("/std/intrinsics/memory/at_unsafe");
+  init.mutableArgs() = {pointerExpr, indexExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo sourceInfo;
@@ -561,23 +553,24 @@ TEST_CASE("ir lowerer statement binding helper infers pointer kind from unchecke
   sourceInfo.structTypeName = "/pkg/Pair";
   locals.emplace("ptr", sourceInfo);
 
-  const primec::ir_lowerer::StatementBindingTypeInfo info = primec::ir_lowerer::inferStatementBindingTypeInfo(
-      stmt,
-      init,
-      locals,
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
-        if (expr.kind == primec::Expr::Kind::Name && expr.name == "ptr") {
-          auto it = localsIn.find("ptr");
-          return it == localsIn.end() ? primec::ir_lowerer::LocalInfo::ValueKind::Unknown
-                                      : it->second.valueKind;
-        }
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      });
+  const primec::ir_lowerer::StatementBindingTypeInfo info =
+      primec::ir_lowerer::inferStatementBindingTypeInfo(
+          stmt,
+          init,
+          locals,
+          [](const primec::Expr &) { return false; },
+          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
+          [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+          [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
+            if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "ptr") {
+              auto it = localsIn.find("ptr");
+              return it == localsIn.end() ? primec::ir_lowerer::LocalInfo::ValueKind::Unknown
+                                          : it->second.valueKind;
+            }
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          });
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Pointer);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Float64);
@@ -586,28 +579,30 @@ TEST_CASE("ir lowerer statement binding helper infers pointer kind from unchecke
 
 TEST_CASE("ir lowerer statement binding helper keeps canonical map constructor value metadata") {
   primec::Expr stmt;
-  stmt.name = "value";
+  stmt.setName("value");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "/std/collections/map/map";
-  init.templateArgs = {"i32", "i32"};
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("/std/collections/map/map");
+  init.mutableTemplateArgs() = {"i32", "i32"};
 
-  const primec::ir_lowerer::StatementBindingTypeInfo info = primec::ir_lowerer::inferStatementBindingTypeInfo(
-      stmt,
-      init,
-      {},
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.kind == primec::Expr::Kind::Call && expr.name == "/std/collections/map/map") {
-          return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-        }
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      });
+  const primec::ir_lowerer::StatementBindingTypeInfo info =
+      primec::ir_lowerer::inferStatementBindingTypeInfo(
+          stmt,
+          init,
+          {},
+          [](const primec::Expr &) { return false; },
+          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
+          [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+          [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            if (expr.kind() == primec::Expr::Kind::Call &&
+                expr.name() == "/std/collections/map/map") {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+            }
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          });
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Value);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
@@ -617,17 +612,17 @@ TEST_CASE("ir lowerer statement binding helper keeps canonical map constructor v
 
 TEST_CASE("ir lowerer statement binding helper keeps scoped Buffer ctor as Buffer metadata") {
   primec::Expr stmt;
-  stmt.name = "value";
+  stmt.setName("value");
   primec::Transform typeTransform;
   typeTransform.name = "Buffer";
   typeTransform.templateArgs = {"i32"};
-  stmt.transforms.push_back(typeTransform);
+  stmt.mutableTransforms().push_back(typeTransform);
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "Buffer";
-  init.namespacePrefix = "/std/gfx";
-  init.templateArgs = {"i32"};
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("Buffer");
+  init.setNamespacePrefix("/std/gfx");
+  init.mutableTemplateArgs() = {"i32"};
 
   const primec::ir_lowerer::StatementBindingTypeInfo info = primec::ir_lowerer::inferStatementBindingTypeInfo(
       stmt,
@@ -648,11 +643,11 @@ TEST_CASE("ir lowerer statement binding helper keeps scoped Buffer ctor as Buffe
 
 TEST_CASE("ir lowerer statement binding helper inherits map metadata from named source binding") {
   primec::Expr stmt;
-  stmt.name = "dst";
+  stmt.setName("dst");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Name;
-  init.name = "srcMap";
+  init.setKind(primec::Expr::Kind::Name);
+  init.setName("srcMap");
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo sourceInfo;
@@ -682,12 +677,12 @@ TEST_CASE("ir lowerer statement binding helper inherits map metadata from named 
 
 TEST_CASE("ir lowerer statement binding helper infers call parameter local info") {
   primec::Expr literalInit;
-  literalInit.kind = primec::Expr::Kind::Literal;
-  literalInit.literalValue = 7;
+  literalInit.setKind(primec::Expr::Kind::Literal);
+  literalInit.setLiteralValue(7);
 
   primec::Expr param;
-  param.name = "value";
-  param.args = {literalInit};
+  param.setName("value");
+  param.mutableArgs() = {literalInit};
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 12;
@@ -702,7 +697,7 @@ TEST_CASE("ir lowerer statement binding helper infers call parameter local info"
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
       [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.kind == primec::Expr::Kind::Literal) {
+        if (expr.kind() == primec::Expr::Kind::Literal) {
           return primec::ir_lowerer::LocalInfo::ValueKind::Int64;
         }
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -723,14 +718,14 @@ TEST_CASE("ir lowerer statement binding helper infers call parameter local info"
 
 TEST_CASE("ir lowerer statement binding helper preserves specialized vector struct paths for mutable vector parameters") {
   primec::Expr param;
-  param.name = "pixels";
+  param.setName("pixels");
   primec::Transform mutTransform;
   mutTransform.name = "mut";
-  param.transforms.push_back(mutTransform);
+  param.mutableTransforms().push_back(mutTransform);
   primec::Transform vectorTransform;
   vectorTransform.name = "vector";
   vectorTransform.templateArgs.push_back("i32");
-  param.transforms.push_back(vectorTransform);
+  param.mutableTransforms().push_back(vectorTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 4;
@@ -759,29 +754,29 @@ TEST_CASE("ir lowerer statement binding helper preserves specialized vector stru
   primec::ir_lowerer::LocalMap locals;
   locals.emplace("pixels", info);
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "pixels";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("pixels");
   CHECK(primec::ir_lowerer::inferStructPathFromNameExpr(nameExpr, locals)
             .rfind("/std/collections/vector/Vector__", 0) == 0);
 }
 
 TEST_CASE("ir lowerer statement binding helper recovers bool default parameter kind from builtin comparison") {
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Literal;
+  lhs.setKind(primec::Expr::Kind::Literal);
   lhs.intWidth = 32;
-  lhs.literalValue = 1;
+  lhs.setLiteralValue(1);
 
   primec::Expr rhs = lhs;
-  rhs.literalValue = 0;
+  rhs.setLiteralValue(0);
 
   primec::Expr defaultInit;
-  defaultInit.kind = primec::Expr::Kind::Call;
-  defaultInit.name = "equal";
-  defaultInit.args = {lhs, rhs};
+  defaultInit.setKind(primec::Expr::Kind::Call);
+  defaultInit.setName("equal");
+  defaultInit.mutableArgs() = {lhs, rhs};
 
   primec::Expr param;
-  param.name = "shapeOk";
-  param.args = {defaultInit};
+  param.setName("shapeOk");
+  param.mutableArgs() = {defaultInit};
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 21;
@@ -812,12 +807,12 @@ TEST_CASE("ir lowerer statement binding helper recovers bool default parameter k
 
 TEST_CASE("ir lowerer statement binding helper sets string parameter defaults") {
   primec::Expr literalInit;
-  literalInit.kind = primec::Expr::Kind::Literal;
-  literalInit.literalValue = 0;
+  literalInit.setKind(primec::Expr::Kind::Literal);
+  literalInit.setLiteralValue(0);
 
   primec::Expr param;
-  param.name = "label";
-  param.args = {literalInit};
+  param.setName("label");
+  param.mutableArgs() = {literalInit};
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 3;
@@ -850,11 +845,11 @@ TEST_CASE("ir lowerer statement binding helper sets string parameter defaults") 
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic Result parameters") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Result<i32, ParseError>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 9;
@@ -910,17 +905,17 @@ TEST_CASE("ir lowerer statement binding helper uses semantic query facts for def
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
 
   primec::Expr defaultInit;
-  defaultInit.kind = primec::Expr::Kind::Call;
-  defaultInit.name = "loadValue";
+  defaultInit.setKind(primec::Expr::Kind::Call);
+  defaultInit.setName("loadValue");
   defaultInit.semanticNodeId = 313;
   primec::Transform staleTransform;
   staleTransform.name = "vector";
   staleTransform.templateArgs = {"i32"};
-  defaultInit.transforms.push_back(staleTransform);
+  defaultInit.mutableTransforms().push_back(staleTransform);
 
   primec::Expr param;
-  param.name = "value";
-  param.args = {defaultInit};
+  param.setName("value");
+  param.mutableArgs() = {defaultInit};
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 4;

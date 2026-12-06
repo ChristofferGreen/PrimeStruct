@@ -99,9 +99,9 @@ std::pair<int, int> TypeCheckerInference::graphLocalAutoSourceLocation(const Exp
   if (expr.sourceLine > 0 && expr.sourceColumn > 0) {
     return {expr.sourceLine, expr.sourceColumn};
   }
-  if (!expr.args.empty() && expr.args.front().sourceLine > 0 &&
-      expr.args.front().sourceColumn > 0) {
-    return {expr.args.front().sourceLine, expr.args.front().sourceColumn};
+  if (!expr.args().empty() && expr.args().front().sourceLine > 0 &&
+      expr.args().front().sourceColumn > 0) {
+    return {expr.args().front().sourceLine, expr.args().front().sourceColumn};
   }
   return {expr.sourceLine, expr.sourceColumn};
 }

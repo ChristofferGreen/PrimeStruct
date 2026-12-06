@@ -55,10 +55,10 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
       return ctx.done(*handled);
     }
   }
-  const bool isMoveInitializer = initializer.kind == Expr::Kind::Call &&
+  const bool isMoveInitializer = initializer.kind() == Expr::Kind::Call &&
                                  !initializer.isMethodCall && !initializer.isFieldAccess &&
                                  isSimpleCallName(initializer, "move");
-  if (initializer.kind == Expr::Kind::Call && isIfCall(initializer)) {
+  if (initializer.kind() == Expr::Kind::Call && isIfCall(initializer)) {
     const auto taskHandlesBeforeIfPrecheck = state_.currentValidationState.borrowState.taskHandles;
     if (!exprs_.validateIfExpr(params, locals, initializer)) {
       return ctx.done(false);
@@ -79,7 +79,7 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
     std::string valueType;
     if (!extractKeyValueCollectionTypesFromTypeText(
             expectedBindingTypeText(info), keyType, valueType) ||
-        initializer.kind != Expr::Kind::Call || initializer.args.empty()) {
+        initializer.kind() != Expr::Kind::Call || initializer.args().empty()) {
       return true;
     }
     std::string builtinCollectionName;
@@ -113,9 +113,9 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
     return ctx.done(false);
   }
   if (!exprs_.validateExpr(params, locals, initializer)) {
-    if (isStandaloneSoaFieldViewInitializer(ctx) && !initializer.args.empty()) {
+    if (isStandaloneSoaFieldViewInitializer(ctx) && !initializer.args().empty()) {
       diagnostics_.error().clear();
-      if (!exprs_.validateExpr(params, locals, initializer.args.front())) {
+      if (!exprs_.validateExpr(params, locals, initializer.args().front())) {
         return ctx.done(false);
       }
     } else {
@@ -147,12 +147,12 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
     }
   }
   if (isMoveInitializer && hasExplicitType && !explicitAutoType) {
-    const Expr &moveTarget = initializer.args.front();
+    const Expr &moveTarget = initializer.args().front();
     const BindingInfo *movedBinding = nullptr;
-    if (moveTarget.kind == Expr::Kind::Name) {
-      movedBinding = findParamBinding(params, moveTarget.name);
+    if (moveTarget.kind() == Expr::Kind::Name) {
+      movedBinding = findParamBinding(params, moveTarget.name());
       if (movedBinding == nullptr) {
-        auto localIt = locals.find(moveTarget.name);
+        auto localIt = locals.find(moveTarget.name());
         if (localIt != locals.end()) {
           movedBinding = &localIt->second;
         }
@@ -173,7 +173,7 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
     if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
       return ctx.done(false);
     }
-    inference_.insertLocalBinding(locals, stmt.name, std::move(info));
+    inference_.insertLocalBinding(locals, stmt.name(), std::move(info));
     return ctx.done(true);
   }
   if (!isMoveInitializer) {
@@ -227,14 +227,14 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
   auto isStringExpr = [&](const Expr &candidate,
                           const std::vector<ParameterInfo> &paramsIn,
                           const std::unordered_map<std::string, BindingInfo> &localsIn) -> bool {
-    if (candidate.kind == Expr::Kind::StringLiteral) {
+    if (candidate.kind() == Expr::Kind::StringLiteral) {
       return true;
     }
-    if (candidate.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(paramsIn, candidate.name)) {
+    if (candidate.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(paramsIn, candidate.name())) {
         return paramBinding->typeName == "string";
       }
-      auto it = localsIn.find(candidate.name);
+      auto it = localsIn.find(candidate.name());
       return it != localsIn.end() && it->second.typeName == "string";
     }
     return inference_.inferExprReturnKind(candidate, paramsIn, localsIn) == ReturnKind::String;
@@ -342,9 +342,9 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
       // constructor) intentionally initializes the public `Map` wrapper.
       std::string builtinCollectionName;
       std::string initializerBase =
-          initializer.name.substr(initializer.name.find_last_of('/') == std::string::npos
-                                      ? 0
-                                      : initializer.name.find_last_of('/') + 1);
+          initializer.name().substr(initializer.name().find_last_of('/') == std::string::npos
+                                        ? 0
+                                        : initializer.name().find_last_of('/') + 1);
       initializerBase = initializerBase.substr(0, initializerBase.find("__"));
       if (!expectedStruct.empty() && initializerBase != "map" &&
           !getBuiltinCollectionName(initializer, builtinCollectionName)) {

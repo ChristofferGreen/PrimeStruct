@@ -7,7 +7,7 @@ namespace primec::semantics {
 namespace {
 
 bool hasTransformNamed(const Expr &expr, const char *name) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == name) {
       return true;
     }
@@ -30,12 +30,12 @@ const Expr *findConstructionOnly(const Expr &expr) {
   if (isUnstoredConstructionField(expr)) {
     return &expr;
   }
-  for (const auto &arg : expr.args) {
+  for (const auto &arg : expr.args()) {
     if (const Expr *found = findConstructionOnly(arg)) {
       return found;
     }
   }
-  for (const auto &arg : expr.bodyArguments) {
+  for (const auto &arg : expr.bodyArguments()) {
     if (const Expr *found = findConstructionOnly(arg)) {
       return found;
     }
@@ -45,15 +45,15 @@ const Expr *findConstructionOnly(const Expr &expr) {
 
 // Whether `expr` reads the name `name` anywhere under it.
 bool mentionsName(const Expr &expr, const std::string &name) {
-  if (expr.kind == Expr::Kind::Name && expr.name == name) {
+  if (expr.kind() == Expr::Kind::Name && expr.name() == name) {
     return true;
   }
-  for (const auto &arg : expr.args) {
+  for (const auto &arg : expr.args()) {
     if (mentionsName(arg, name)) {
       return true;
     }
   }
-  for (const auto &arg : expr.bodyArguments) {
+  for (const auto &arg : expr.bodyArguments()) {
     if (mentionsName(arg, name)) {
       return true;
     }
@@ -63,9 +63,9 @@ bool mentionsName(const Expr &expr, const std::string &name) {
 
 // Whether a field after `fieldIndex` reads the construction-only field in its default.
 bool readByLaterDefault(const Definition &def, size_t fieldIndex) {
-  const std::string &name = def.statements[fieldIndex].name;
+  const std::string &name = def.statements[fieldIndex].name();
   for (size_t later = fieldIndex + 1; later < def.statements.size(); ++later) {
-    for (const auto &arg : def.statements[later].args) {
+    for (const auto &arg : def.statements[later].args()) {
       if (mentionsName(arg, name)) {
         return true;
       }
@@ -76,7 +76,7 @@ bool readByLaterDefault(const Definition &def, size_t fieldIndex) {
 
 std::string misplacedMessage(const Definition &def, const Expr &expr) {
   return "ctor_only is only valid on struct fields: " + def.fullPath +
-         (expr.name.empty() ? "" : "/" + expr.name);
+         (expr.name().empty() ? "" : "/" + expr.name());
 }
 
 } // namespace
@@ -150,13 +150,13 @@ std::string constructionOnlyPlacementError(const Program &program) {
       const bool field = structDef && stmt.isBinding;
       if (field && isUnstoredConstructionField(stmt)) {
         if (hasTransformNamed(stmt, "static")) {
-          return "ctor_only cannot be combined with static: " + def.fullPath + "/" + stmt.name;
+          return "ctor_only cannot be combined with static: " + def.fullPath + "/" + stmt.name();
         }
         if (!readByLaterDefault(def, index)) {
           return "ctor_only field is never read by a later field default: " + def.fullPath + "/" +
-                 stmt.name;
+                 stmt.name();
         }
-        for (const auto &arg : stmt.args) {
+        for (const auto &arg : stmt.args()) {
           if (const Expr *found = findConstructionOnly(arg)) {
             return misplacedMessage(def, *found);
           }

@@ -264,7 +264,7 @@ bool extractExplicitBindingType(const Expr &expr, semantics::BindingInfo &infoOu
   if (!semantics::hasExplicitBindingTypeTransform(expr)) {
     return false;
   }
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities" || transform.name == "return") {
       continue;
     }
@@ -313,7 +313,7 @@ std::string generateTemplateParamName(const Definition &def, size_t index) {
 
 bool replaceBindingTypeTransform(Expr &binding, const std::string &typeName, std::string &error) {
   bool replaced = false;
-  for (auto &transform : binding.transforms) {
+  for (auto &transform : binding.mutableTransformsSpan()) {
     if (transform.name == "effects" || transform.name == "capabilities" || transform.name == "return") {
       continue;
     }
@@ -338,7 +338,7 @@ bool replaceBindingTypeTransform(Expr &binding, const std::string &typeName, std
   if (!replaced) {
     Transform transform;
     transform.name = typeName;
-    binding.transforms.push_back(std::move(transform));
+    binding.mutableTransforms().push_back(std::move(transform));
     replaced = true;
   }
   return replaced;

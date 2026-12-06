@@ -32,17 +32,17 @@ namespace primec::ir_lowerer {
         function.instructions.push_back({IrOpcode::CmpEqI32, 0});
       };
       auto findResultLambdaValueExpr = [](const Expr &lambdaExpr) -> const Expr * {
-        for (size_t i = 0; i < lambdaExpr.bodyArguments.size(); ++i) {
-          const Expr &bodyExpr = lambdaExpr.bodyArguments[i];
-          const bool isLast = (i + 1 == lambdaExpr.bodyArguments.size());
+        for (size_t i = 0; i < lambdaExpr.bodyArguments().size(); ++i) {
+          const Expr &bodyExpr = lambdaExpr.bodyArguments()[i];
+          const bool isLast = (i + 1 == lambdaExpr.bodyArguments().size());
           if (bodyExpr.isBinding) {
             continue;
           }
           if (isReturnCall(bodyExpr)) {
-            if (bodyExpr.args.size() != 1 || !isLast) {
+            if (bodyExpr.args().size() != 1 || !isLast) {
               return nullptr;
             }
-            return &bodyExpr.args.front();
+            return &bodyExpr.args().front();
           }
           if (isLast) {
             return &bodyExpr;
@@ -51,16 +51,17 @@ namespace primec::ir_lowerer {
         return nullptr;
       };
       auto resultLambdaParameterName = [](const Expr &parameterExpr) {
-        if ((parameterExpr.kind == Expr::Kind::Name || parameterExpr.isBinding) &&
-            !parameterExpr.name.empty()) {
-          return parameterExpr.name;
+        if ((parameterExpr.kind() == Expr::Kind::Name || parameterExpr.isBinding) &&
+            !parameterExpr.name().empty()) {
+          return parameterExpr.name();
         }
         return std::string{};
       };
       auto emitResultLambdaPrefixStatements =
           [&](const Expr &lambdaExpr, const Expr *valueExpr, LocalMap &lambdaLocals) -> bool {
-        for (const Expr &bodyExpr : lambdaExpr.bodyArguments) {
-          if (isReturnCall(bodyExpr) && bodyExpr.args.size() == 1 && valueExpr == &bodyExpr.args.front()) {
+        for (const Expr &bodyExpr : lambdaExpr.bodyArguments()) {
+          if (isReturnCall(bodyExpr) && bodyExpr.args().size() == 1 &&
+              valueExpr == &bodyExpr.args().front()) {
             return true;
           }
           if (&bodyExpr == valueExpr) {
@@ -161,10 +162,10 @@ namespace primec::ir_lowerer {
       // An element of a builtin vector of this sum (`values[i]`, `at(values, i)`) is stored inline: its address is
       // the sum storage to copy from, never a packed Result value.
       auto initializerIsSumVectorElement = [&](const Expr &valueExpr) {
-        return valueExpr.kind == Expr::Kind::Call && !valueExpr.isMethodCall &&
+        return valueExpr.kind() == Expr::Kind::Call && !valueExpr.isMethodCall &&
                !valueExpr.isFieldAccess &&
-               (valueExpr.name == "at" || valueExpr.name == "at_unsafe") &&
-               valueExpr.args.size() == 2 &&
+               (valueExpr.name() == "at" || valueExpr.name() == "at_unsafe") &&
+               valueExpr.args().size() == 2 &&
                inferStructExprPath(valueExpr, valueLocals) == sumDef.fullPath;
       };
       auto initializerResolvesToTargetSum = [&](const Expr &valueExpr) {
@@ -175,7 +176,7 @@ namespace primec::ir_lowerer {
           return false;
         }
         auto constructorNameMatchesTargetSum = [&]() {
-          if (valueExpr.kind != Expr::Kind::Call || valueExpr.isMethodCall ||
+          if (valueExpr.kind() != Expr::Kind::Call || valueExpr.isMethodCall ||
               valueExpr.isFieldAccess) {
             return false;
           }
@@ -191,21 +192,18 @@ namespace primec::ir_lowerer {
           const size_t slash = targetPath.find_last_of('/');
           const std::string targetName =
               slash == std::string::npos ? targetPath : targetPath.substr(slash + 1);
-          return valueExpr.name == targetName ||
-                 valueExpr.name == targetPath ||
+          return valueExpr.name() == targetName || valueExpr.name() == targetPath ||
                  (!targetPath.empty() && targetPath.front() == '/' &&
-                  valueExpr.name == targetPath.substr(1));
+                  valueExpr.name() == targetPath.substr(1));
         };
         if (constructorNameMatchesTargetSum()) {
           return false;
         }
-        if (valueExpr.kind == Expr::Kind::Call && !valueExpr.isMethodCall &&
+        if (valueExpr.kind() == Expr::Kind::Call && !valueExpr.isMethodCall &&
             !valueExpr.isFieldAccess) {
           if (const Definition *constructorSum =
-                  resolveSumDefinitionForTypeText(valueExpr.name,
-                                                  valueExpr.namespacePrefix);
-              constructorSum != nullptr &&
-              constructorSum->fullPath == sumDef.fullPath) {
+                  resolveSumDefinitionForTypeText(valueExpr.name(), valueExpr.namespacePrefix());
+              constructorSum != nullptr && constructorSum->fullPath == sumDef.fullPath) {
             return false;
           }
         }
@@ -227,8 +225,7 @@ namespace primec::ir_lowerer {
             return false;
           }
           const Definition *candidateSum =
-              resolveSumDefinitionForTypeText(resolvedTypeText,
-                                             valueExpr.namespacePrefix);
+              resolveSumDefinitionForTypeText(resolvedTypeText, valueExpr.namespacePrefix());
           if (candidateSum == nullptr) {
             candidateSum = resolveSumDefinitionForTypeText(resolvedTypeText,
                                                           function.name);
@@ -236,8 +233,8 @@ namespace primec::ir_lowerer {
           return candidateSum != nullptr &&
                  candidateSum->fullPath == sumDef.fullPath;
         };
-        if (valueExpr.kind == Expr::Kind::Name) {
-          auto localIt = valueLocals.find(valueExpr.name);
+        if (valueExpr.kind() == Expr::Kind::Name) {
+          auto localIt = valueLocals.find(valueExpr.name());
           if (localIt != valueLocals.end() &&
               localIt->second.structTypeName == sumDef.fullPath) {
             return true;
@@ -246,7 +243,7 @@ namespace primec::ir_lowerer {
         if (initializerIsSumVectorElement(valueExpr)) {
           return true;
         }
-        if (valueExpr.kind == Expr::Kind::Call && !valueExpr.isMethodCall &&
+        if (valueExpr.kind() == Expr::Kind::Call && !valueExpr.isMethodCall &&
             !valueExpr.isFieldAccess) {
           if (const Definition *callee = resolveDefinitionCall(valueExpr);
               callee != nullptr) {
@@ -286,10 +283,10 @@ namespace primec::ir_lowerer {
           return std::nullopt;
         }
         auto initializerIsExistingSumLocal = [&]() {
-          if (initializer.kind != Expr::Kind::Name) {
+          if (initializer.kind() != Expr::Kind::Name) {
             return false;
           }
-          auto localIt = valueLocals.find(initializer.name);
+          auto localIt = valueLocals.find(initializer.name());
           return localIt != valueLocals.end() &&
                  localIt->second.structTypeName == sumDef.fullPath;
         };
@@ -298,7 +295,7 @@ namespace primec::ir_lowerer {
             return std::nullopt;
           }
           // A definition returning the stdlib Result sum hands back its sum storage.
-          if (initializer.kind == Expr::Kind::Call && !initializer.isMethodCall) {
+          if (initializer.kind() == Expr::Kind::Call && !initializer.isMethodCall) {
             if (const Definition *callee = resolveDefinitionCall(initializer);
                 callee != nullptr && declaredStdlibResultSumReturn(*callee) != nullptr) {
               return std::nullopt;
@@ -465,12 +462,11 @@ namespace primec::ir_lowerer {
         }
         return true;
       };
-      auto emitAndThenResultIntoSum =
-          [&](const Expr &resultExpr,
-              const LocalMap &resultLocals,
-              int32_t targetBaseLocal) -> bool {
-        if (resultExpr.kind == Expr::Kind::Name) {
-          auto localIt = resultLocals.find(resultExpr.name);
+      auto emitAndThenResultIntoSum = [&](const Expr &resultExpr,
+                                          const LocalMap &resultLocals,
+                                          int32_t targetBaseLocal) -> bool {
+        if (resultExpr.kind() == Expr::Kind::Name) {
+          auto localIt = resultLocals.find(resultExpr.name());
           if (localIt != resultLocals.end() &&
               localIt->second.structTypeName == sumDef.fullPath) {
             if (!emitExpr(resultExpr, resultLocals)) {
@@ -563,7 +559,7 @@ namespace primec::ir_lowerer {
             return nullptr;
           }
           const Definition *candidate =
-              resolveSumDefinitionForTypeText(normalizedTypeText, sourceExpr.namespacePrefix);
+              resolveSumDefinitionForTypeText(normalizedTypeText, sourceExpr.namespacePrefix());
           return candidate != nullptr && isStdlibResultSumDefinition(*candidate)
                      ? candidate
                      : nullptr;
@@ -596,11 +592,11 @@ namespace primec::ir_lowerer {
         const std::string sourceLabel =
             sourceDescription.empty() ? "source" : sourceDescription + " source";
         const Definition *sourceSumDef = nullptr;
-        if (sourceExpr.kind == Expr::Kind::Name) {
-          auto sourceIt = sourceLocals.find(sourceExpr.name);
+        if (sourceExpr.kind() == Expr::Kind::Name) {
+          auto sourceIt = sourceLocals.find(sourceExpr.name());
           if (sourceIt == sourceLocals.end()) {
-            error = "native backend " + builtinName + " " +
-                    sourceLabel + " is unknown: " + sourceExpr.name;
+            error = "native backend " + builtinName + " " + sourceLabel +
+                    " is unknown: " + sourceExpr.name();
             return false;
           }
           sourceSumDef = resolveSumDefinitionForLocalInfo(sourceIt->second);
@@ -615,7 +611,7 @@ namespace primec::ir_lowerer {
           function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(sourceOut.sumPtrLocal)});
           return true;
         }
-        if (sourceExpr.kind != Expr::Kind::Call) {
+        if (sourceExpr.kind() != Expr::Kind::Call) {
           error = "native backend " + builtinName + " " +
                   sourceLabel + " requires local or direct stdlib Result sum";
           return false;
@@ -628,7 +624,8 @@ namespace primec::ir_lowerer {
         }
         if (!resolvedBySemanticProductQuery.has_value()) {
           const std::string sourceStructPath = inferStructExprPath(sourceExpr, sourceLocals);
-          sourceSumDef = resolveSumDefinitionForTypeText(sourceStructPath, sourceExpr.namespacePrefix);
+          sourceSumDef =
+              resolveSumDefinitionForTypeText(sourceStructPath, sourceExpr.namespacePrefix());
         }
         if (sourceSumDef == nullptr || !isStdlibResultSumDefinition(*sourceSumDef)) {
           error = "native backend " + builtinName + " " +
@@ -710,7 +707,7 @@ namespace primec::ir_lowerer {
         if (!isStdlibResultSumDefinition(sumDef) || !isLegacyResultMapCall(initializer)) {
           return std::nullopt;
         }
-        const Expr &sourceExpr = initializer.args[1];
+        const Expr &sourceExpr = initializer.args()[1];
         StdlibResultSumSource source;
         if (!materializeStdlibResultSumSource(sourceExpr, valueLocals, "Result.map", "", source)) {
           return false;
@@ -726,13 +723,14 @@ namespace primec::ir_lowerer {
           error = "native backend Result.map requires value-carrying stdlib Result sums";
           return false;
         }
-        const Expr &lambdaExpr = initializer.args[2];
+        const Expr &lambdaExpr = initializer.args()[2];
         if (!lambdaExpr.isLambda) {
           error = "Result.map requires a lambda argument";
           return false;
         }
         const std::string lambdaParameterName =
-            lambdaExpr.args.size() == 1 ? resultLambdaParameterName(lambdaExpr.args.front()) : std::string{};
+            lambdaExpr.args().size() == 1 ? resultLambdaParameterName(lambdaExpr.args().front())
+                                          : std::string{};
         if (lambdaParameterName.empty()) {
           error = "Result.map requires a single-parameter lambda";
           return false;
@@ -806,7 +804,7 @@ namespace primec::ir_lowerer {
         if (!isStdlibResultSumDefinition(sumDef) || !isLegacyResultAndThenCall(initializer)) {
           return std::nullopt;
         }
-        const Expr &sourceExpr = initializer.args[1];
+        const Expr &sourceExpr = initializer.args()[1];
         StdlibResultSumSource source;
         if (!materializeStdlibResultSumSource(sourceExpr, valueLocals, "Result.and_then", "", source)) {
           return false;
@@ -820,13 +818,14 @@ namespace primec::ir_lowerer {
           error = "native backend Result.and_then requires value-carrying stdlib Result sums";
           return false;
         }
-        const Expr &lambdaExpr = initializer.args[2];
+        const Expr &lambdaExpr = initializer.args()[2];
         if (!lambdaExpr.isLambda) {
           error = "Result.and_then requires a lambda argument";
           return false;
         }
         const std::string lambdaParameterName =
-            lambdaExpr.args.size() == 1 ? resultLambdaParameterName(lambdaExpr.args.front()) : std::string{};
+            lambdaExpr.args().size() == 1 ? resultLambdaParameterName(lambdaExpr.args().front())
+                                          : std::string{};
         if (lambdaParameterName.empty()) {
           error = "Result.and_then requires a single-parameter lambda";
           return false;
@@ -894,8 +893,8 @@ namespace primec::ir_lowerer {
         if (!isStdlibResultSumDefinition(sumDef) || !isLegacyResultMap2Call(initializer)) {
           return std::nullopt;
         }
-        const Expr &leftExpr = initializer.args[1];
-        const Expr &rightExpr = initializer.args[2];
+        const Expr &leftExpr = initializer.args()[1];
+        const Expr &rightExpr = initializer.args()[2];
         StdlibResultSumSource left;
         StdlibResultSumSource right;
         if (!materializeStdlibResultSumSource(leftExpr, valueLocals, "Result.map2", "left", left) ||
@@ -917,15 +916,17 @@ namespace primec::ir_lowerer {
           error = "native backend Result.map2 requires value-carrying stdlib Result sums";
           return false;
         }
-        const Expr &lambdaExpr = initializer.args[3];
+        const Expr &lambdaExpr = initializer.args()[3];
         if (!lambdaExpr.isLambda) {
           error = "Result.map2 requires a lambda argument";
           return false;
         }
-        const std::string leftParameterName =
-            lambdaExpr.args.size() == 2 ? resultLambdaParameterName(lambdaExpr.args[0]) : std::string{};
-        const std::string rightParameterName =
-            lambdaExpr.args.size() == 2 ? resultLambdaParameterName(lambdaExpr.args[1]) : std::string{};
+        const std::string leftParameterName = lambdaExpr.args().size() == 2
+                                                  ? resultLambdaParameterName(lambdaExpr.args()[0])
+                                                  : std::string{};
+        const std::string rightParameterName = lambdaExpr.args().size() == 2
+                                                   ? resultLambdaParameterName(lambdaExpr.args()[1])
+                                                   : std::string{};
         if (leftParameterName.empty() || rightParameterName.empty()) {
           error = "Result.map2 requires a two-parameter lambda";
           return false;

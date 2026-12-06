@@ -40,15 +40,15 @@ bool emitConversionsAndCallsOperatorExpr(
   handled = true;
   std::string builtin;
   if (getBuiltinConvertName(expr)) {
-    if (expr.templateArgs.size() != 1) {
+    if (expr.templateArgs().size() != 1) {
       error = "convert requires exactly one template argument";
       return false;
     }
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       error = "convert requires exactly one argument";
       return false;
     }
-    const std::string &typeName = expr.templateArgs.front();
+    const std::string &typeName = expr.templateArgs().front();
     LocalInfo::ValueKind targetKind = valueKindFromTypeName(typeName);
     if (targetKind == LocalInfo::ValueKind::Unknown || targetKind == LocalInfo::ValueKind::String) {
       error = "native backend only supports convert<int>, convert<i32>, convert<i64>, convert<u64>, "
@@ -56,11 +56,11 @@ bool emitConversionsAndCallsOperatorExpr(
       return false;
     }
     auto tryEmitMathConstantConvert = [&](const Expr &arg) -> bool {
-      if (arg.kind != Expr::Kind::Name) {
+      if (arg.kind() != Expr::Kind::Name) {
         return false;
       }
       std::string mathConst;
-      if (!getMathConstantName(arg.name, mathConst)) {
+      if (!getMathConstantName(arg.name(), mathConst)) {
         return false;
       }
       double value = 0.0;
@@ -99,20 +99,20 @@ bool emitConversionsAndCallsOperatorExpr(
       instructions.push_back({IrOpcode::PushF32, static_cast<uint64_t>(bits)});
       return true;
     };
-    if (tryEmitMathConstantConvert(expr.args.front())) {
+    if (tryEmitMathConstantConvert(expr.args().front())) {
       return true;
     }
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return false;
     }
     if (targetKind == LocalInfo::ValueKind::Bool) {
-      LocalInfo::ValueKind kind = inferExprKind(expr.args.front(), localsIn);
+      LocalInfo::ValueKind kind = inferExprKind(expr.args().front(), localsIn);
       if (!emitCompareToZero(kind, false)) {
         return false;
       }
       return true;
     }
-    LocalInfo::ValueKind argKind = inferExprKind(expr.args.front(), localsIn);
+    LocalInfo::ValueKind argKind = inferExprKind(expr.args().front(), localsIn);
     if (argKind == LocalInfo::ValueKind::Bool) {
       argKind = LocalInfo::ValueKind::Int32;
     }

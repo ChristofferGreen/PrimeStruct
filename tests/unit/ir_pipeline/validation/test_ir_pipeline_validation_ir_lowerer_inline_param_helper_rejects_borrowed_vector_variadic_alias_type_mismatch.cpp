@@ -156,11 +156,11 @@ TEST_CASE("ir lowerer inline param helper materializes struct pointer variadic a
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo leftInfo;
@@ -199,7 +199,7 @@ TEST_CASE("ir lowerer inline param helper materializes struct pointer variadic a
       instructions,
       error,
       [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &locals) {
-        auto it = locals.find(arg.name);
+        auto it = locals.find(arg.name());
         if (it == locals.end()) {
           return false;
         }
@@ -290,8 +290,8 @@ TEST_CASE("ir lowerer inline param helper materializes mixed struct pointer vari
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "head";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("head");
   primec::Expr spreadArg = primec::validation_test_support::makeSpreadNameExpr("source");
 
   primec::ir_lowerer::LocalMap callerLocals;
@@ -350,7 +350,7 @@ TEST_CASE("ir lowerer inline param helper materializes mixed struct pointer vari
               [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return true; },
           .emitExpr =
               [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &locals) {
-                auto it = locals.find(arg.name);
+                auto it = locals.find(arg.name());
                 if (it == locals.end()) {
                   return false;
                 }
@@ -537,11 +537,11 @@ TEST_CASE("ir lowerer inline param helper materializes map variadic args packs")
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   int32_t nextLocal = 3;
   primec::ir_lowerer::LocalMap calleeLocals;
@@ -569,7 +569,7 @@ TEST_CASE("ir lowerer inline param helper materializes map variadic args packs")
       error,
       [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
         instructions.push_back(
-            {primec::IrOpcode::LoadLocal, static_cast<uint64_t>(arg.name == "left" ? 21 : 22)});
+            {primec::IrOpcode::LoadLocal, static_cast<uint64_t>(arg.name() == "left" ? 21 : 22)});
         return true;
       }));
 
@@ -604,8 +604,8 @@ TEST_CASE("ir lowerer inline param helper aliases immutable concrete map params 
   primec::Expr entriesParam = primec::validation_test_support::makeBindingNameExpr("entries");
 
   primec::Expr argExpr;
-  argExpr.kind = primec::Expr::Kind::Name;
-  argExpr.name = "values";
+  argExpr.setKind(primec::Expr::Kind::Name);
+  argExpr.setName("values");
 
   constexpr const char *MapStructPath = "/std/collections/experimental_map/Map__tabc";
 
@@ -649,7 +649,7 @@ TEST_CASE("ir lowerer inline param helper aliases immutable concrete map params 
                                        bool &) { return true; },
           .inferStructExprPath =
               [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-                return expr.name == "values" ? std::string(MapStructPath) : std::string();
+                return expr.name() == "values" ? std::string(MapStructPath) : std::string();
               },
           .inferExprKind =
               [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
@@ -685,8 +685,8 @@ TEST_CASE("ir lowerer inline param helper aliases mutable concrete map params fr
   primec::Expr entriesParam = primec::validation_test_support::makeBindingNameExpr("entries");
 
   primec::Expr argExpr;
-  argExpr.kind = primec::Expr::Kind::Name;
-  argExpr.name = "values";
+  argExpr.setKind(primec::Expr::Kind::Name);
+  argExpr.setName("values");
 
   constexpr const char *MapStructPath = "/std/collections/experimental_map/Map__tabc";
 
@@ -731,7 +731,7 @@ TEST_CASE("ir lowerer inline param helper aliases mutable concrete map params fr
                                        bool &) { return true; },
           .inferStructExprPath =
               [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-                return expr.name == "values" ? std::string(MapStructPath) : std::string();
+                return expr.name() == "values" ? std::string(MapStructPath) : std::string();
               },
           .inferExprKind =
               [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {

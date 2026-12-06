@@ -37,18 +37,18 @@ bool emitReflectionClearHelper(ReflectionGeneratedHelperContext &context) {
 
   if (!context.fieldNames.empty()) {
     Expr defaultValueBinding = makeTypeBinding("defaultValue", context.def.fullPath, helper.namespacePrefix);
-    defaultValueBinding.args.push_back(makeBraceConstructorCall(context.def.fullPath));
-    defaultValueBinding.argNames.push_back(std::nullopt);
+    defaultValueBinding.mutableArgs().push_back(makeBraceConstructorCall(context.def.fullPath));
+    defaultValueBinding.mutableArgNames().push_back(std::nullopt);
     helper.statements.push_back(std::move(defaultValueBinding));
 
     for (const auto &fieldName : context.fieldNames) {
       Expr assignExpr;
-      assignExpr.kind = Expr::Kind::Call;
-      assignExpr.name = "assign";
-      assignExpr.args.push_back(makeFieldAccessExpr("value", fieldName));
-      assignExpr.argNames.push_back(std::nullopt);
-      assignExpr.args.push_back(makeFieldAccessExpr("defaultValue", fieldName));
-      assignExpr.argNames.push_back(std::nullopt);
+      assignExpr.setKind(Expr::Kind::Call);
+      assignExpr.setName("assign");
+      assignExpr.mutableArgs().push_back(makeFieldAccessExpr("value", fieldName));
+      assignExpr.mutableArgNames().push_back(std::nullopt);
+      assignExpr.mutableArgs().push_back(makeFieldAccessExpr("defaultValue", fieldName));
+      assignExpr.mutableArgNames().push_back(std::nullopt);
       helper.statements.push_back(std::move(assignExpr));
     }
   }
@@ -83,12 +83,12 @@ bool emitReflectionCopyFromHelper(ReflectionGeneratedHelperContext &context) {
 
   for (const auto &fieldName : context.fieldNames) {
     Expr assignExpr;
-    assignExpr.kind = Expr::Kind::Call;
-    assignExpr.name = "assign";
-    assignExpr.args.push_back(makeFieldAccessExpr("value", fieldName));
-    assignExpr.argNames.push_back(std::nullopt);
-    assignExpr.args.push_back(makeFieldAccessExpr("other", fieldName));
-    assignExpr.argNames.push_back(std::nullopt);
+    assignExpr.setKind(Expr::Kind::Call);
+    assignExpr.setName("assign");
+    assignExpr.mutableArgs().push_back(makeFieldAccessExpr("value", fieldName));
+    assignExpr.mutableArgNames().push_back(std::nullopt);
+    assignExpr.mutableArgs().push_back(makeFieldAccessExpr("other", fieldName));
+    assignExpr.mutableArgNames().push_back(std::nullopt);
     helper.statements.push_back(std::move(assignExpr));
   }
 
@@ -152,8 +152,8 @@ bool emitReflectionIsDefaultHelper(ReflectionGeneratedHelperContext &context) {
     helper.returnExpr = makeBoolLiteralExpr(true);
   } else {
     Expr defaultValueBinding = makeTypeBinding("defaultValue", context.def.fullPath, helper.namespacePrefix);
-    defaultValueBinding.args.push_back(makeBraceConstructorCall(context.def.fullPath));
-    defaultValueBinding.argNames.push_back(std::nullopt);
+    defaultValueBinding.mutableArgs().push_back(makeBraceConstructorCall(context.def.fullPath));
+    defaultValueBinding.mutableArgNames().push_back(std::nullopt);
     helper.statements.push_back(std::move(defaultValueBinding));
 
     Expr combined = makeFieldComparisonExpr("equal", "value", "defaultValue", context.fieldNames.front());

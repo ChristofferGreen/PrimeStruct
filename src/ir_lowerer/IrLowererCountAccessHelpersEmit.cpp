@@ -40,8 +40,8 @@ bool isCanonicalVectorStructLocal(const LocalInfo &info, const std::string &cano
 
 // A dereferenced pointer to a stdlib vector lowers to the address of the record, whose type tag sits at slot 0.
 bool isDereferencedVectorRecordTarget(const Expr &target) {
-  return target.kind == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
-         target.args.size() == 1;
+  return target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
+         target.args().size() == 1;
 }
 
 } // namespace
@@ -79,11 +79,9 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       semanticDirectTarget ==
           collection_helpers::kCanonicalSoaStorageSoaColumnCount;
   const bool canonicalSoaMethodCount =
-      expr.isMethodCall && expr.args.size() == 1 &&
-      resolveCallLeafName(expr) == "count" &&
-      expr.args.front().kind == Expr::Kind::Name &&
-      [&]() {
-        auto localIt = localsIn.find(expr.args.front().name);
+      expr.isMethodCall && expr.args().size() == 1 && resolveCallLeafName(expr) == "count" &&
+      expr.args().front().kind() == Expr::Kind::Name && [&]() {
+        auto localIt = localsIn.find(expr.args().front().name());
         return localIt != localsIn.end() && localIt->second.isSoaVector;
       }();
   if (scopedCallPath == collection_helpers::kCanonicalSoaCount ||
@@ -93,13 +91,13 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       semanticMethodTarget == collection_helpers::kCanonicalSoaCount ||
       semanticDirectTarget == collection_helpers::kCanonicalSoaCount ||
       canonicalSoaColumnCount || canonicalSoaMethodCount) {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       error = "count requires exactly one argument";
       return CountAccessCallEmitResult::Error;
     }
-    const Expr &target = expr.args.front();
-    if (target.kind == Expr::Kind::Name) {
-      auto localIt = localsIn.find(target.name);
+    const Expr &target = expr.args().front();
+    if (target.kind() == Expr::Kind::Name) {
+      auto localIt = localsIn.find(target.name());
       if (localIt != localsIn.end()) {
         if (localIt->second.isArgsPack) {
           emitInstruction(IrOpcode::LoadLocal,
@@ -128,10 +126,10 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   // dereferenced as a string handle at runtime ("unaligned indirect address").
   if ((count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
        isSimpleCallName(expr, "count")) &&
-      expr.args.size() == 1) {
-    const Expr &guardedCountTarget = expr.args.front();
+      expr.args().size() == 1) {
+    const Expr &guardedCountTarget = expr.args().front();
     std::string guardedAccessName;
-    if (guardedCountTarget.kind == Expr::Kind::Call && guardedCountTarget.args.size() == 2 &&
+    if (guardedCountTarget.kind() == Expr::Kind::Call && guardedCountTarget.args().size() == 2 &&
         getBuiltinArrayAccessName(guardedCountTarget, guardedAccessName) &&
         (guardedAccessName == "at" || guardedAccessName == "at_unsafe")) {
       // An element of a builtin `vector<vector<T>>` is an inline vector record:
@@ -164,11 +162,10 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   const bool explicitPublishedVectorCapacityCall =
       isExplicitPublishedVectorMetadataCall(expr, "capacity");
   const auto resolvedVectorCountMethodHasBuiltinTarget = [&]() {
-    if (!isResolvedVectorCountMethodCall(expr, semanticProgram) ||
-        expr.args.size() != 1) {
+    if (!isResolvedVectorCountMethodCall(expr, semanticProgram) || expr.args().size() != 1) {
       return false;
     }
-    const Expr &target = expr.args.front();
+    const Expr &target = expr.args().front();
     if (isDynamicVectorCountTargetFn != nullptr &&
         isDynamicVectorCountTargetFn(target, localsIn)) {
       return true;
@@ -197,18 +194,14 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       resolvedVectorCountMethodHasBuiltinTarget();
   const auto isCountLikeCall = [&]() {
     return (count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
-            explicitPublishedVectorCountCall ||
-            explicitPublishedKeyValueCountCall ||
-            semanticArrayCountMethod ||
-            resolvedVectorCountMethodBuiltinTarget) &&
-           expr.args.size() == 1;
+            explicitPublishedVectorCountCall || explicitPublishedKeyValueCountCall ||
+            semanticArrayCountMethod || resolvedVectorCountMethodBuiltinTarget) &&
+           expr.args().size() == 1;
   };
   const auto isBareSimpleCountLikeCall = [&](std::string_view helperName) {
-    return expr.kind == Expr::Kind::Call &&
-           !expr.isMethodCall &&
-           expr.namespacePrefix.empty() &&
-           expr.name == std::string(helperName) &&
-           expr.args.size() == 1;
+    return expr.kind() == Expr::Kind::Call && !expr.isMethodCall &&
+           expr.namespacePrefix().empty() && expr.name() == std::string(helperName) &&
+           expr.args().size() == 1;
   };
   if (isCountLikeCall()) {
     const std::string receiverTypeText =
@@ -229,7 +222,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     if (!isBareSimpleCountLikeCall(helperName)) {
       return false;
     }
-    const Expr &target = expr.args.front();
+    const Expr &target = expr.args().front();
     if (helperName == "count") {
       const bool isRuntimeStringTarget =
           inferExprKind &&
@@ -245,8 +238,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         return false;
       }
       std::string accessName;
-      if (target.kind == Expr::Kind::Call &&
-          target.args.size() == 2 &&
+      if (target.kind() == Expr::Kind::Call && target.args().size() == 2 &&
           getBuiltinArrayAccessName(target, accessName) &&
           (accessName == "at" || accessName == "at_unsafe")) {
         return false;
@@ -271,36 +263,30 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return CountAccessCallEmitResult::NotHandled;
   }
   const bool namedArgVectorTemporaryCountCall =
-      explicitPublishedVectorCountCall &&
-      expr.args.size() == 1 &&
-      isNamedArgumentCollectionTemporary(expr.args.front(), "vector");
-  if (explicitPublishedVectorCountCall &&
-      expr.args.size() == 1 &&
-      isEntryArgsNameFn &&
-      isEntryArgsNameFn(expr.args.front(), localsIn)) {
+      explicitPublishedVectorCountCall && expr.args().size() == 1 &&
+      isNamedArgumentCollectionTemporary(expr.args().front(), "vector");
+  if (explicitPublishedVectorCountCall && expr.args().size() == 1 && isEntryArgsNameFn &&
+      isEntryArgsNameFn(expr.args().front(), localsIn)) {
     emitInstruction(IrOpcode::PushArgc, 0);
     return CountAccessCallEmitResult::Emitted;
   }
   const bool semanticBridgeCountAccessTarget =
-      semanticVectorCountBridge &&
-      expr.args.size() == 1 &&
+      semanticVectorCountBridge && expr.args().size() == 1 &&
       (isArrayCountCallFn(expr, localsIn) ||
        (isDynamicCollectionCountTargetFn != nullptr &&
-        isDynamicCollectionCountTargetFn(expr.args.front(), localsIn)) ||
+        isDynamicCollectionCountTargetFn(expr.args().front(), localsIn)) ||
        (isDynamicVectorCountTargetFn != nullptr &&
-        isDynamicVectorCountTargetFn(expr.args.front(), localsIn)));
+        isDynamicVectorCountTargetFn(expr.args().front(), localsIn)));
   const bool explicitPublishedKeyValueCountAccessTarget =
-      explicitPublishedKeyValueCountCall &&
-      expr.args.size() == 1 &&
+      explicitPublishedKeyValueCountCall && expr.args().size() == 1 &&
       isDynamicCollectionCountTargetFn != nullptr &&
-      isDynamicCollectionCountTargetFn(expr.args.front(), localsIn);
+      isDynamicCollectionCountTargetFn(expr.args().front(), localsIn);
   const bool explicitPublishedVectorCountAccessTarget =
-      explicitPublishedVectorCountCall &&
-      expr.args.size() == 1 &&
+      explicitPublishedVectorCountCall && expr.args().size() == 1 &&
       ((isDynamicCollectionCountTargetFn != nullptr &&
-        isDynamicCollectionCountTargetFn(expr.args.front(), localsIn)) ||
+        isDynamicCollectionCountTargetFn(expr.args().front(), localsIn)) ||
        (isDynamicVectorCountTargetFn != nullptr &&
-        isDynamicVectorCountTargetFn(expr.args.front(), localsIn)));
+        isDynamicVectorCountTargetFn(expr.args().front(), localsIn)));
   if (explicitPublishedVectorCountCall &&
       !namedArgVectorTemporaryCountCall &&
       !semanticBridgeCountAccessTarget &&
@@ -308,10 +294,9 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return CountAccessCallEmitResult::NotHandled;
   }
   const bool explicitPublishedVectorCapacityAccessTarget =
-      explicitPublishedVectorCapacityCall &&
-      expr.args.size() == 1 &&
+      explicitPublishedVectorCapacityCall && expr.args().size() == 1 &&
       isDynamicVectorCapacityTargetFn != nullptr &&
-      isDynamicVectorCapacityTargetFn(expr.args.front(), localsIn);
+      isDynamicVectorCapacityTargetFn(expr.args().front(), localsIn);
   if (explicitPublishedVectorCapacityCall &&
       !explicitPublishedVectorCapacityAccessTarget) {
     return CountAccessCallEmitResult::NotHandled;
@@ -322,8 +307,8 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return CountAccessCallEmitResult::NotHandled;
   }
   const auto emitDynamicVectorHeaderBase = [&](const Expr &target) {
-    if (target.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(target.name);
+    if (target.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(target.name());
       if (it != localsIn.end() && isCollectionVectorStructValueLocal(it->second)) {
         emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
         return true;
@@ -332,8 +317,8 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return emitExpr(target, localsIn);
   };
   const auto emitDynamicVectorCount = [&](const Expr &target) {
-    if (target.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(target.name);
+    if (target.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(target.name());
       if (it != localsIn.end() && !it->second.isArgsPack) {
         if (isExperimentalSoaVectorStructLocal(it->second) ||
             (it->second.isSoaVector && !it->second.usesBuiltinCollectionLayout)) {
@@ -366,7 +351,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       return false;
     }
     // A Vector field lowers to the address of its inline record, whose count is at slot 1.
-    if ((target.kind == Expr::Kind::Call && target.isFieldAccess) ||
+    if ((target.kind() == Expr::Kind::Call && target.isFieldAccess) ||
         isDereferencedVectorRecordTarget(target)) {
       emitInstruction(IrOpcode::PushI64, IrSlotBytes);
       emitInstruction(IrOpcode::AddI64, 0);
@@ -375,8 +360,8 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return true;
   };
   const auto emitDynamicVectorCapacity = [&](const Expr &target) {
-    if (target.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(target.name);
+    if (target.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(target.name());
       if (it != localsIn.end() && !it->second.isArgsPack) {
         // Canonical vector: capacity (fieldCapacity) is at slot 2 after type tag (0) and count (1).
         const std::string canonicalVecPath = vectorBackingTypePath();
@@ -396,42 +381,41 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       return false;
     }
     // A Vector field's inline record keeps its capacity at slot 2.
-    const bool fieldRecord = (target.kind == Expr::Kind::Call && target.isFieldAccess) ||
+    const bool fieldRecord = (target.kind() == Expr::Kind::Call && target.isFieldAccess) ||
                              isDereferencedVectorRecordTarget(target);
     emitInstruction(IrOpcode::PushI64, (fieldRecord ? 2ull : 1ull) * IrSlotBytes);
     emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::LoadIndirect, 0);
     return true;
   };
-  if (isInternalVectorMetadataCall(expr, "count") &&
-      isDynamicVectorCountTargetFn != nullptr &&
-      isDynamicVectorCountTargetFn(expr.args.front(), localsIn)) {
-    if (!emitDynamicVectorCount(expr.args.front())) {
+  if (isInternalVectorMetadataCall(expr, "count") && isDynamicVectorCountTargetFn != nullptr &&
+      isDynamicVectorCountTargetFn(expr.args().front(), localsIn)) {
+    if (!emitDynamicVectorCount(expr.args().front())) {
       return CountAccessCallEmitResult::Error;
     }
     return CountAccessCallEmitResult::Emitted;
   }
   if (isInternalVectorMetadataCall(expr, "capacity") &&
       isDynamicVectorCapacityTargetFn != nullptr &&
-      isDynamicVectorCapacityTargetFn(expr.args.front(), localsIn)) {
-    if (!emitDynamicVectorCapacity(expr.args.front())) {
+      isDynamicVectorCapacityTargetFn(expr.args().front(), localsIn)) {
+    if (!emitDynamicVectorCapacity(expr.args().front())) {
       return CountAccessCallEmitResult::Error;
     }
     return CountAccessCallEmitResult::Emitted;
   }
   if (isInternalSoaStorageMetadataCall(expr, "field_count") &&
-      isInternalSoaStorageMetadataTarget(expr.args.front(), localsIn)) {
+      isInternalSoaStorageMetadataTarget(expr.args().front(), localsIn)) {
     if (!emitInternalSoaStorageMetadataBase(
-            expr.args.front(), localsIn, emitInstruction, emitExpr)) {
+            expr.args().front(), localsIn, emitInstruction, emitExpr)) {
       return CountAccessCallEmitResult::Error;
     }
     emitInternalSoaStorageMetadataLoad("field_count", emitInstruction);
     return CountAccessCallEmitResult::Emitted;
   }
   if (isInternalSoaStorageMetadataCall(expr, "field_capacity") &&
-      isInternalSoaStorageMetadataTarget(expr.args.front(), localsIn)) {
+      isInternalSoaStorageMetadataTarget(expr.args().front(), localsIn)) {
     if (!emitInternalSoaStorageMetadataBase(
-            expr.args.front(), localsIn, emitInstruction, emitExpr)) {
+            expr.args().front(), localsIn, emitInstruction, emitExpr)) {
       return CountAccessCallEmitResult::Error;
     }
     emitInternalSoaStorageMetadataLoad("field_capacity", emitInstruction);
@@ -439,29 +423,27 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   }
   const bool namedArgVectorTemporaryCountTarget =
       (count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
-       explicitPublishedVectorCountCall ||
-       explicitPublishedKeyValueCountCall) &&
-      expr.args.size() == 1 &&
-      isNamedArgumentCollectionTemporary(expr.args.front(), "vector");
+       explicitPublishedVectorCountCall || explicitPublishedKeyValueCountCall) &&
+      expr.args().size() == 1 && isNamedArgumentCollectionTemporary(expr.args().front(), "vector");
   if (namedArgVectorTemporaryCountTarget) {
     error = "count requires array, vector, map, or string target";
     return CountAccessCallEmitResult::Error;
   }
-  const bool isFieldAccessTarget =
-      expr.kind == Expr::Kind::Call && expr.args.size() == 1 &&
-      expr.args.front().kind == Expr::Kind::Call && expr.args.front().isFieldAccess;
+  const bool isFieldAccessTarget = expr.kind() == Expr::Kind::Call && expr.args().size() == 1 &&
+                                   expr.args().front().kind() == Expr::Kind::Call &&
+                                   expr.args().front().isFieldAccess;
   const auto isStaticallyKnownStringCountTarget = [&]() {
     if (!isCountLikeCall()) {
       return false;
     }
-    const Expr &target = expr.args.front();
-    if (target.kind == Expr::Kind::StringLiteral) {
+    const Expr &target = expr.args().front();
+    if (target.kind() == Expr::Kind::StringLiteral) {
       return true;
     }
-    if (target.kind != Expr::Kind::Name) {
+    if (target.kind() != Expr::Kind::Name) {
       return false;
     }
-    auto it = localsIn.find(target.name);
+    auto it = localsIn.find(target.name());
     return it != localsIn.end() &&
            it->second.valueKind == LocalInfo::ValueKind::String &&
            it->second.stringSource == LocalInfo::StringSource::TableIndex;
@@ -482,7 +464,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         return false;
       }
     }
-    const Expr &target = expr.args.front();
+    const Expr &target = expr.args().front();
     const SemanticStringCountTargetResolution semanticStringTarget =
         classifySemanticStringCountTarget(target, semanticProgram, semanticIndex);
     if (semanticStringTarget == SemanticStringCountTargetResolution::String) {
@@ -513,8 +495,8 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         return false;
       }
     }
-    if (target.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(target.name);
+    if (target.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(target.name());
       if (it != localsIn.end() && it->second.valueKind == LocalInfo::ValueKind::String) {
         return true;
       }
@@ -522,29 +504,29 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return false;
   };
   const auto emitRuntimeStringCountTarget = [&]() {
-    Expr rewrittenStringTarget = expr.args.front();
+    Expr rewrittenStringTarget = expr.args().front();
     std::string explicitKeyValueAccessName;
     if (hasExplicitStdKeyValueSourceSpelling(rewrittenStringTarget) &&
         getBuiltinArrayAccessName(rewrittenStringTarget, explicitKeyValueAccessName) &&
         (explicitKeyValueAccessName == "at" ||
          explicitKeyValueAccessName == "at_unsafe")) {
-      rewrittenStringTarget.name = explicitKeyValueAccessName;
-      rewrittenStringTarget.namespacePrefix.clear();
+      rewrittenStringTarget.setName(explicitKeyValueAccessName);
+      rewrittenStringTarget.mutableNamespacePrefix().clear();
       rewrittenStringTarget.isMethodCall = false;
       rewrittenStringTarget.isFieldAccess = false;
       rewrittenStringTarget.semanticNodeId = 0;
-      rewrittenStringTarget.templateArgs.clear();
+      rewrittenStringTarget.mutableTemplateArgs().clear();
     } else {
       std::string sourceMethodAccessName;
       if (isSourceMethodStringKeyValueAccessTarget(
               rewrittenStringTarget, semanticProgram, semanticIndex,
               &sourceMethodAccessName)) {
-        rewrittenStringTarget.name = sourceMethodAccessName;
-        rewrittenStringTarget.namespacePrefix.clear();
+        rewrittenStringTarget.setName(sourceMethodAccessName);
+        rewrittenStringTarget.mutableNamespacePrefix().clear();
         rewrittenStringTarget.isMethodCall = true;
         rewrittenStringTarget.isFieldAccess = false;
         rewrittenStringTarget.semanticNodeId = 0;
-        rewrittenStringTarget.templateArgs.clear();
+        rewrittenStringTarget.mutableTemplateArgs().clear();
       }
     }
     if (!emitExpr(rewrittenStringTarget, localsIn)) {
@@ -553,10 +535,10 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     emitInstruction(IrOpcode::LoadStringLength, 0);
     return CountAccessCallEmitResult::Emitted;
   };
-  if (isCountLikeCall() && expr.args.front().kind == Expr::Kind::Call) {
-    const Expr &target = expr.args.front();
+  if (isCountLikeCall() && expr.args().front().kind() == Expr::Kind::Call) {
+    const Expr &target = expr.args().front();
     std::string accessName;
-    if (target.name.find('/') == std::string::npos &&
+    if (target.name().find('/') == std::string::npos &&
         !hasExplicitStdKeyValueSourceSpelling(target) &&
         getBuiltinArrayAccessName(target, accessName) &&
         ([&]() {
@@ -573,8 +555,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
           return isSourceMethodStringKeyValueAccessTarget(target, semanticProgram, semanticIndex);
         }() ||
          (publishedKeyValueAccessHelperReturnsString(semanticProgram, accessName) &&
-          !target.args.empty() &&
-          !isVectorCountTarget(target.args.front(), localsIn)))) {
+          !target.args().empty() && !isVectorCountTarget(target.args().front(), localsIn)))) {
       if (expr.isMethodCall) {
         return CountAccessCallEmitResult::NotHandled;
       }
@@ -582,10 +563,9 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     }
   }
   if (isRuntimeStringCountTarget()) {
-    if (expr.isMethodCall && expr.args.front().kind == Expr::Kind::Call) {
+    if (expr.isMethodCall && expr.args().front().kind() == Expr::Kind::Call) {
       const auto semanticStringKeyValueAccess =
-          classifySemanticStringKeyValueAccess(
-              expr.args.front(), semanticProgram, semanticIndex);
+          classifySemanticStringKeyValueAccess(expr.args().front(), semanticProgram, semanticIndex);
       if (semanticStringKeyValueAccess ==
           SemanticStringKeyValueAccessResolution::StringKeyValueAccess) {
         return CountAccessCallEmitResult::NotHandled;
@@ -595,9 +575,8 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   }
   if (isArrayCountCallFn(expr, localsIn)) {
     if (count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") &&
-        expr.args.size() == 1 &&
-        expr.args.front().kind == Expr::Kind::Name) {
-      auto it = localsIn.find(expr.args.front().name);
+        expr.args().size() == 1 && expr.args().front().kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(expr.args().front().name());
       if (it != localsIn.end() &&
           !it->second.isArgsPack &&
           (isExperimentalSoaVectorStructLocal(it->second) ||
@@ -634,7 +613,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         return CountAccessCallEmitResult::Emitted;
       }
     }
-    if (isEntryArgsNameFn(expr.args.front(), localsIn)) {
+    if (isEntryArgsNameFn(expr.args().front(), localsIn)) {
       emitInstruction(IrOpcode::PushArgc, 0);
       return CountAccessCallEmitResult::Emitted;
     }
@@ -645,18 +624,19 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     // without it this reads the always-zero tag slot instead of the count.
     std::string targetCollectionName;
     const bool isVectorLiteralCountTarget =
-        expr.args.front().kind == Expr::Kind::Call &&
-        getBuiltinCollectionName(expr.args.front(), targetCollectionName) &&
+        expr.args().front().kind() == Expr::Kind::Call &&
+        getBuiltinCollectionName(expr.args().front(), targetCollectionName) &&
         targetCollectionName == "vector";
     // A vector field of a struct lowers to the address of its inline record: the count is at slot 1 there too.
     const bool isVectorFieldCountTarget =
-        expr.args.front().kind == Expr::Kind::Call && expr.args.front().isFieldAccess &&
-        isDynamicVectorCountTargetFn != nullptr && isDynamicVectorCountTargetFn(expr.args.front(), localsIn);
-    const bool isDereferencedVectorCountTarget =
-        isDereferencedVectorRecordTarget(expr.args.front()) &&
+        expr.args().front().kind() == Expr::Kind::Call && expr.args().front().isFieldAccess &&
         isDynamicVectorCountTargetFn != nullptr &&
-        isDynamicVectorCountTargetFn(expr.args.front(), localsIn);
-    if (!emitExpr(expr.args.front(), localsIn)) {
+        isDynamicVectorCountTargetFn(expr.args().front(), localsIn);
+    const bool isDereferencedVectorCountTarget =
+        isDereferencedVectorRecordTarget(expr.args().front()) &&
+        isDynamicVectorCountTargetFn != nullptr &&
+        isDynamicVectorCountTargetFn(expr.args().front(), localsIn);
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return CountAccessCallEmitResult::Error;
     }
     if (isVectorLiteralCountTarget || isVectorFieldCountTarget || isDereferencedVectorCountTarget) {
@@ -668,42 +648,39 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   }
 
   const bool blocksBareVectorCountCall =
-      isBareSimpleCountLikeCall("count") && expr.args.front().kind != Expr::Kind::Call &&
-      (isDynamicVectorCountTargetFn && isDynamicVectorCountTargetFn(expr.args.front(), localsIn) &&
-       !isVectorCountTarget(expr.args.front(), localsIn) &&
-       !isFieldAccessTarget);
+      isBareSimpleCountLikeCall("count") && expr.args().front().kind() != Expr::Kind::Call &&
+      (isDynamicVectorCountTargetFn &&
+       isDynamicVectorCountTargetFn(expr.args().front(), localsIn) &&
+       !isVectorCountTarget(expr.args().front(), localsIn) && !isFieldAccessTarget);
   const bool blocksLocalVectorCountCall =
-      isBareSimpleCountLikeCall("count") &&
-      isVectorCountTarget(expr.args.front(), localsIn) &&
+      isBareSimpleCountLikeCall("count") && isVectorCountTarget(expr.args().front(), localsIn) &&
       !(isDynamicCollectionCountTargetFn &&
-        isDynamicCollectionCountTargetFn(expr.args.front(), localsIn));
+        isDynamicCollectionCountTargetFn(expr.args().front(), localsIn));
   const bool blocksBareVectorCapacityCall =
-      isBareSimpleCountLikeCall("capacity") &&
-      expr.args.front().kind != Expr::Kind::Call &&
-      (isDynamicVectorCapacityTargetFn && isDynamicVectorCapacityTargetFn(expr.args.front(), localsIn) &&
-       !(isVectorCapacityCallFn && isVectorCapacityCallFn(expr, localsIn)) &&
-       !isFieldAccessTarget);
+      isBareSimpleCountLikeCall("capacity") && expr.args().front().kind() != Expr::Kind::Call &&
+      (isDynamicVectorCapacityTargetFn &&
+       isDynamicVectorCapacityTargetFn(expr.args().front(), localsIn) &&
+       !(isVectorCapacityCallFn && isVectorCapacityCallFn(expr, localsIn)) && !isFieldAccessTarget);
   const bool blocksLocalVectorCapacityCall =
-      isBareSimpleCountLikeCall("capacity") &&
-      isVectorCountTarget(expr.args.front(), localsIn) &&
+      isBareSimpleCountLikeCall("capacity") && isVectorCountTarget(expr.args().front(), localsIn) &&
       !(isDynamicVectorCapacityTargetFn &&
-        isDynamicVectorCapacityTargetFn(expr.args.front(), localsIn));
+        isDynamicVectorCapacityTargetFn(expr.args().front(), localsIn));
   if (blocksBareVectorCountCall || blocksLocalVectorCountCall ||
       blocksBareVectorCapacityCall || blocksLocalVectorCapacityCall) {
     return CountAccessCallEmitResult::NotHandled;
   }
 
   if (isVectorCapacityCallFn(expr, localsIn)) {
-    if (!emitDynamicVectorCapacity(expr.args.front())) {
+    if (!emitDynamicVectorCapacity(expr.args().front())) {
       return CountAccessCallEmitResult::Error;
     }
     return CountAccessCallEmitResult::Emitted;
   }
 
   if (isCountLikeCall()) {
-    const Expr &target = expr.args.front();
+    const Expr &target = expr.args().front();
     std::string vectorAccessName;
-    if (target.kind == Expr::Kind::Call && target.args.size() == 2 &&
+    if (target.kind() == Expr::Kind::Call && target.args().size() == 2 &&
         getBuiltinArrayAccessName(target, vectorAccessName) &&
         (vectorAccessName == "at" || vectorAccessName == "at_unsafe")) {
       const SemanticStringCountTargetResolution semanticStringTarget =
@@ -726,43 +703,38 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   }
 
   const bool dynamicCollectionCountTarget =
-      expr.args.size() == 1 &&
-      isDynamicCollectionCountTargetFn &&
-      isDynamicCollectionCountTargetFn(expr.args.front(), localsIn);
+      expr.args().size() == 1 && isDynamicCollectionCountTargetFn &&
+      isDynamicCollectionCountTargetFn(expr.args().front(), localsIn);
   const bool dynamicVectorCountTarget =
-      expr.args.size() == 1 &&
-      ((isDynamicVectorCountTargetFn &&
-        isDynamicVectorCountTargetFn(expr.args.front(), localsIn)) ||
-       isVectorCountTarget(expr.args.front(), localsIn));
+      expr.args().size() == 1 && ((isDynamicVectorCountTargetFn &&
+                                   isDynamicVectorCountTargetFn(expr.args().front(), localsIn)) ||
+                                  isVectorCountTarget(expr.args().front(), localsIn));
   if ((count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
-       explicitPublishedKeyValueCountCall ||
-       resolvedVectorCountMethodBuiltinTarget ||
+       explicitPublishedKeyValueCountCall || resolvedVectorCountMethodBuiltinTarget ||
        (explicitPublishedVectorCountCall && dynamicVectorCountTarget)) &&
-      expr.args.size() == 1 &&
+      expr.args().size() == 1 &&
       (dynamicCollectionCountTarget ||
        (explicitPublishedVectorCountCall && dynamicVectorCountTarget))) {
     const SemanticStringCountTargetResolution semanticStringTarget =
-        classifySemanticStringCountTarget(expr.args.front(),
-                                          semanticProgram,
-                                          semanticIndex);
+        classifySemanticStringCountTarget(expr.args().front(), semanticProgram, semanticIndex);
     if (semanticStringTarget == SemanticStringCountTargetResolution::String ||
         (inferExprKind &&
-         inferExprKind(expr.args.front(), localsIn) ==
-             LocalInfo::ValueKind::String)) {
+         inferExprKind(expr.args().front(), localsIn) == LocalInfo::ValueKind::String)) {
       // String receivers can be dynamic call results; defer to string count emission.
     } else {
-      if (!emitDynamicVectorCount(expr.args.front())) {
+      if (!emitDynamicVectorCount(expr.args().front())) {
         return CountAccessCallEmitResult::Error;
       }
       return CountAccessCallEmitResult::Emitted;
     }
   }
 
-  if ((expr.namespacePrefix.empty() || explicitPublishedVectorCapacityCall) &&
-      (count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "capacity") || explicitPublishedVectorCapacityCall) &&
-      expr.args.size() == 1 &&
-      isDynamicVectorCapacityTargetFn && isDynamicVectorCapacityTargetFn(expr.args.front(), localsIn)) {
-    if (!emitDynamicVectorCapacity(expr.args.front())) {
+  if ((expr.namespacePrefix().empty() || explicitPublishedVectorCapacityCall) &&
+      (count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "capacity") ||
+       explicitPublishedVectorCapacityCall) &&
+      expr.args().size() == 1 && isDynamicVectorCapacityTargetFn &&
+      isDynamicVectorCapacityTargetFn(expr.args().front(), localsIn)) {
+    if (!emitDynamicVectorCapacity(expr.args().front())) {
       return CountAccessCallEmitResult::Error;
     }
     return CountAccessCallEmitResult::Emitted;
@@ -784,11 +756,11 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   }
 
   if ((count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
-       explicitPublishedKeyValueCountCall) && expr.args.size() == 1 &&
-      expr.args.front().kind == Expr::Kind::Call) {
+       explicitPublishedKeyValueCountCall) &&
+      expr.args().size() == 1 && expr.args().front().kind() == Expr::Kind::Call) {
     std::string accessName;
-    const Expr &target = expr.args.front();
-    if (getBuiltinArrayAccessName(target, accessName) && target.args.size() == 2) {
+    const Expr &target = expr.args().front();
+    if (getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2) {
       const auto semanticStringKeyValueAccess =
           classifySemanticStringKeyValueAccess(target, semanticProgram, semanticIndex);
       if (semanticStringKeyValueAccess ==
@@ -816,22 +788,24 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
           return CountAccessCallEmitResult::NotHandled;
         }
       }
-      const Expr &accessTarget = target.args.front();
+      const Expr &accessTarget = target.args().front();
       bool stringKeyValueAccess = false;
-      if (accessTarget.kind == Expr::Kind::Name) {
-        auto it = localsIn.find(accessTarget.name);
+      if (accessTarget.kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(accessTarget.name());
         if (it != localsIn.end()) {
           const LocalInfo &info = it->second;
           stringKeyValueAccess =
               info.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
               info.keyValueValueKind == LocalInfo::ValueKind::String;
         }
-      } else if (accessTarget.kind == Expr::Kind::Call) {
+      } else if (accessTarget.kind() == Expr::Kind::Call) {
         std::string collection;
         if (getBuiltinCollectionName(accessTarget, collection) && collection == "map" &&
-            accessTarget.templateArgs.size() == 2) {
+            accessTarget.templateArgs().size() == 2) {
           stringKeyValueAccess =
-              accessTarget.templateArgs[1] == "string" || collection_helpers::isCollectionFamilyRoot(accessTarget.templateArgs[1], collection_helpers::CollectionFamily::String);
+              accessTarget.templateArgs()[1] == "string" ||
+              collection_helpers::isCollectionFamilyRoot(
+                  accessTarget.templateArgs()[1], collection_helpers::CollectionFamily::String);
         }
       }
       if (stringKeyValueAccess) {
@@ -845,35 +819,34 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   }
 
   if ((count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
-       explicitPublishedKeyValueCountCall) && expr.args.size() == 1 &&
-      inferExprKind) {
+       explicitPublishedKeyValueCountCall) &&
+      expr.args().size() == 1 && inferExprKind) {
     const SemanticStringCountTargetResolution semanticStringTarget =
-        classifySemanticStringCountTarget(expr.args.front(), semanticProgram, semanticIndex);
+        classifySemanticStringCountTarget(expr.args().front(), semanticProgram, semanticIndex);
     if (semanticStringTarget == SemanticStringCountTargetResolution::NonString) {
       return CountAccessCallEmitResult::NotHandled;
     }
     if (semanticStringTarget != SemanticStringCountTargetResolution::String &&
-        inferExprKind(expr.args.front(), localsIn) != LocalInfo::ValueKind::String) {
+        inferExprKind(expr.args().front(), localsIn) != LocalInfo::ValueKind::String) {
       return CountAccessCallEmitResult::NotHandled;
     }
-    Expr rewrittenStringTarget = expr.args.front();
+    Expr rewrittenStringTarget = expr.args().front();
     std::string accessName;
     if (isSourceMethodStringKeyValueAccessTarget(
             rewrittenStringTarget, semanticProgram, semanticIndex, &accessName)) {
       rewrittenStringTarget.isMethodCall = false;
       rewrittenStringTarget.isFieldAccess = false;
-      rewrittenStringTarget.namespacePrefix.clear();
-      rewrittenStringTarget.name =
-          canonicalKeyValueHelperPath(accessName);
+      rewrittenStringTarget.mutableNamespacePrefix().clear();
+      rewrittenStringTarget.setName(canonicalKeyValueHelperPath(accessName));
     } else if (semanticStringTarget == SemanticStringCountTargetResolution::String &&
-               rewrittenStringTarget.kind == Expr::Kind::Call &&
-               rewrittenStringTarget.args.size() == 2 &&
+               rewrittenStringTarget.kind() == Expr::Kind::Call &&
+               rewrittenStringTarget.args().size() == 2 &&
                getBuiltinArrayAccessName(rewrittenStringTarget, accessName) &&
                (accessName == "at" || accessName == "at_unsafe")) {
       rewrittenStringTarget.isMethodCall = false;
       rewrittenStringTarget.isFieldAccess = false;
-      rewrittenStringTarget.namespacePrefix.clear();
-      rewrittenStringTarget.name = canonicalKeyValueHelperPath(accessName);
+      rewrittenStringTarget.mutableNamespacePrefix().clear();
+      rewrittenStringTarget.setName(canonicalKeyValueHelperPath(accessName));
     }
     if (!emitExpr(rewrittenStringTarget, localsIn)) {
       return CountAccessCallEmitResult::Error;

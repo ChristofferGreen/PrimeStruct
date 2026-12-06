@@ -57,16 +57,16 @@ void printExpr(std::ostringstream &out, const Expr &expr) {
   if (expr.isSpread) {
     out << "[spread] ";
   }
-  switch (expr.kind) {
+  switch (expr.kind()) {
   case Expr::Kind::Literal:
     if (!expr.isUnsigned && expr.intWidth == 32) {
-      out << static_cast<int64_t>(expr.literalValue);
+      out << static_cast<int64_t>(expr.literalValue());
     } else {
       if (expr.isUnsigned) {
-        out << expr.literalValue;
+        out << expr.literalValue();
         out << (expr.intWidth == 64 ? "u64" : "u8");
       } else {
-        out << static_cast<int64_t>(expr.literalValue);
+        out << static_cast<int64_t>(expr.literalValue());
         out << (expr.intWidth == 64 ? "i64" : "i32");
       }
     }
@@ -75,62 +75,62 @@ void printExpr(std::ostringstream &out, const Expr &expr) {
     out << (expr.boolValue ? "true" : "false");
     break;
   case Expr::Kind::FloatLiteral:
-    out << expr.floatValue << (expr.floatWidth == 64 ? "f64" : "f32");
+    out << expr.floatValue() << (expr.floatWidth == 64 ? "f64" : "f32");
     break;
   case Expr::Kind::StringLiteral:
-    out << expr.stringValue;
+    out << expr.stringValue();
     break;
   case Expr::Kind::Name:
-    if (!expr.transforms.empty()) {
-      printTransforms(out, expr.transforms);
+    if (!expr.transforms().empty()) {
+      printTransforms(out, expr.transforms());
     }
-    out << expr.name;
+    out << expr.name();
     break;
   case Expr::Kind::Call:
-    if (expr.isMethodCall && !expr.args.empty()) {
-      printExpr(out, expr.args.front());
-      out << "." << expr.name;
-      if (!expr.templateArgs.empty()) {
+    if (expr.isMethodCall && !expr.args().empty()) {
+      printExpr(out, expr.args().front());
+      out << "." << expr.name();
+      if (!expr.templateArgs().empty()) {
         out << "<";
-        for (size_t i = 0; i < expr.templateArgs.size(); ++i) {
+        for (size_t i = 0; i < expr.templateArgs().size(); ++i) {
           if (i > 0) {
             out << ", ";
           }
-          out << expr.templateArgs[i];
+          out << expr.templateArgs()[i];
         }
         out << ">";
       }
       out << "(";
-      for (size_t i = 1; i < expr.args.size(); ++i) {
+      for (size_t i = 1; i < expr.args().size(); ++i) {
         if (i > 1) {
           out << ", ";
         }
-        if (i < expr.argNames.size() && expr.argNames[i].has_value()) {
-          out << "[" << *expr.argNames[i] << "] ";
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value()) {
+          out << "[" << *expr.argNames()[i] << "] ";
         }
-        printExpr(out, expr.args[i]);
+        printExpr(out, expr.args()[i]);
       }
       out << ")";
     } else {
-      out << expr.name << "(";
-      for (size_t i = 0; i < expr.args.size(); ++i) {
+      out << expr.name() << "(";
+      for (size_t i = 0; i < expr.args().size(); ++i) {
         if (i > 0) {
           out << ", ";
         }
-        if (i < expr.argNames.size() && expr.argNames[i].has_value()) {
-          out << "[" << *expr.argNames[i] << "] ";
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value()) {
+          out << "[" << *expr.argNames()[i] << "] ";
         }
-        printExpr(out, expr.args[i]);
+        printExpr(out, expr.args()[i]);
       }
       out << ")";
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       out << " { ";
-      for (size_t i = 0; i < expr.bodyArguments.size(); ++i) {
+      for (size_t i = 0; i < expr.bodyArguments().size(); ++i) {
         if (i > 0) {
           out << ", ";
         }
-        printExpr(out, expr.bodyArguments[i]);
+        printExpr(out, expr.bodyArguments()[i]);
       }
       out << " }";
     }
@@ -139,27 +139,27 @@ void printExpr(std::ostringstream &out, const Expr &expr) {
 }
 
 void printParameter(std::ostringstream &out, const Expr &param) {
-  if (!param.transforms.empty()) {
+  if (!param.transforms().empty()) {
     out << "[";
-    for (size_t i = 0; i < param.transforms.size(); ++i) {
+    for (size_t i = 0; i < param.transforms().size(); ++i) {
       if (i > 0) {
         out << ", ";
       }
-      out << param.transforms[i].name;
-      if (!param.transforms[i].templateArgs.empty()) {
-        out << "<" << joinTemplateArgs(param.transforms[i].templateArgs) << ">";
+      out << param.transforms()[i].name;
+      if (!param.transforms()[i].templateArgs.empty()) {
+        out << "<" << joinTemplateArgs(param.transforms()[i].templateArgs) << ">";
       }
     }
     out << "] ";
   }
-  out << param.name;
-  if (!param.args.empty()) {
+  out << param.name();
+  if (!param.args().empty()) {
     out << "(";
-    for (size_t i = 0; i < param.args.size(); ++i) {
+    for (size_t i = 0; i < param.args().size(); ++i) {
       if (i > 0) {
         out << ", ";
       }
-      printExpr(out, param.args[i]);
+      printExpr(out, param.args()[i]);
     }
     out << ")";
   }
@@ -190,28 +190,28 @@ void printDefinition(std::ostringstream &out,
     indent(out, depth + 1);
     if (isReturnCall(stmt)) {
       out << "return";
-      if (!stmt.args.empty()) {
+      if (!stmt.args().empty()) {
         out << " ";
-        printExpr(out, stmt.args.front());
+        printExpr(out, stmt.args().front());
       }
       out << "\n";
       sawReturn = true;
     } else if (stmt.isBinding) {
-      out << "let " << stmt.name;
+      out << "let " << stmt.name();
       std::string typeName = bindingTypeName(stmt);
       if (!typeName.empty()) {
         out << ": " << typeName;
       }
-      if (!stmt.args.empty()) {
+      if (!stmt.args().empty()) {
         out << " = ";
-        printExpr(out, stmt.args.front());
+        printExpr(out, stmt.args().front());
       }
       out << "\n";
-    } else if (isAssignCall(stmt) && stmt.args.size() == 2) {
+    } else if (isAssignCall(stmt) && stmt.args().size() == 2) {
       out << "assign ";
-      printExpr(out, stmt.args[0]);
+      printExpr(out, stmt.args()[0]);
       out << ", ";
-      printExpr(out, stmt.args[1]);
+      printExpr(out, stmt.args()[1]);
       out << "\n";
     } else {
       out << "call ";
@@ -292,7 +292,7 @@ std::string IrPrinter::print(const Program &program) const {
 
   auto isParam = [](const std::vector<Expr> &params, const std::string &name) -> bool {
     for (const auto &param : params) {
-      if (param.name == name) {
+      if (param.name() == name) {
         return true;
       }
     }
@@ -342,7 +342,7 @@ std::string IrPrinter::print(const Program &program) const {
       return ReturnKind::Unknown;
     };
 
-    if (expr.kind == Expr::Kind::Literal) {
+    if (expr.kind() == Expr::Kind::Literal) {
       if (expr.isUnsigned) {
         return expr.intWidth == 8 ? ReturnKind::UInt8 : ReturnKind::UInt64;
       }
@@ -351,30 +351,30 @@ std::string IrPrinter::print(const Program &program) const {
       }
       return ReturnKind::Int;
     }
-    if (expr.kind == Expr::Kind::BoolLiteral) {
+    if (expr.kind() == Expr::Kind::BoolLiteral) {
       return ReturnKind::Bool;
     }
-    if (expr.kind == Expr::Kind::FloatLiteral) {
+    if (expr.kind() == Expr::Kind::FloatLiteral) {
       return expr.floatWidth == 64 ? ReturnKind::Float64 : ReturnKind::Float32;
     }
-    if (expr.kind == Expr::Kind::StringLiteral) {
+    if (expr.kind() == Expr::Kind::StringLiteral) {
       return ReturnKind::String;
     }
-    if (expr.kind == Expr::Kind::Name) {
-      if (isParam(params, expr.name)) {
+    if (expr.kind() == Expr::Kind::Name) {
+      if (isParam(params, expr.name())) {
         return ReturnKind::Unknown;
       }
-      auto it = locals.find(expr.name);
+      auto it = locals.find(expr.name());
       if (it == locals.end()) {
         return ReturnKind::Unknown;
       }
       return it->second;
     }
-    if (expr.kind == Expr::Kind::Call) {
-      std::string resolved = expr.name;
+    if (expr.kind() == Expr::Kind::Call) {
+      std::string resolved = expr.name();
       if (!resolved.empty() && resolved[0] != '/') {
-        if (!expr.namespacePrefix.empty()) {
-          resolved = expr.namespacePrefix + "/" + resolved;
+        if (!expr.namespacePrefix().empty()) {
+          resolved = expr.namespacePrefix() + "/" + resolved;
         } else {
           resolved = "/" + resolved;
         }
@@ -393,61 +393,61 @@ std::string IrPrinter::print(const Program &program) const {
       }
       if (getBuiltinOperatorName(expr, builtinName)) {
         if (builtinName == "negate") {
-          if (expr.args.size() != 1) {
+          if (expr.args().size() != 1) {
             return ReturnKind::Unknown;
           }
-          ReturnKind argKind = inferExprReturnKind(expr.args.front(), params, locals);
+          ReturnKind argKind = inferExprReturnKind(expr.args().front(), params, locals);
           if (argKind == ReturnKind::Bool || argKind == ReturnKind::Void) {
             return ReturnKind::Unknown;
           }
           return argKind;
         }
-        if (expr.args.size() != 2) {
+        if (expr.args().size() != 2) {
           return ReturnKind::Unknown;
         }
-        ReturnKind left = inferExprReturnKind(expr.args[0], params, locals);
-        ReturnKind right = inferExprReturnKind(expr.args[1], params, locals);
+        ReturnKind left = inferExprReturnKind(expr.args()[0], params, locals);
+        ReturnKind right = inferExprReturnKind(expr.args()[1], params, locals);
         return combineNumeric(left, right);
       }
       if (getBuiltinClampName(expr, builtinName)) {
-        if (expr.args.size() != 3) {
+        if (expr.args().size() != 3) {
           return ReturnKind::Unknown;
         }
-        ReturnKind result = inferExprReturnKind(expr.args[0], params, locals);
-        result = combineNumeric(result, inferExprReturnKind(expr.args[1], params, locals));
-        result = combineNumeric(result, inferExprReturnKind(expr.args[2], params, locals));
+        ReturnKind result = inferExprReturnKind(expr.args()[0], params, locals);
+        result = combineNumeric(result, inferExprReturnKind(expr.args()[1], params, locals));
+        result = combineNumeric(result, inferExprReturnKind(expr.args()[2], params, locals));
         return result;
       }
       if (getBuiltinMinMaxName(expr, builtinName)) {
-        if (expr.args.size() != 2) {
+        if (expr.args().size() != 2) {
           return ReturnKind::Unknown;
         }
-        ReturnKind result = inferExprReturnKind(expr.args[0], params, locals);
-        result = combineNumeric(result, inferExprReturnKind(expr.args[1], params, locals));
+        ReturnKind result = inferExprReturnKind(expr.args()[0], params, locals);
+        result = combineNumeric(result, inferExprReturnKind(expr.args()[1], params, locals));
         return result;
       }
       if (getBuiltinAbsSignName(expr, builtinName)) {
-        if (expr.args.size() != 1) {
+        if (expr.args().size() != 1) {
           return ReturnKind::Unknown;
         }
-        ReturnKind argKind = inferExprReturnKind(expr.args.front(), params, locals);
+        ReturnKind argKind = inferExprReturnKind(expr.args().front(), params, locals);
         if (argKind == ReturnKind::Bool || argKind == ReturnKind::Void) {
           return ReturnKind::Unknown;
         }
         return argKind;
       }
       if (getBuiltinSaturateName(expr, builtinName)) {
-        if (expr.args.size() != 1) {
+        if (expr.args().size() != 1) {
           return ReturnKind::Unknown;
         }
-        ReturnKind argKind = inferExprReturnKind(expr.args.front(), params, locals);
+        ReturnKind argKind = inferExprReturnKind(expr.args().front(), params, locals);
         if (argKind == ReturnKind::Bool || argKind == ReturnKind::Void) {
           return ReturnKind::Unknown;
         }
         return argKind;
       }
-      if (getBuiltinConvertName(expr, builtinName) && expr.templateArgs.size() == 1) {
-        return returnKindForTypeName(expr.templateArgs.front());
+      if (getBuiltinConvertName(expr, builtinName) && expr.templateArgs().size() == 1) {
+        return returnKindForTypeName(expr.templateArgs().front());
       }
       return ReturnKind::Unknown;
     }
@@ -469,14 +469,14 @@ std::string IrPrinter::print(const Program &program) const {
     visitStmt = [&](const Expr &stmt, std::unordered_map<std::string, ReturnKind> &activeLocals) {
       if (stmt.isBinding) {
         ReturnKind bindingKind = returnKindForTypeName(bindingTypeName(stmt));
-        activeLocals.emplace(stmt.name, bindingKind);
+        activeLocals.emplace(stmt.name(), bindingKind);
         return;
       }
       if (isReturnCall(stmt)) {
         sawReturn = true;
         ReturnKind exprKind = ReturnKind::Void;
-        if (!stmt.args.empty()) {
-          exprKind = inferExprReturnKind(stmt.args.front(), def.parameters, activeLocals);
+        if (!stmt.args().empty()) {
+          exprKind = inferExprReturnKind(stmt.args().front(), def.parameters, activeLocals);
         }
         if (exprKind == ReturnKind::Unknown) {
           inferred = ReturnKind::Unknown;
@@ -492,12 +492,12 @@ std::string IrPrinter::print(const Program &program) const {
         }
         return;
       }
-      if (isIfCall(stmt) && stmt.args.size() == 3) {
-        const Expr &thenBlock = stmt.args[1];
-        const Expr &elseBlock = stmt.args[2];
+      if (isIfCall(stmt) && stmt.args().size() == 3) {
+        const Expr &thenBlock = stmt.args()[1];
+        const Expr &elseBlock = stmt.args()[2];
         auto walkBlock = [&](const Expr &block) {
           std::unordered_map<std::string, ReturnKind> blockLocals = activeLocals;
-          for (const auto &bodyStmt : block.bodyArguments) {
+          for (const auto &bodyStmt : block.bodyArguments()) {
             visitStmt(bodyStmt, blockLocals);
           }
         };

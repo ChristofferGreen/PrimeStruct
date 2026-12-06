@@ -237,15 +237,15 @@ sumText(const Definition &definition, const std::string &summary, const std::str
   for (const Expr &statement : definition.statements) {
     if (statement.isBinding) {
       out += "  " + declarationParameterText(statement) + "\n";
-    } else if (statement.kind == Expr::Kind::Name) {
-      out += "  " + statement.name + "\n";
+    } else if (statement.kind() == Expr::Kind::Name) {
+      out += "  " + statement.name() + "\n";
     }
   }
   return out + "}";
 }
 
 const Transform *typeTransformOf(const Expr &binding) {
-  for (const Transform &transform : binding.transforms) {
+  for (const Transform &transform : binding.transforms()) {
     if (transform.name != "public" && transform.name != "private" && transform.name != "static" &&
         transform.name != "ctor_only" && transform.name != "mut") {
       return &transform;
@@ -268,9 +268,9 @@ bool enumText(const Definition &definition,
     if (!statement.isBinding) {
       continue;
     }
-    if (!hasTransform(statement.transforms, "static")) {
+    if (!hasTransform(statement.transforms(), "static")) {
       const Transform *type = typeTransformOf(statement);
-      if (statement.name != "value" || type == nullptr || !backing.empty()) {
+      if (statement.name() != "value" || type == nullptr || !backing.empty()) {
         return false;
       }
       backing = type->name;
@@ -278,13 +278,13 @@ bool enumText(const Definition &definition,
     }
     const Transform *entryType = typeTransformOf(statement);
     if (entryType == nullptr || entryType->name != definition.fullPath ||
-        statement.args.size() != 1 || statement.args.front().name != definition.fullPath ||
-        statement.args.front().args.size() != 1 ||
-        statement.args.front().args.front().kind != Expr::Kind::Literal) {
+        statement.args().size() != 1 || statement.args().front().name() != definition.fullPath ||
+        statement.args().front().args().size() != 1 ||
+        statement.args().front().args().front().kind() != Expr::Kind::Literal) {
       return false;
     }
-    entries += "  " + statement.name + " = " +
-               declarationExprText(statement.args.front().args.front()) + "\n";
+    entries += "  " + statement.name() + " = " +
+               declarationExprText(statement.args().front().args().front()) + "\n";
   }
   if (backing.empty() || entries.empty()) {
     return false;

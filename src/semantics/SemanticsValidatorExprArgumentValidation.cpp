@@ -133,11 +133,10 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
   auto failArgumentValidation = [&](const Expr &diagnosticExpr, std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
-  auto inferCollectionBindingType = [&](const Expr &candidate,
-                                        std::string &baseOut,
-                                        std::vector<std::string> &argsOut) -> bool {
+  auto inferCollectionBindingType =
+      [&](const Expr &candidate, std::string &baseOut, std::vector<std::string> &argsOut) -> bool {
     auto inferFromCallCollection = [&](const Expr &callCandidate) -> bool {
-      if (callCandidate.kind != Expr::Kind::Call) {
+      if (callCandidate.kind() != Expr::Kind::Call) {
         return false;
       }
       std::string collectionTypePath;
@@ -217,8 +216,8 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
   auto maybePreferExplicitCanonicalKeyValueKeyDiagnostic =
       [&](const std::vector<std::string> &expectedTemplateArgs) -> bool {
     std::string canonicalKeyValueAccessHelperName;
-    if (param.name != "values" || callExpr.isMethodCall ||
-        hasNamedArguments(callExpr.argNames) || callExpr.args.size() != 2 ||
+    if (param.name != "values" || callExpr.isMethodCall || hasNamedArguments(callExpr.argNames()) ||
+        callExpr.args().size() != 2 ||
         !resolveCanonicalArgumentValidationKeyValueAccessHelper(
             diagnosticResolved, canonicalKeyValueAccessHelperName)) {
       return false;
@@ -227,9 +226,9 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     std::string receiverKeyType;
     std::string receiverValueType;
     if (!nameResolver_.resolveKeyValueKeyType(
-            callExpr.args[1], dispatchResolvers, receiverKeyType) ||
+            callExpr.args()[1], dispatchResolvers, receiverKeyType) ||
         !nameResolver_.resolveKeyValueValueType(
-            callExpr.args[1], dispatchResolvers, receiverValueType) ||
+            callExpr.args()[1], dispatchResolvers, receiverValueType) ||
         normalizeBindingTypeName(receiverKeyType) !=
             normalizeBindingTypeName(expectedTemplateArgs[0]) ||
         normalizeBindingTypeName(receiverValueType) !=
@@ -240,19 +239,19 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     std::string misplacedReceiverKeyType;
     std::string misplacedReceiverValueType;
     if (nameResolver_.resolveKeyValueKeyType(
-            callExpr.args[0], dispatchResolvers, misplacedReceiverKeyType) &&
+            callExpr.args()[0], dispatchResolvers, misplacedReceiverKeyType) &&
         nameResolver_.resolveKeyValueValueType(
-            callExpr.args[0], dispatchResolvers, misplacedReceiverValueType)) {
+            callExpr.args()[0], dispatchResolvers, misplacedReceiverValueType)) {
       return false;
     }
 
     const std::string normalizedExpectedKeyType =
         normalizeBindingTypeName(expectedTemplateArgs[0]);
     if (normalizedExpectedKeyType == "string") {
-      if (!nameResolver_.isStringExprForArgumentValidation(callExpr.args[0], dispatchResolvers)) {
-        (void)failArgumentValidation(
-            callExpr.args[0],
-            "argument type mismatch for " + diagnosticResolved + " parameter key");
+      if (!nameResolver_.isStringExprForArgumentValidation(callExpr.args()[0], dispatchResolvers)) {
+        (void)failArgumentValidation(callExpr.args()[0],
+                                     "argument type mismatch for " + diagnosticResolved +
+                                         " parameter key");
         return true;
       }
       return false;
@@ -264,20 +263,20 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
       return false;
     }
 
-    if (nameResolver_.isStringExprForArgumentValidation(callExpr.args[0], dispatchResolvers)) {
-      (void)failArgumentValidation(
-          callExpr.args[0],
-          "argument type mismatch for " + diagnosticResolved + " parameter key");
+    if (nameResolver_.isStringExprForArgumentValidation(callExpr.args()[0], dispatchResolvers)) {
+      (void)failArgumentValidation(callExpr.args()[0],
+                                   "argument type mismatch for " + diagnosticResolved +
+                                       " parameter key");
       return true;
     }
 
     const ReturnKind actualKeyKind =
-        inference_.inferExprReturnKind(callExpr.args[0], params, locals);
+        inference_.inferExprReturnKind(callExpr.args()[0], params, locals);
     if (actualKeyKind != ReturnKind::Unknown &&
         actualKeyKind != expectedKeyKind) {
-      (void)failArgumentValidation(
-          callExpr.args[0],
-          "argument type mismatch for " + diagnosticResolved + " parameter key");
+      (void)failArgumentValidation(callExpr.args()[0],
+                                   "argument type mismatch for " + diagnosticResolved +
+                                       " parameter key");
       return true;
     }
 
@@ -286,15 +285,15 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
 
   auto validateCanonicalKeyValueAccessKeyArgument = [&]() -> bool {
     std::string canonicalKeyValueAccessHelperName;
-    if (param.name != "key" || hasNamedArguments(callExpr.argNames) ||
-        callExpr.args.size() != 2 ||
+    if (param.name != "key" || hasNamedArguments(callExpr.argNames()) ||
+        callExpr.args().size() != 2 ||
         !resolveCanonicalArgumentValidationKeyValueAccessHelper(
             diagnosticResolved, canonicalKeyValueAccessHelperName)) {
       return true;
     }
     std::string receiverKeyType;
     if (!nameResolver_.resolveKeyValueKeyType(
-            callExpr.args.front(), dispatchResolvers, receiverKeyType) ||
+            callExpr.args().front(), dispatchResolvers, receiverKeyType) ||
         receiverKeyType.empty()) {
       return true;
     }
@@ -346,7 +345,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
                                            arg,
                                            params,
                                            locals,
-                                           callExpr.namespacePrefix,
+                                           callExpr.namespacePrefix(),
                                            handledSumInitializer)) {
       return false;
     }
@@ -738,7 +737,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
   }
 
   std::string expectedStructPath =
-      resolveStructTypePath(expectedTypeName, callExpr.namespacePrefix, state_.structNames);
+      resolveStructTypePath(expectedTypeName, callExpr.namespacePrefix(), state_.structNames);
   if (expectedStructPath.empty()) {
     const size_t calleeSlash = resolved.find_last_of('/');
     if (calleeSlash != std::string::npos && calleeSlash > 0) {
@@ -929,10 +928,10 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
       return true;
     }
     const BindingInfo *actualBinding = nullptr;
-    if (arg.kind == Expr::Kind::Name) {
-      actualBinding = findParamBinding(params, arg.name);
+    if (arg.kind() == Expr::Kind::Name) {
+      actualBinding = findParamBinding(params, arg.name());
       if (actualBinding == nullptr) {
-        auto it = locals.find(arg.name);
+        auto it = locals.find(arg.name());
         if (it != locals.end()) {
           actualBinding = &it->second;
         }
@@ -943,7 +942,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
          normalizeBindingTypeName(actualBinding->typeName) == "Pointer") &&
         !actualBinding->typeTemplateArg.empty()) {
       std::string actualTargetStructPath = resolveStructTypePath(
-          actualBinding->typeTemplateArg, arg.namespacePrefix, state_.structNames);
+          actualBinding->typeTemplateArg, arg.namespacePrefix(), state_.structNames);
       if (actualTargetStructPath.empty()) {
         const size_t calleeSlash = resolved.find_last_of('/');
         if (calleeSlash != std::string::npos && calleeSlash > 0) {
@@ -1000,10 +999,10 @@ bool TypeCheckerExprs::validateSpreadArgumentTypeAgainstParam(
   }
 
   const std::string expectedStructPath =
-      resolveStructTypePath(expectedTypeName, callExpr.namespacePrefix, state_.structNames);
+      resolveStructTypePath(expectedTypeName, callExpr.namespacePrefix(), state_.structNames);
   if (!expectedStructPath.empty()) {
     const std::string actualStructPath =
-        resolveStructTypePath(actualElementTypeText, arg.namespacePrefix, state_.structNames);
+        resolveStructTypePath(actualElementTypeText, arg.namespacePrefix(), state_.structNames);
     if (!actualStructPath.empty() && actualStructPath != expectedStructPath) {
       return failSpreadArgumentValidation(
           arg,

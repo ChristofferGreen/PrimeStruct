@@ -310,9 +310,9 @@ bool NameResolver::maybeFailRetiredMaybeMutableHelperForType(
           ? typeName
           : typeName + "<" + typeTemplateArg + ">";
   std::string resolvedMaybeType =
-      resolveSumTypePath(typeTextForResolution, receiver.namespacePrefix);
+      resolveSumTypePath(typeTextForResolution, receiver.namespacePrefix());
   if (resolvedMaybeType.empty()) {
-    resolvedMaybeType = resolveSumTypePath(typeName, receiver.namespacePrefix);
+    resolvedMaybeType = resolveSumTypePath(typeName, receiver.namespacePrefix());
   }
   if (!isMaybeSumTypePath(resolvedMaybeType) &&
       !isMaybeSumTypePath(normalizedTypeName) &&
@@ -345,15 +345,15 @@ bool NameResolver::resolveRetiredMaybeMutableHelperMethodTarget(
   }
   std::string receiverTypeName;
   std::string receiverTypeTemplateArg;
-  if (receiver.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name)) {
+  if (receiver.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name())) {
       receiverTypeName = paramBinding->typeName;
       receiverTypeTemplateArg = paramBinding->typeTemplateArg;
-    } else if (auto it = locals.find(receiver.name); it != locals.end()) {
+    } else if (auto it = locals.find(receiver.name()); it != locals.end()) {
       receiverTypeName = it->second.typeName;
       receiverTypeTemplateArg = it->second.typeTemplateArg;
     }
-  } else if (receiver.kind == Expr::Kind::Call) {
+  } else if (receiver.kind() == Expr::Kind::Call) {
     BindingInfo inferredReceiverBinding;
     if (withPreservedError([&]() {
           return host_.inferBindingTypeFromInitializer(
@@ -420,10 +420,11 @@ bool NameResolver::resolveFieldBindingTarget(
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &target,
     BindingInfo &bindingOut) {
-  if (!(target.kind == Expr::Kind::Call && target.isFieldAccess && target.args.size() == 1)) {
+  if (!(target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1)) {
     return false;
   }
-  return resolveStructFieldBinding(params, locals, target.args.front(), target.name, bindingOut);
+  return resolveStructFieldBinding(
+      params, locals, target.args().front(), target.name(), bindingOut);
 }
 
 bool NameResolver::extractWrappedPointeeType(const std::string &typeText,

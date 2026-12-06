@@ -19,22 +19,22 @@ bool isStructuralMutatorName(const std::string &name) {
 
 bool isLocationOf(const Expr &expr) {
   std::string pointerName;
-  return expr.kind == Expr::Kind::Call && expr.args.size() == 1 && getBuiltinPointerName(expr, pointerName) &&
-         pointerName == "location";
+  return expr.kind() == Expr::Kind::Call && expr.args().size() == 1 &&
+         getBuiltinPointerName(expr, pointerName) && pointerName == "location";
 }
 
 // The name a place expression is rooted at: `location(x)`, `dereference(x)`, `x.field` and `x[i]` all root at `x`.
 const Expr *placeRoot(const Expr &place) {
   const Expr *root = &place;
-  while (root->kind == Expr::Kind::Call) {
-    const bool isStep = (root->isFieldAccess && root->args.size() == 1) || isLocationOf(*root) ||
-                        (root->args.size() == 1 && isSimpleCallName(*root, "dereference")) ||
-                        (root->args.size() == 2 &&
+  while (root->kind() == Expr::Kind::Call) {
+    const bool isStep = (root->isFieldAccess && root->args().size() == 1) || isLocationOf(*root) ||
+                        (root->args().size() == 1 && isSimpleCallName(*root, "dereference")) ||
+                        (root->args().size() == 2 &&
                          (isSimpleCallName(*root, "at") || isSimpleCallName(*root, "at_unsafe")));
     if (!isStep) {
       break;
     }
-    root = &root->args.front();
+    root = &root->args().front();
   }
   return root;
 }
@@ -43,11 +43,11 @@ const Expr *placeRoot(const Expr &place) {
 std::string firstFieldOfPlace(const Expr &place) {
   std::string field;
   const Expr *step = &place;
-  while (step->kind == Expr::Kind::Call && !step->args.empty()) {
-    if (step->isFieldAccess && step->args.size() == 1) {
-      field = step->name;
+  while (step->kind() == Expr::Kind::Call && !step->args().empty()) {
+    if (step->isFieldAccess && step->args().size() == 1) {
+      field = step->name();
     }
-    step = &step->args.front();
+    step = &step->args().front();
   }
   return field;
 }
@@ -57,7 +57,7 @@ bool isTracked(const Expr &place,
                const std::unordered_set<std::string> &tracked,
                const std::string &captureField) {
   const Expr *root = placeRoot(place);
-  if (root->kind != Expr::Kind::Name || tracked.count(root->name) == 0) {
+  if (root->kind() != Expr::Kind::Name || tracked.count(root->name()) == 0) {
     return false;
   }
   return captureField.empty() || firstFieldOfPlace(place) == captureField;
@@ -84,7 +84,7 @@ std::string closureCallPath(const std::string &factoryPath) {
 }
 
 bool declaresReferenceOrPointer(const Expr &binding) {
-  for (const Transform &transform : binding.transforms) {
+  for (const Transform &transform : binding.transforms()) {
     if (transform.name == "Reference" || transform.name == "Pointer") {
       return true;
     }
@@ -94,9 +94,9 @@ bool declaresReferenceOrPointer(const Expr &binding) {
 
 // The index of the callee parameter that argument `argIndex` of `call` binds to.
 size_t calleeParameterIndex(const Expr &call, size_t argIndex, const std::vector<ParameterInfo> &parameters) {
-  if (argIndex < call.argNames.size() && call.argNames[argIndex].has_value()) {
+  if (argIndex < call.argNames().size() && call.argNames()[argIndex].has_value()) {
     for (size_t candidate = 0; candidate < parameters.size(); ++candidate) {
-      if (parameters[candidate].name == *call.argNames[argIndex]) {
+      if (parameters[candidate].name == *call.argNames()[argIndex]) {
         return candidate;
       }
     }
@@ -174,20 +174,20 @@ bool ReferenceParameterEffects::analyze(const std::string &definitionPath,
 }
 
 bool ReferenceParameterEffects::exprChanges(const Expr &expr, Subject &subject) {
-  if (expr.isBinding && expr.args.size() == 1 &&
-      isTracked(expr.args.front(), subject.tracked, subject.captureField) &&
-      (isLocationOf(expr.args.front()) || declaresReferenceOrPointer(expr))) {
-    subject.tracked.insert(expr.name); // an alias of the parameter's place
+  if (expr.isBinding && expr.args().size() == 1 &&
+      isTracked(expr.args().front(), subject.tracked, subject.captureField) &&
+      (isLocationOf(expr.args().front()) || declaresReferenceOrPointer(expr))) {
+    subject.tracked.insert(expr.name()); // an alias of the parameter's place
   }
-  if (expr.kind == Expr::Kind::Call && !expr.isBinding && callChanges(expr, subject)) {
+  if (expr.kind() == Expr::Kind::Call && !expr.isBinding && callChanges(expr, subject)) {
     return true;
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     if (exprChanges(arg, subject)) {
       return true;
     }
   }
-  for (const Expr &body : expr.bodyArguments) {
+  for (const Expr &body : expr.bodyArguments()) {
     if (exprChanges(body, subject)) {
       return true;
     }
@@ -200,21 +200,22 @@ bool ReferenceParameterEffects::exprChanges(const Expr &expr, Subject &subject) 
 // element, an alias or a scalar field is not reported.
 bool ReferenceParameterEffects::assignReplacesContainerField(const Expr &call,
                                                              const Subject &subject) const {
-  if (!isAssignCall(call) || call.args.size() != 2 || !fieldOwnsContainer_ ||
+  if (!isAssignCall(call) || call.args().size() != 2 || !fieldOwnsContainer_ ||
       subject.structTypeText.empty()) {
     return false;
   }
   std::vector<std::string> fields;
-  const Expr *place = &call.args.front();
-  while (place->kind == Expr::Kind::Call) {
-    if (place->isFieldAccess && place->args.size() == 1) {
-      fields.push_back(place->name);
-    } else if (!(place->args.size() == 1 && isSimpleCallName(*place, "dereference"))) {
+  const Expr *place = &call.args().front();
+  while (place->kind() == Expr::Kind::Call) {
+    if (place->isFieldAccess && place->args().size() == 1) {
+      fields.push_back(place->name());
+    } else if (!(place->args().size() == 1 && isSimpleCallName(*place, "dereference"))) {
       return false;
     }
-    place = &place->args.front();
+    place = &place->args().front();
   }
-  if (fields.empty() || place->kind != Expr::Kind::Name || place->name != subject.parameterName) {
+  if (fields.empty() || place->kind() != Expr::Kind::Name ||
+      place->name() != subject.parameterName) {
     return false;
   }
   std::reverse(fields.begin(), fields.end());
@@ -232,7 +233,7 @@ bool ReferenceParameterEffects::assignReplacesContainerField(const Expr &call,
 }
 
 bool ReferenceParameterEffects::callChanges(const Expr &call, const Subject &subject) {
-  if (call.args.empty()) {
+  if (call.args().empty()) {
     return false;
   }
   const std::unordered_set<std::string> &tracked = subject.tracked;
@@ -240,11 +241,12 @@ bool ReferenceParameterEffects::callChanges(const Expr &call, const Subject &sub
   if (assignReplacesContainerField(call, subject)) {
     return true;
   }
-  const std::string &calleePath = !call.resolvedCallPath.empty() ? call.resolvedCallPath : call.name;
+  const std::string &calleePath =
+      !call.resolvedCallPath().empty() ? call.resolvedCallPath() : call.name();
   const bool userDefinition = definitions_.count(calleePath) > 0 && calleePath.rfind("/std/", 0) != 0;
   // A user definition named like a container helper is an ordinary call: its own parameters say what it changes.
-  if (!userDefinition && isStructuralMutatorName(call.name) &&
-      isTracked(call.args.front(), tracked, captureField)) {
+  if (!userDefinition && isStructuralMutatorName(call.name()) &&
+      isTracked(call.args().front(), tracked, captureField)) {
     return true;
   }
   const auto parameters = parameters_.find(calleePath);
@@ -254,8 +256,8 @@ bool ReferenceParameterEffects::callChanges(const Expr &call, const Subject &sub
   if (lambdaFactoryChanges(call, calleePath, subject)) {
     return true;
   }
-  for (size_t argIndex = 0; argIndex < call.args.size(); ++argIndex) {
-    if (!isTracked(call.args[argIndex], tracked, captureField)) {
+  for (size_t argIndex = 0; argIndex < call.args().size(); ++argIndex) {
+    if (!isTracked(call.args()[argIndex], tracked, captureField)) {
       continue;
     }
     const size_t parameterIndex = calleeParameterIndex(call, argIndex, parameters->second);
@@ -299,8 +301,8 @@ bool ReferenceParameterEffects::lambdaFactoryChanges(const Expr &call,
       factoryParameters == parameters_.end() || factory == definitions_.end()) {
     return false;
   }
-  for (size_t argIndex = 0; argIndex < call.args.size(); ++argIndex) {
-    if (!isTracked(call.args[argIndex], subject.tracked, subject.captureField)) {
+  for (size_t argIndex = 0; argIndex < call.args().size(); ++argIndex) {
+    if (!isTracked(call.args()[argIndex], subject.tracked, subject.captureField)) {
       continue;
     }
     const size_t parameterIndex = calleeParameterIndex(call, argIndex, factoryParameters->second);

@@ -34,22 +34,21 @@ bool seedEffectFreePickBranchContext(const Expr &arm,
                                      const Definition &sumDef,
                                      std::unordered_map<std::string, BindingInfo> &locals,
                                      const std::unordered_set<std::string> &paramNames) {
-  if (arm.kind != Expr::Kind::Call || arm.isBinding || arm.isMethodCall ||
-      arm.isFieldAccess || !arm.hasBodyArguments || arm.args.size() != 1 ||
-      arm.args.front().kind != Expr::Kind::Name || !arm.templateArgs.empty() ||
-      hasNamedArguments(arm.argNames)) {
+  if (arm.kind() != Expr::Kind::Call || arm.isBinding || arm.isMethodCall || arm.isFieldAccess ||
+      !arm.hasBodyArguments || arm.args().size() != 1 ||
+      arm.args().front().kind() != Expr::Kind::Name || !arm.templateArgs().empty() ||
+      hasNamedArguments(arm.argNames())) {
     return false;
   }
-  if (locals.count(arm.args.front().name) > 0 ||
-      paramNames.count(arm.args.front().name) > 0) {
+  if (locals.count(arm.args().front().name()) > 0 ||
+      paramNames.count(arm.args().front().name()) > 0) {
     return false;
   }
-  const SumVariant *variant = findEffectFreePickVariant(sumDef, arm.name);
+  const SumVariant *variant = findEffectFreePickVariant(sumDef, arm.name());
   if (variant == nullptr) {
     return false;
   }
-  locals.emplace(arm.args.front().name,
-                 effectFreePickPayloadBinding(*variant));
+  locals.emplace(arm.args().front().name(), effectFreePickPayloadBinding(*variant));
   return true;
 }
 
@@ -151,7 +150,7 @@ bool TypeCheckerInference::isOutsideEffectFreeStructConstructor(const std::strin
   }
 
   auto isStaticField = [](const Expr &stmt) -> bool {
-    for (const auto &transform : stmt.transforms) {
+    for (const auto &transform : stmt.transforms()) {
       if (transform.name == "static") {
         return true;
       }
@@ -168,10 +167,10 @@ bool TypeCheckerInference::isOutsideEffectFreeStructConstructor(const std::strin
         isStaticField(field)) {
       continue;
     }
-    if (field.args.empty()) {
+    if (field.args().empty()) {
       continue;
     }
-    if (!isOutsideEffectFreeExpr(field.args.front(), ctx, writesThis)) {
+    if (!isOutsideEffectFreeExpr(field.args().front(), ctx, writesThis)) {
       effectFreeStructCache_.emplace(structPath, false);
       effectFreeStructStack_.erase(structPath);
       return false;
@@ -201,14 +200,14 @@ bool TypeCheckerInference::isOutsideEffectFreeStatement(const Expr &stmt,
     if (isCompileTimeTypeBinding(stmt)) {
       return true;
     }
-    if (ctx.locals.count(stmt.name) > 0) {
+    if (ctx.locals.count(stmt.name()) > 0) {
       return false;
     }
     BindingInfo info;
     std::optional<std::string> restrictType;
     std::string parseError;
     if (!parseBindingInfo(stmt,
-                          stmt.namespacePrefix,
+                          stmt.namespacePrefix(),
                           state_.structNames,
                           nameResolver_.importAliases(),
                           info,
@@ -219,8 +218,8 @@ bool TypeCheckerInference::isOutsideEffectFreeStatement(const Expr &stmt,
                           /*allowCapabilityArg=*/true)) {
       return false;
     }
-    if (!stmt.args.empty()) {
-      if (!isOutsideEffectFreeExpr(stmt.args.front(), ctx, writesThis)) {
+    if (!stmt.args().empty()) {
+      if (!isOutsideEffectFreeExpr(stmt.args().front(), ctx, writesThis)) {
         return false;
       }
     } else {
@@ -231,7 +230,7 @@ bool TypeCheckerInference::isOutsideEffectFreeStatement(const Expr &stmt,
         return false;
       }
       std::string structPath =
-          resolveStructTypePath(info.typeName, stmt.namespacePrefix, state_.structNames);
+          resolveStructTypePath(info.typeName, stmt.namespacePrefix(), state_.structNames);
       if (structPath.empty()) {
         auto importIt = nameResolver_.importAliases().find(info.typeName);
         if (importIt != nameResolver_.importAliases().end() &&
@@ -249,13 +248,13 @@ bool TypeCheckerInference::isOutsideEffectFreeStatement(const Expr &stmt,
         return false;
       }
     }
-    ctx.locals.emplace(stmt.name, std::move(info));
+    ctx.locals.emplace(stmt.name(), std::move(info));
     return true;
   }
 
-  if (stmt.kind == Expr::Kind::Call) {
+  if (stmt.kind() == Expr::Kind::Call) {
     if (isReturnCall(stmt)) {
-      if (!stmt.args.empty() && !isOutsideEffectFreeExpr(stmt.args.front(), ctx, writesThis)) {
+      if (!stmt.args().empty() && !isOutsideEffectFreeExpr(stmt.args().front(), ctx, writesThis)) {
         return false;
       }
       return true;
@@ -269,24 +268,25 @@ bool TypeCheckerInference::isOutsideEffectFreeStatement(const Expr &stmt,
       return isOutsideEffectFreeStatement(expanded, ctx, writesThis);
     }
     if (isPickCall(stmt)) {
-      if (stmt.args.size() != 1 || !isOutsideEffectFreeExpr(stmt.args.front(), ctx, writesThis)) {
+      if (stmt.args().size() != 1 ||
+          !isOutsideEffectFreeExpr(stmt.args().front(), ctx, writesThis)) {
         return false;
       }
       if (ctx.params == nullptr) {
         return false;
       }
       const Definition *sumDef = host_.resolvePickSumDefinitionForExpr(
-          stmt.args.front(), *ctx.params, ctx.locals, stmt.namespacePrefix);
+          stmt.args().front(), *ctx.params, ctx.locals, stmt.namespacePrefix());
       if (sumDef == nullptr) {
         return false;
       }
-      for (const Expr &arm : stmt.bodyArguments) {
+      for (const Expr &arm : stmt.bodyArguments()) {
         EffectFreeContext branchCtx = ctx;
         if (!seedEffectFreePickBranchContext(
                 arm, *sumDef, branchCtx.locals, branchCtx.paramNames)) {
           return false;
         }
-        for (const auto &bodyExpr : arm.bodyArguments) {
+        for (const auto &bodyExpr : arm.bodyArguments()) {
           if (!isOutsideEffectFreeStatement(bodyExpr, branchCtx, writesThis)) {
             return false;
           }
@@ -294,15 +294,15 @@ bool TypeCheckerInference::isOutsideEffectFreeStatement(const Expr &stmt,
       }
       return true;
     }
-    if (isIfCall(stmt) && stmt.args.size() == 3) {
-      if (!isOutsideEffectFreeExpr(stmt.args[0], ctx, writesThis)) {
+    if (isIfCall(stmt) && stmt.args().size() == 3) {
+      if (!isOutsideEffectFreeExpr(stmt.args()[0], ctx, writesThis)) {
         return false;
       }
       auto checkBranch = [&](const Expr &branch) -> bool {
         EffectFreeContext branchCtx = ctx;
-        if (branch.kind == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(branch) &&
-            (branch.hasBodyArguments || !branch.bodyArguments.empty())) {
-          for (const auto &bodyExpr : branch.bodyArguments) {
+        if (branch.kind() == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(branch) &&
+            (branch.hasBodyArguments || !branch.bodyArguments().empty())) {
+          for (const auto &bodyExpr : branch.bodyArguments()) {
             if (!isOutsideEffectFreeStatement(bodyExpr, branchCtx, writesThis)) {
               return false;
             }
@@ -311,20 +311,20 @@ bool TypeCheckerInference::isOutsideEffectFreeStatement(const Expr &stmt,
         }
         return isOutsideEffectFreeExpr(branch, branchCtx, writesThis);
       };
-      if (!checkBranch(stmt.args[1]) || !checkBranch(stmt.args[2])) {
+      if (!checkBranch(stmt.args()[1]) || !checkBranch(stmt.args()[2])) {
         return false;
       }
       return true;
     }
-    if (isLoopCall(stmt) && stmt.args.size() == 2) {
-      if (!isOutsideEffectFreeExpr(stmt.args[0], ctx, writesThis)) {
+    if (isLoopCall(stmt) && stmt.args().size() == 2) {
+      if (!isOutsideEffectFreeExpr(stmt.args()[0], ctx, writesThis)) {
         return false;
       }
       EffectFreeContext bodyCtx = ctx;
-      const Expr &body = stmt.args[1];
-      if (body.kind == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(body) &&
-          (body.hasBodyArguments || !body.bodyArguments.empty())) {
-        for (const auto &bodyStmt : body.bodyArguments) {
+      const Expr &body = stmt.args()[1];
+      if (body.kind() == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(body) &&
+          (body.hasBodyArguments || !body.bodyArguments().empty())) {
+        for (const auto &bodyStmt : body.bodyArguments()) {
           if (!isOutsideEffectFreeStatement(bodyStmt, bodyCtx, writesThis)) {
             return false;
           }
@@ -333,15 +333,15 @@ bool TypeCheckerInference::isOutsideEffectFreeStatement(const Expr &stmt,
       }
       return isOutsideEffectFreeExpr(body, bodyCtx, writesThis);
     }
-    if (isWhileCall(stmt) && stmt.args.size() == 2) {
-      if (!isOutsideEffectFreeExpr(stmt.args[0], ctx, writesThis)) {
+    if (isWhileCall(stmt) && stmt.args().size() == 2) {
+      if (!isOutsideEffectFreeExpr(stmt.args()[0], ctx, writesThis)) {
         return false;
       }
       EffectFreeContext bodyCtx = ctx;
-      const Expr &body = stmt.args[1];
-      if (body.kind == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(body) &&
-          (body.hasBodyArguments || !body.bodyArguments.empty())) {
-        for (const auto &bodyStmt : body.bodyArguments) {
+      const Expr &body = stmt.args()[1];
+      if (body.kind() == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(body) &&
+          (body.hasBodyArguments || !body.bodyArguments().empty())) {
+        for (const auto &bodyStmt : body.bodyArguments()) {
           if (!isOutsideEffectFreeStatement(bodyStmt, bodyCtx, writesThis)) {
             return false;
           }
@@ -350,22 +350,22 @@ bool TypeCheckerInference::isOutsideEffectFreeStatement(const Expr &stmt,
       }
       return isOutsideEffectFreeExpr(body, bodyCtx, writesThis);
     }
-    if (isForCall(stmt) && stmt.args.size() == 4) {
+    if (isForCall(stmt) && stmt.args().size() == 4) {
       EffectFreeContext loopCtx = ctx;
-      if (!isOutsideEffectFreeStatement(stmt.args[0], loopCtx, writesThis)) {
+      if (!isOutsideEffectFreeStatement(stmt.args()[0], loopCtx, writesThis)) {
         return false;
       }
-      if (!isOutsideEffectFreeExpr(stmt.args[1], loopCtx, writesThis)) {
+      if (!isOutsideEffectFreeExpr(stmt.args()[1], loopCtx, writesThis)) {
         return false;
       }
-      if (!isOutsideEffectFreeStatement(stmt.args[2], loopCtx, writesThis)) {
+      if (!isOutsideEffectFreeStatement(stmt.args()[2], loopCtx, writesThis)) {
         return false;
       }
       EffectFreeContext bodyCtx = loopCtx;
-      const Expr &body = stmt.args[3];
-      if (body.kind == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(body) &&
-          (body.hasBodyArguments || !body.bodyArguments.empty())) {
-        for (const auto &bodyStmt : body.bodyArguments) {
+      const Expr &body = stmt.args()[3];
+      if (body.kind() == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(body) &&
+          (body.hasBodyArguments || !body.bodyArguments().empty())) {
+        for (const auto &bodyStmt : body.bodyArguments()) {
           if (!isOutsideEffectFreeStatement(bodyStmt, bodyCtx, writesThis)) {
             return false;
           }
@@ -382,21 +382,21 @@ bool TypeCheckerInference::isOutsideEffectFreeStatement(const Expr &stmt,
 bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
                                                    EffectFreeContext &ctx,
                                                    bool &writesThis) {
-  if (expr.kind == Expr::Kind::Literal || expr.kind == Expr::Kind::BoolLiteral || expr.kind == Expr::Kind::FloatLiteral ||
-      expr.kind == Expr::Kind::StringLiteral) {
+  if (expr.kind() == Expr::Kind::Literal || expr.kind() == Expr::Kind::BoolLiteral ||
+      expr.kind() == Expr::Kind::FloatLiteral || expr.kind() == Expr::Kind::StringLiteral) {
     return true;
   }
-  if (expr.kind == Expr::Kind::Name) {
+  if (expr.kind() == Expr::Kind::Name) {
     return true;
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
   if (expr.isBinding) {
     return false;
   }
 
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "capabilities" && !transform.arguments.empty()) {
       return false;
     }
@@ -406,29 +406,29 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
   }
 
   if (expr.isFieldAccess) {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return false;
     }
-    return isOutsideEffectFreeExpr(expr.args.front(), ctx, writesThis);
+    return isOutsideEffectFreeExpr(expr.args().front(), ctx, writesThis);
   }
 
   if (expr.isMethodCall) {
-    if (expr.args.empty()) {
+    if (expr.args().empty()) {
       return false;
     }
-    const Expr &receiver = expr.args.front();
+    const Expr &receiver = expr.args().front();
     if (!isOutsideEffectFreeExpr(receiver, ctx, writesThis)) {
       return false;
     }
     std::string receiverStruct;
-    if (receiver.kind == Expr::Kind::Name) {
-      auto it = ctx.locals.find(receiver.name);
+    if (receiver.kind() == Expr::Kind::Name) {
+      auto it = ctx.locals.find(receiver.name());
       if (it != ctx.locals.end()) {
         receiverStruct = effectFreeCollectionPathFromBinding(it->second);
         if (receiverStruct.empty() &&
             (it->second.typeName == "Reference" || it->second.typeName == "Pointer")) {
           receiverStruct = resolveStructTypePath(
-              it->second.typeTemplateArg, receiver.namespacePrefix, state_.structNames);
+              it->second.typeTemplateArg, receiver.namespacePrefix(), state_.structNames);
           if (receiverStruct.empty()) {
             auto importIt = nameResolver_.importAliases().find(it->second.typeTemplateArg);
             if (importIt != nameResolver_.importAliases().end() &&
@@ -438,7 +438,7 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
           }
         } else if (receiverStruct.empty()) {
           receiverStruct = resolveStructTypePath(
-              it->second.typeName, receiver.namespacePrefix, state_.structNames);
+              it->second.typeName, receiver.namespacePrefix(), state_.structNames);
           if (receiverStruct.empty()) {
             auto importIt = nameResolver_.importAliases().find(it->second.typeName);
             if (importIt != nameResolver_.importAliases().end() &&
@@ -449,23 +449,23 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
         }
       }
     }
-    if (receiverStruct.empty() && receiver.kind == Expr::Kind::Call) {
+    if (receiverStruct.empty() && receiver.kind() == Expr::Kind::Call) {
       receiverStruct = effectFreeCollectionPathFromCallExpr(receiver);
     }
     if (receiverStruct.empty()) {
       return false;
     }
-    if (isExplicitRemovedCollectionMethodAlias(receiverStruct, expr.name)) {
+    if (isExplicitRemovedCollectionMethodAlias(receiverStruct, expr.name())) {
       return false;
     }
     auto isTemplateCompatibleDefinition = [&](const Definition &def) -> bool {
-      if (expr.templateArgs.empty()) {
+      if (expr.templateArgs().empty()) {
         return true;
       }
-      return !def.templateArgs.empty() && def.templateArgs.size() == expr.templateArgs.size();
+      return !def.templateArgs.empty() && def.templateArgs.size() == expr.templateArgs().size();
     };
     const std::string normalizedMethodName =
-        normalizeEffectFreeCollectionMethodName(receiverStruct, expr.name);
+        normalizeEffectFreeCollectionMethodName(receiverStruct, expr.name());
     const std::vector<std::string> methodCandidates =
         effectFreeMethodPathCandidatesForReceiver(receiverStruct, normalizedMethodName);
     std::string methodPath;
@@ -493,27 +493,27 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
       return false;
     }
     if (summary.writesThis) {
-      if (receiver.kind != Expr::Kind::Name) {
+      if (receiver.kind() != Expr::Kind::Name) {
         return false;
       }
-      auto bindingIt = ctx.locals.find(receiver.name);
+      auto bindingIt = ctx.locals.find(receiver.name());
       if (bindingIt == ctx.locals.end()) {
         return false;
       }
       if (bindingIt->second.typeName == "Reference" || bindingIt->second.typeName == "Pointer") {
-        if (receiver.name != ctx.thisName) {
+        if (receiver.name() != ctx.thisName) {
           return false;
         }
       }
       if (!bindingIt->second.isMutable) {
         return false;
       }
-      if (ctx.paramNames.count(receiver.name) > 0 && receiver.name != ctx.thisName) {
+      if (ctx.paramNames.count(receiver.name()) > 0 && receiver.name() != ctx.thisName) {
         return false;
       }
     }
-    for (size_t i = 1; i < expr.args.size(); ++i) {
-      if (!isOutsideEffectFreeExpr(expr.args[i], ctx, writesThis)) {
+    for (size_t i = 1; i < expr.args().size(); ++i) {
+      if (!isOutsideEffectFreeExpr(expr.args()[i], ctx, writesThis)) {
         return false;
       }
     }
@@ -521,8 +521,8 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
   }
 
   if (isReturnCall(expr)) {
-    if (!expr.args.empty()) {
-      return isOutsideEffectFreeExpr(expr.args.front(), ctx, writesThis);
+    if (!expr.args().empty()) {
+      return isOutsideEffectFreeExpr(expr.args().front(), ctx, writesThis);
     }
     return true;
   }
@@ -536,24 +536,24 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
     return isOutsideEffectFreeExpr(expanded, ctx, writesThis);
   }
   if (isPickCall(expr)) {
-    if (expr.args.size() != 1 || !isOutsideEffectFreeExpr(expr.args.front(), ctx, writesThis)) {
+    if (expr.args().size() != 1 || !isOutsideEffectFreeExpr(expr.args().front(), ctx, writesThis)) {
       return false;
     }
     if (ctx.params == nullptr) {
       return false;
     }
     const Definition *sumDef = host_.resolvePickSumDefinitionForExpr(
-        expr.args.front(), *ctx.params, ctx.locals, expr.namespacePrefix);
+        expr.args().front(), *ctx.params, ctx.locals, expr.namespacePrefix());
     if (sumDef == nullptr) {
       return false;
     }
-    for (const Expr &arm : expr.bodyArguments) {
+    for (const Expr &arm : expr.bodyArguments()) {
       EffectFreeContext branchCtx = ctx;
       if (!seedEffectFreePickBranchContext(
               arm, *sumDef, branchCtx.locals, branchCtx.paramNames)) {
         return false;
       }
-      for (const auto &bodyExpr : arm.bodyArguments) {
+      for (const auto &bodyExpr : arm.bodyArguments()) {
         if (!isOutsideEffectFreeStatement(bodyExpr, branchCtx, writesThis)) {
           return false;
         }
@@ -561,15 +561,15 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
     }
     return true;
   }
-  if (isIfCall(expr) && expr.args.size() == 3) {
-    if (!isOutsideEffectFreeExpr(expr.args[0], ctx, writesThis)) {
+  if (isIfCall(expr) && expr.args().size() == 3) {
+    if (!isOutsideEffectFreeExpr(expr.args()[0], ctx, writesThis)) {
       return false;
     }
     auto checkBranch = [&](const Expr &branch) -> bool {
       EffectFreeContext branchCtx = ctx;
-      if (branch.kind == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(branch) &&
-          (branch.hasBodyArguments || !branch.bodyArguments.empty())) {
-        for (const auto &bodyExpr : branch.bodyArguments) {
+      if (branch.kind() == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(branch) &&
+          (branch.hasBodyArguments || !branch.bodyArguments().empty())) {
+        for (const auto &bodyExpr : branch.bodyArguments()) {
           if (!isOutsideEffectFreeStatement(bodyExpr, branchCtx, writesThis)) {
             return false;
           }
@@ -578,54 +578,54 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
       }
       return isOutsideEffectFreeExpr(branch, branchCtx, writesThis);
     };
-    return checkBranch(expr.args[1]) && checkBranch(expr.args[2]);
+    return checkBranch(expr.args()[1]) && checkBranch(expr.args()[2]);
   }
 
-  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+  if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
     EffectFreeContext blockCtx = ctx;
-    for (const auto &bodyExpr : expr.bodyArguments) {
+    for (const auto &bodyExpr : expr.bodyArguments()) {
       if (!isOutsideEffectFreeStatement(bodyExpr, blockCtx, writesThis)) {
         return false;
       }
     }
-    if (nameResolver_.isBuiltinBlockCall(expr) && expr.args.empty() && expr.templateArgs.empty() &&
-        !hasNamedArguments(expr.argNames)) {
+    if (nameResolver_.isBuiltinBlockCall(expr) && expr.args().empty() &&
+        expr.templateArgs().empty() && !hasNamedArguments(expr.argNames())) {
       return true;
     }
   }
 
-  if (isAssignCall(expr) && expr.args.size() == 2) {
-    const Expr &target = expr.args.front();
-    if (target.kind == Expr::Kind::Name) {
-      auto bindingIt = ctx.locals.find(target.name);
+  if (isAssignCall(expr) && expr.args().size() == 2) {
+    const Expr &target = expr.args().front();
+    if (target.kind() == Expr::Kind::Name) {
+      auto bindingIt = ctx.locals.find(target.name());
       if (bindingIt == ctx.locals.end()) {
         return false;
       }
       if (bindingIt->second.typeName == "Reference" || bindingIt->second.typeName == "Pointer") {
-        if (target.name != ctx.thisName) {
+        if (target.name() != ctx.thisName) {
           return false;
         }
       }
       if (!bindingIt->second.isMutable) {
         return false;
       }
-      if (ctx.paramNames.count(target.name) > 0 && target.name != ctx.thisName) {
+      if (ctx.paramNames.count(target.name()) > 0 && target.name() != ctx.thisName) {
         return false;
       }
-      if (target.name == ctx.thisName) {
+      if (target.name() == ctx.thisName) {
         writesThis = true;
       }
-      return isOutsideEffectFreeExpr(expr.args[1], ctx, writesThis);
+      return isOutsideEffectFreeExpr(expr.args()[1], ctx, writesThis);
     }
     auto isThisFieldTarget = [&](const Expr &candidate) -> bool {
       if (ctx.thisName.empty()) {
         return false;
       }
       const Expr *current = &candidate;
-      while (current->isFieldAccess && current->args.size() == 1) {
-        const Expr &receiver = current->args.front();
-        if (receiver.kind == Expr::Kind::Name) {
-          return receiver.name == ctx.thisName;
+      while (current->isFieldAccess && current->args().size() == 1) {
+        const Expr &receiver = current->args().front();
+        if (receiver.kind() == Expr::Kind::Name) {
+          return receiver.name() == ctx.thisName;
         }
         if (!receiver.isFieldAccess) {
           return false;
@@ -643,43 +643,43 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
         return false;
       }
       writesThis = true;
-      return isOutsideEffectFreeExpr(expr.args[1], ctx, writesThis);
+      return isOutsideEffectFreeExpr(expr.args()[1], ctx, writesThis);
     }
     return false;
   }
 
   std::string mutateName;
-  if (getBuiltinMutationName(expr, mutateName) && expr.args.size() == 1) {
-    const Expr &target = expr.args.front();
-    if (target.kind != Expr::Kind::Name) {
+  if (getBuiltinMutationName(expr, mutateName) && expr.args().size() == 1) {
+    const Expr &target = expr.args().front();
+    if (target.kind() != Expr::Kind::Name) {
       return false;
     }
-    auto bindingIt = ctx.locals.find(target.name);
+    auto bindingIt = ctx.locals.find(target.name());
     if (bindingIt == ctx.locals.end()) {
       return false;
     }
     if (bindingIt->second.typeName == "Reference" || bindingIt->second.typeName == "Pointer") {
-      if (target.name != ctx.thisName) {
+      if (target.name() != ctx.thisName) {
         return false;
       }
     }
     if (!bindingIt->second.isMutable) {
       return false;
     }
-    if (ctx.paramNames.count(target.name) > 0 && target.name != ctx.thisName) {
+    if (ctx.paramNames.count(target.name()) > 0 && target.name() != ctx.thisName) {
       return false;
     }
-    if (target.name == ctx.thisName) {
+    if (target.name() == ctx.thisName) {
       writesThis = true;
     }
     return true;
   }
 
   auto isTemplateCompatibleDefinition = [&](const Definition &def) -> bool {
-    if (expr.templateArgs.empty()) {
+    if (expr.templateArgs().empty()) {
       return true;
     }
-    return !def.templateArgs.empty() && def.templateArgs.size() == expr.templateArgs.size();
+    return !def.templateArgs.empty() && def.templateArgs.size() == expr.templateArgs().size();
   };
   std::string resolvedPath = nameResolver_.resolveCalleePath(expr);
   const std::string bareKeyValueCallPath = resolveEffectFreeBareMapCallPath(expr, ctx);
@@ -721,7 +721,7 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
       getBuiltinMathName(expr, builtinName, true) || getBuiltinConvertName(expr, builtinName) ||
       getBuiltinArrayAccessName(expr, builtinName) || getBuiltinPointerName(expr, builtinName) ||
       (!expr.isMethodCall && isSimpleCallName(expr, "contains"))) {
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       if (!isOutsideEffectFreeExpr(arg, ctx, writesThis)) {
         return false;
       }
@@ -732,7 +732,7 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
     if (builtinName != "array") {
       return false;
     }
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       if (!isOutsideEffectFreeExpr(arg, ctx, writesThis)) {
         return false;
       }
@@ -760,7 +760,7 @@ bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
       return false;
     }
   }
-  for (const auto &arg : expr.args) {
+  for (const auto &arg : expr.args()) {
     if (!isOutsideEffectFreeExpr(arg, ctx, writesThis)) {
       return false;
     }

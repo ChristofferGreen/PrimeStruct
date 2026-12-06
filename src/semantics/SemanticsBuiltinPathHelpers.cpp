@@ -200,10 +200,10 @@ bool isInternalOrExperimentalSoaStorageTypePath(std::string_view normalizedTypeP
 }
 
 bool getBuiltinOperatorName(const Expr &expr, std::string &out) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return false;
   }
-  std::string name = expr.name;
+  std::string name = expr.name();
   if (!name.empty() && name[0] == '/') {
     name.erase(0, 1);
   }
@@ -221,10 +221,10 @@ bool getBuiltinOperatorName(const Expr &expr, std::string &out) {
 }
 
 bool getBuiltinComparisonName(const Expr &expr, std::string &out) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return false;
   }
-  std::string name = expr.name;
+  std::string name = expr.name();
   if (!name.empty() && name[0] == '/') {
     name.erase(0, 1);
   }
@@ -243,11 +243,11 @@ bool getBuiltinComparisonName(const Expr &expr, std::string &out) {
 }
 
 bool getBuiltinMutationName(const Expr &expr, std::string &out) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return false;
   }
   std::string name;
-  if (!readSingleSegmentName(expr.name, name)) {
+  if (!readSingleSegmentName(expr.name(), name)) {
     return false;
   }
   if (name == "increment" || name == "decrement") {
@@ -282,7 +282,8 @@ static bool isRootBuiltinNameUncached(const std::string &name) {
     return false;
   }
   Expr probe;
-  probe.name = normalized;
+  probe.setKind(Expr::Kind::Call);
+  probe.setName(normalized);
   std::string builtinName;
   if (getBuiltinOperatorName(probe, builtinName) || getBuiltinComparisonName(probe, builtinName)) {
     return true;
@@ -320,23 +321,23 @@ bool isRootBuiltinName(const std::string &name) {
 }
 
 bool getBuiltinClampName(const Expr &expr, std::string &out, bool allowBare) {
-  return classifyMathName(expr.name, out, {allowBare}, MathFamily::Clamp);
+  return classifyMathName(expr.name(), out, {allowBare}, MathFamily::Clamp);
 }
 
 bool getBuiltinMinMaxName(const Expr &expr, std::string &out, bool allowBare) {
-  return classifyMathName(expr.name, out, {allowBare}, MathFamily::MinMax);
+  return classifyMathName(expr.name(), out, {allowBare}, MathFamily::MinMax);
 }
 
 bool getBuiltinAbsSignName(const Expr &expr, std::string &out, bool allowBare) {
-  return classifyMathName(expr.name, out, {allowBare}, MathFamily::AbsSign);
+  return classifyMathName(expr.name(), out, {allowBare}, MathFamily::AbsSign);
 }
 
 bool getBuiltinSaturateName(const Expr &expr, std::string &out, bool allowBare) {
-  return classifyMathName(expr.name, out, {allowBare}, MathFamily::Saturate);
+  return classifyMathName(expr.name(), out, {allowBare}, MathFamily::Saturate);
 }
 
 bool getBuiltinMathName(const Expr &expr, std::string &out, bool allowBare) {
-  return parseMathName(expr.name, out, {allowBare}) && isElementaryMathName(out);
+  return parseMathName(expr.name(), out, {allowBare}) && isElementaryMathName(out);
 }
 
 bool isBuiltinMathConstant(const std::string &name, bool allowBare) {

@@ -3,7 +3,7 @@ ir_lowerer::OperatorComparisonEmitResult comparisonResult = ir_lowerer::emitComp
     localsIn,
     [&](const Expr &operandExpr, const LocalMap &operandLocals) {
       // The right side of `and`/`or` may not run.
-      if (expr.args.size() == 2 && &operandExpr == &expr.args[1]) {
+      if (expr.args().size() == 2 && &operandExpr == &expr.args()[1]) {
         std::string logicalBuiltin;
         if (getBuiltinComparisonName(expr, logicalBuiltin) &&
             (logicalBuiltin == "and" || logicalBuiltin == "or")) {

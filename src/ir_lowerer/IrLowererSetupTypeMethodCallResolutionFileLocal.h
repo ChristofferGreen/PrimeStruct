@@ -22,19 +22,19 @@ namespace primec::ir_lowerer {
 namespace ir_lowerer_setup_type_method_call_resolution_file_local {
 
 inline std::string describeMethodCallExpr(const Expr &expr) {
-  if (!expr.name.empty() && expr.name.front() == '/') {
-    return expr.name;
+  if (!expr.name().empty() && expr.name().front() == '/') {
+    return expr.name();
   }
-  if (!expr.namespacePrefix.empty()) {
-    std::string displayName = expr.namespacePrefix;
+  if (!expr.namespacePrefix().empty()) {
+    std::string displayName = expr.namespacePrefix();
     if (!displayName.empty() && displayName.front() != '/') {
       displayName.insert(displayName.begin(), '/');
     }
-    displayName += "/" + expr.name;
+    displayName += "/" + expr.name();
     return displayName;
   }
-  if (!expr.name.empty()) {
-    return expr.name;
+  if (!expr.name().empty()) {
+    return expr.name();
   }
   return "<unnamed>";
 }

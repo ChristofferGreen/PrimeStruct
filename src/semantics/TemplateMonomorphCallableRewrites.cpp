@@ -81,16 +81,17 @@ void rewriteCallableFieldCall(Expr &expr,
                               const LocalTypeMap &locals,
                               const std::vector<semantics::ParameterInfo> &params,
                               bool allowMathBare) {
-  if (expr.kind != Expr::Kind::Call || !expr.isMethodCall || expr.isFieldAccess || expr.isBinding ||
-      expr.args.empty() || expr.name.empty() || expr.name.find('/') != std::string::npos ||
-      !expr.templateArgs.empty()) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.isFieldAccess ||
+      expr.isBinding || expr.args().empty() || expr.name().empty() ||
+      expr.name().find('/') != std::string::npos || !expr.templateArgs().empty()) {
     return;
   }
   std::string receiverPath = resolveStructLikeExprPathForTemplatedVectorFallback(
-      expr.args.front(), locals, namespacePrefix, ctx, allowMathBare);
+      expr.args().front(), locals, namespacePrefix, ctx, allowMathBare);
   if (receiverPath.empty()) {
     semantics::BindingInfo receiverInfo;
-    if (inferBindingTypeForMonomorph(expr.args.front(), params, locals, allowMathBare, ctx, receiverInfo)) {
+    if (inferBindingTypeForMonomorph(
+            expr.args().front(), params, locals, allowMathBare, ctx, receiverInfo)) {
       receiverPath = receiverInfo.typeName;
       if ((receiverPath == "Reference" || receiverPath == "Pointer") && !receiverInfo.typeTemplateArg.empty()) {
         receiverPath = receiverInfo.typeTemplateArg;
@@ -116,24 +117,25 @@ void rewriteCallableFieldCall(Expr &expr,
   }
   if (receiverPath.empty()) {
     // `items[i].field(x)`: the receiver is an element of an indexed collection.
-    const Expr &receiver = expr.args.front();
-    if (receiver.kind == Expr::Kind::Call && !receiver.isMethodCall && receiver.args.size() == 2 &&
-        (receiver.name == "at" || receiver.name == "at_unsafe")) {
+    const Expr &receiver = expr.args().front();
+    if (receiver.kind() == Expr::Kind::Call && !receiver.isMethodCall &&
+        receiver.args().size() == 2 &&
+        (receiver.name() == "at" || receiver.name() == "at_unsafe")) {
       semantics::BindingInfo collectionInfo;
       if (inferBindingTypeForMonomorph(
-              receiver.args.front(), params, locals, allowMathBare, ctx, collectionInfo) &&
+              receiver.args().front(), params, locals, allowMathBare, ctx, collectionInfo) &&
           !collectionInfo.typeTemplateArg.empty()) {
         receiverPath = resolveStructTypeVisibleFromMethod(
             collectionInfo.typeTemplateArg, namespacePrefix, ctx);
       }
       // `this.items[i].field(x)`: the collection is a field; its element type is in the field's declaration.
-      const Expr &collection = receiver.args.front();
-      if (receiverPath.empty() && collection.kind == Expr::Kind::Call && collection.isFieldAccess &&
-          collection.args.size() == 1) {
-        const Expr &owner = collection.args.front();
+      const Expr &collection = receiver.args().front();
+      if (receiverPath.empty() && collection.kind() == Expr::Kind::Call &&
+          collection.isFieldAccess && collection.args().size() == 1) {
+        const Expr &owner = collection.args().front();
         std::string ownerPath =
             resolveStructLikeExprPathForTemplatedVectorFallback(owner, locals, namespacePrefix, ctx, allowMathBare);
-        if (ownerPath.empty() && owner.kind == Expr::Kind::Name && owner.name == "this") {
+        if (ownerPath.empty() && owner.kind() == Expr::Kind::Name && owner.name() == "this") {
           ownerPath = namespacePrefix;  // a method of the struct the `this` field belongs to
         }
         semantics::BindingInfo ownerInfo;
@@ -146,10 +148,10 @@ void rewriteCallableFieldCall(Expr &expr,
         const auto ownerIt = ownerPath.empty() ? ctx.sourceDefs.end() : ctx.sourceDefs.find(ownerPath);
         if (ownerIt != ctx.sourceDefs.end()) {
           for (const Expr &field : ownerIt->second.statements) {
-            if (!field.isBinding || field.name != collection.name) {
+            if (!field.isBinding || field.name() != collection.name()) {
               continue;
             }
-            for (const Transform &transform : field.transforms) {
+            for (const Transform &transform : field.transforms()) {
               if (!isFieldQualifierTransformName(transform.name) && transform.templateArgs.size() == 1) {
                 receiverPath = resolveStructTypeVisibleFromMethod(
                     transform.templateArgs.front(), ownerIt->second.namespacePrefix, ctx);
@@ -162,7 +164,7 @@ void rewriteCallableFieldCall(Expr &expr,
       }
     }
   }
-  if (receiverPath.empty() || ctx.sourceDefs.count(receiverPath + "/" + expr.name) > 0) {
+  if (receiverPath.empty() || ctx.sourceDefs.count(receiverPath + "/" + expr.name()) > 0) {
     return;
   }
   auto defIt = ctx.sourceDefs.find(receiverPath);
@@ -171,11 +173,11 @@ void rewriteCallableFieldCall(Expr &expr,
   }
   const Definition &receiverDef = defIt->second;
   for (const Expr &field : receiverDef.statements) {
-    if (!field.isBinding || field.name != expr.name) {
+    if (!field.isBinding || field.name() != expr.name()) {
       continue;
     }
     std::string fieldType;
-    for (const Transform &transform : field.transforms) {
+    for (const Transform &transform : field.transforms()) {
       if (isFieldQualifierTransformName(transform.name)) {
         continue;
       }
@@ -187,19 +189,19 @@ void rewriteCallableFieldCall(Expr &expr,
       return;
     }
     Expr access;
-    access.kind = Expr::Kind::Call;
-    access.name = expr.name;
-    access.sourceName = expr.name;
-    access.namespacePrefix = expr.namespacePrefix;
+    access.setKind(Expr::Kind::Call);
+    access.setName(expr.name());
+    access.setSourceName(expr.name());
+    access.setNamespacePrefix(expr.namespacePrefix());
     access.isMethodCall = true;
     access.sourceIsMethodCall = true;
     access.isFieldAccess = true;
     access.sourceLine = expr.sourceLine;
     access.sourceColumn = expr.sourceColumn;
-    access.args.push_back(std::move(expr.args.front()));
-    access.argNames.push_back(std::nullopt);
-    expr.args.front() = std::move(access);
-    expr.name = "call";
+    access.mutableArgs().push_back(std::move(expr.mutableArgs().front()));
+    access.mutableArgNames().push_back(std::nullopt);
+    expr.mutableArgs().front() = std::move(access);
+    expr.setName("call");
     return;
   }
 }
@@ -214,8 +216,8 @@ void inferBraceConstructorTemplateArgs(Expr &expr,
                                        const LocalTypeMap &locals,
                                        const std::vector<semantics::ParameterInfo> &params,
                                        bool allowMathBare) {
-  if (expr.kind != Expr::Kind::Call || !expr.isBraceConstructor || expr.isMethodCall ||
-      expr.isBinding || expr.args.empty()) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isBraceConstructor || expr.isMethodCall ||
+      expr.isBinding || expr.args().empty()) {
     return;
   }
   const std::string path = resolveCalleePath(expr, namespacePrefix, ctx, &locals, &params);
@@ -226,7 +228,7 @@ void inferBraceConstructorTemplateArgs(Expr &expr,
   const Definition &structDef = defIt->second;
   // A closure struct written in place (`[ref name]` captures) states the enclosing definition's type parameters it
   // names as leading template arguments; the capture types after them are inferred.
-  const size_t explicitCount = expr.templateArgs.size();
+  const size_t explicitCount = expr.templateArgs().size();
   if (explicitCount > 0 && (!semantics::isLambdaClosureStructPath(structDef.fullPath) ||
                             explicitCount >= structDef.templateArgs.size())) {
     return;
@@ -242,7 +244,7 @@ void inferBraceConstructorTemplateArgs(Expr &expr,
       continue;
     }
     bool isStatic = false;
-    for (const Transform &transform : stmt.transforms) {
+    for (const Transform &transform : stmt.transforms()) {
       isStatic = isStatic || transform.name == "static";
     }
     if (!isStatic) {
@@ -258,16 +260,16 @@ void inferBraceConstructorTemplateArgs(Expr &expr,
                             structDef.templateArgs.end());
   shape.templateArgIsPack.assign(shape.templateArgs.size(), false);
   Expr callShape;
-  callShape.kind = Expr::Kind::Call;
-  callShape.name = structDef.fullPath;
-  callShape.namespacePrefix = expr.namespacePrefix;
+  callShape.setKind(Expr::Kind::Call);
+  callShape.setName(structDef.fullPath);
+  callShape.setNamespacePrefix(expr.namespacePrefix());
   size_t positional = 0;
-  for (size_t i = 0; i < expr.args.size(); ++i) {
+  for (size_t i = 0; i < expr.args().size(); ++i) {
     const Expr *field = nullptr;
-    const bool labeled = i < expr.argNames.size() && expr.argNames[i].has_value();
+    const bool labeled = i < expr.argNames().size() && expr.argNames()[i].has_value();
     if (labeled) {
       for (const Expr *candidate : fields) {
-        if (candidate->name == *expr.argNames[i]) {
+        if (candidate->name() == *expr.argNames()[i]) {
           field = candidate;
           break;
         }
@@ -279,23 +281,24 @@ void inferBraceConstructorTemplateArgs(Expr &expr,
       return;
     }
     Expr param = *field;
-    param.args.clear();
-    param.argNames.clear();
-    const Expr *argument = &expr.args[i];
+    param.mutableArgs().clear();
+    param.mutableArgNames().clear();
+    const Expr *argument = &expr.mutableArgs()[i];
     // A `Reference<T>` field initialized from `location(name)` takes T from `name`.
-    for (Transform &transform : param.transforms) {
+    for (Transform &transform : param.mutableTransformsSpan()) {
       if (transform.name == "Reference" && transform.templateArgs.size() == 1 &&
-          argument->kind == Expr::Kind::Call && argument->name == "location" && argument->args.size() == 1) {
+          argument->kind() == Expr::Kind::Call && argument->name() == "location" &&
+          argument->args().size() == 1) {
         transform.name = transform.templateArgs.front();
         transform.templateArgs.clear();
         transform.templateArgDetails.clear();
-        argument = &argument->args.front();
+        argument = &argument->args().front();
         break;
       }
     }
     shape.parameters.push_back(std::move(param));
-    callShape.args.push_back(*argument);
-    callShape.argNames.push_back(std::nullopt);
+    callShape.mutableArgs().push_back(*argument);
+    callShape.mutableArgNames().push_back(std::nullopt);
   }
   std::vector<std::string> inferredArgs;
   std::string inferError;
@@ -311,8 +314,9 @@ void inferBraceConstructorTemplateArgs(Expr &expr,
                                 inferredArgs,
                                 inferError) &&
       inferredArgs.size() == shape.templateArgs.size()) {
-    expr.templateArgs.insert(expr.templateArgs.end(), inferredArgs.begin(), inferredArgs.end());
-    expr.templateArgDetails.clear();
+    expr.mutableTemplateArgs().insert(
+        expr.templateArgs().end(), inferredArgs.begin(), inferredArgs.end());
+    expr.mutableTemplateArgDetails().clear();
   }
 }
 
@@ -322,18 +326,18 @@ void rewriteCallableBindingCall(Expr &expr,
                                 const Context &ctx,
                                 const LocalTypeMap &locals,
                                 const std::vector<semantics::ParameterInfo> &params) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isBinding || expr.isLambda ||
-      expr.isFieldAccess || expr.isBraceConstructor || expr.name.empty() ||
-      expr.name.find('/') != std::string::npos || !expr.templateArgs.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isBinding || expr.isLambda ||
+      expr.isFieldAccess || expr.isBraceConstructor || expr.name().empty() ||
+      expr.name().find('/') != std::string::npos || !expr.templateArgs().empty()) {
     return;
   }
   const semantics::BindingInfo *binding = nullptr;
-  auto localIt = locals.find(expr.name);
+  auto localIt = locals.find(expr.name());
   if (localIt != locals.end()) {
     binding = &localIt->second;
   } else {
     for (const semantics::ParameterInfo &param : params) {
-      if (param.name == expr.name) {
+      if (param.name == expr.name()) {
         binding = &param.binding;
         break;
       }
@@ -350,17 +354,17 @@ void rewriteCallableBindingCall(Expr &expr,
     return;
   }
   Expr receiver;
-  receiver.kind = Expr::Kind::Name;
-  receiver.name = expr.name;
-  receiver.namespacePrefix = expr.namespacePrefix;
+  receiver.setKind(Expr::Kind::Name);
+  receiver.setName(expr.name());
+  receiver.setNamespacePrefix(expr.namespacePrefix());
   receiver.sourceLine = expr.sourceLine;
   receiver.sourceColumn = expr.sourceColumn;
-  expr.args.insert(expr.args.begin(), std::move(receiver));
-  expr.argNames.insert(expr.argNames.begin(), std::nullopt);
-  if (expr.sourceName.empty()) {
-    expr.sourceName = expr.name;
+  expr.mutableArgs().insert(expr.args().begin(), std::move(receiver));
+  expr.mutableArgNames().insert(expr.argNames().begin(), std::nullopt);
+  if (expr.sourceName().empty()) {
+    expr.setSourceName(expr.name());
   }
-  expr.name = "call";
+  expr.setName("call");
   expr.isMethodCall = true;
 }
 
@@ -415,16 +419,16 @@ bool isClosureArgument(const Expr &arg,
     return false;
   }
   // `move(closure)`: the closure local moves into the Function's heap block (the box takes it as is).
-  if (arg.kind == Expr::Kind::Call && !arg.isMethodCall && !arg.isFieldAccess &&
-      !arg.isBraceConstructor && arg.name == "move" && arg.templateArgs.empty() &&
-      arg.args.size() == 1 && arg.args.front().kind == Expr::Kind::Name) {
-    const Expr &moved = arg.args.front();
+  if (arg.kind() == Expr::Kind::Call && !arg.isMethodCall && !arg.isFieldAccess &&
+      !arg.isBraceConstructor && arg.name() == "move" && arg.templateArgs().empty() &&
+      arg.args().size() == 1 && arg.args().front().kind() == Expr::Kind::Name) {
+    const Expr &moved = arg.args().front();
     const semantics::BindingInfo *binding = nullptr;
-    if (auto localIt = locals.find(moved.name); localIt != locals.end()) {
+    if (auto localIt = locals.find(moved.name()); localIt != locals.end()) {
       binding = &localIt->second;
     } else {
       for (const semantics::ParameterInfo &param : params) {
-        if (param.name == moved.name) {
+        if (param.name == moved.name()) {
           binding = &param.binding;
           break;
         }
@@ -433,13 +437,13 @@ bool isClosureArgument(const Expr &arg,
     return binding != nullptr &&
            isClosureTypeName(binding->typeName, binding->typeTemplateArg, namespacePrefix, ctx);
   }
-  if (arg.kind == Expr::Kind::Name) {
+  if (arg.kind() == Expr::Kind::Name) {
     const semantics::BindingInfo *binding = nullptr;
-    if (auto localIt = locals.find(arg.name); localIt != locals.end()) {
+    if (auto localIt = locals.find(arg.name()); localIt != locals.end()) {
       binding = &localIt->second;
     } else {
       for (const semantics::ParameterInfo &param : params) {
-        if (param.name == arg.name) {
+        if (param.name == arg.name()) {
           binding = &param.binding;
           break;
         }
@@ -448,23 +452,26 @@ bool isClosureArgument(const Expr &arg,
     if (binding != nullptr) {
       return isClosureTypeName(binding->typeName, binding->typeTemplateArg, namespacePrefix, ctx);
     }
-    const std::string target = resolveNameToPath(arg.name, namespacePrefix,
-                                                 scopedImportAliasesForNamespace(namespacePrefix, ctx), ctx.sourceDefs);
+    const std::string target =
+        resolveNameToPath(arg.name(),
+                          namespacePrefix,
+                          scopedImportAliasesForNamespace(namespacePrefix, ctx),
+                          ctx.sourceDefs);
     if (target.empty() || ctx.sourceDefs.count(target + semantics::FunctionForwarderSuffix) == 0) {
       return false;
     }
     forwarderOut = target + semantics::FunctionForwarderSuffix;
     return true;
   }
-  if (arg.kind != Expr::Kind::Call || arg.isFieldAccess || arg.isMethodCall) {
+  if (arg.kind() != Expr::Kind::Call || arg.isFieldAccess || arg.isMethodCall) {
     return false;
   }
-  if (expectedTypePathLeaf(arg.name).find(semantics::LambdaClosureStructPrefix) !=
+  if (expectedTypePathLeaf(arg.name()).find(semantics::LambdaClosureStructPrefix) !=
       std::string::npos) {
     return true; // a lambda: its factory call, or the in-place constructor of a closure with `ref` captures
   }
-  return arg.isBraceConstructor && !isFunctionTypePath(arg.name) &&
-         isCallableStructTypeName(arg.name, namespacePrefix, ctx);
+  return arg.isBraceConstructor && !isFunctionTypePath(arg.name()) &&
+         isCallableStructTypeName(arg.name(), namespacePrefix, ctx);
 }
 
 // Whether `arg` is a closure value that must be boxed to become a Function; a named free function is replaced by the
@@ -480,10 +487,10 @@ bool closureArgument(Expr &arg,
   }
   if (!forwarder.empty()) {
     Expr construct;
-    construct.kind = Expr::Kind::Call;
-    construct.name = forwarder;
-    construct.sourceName = arg.name;
-    construct.namespacePrefix = arg.namespacePrefix;
+    construct.setKind(Expr::Kind::Call);
+    construct.setName(forwarder);
+    construct.setSourceName(arg.name());
+    construct.setNamespacePrefix(arg.namespacePrefix());
     construct.isBraceConstructor = true;
     construct.sourceLine = arg.sourceLine;
     construct.sourceColumn = arg.sourceColumn;
@@ -496,10 +503,10 @@ bool closureArgument(Expr &arg,
 // the explicit conversion.
 void boxIntoFunction(Expr &arg, const std::string &functionPath) {
   Expr function;
-  function.kind = Expr::Kind::Call;
-  function.name = functionPath;
-  function.sourceName = "Function";
-  function.namespacePrefix = arg.namespacePrefix;
+  function.setKind(Expr::Kind::Call);
+  function.setName(functionPath);
+  function.setSourceName("Function");
+  function.setNamespacePrefix(arg.namespacePrefix());
   function.isBraceConstructor = true;
   function.sourceLine = arg.sourceLine;
   function.sourceColumn = arg.sourceColumn;
@@ -519,11 +526,11 @@ bool convertArgument(Expr &arg,
   }
   // A lambda with `[ref name]` captures is built in place from `location(name)`: it borrows, so it cannot move into
   // the Function's heap block. (A named closure that borrows is caught by the loan check of `/__fn_box`.)
-  if (arg.kind == Expr::Kind::Call && arg.isBraceConstructor) {
-    for (const Expr &field : arg.args) {
-      if (field.kind == Expr::Kind::Call && field.name == "location" && field.args.size() == 1 &&
-          field.args.front().kind == Expr::Kind::Name) {
-        error = "closure escapes via Function (root: " + field.args.front().name + ")";
+  if (arg.kind() == Expr::Kind::Call && arg.isBraceConstructor) {
+    for (const Expr &field : arg.args()) {
+      if (field.kind() == Expr::Kind::Call && field.name() == "location" &&
+          field.args().size() == 1 && field.args().front().kind() == Expr::Kind::Name) {
+        error = "closure escapes via Function (root: " + field.args().front().name() + ")";
         if (ctx.currentRewriteDefinition != nullptr) {
           error += " in " + ctx.currentRewriteDefinition->fullPath;
         }
@@ -598,10 +605,10 @@ void rewriteCallableShapes(Expr &expr,
   inferBraceConstructorTemplateArgs(expr, mapping, allowedParams, namespacePrefix, ctx, locals, params, allowMathBare);
   // A `[ref]` closure written as an argument is a brace constructor whose template arguments the call needs to infer
   // its own (`apply<Body>([Body mut] body)`), and the call is rewritten before its arguments: infer the closure's now.
-  if (expr.kind == Expr::Kind::Call && !expr.isBinding && !expr.isBraceConstructor) {
-    for (Expr &arg : expr.args) {
-      if (arg.kind == Expr::Kind::Call && arg.isBraceConstructor && !arg.isMethodCall &&
-          semantics::isLambdaClosureStructPath(arg.name)) {
+  if (expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.isBraceConstructor) {
+    for (Expr &arg : expr.mutableArgsSpan()) {
+      if (arg.kind() == Expr::Kind::Call && arg.isBraceConstructor && !arg.isMethodCall &&
+          semantics::isLambdaClosureStructPath(arg.name())) {
         inferBraceConstructorTemplateArgs(
             arg, mapping, allowedParams, namespacePrefix, ctx, locals, params, allowMathBare);
       }

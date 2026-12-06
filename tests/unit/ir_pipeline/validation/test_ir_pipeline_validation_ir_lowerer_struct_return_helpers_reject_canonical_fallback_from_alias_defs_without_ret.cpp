@@ -12,16 +12,16 @@ TEST_CASE("ir lowerer struct return helpers reject canonical fallback from alias
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition aliasAt;
@@ -43,18 +43,18 @@ TEST_CASE("ir lowerer struct return helpers reject canonical fallback from alias
   const std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr indexLiteral;
-  indexLiteral.kind = primec::Expr::Kind::Literal;
+  indexLiteral.setKind(primec::Expr::Kind::Literal);
   indexLiteral.intWidth = 32;
-  indexLiteral.literalValue = 0;
+  indexLiteral.setLiteralValue(0);
 
   primec::Expr aliasAtCall;
-  aliasAtCall.kind = primec::Expr::Kind::Call;
-  aliasAtCall.name = "/vector/at";
-  aliasAtCall.args = {valuesName, indexLiteral};
+  aliasAtCall.setKind(primec::Expr::Kind::Call);
+  aliasAtCall.setName("/vector/at");
+  aliasAtCall.mutableArgs() = {valuesName, indexLiteral};
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(aliasAtCall,
                                                           knownFields,
@@ -74,16 +74,16 @@ TEST_CASE("ir lowerer struct return helpers keep empty result when alias candida
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition aliasAt;
@@ -105,18 +105,18 @@ TEST_CASE("ir lowerer struct return helpers keep empty result when alias candida
   const std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr indexLiteral;
-  indexLiteral.kind = primec::Expr::Kind::Literal;
+  indexLiteral.setKind(primec::Expr::Kind::Literal);
   indexLiteral.intWidth = 32;
-  indexLiteral.literalValue = 0;
+  indexLiteral.setLiteralValue(0);
 
   primec::Expr aliasAtCall;
-  aliasAtCall.kind = primec::Expr::Kind::Call;
-  aliasAtCall.name = "/vector/at";
-  aliasAtCall.args = {valuesName, indexLiteral};
+  aliasAtCall.setKind(primec::Expr::Kind::Call);
+  aliasAtCall.setName("/vector/at");
+  aliasAtCall.mutableArgs() = {valuesName, indexLiteral};
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(aliasAtCall,
                                                           knownFields,
@@ -136,16 +136,16 @@ TEST_CASE("ir lowerer struct return helpers reject canonical vector access call 
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition canonicalAt;
@@ -170,18 +170,18 @@ TEST_CASE("ir lowerer struct return helpers reject canonical vector access call 
   knownFields["values"].typeTemplateArg = "i32";
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr indexLiteral;
-  indexLiteral.kind = primec::Expr::Kind::Literal;
+  indexLiteral.setKind(primec::Expr::Kind::Literal);
   indexLiteral.intWidth = 32;
-  indexLiteral.literalValue = 2;
+  indexLiteral.setLiteralValue(2);
 
   primec::Expr canonicalAtCall;
-  canonicalAtCall.kind = primec::Expr::Kind::Call;
-  canonicalAtCall.name = "/std/collections/vector/at";
-  canonicalAtCall.args = {valuesName, indexLiteral};
+  canonicalAtCall.setKind(primec::Expr::Kind::Call);
+  canonicalAtCall.setName("/std/collections/vector/at");
+  canonicalAtCall.mutableArgs() = {valuesName, indexLiteral};
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(canonicalAtCall,
                                                           knownFields,
                                                           structNames,
@@ -190,9 +190,9 @@ TEST_CASE("ir lowerer struct return helpers reject canonical vector access call 
                                                           defMap).empty());
 
   primec::Expr canonicalAtUnsafeCall;
-  canonicalAtUnsafeCall.kind = primec::Expr::Kind::Call;
-  canonicalAtUnsafeCall.name = "/std/collections/vector/at_unsafe";
-  canonicalAtUnsafeCall.args = {valuesName, indexLiteral};
+  canonicalAtUnsafeCall.setKind(primec::Expr::Kind::Call);
+  canonicalAtUnsafeCall.setName("/std/collections/vector/at_unsafe");
+  canonicalAtUnsafeCall.mutableArgs() = {valuesName, indexLiteral};
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(canonicalAtUnsafeCall,
                                                           knownFields,
                                                           structNames,
@@ -212,16 +212,16 @@ TEST_CASE("ir lowerer struct return helpers keep vector method alias precedence"
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition aliasAt;
@@ -249,19 +249,19 @@ TEST_CASE("ir lowerer struct return helpers keep vector method alias precedence"
   knownFields["values"].typeTemplateArg = "i32";
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr indexLiteral;
-  indexLiteral.kind = primec::Expr::Kind::Literal;
+  indexLiteral.setKind(primec::Expr::Kind::Literal);
   indexLiteral.intWidth = 32;
-  indexLiteral.literalValue = 2;
+  indexLiteral.setLiteralValue(2);
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
+  methodCall.setKind(primec::Expr::Kind::Call);
   methodCall.isMethodCall = true;
-  methodCall.name = "at";
-  methodCall.args = {valuesName, indexLiteral};
+  methodCall.setName("at");
+  methodCall.mutableArgs() = {valuesName, indexLiteral};
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(methodCall,
                                                           knownFields,
@@ -281,16 +281,16 @@ TEST_CASE("ir lowerer struct return helpers reject canonical vector method forwa
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition canonicalAt;
@@ -315,19 +315,19 @@ TEST_CASE("ir lowerer struct return helpers reject canonical vector method forwa
   knownFields["values"].typeTemplateArg = "i32";
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr indexLiteral;
-  indexLiteral.kind = primec::Expr::Kind::Literal;
+  indexLiteral.setKind(primec::Expr::Kind::Literal);
   indexLiteral.intWidth = 32;
-  indexLiteral.literalValue = 2;
+  indexLiteral.setLiteralValue(2);
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
+  methodCall.setKind(primec::Expr::Kind::Call);
   methodCall.isMethodCall = true;
-  methodCall.name = "at";
-  methodCall.args = {valuesName, indexLiteral};
+  methodCall.setName("at");
+  methodCall.mutableArgs() = {valuesName, indexLiteral};
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(methodCall,
                                                           knownFields,
                                                           structNames,
@@ -335,7 +335,7 @@ TEST_CASE("ir lowerer struct return helpers reject canonical vector method forwa
                                                           resolveStructLayoutExprPath,
                                                           defMap).empty());
 
-  methodCall.name = "at_unsafe";
+  methodCall.setName("at_unsafe");
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(methodCall,
                                                           knownFields,
                                                           structNames,
@@ -355,16 +355,16 @@ TEST_CASE("ir lowerer struct return helpers keep bare map access canonical forwa
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition canonicalAt;
@@ -383,19 +383,19 @@ TEST_CASE("ir lowerer struct return helpers keep bare map access canonical forwa
   knownFields["values"].typeTemplateArg = "i32, i32";
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr keyLiteral;
-  keyLiteral.kind = primec::Expr::Kind::Literal;
+  keyLiteral.setKind(primec::Expr::Kind::Literal);
   keyLiteral.intWidth = 32;
-  keyLiteral.literalValue = 2;
+  keyLiteral.setLiteralValue(2);
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
+  methodCall.setKind(primec::Expr::Kind::Call);
   methodCall.isMethodCall = true;
-  methodCall.name = "at";
-  methodCall.args = {valuesName, keyLiteral};
+  methodCall.setName("at");
+  methodCall.mutableArgs() = {valuesName, keyLiteral};
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(methodCall,
                                                           knownFields,
@@ -416,16 +416,16 @@ TEST_CASE("ir lowerer struct return helpers keep canonical slash-path map access
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition canonicalAt;
@@ -444,19 +444,19 @@ TEST_CASE("ir lowerer struct return helpers keep canonical slash-path map access
   knownFields["values"].typeTemplateArg = "i32, i32";
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr keyLiteral;
-  keyLiteral.kind = primec::Expr::Kind::Literal;
+  keyLiteral.setKind(primec::Expr::Kind::Literal);
   keyLiteral.intWidth = 32;
-  keyLiteral.literalValue = 2;
+  keyLiteral.setLiteralValue(2);
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
+  methodCall.setKind(primec::Expr::Kind::Call);
   methodCall.isMethodCall = true;
-  methodCall.name = "/std/collections/map/at";
-  methodCall.args = {valuesName, keyLiteral};
+  methodCall.setName("/std/collections/map/at");
+  methodCall.mutableArgs() = {valuesName, keyLiteral};
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(methodCall,
                                                           knownFields,
@@ -476,16 +476,16 @@ TEST_CASE("ir lowerer struct return helpers keep canonical map access call forwa
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition canonicalAt;
@@ -502,18 +502,18 @@ TEST_CASE("ir lowerer struct return helpers keep canonical map access call forwa
   const std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr keyLiteral;
-  keyLiteral.kind = primec::Expr::Kind::Literal;
+  keyLiteral.setKind(primec::Expr::Kind::Literal);
   keyLiteral.intWidth = 32;
-  keyLiteral.literalValue = 2;
+  keyLiteral.setLiteralValue(2);
 
   primec::Expr canonicalAtCall;
-  canonicalAtCall.kind = primec::Expr::Kind::Call;
-  canonicalAtCall.name = "/std/collections/map/at";
-  canonicalAtCall.args = {valuesName, keyLiteral};
+  canonicalAtCall.setKind(primec::Expr::Kind::Call);
+  canonicalAtCall.setName("/std/collections/map/at");
+  canonicalAtCall.mutableArgs() = {valuesName, keyLiteral};
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(canonicalAtCall,
                                                           knownFields,
@@ -533,16 +533,16 @@ TEST_CASE("ir lowerer struct return helpers reject map access compatibility call
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition canonicalAt;
@@ -559,18 +559,18 @@ TEST_CASE("ir lowerer struct return helpers reject map access compatibility call
   const std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr keyLiteral;
-  keyLiteral.kind = primec::Expr::Kind::Literal;
+  keyLiteral.setKind(primec::Expr::Kind::Literal);
   keyLiteral.intWidth = 32;
-  keyLiteral.literalValue = 2;
+  keyLiteral.setLiteralValue(2);
 
   primec::Expr aliasAtCall;
-  aliasAtCall.kind = primec::Expr::Kind::Call;
-  aliasAtCall.name = "/map/at";
-  aliasAtCall.args = {valuesName, keyLiteral};
+  aliasAtCall.setKind(primec::Expr::Kind::Call);
+  aliasAtCall.setName("/map/at");
+  aliasAtCall.mutableArgs() = {valuesName, keyLiteral};
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(aliasAtCall,
                                                           knownFields,
@@ -590,16 +590,16 @@ TEST_CASE("ir lowerer struct return helpers reject map tryAt compatibility call 
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition canonicalTryAt;
@@ -616,18 +616,18 @@ TEST_CASE("ir lowerer struct return helpers reject map tryAt compatibility call 
   const std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr keyLiteral;
-  keyLiteral.kind = primec::Expr::Kind::Literal;
+  keyLiteral.setKind(primec::Expr::Kind::Literal);
   keyLiteral.intWidth = 32;
-  keyLiteral.literalValue = 2;
+  keyLiteral.setLiteralValue(2);
 
   primec::Expr aliasTryAtCall;
-  aliasTryAtCall.kind = primec::Expr::Kind::Call;
-  aliasTryAtCall.name = "/map/tryAt";
-  aliasTryAtCall.args = {valuesName, keyLiteral};
+  aliasTryAtCall.setKind(primec::Expr::Kind::Call);
+  aliasTryAtCall.setName("/map/tryAt");
+  aliasTryAtCall.mutableArgs() = {valuesName, keyLiteral};
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(aliasTryAtCall,
                                                           knownFields,

@@ -24,7 +24,7 @@ bool NameResolver::checkPrivateFieldAccess(
       privateFieldViolation(state_.defMap,
                             structPath,
                             fieldName,
-                            accessPath.empty() ? diagnosticExpr.namespacePrefix : accessPath);
+                            accessPath.empty() ? diagnosticExpr.namespacePrefix() : accessPath);
   if (violation.empty()) {
     return true;
   }
@@ -43,10 +43,11 @@ bool NameResolver::resolveStructFieldReceiverPath(
     return std::string{};
   }();
   auto resolveFieldBindingTarget = [&](const Expr &target, BindingInfo &bindingOut) -> bool {
-    if (!(target.kind == Expr::Kind::Call && target.isFieldAccess && target.args.size() == 1)) {
+    if (!(target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1)) {
       return false;
     }
-    return resolveStructFieldBinding(params, locals, target.args.front(), target.name, bindingOut);
+    return resolveStructFieldBinding(
+        params, locals, target.args().front(), target.name(), bindingOut);
   };
   auto resolveStructPathFromType = [&](const std::string &typeName,
                                        const std::string &namespacePrefix,
@@ -132,7 +133,7 @@ bool NameResolver::resolveStructFieldReceiverPath(
     return resolveArgsPackElementTypeForExpr(target, params, locals, elemType);
   };
   auto resolveArrayTarget = [&](const Expr &target, std::string &elemType) -> bool {
-    if (target.kind == Expr::Kind::Name) {
+    if (target.kind() == Expr::Kind::Name) {
       auto resolveReference = [&](const BindingInfo &binding) -> bool {
         if (binding.typeName != "Reference" || binding.typeTemplateArg.empty()) {
           return false;
@@ -149,7 +150,7 @@ bool NameResolver::resolveStructFieldReceiverPath(
         elemType = args.front();
         return true;
       };
-      if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
         if (resolveReference(*paramBinding)) {
           return true;
         }
@@ -160,7 +161,7 @@ bool NameResolver::resolveStructFieldReceiverPath(
         }
         return false;
       }
-      auto it = locals.find(target.name);
+      auto it = locals.find(target.name());
       if (it == locals.end()) {
         return false;
       }
@@ -192,7 +193,7 @@ bool NameResolver::resolveStructFieldReceiverPath(
         return true;
       }
     }
-    if (target.kind != Expr::Kind::Call) {
+    if (target.kind() != Expr::Kind::Call) {
       return false;
     }
     std::string collectionTypePath;
@@ -220,18 +221,18 @@ bool NameResolver::resolveStructFieldReceiverPath(
       }
       return extractCollectionVectorElementType(binding, elemType);
     };
-    if (target.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+    if (target.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
         return resolveVectorBinding(*paramBinding);
       }
-      auto it = locals.find(target.name);
+      auto it = locals.find(target.name());
       return it != locals.end() && resolveVectorBinding(it->second);
     }
     BindingInfo fieldBinding;
     if (resolveFieldBindingTarget(target, fieldBinding) && resolveVectorBinding(fieldBinding)) {
       return true;
     }
-    if (target.kind != Expr::Kind::Call) {
+    if (target.kind() != Expr::Kind::Call) {
       return false;
     }
     std::string collectionTypePath;
@@ -248,16 +249,17 @@ bool NameResolver::resolveStructFieldReceiverPath(
   };
 
   structPathOut.clear();
-  if (receiverExpr.kind == Expr::Kind::Name) {
-    const BindingInfo *binding = findParamBinding(params, receiverExpr.name);
+  if (receiverExpr.kind() == Expr::Kind::Name) {
+    const BindingInfo *binding = findParamBinding(params, receiverExpr.name());
     if (!binding) {
-      auto it = locals.find(receiverExpr.name);
+      auto it = locals.find(receiverExpr.name());
       if (it != locals.end()) {
         binding = &it->second;
       }
     }
-    const std::string receiverNamespace =
-        !receiverExpr.namespacePrefix.empty() ? receiverExpr.namespacePrefix : currentDefinitionNamespace;
+    const std::string receiverNamespace = !receiverExpr.namespacePrefix().empty()
+                                              ? receiverExpr.namespacePrefix()
+                                              : currentDefinitionNamespace;
     if (binding) {
       std::string typeName = binding->typeName;
       if ((typeName == "Reference" || typeName == "Pointer") && !binding->typeTemplateArg.empty()) {
@@ -267,12 +269,13 @@ bool NameResolver::resolveStructFieldReceiverPath(
       }
       (void)resolveStructPathFromType(typeName, receiverNamespace, structPathOut);
     } else {
-      (void)resolveStructPathFromType(receiverExpr.name, receiverNamespace, structPathOut);
+      (void)resolveStructPathFromType(receiverExpr.name(), receiverNamespace, structPathOut);
     }
-  } else if (receiverExpr.kind == Expr::Kind::Call && !receiverExpr.isBinding) {
-    const std::string receiverNamespace =
-        !receiverExpr.namespacePrefix.empty() ? receiverExpr.namespacePrefix : currentDefinitionNamespace;
-    if (receiverExpr.isFieldAccess && receiverExpr.args.size() == 1) {
+  } else if (receiverExpr.kind() == Expr::Kind::Call && !receiverExpr.isBinding) {
+    const std::string receiverNamespace = !receiverExpr.namespacePrefix().empty()
+                                              ? receiverExpr.namespacePrefix()
+                                              : currentDefinitionNamespace;
+    if (receiverExpr.isFieldAccess && receiverExpr.args().size() == 1) {
       BindingInfo receiverFieldBinding;
       if (resolveFieldBindingTarget(receiverExpr, receiverFieldBinding)) {
         std::string receiverFieldType =
@@ -285,9 +288,9 @@ bool NameResolver::resolveStructFieldReceiverPath(
       }
     }
     if (!receiverExpr.isMethodCall && isSimpleCallName(receiverExpr, "try") &&
-        receiverExpr.args.size() == 1) {
+        receiverExpr.args().size() == 1) {
       ResultTypeInfo tryResult;
-      if (host_.resolveResultTypeForExpr(receiverExpr.args.front(), params, locals, tryResult) &&
+      if (host_.resolveResultTypeForExpr(receiverExpr.args().front(), params, locals, tryResult) &&
           tryResult.isResult && tryResult.hasValue) {
         (void)resolveStructPathFromType(
             unwrapReferencePointerTypeText(normalizeBindingTypeName(tryResult.valueType)),
@@ -297,21 +300,21 @@ bool NameResolver::resolveStructFieldReceiverPath(
     }
     if (structPathOut.empty()) {
       std::string accessName;
-      if (getBuiltinArrayAccessName(receiverExpr, accessName) && receiverExpr.args.size() == 2) {
+      if (getBuiltinArrayAccessName(receiverExpr, accessName) && receiverExpr.args().size() == 2) {
         std::string elemType;
-        if (resolveArgsPackAccessTarget(receiverExpr.args.front(), elemType) ||
-            resolveArrayTarget(receiverExpr.args.front(), elemType) ||
-            resolveVectorTarget(receiverExpr.args.front(), elemType)) {
+        if (resolveArgsPackAccessTarget(receiverExpr.args().front(), elemType) ||
+            resolveArrayTarget(receiverExpr.args().front(), elemType) ||
+            resolveVectorTarget(receiverExpr.args().front(), elemType)) {
           const std::string unwrappedElemType = unwrapReferencePointerTypeText(elemType);
           (void)resolveStructPathFromType(unwrappedElemType, receiverNamespace, structPathOut);
         }
       }
     }
-    if (structPathOut.empty() && receiverExpr.args.size() == 2) {
+    if (structPathOut.empty() && receiverExpr.args().size() == 2) {
       auto mapAccessHelperName = [&]() {
         std::string path = resolveCalleePath(receiverExpr);
-        if (path.empty() && !receiverExpr.name.empty()) {
-          path = receiverExpr.name;
+        if (path.empty() && !receiverExpr.name().empty()) {
+          path = receiverExpr.name();
         }
         const size_t slash = path.find_last_of('/');
         std::string helperName =
@@ -329,9 +332,10 @@ bool NameResolver::resolveStructFieldReceiverPath(
         std::string keyType;
         std::string valueType;
         if ((dispatchResolvers.resolveMapTarget != nullptr &&
-             dispatchResolvers.resolveMapTarget(receiverExpr.args.front(), keyType, valueType)) ||
+             dispatchResolvers.resolveMapTarget(receiverExpr.args().front(), keyType, valueType)) ||
             (dispatchResolvers.resolveKeyValueTarget != nullptr &&
-             dispatchResolvers.resolveKeyValueTarget(receiverExpr.args.front(), keyType, valueType))) {
+             dispatchResolvers.resolveKeyValueTarget(
+                 receiverExpr.args().front(), keyType, valueType))) {
           const std::string unwrappedValueType =
               unwrapReferencePointerTypeText(normalizeBindingTypeName(valueType));
           (void)resolveStructPathFromType(unwrappedValueType, receiverNamespace, structPathOut);
@@ -367,10 +371,11 @@ bool NameResolver::isTypeNamespaceFieldReceiver(
     const Expr &receiverExpr,
     std::string &structPathOut) {
   structPathOut.clear();
-  if (receiverExpr.kind != Expr::Kind::Name) {
+  if (receiverExpr.kind() != Expr::Kind::Name) {
     return false;
   }
-  if (findParamBinding(params, receiverExpr.name) != nullptr || locals.find(receiverExpr.name) != locals.end()) {
+  if (findParamBinding(params, receiverExpr.name()) != nullptr ||
+      locals.find(receiverExpr.name()) != locals.end()) {
     return false;
   }
   return resolveStructFieldReceiverPath(params, locals, receiverExpr, structPathOut);
@@ -414,7 +419,7 @@ bool NameResolver::resolveStructFieldBinding(
                                      bool allowStatic,
                                      bool allowPrivate) -> bool {
     auto isStaticField = [](const Expr &stmt) {
-      for (const auto &transform : stmt.transforms) {
+      for (const auto &transform : stmt.transforms()) {
         if (transform.name == "static") {
           return true;
         }
@@ -422,7 +427,7 @@ bool NameResolver::resolveStructFieldBinding(
       return false;
     };
     auto isPrivateField = [](const Expr &stmt) {
-      for (const auto &transform : stmt.transforms) {
+      for (const auto &transform : stmt.transforms()) {
         if (transform.name == "private") {
           return true;
         }
@@ -434,7 +439,7 @@ bool NameResolver::resolveStructFieldBinding(
         return failFieldResolutionDiagnostic(
             receiver, "struct definitions may only contain field bindings: " + def.fullPath);
       }
-      if (isCompileTimeTypeBinding(stmt) || stmt.name != bindingFieldName) {
+      if (isCompileTimeTypeBinding(stmt) || stmt.name() != bindingFieldName) {
         continue;
       }
       if (isUnstoredConstructionField(stmt)) {
@@ -496,7 +501,7 @@ bool NameResolver::resolveStructFieldBinding(
   }
   if (isTypeReceiver) {
     auto isStaticField = [](const Expr &stmt) {
-      for (const auto &transform : stmt.transforms) {
+      for (const auto &transform : stmt.transforms()) {
         if (transform.name == "static") {
           return true;
         }
@@ -504,8 +509,8 @@ bool NameResolver::resolveStructFieldBinding(
       return false;
     };
     for (const auto &stmt : defIt->second->statements) {
-      if (!stmt.isBinding || isCompileTimeTypeBinding(stmt) ||
-          !isStaticField(stmt) || stmt.name != fieldName) {
+      if (!stmt.isBinding || isCompileTimeTypeBinding(stmt) || !isStaticField(stmt) ||
+          stmt.name() != fieldName) {
         continue;
       }
       return host_.resolveStructFieldDefinitionBinding(*defIt->second, stmt, bindingOut);
@@ -523,8 +528,9 @@ bool NameResolver::resolveStructFieldBinding(
     std::string receiverBase;
     std::string receiverArgText;
     if (splitTemplateTypeName(normalizeBindingTypeName(receiverTypeText), receiverBase, receiverArgText)) {
-      const std::string receiverNamespace =
-          !receiver.namespacePrefix.empty() ? receiver.namespacePrefix : currentDefinitionNamespace;
+      const std::string receiverNamespace = !receiver.namespacePrefix().empty()
+                                                ? receiver.namespacePrefix()
+                                                : currentDefinitionNamespace;
       std::string resolvedReceiverBase =
           resolveStructTypePath(receiverBase, receiverNamespace, state_.structNames);
       if (resolvedReceiverBase.empty()) {
@@ -583,14 +589,15 @@ bool NameResolver::isTypeNamespaceMethodCall(
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &callExpr,
     const std::string &resolvedPath) const {
-  if (!callExpr.isMethodCall || callExpr.args.empty() || resolvedPath.empty()) {
+  if (!callExpr.isMethodCall || callExpr.args().empty() || resolvedPath.empty()) {
     return false;
   }
-  const Expr &receiver = callExpr.args.front();
-  if (receiver.kind != Expr::Kind::Name) {
+  const Expr &receiver = callExpr.args().front();
+  if (receiver.kind() != Expr::Kind::Name) {
     return false;
   }
-  if (findParamBinding(params, receiver.name) != nullptr || locals.find(receiver.name) != locals.end()) {
+  if (findParamBinding(params, receiver.name()) != nullptr ||
+      locals.find(receiver.name()) != locals.end()) {
     return false;
   }
   const size_t methodSlash = resolvedPath.find_last_of('/');
@@ -601,7 +608,7 @@ bool NameResolver::isTypeNamespaceMethodCall(
   const size_t receiverSlash = receiverPath.find_last_of('/');
   const std::string receiverTypeName =
       receiverSlash == std::string::npos ? receiverPath : receiverPath.substr(receiverSlash + 1);
-  return receiverTypeName == receiver.name;
+  return receiverTypeName == receiver.name();
 }
 
 std::string NameResolver::describeMethodReflectionTarget(
@@ -609,23 +616,23 @@ std::string NameResolver::describeMethodReflectionTarget(
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &callExpr) const {
   auto isUnboundMetaReceiver = [&](const Expr &receiver) {
-    if (receiver.kind != Expr::Kind::Name || receiver.name != "meta") {
+    if (receiver.kind() != Expr::Kind::Name || receiver.name() != "meta") {
       return false;
     }
-    if (findParamBinding(params, receiver.name) != nullptr) {
+    if (findParamBinding(params, receiver.name()) != nullptr) {
       return false;
     }
-    return locals.find(receiver.name) == locals.end();
+    return locals.find(receiver.name()) == locals.end();
   };
 
-  if (!callExpr.isMethodCall || callExpr.args.empty()) {
+  if (!callExpr.isMethodCall || callExpr.args().empty()) {
     return "";
   }
-  const Expr &receiver = callExpr.args.front();
+  const Expr &receiver = callExpr.args().front();
   if (!isUnboundMetaReceiver(receiver)) {
     return "";
   }
-  return "meta." + callExpr.name;
+  return "meta." + callExpr.name();
 }
 
 } // namespace primec::semantics

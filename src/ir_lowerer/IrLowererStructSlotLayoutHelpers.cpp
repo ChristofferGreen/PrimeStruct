@@ -902,7 +902,7 @@ void applyStructValueInfoFromBinding(const Expr &expr,
 
   std::string typeName;
   std::string typeTemplateArg;
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
     }
@@ -940,7 +940,7 @@ void applyStructValueInfoFromBinding(const Expr &expr,
         }
       }
       std::string resolved;
-      if (resolveStructTypeName(pointeeType, expr.namespacePrefix, resolved)) {
+      if (resolveStructTypeName(pointeeType, expr.namespacePrefix(), resolved)) {
         info.structTypeName = resolved;
       }
     }
@@ -950,11 +950,11 @@ void applyStructValueInfoFromBinding(const Expr &expr,
   std::string resolved;
   const std::string fullTypeName = buildTemplatedTypeName(typeName, typeTemplateArg);
   if (!typeTemplateArg.empty() &&
-      resolveStructTypeName(fullTypeName, expr.namespacePrefix, resolved)) {
+      resolveStructTypeName(fullTypeName, expr.namespacePrefix(), resolved)) {
     info.structTypeName = resolved;
     return;
   }
-  if (resolveStructTypeName(typeName, expr.namespacePrefix, resolved)) {
+  if (resolveStructTypeName(typeName, expr.namespacePrefix(), resolved)) {
     info.structTypeName = resolved;
   }
 }
@@ -965,8 +965,9 @@ std::string inferStructReturnPathFromDefinition(
     const ExprStringFn &inferStructExprPath) {
   std::function<std::string(const Expr &, const std::unordered_map<std::string, std::string> &)> inferValueStructPath;
   auto inferBindingStructPath = [&](const Expr &bindingExpr,
-                                    const std::unordered_map<std::string, std::string> &knownBindings) {
-    for (const auto &transform : bindingExpr.transforms) {
+                                    const std::unordered_map<std::string, std::string>
+                                        &knownBindings) {
+    for (const auto &transform : bindingExpr.transforms()) {
       if (transform.name == "effects" || transform.name == "capabilities") {
         continue;
       }
@@ -982,31 +983,34 @@ std::string inferStructReturnPathFromDefinition(
               resolved)) {
         return resolved;
       }
-      if (resolveStructTypeName(transform.name, bindingExpr.namespacePrefix, resolved)) {
+      if (resolveStructTypeName(transform.name, bindingExpr.namespacePrefix(), resolved)) {
         return resolved;
       }
-      if ((transform.name == "Reference" || transform.name == "Pointer") && transform.templateArgs.size() == 1 &&
-          resolveStructTypeName(transform.templateArgs.front(), bindingExpr.namespacePrefix, resolved)) {
+      if ((transform.name == "Reference" || transform.name == "Pointer") &&
+          transform.templateArgs.size() == 1 &&
+          resolveStructTypeName(
+              transform.templateArgs.front(), bindingExpr.namespacePrefix(), resolved)) {
         return resolved;
       }
       break;
     }
-    if (bindingExpr.args.size() != 1) {
+    if (bindingExpr.args().size() != 1) {
       return std::string{};
     }
-    const Expr &initializer = bindingExpr.args.front();
-    if (initializer.kind == Expr::Kind::Name) {
-      auto bindingIt = knownBindings.find(initializer.name);
+    const Expr &initializer = bindingExpr.args().front();
+    if (initializer.kind() == Expr::Kind::Name) {
+      auto bindingIt = knownBindings.find(initializer.name());
       if (bindingIt != knownBindings.end()) {
         return bindingIt->second;
       }
     }
     return inferStructExprPath(initializer);
   };
-  inferValueStructPath = [&](const Expr &valueExpr,
-                             const std::unordered_map<std::string, std::string> &knownBindings) -> std::string {
-    if (valueExpr.kind == Expr::Kind::Name) {
-      auto bindingIt = knownBindings.find(valueExpr.name);
+  inferValueStructPath =
+      [&](const Expr &valueExpr,
+          const std::unordered_map<std::string, std::string> &knownBindings) -> std::string {
+    if (valueExpr.kind() == Expr::Kind::Name) {
+      auto bindingIt = knownBindings.find(valueExpr.name());
       if (bindingIt != knownBindings.end()) {
         return bindingIt->second;
       }
@@ -1018,21 +1022,21 @@ std::string inferStructReturnPathFromDefinition(
         return inferValueStructPath(lowered, knownBindings);
       }
     }
-    if (isIfCall(valueExpr) && valueExpr.args.size() == 3) {
-      const Expr *thenValue = getEnvelopeValueExpr(valueExpr.args[1], true);
-      const Expr *elseValue = getEnvelopeValueExpr(valueExpr.args[2], true);
+    if (isIfCall(valueExpr) && valueExpr.args().size() == 3) {
+      const Expr *thenValue = getEnvelopeValueExpr(valueExpr.args()[1], true);
+      const Expr *elseValue = getEnvelopeValueExpr(valueExpr.args()[2], true);
       const std::string thenStruct =
-          inferValueStructPath(thenValue ? *thenValue : valueExpr.args[1], knownBindings);
+          inferValueStructPath(thenValue ? *thenValue : valueExpr.args()[1], knownBindings);
       if (thenStruct.empty()) {
         return {};
       }
       const std::string elseStruct =
-          inferValueStructPath(elseValue ? *elseValue : valueExpr.args[2], knownBindings);
+          inferValueStructPath(elseValue ? *elseValue : valueExpr.args()[2], knownBindings);
       return thenStruct == elseStruct ? thenStruct : std::string{};
     }
     if (const Expr *innerValue = getEnvelopeValueExpr(valueExpr, false)) {
-      if (isReturnCall(*innerValue) && !innerValue->args.empty()) {
-        return inferValueStructPath(innerValue->args.front(), knownBindings);
+      if (isReturnCall(*innerValue) && !innerValue->args().empty()) {
+        return inferValueStructPath(innerValue->args().front(), knownBindings);
       }
       return inferValueStructPath(*innerValue, knownBindings);
     }
@@ -1090,15 +1094,15 @@ std::string inferStructReturnPathFromDefinition(
     if (stmt.isBinding) {
       std::string inferredBinding = inferBindingStructPath(stmt, knownBindings);
       if (!inferredBinding.empty()) {
-        knownBindings.emplace(stmt.name, std::move(inferredBinding));
+        knownBindings.emplace(stmt.name(), std::move(inferredBinding));
       }
       continue;
     }
     lastValueStmt = &stmt;
-    if (!isReturnCall(stmt) || stmt.args.size() != 1) {
+    if (!isReturnCall(stmt) || stmt.args().size() != 1) {
       continue;
     }
-    std::string inferred = inferValueStructPath(stmt.args.front(), knownBindings);
+    std::string inferred = inferValueStructPath(stmt.args().front(), knownBindings);
     if (!inferred.empty()) {
       return inferred;
     }
@@ -1116,12 +1120,12 @@ std::string inferStructPathFromCallTarget(
     const ExprStringFn &resolveExprPath,
     const IsKnownStructPathFn &isKnownStructPath,
     const InferDefinitionStructReturnPathFn &inferDefinitionStructReturnPath) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isFieldAccess) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isFieldAccess) {
     return "";
   }
 
   std::string collectionName;
-  if (getBuiltinCollectionName(expr, collectionName) && expr.templateArgs.size() == 1) {
+  if (getBuiltinCollectionName(expr, collectionName) && expr.templateArgs().size() == 1) {
     if (collectionName == "vector") {
       return collection_helpers::kRootedVector;
     }
@@ -1130,7 +1134,7 @@ std::string inferStructPathFromCallTarget(
     }
   }
 
-  std::string normalizedName = expr.name;
+  std::string normalizedName = expr.name();
   if (!normalizedName.empty() && normalizedName.front() == '/') {
     normalizedName.erase(normalizedName.begin());
   }

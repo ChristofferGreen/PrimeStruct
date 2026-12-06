@@ -34,38 +34,43 @@
             info.isFileHandle) {
           return true;
         }
-        if (init.kind == Expr::Kind::Name) {
-          auto existing = localsIn.find(init.name);
+        if (init.kind() == Expr::Kind::Name) {
+          auto existing = localsIn.find(init.name());
           if (existing != localsIn.end() && existing->second.isFileHandle) {
             info.isFileHandle = true;
             info.valueKind = LocalInfo::ValueKind::Int64;
           }
           return true;
         }
-        if (isFileHandleCall(init) && init.templateArgs.size() == 1) {
+        if (isFileHandleCall(init) && init.templateArgs().size() == 1) {
           info.isFileHandle = true;
           info.valueKind = LocalInfo::ValueKind::Int64;
           return true;
         }
-        if (!(init.kind == Expr::Kind::Call && !init.isMethodCall && isSimpleCallName(init, "try") &&
-              init.args.size() == 1)) {
+        if (!(init.kind() == Expr::Kind::Call && !init.isMethodCall &&
+              isSimpleCallName(init, "try") && init.args().size() == 1)) {
           return true;
         }
         ResultExprInfo inferredTryResultInfo;
         if (!resolveResultExprInfoFromLocals(
-                init.args.front(),
+                init.args().front(),
                 localsIn,
                 [&](const Expr &callExpr, const LocalMap &callLocals) {
                   return resolveMethodCallDefinition(callExpr, callLocals);
                 },
                 [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
-                [&](const std::string &path, ReturnInfo &infoOut) { return getReturnInfo(path, infoOut); },
-                [&](const Expr &valueExpr, const LocalMap &valueLocals) { return inferExprKind(valueExpr, valueLocals); },
+                [&](const std::string &path, ReturnInfo &infoOut) {
+                  return getReturnInfo(path, infoOut);
+                },
+                [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+                  return inferExprKind(valueExpr, valueLocals);
+                },
                 inferredTryResultInfo,
                 callResolutionAdapters.semanticProgram,
                 &callResolutionAdapters.semanticProductTargets.semanticIndex,
                 &error) ||
-            !inferredTryResultInfo.isResult || !inferredTryResultInfo.hasValue || !inferredTryResultInfo.valueIsFileHandle) {
+            !inferredTryResultInfo.isResult || !inferredTryResultInfo.hasValue ||
+            !inferredTryResultInfo.valueIsFileHandle) {
           if (!error.empty()) {
             return false;
           }
@@ -78,19 +83,19 @@
       if (!assignInferredFileHandleBinding()) {
         return false;
       }
-      for (const auto &transform : bindingTypeExprRef.transforms) {
+      for (const auto &transform : bindingTypeExprRef.transforms()) {
         if (normalizeCollectionBindingTypeName(transform.name) == "soa") {
           info.isSoaVector = true;
           break;
         }
       }
-      if (!info.isSoaVector && init.kind == Expr::Kind::Name) {
-        auto existing = localsIn.find(init.name);
+      if (!info.isSoaVector && init.kind() == Expr::Kind::Name) {
+        auto existing = localsIn.find(init.name());
         if (existing != localsIn.end() && existing->second.isSoaVector) {
           info.isSoaVector = true;
         }
       }
-      if (!info.isSoaVector && init.kind == Expr::Kind::Call) {
+      if (!info.isSoaVector && init.kind() == Expr::Kind::Call) {
         std::string collection;
         if (getBuiltinCollectionName(init, collection) && collection == "soa") {
           info.isSoaVector = true;
@@ -102,7 +107,7 @@
             hasKeyValueKinds(bindingInfo)) {
           return;
         }
-        for (const auto &transform : bindingExpr.transforms) {
+        for (const auto &transform : bindingExpr.transforms()) {
           if ((bindingInfo.kind == LocalInfo::Kind::Reference && transform.name != "Reference") ||
               (bindingInfo.kind == LocalInfo::Kind::Pointer && transform.name != "Pointer") ||
               transform.templateArgs.size() != 1) {
@@ -134,7 +139,7 @@
       applyStructArrayInfo(bindingTypeExprRef, info);
       applyStructValueInfo(bindingTypeExprRef, info);
       if (info.kind == LocalInfo::Kind::Value && info.structTypeName.empty()) {
-        for (const auto &transform : bindingTypeExprRef.transforms) {
+        for (const auto &transform : bindingTypeExprRef.transforms()) {
           if (transform.name == "effects" || transform.name == "capabilities" ||
               isBindingQualifierName(transform.name) || !transform.arguments.empty()) {
             continue;
@@ -194,7 +199,8 @@
             }
             if (!semanticTypeText.empty()) {
               std::string resolvedStructPath;
-              if (resolveStructTypeName(semanticTypeText, stmt.namespacePrefix, resolvedStructPath)) {
+              if (resolveStructTypeName(
+                      semanticTypeText, stmt.namespacePrefix(), resolvedStructPath)) {
                 info.structTypeName = std::move(resolvedStructPath);
               } else if (semanticTypeText.front() == '/') {
                 info.structTypeName = semanticTypeText;
@@ -203,7 +209,7 @@
           }
         }
       }
-      for (const auto &transform : bindingTypeExprRef.transforms) {
+      for (const auto &transform : bindingTypeExprRef.transforms()) {
         if ((transform.name == "Reference" || transform.name == "Pointer") && transform.templateArgs.size() == 1) {
           std::string targetType;
           if (ir_lowerer::extractTopLevelUninitializedTypeText(transform.templateArgs.front(), targetType)) {
@@ -212,8 +218,8 @@
           }
         }
       }
-      if (!info.targetsUninitializedStorage && init.kind == Expr::Kind::Name) {
-        auto existing = localsIn.find(init.name);
+      if (!info.targetsUninitializedStorage && init.kind() == Expr::Kind::Name) {
+        auto existing = localsIn.find(init.name());
         if (existing != localsIn.end() &&
             (existing->second.kind == LocalInfo::Kind::Pointer ||
              existing->second.kind == LocalInfo::Kind::Reference)) {
@@ -226,9 +232,10 @@
       }
       if ((info.kind == LocalInfo::Kind::Pointer || info.kind == LocalInfo::Kind::Reference) &&
           info.structTypeName.empty()) {
-        std::function<std::string(const Expr &)> inferPointerStructType = [&](const Expr &exprIn) -> std::string {
-          if (exprIn.kind == Expr::Kind::Name) {
-            auto localIt = localsIn.find(exprIn.name);
+        std::function<std::string(const Expr &)> inferPointerStructType =
+            [&](const Expr &exprIn) -> std::string {
+          if (exprIn.kind() == Expr::Kind::Name) {
+            auto localIt = localsIn.find(exprIn.name());
             if (localIt == localsIn.end()) {
               return "";
             }
@@ -237,35 +244,34 @@
             }
             return "";
           }
-          if (exprIn.kind != Expr::Kind::Call) {
+          if (exprIn.kind() != Expr::Kind::Call) {
             return "";
           }
           std::string memoryBuiltin;
           if (getBuiltinMemoryName(exprIn, memoryBuiltin)) {
-            if (memoryBuiltin == "alloc" && exprIn.templateArgs.size() == 1) {
+            if (memoryBuiltin == "alloc" && exprIn.templateArgs().size() == 1) {
               const std::string targetType =
-                  ir_lowerer::unwrapTopLevelUninitializedTypeText(exprIn.templateArgs.front());
+                  ir_lowerer::unwrapTopLevelUninitializedTypeText(exprIn.templateArgs().front());
               std::string resolvedStruct;
-              if (resolveStructTypeName(targetType, exprIn.namespacePrefix, resolvedStruct)) {
+              if (resolveStructTypeName(targetType, exprIn.namespacePrefix(), resolvedStruct)) {
                 return resolvedStruct;
               }
               return "";
             }
-            if (memoryBuiltin == "realloc" && exprIn.args.size() == 2) {
-              return inferPointerStructType(exprIn.args.front());
+            if (memoryBuiltin == "realloc" && exprIn.args().size() == 2) {
+              return inferPointerStructType(exprIn.args().front());
             }
           }
           std::string builtinName;
           if (getBuiltinOperatorName(exprIn, builtinName) &&
-              (builtinName == "plus" || builtinName == "minus") &&
-              exprIn.args.size() == 2) {
-            return inferPointerStructType(exprIn.args.front());
+              (builtinName == "plus" || builtinName == "minus") && exprIn.args().size() == 2) {
+            return inferPointerStructType(exprIn.args().front());
           }
-          if (isSimpleCallName(exprIn, "location") && exprIn.args.size() == 1) {
-            if (exprIn.args.front().kind != Expr::Kind::Name) {
+          if (isSimpleCallName(exprIn, "location") && exprIn.args().size() == 1) {
+            if (exprIn.args().front().kind() != Expr::Kind::Name) {
               return "";
             }
-            auto localIt = localsIn.find(exprIn.args.front().name);
+            auto localIt = localsIn.find(exprIn.args().front().name());
             return localIt == localsIn.end() ? "" : localIt->second.structTypeName;
           }
           return "";
@@ -288,7 +294,7 @@
       if (info.kind == LocalInfo::Kind::Value && !info.structTypeName.empty()) {
         info.valueKind = LocalInfo::ValueKind::Int64;
       }
-      for (const auto &transform : bindingTypeExprRef.transforms) {
+      for (const auto &transform : bindingTypeExprRef.transforms()) {
         if (normalizeCollectionBindingTypeName(transform.name) == "File") {
           info.isFileHandle = true;
           info.valueKind = LocalInfo::ValueKind::Int64;
@@ -386,7 +392,7 @@
            referencesVector) &&
           info.valueKind == LocalInfo::ValueKind::Unknown &&
           info.vectorStructElementSlotCount == 0) {
-        for (const auto &transform : bindingTypeExprRef.transforms) {
+        for (const auto &transform : bindingTypeExprRef.transforms()) {
           if (transform.templateArgs.size() != 1) {
             continue;
           }
@@ -414,7 +420,7 @@
           // An array of structs stores each element's slots inline after the count.
           if (info.kind == LocalInfo::Kind::Array) {
             if (resolveStructTypeName(
-                    elementTypeText, bindingTypeExprRef.namespacePrefix, elementStructPath) &&
+                    elementTypeText, bindingTypeExprRef.namespacePrefix(), elementStructPath) &&
                 resolveStructSlotLayout(elementStructPath, elementLayout)) {
               info.vectorStructElementSlotCount = elementLayout.totalSlots;
             }
@@ -422,7 +428,7 @@
           }
           if (ir_lowerer::resolveBuiltinVectorElementStructPath(
                   elementTypeText,
-                  bindingTypeExprRef.namespacePrefix,
+                  bindingTypeExprRef.namespacePrefix(),
                   [&](const std::string &typeName,
                       const std::string &namespacePrefix,
                       std::string &pathOut) {

@@ -192,12 +192,12 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &call = *program.definitions[0].returnExpr;
-  REQUIRE(call.kind == primec::Expr::Kind::Call);
-  CHECK(call.name == "mix");
-  REQUIRE(call.args.size() == 1);
-  REQUIRE(call.argNames.size() == 1);
-  CHECK_FALSE(call.argNames[0].has_value());
-  CHECK(call.args[0].kind == primec::Expr::Kind::Literal);
+  REQUIRE(call.kind() == primec::Expr::Kind::Call);
+  CHECK(call.name() == "mix");
+  REQUIRE(call.args().size() == 1);
+  REQUIRE(call.argNames().size() == 1);
+  CHECK_FALSE(call.argNames()[0].has_value());
+  CHECK(call.args()[0].kind() == primec::Expr::Kind::Literal);
 }
 
 TEST_CASE("call arguments accept comma-only body") {
@@ -216,10 +216,10 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &call = *program.definitions[0].returnExpr;
-  REQUIRE(call.kind == primec::Expr::Kind::Call);
-  CHECK(call.name == "mix");
-  CHECK(call.args.empty());
-  CHECK(call.argNames.empty());
+  REQUIRE(call.kind() == primec::Expr::Kind::Call);
+  CHECK(call.name() == "mix");
+  CHECK(call.args().empty());
+  CHECK(call.argNames().empty());
 }
 
 TEST_CASE("parenthesized expression requires closing paren") {

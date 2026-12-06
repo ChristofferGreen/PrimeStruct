@@ -29,15 +29,15 @@ TEST_CASE("ir lowerer setup type helper rejects canonical map access fallback to
   };
 
   primec::Expr atCall;
-  atCall.kind = primec::Expr::Kind::Call;
-  atCall.name = "/std/collections/map/at";
+  atCall.setKind(primec::Expr::Kind::Call);
+  atCall.setName("/std/collections/map/at");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool definitionMatched = false;
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       atCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -46,15 +46,15 @@ TEST_CASE("ir lowerer setup type helper rejects canonical map access fallback to
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr atUnsafeCall;
-  atUnsafeCall.kind = primec::Expr::Kind::Call;
-  atUnsafeCall.name = "/std/collections/map/at_unsafe";
+  atUnsafeCall.setKind(primec::Expr::Kind::Call);
+  atUnsafeCall.setName("/std/collections/map/at_unsafe");
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   definitionMatched = false;
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       atUnsafeCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -95,21 +95,21 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map access aliases thro
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Literal;
+  keyExpr.setKind(primec::Expr::Kind::Literal);
   keyExpr.intWidth = 32;
-  keyExpr.literalValue = 1;
+  keyExpr.setLiteralValue(1);
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool methodResolved = false;
 
   primec::Expr aliasCountCall;
-  aliasCountCall.kind = primec::Expr::Kind::Call;
-  aliasCountCall.name = "/map/count";
-  aliasCountCall.args = {receiverExpr};
+  aliasCountCall.setKind(primec::Expr::Kind::Call);
+  aliasCountCall.setName("/map/count");
+  aliasCountCall.mutableArgs() = {receiverExpr};
 
   int aliasCountResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
@@ -120,7 +120,7 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map access aliases thro
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasCountResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "/map/count");
+        CHECK(methodExpr.name() == "/map/count");
         return &canonicalCountDef;
       },
       getReturnInfo,
@@ -134,9 +134,9 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map access aliases thro
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   primec::Expr aliasAtCall;
-  aliasAtCall.kind = primec::Expr::Kind::Call;
-  aliasAtCall.name = "/map/at";
-  aliasAtCall.args = {receiverExpr, keyExpr};
+  aliasAtCall.setKind(primec::Expr::Kind::Call);
+  aliasAtCall.setName("/map/at");
+  aliasAtCall.mutableArgs() = {receiverExpr, keyExpr};
 
   int aliasAtResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
@@ -147,7 +147,7 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map access aliases thro
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasAtResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "/map/at");
+        CHECK(methodExpr.name() == "/map/at");
         return &canonicalAtDef;
       },
       getReturnInfo,
@@ -161,9 +161,9 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map access aliases thro
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   primec::Expr aliasAtUnsafeCall;
-  aliasAtUnsafeCall.kind = primec::Expr::Kind::Call;
-  aliasAtUnsafeCall.name = "/map/at_unsafe";
-  aliasAtUnsafeCall.args = {receiverExpr, keyExpr};
+  aliasAtUnsafeCall.setKind(primec::Expr::Kind::Call);
+  aliasAtUnsafeCall.setName("/map/at_unsafe");
+  aliasAtUnsafeCall.mutableArgs() = {receiverExpr, keyExpr};
 
   int aliasAtUnsafeResolveCalls = 0;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(
@@ -174,7 +174,7 @@ TEST_CASE("ir lowerer setup type helper rejects explicit map access aliases thro
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++aliasAtUnsafeResolveCalls;
         CHECK(methodExpr.isMethodCall);
-        CHECK(methodExpr.name == "/map/at_unsafe");
+        CHECK(methodExpr.name() == "/map/at_unsafe");
         return &canonicalAtUnsafeDef;
       },
       getReturnInfo,
@@ -207,16 +207,16 @@ TEST_CASE("ir lowerer setup type helper defers reordered positional bare access 
   };
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::StringLiteral;
-  keyExpr.stringValue = "only";
+  keyExpr.setKind(primec::Expr::Kind::StringLiteral);
+  keyExpr.setStringValue("only");
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr atUnsafeCall;
-  atUnsafeCall.kind = primec::Expr::Kind::Call;
-  atUnsafeCall.name = "at_unsafe";
-  atUnsafeCall.args = {keyExpr, receiverExpr};
+  atUnsafeCall.setKind(primec::Expr::Kind::Call);
+  atUnsafeCall.setName("at_unsafe");
+  atUnsafeCall.mutableArgs() = {keyExpr, receiverExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo mapLocal;
@@ -233,10 +233,11 @@ TEST_CASE("ir lowerer setup type helper defers reordered positional bare access 
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++resolveCalls;
-        if (!methodExpr.isMethodCall || methodExpr.args.empty()) {
+        if (!methodExpr.isMethodCall || methodExpr.args().empty()) {
           return static_cast<const primec::Definition *>(nullptr);
         }
-        if (methodExpr.args.front().kind == primec::Expr::Kind::Name && methodExpr.args.front().name == "items") {
+        if (methodExpr.args().front().kind() == primec::Expr::Kind::Name &&
+            methodExpr.args().front().name() == "items") {
           return &atUnsafeDef;
         }
         return static_cast<const primec::Definition *>(nullptr);
@@ -273,16 +274,16 @@ TEST_CASE("ir lowerer setup type helper defers reordered bare access graph facts
   };
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Name;
-  keyExpr.name = "key";
+  keyExpr.setKind(primec::Expr::Kind::Name);
+  keyExpr.setName("key");
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr atUnsafeCall;
-  atUnsafeCall.kind = primec::Expr::Kind::Call;
-  atUnsafeCall.name = "at_unsafe";
-  atUnsafeCall.args = {keyExpr, receiverExpr};
+  atUnsafeCall.setKind(primec::Expr::Kind::Call);
+  atUnsafeCall.setName("at_unsafe");
+  atUnsafeCall.mutableArgs() = {keyExpr, receiverExpr};
 
   primec::ir_lowerer::LocalMap staleLocals;
   primec::ir_lowerer::LocalInfo staleStringInfo;
@@ -305,13 +306,14 @@ TEST_CASE("ir lowerer setup type helper defers reordered bare access graph facts
       staleLocals,
       noCountClassifier,
       noCountClassifier,
-      [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::Expr &methodExpr,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++resolveCalls;
-        if (!methodExpr.isMethodCall || methodExpr.args.empty()) {
+        if (!methodExpr.isMethodCall || methodExpr.args().empty()) {
           return nullptr;
         }
-        if (methodExpr.args.front().kind == primec::Expr::Kind::Name &&
-            methodExpr.args.front().name == "items") {
+        if (methodExpr.args().front().kind() == primec::Expr::Kind::Name &&
+            methodExpr.args().front().name() == "items") {
           return &atUnsafeDef;
         }
         return nullptr;
@@ -321,7 +323,7 @@ TEST_CASE("ir lowerer setup type helper defers reordered bare access graph facts
       kindOut,
       &methodResolved,
       [](const primec::Expr &candidate, const primec::ir_lowerer::LocalMap &) {
-        return candidate.kind == primec::Expr::Kind::Name && candidate.name == "key"
+        return candidate.kind() == primec::Expr::Kind::Name && candidate.name() == "key"
                    ? ValueKind::Int64
                    : ValueKind::Unknown;
       }));
@@ -344,7 +346,7 @@ TEST_CASE("ir lowerer setup type helper defers reordered bare access graph facts
       kindOut,
       &methodResolved,
       [](const primec::Expr &candidate, const primec::ir_lowerer::LocalMap &) {
-        return candidate.kind == primec::Expr::Kind::Name && candidate.name == "key"
+        return candidate.kind() == primec::Expr::Kind::Name && candidate.name() == "key"
                    ? ValueKind::String
                    : ValueKind::Unknown;
       }));
@@ -393,16 +395,16 @@ TEST_CASE("ir lowerer setup type helper defers positional bare access calls") {
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
   primec::Expr fallbackReceiverExpr;
-  fallbackReceiverExpr.kind = primec::Expr::Kind::Name;
-  fallbackReceiverExpr.name = "fallback";
+  fallbackReceiverExpr.setKind(primec::Expr::Kind::Name);
+  fallbackReceiverExpr.setName("fallback");
 
   primec::Expr atCall;
-  atCall.kind = primec::Expr::Kind::Call;
-  atCall.name = "at";
-  atCall.args = {receiverExpr, fallbackReceiverExpr};
+  atCall.setKind(primec::Expr::Kind::Call);
+  atCall.setName("at");
+  atCall.mutableArgs() = {receiverExpr, fallbackReceiverExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo mapLocal;
@@ -420,11 +422,11 @@ TEST_CASE("ir lowerer setup type helper defers positional bare access calls") {
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++resolveCalls;
-        if (!methodExpr.isMethodCall || methodExpr.args.empty()) {
+        if (!methodExpr.isMethodCall || methodExpr.args().empty()) {
           return static_cast<const primec::Definition *>(nullptr);
         }
-        if (methodExpr.args.front().kind == primec::Expr::Kind::Name &&
-            methodExpr.args.front().name == "fallback") {
+        if (methodExpr.args().front().kind() == primec::Expr::Kind::Name &&
+            methodExpr.args().front().name() == "fallback") {
           return &atDef;
         }
         return static_cast<const primec::Definition *>(nullptr);
@@ -459,17 +461,17 @@ TEST_CASE("ir lowerer setup type helper defers reordered named bare access calls
   };
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::StringLiteral;
-  keyExpr.stringValue = "only";
+  keyExpr.setKind(primec::Expr::Kind::StringLiteral);
+  keyExpr.setStringValue("only");
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr atUnsafeCall;
-  atUnsafeCall.kind = primec::Expr::Kind::Call;
-  atUnsafeCall.name = "at_unsafe";
-  atUnsafeCall.args = {keyExpr, receiverExpr};
-  atUnsafeCall.argNames = {std::string("key"), std::string("values")};
+  atUnsafeCall.setKind(primec::Expr::Kind::Call);
+  atUnsafeCall.setName("at_unsafe");
+  atUnsafeCall.mutableArgs() = {keyExpr, receiverExpr};
+  atUnsafeCall.mutableArgNames() = {std::string("key"), std::string("values")};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo mapLocal;
@@ -486,10 +488,11 @@ TEST_CASE("ir lowerer setup type helper defers reordered named bare access calls
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++resolveCalls;
-        if (!methodExpr.isMethodCall || methodExpr.args.empty()) {
+        if (!methodExpr.isMethodCall || methodExpr.args().empty()) {
           return static_cast<const primec::Definition *>(nullptr);
         }
-        if (methodExpr.args.front().kind == primec::Expr::Kind::Name && methodExpr.args.front().name == "items") {
+        if (methodExpr.args().front().kind() == primec::Expr::Kind::Name &&
+            methodExpr.args().front().name() == "items") {
           return &atUnsafeDef;
         }
         return static_cast<const primec::Definition *>(nullptr);
@@ -524,17 +527,17 @@ TEST_CASE("ir lowerer setup type helper defers labeled named bare access calls")
   };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
   primec::Expr fallbackExpr;
-  fallbackExpr.kind = primec::Expr::Kind::Name;
-  fallbackExpr.name = "fallback";
+  fallbackExpr.setKind(primec::Expr::Kind::Name);
+  fallbackExpr.setName("fallback");
 
   primec::Expr atCall;
-  atCall.kind = primec::Expr::Kind::Call;
-  atCall.name = "at";
-  atCall.args = {valuesExpr, fallbackExpr};
-  atCall.argNames = {std::string("values"), std::string("index")};
+  atCall.setKind(primec::Expr::Kind::Call);
+  atCall.setName("at");
+  atCall.mutableArgs() = {valuesExpr, fallbackExpr};
+  atCall.mutableArgNames() = {std::string("values"), std::string("index")};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo leadingMapInfo;
@@ -557,11 +560,11 @@ TEST_CASE("ir lowerer setup type helper defers labeled named bare access calls")
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
         ++resolveCalls;
-        if (!methodExpr.isMethodCall || methodExpr.args.empty()) {
+        if (!methodExpr.isMethodCall || methodExpr.args().empty()) {
           return static_cast<const primec::Definition *>(nullptr);
         }
-        if (methodExpr.args.front().kind == primec::Expr::Kind::Name &&
-            methodExpr.args.front().name == "fallback") {
+        if (methodExpr.args().front().kind() == primec::Expr::Kind::Name &&
+            methodExpr.args().front().name() == "fallback") {
           return &atDef;
         }
         return static_cast<const primec::Definition *>(nullptr);
@@ -599,17 +602,17 @@ TEST_CASE("ir lowerer setup type helper resolves canonical soa get/ref call meth
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "values";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::Expr getCall;
-  getCall.kind = primec::Expr::Kind::Call;
-  getCall.name = "get";
-  getCall.args = {receiverExpr, indexExpr};
+  getCall.setKind(primec::Expr::Kind::Call);
+  getCall.setName("get");
+  getCall.mutableArgs() = {receiverExpr, indexExpr};
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool methodResolved = false;
@@ -627,7 +630,7 @@ TEST_CASE("ir lowerer setup type helper resolves canonical soa get/ref call meth
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr refCall = getCall;
-  refCall.name = "ref";
+  refCall.setName("ref");
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   CHECK(primec::ir_lowerer::resolveCountMethodCallReturnKind(
@@ -665,13 +668,13 @@ TEST_CASE("ir lowerer setup type helper resolves soa field call method return ki
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "values";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("values");
 
   primec::Expr fieldCall;
-  fieldCall.kind = primec::Expr::Kind::Call;
-  fieldCall.name = "x";
-  fieldCall.args = {receiverExpr};
+  fieldCall.setKind(primec::Expr::Kind::Call);
+  fieldCall.setName("x");
+  fieldCall.mutableArgs() = {receiverExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valuesLocal;

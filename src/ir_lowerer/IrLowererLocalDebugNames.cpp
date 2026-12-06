@@ -119,23 +119,23 @@ void recordBindingDebugSlots(IrFunction &function,
                              const LocalMap &locals,
                              size_t firstInstruction,
                              const ResolveStructSlotLayoutFn &resolveStructSlotLayout) {
-  const auto found = locals.find(stmt.name);
-  if (found == locals.end() || stmt.name.empty()) {
+  const auto found = locals.find(stmt.name());
+  if (found == locals.end() || stmt.name().empty()) {
     return;
   }
   const LocalInfo &info = found->second;
   if (!info.structTypeName.empty() && info.kind == LocalInfo::Kind::Value) {
     const int32_t base = ownedBlockBase(function, firstInstruction, info.index);
     if (base >= 0 && resolveStructSlotLayout) {
-      addStructBlock(function, stmt.name, info.structTypeName, base, resolveStructSlotLayout, 0);
-      addSlot(function, info.index, "", hiddenSlotType(1, "address of " + stmt.name));
+      addStructBlock(function, stmt.name(), info.structTypeName, base, resolveStructSlotLayout, 0);
+      addSlot(function, info.index, "", hiddenSlotType(1, "address of " + stmt.name()));
       return;
     }
     // The local holds the address of a block that lives elsewhere.
-    addSlot(function, info.index, stmt.name, "Reference<" + info.structTypeName + ">");
+    addSlot(function, info.index, stmt.name(), "Reference<" + info.structTypeName + ">");
     return;
   }
-  addSlot(function, info.index, stmt.name, localTypeText(&stmt, info));
+  addSlot(function, info.index, stmt.name(), localTypeText(&stmt, info));
 }
 
 void recordInlinedBodySlots(IrFunction &function,
@@ -162,11 +162,11 @@ void recordInlinedParameterSlots(IrFunction &function,
   const size_t leafStart = calleePath.find_last_of('/');
   const std::string calleeName = leafStart == std::string::npos ? calleePath : calleePath.substr(leafStart + 1);
   for (const Expr &param : callParams) {
-    const auto found = calleeLocals.find(param.name);
-    if (found == calleeLocals.end() || found->second.index < firstSlot || param.name.empty()) {
+    const auto found = calleeLocals.find(param.name());
+    if (found == calleeLocals.end() || found->second.index < firstSlot || param.name().empty()) {
       continue;
     }
-    recordParameterDebugSlot(function, calleeName + "." + param.name, &param, found->second);
+    recordParameterDebugSlot(function, calleeName + "." + param.name(), &param, found->second);
   }
 }
 

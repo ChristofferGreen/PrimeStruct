@@ -22,7 +22,7 @@ const primec::Definition *findDefinitionByPath(const primec::Program &program,
 const primec::Expr *findBindingStatementByName(const primec::Definition &definition,
                                                std::string_view name) {
   for (const auto &statement : definition.statements) {
-    if (statement.isBinding && statement.name == name) {
+    if (statement.isBinding && statement.name() == name) {
       return &statement;
     }
   }
@@ -54,10 +54,10 @@ void addSemanticBindingFact(primec::SemanticProgram &semanticProgram,
 primec::ir_lowerer::LocalInfo::ValueKind inferValueKindFromLocals(
     const primec::Expr &expr,
     const primec::ir_lowerer::LocalMap &locals) {
-  if (expr.kind != primec::Expr::Kind::Name) {
+  if (expr.kind() != primec::Expr::Kind::Name) {
     return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   }
-  const auto it = locals.find(expr.name);
+  const auto it = locals.find(expr.name());
   return it == locals.end() ? primec::ir_lowerer::LocalInfo::ValueKind::Unknown
                             : it->second.valueKind;
 }
@@ -66,7 +66,7 @@ primec::ir_lowerer::LocalInfo::ValueKind inferValueKindFromLocals(
 
 TEST_CASE("ir lowerer statement binding helper tolerates missing parameter callbacks") {
   primec::Expr param;
-  param.name = "value";
+  param.setName("value");
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 9;
@@ -93,24 +93,28 @@ TEST_CASE("ir lowerer statement binding helper tolerates missing parameter callb
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic struct reference parameters") {
   primec::Expr param;
-  param.name = "values";
-  param.namespacePrefix = "/pkg";
+  param.setName("values");
+  param.setNamespacePrefix("/pkg");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Reference<Pair>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 14;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo &infoOut) {
-        for (const auto &transform : expr.transforms) {
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo &infoOut) {
+        for (const auto &transform : expr.transforms()) {
           if (transform.name == "Pair" && transform.templateArgs.empty()) {
             infoOut.structTypeName = "/pkg/Pair";
             return;
           }
         }
-      }, info, error));
+      },
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -120,11 +124,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic struct refere
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic scalar pointer parameters") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Pointer<i32>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 14;
@@ -139,24 +143,28 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic scalar pointe
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic struct pointer parameters") {
   primec::Expr param;
-  param.name = "values";
-  param.namespacePrefix = "/pkg";
+  param.setName("values");
+  param.setNamespacePrefix("/pkg");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Pointer<Pair>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 14;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo &infoOut) {
-        for (const auto &transform : expr.transforms) {
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo &infoOut) {
+        for (const auto &transform : expr.transforms()) {
           if (transform.name == "Pair" && transform.templateArgs.empty()) {
             infoOut.structTypeName = "/pkg/Pair";
             return;
           }
         }
-      }, info, error));
+      },
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -167,11 +175,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic struct pointe
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic borrowed map parameters") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Reference</std/collections/map<i32, i32>>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 13;
@@ -190,11 +198,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic borrowed map 
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic pointer map parameters") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Pointer</std/collections/map<i32, i32>>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 13;
@@ -212,11 +220,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic pointer map p
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic pointer vector parameters") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Pointer<vector<i32>>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 13;
@@ -232,11 +240,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic pointer vecto
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic pointer soa parameters") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Pointer<soa<Particle>>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 13;
@@ -253,11 +261,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic pointer soa p
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic borrowed imported SoaVector parameters") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Reference<SoaVector<Particle>>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 13;
@@ -276,11 +284,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic borrowed impo
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic pointer imported SoaVector parameters") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Pointer<SoaVector<Particle>>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 13;
@@ -299,11 +307,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic pointer impor
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic soa parameters") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("soa<Particle>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 13;
@@ -319,11 +327,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic soa parameter
 
 TEST_CASE("ir lowerer statement binding helper keeps specialized experimental soa") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   primec::Transform referenceTransform;
   referenceTransform.name = "Reference";
   referenceTransform.templateArgs.push_back(kSpecializedExperimentalSoaVectorStructType);
-  param.transforms.push_back(referenceTransform);
+  param.mutableTransforms().push_back(referenceTransform);
 
   auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters();
 
@@ -406,12 +414,13 @@ main() {
       bindingFact->bindingTypeText.find("SoaVector") != std::string::npos ||
       bindingFact->bindingTypeText.find("soa") != std::string::npos;
   CHECK(hasSoaVectorText);
-  const bool hasRawElementType = !scoreRefs->parameters.front().transforms.empty() &&
-                                 !scoreRefs->parameters.front().transforms.front().templateArgs.empty();
+  const bool hasRawElementType =
+      !scoreRefs->parameters.front().transforms().empty() &&
+      !scoreRefs->parameters.front().transforms().front().templateArgs.empty();
   CHECK(hasRawElementType);
   if (hasRawElementType) {
     const std::string &rawElementTypeText =
-        scoreRefs->parameters.front().transforms.front().templateArgs.front();
+        scoreRefs->parameters.front().transforms().front().templateArgs.front();
     INFO("rawElementTypeText=" << rawElementTypeText);
     const bool rawHasSoaVectorText =
         rawElementTypeText.find("SoaVector") != std::string::npos ||
@@ -458,12 +467,12 @@ main() {
 
 TEST_CASE("ir lowerer statement binding helper uses semantic-product args-pack binding types") {
   primec::Expr param;
-  param.name = "values";
-  param.namespacePrefix = "/pkg";
+  param.setName("values");
+  param.setNamespacePrefix("/pkg");
   param.semanticNodeId = 9101;
   primec::Transform argsTransform;
   argsTransform.name = "args";
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::SemanticProgram semanticProgram;
   semanticProgram.bindingFacts.push_back(primec::SemanticProgramBindingFact{
@@ -497,9 +506,7 @@ TEST_CASE("ir lowerer statement binding helper uses semantic-product args-pack b
       [](const primec::Expr &expr) {
         return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
       },
-      [](const primec::Expr &expr) {
-        return primec::ir_lowerer::bindingKindFromTransforms(expr);
-      },
+      [](const primec::Expr &expr) { return primec::ir_lowerer::bindingKindFromTransforms(expr); },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
         return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
       },
@@ -510,7 +517,7 @@ TEST_CASE("ir lowerer statement binding helper uses semantic-product args-pack b
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo &infoOut) {
-        for (const auto &transform : expr.transforms) {
+        for (const auto &transform : expr.transforms()) {
           if (transform.name == "Pair" && transform.templateArgs.empty()) {
             infoOut.structTypeName = "/pkg/Pair";
             return;
@@ -534,11 +541,11 @@ TEST_CASE("ir lowerer statement binding helper uses semantic-product args-pack b
 
 TEST_CASE("ir lowerer statement binding helper rejects missing semantic args-pack binding type") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   param.semanticNodeId = 9102;
   primec::Transform argsTransform;
   argsTransform.name = "args";
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::SemanticProgram semanticProgram;
   const auto semanticIndex =
@@ -579,11 +586,11 @@ TEST_CASE("ir lowerer statement binding helper rejects missing semantic args-pac
 
 TEST_CASE("ir lowerer statement binding helper rejects incomplete semantic args-pack binding type") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   param.semanticNodeId = 9103;
   primec::Transform argsTransform;
   argsTransform.name = "args";
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::SemanticProgram semanticProgram;
   semanticProgram.bindingFacts.push_back(primec::SemanticProgramBindingFact{
@@ -646,15 +653,15 @@ TEST_CASE("ir lowerer statement binding helper preserves inferred borrowed soa r
   callee.transforms.push_back(returnTransform);
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
+  stmt.setKind(primec::Expr::Kind::Call);
   stmt.isBinding = true;
-  stmt.name = "borrowed";
-  stmt.namespacePrefix = "/pkg";
+  stmt.setName("borrowed");
+  stmt.setNamespacePrefix("/pkg");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "slice_ref";
-  init.namespacePrefix = "/pkg";
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("slice_ref");
+  init.setNamespacePrefix("/pkg");
 
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
@@ -674,7 +681,7 @@ TEST_CASE("ir lowerer statement binding helper preserves inferred borrowed soa r
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
           [&](const primec::Expr &expr) -> const primec::Definition * {
-            return expr.name == "slice_ref" ? &callee : nullptr;
+            return expr.name() == "slice_ref" ? &callee : nullptr;
           });
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Reference);
@@ -694,15 +701,15 @@ TEST_CASE("ir lowerer statement binding helper preserves inferred borrowed map r
   callee.transforms.push_back(returnTransform);
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
+  stmt.setKind(primec::Expr::Kind::Call);
   stmt.isBinding = true;
-  stmt.name = "borrowed";
-  stmt.namespacePrefix = "/pkg";
+  stmt.setName("borrowed");
+  stmt.setNamespacePrefix("/pkg");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "pick_map";
-  init.namespacePrefix = "/pkg";
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("pick_map");
+  init.setNamespacePrefix("/pkg");
 
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
@@ -722,7 +729,7 @@ TEST_CASE("ir lowerer statement binding helper preserves inferred borrowed map r
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
           [&](const primec::Expr &expr) -> const primec::Definition * {
-            return expr.name == "pick_map" ? &callee : nullptr;
+            return expr.name() == "pick_map" ? &callee : nullptr;
           });
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Reference);
@@ -736,23 +743,23 @@ TEST_CASE("ir lowerer statement binding helper preserves inferred borrowed map r
 
 TEST_CASE("ir lowerer statement binding helper classifies explicit soa locals with specialized struct paths compatibility") {
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
+  stmt.setKind(primec::Expr::Kind::Call);
   stmt.isBinding = true;
-  stmt.name = "values";
+  stmt.setName("values");
 
   primec::Transform typeTransform;
   typeTransform.name = "SoaVector";
   typeTransform.templateArgs.push_back("Particle");
-  stmt.transforms.push_back(typeTransform);
+  stmt.mutableTransforms().push_back(typeTransform);
 
   primec::Transform mutTransform;
   mutTransform.name = "mut";
-  stmt.transforms.push_back(mutTransform);
+  stmt.mutableTransforms().push_back(mutTransform);
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "soaVectorNew";
-  init.templateArgs.push_back("Particle");
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("soaVectorNew");
+  init.mutableTemplateArgs().push_back("Particle");
 
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
@@ -794,32 +801,32 @@ TEST_CASE(
   locals.emplace("values", valuesInfo);
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
+  stmt.setKind(primec::Expr::Kind::Call);
   stmt.isBinding = true;
-  stmt.name = "head";
+  stmt.setName("head");
 
   primec::Transform typeTransform;
   typeTransform.name = "SoaVector";
   typeTransform.templateArgs.push_back("Particle");
-  stmt.transforms.push_back(typeTransform);
+  stmt.mutableTransforms().push_back(typeTransform);
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
 
   primec::Expr atExpr;
-  atExpr.kind = primec::Expr::Kind::Call;
-  atExpr.name = "at";
-  atExpr.args = {valuesName, indexExpr};
+  atExpr.setKind(primec::Expr::Kind::Call);
+  atExpr.setName("at");
+  atExpr.mutableArgs() = {valuesName, indexExpr};
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "dereference";
-  init.args = {atExpr};
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("dereference");
+  init.mutableArgs() = {atExpr};
 
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
@@ -861,32 +868,32 @@ TEST_CASE(
   locals.emplace("values", valuesInfo);
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
+  stmt.setKind(primec::Expr::Kind::Call);
   stmt.isBinding = true;
-  stmt.name = "head";
+  stmt.setName("head");
 
   primec::Transform typeTransform;
   typeTransform.name = "SoaVector";
   typeTransform.templateArgs.push_back("Particle");
-  stmt.transforms.push_back(typeTransform);
+  stmt.mutableTransforms().push_back(typeTransform);
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
 
   primec::Expr atExpr;
-  atExpr.kind = primec::Expr::Kind::Call;
-  atExpr.name = "at";
-  atExpr.args = {valuesName, indexExpr};
+  atExpr.setKind(primec::Expr::Kind::Call);
+  atExpr.setName("at");
+  atExpr.mutableArgs() = {valuesName, indexExpr};
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "dereference";
-  init.args = {atExpr};
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("dereference");
+  init.mutableArgs() = {atExpr};
 
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
@@ -945,7 +952,7 @@ main() {
   REQUIRE(mainDef != nullptr);
   const primec::Expr *binding = findBindingStatementByName(*mainDef, "r0");
   REQUIRE(binding != nullptr);
-  REQUIRE(binding->args.size() == 1);
+  REQUIRE(binding->args().size() == 1);
 
   auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
   const auto semanticProductTargets =
@@ -954,7 +961,7 @@ main() {
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
           *binding,
-          binding->args.front(),
+          binding->args().front(),
           {},
           bindingTypeAdapters.hasExplicitBindingTypeTransform,
           bindingTypeAdapters.bindingKind,
@@ -1106,9 +1113,8 @@ main([array<string>] args) {
       error,
       {},
       [&](const primec::Expr &expr) -> const primec::Definition * {
-        if (!expr.name.empty() &&
-            expr.name.rfind("/std/collections/vector/Vector__", 0) == 0) {
-          return findDefinitionByPath(program, expr.name);
+        if (!expr.name().empty() && expr.name().rfind("/std/collections/vector/Vector__", 0) == 0) {
+          return findDefinitionByPath(program, expr.name());
         }
         return nullptr;
       },
@@ -1143,7 +1149,7 @@ main() {
   REQUIRE(mainDef != nullptr);
   const primec::Expr *binding = findBindingStatementByName(*mainDef, "values");
   REQUIRE(binding != nullptr);
-  REQUIRE(binding->args.size() == 1);
+  REQUIRE(binding->args().size() == 1);
 
   std::unordered_map<std::string, const primec::Definition *> defMap;
   std::unordered_set<std::string> structNames;
@@ -1163,7 +1169,7 @@ main() {
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
           *binding,
-          binding->args.front(),
+          binding->args().front(),
           {},
           bindingTypeAdapters.hasExplicitBindingTypeTransform,
           bindingTypeAdapters.bindingKind,
@@ -1188,17 +1194,17 @@ main() {
 
 TEST_CASE("ir lowerer statement binding helper leaves explicit bare struct locals unresolved") {
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
+  stmt.setKind(primec::Expr::Kind::Call);
   stmt.isBinding = true;
-  stmt.name = "holder";
+  stmt.setName("holder");
 
   primec::Transform typeTransform;
   typeTransform.name = "Holder";
-  stmt.transforms.push_back(typeTransform);
+  stmt.mutableTransforms().push_back(typeTransform);
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "Holder";
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("Holder");
 
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
@@ -1249,7 +1255,7 @@ main() {
   REQUIRE(mainDef != nullptr);
   const primec::Expr *binding = findBindingStatementByName(*mainDef, "holder");
   REQUIRE(binding != nullptr);
-  REQUIRE(binding->args.size() == 1);
+  REQUIRE(binding->args().size() == 1);
 
   auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
   const auto semanticProductTargets =
@@ -1258,7 +1264,7 @@ main() {
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
           *binding,
-          binding->args.front(),
+          binding->args().front(),
           {},
           bindingTypeAdapters.hasExplicitBindingTypeTransform,
           bindingTypeAdapters.bindingKind,
@@ -1283,19 +1289,19 @@ TEST_CASE(
     "ir lowerer statement binding helper classifies explicit file locals "
     "without struct layout names") {
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
+  stmt.setKind(primec::Expr::Kind::Call);
   stmt.isBinding = true;
-  stmt.name = "file";
+  stmt.setName("file");
 
   primec::Transform typeTransform;
   typeTransform.name = "File";
   typeTransform.templateArgs.push_back("Read");
-  stmt.transforms.push_back(typeTransform);
+  stmt.mutableTransforms().push_back(typeTransform);
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "File";
-  init.templateArgs.push_back("Read");
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("File");
+  init.mutableTemplateArgs().push_back("Read");
 
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
@@ -1332,13 +1338,13 @@ TEST_CASE(
   locals.emplace("source", staleSourceInfo);
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
+  stmt.setKind(primec::Expr::Kind::Call);
   stmt.isBinding = true;
-  stmt.name = "selected";
+  stmt.setName("selected");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Name;
-  init.name = "source";
+  init.setKind(primec::Expr::Kind::Name);
+  init.setName("source");
   init.semanticNodeId = 9201;
 
   primec::SemanticProgram semanticProgram;
@@ -1388,13 +1394,13 @@ TEST_CASE(
   pairDef.transforms.push_back(structTransform);
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
+  stmt.setKind(primec::Expr::Kind::Call);
   stmt.isBinding = true;
-  stmt.name = "selected";
+  stmt.setName("selected");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Name;
-  init.name = "source";
+  init.setKind(primec::Expr::Kind::Name);
+  init.setName("source");
   init.semanticNodeId = 9202;
 
   primec::SemanticProgram semanticProgram;
@@ -1418,7 +1424,7 @@ TEST_CASE(
           },
           inferValueKindFromLocals,
           [&](const primec::Expr &expr) -> const primec::Definition * {
-            return expr.name == "Pair" || expr.name == "/pkg/Pair" ? &pairDef : nullptr;
+            return expr.name() == "Pair" || expr.name() == "/pkg/Pair" ? &pairDef : nullptr;
           },
           &semanticProgram,
           &semanticIndex);
@@ -1447,13 +1453,13 @@ TEST_CASE(
   pairDef.transforms.push_back(structTransform);
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
+  stmt.setKind(primec::Expr::Kind::Call);
   stmt.isBinding = true;
-  stmt.name = "selected";
+  stmt.setName("selected");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Name;
-  init.name = "source";
+  init.setKind(primec::Expr::Kind::Name);
+  init.setName("source");
   init.semanticNodeId = 9204;
 
   primec::SemanticProgram semanticProgram;
@@ -1477,7 +1483,7 @@ TEST_CASE(
           },
           inferValueKindFromLocals,
           [&](const primec::Expr &expr) -> const primec::Definition * {
-            return expr.name == "Pair" || expr.name == "/pkg/Pair" ? &pairDef : nullptr;
+            return expr.name() == "Pair" || expr.name() == "/pkg/Pair" ? &pairDef : nullptr;
           },
           &semanticProgram,
           &semanticIndex);
@@ -1499,13 +1505,13 @@ TEST_CASE(
   locals.emplace("source", staleSourceInfo);
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
+  stmt.setKind(primec::Expr::Kind::Call);
   stmt.isBinding = true;
-  stmt.name = "selected";
+  stmt.setName("selected");
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Name;
-  init.name = "source";
+  init.setKind(primec::Expr::Kind::Name);
+  init.setName("source");
   init.semanticNodeId = 9203;
 
   primec::SemanticProgram semanticProgram;
@@ -1538,11 +1544,11 @@ TEST_CASE(
 
 TEST_CASE("ir lowerer statement binding helper classifies variadic map parameters") {
   primec::Expr param;
-  param.name = "values";
+  param.setName("values");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("map<i32, bool>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 11;
@@ -1559,7 +1565,7 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic map parameter
 
 TEST_CASE("ir lowerer statement binding helper rejects string reference parameters") {
   primec::Expr param;
-  param.name = "label";
+  param.setName("label");
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 4;
@@ -1588,11 +1594,11 @@ TEST_CASE("ir lowerer statement binding helper rejects string reference paramete
 
 TEST_CASE("ir lowerer statement binding helper rejects variadic string reference parameters with arg-pack diagnostic") {
   primec::Expr param;
-  param.name = "labels";
+  param.setName("labels");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Reference<string>");
-  param.transforms.push_back(argsTransform);
+  param.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 4;
@@ -1667,12 +1673,12 @@ TEST_CASE("ir lowerer statement binding helper rejects unknown uninitialized val
 
 TEST_CASE("ir lowerer statement binding helper emits literal string bindings") {
   primec::Expr stmt;
-  stmt.name = "label";
+  stmt.setName("label");
   stmt.isBinding = true;
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::StringLiteral;
-  init.stringValue = "\"hello\"utf8";
+  init.setKind(primec::Expr::Kind::StringLiteral);
+  init.setStringValue("\"hello\"utf8");
 
   primec::ir_lowerer::LocalMap locals;
   int32_t nextLocal = 5;
@@ -1723,20 +1729,20 @@ TEST_CASE("ir lowerer statement binding helper emits checked argv string binding
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr stmt;
-  stmt.name = "argText";
+  stmt.setName("argText");
   stmt.isBinding = true;
 
   primec::Expr argvName;
-  argvName.kind = primec::Expr::Kind::Name;
-  argvName.name = "argv";
+  argvName.setKind(primec::Expr::Kind::Name);
+  argvName.setName("argv");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 2;
+  indexExpr.setLiteralValue(2);
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "at";
-  init.args = {argvName, indexExpr};
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("at");
+  init.mutableArgs() = {argvName, indexExpr};
 
   primec::ir_lowerer::LocalMap locals;
   int32_t nextLocal = 9;
@@ -1753,18 +1759,18 @@ TEST_CASE("ir lowerer statement binding helper emits checked argv string binding
       [](const primec::Expr &) { return true; },
       [](const std::string &) { return 0; },
       [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        instructions.push_back({primec::IrOpcode::PushI32, expr.literalValue});
+        instructions.push_back({primec::IrOpcode::PushI32, expr.literalValue()});
         return true;
       },
       [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.kind == primec::Expr::Kind::Literal) {
+        if (expr.kind() == primec::Expr::Kind::Literal) {
           return ValueKind::Int32;
         }
         return ValueKind::Unknown;
       },
       [&]() { return nextTempLocal++; },
       [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        return expr.kind == primec::Expr::Kind::Name && expr.name == "argv";
+        return expr.kind() == primec::Expr::Kind::Name && expr.name() == "argv";
       },
       [&]() {
         ++boundsCalls;

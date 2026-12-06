@@ -96,43 +96,43 @@ PhaseStatus rewriteCollectionHelperTemplate(ExprRewriteContext &rc) {
       return rc.done(false);
     }
   }
-  if (!expr.isBinding) {
-    if (!expr.isMethodCall && expr.namespacePrefix.empty() &&
-        expr.name.find('/') == std::string::npos && expr.args.size() == 1 &&
-        !hasNamedCallArguments(expr) && expr.templateArgs.empty() && !expr.hasBodyArguments &&
-        expr.bodyArguments.empty()) {
+  if (!expr.isBinding && expr.kind() == Expr::Kind::Call) {
+    if (!expr.isMethodCall && expr.namespacePrefix().empty() &&
+        expr.name().find('/') == std::string::npos && expr.args().size() == 1 &&
+        !hasNamedCallArguments(expr) && expr.templateArgs().empty() && !expr.hasBodyArguments &&
+        expr.bodyArguments().empty()) {
       semantics::BindingInfo receiverInfo;
       if (inferBindingTypeForMonomorph(
-              expr.args.front(), params, locals, allowMathBare, ctx, receiverInfo) &&
+              expr.args().front(), params, locals, allowMathBare, ctx, receiverInfo) &&
           receiverInfo.typeTemplateArg.empty()) {
         const std::string receiverType = semantics::normalizeBindingTypeName(receiverInfo.typeName);
         if (receiverType == "i32" || receiverType == "i64" || receiverType == "u64" ||
             receiverType == "u8" || receiverType == "bool" || receiverType == "f32" ||
             receiverType == "f64" || receiverType == "integer" || receiverType == "decimal" ||
             receiverType == "complex") {
-          const std::string methodStylePath = "/" + receiverType + "/" + expr.name;
+          const std::string methodStylePath = "/" + receiverType + "/" + expr.name();
           if (ctx.sourceDefs.count(methodStylePath) > 0 ||
               ctx.helperOverloads.count(methodStylePath) > 0) {
-            expr.name = methodStylePath;
+            expr.setName(methodStylePath);
           }
         }
       }
     }
-    if (expr.isMethodCall && (expr.name == "at" || expr.name == "at_unsafe") &&
-        expr.namespacePrefix.empty() && !expr.args.empty() &&
-        inferCollectionReceiverFamilyForRewrite(rc, &expr.args.front()) == "string") {
+    if (expr.isMethodCall && (expr.name() == "at" || expr.name() == "at_unsafe") &&
+        expr.namespacePrefix().empty() && !expr.args().empty() &&
+        inferCollectionReceiverFamilyForRewrite(rc, &expr.mutableArgs().front()) == "string") {
       expr.isMethodCall = false;
-      expr.namespacePrefix.clear();
+      expr.mutableNamespacePrefix().clear();
     }
     auto helperReturnSoaRefHelper = [&]() -> std::string {
-      if (expr.args.empty() || expr.args.front().kind != Expr::Kind::Call) {
+      if (expr.args().empty() || expr.args().front().kind() != Expr::Kind::Call) {
         return std::string{};
       }
-      std::string normalizedName = expr.name;
+      std::string normalizedName = expr.name();
       if (!normalizedName.empty() && normalizedName.front() == '/') {
         normalizedName.erase(normalizedName.begin());
       }
-      std::string normalizedPrefix = expr.namespacePrefix;
+      std::string normalizedPrefix = expr.namespacePrefix();
       if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
         normalizedPrefix.erase(normalizedPrefix.begin());
       }
@@ -196,14 +196,15 @@ PhaseStatus rewriteCollectionHelperTemplate(ExprRewriteContext &rc) {
                              helperReturnSoaRefHelper) == 0 &&
         ctx.helperOverloads.count(templateMonomorphSamePathSoaHelperPrefix() +
                                   helperReturnSoaRefHelper) == 0 &&
-        !resolvesSoaReceiverForRewrite(rc, expr.args.front())) {
-      if (expr.args.size() != 2) {
+        !resolvesSoaReceiverForRewrite(rc, expr.args().front())) {
+      if (expr.args().size() != 2) {
         error = "argument count mismatch for builtin " + helperReturnSoaRefHelper;
         return rc.done(false);
       }
-      const Expr &indexExpr = expr.args[1];
-      if (indexExpr.kind == Expr::Kind::BoolLiteral || indexExpr.kind == Expr::Kind::FloatLiteral ||
-          indexExpr.kind == Expr::Kind::StringLiteral) {
+      const Expr &indexExpr = expr.args()[1];
+      if (indexExpr.kind() == Expr::Kind::BoolLiteral ||
+          indexExpr.kind() == Expr::Kind::FloatLiteral ||
+          indexExpr.kind() == Expr::Kind::StringLiteral) {
         error = helperReturnSoaRefHelper + " requires integer index";
         return rc.done(false);
       }
@@ -215,31 +216,37 @@ PhaseStatus rewriteCollectionHelperTemplate(ExprRewriteContext &rc) {
       return rc.done(false);
     }
   }
-  const bool isPackAtIntrinsic = !expr.isMethodCall && !expr.isBinding && expr.name == "pack_at";
+  const bool isPackAtIntrinsic = !expr.isMethodCall && !expr.isBinding && expr.name() == "pack_at";
   const bool isTypeofSymbolIntrinsic =
-      !expr.isMethodCall && !expr.isBinding && expr.name == "typeof";
+      !expr.isMethodCall && !expr.isBinding && expr.name() == "typeof";
   rc.allConcrete = true;
   if (!isPackAtIntrinsic && !isTypeofSymbolIntrinsic &&
-      !resolveTemplateArgumentList(
-          expr.templateArgs, mapping, allowedParams, namespacePrefix, ctx, error, allConcrete)) {
+      !resolveTemplateArgumentList(expr.mutableTemplateArgs(),
+                                   mapping,
+                                   allowedParams,
+                                   namespacePrefix,
+                                   ctx,
+                                   error,
+                                   allConcrete)) {
     return rc.done(false);
   }
-  if (expr.name.rfind("/__Function", 0) == 0) {
-    writeFunctionTypeArgumentPathsOut(expr.templateArgs, namespacePrefix, ctx);
+  if (expr.name().rfind("/__Function", 0) == 0) {
+    writeFunctionTypeArgumentPathsOut(expr.mutableTemplateArgs(), namespacePrefix, ctx);
   }
   if (isPackAtIntrinsic) {
-    if (expr.templateArgs.size() != 2) {
+    if (expr.templateArgs().size() != 2) {
       error = "pack_at requires integer index and field-stem template arguments";
       return rc.done(false);
     }
-    if (expr.args.size() != 1 || hasNamedCallArguments(expr) || expr.hasBodyArguments ||
-        !expr.bodyArguments.empty()) {
+    if (expr.args().size() != 1 || hasNamedCallArguments(expr) || expr.hasBodyArguments ||
+        !expr.bodyArguments().empty()) {
       error = "pack_at requires exactly one receiver argument";
       return rc.done(false);
     }
     uint64_t packIndex = 0;
-    if (!resolveTemplateIndexText(expr.templateArgs[0], mapping, packIndex)) {
-      error = "pack_at index must resolve to an integer template argument: " + expr.templateArgs[0];
+    if (!resolveTemplateIndexText(expr.templateArgs()[0], mapping, packIndex)) {
+      error =
+          "pack_at index must resolve to an integer template argument: " + expr.templateArgs()[0];
       return rc.done(false);
     }
     auto isPackAtFieldStem = [](const std::string &text) {
@@ -254,7 +261,7 @@ PhaseStatus rewriteCollectionHelperTemplate(ExprRewriteContext &rc) {
       }
       return true;
     };
-    std::string fieldStem = trimAscii(expr.templateArgs[1]);
+    std::string fieldStem = trimAscii(expr.templateArgs()[1]);
     if (!isPackAtFieldStem(fieldStem)) {
       error = "pack_at field stem must be an identifier: " + fieldStem;
       return rc.done(false);
@@ -262,13 +269,13 @@ PhaseStatus rewriteCollectionHelperTemplate(ExprRewriteContext &rc) {
     if (ctx.currentRewriteDefinition != nullptr &&
         ctx.currentRewriteDefinition->templatePackBindings.size() == 1 &&
         packIndex >= ctx.currentRewriteDefinition->templatePackBindings.front().arguments.size()) {
-      error = "pack_at index out of range: " + fieldStem + "[" + expr.templateArgs[0] + "] has " +
+      error = "pack_at index out of range: " + fieldStem + "[" + expr.templateArgs()[0] + "] has " +
               std::to_string(
                   ctx.currentRewriteDefinition->templatePackBindings.front().arguments.size()) +
               " elements";
       return rc.done(false);
     }
-    if (!rewriteExpr(expr.args.front(),
+    if (!rewriteExpr(expr.mutableArgs().front(),
                      mapping,
                      allowedParams,
                      namespacePrefix,
@@ -279,10 +286,10 @@ PhaseStatus rewriteCollectionHelperTemplate(ExprRewriteContext &rc) {
                      allowMathBare)) {
       return rc.done(false);
     }
-    expr.name = generatedPackFieldName(fieldStem, static_cast<size_t>(packIndex));
-    expr.sourceName = expr.name;
-    expr.templateArgs.clear();
-    expr.templateArgDetails.clear();
+    expr.setName(generatedPackFieldName(fieldStem, static_cast<size_t>(packIndex)));
+    expr.setSourceName(expr.name());
+    expr.mutableTemplateArgs().clear();
+    expr.mutableTemplateArgDetails().clear();
     expr.isMethodCall = true;
     expr.sourceIsMethodCall = true;
     expr.isFieldAccess = true;
@@ -293,6 +300,9 @@ PhaseStatus rewriteCollectionHelperTemplate(ExprRewriteContext &rc) {
 
 PhaseStatus rewritePlainCallReference(ExprRewriteContext &rc) {
   Expr &expr = rc.expr;
+  if (expr.kind() != Expr::Kind::Call) {
+    return PhaseStatus::Continue;
+  }
   const SubstMap &mapping = rc.mapping;
   const std::unordered_set<std::string> &allowedParams = rc.allowedParams;
   const std::string &namespacePrefix = rc.namespacePrefix;
@@ -325,12 +335,15 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
   const std::vector<semantics::ParameterInfo> &params = rc.params;
   auto &allowMathBare = rc.allowMathBare;
   auto &allConcrete = rc.allConcrete;
+  if (expr.kind() != Expr::Kind::Call) {
+    return PhaseStatus::Continue;
+  }
   if (expr.isMethodCall) {
-    if (!expr.args.empty()) {
-      if (!rewriteNestedExperimentalKeyValueConstructorValue(rc, expr.args.front())) {
+    if (!expr.args().empty()) {
+      if (!rewriteNestedExperimentalKeyValueConstructorValue(rc, expr.mutableArgs().front())) {
         return rc.done(false);
       }
-      if (!rewriteNestedExperimentalVectorConstructorValue(rc, expr.args.front())) {
+      if (!rewriteNestedExperimentalVectorConstructorValue(rc, expr.mutableArgs().front())) {
         return rc.done(false);
       }
     }
@@ -344,7 +357,7 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
         return rc.done(false);
       }
       const bool preserveExplicitCompatibilityTemplateMethodPath =
-          !expr.templateArgs.empty() && shouldPreserveCompatibilityTemplatePath(methodPath, ctx);
+          !expr.templateArgs().empty() && shouldPreserveCompatibilityTemplatePath(methodPath, ctx);
       if (preserveExplicitCompatibilityTemplateMethodPath) {
         error = "template arguments are only supported on templated definitions: " +
                 helperOverloadDisplayPath(methodPath, ctx);
@@ -360,8 +373,8 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
       if (!preserveExplicitCompatibilityTemplateMethodPath &&
           preferredCollectionHelperMethodPath != methodPath) {
         methodPath = preferredCollectionHelperMethodPath;
-        expr.name = preferredCollectionHelperMethodPath;
-        expr.namespacePrefix.clear();
+        expr.setName(preferredCollectionHelperMethodPath);
+        expr.mutableNamespacePrefix().clear();
       }
       const std::string experimentalVectorMethodPath =
           experimentalVectorHelperPathForCanonicalHelper(methodPath);
@@ -381,7 +394,7 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
                                                 namespacePrefix,
                                                 ctx)) {
         methodPath = experimentalVectorMethodPath;
-        if (expr.templateArgs.empty()) {
+        if (expr.templateArgs().empty()) {
           std::vector<std::string> receiverTemplateArgs;
           if (resolveCollectionVectorValueReceiverTemplateArgs(
                   collectionHelperReceiverExpr(rc, expr),
@@ -391,12 +404,13 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
                   namespacePrefix,
                   ctx,
                   receiverTemplateArgs)) {
-            expr.templateArgs = std::move(receiverTemplateArgs);
+            expr.mutableTemplateArgs() = std::move(receiverTemplateArgs);
             allConcrete = true;
           }
         }
       }
-      if (expr.templateArgs.empty() && collection_helpers::isBorrowedVectorHelperPath(methodPath)) {
+      if (expr.templateArgs().empty() &&
+          collection_helpers::isBorrowedVectorHelperPath(methodPath)) {
         // TODO-5375: element type of the borrowed `Reference<vector<T>>` receiver.
         semantics::BindingInfo borrowedReceiver;
         std::string vectorBase;
@@ -411,17 +425,17 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
                 vectorBase,
                 elementType) &&
             semantics::normalizeBindingTypeName(vectorBase) == "vector" && !elementType.empty()) {
-          expr.templateArgs = {elementType};
+          expr.mutableTemplateArgs() = {elementType};
           allConcrete = true;
         }
       }
       const bool methodWasTemplate = ctx.templateDefs.count(methodPath) > 0;
-      if (!expr.templateArgs.empty() && !methodWasTemplate) {
+      if (!expr.templateArgs().empty() && !methodWasTemplate) {
         if (!shouldPreserveCompatibilityTemplatePath(methodPath, ctx)) {
           methodPath = preferVectorStdlibTemplatePath(methodPath, ctx);
         }
       }
-      if (expr.templateArgs.empty()) {
+      if (expr.templateArgs().empty()) {
         methodPath = preferVectorStdlibImplicitTemplatePath(
             expr, methodPath, locals, params, allowMathBare, ctx, namespacePrefix);
       }
@@ -433,16 +447,16 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
       if (shouldRewriteCanonicalSoaMethodToExperimental &&
           !experimentalSoaVectorMethodPath.empty()) {
         methodPath = experimentalSoaVectorMethodPath;
-        if (expr.templateArgs.empty()) {
+        if (expr.templateArgs().empty()) {
           std::vector<std::string> receiverTemplateArgs;
           if (resolveExperimentalSoaVectorReceiverTemplateArgs(
                   rc, collectionHelperReceiverExpr(rc, expr), receiverTemplateArgs)) {
-            expr.templateArgs = std::move(receiverTemplateArgs);
+            expr.mutableTemplateArgs() = std::move(receiverTemplateArgs);
             allConcrete = true;
           }
         }
       }
-      if (expr.templateArgs.empty() && isCollectionVectorPublicHelperPath(methodPath) &&
+      if (expr.templateArgs().empty() && isCollectionVectorPublicHelperPath(methodPath) &&
           resolvesCollectionVectorValueReceiver(collectionHelperReceiverExpr(rc, expr),
                                                 params,
                                                 locals,
@@ -457,20 +471,21 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
                                                              namespacePrefix,
                                                              ctx,
                                                              receiverTemplateArgs)) {
-          expr.templateArgs = std::move(receiverTemplateArgs);
+          expr.mutableTemplateArgs() = std::move(receiverTemplateArgs);
           allConcrete = true;
         }
       }
-      if (expr.templateArgs.empty() && isExperimentalSoaVectorPublicHelperPath(methodPath) &&
+      if (expr.templateArgs().empty() && isExperimentalSoaVectorPublicHelperPath(methodPath) &&
           resolvesExperimentalSoaVectorReceiver(rc, collectionHelperReceiverExpr(rc, expr))) {
         std::vector<std::string> receiverTemplateArgs;
         if (resolveExperimentalSoaVectorReceiverTemplateArgs(
                 rc, collectionHelperReceiverExpr(rc, expr), receiverTemplateArgs)) {
-          expr.templateArgs = std::move(receiverTemplateArgs);
+          expr.mutableTemplateArgs() = std::move(receiverTemplateArgs);
           allConcrete = true;
         }
       }
-      if (expr.templateArgs.empty() && isTemplateMonomorphCanonicalKeyValueHelperPath(methodPath) &&
+      if (expr.templateArgs().empty() &&
+          isTemplateMonomorphCanonicalKeyValueHelperPath(methodPath) &&
           hasVisibleStdCollectionsImportForPath(ctx, methodPath)) {
         std::vector<std::string> receiverTemplateArgs;
         if (resolveExperimentalKeyValueReceiverTemplateArgs(collectionHelperReceiverExpr(rc, expr),
@@ -480,67 +495,68 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
                                                             namespacePrefix,
                                                             ctx,
                                                             receiverTemplateArgs)) {
-          expr.templateArgs = std::move(receiverTemplateArgs);
+          expr.mutableTemplateArgs() = std::move(receiverTemplateArgs);
           allConcrete = true;
         }
       }
-      if (expr.templateArgs.empty() && isCanonicalSoaBorrowedWrapperHelper(rc, methodPath) &&
+      if (expr.templateArgs().empty() && isCanonicalSoaBorrowedWrapperHelper(rc, methodPath) &&
           resolvesExperimentalSoaVectorReceiver(rc, collectionHelperReceiverExpr(rc, expr))) {
         std::vector<std::string> receiverTemplateArgs;
         if (resolveExperimentalSoaVectorReceiverTemplateArgs(
                 rc, collectionHelperReceiverExpr(rc, expr), receiverTemplateArgs)) {
-          expr.templateArgs = std::move(receiverTemplateArgs);
+          expr.mutableTemplateArgs() = std::move(receiverTemplateArgs);
           allConcrete = true;
         }
       }
       if (methodPath.rfind(experimentalCollectionConstructorRootLocal("map"), 0) == 0 &&
           methodPath.find("__t") != std::string::npos) {
-        expr.templateArgs.clear();
+        expr.mutableTemplateArgs().clear();
       }
       if (methodPath.rfind(semantics::legacyExperimentalVectorCompatibilityPrefix(), 0) == 0 &&
           methodPath.find("__t") != std::string::npos) {
-        expr.templateArgs.clear();
+        expr.mutableTemplateArgs().clear();
       }
       if (isExperimentalSoaVectorPublicHelperPath(methodPath) &&
           methodPath.find("__t") != std::string::npos) {
-        expr.templateArgs.clear();
+        expr.mutableTemplateArgs().clear();
       }
       if (isCanonicalSoaBorrowedWrapperHelper(rc, methodPath) &&
           methodPath.find("__t") != std::string::npos) {
-        expr.templateArgs.clear();
+        expr.mutableTemplateArgs().clear();
       }
       const bool isStaticFileErrorHelperCall =
-          expr.isMethodCall && !expr.args.empty() && expr.args.front().kind == Expr::Kind::Name &&
-          semantics::normalizeBindingTypeName(expr.args.front().name) == "FileError" &&
+          expr.isMethodCall && !expr.args().empty() &&
+          expr.args().front().kind() == Expr::Kind::Name &&
+          semantics::normalizeBindingTypeName(expr.args().front().name()) == "FileError" &&
           methodPath.rfind("/std/file/FileError/", 0) == 0;
       if (ctx.helperOverloadInternalToPublic.count(methodPath) > 0) {
-        expr.name = methodPath;
-        expr.namespacePrefix.clear();
+        expr.setName(methodPath);
+        expr.mutableNamespacePrefix().clear();
       }
       const Expr *resolvedReceiverExpr = collectionHelperReceiverExpr(rc, expr);
       const std::string resolvedReceiverFamily =
           inferCollectionReceiverFamily(rc, resolvedReceiverExpr);
       const bool isSyntheticSamePathSoaHelperTemplateCarry =
           isSyntheticSamePathSoaHelperTemplateCarryPath(rc, methodPath) &&
-          ctx.templateDefs.count(methodPath) == 0 && !expr.templateArgs.empty() &&
+          ctx.templateDefs.count(methodPath) == 0 && !expr.templateArgs().empty() &&
           resolvedReceiverExpr != nullptr &&
-          ((resolvedReceiverExpr->kind == Expr::Kind::Call && !resolvedReceiverExpr->isBinding) ||
+          ((resolvedReceiverExpr->kind() == Expr::Kind::Call && !resolvedReceiverExpr->isBinding) ||
            resolvedReceiverFamily == "vector");
       if (isSyntheticSamePathSoaHelperTemplateCarry) {
-        expr.templateArgs.clear();
+        expr.mutableTemplateArgs().clear();
       }
       if (isStaticFileErrorHelperCall) {
-        expr.name = methodPath;
-        expr.namespacePrefix.clear();
+        expr.setName(methodPath);
+        expr.mutableNamespacePrefix().clear();
         expr.isMethodCall = false;
-        if (!expr.args.empty()) {
-          expr.args.erase(expr.args.begin());
+        if (!expr.args().empty()) {
+          expr.mutableArgs().erase(expr.args().begin());
         }
-        if (!expr.argNames.empty()) {
-          expr.argNames.erase(expr.argNames.begin());
+        if (!expr.argNames().empty()) {
+          expr.mutableArgNames().erase(expr.argNames().begin());
         }
       }
-      if (expr.templateArgs.empty() && ctx.templateDefs.count(methodPath) > 0) {
+      if (expr.templateArgs().empty() && ctx.templateDefs.count(methodPath) > 0) {
         auto defIt = ctx.sourceDefs.find(methodPath);
         const Expr *receiverExpr = collectionHelperReceiverExpr(rc, expr);
         if (defIt != ctx.sourceDefs.end() && receiverExpr != nullptr &&
@@ -569,7 +585,7 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
               if (semantics::splitTopLevelTemplateArgs(receiverInfo.typeTemplateArg,
                                                        receiverTemplateArgs) &&
                   receiverTemplateArgs.size() == defIt->second.templateArgs.size()) {
-                expr.templateArgs = std::move(receiverTemplateArgs);
+                expr.mutableTemplateArgs() = std::move(receiverTemplateArgs);
                 allConcrete = true;
               }
             }
@@ -581,10 +597,10 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
       if (isTemplateDef) {
         auto defIt = ctx.sourceDefs.find(methodPath);
         const bool shouldInferImplicitTemplateTail =
-            defIt != ctx.sourceDefs.end() && !expr.templateArgs.empty() &&
+            defIt != ctx.sourceDefs.end() && !expr.templateArgs().empty() &&
             ctx.implicitTemplateDefs.count(methodPath) > 0 &&
-            expr.templateArgs.size() < defIt->second.templateArgs.size();
-        if (expr.templateArgs.empty() || shouldInferImplicitTemplateTail) {
+            expr.templateArgs().size() < defIt->second.templateArgs.size();
+        if (expr.templateArgs().empty() || shouldInferImplicitTemplateTail) {
           if (defIt != ctx.sourceDefs.end()) {
             std::vector<std::string> inferredArgs;
             if (inferImplicitTemplateArgs(defIt->second,
@@ -598,14 +614,14 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
                                           allowMathBare,
                                           inferredArgs,
                                           error)) {
-              expr.templateArgs = std::move(inferredArgs);
+              expr.mutableTemplateArgs() = std::move(inferredArgs);
               allConcrete = true;
             } else if (!error.empty()) {
               return rc.done(false);
             }
           }
         }
-        if (expr.templateArgs.empty()) {
+        if (expr.templateArgs().empty()) {
           if (defIt != ctx.sourceDefs.end() &&
               definitionAllowsEmptyTypePackSpecialization(defIt->second)) {
             allConcrete = true;
@@ -620,29 +636,29 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
           std::string specializedPath;
           if (!instantiateTemplate(
                   methodPath,
-                  expr.templateArgs,
-                  matchingTemplateArgumentDetails(expr.templateArgs, expr.templateArgDetails),
+                  expr.templateArgs(),
+                  matchingTemplateArgumentDetails(expr.templateArgs(), expr.templateArgDetails()),
                   ctx,
                   error,
                   specializedPath)) {
             return rc.done(false);
           }
-          expr.name = specializedPath;
-          expr.templateArgs.clear();
-          expr.templateArgDetails.clear();
+          expr.setName(specializedPath);
+          expr.mutableTemplateArgs().clear();
+          expr.mutableTemplateArgDetails().clear();
           expr.isMethodCall = false;
         }
-      } else if (isKnownDef && !expr.templateArgs.empty()) {
+      } else if (isKnownDef && !expr.templateArgs().empty()) {
         const Expr *templateCarryReceiverExpr = collectionHelperReceiverExpr(rc, expr);
         const std::string templateCarryReceiverFamily =
             inferCollectionReceiverFamily(rc, templateCarryReceiverExpr);
         if (isSyntheticSamePathSoaHelperTemplateCarryPath(rc, methodPath) &&
             ctx.templateDefs.count(methodPath) == 0 && templateCarryReceiverExpr != nullptr &&
-            ((templateCarryReceiverExpr->kind == Expr::Kind::Call &&
+            ((templateCarryReceiverExpr->kind() == Expr::Kind::Call &&
               !templateCarryReceiverExpr->isBinding) ||
              templateCarryReceiverFamily == "vector" ||
              isTemplateMonomorphSoaReceiverType(templateCarryReceiverFamily))) {
-          expr.templateArgs.clear();
+          expr.mutableTemplateArgs().clear();
         } else {
           error = "template arguments are only supported on templated definitions: " +
                   helperOverloadDisplayPath(methodPath, ctx);
@@ -651,12 +667,12 @@ PhaseStatus rewriteMethodAndBuiltinTargets(ExprRewriteContext &rc) {
       }
       std::string rewrittenMethodPath =
           expr.isMethodCall ? methodPath : resolveCalleePath(expr, namespacePrefix, ctx);
-      expr.resolvedCallPath = rewrittenMethodPath;
+      expr.setResolvedCallPath(rewrittenMethodPath);
       auto methodDefIt = ctx.sourceDefs.find(rewrittenMethodPath);
       if (methodDefIt == ctx.sourceDefs.end()) {
         const std::string fallbackMethodResolvedCallPath =
             resolveCalleePath(expr, namespacePrefix, ctx);
-        expr.resolvedCallPath = fallbackMethodResolvedCallPath;
+        expr.setResolvedCallPath(fallbackMethodResolvedCallPath);
         methodDefIt = ctx.sourceDefs.find(fallbackMethodResolvedCallPath);
       }
       if (methodDefIt != ctx.sourceDefs.end()) {
@@ -698,7 +714,7 @@ PhaseStatus rewriteChildExpressions(ExprRewriteContext &rc) {
   const LocalTypeMap &locals = rc.locals;
   const std::vector<semantics::ParameterInfo> &params = rc.params;
   auto &allowMathBare = rc.allowMathBare;
-  for (auto &arg : expr.args) {
+  for (auto &arg : expr.mutableArgsSpan()) {
     if (!rewriteExpr(arg,
                      mapping,
                      allowedParams,
@@ -712,9 +728,9 @@ PhaseStatus rewriteChildExpressions(ExprRewriteContext &rc) {
     }
   }
   LocalTypeMap bodyLocals = locals;
-  for (size_t bodyIndex = 0; bodyIndex < expr.bodyArguments.size(); ++bodyIndex) {
+  for (size_t bodyIndex = 0; bodyIndex < expr.bodyArguments().size(); ++bodyIndex) {
     bool expandedDestructuring = false;
-    if (!expandDestructuringStatementAt(expr.bodyArguments,
+    if (!expandDestructuringStatementAt(expr.mutableBodyArguments(),
                                         bodyIndex,
                                         params,
                                         bodyLocals,
@@ -728,7 +744,7 @@ PhaseStatus rewriteChildExpressions(ExprRewriteContext &rc) {
       --bodyIndex;
       continue;
     }
-    auto &arg = expr.bodyArguments[bodyIndex];
+    auto &arg = expr.mutableBodyArguments()[bodyIndex];
     if (!rewriteExpr(arg,
                      mapping,
                      allowedParams,
@@ -742,34 +758,35 @@ PhaseStatus rewriteChildExpressions(ExprRewriteContext &rc) {
     }
     semantics::BindingInfo info;
     if (extractExplicitBindingType(arg, info)) {
-      if (info.typeName == "auto" && arg.args.size() == 1 &&
+      if (info.typeName == "auto" && arg.args().size() == 1 &&
           inferBindingTypeForMonomorph(
-              arg.args.front(), params, bodyLocals, allowMathBare, ctx, info)) {
-        bodyLocals[arg.name] = info;
+              arg.args().front(), params, bodyLocals, allowMathBare, ctx, info)) {
+        bodyLocals[arg.name()] = info;
       } else {
-        bodyLocals[arg.name] = info;
+        bodyLocals[arg.name()] = info;
       }
-    } else if (arg.isBinding && arg.args.size() == 1) {
+    } else if (arg.isBinding && arg.args().size() == 1) {
       if (inferBindingTypeForMonomorph(
-              arg.args.front(), params, bodyLocals, allowMathBare, ctx, info)) {
-        bodyLocals[arg.name] = info;
+              arg.args().front(), params, bodyLocals, allowMathBare, ctx, info)) {
+        bodyLocals[arg.name()] = info;
       }
     }
   }
   std::string builtinAccessName;
   if (!expr.isMethodCall && semantics::getBuiltinArrayAccessName(expr, builtinAccessName)) {
-    expr.namespacePrefix.clear();
+    expr.mutableNamespacePrefix().clear();
     size_t receiverIndex = 0;
     if (hasNamedCallArguments(expr)) {
-      for (size_t i = 0; i < expr.argNames.size() && i < expr.args.size(); ++i) {
-        if (expr.argNames[i].has_value() && *expr.argNames[i] == "values") {
+      for (size_t i = 0; i < expr.argNames().size() && i < expr.args().size(); ++i) {
+        if (expr.argNames()[i].has_value() && *expr.argNames()[i] == "values") {
           receiverIndex = i;
           break;
         }
       }
     }
-    if (receiverIndex < expr.args.size() && expr.args[receiverIndex].kind == Expr::Kind::Name) {
-      expr.args[receiverIndex].namespacePrefix.clear();
+    if (receiverIndex < expr.args().size() &&
+        expr.args()[receiverIndex].kind() == Expr::Kind::Name) {
+      expr.mutableArgs()[receiverIndex].mutableNamespacePrefix().clear();
     }
   }
   return rc.done(true);

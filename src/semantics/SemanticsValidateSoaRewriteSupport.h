@@ -29,8 +29,8 @@ void rewriteSoaStatements(std::vector<Expr> &statements,
                           const TrackBinding &trackBinding) {
   for (Expr &stmt : statements) {
     rewriteExpr(stmt, bindings);
-    if (!stmt.bodyArguments.empty()) {
-      rewriteSoaStatements(stmt.bodyArguments, bindings, rewriteExpr, trackBinding);
+    if (!stmt.bodyArguments().empty()) {
+      rewriteSoaStatements(stmt.mutableBodyArguments(), bindings, rewriteExpr, trackBinding);
     }
     if (stmt.isBinding) {
       trackBinding(stmt, bindings);
@@ -137,8 +137,8 @@ void rewriteExperimentalSoaDefinitions(Program &program,
         if (stmt.isBinding) {
           trackExperimentalSoaBinding(stmt, data.structPaths, allBindings);
         }
-        if (!stmt.bodyArguments.empty()) {
-          self(self, stmt.bodyArguments);
+        if (!stmt.bodyArguments().empty()) {
+          self(self, stmt.bodyArguments());
         }
       }
     };

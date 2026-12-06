@@ -13,16 +13,16 @@ TEST_CASE("ir lowerer struct return helpers keep map tryAt alias precedence") {
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition aliasTryAt;
@@ -48,18 +48,18 @@ TEST_CASE("ir lowerer struct return helpers keep map tryAt alias precedence") {
   const std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr keyLiteral;
-  keyLiteral.kind = primec::Expr::Kind::Literal;
+  keyLiteral.setKind(primec::Expr::Kind::Literal);
   keyLiteral.intWidth = 32;
-  keyLiteral.literalValue = 2;
+  keyLiteral.setLiteralValue(2);
 
   primec::Expr aliasTryAtCall;
-  aliasTryAtCall.kind = primec::Expr::Kind::Call;
-  aliasTryAtCall.name = "/map/tryAt";
-  aliasTryAtCall.args = {valuesName, keyLiteral};
+  aliasTryAtCall.setKind(primec::Expr::Kind::Call);
+  aliasTryAtCall.setName("/map/tryAt");
+  aliasTryAtCall.mutableArgs() = {valuesName, keyLiteral};
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(aliasTryAtCall,
                                                           knownFields,
@@ -80,16 +80,16 @@ TEST_CASE("ir lowerer struct return helpers reject explicit map tryAt method can
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition canonicalTryAt;
@@ -108,19 +108,19 @@ TEST_CASE("ir lowerer struct return helpers reject explicit map tryAt method can
   knownFields["values"].typeTemplateArg = "i32, i32";
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr keyLiteral;
-  keyLiteral.kind = primec::Expr::Kind::Literal;
+  keyLiteral.setKind(primec::Expr::Kind::Literal);
   keyLiteral.intWidth = 32;
-  keyLiteral.literalValue = 2;
+  keyLiteral.setLiteralValue(2);
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
+  methodCall.setKind(primec::Expr::Kind::Call);
   methodCall.isMethodCall = true;
-  methodCall.name = "/map/tryAt";
-  methodCall.args = {valuesName, keyLiteral};
+  methodCall.setName("/map/tryAt");
+  methodCall.mutableArgs() = {valuesName, keyLiteral};
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(methodCall,
                                                           knownFields,
@@ -142,16 +142,16 @@ TEST_CASE("ir lowerer struct return helpers keep explicit map tryAt method alias
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition aliasTryAt;
@@ -179,19 +179,19 @@ TEST_CASE("ir lowerer struct return helpers keep explicit map tryAt method alias
   knownFields["values"].typeTemplateArg = "i32, i32";
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr keyLiteral;
-  keyLiteral.kind = primec::Expr::Kind::Literal;
+  keyLiteral.setKind(primec::Expr::Kind::Literal);
   keyLiteral.intWidth = 32;
-  keyLiteral.literalValue = 2;
+  keyLiteral.setLiteralValue(2);
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
+  methodCall.setKind(primec::Expr::Kind::Call);
   methodCall.isMethodCall = true;
-  methodCall.name = "/map/tryAt";
-  methodCall.args = {valuesName, keyLiteral};
+  methodCall.setName("/map/tryAt");
+  methodCall.mutableArgs() = {valuesName, keyLiteral};
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(methodCall,
                                                           knownFields,
@@ -363,14 +363,14 @@ TEST_CASE("ir lowerer struct layout helpers append struct fields") {
   };
 
   primec::Expr staticField;
-  staticField.kind = primec::Expr::Kind::Call;
+  staticField.setKind(primec::Expr::Kind::Call);
   staticField.isBinding = true;
-  staticField.name = "global";
+  staticField.setName("global");
   primec::Transform staticTransform;
   staticTransform.name = "static";
   primec::Transform privateTransform;
   privateTransform.name = "private";
-  staticField.transforms = {privateTransform, staticTransform};
+  staticField.mutableTransforms() = {privateTransform, staticTransform};
 
   const primec::ir_lowerer::LayoutFieldBinding staticBinding = {"i64", ""};
   CHECK(primec::ir_lowerer::appendStructLayoutField(
@@ -383,13 +383,13 @@ TEST_CASE("ir lowerer struct layout helpers append struct fields") {
   CHECK(layout.fields[0].visibility == primec::IrStructVisibility::Private);
 
   primec::Expr valueField;
-  valueField.kind = primec::Expr::Kind::Call;
+  valueField.setKind(primec::Expr::Kind::Call);
   valueField.isBinding = true;
-  valueField.name = "value";
+  valueField.setName("value");
   primec::Transform alignEight;
   alignEight.name = "align_bytes";
   alignEight.arguments = {"8"};
-  valueField.transforms = {alignEight};
+  valueField.mutableTransforms() = {alignEight};
 
   const primec::ir_lowerer::LayoutFieldBinding valueBinding = {"i32", ""};
   CHECK(primec::ir_lowerer::appendStructLayoutField(
@@ -406,9 +406,9 @@ TEST_CASE("ir lowerer struct layout helpers append struct fields") {
   CHECK(structAlign == 8u);
 
   primec::Expr tailField;
-  tailField.kind = primec::Expr::Kind::Call;
+  tailField.setKind(primec::Expr::Kind::Call);
   tailField.isBinding = true;
-  tailField.name = "tail";
+  tailField.setName("tail");
 
   const primec::ir_lowerer::LayoutFieldBinding tailBinding = {"i64", ""};
   CHECK(primec::ir_lowerer::appendStructLayoutField(
@@ -421,13 +421,13 @@ TEST_CASE("ir lowerer struct layout helpers append struct fields") {
   CHECK(structAlign == 8u);
 
   primec::Expr badField;
-  badField.kind = primec::Expr::Kind::Call;
+  badField.setKind(primec::Expr::Kind::Call);
   badField.isBinding = true;
-  badField.name = "bad";
+  badField.setName("bad");
   primec::Transform alignTwo;
   alignTwo.name = "align_bytes";
   alignTwo.arguments = {"2"};
-  badField.transforms = {alignTwo};
+  badField.mutableTransforms() = {alignTwo};
 
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::appendStructLayoutField(
@@ -589,10 +589,10 @@ TEST_CASE("ir lowerer struct layout helpers compute uncached layout") {
   primec::Expr firstField = primec::validation_test_support::makeBindingNameExpr("value");
 
   primec::Expr staticField = firstField;
-  staticField.name = "cached";
+  staticField.setName("cached");
   primec::Transform staticTransform;
   staticTransform.name = "static";
-  staticField.transforms = {staticTransform};
+  staticField.mutableTransforms() = {staticTransform};
   def.statements = {firstField, staticField};
 
   const std::vector<primec::ir_lowerer::LayoutFieldBinding> fieldBindings = {

@@ -53,10 +53,10 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
   info.usesBuiltinCollectionLayout = exprUsesRawBuiltinSoaVectorLayout(stmt);
   const bool hasExplicitType = hasExplicitBindingTypeTransform(stmt);
   auto isRawStructBufferInit = [&](const Expr &candidate) {
-    if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.isBinding) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.isBinding) {
       return false;
     }
-    const std::string &scopedName = candidate.name;
+    const std::string &scopedName = candidate.name();
     return scopedName == "Buffer" || scopedName == "/std/gfx/Buffer" ||
            scopedName == "/std/gfx/experimental/Buffer" ||
            scopedName.rfind("/std/gfx/Buffer__t", 0) == 0 ||
@@ -84,13 +84,13 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
   }
   LocalInfo::ValueKind inferredInitValueKind = LocalInfo::ValueKind::Unknown;
   if (!hasExplicitType && info.kind == LocalInfo::Kind::Value) {
-    if (init.kind == Expr::Kind::Name) {
+    if (init.kind() == Expr::Kind::Name) {
       if (hasSemanticInitBindingInfo) {
         info.kind = semanticInitInfo.kind;
-      } else if (auto it = localsIn.find(init.name); it != localsIn.end()) {
+      } else if (auto it = localsIn.find(init.name()); it != localsIn.end()) {
         info.kind = it->second.kind;
       }
-    } else if (init.kind == Expr::Kind::Call) {
+    } else if (init.kind() == Expr::Kind::Call) {
       if (hasSemanticTryInitInfo) {
         info.kind = semanticTryInitInfo.kind;
       }
@@ -141,7 +141,7 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
   if (info.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
       info.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
     if (hasExplicitType) {
-      for (const auto &transform : stmt.transforms) {
+      for (const auto &transform : stmt.transforms()) {
         const std::string normalizedName = normalizeDeclaredCollectionTypeBase(transform.name);
         if (normalizedName == "map" && transform.templateArgs.size() == 2) {
           info.keyValueKeyKind = valueKindFromTypeName(transform.templateArgs[0]);
@@ -165,7 +165,7 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
           break;
         }
       }
-    } else if (init.kind == Expr::Kind::Name) {
+    } else if (init.kind() == Expr::Kind::Name) {
       if (hasSemanticInitBindingInfo &&
           semanticInitInfo.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
           semanticInitInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
@@ -174,7 +174,7 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
         if (info.structTypeName.empty()) {
           info.structTypeName = semanticInitInfo.structTypeName;
         }
-      } else if (auto it = localsIn.find(init.name);
+      } else if (auto it = localsIn.find(init.name());
                  it != localsIn.end() && hasKeyValueKinds(it->second)) {
         info.keyValueKeyKind = it->second.keyValueKeyKind;
         info.keyValueValueKind = it->second.keyValueValueKind;
@@ -182,14 +182,15 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
           info.structTypeName = it->second.structTypeName;
         }
       }
-    } else if (init.kind == Expr::Kind::Call) {
+    } else if (init.kind() == Expr::Kind::Call) {
       std::string collection;
-      if (getBuiltinCollectionName(init, collection) && collection == "map" && init.templateArgs.size() == 2) {
-        info.keyValueKeyKind = valueKindFromTypeName(init.templateArgs[0]);
-        info.keyValueValueKind = valueKindFromTypeName(init.templateArgs[1]);
+      if (getBuiltinCollectionName(init, collection) && collection == "map" &&
+          init.templateArgs().size() == 2) {
+        info.keyValueKeyKind = valueKindFromTypeName(init.templateArgs()[0]);
+        info.keyValueValueKind = valueKindFromTypeName(init.templateArgs()[1]);
         if (info.structTypeName.empty()) {
-          std::string initType = "map<" + trimTemplateTypeText(init.templateArgs[0]) + ", " +
-                                 trimTemplateTypeText(init.templateArgs[1]) + ">";
+          std::string initType = "map<" + trimTemplateTypeText(init.templateArgs()[0]) + ", " +
+                                 trimTemplateTypeText(init.templateArgs()[1]) + ">";
           resolveSpecializedKeyValueStorageStructPathFromTypeText(
               initType, info.structTypeName);
         }
@@ -348,8 +349,8 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
     if (applySemanticInitializerInfo()) {
       return info;
     }
-    if (init.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(init.name);
+    if (init.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(init.name());
       if (it != localsIn.end() &&
           (it->second.kind == LocalInfo::Kind::Pointer || it->second.kind == LocalInfo::Kind::Reference)) {
         info.valueKind = it->second.valueKind;
@@ -357,7 +358,7 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
       if (info.structTypeName.empty()) {
         info.structTypeName = (it != localsIn.end()) ? it->second.structTypeName : "";
       }
-    } else if (info.kind == LocalInfo::Kind::Pointer && init.kind == Expr::Kind::Call &&
+    } else if (info.kind == LocalInfo::Kind::Pointer && init.kind() == Expr::Kind::Call &&
                isPointerMemoryIntrinsicCall(init)) {
       info.valueKind = inferPointerMemoryIntrinsicValueKind(init, localsIn, inferExprKind);
       info.structTypeName = inferPointerMemoryIntrinsicStructType(init, localsIn);
@@ -369,17 +370,17 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
     if (applySemanticInitializerInfo()) {
       return info;
     }
-    if (init.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(init.name);
+    if (init.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(init.name());
       if (it != localsIn.end() &&
           (it->second.kind == LocalInfo::Kind::Array || it->second.kind == LocalInfo::Kind::Vector)) {
         info.valueKind = it->second.valueKind;
       }
-    } else if (init.kind == Expr::Kind::Call) {
+    } else if (init.kind() == Expr::Kind::Call) {
       std::string collection;
-      if (getBuiltinCollectionName(init, collection) && (collection == "array" || collection == "vector") &&
-          init.templateArgs.size() == 1) {
-        info.valueKind = valueKindFromTypeName(init.templateArgs.front());
+      if (getBuiltinCollectionName(init, collection) &&
+          (collection == "array" || collection == "vector") && init.templateArgs().size() == 1) {
+        info.valueKind = valueKindFromTypeName(init.templateArgs().front());
       }
     }
   }
@@ -482,35 +483,35 @@ bool inferCallParameterLocalInfo(const Expr &param,
   infoOut.kind = bindingKindFn(param);
   if (hasExplicitBindingTypeTransformFn(param)) {
     infoOut.valueKind = bindingValueKindFn(param, infoOut.kind);
-  } else if (param.args.size() == 1 && infoOut.kind == LocalInfo::Kind::Value &&
-             isPointerMemoryIntrinsicCall(param.args.front())) {
+  } else if (param.args().size() == 1 && infoOut.kind == LocalInfo::Kind::Value &&
+             isPointerMemoryIntrinsicCall(param.args().front())) {
     infoOut.kind = LocalInfo::Kind::Pointer;
-    infoOut.valueKind =
-        inferPointerMemoryIntrinsicValueKind(param.args.front(), localsForKindInference, inferExprKindFn);
-    infoOut.structTypeName = inferPointerMemoryIntrinsicStructType(param.args.front(), localsForKindInference);
-    infoOut.targetsUninitializedStorage =
-        inferPointerMemoryIntrinsicTargetsUninitializedStorage(param.args.front(), localsForKindInference);
-  } else if (param.args.size() == 1 && infoOut.kind == LocalInfo::Kind::Value) {
-    infoOut.valueKind = inferExprKindFn(param.args.front(), localsForKindInference);
+    infoOut.valueKind = inferPointerMemoryIntrinsicValueKind(
+        param.args().front(), localsForKindInference, inferExprKindFn);
+    infoOut.structTypeName =
+        inferPointerMemoryIntrinsicStructType(param.args().front(), localsForKindInference);
+    infoOut.targetsUninitializedStorage = inferPointerMemoryIntrinsicTargetsUninitializedStorage(
+        param.args().front(), localsForKindInference);
+  } else if (param.args().size() == 1 && infoOut.kind == LocalInfo::Kind::Value) {
+    infoOut.valueKind = inferExprKindFn(param.args().front(), localsForKindInference);
     if (infoOut.valueKind == LocalInfo::ValueKind::Unknown) {
       std::string builtinComparison;
-      if (getBuiltinComparisonName(param.args.front(), builtinComparison)) {
+      if (getBuiltinComparisonName(param.args().front(), builtinComparison)) {
         infoOut.valueKind = LocalInfo::ValueKind::Bool;
       } else {
         infoOut.valueKind = LocalInfo::ValueKind::Int32;
       }
     }
     ResultExprInfo inferredResultInfo;
-    if (inferCallParameterDefaultResultInfo(
-            param.args.front(),
-            localsForKindInference,
-            inferExprKindFn,
-            resolveMethodCallDefinitionFn,
-            resolveDefinitionCallFn,
-            getReturnInfoFn,
-            inferredResultInfo,
-            semanticProgram,
-            semanticIndex) &&
+    if (inferCallParameterDefaultResultInfo(param.args().front(),
+                                            localsForKindInference,
+                                            inferExprKindFn,
+                                            resolveMethodCallDefinitionFn,
+                                            resolveDefinitionCallFn,
+                                            getReturnInfoFn,
+                                            inferredResultInfo,
+                                            semanticProgram,
+                                            semanticIndex) &&
         inferredResultInfo.isResult) {
       infoOut.isResult = true;
       infoOut.resultHasValue = inferredResultInfo.hasValue;
@@ -555,7 +556,7 @@ bool inferCallParameterLocalInfo(const Expr &param,
   }
 
   if (hasKeyValueKinds(infoOut)) {
-    for (const auto &transform : param.transforms) {
+    for (const auto &transform : param.transforms()) {
       const std::string normalizedName = normalizeDeclaredCollectionTypeBase(transform.name);
       if (normalizedName == "map" && transform.templateArgs.size() == 2) {
         infoOut.keyValueKeyKind = valueKindFromTypeName(transform.templateArgs[0]);
@@ -575,7 +576,7 @@ bool inferCallParameterLocalInfo(const Expr &param,
       }
     }
   }
-  for (const auto &transform : param.transforms) {
+  for (const auto &transform : param.transforms()) {
     if (normalizeCollectionBindingTypeName(transform.name) == "File") {
       infoOut.isFileHandle = true;
       infoOut.valueKind = LocalInfo::ValueKind::Int64;
@@ -751,14 +752,14 @@ bool inferCallParameterLocalInfo(const Expr &param,
               : std::string{};
       if (bindingFact == nullptr || bindingTypeText.empty()) {
         error = "missing semantic-product args-pack binding type: " +
-                (param.name.empty() ? std::string("<unnamed>") : param.name);
+                (param.name().empty() ? std::string("<unnamed>") : param.name());
         return false;
       }
       hasElementTypeText = extractArgsPackElementTypeTextFromTypeText(
           bindingTypeText, elementTypeText);
       if (!hasElementTypeText) {
         error = "incomplete semantic-product args-pack binding type: " +
-                (param.name.empty() ? std::string("<unnamed>") : param.name);
+                (param.name().empty() ? std::string("<unnamed>") : param.name());
         return false;
       }
     }
@@ -769,8 +770,9 @@ bool inferCallParameterLocalInfo(const Expr &param,
     }
   }
 
-  if (infoOut.errorTypeName == "GfxError" && infoOut.errorHelperNamespacePath.empty() && param.args.size() == 1) {
-    const Expr &initExpr = param.args.front();
+  if (infoOut.errorTypeName == "GfxError" && infoOut.errorHelperNamespacePath.empty() &&
+      param.args().size() == 1) {
+    const Expr &initExpr = param.args().front();
     const Definition *initDef =
         initExpr.isMethodCall ? resolveMethodCallDefinitionFn(initExpr, localsForKindInference)
                               : resolveDefinitionCallFn(initExpr);
@@ -791,7 +793,7 @@ bool inferCallParameterLocalInfo(const Expr &param,
         hasKeyValueKinds(bindingInfo)) {
       return;
     }
-    for (const auto &transform : bindingExpr.transforms) {
+    for (const auto &transform : bindingExpr.transforms()) {
       if ((bindingInfo.kind == LocalInfo::Kind::Reference && transform.name != "Reference") ||
           (bindingInfo.kind == LocalInfo::Kind::Pointer && transform.name != "Pointer") ||
           transform.templateArgs.size() != 1) {
@@ -837,7 +839,7 @@ bool inferCallParameterLocalInfo(const Expr &param,
     infoOut.valueKind = LocalInfo::ValueKind::Int64;
   }
   const bool isUnsupportedStringPointerReferenceArgsPack = [&param]() {
-    for (const auto &transform : param.transforms) {
+    for (const auto &transform : param.transforms()) {
       if (transform.name == "effects" || transform.name == "capabilities" ||
           isBindingQualifierName(transform.name)) {
         continue;

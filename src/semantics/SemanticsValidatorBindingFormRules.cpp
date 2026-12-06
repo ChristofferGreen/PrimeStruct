@@ -47,7 +47,7 @@ PhaseStatus TypeCheckerStatements::checkBindingForm(BindingContext &ctx) {
   if (!allowBindings) {
     return ctx.done(failBindingDiagnostic(ctx, "binding not allowed in execution body"));
   }
-  if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+  if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
     return ctx.done(failBindingDiagnostic(ctx, "binding does not accept block arguments"));
   }
   if (isCompileTimeTypeBinding(stmt)) {
@@ -55,12 +55,12 @@ PhaseStatus TypeCheckerStatements::checkBindingForm(BindingContext &ctx) {
       return ctx.done(
           failBindingDiagnostic(ctx, "type bindings are only supported in definition bodies"));
     }
-    if (isParam(params, stmt.name) || locals.count(stmt.name) > 0 ||
-        state_.currentValidationState.compileTimeTypeLocals.count(stmt.name) > 0) {
-      return ctx.done(failBindingDiagnostic(ctx, "duplicate binding name: " + stmt.name));
+    if (isParam(params, stmt.name()) || locals.count(stmt.name()) > 0 ||
+        state_.currentValidationState.compileTimeTypeLocals.count(stmt.name()) > 0) {
+      return ctx.done(failBindingDiagnostic(ctx, "duplicate binding name: " + stmt.name()));
     }
     bool sawTypeTransform = false;
-    for (const auto &transform : stmt.transforms) {
+    for (const auto &transform : stmt.transforms()) {
       if (transform.name == "type") {
         if (sawTypeTransform) {
           return ctx.done(failBindingDiagnostic(ctx, "duplicate type transform on binding"));
@@ -81,50 +81,50 @@ PhaseStatus TypeCheckerStatements::checkBindingForm(BindingContext &ctx) {
     if (!sawTypeTransform) {
       return ctx.done(failBindingDiagnostic(ctx, "type binding requires type transform"));
     }
-    if (stmt.args.size() != 1) {
+    if (stmt.args().size() != 1) {
       return ctx.done(failBindingDiagnostic(ctx, "type binding requires exactly one initializer"));
     }
-    const Expr *typeExpr = &stmt.args.front();
-    const Expr &initializer = stmt.args.front();
-    if (initializer.kind == Expr::Kind::Call && initializer.name == "block" &&
-        initializer.hasBodyArguments && initializer.args.empty() &&
-        initializer.templateArgs.empty() && !hasNamedArguments(initializer.argNames)) {
-      if (initializer.bodyArguments.size() != 1) {
+    const Expr *typeExpr = &stmt.args().front();
+    const Expr &initializer = stmt.args().front();
+    if (initializer.kind() == Expr::Kind::Call && initializer.name() == "block" &&
+        initializer.hasBodyArguments && initializer.args().empty() &&
+        initializer.templateArgs().empty() && !hasNamedArguments(initializer.argNames())) {
+      if (initializer.bodyArguments().size() != 1) {
         return ctx.done(failBindingDiagnostic(
             ctx, "type binding initializer must be a single type expression"));
       }
-      typeExpr = &initializer.bodyArguments.front();
-    } else if (initializer.hasBodyArguments || !initializer.bodyArguments.empty() ||
-               hasNamedArguments(stmt.argNames)) {
+      typeExpr = &initializer.bodyArguments().front();
+    } else if (initializer.hasBodyArguments || !initializer.bodyArguments().empty() ||
+               hasNamedArguments(stmt.argNames())) {
       return ctx.done(
           failBindingDiagnostic(ctx, "type binding initializer must be a single type expression"));
     }
     auto resolveNamedConcreteType = [&](const Expr &namedType,
                                         std::string &resolvedTypeOut) -> bool {
-      if (namedType.kind != Expr::Kind::Name || namedType.name == "auto") {
+      if (namedType.kind() != Expr::Kind::Name || namedType.name() == "auto") {
         return false;
       }
-      if (isPrimitiveBindingTypeName(namedType.name)) {
-        resolvedTypeOut = normalizeBindingTypeName(namedType.name);
+      if (isPrimitiveBindingTypeName(namedType.name())) {
+        resolvedTypeOut = normalizeBindingTypeName(namedType.name());
         return true;
       }
       resolvedTypeOut =
-          resolveStructTypePath(namedType.name, bindingLookupNamespace, state_.structNames);
+          resolveStructTypePath(namedType.name(), bindingLookupNamespace, state_.structNames);
       if (resolvedTypeOut.empty()) {
-        auto importIt = nameResolver_.importAliases().find(namedType.name);
+        auto importIt = nameResolver_.importAliases().find(namedType.name());
         if (importIt != nameResolver_.importAliases().end() &&
             (state_.structNames.count(importIt->second) > 0 ||
              state_.sumNames.count(importIt->second) > 0)) {
           resolvedTypeOut = importIt->second;
         }
       }
-      if (resolvedTypeOut.empty() && state_.sumNames.count(namedType.name) > 0) {
-        resolvedTypeOut = namedType.name;
+      if (resolvedTypeOut.empty() && state_.sumNames.count(namedType.name()) > 0) {
+        resolvedTypeOut = namedType.name();
       }
-      if (resolvedTypeOut.empty() && !namedType.name.empty() && namedType.name.front() == '/' &&
-          (state_.structNames.count(namedType.name) > 0 ||
-           state_.sumNames.count(namedType.name) > 0)) {
-        resolvedTypeOut = namedType.name;
+      if (resolvedTypeOut.empty() && !namedType.name().empty() && namedType.name().front() == '/' &&
+          (state_.structNames.count(namedType.name()) > 0 ||
+           state_.sumNames.count(namedType.name()) > 0)) {
+        resolvedTypeOut = namedType.name();
       }
       return !resolvedTypeOut.empty();
     };
@@ -147,9 +147,9 @@ PhaseStatus TypeCheckerStatements::checkBindingForm(BindingContext &ctx) {
         return paths;
       }
       Expr lookup;
-      lookup.kind = Expr::Kind::Call;
-      lookup.name = symbol;
-      lookup.namespacePrefix = namespacePrefix;
+      lookup.setKind(Expr::Kind::Call);
+      lookup.setName(symbol);
+      lookup.setNamespacePrefix(namespacePrefix);
       appendZeroArgCallablePath(nameResolver_.resolveCalleePath(lookup), paths);
       if (auto importIt = nameResolver_.directImportAliases().find(symbol);
           importIt != nameResolver_.directImportAliases().end()) {
@@ -169,20 +169,20 @@ PhaseStatus TypeCheckerStatements::checkBindingForm(BindingContext &ctx) {
     };
     auto resolveTypeofSymbol = [&](const Expr &typeofExpr, std::string &resolvedTypeOut) -> bool {
       if (typeofExpr.isMethodCall || typeofExpr.isFieldAccess || typeofExpr.isBinding ||
-          !typeofExpr.args.empty() || typeofExpr.hasBodyArguments ||
-          !typeofExpr.bodyArguments.empty() || hasNamedArguments(typeofExpr.argNames)) {
+          !typeofExpr.args().empty() || typeofExpr.hasBodyArguments ||
+          !typeofExpr.bodyArguments().empty() || hasNamedArguments(typeofExpr.argNames())) {
         return failBindingDiagnostic(ctx,
                                      "typeof requires compile-time symbol syntax: typeof<symbol>");
       }
-      if (typeofExpr.templateArgs.size() != 1 || typeofExpr.templateArgDetails.size() != 1 ||
-          typeofExpr.templateArgDetails.front().text != typeofExpr.templateArgs.front()) {
+      if (typeofExpr.templateArgs().size() != 1 || typeofExpr.templateArgDetails().size() != 1 ||
+          typeofExpr.templateArgDetails().front().text != typeofExpr.templateArgs().front()) {
         return failBindingDiagnostic(ctx,
                                      "typeof requires exactly one compile-time symbol argument");
       }
-      if (typeofExpr.templateArgDetails.front().kind != TemplateArgumentKind::Symbol) {
+      if (typeofExpr.templateArgDetails().front().kind != TemplateArgumentKind::Symbol) {
         return failBindingDiagnostic(ctx, "typeof requires a symbol argument");
       }
-      const std::string &symbol = typeofExpr.templateArgs.front();
+      const std::string &symbol = typeofExpr.templateArgs().front();
       const BindingInfo *paramBinding = findParamBinding(params, symbol);
       const auto localIt = locals.find(symbol);
       const auto typeLocalIt = state_.currentValidationState.compileTimeTypeLocals.find(symbol);
@@ -214,7 +214,7 @@ PhaseStatus TypeCheckerStatements::checkBindingForm(BindingContext &ctx) {
       return true;
     };
     std::string resolvedType;
-    if (typeExpr->kind == Expr::Kind::Call && typeExpr->name == "typeof") {
+    if (typeExpr->kind() == Expr::Kind::Call && typeExpr->name() == "typeof") {
       if (!resolveTypeofSymbol(*typeExpr, resolvedType)) {
         return ctx.done(false);
       }
@@ -222,31 +222,32 @@ PhaseStatus TypeCheckerStatements::checkBindingForm(BindingContext &ctx) {
       return ctx.done(
           failBindingDiagnostic(ctx, "type binding initializer requires a concrete type"));
     }
-    state_.currentValidationState.compileTimeTypeLocals.emplace(stmt.name, std::move(resolvedType));
+    state_.currentValidationState.compileTimeTypeLocals.emplace(stmt.name(),
+                                                                std::move(resolvedType));
     return ctx.done(true);
   }
-  if (stmt.transforms.empty() && !stmt.args.empty()) {
+  if (stmt.transforms().empty() && !stmt.args().empty()) {
     const std::string lookupNamespace =
-        !stmt.namespacePrefix.empty() ? stmt.namespacePrefix : namespacePrefix;
+        !stmt.namespacePrefix().empty() ? stmt.namespacePrefix() : namespacePrefix;
     const std::string structPath =
-        resolveStructTypePath(stmt.name, lookupNamespace, state_.structNames);
+        resolveStructTypePath(stmt.name(), lookupNamespace, state_.structNames);
     if (!structPath.empty()) {
       Expr constructorExpr = stmt;
       constructorExpr.isBinding = false;
       constructorExpr.isBraceConstructor = true;
-      constructorExpr.name = structPath;
-      constructorExpr.namespacePrefix.clear();
+      constructorExpr.setName(structPath);
+      constructorExpr.mutableNamespacePrefix().clear();
       if (!exprs_.validateExpr(params, locals, constructorExpr)) {
         return ctx.done(false);
       }
       return ctx.done(true);
     }
   }
-  if (isParam(params, stmt.name) || locals.count(stmt.name) > 0 ||
-      state_.currentValidationState.compileTimeTypeLocals.count(stmt.name) > 0) {
-    return ctx.done(failBindingDiagnostic(ctx, "duplicate binding name: " + stmt.name));
+  if (isParam(params, stmt.name()) || locals.count(stmt.name()) > 0 ||
+      state_.currentValidationState.compileTimeTypeLocals.count(stmt.name()) > 0) {
+    return ctx.done(failBindingDiagnostic(ctx, "duplicate binding name: " + stmt.name()));
   }
-  for (const auto &transform : stmt.transforms) {
+  for (const auto &transform : stmt.transforms()) {
     if (!isInternalSoaCollectionTypeName(transform.name) || transform.templateArgs.size() != 1) {
       continue;
     }
@@ -267,11 +268,11 @@ PhaseStatus TypeCheckerStatements::checkBindingForm(BindingContext &ctx) {
     if (!inference_.resolveStructFieldBinding(*currentDefIt->second, stmt, info)) {
       return ctx.done(false);
     }
-    if (stmt.args.size() == 1 && stmt.args.front().kind == Expr::Kind::Call &&
-        isIfCall(stmt.args.front())) {
+    if (stmt.args().size() == 1 && stmt.args().front().kind() == Expr::Kind::Call &&
+        isIfCall(stmt.args().front())) {
       const auto taskHandlesBeforeIfPrecheck =
           state_.currentValidationState.borrowState.taskHandles;
-      if (!exprs_.validateIfExpr(params, locals, stmt.args.front())) {
+      if (!exprs_.validateIfExpr(params, locals, stmt.args().front())) {
         return ctx.done(false);
       }
       state_.currentValidationState.borrowState.taskHandles = taskHandlesBeforeIfPrecheck;
@@ -284,9 +285,9 @@ PhaseStatus TypeCheckerStatements::checkBindingForm(BindingContext &ctx) {
     // another module (docs/spec/literals-and-composite-construction.md, Defaults & validation), the arguments of a
     // call, and the type of the field. The initializer runs in whatever constructs the struct, so the struct's own
     // effects say nothing about it.
-    if (stmt.args.size() == 1 && stmt.args.front().kind == Expr::Kind::Call &&
-        !stmt.args.front().isLambda && !isSimpleCallName(stmt.args.front(), "block")) {
-      const Expr &initializer = stmt.args.front();
+    if (stmt.args().size() == 1 && stmt.args().front().kind() == Expr::Kind::Call &&
+        !stmt.args().front().isLambda && !isSimpleCallName(stmt.args().front(), "block")) {
+      const Expr &initializer = stmt.args().front();
       EffectScope initializerEffects(state_.currentValidationState.context.activeEffects,
                                      effectChecker_.everyEffectName());
       if (!exprs_.validateExpr(params, locals, initializer)) {
@@ -297,7 +298,7 @@ PhaseStatus TypeCheckerStatements::checkBindingForm(BindingContext &ctx) {
         return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));
       }
     }
-    inference_.insertLocalBinding(locals, stmt.name, std::move(info));
+    inference_.insertLocalBinding(locals, stmt.name(), std::move(info));
     return ctx.done(true);
   }
   return PhaseStatus::Continue;
@@ -333,8 +334,8 @@ PhaseStatus TypeCheckerStatements::parseBindingTypeAndInitializer(BindingContext
     return ctx.done(false);
   }
   if (info.isMove) {
-    return ctx.done(
-        failBindingDiagnostic(ctx, "move transform is only supported on parameters: " + stmt.name));
+    return ctx.done(failBindingDiagnostic(
+        ctx, "move transform is only supported on parameters: " + stmt.name()));
   }
   std::string parsedSoaElementType;
   if (nameResolver_.extractExperimentalSoaVectorElementType(info, parsedSoaElementType) &&
@@ -347,12 +348,12 @@ PhaseStatus TypeCheckerStatements::parseBindingTypeAndInitializer(BindingContext
   }
   ctx.hasExplicitType = hasExplicitBindingTypeTransform(stmt);
   ctx.explicitAutoType = hasExplicitType && normalizeBindingTypeName(info.typeName) == "auto";
-  if (stmt.args.size() == 1 && stmt.args.front().isLambda &&
+  if (stmt.args().size() == 1 && stmt.args().front().isLambda &&
       (!hasExplicitType || explicitAutoType)) {
     info.typeName = "lambda";
     info.typeTemplateArg.clear();
   }
-  if (stmt.args.empty()) {
+  if (stmt.args().empty()) {
     if (state_.structNames.count(state_.currentValidationState.context.definitionPath) > 0) {
       if (restrictType.has_value()) {
         const bool hasTemplate = !info.typeTemplateArg.empty();
@@ -364,7 +365,7 @@ PhaseStatus TypeCheckerStatements::parseBindingTypeAndInitializer(BindingContext
       if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
         return ctx.done(false);
       }
-      inference_.insertLocalBinding(locals, stmt.name, std::move(info));
+      inference_.insertLocalBinding(locals, stmt.name(), std::move(info));
       return ctx.done(true);
     }
     if (!inference_.validateOmittedBindingInitializer(stmt, info, namespacePrefix)) {
@@ -380,29 +381,29 @@ PhaseStatus TypeCheckerStatements::parseBindingTypeAndInitializer(BindingContext
     if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
       return ctx.done(false);
     }
-    inference_.insertLocalBinding(locals, stmt.name, std::move(info));
+    inference_.insertLocalBinding(locals, stmt.name(), std::move(info));
     return ctx.done(true);
   }
-  if (stmt.args.size() != 1) {
+  if (stmt.args().size() != 1) {
     return ctx.done(failBindingDiagnostic(ctx, "binding requires exactly one argument"));
   }
-  ctx.initializer = &(stmt.args.front());
+  ctx.initializer = &(stmt.args().front());
   const Expr &initializer = *ctx.initializer;
-  if (initializer.kind == Expr::Kind::Call && !initializer.isMethodCall) {
+  if (initializer.kind() == Expr::Kind::Call && !initializer.isMethodCall) {
     const bool explicitOldGetRef =
-        initializer.name == samePathSoaHelperTargetPath(collection_helpers::kGetRef) ||
-        initializer.name == internalSoaCollectionTypeName() + "/get_ref" ||
-        (isCompatibilitySoaSurfaceNamespace(initializer.namespacePrefix) &&
-         initializer.name == collection_helpers::kGetRef);
+        initializer.name() == samePathSoaHelperTargetPath(collection_helpers::kGetRef) ||
+        initializer.name() == internalSoaCollectionTypeName() + "/get_ref" ||
+        (isCompatibilitySoaSurfaceNamespace(initializer.namespacePrefix()) &&
+         initializer.name() == collection_helpers::kGetRef);
     if (explicitOldGetRef && !nameResolver_.hasVisibleDefinitionPathForCurrentImports(
                                  samePathSoaHelperTargetPath(collection_helpers::kGetRef))) {
       return ctx.done(failBindingDiagnostic(ctx, "get_ref is only supported as a statement"));
     }
   }
   const std::string normalizedBindingType = normalizeBindingTypeName(info.typeName);
-  if (explicitAutoType && initializer.kind == Expr::Kind::Call && initializer.isBraceConstructor &&
-      hasNamedArguments(initializer.argNames) &&
-      normalizeBindingTypeName(initializer.name) == "auto") {
+  if (explicitAutoType && initializer.kind() == Expr::Kind::Call &&
+      initializer.isBraceConstructor && hasNamedArguments(initializer.argNames()) &&
+      normalizeBindingTypeName(initializer.name()) == "auto") {
     return ctx.done(failBindingDiagnostic(ctx, "sum construction requires target sum type"));
   }
   if ((normalizedBindingType == "vector" ||
@@ -421,18 +422,18 @@ PhaseStatus TypeCheckerStatements::parseBindingTypeAndInitializer(BindingContext
     if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
       return ctx.done(false);
     }
-    inference_.insertLocalBinding(locals, stmt.name, std::move(info));
+    inference_.insertLocalBinding(locals, stmt.name(), std::move(info));
     return ctx.done(true);
   }
   auto isUnsupportedRootSoaToAosBindingInitializer = [&]() {
-    if (initializer.kind != Expr::Kind::Call || initializer.args.size() != 1) {
+    if (initializer.kind() != Expr::Kind::Call || initializer.args().size() != 1) {
       return false;
     }
-    std::string normalizedCallName = initializer.name;
+    std::string normalizedCallName = initializer.name();
     if (!normalizedCallName.empty() && normalizedCallName.front() == '/') {
       normalizedCallName.erase(normalizedCallName.begin());
     }
-    std::string normalizedCallPrefix = initializer.namespacePrefix;
+    std::string normalizedCallPrefix = initializer.namespacePrefix();
     if (!normalizedCallPrefix.empty() && normalizedCallPrefix.front() == '/') {
       normalizedCallPrefix.erase(normalizedCallPrefix.begin());
     }
@@ -476,12 +477,12 @@ PhaseStatus TypeCheckerStatements::parseBindingTypeAndInitializer(BindingContext
         hasExplicitSourceImportPath(canonicalHelperPath)) {
       return false;
     }
-    const Expr &receiver = initializer.args.front();
+    const Expr &receiver = initializer.args().front();
     const BindingInfo *receiverBinding = nullptr;
-    if (receiver.kind == Expr::Kind::Name) {
-      receiverBinding = findParamBinding(params, receiver.name);
+    if (receiver.kind() == Expr::Kind::Name) {
+      receiverBinding = findParamBinding(params, receiver.name());
       if (receiverBinding == nullptr) {
-        auto localIt = locals.find(receiver.name);
+        auto localIt = locals.find(receiver.name());
         if (localIt != locals.end()) {
           receiverBinding = &localIt->second;
         }

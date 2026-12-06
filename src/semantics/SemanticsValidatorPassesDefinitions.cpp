@@ -370,11 +370,9 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
           }
         }
         for (const Expr &stmt : def.statements) {
-          if (stmt.isBinding && shadowsLocalGeneratedStruct(stmt.name)) {
+          if (stmt.isBinding && shadowsLocalGeneratedStruct(stmt.name())) {
             return failPassesDefinitionsDiagnostic(
-                &stmt,
-                "local generated struct name shadows local binding: " +
-                    stmt.name);
+                &stmt, "local generated struct name shadows local binding: " + stmt.name());
           }
         }
       }

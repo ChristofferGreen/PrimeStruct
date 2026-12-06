@@ -64,14 +64,16 @@ void rewriteBorrowedExperimentalKeyValueMethodStatements(
   for (Expr &stmt : statements) {
     rewriteBorrowedExperimentalKeyValueMethodExpr(
         stmt, bindings, borrowedReturnDefinitions, definitionNamespace);
-    if (!stmt.bodyArguments.empty()) {
+    if (!stmt.bodyArguments().empty()) {
       auto bodyBindings = bindings;
-      rewriteBorrowedExperimentalKeyValueMethodStatements(
-          stmt.bodyArguments, bodyBindings, borrowedReturnDefinitions, definitionNamespace);
+      rewriteBorrowedExperimentalKeyValueMethodStatements(stmt.mutableBodyArguments(),
+                                                          bodyBindings,
+                                                          borrowedReturnDefinitions,
+                                                          definitionNamespace);
     }
     if (stmt.isBinding) {
       if (auto binding = extractBorrowedExperimentalKeyValueBinding(stmt); binding.has_value()) {
-        bindings[stmt.name] = *binding;
+        bindings[stmt.name()] = *binding;
       }
     }
   }
@@ -82,42 +84,43 @@ void rewriteBorrowedExperimentalKeyValueMethodExpr(
     const std::unordered_map<std::string, semantics::BindingInfo> &bindings,
     const std::unordered_map<std::string, semantics::BindingInfo> &borrowedReturnDefinitions,
     const std::string &definitionNamespace) {
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     rewriteBorrowedExperimentalKeyValueMethodExpr(
         arg, bindings, borrowedReturnDefinitions, definitionNamespace);
   }
-  if (expr.kind != Expr::Kind::Call || !expr.isMethodCall || expr.args.empty() ||
-      expr.args.front().kind == Expr::Kind::Literal) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.args().empty() ||
+      expr.args().front().kind() == Expr::Kind::Literal) {
     return;
   }
-  const std::string helperName = borrowedExperimentalKeyValueHelperName(expr.name);
+  const std::string helperName = borrowedExperimentalKeyValueHelperName(expr.name());
   if (helperName.empty()) {
     return;
   }
   std::optional<semantics::BindingInfo> receiverBinding;
-  const Expr &receiver = expr.args.front();
-  if ((helperName == collection_helpers::kAtRef || helperName == collection_helpers::kAtUnsafeRef) &&
-      receiver.kind == Expr::Kind::Call) {
+  const Expr &receiver = expr.args().front();
+  if ((helperName == collection_helpers::kAtRef ||
+       helperName == collection_helpers::kAtUnsafeRef) &&
+      receiver.kind() == Expr::Kind::Call) {
     return;
   }
-  if (receiver.kind == Expr::Kind::Name) {
-    auto bindingIt = bindings.find(receiver.name);
+  if (receiver.kind() == Expr::Kind::Name) {
+    auto bindingIt = bindings.find(receiver.name());
     if (bindingIt != bindings.end() && isBorrowedExperimentalKeyValueBinding(bindingIt->second)) {
       receiverBinding = bindingIt->second;
     }
-  } else if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
+  } else if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
     std::vector<std::string> candidatePaths;
-    if (!receiver.name.empty() && receiver.name.front() == '/') {
-      candidatePaths.push_back(receiver.name);
+    if (!receiver.name().empty() && receiver.name().front() == '/') {
+      candidatePaths.push_back(receiver.name());
     } else {
-      if (!receiver.namespacePrefix.empty()) {
-        candidatePaths.push_back(receiver.namespacePrefix + "/" + receiver.name);
+      if (!receiver.namespacePrefix().empty()) {
+        candidatePaths.push_back(receiver.namespacePrefix() + "/" + receiver.name());
       }
       if (!definitionNamespace.empty()) {
-        candidatePaths.push_back(definitionNamespace + "/" + receiver.name);
+        candidatePaths.push_back(definitionNamespace + "/" + receiver.name());
       }
-      candidatePaths.push_back("/" + receiver.name);
-      candidatePaths.push_back(receiver.name);
+      candidatePaths.push_back("/" + receiver.name());
+      candidatePaths.push_back(receiver.name());
     }
     for (const std::string &candidatePath : candidatePaths) {
       auto returnIt = borrowedReturnDefinitions.find(candidatePath);
@@ -133,19 +136,18 @@ void rewriteBorrowedExperimentalKeyValueMethodExpr(
   }
   std::string keyType;
   std::string valueType;
-  if (expr.templateArgs.empty() &&
-      !semantics::extractKeyValueCollectionTypesFromTypeText(
-          receiverBinding->typeTemplateArg, keyType, valueType)) {
+  if (expr.templateArgs().empty() && !semantics::extractKeyValueCollectionTypesFromTypeText(
+                                         receiverBinding->typeTemplateArg, keyType, valueType)) {
     return;
   }
   expr.isMethodCall = false;
   expr.isFieldAccess = false;
-  expr.name = helperName;
-  expr.namespacePrefix.clear();
-  if (expr.templateArgs.empty()) {
-    expr.templateArgs = {keyType, valueType};
+  expr.setName(helperName);
+  expr.mutableNamespacePrefix().clear();
+  if (expr.templateArgs().empty()) {
+    expr.mutableTemplateArgs() = {keyType, valueType};
   }
-  expr.argNames.clear();
+  expr.mutableArgNames().clear();
 }
 
 } // namespace
@@ -166,7 +168,7 @@ bool rewriteBorrowedExperimentalKeyValueMethods(Program &program, std::string &e
     std::unordered_map<std::string, semantics::BindingInfo> bindings;
     for (const Expr &param : def.parameters) {
       if (auto binding = extractBorrowedExperimentalKeyValueBinding(param); binding.has_value()) {
-        bindings[param.name] = *binding;
+        bindings[param.name()] = *binding;
       }
     }
     std::string definitionNamespace;
@@ -199,14 +201,14 @@ void rewriteExperimentalKeyValueValueMethodStatements(
     const std::string &definitionNamespace) {
   for (Expr &stmt : statements) {
     rewriteExperimentalKeyValueValueMethodExpr(stmt, bindings, valueReturnDefinitions, definitionNamespace);
-    if (!stmt.bodyArguments.empty()) {
+    if (!stmt.bodyArguments().empty()) {
       auto bodyBindings = bindings;
       rewriteExperimentalKeyValueValueMethodStatements(
-          stmt.bodyArguments, bodyBindings, valueReturnDefinitions, definitionNamespace);
+          stmt.mutableBodyArguments(), bodyBindings, valueReturnDefinitions, definitionNamespace);
     }
     if (stmt.isBinding) {
       if (auto binding = extractExperimentalKeyValueValueBinding(stmt); binding.has_value()) {
-        bindings[stmt.name] = *binding;
+        bindings[stmt.name()] = *binding;
       }
     }
   }
@@ -217,41 +219,40 @@ void rewriteExperimentalKeyValueValueMethodExpr(
     const std::unordered_map<std::string, semantics::BindingInfo> &bindings,
     const std::unordered_map<std::string, semantics::BindingInfo> &valueReturnDefinitions,
     const std::string &definitionNamespace) {
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     rewriteExperimentalKeyValueValueMethodExpr(arg, bindings, valueReturnDefinitions, definitionNamespace);
   }
-  if (expr.kind != Expr::Kind::Call || !expr.isMethodCall || expr.args.empty() ||
-      expr.args.front().kind == Expr::Kind::Literal) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.args().empty() ||
+      expr.args().front().kind() == Expr::Kind::Literal) {
     return;
   }
-  const std::string helperName = experimentalKeyValueValueHelperName(expr.name);
+  const std::string helperName = experimentalKeyValueValueHelperName(expr.name());
   if (helperName.empty()) {
     return;
   }
   std::optional<semantics::BindingInfo> receiverBinding;
-  const Expr &receiver = expr.args.front();
-  if ((helperName == "at" || helperName == "at_unsafe") &&
-      receiver.kind == Expr::Kind::Call) {
+  const Expr &receiver = expr.args().front();
+  if ((helperName == "at" || helperName == "at_unsafe") && receiver.kind() == Expr::Kind::Call) {
     return;
   }
-  if (receiver.kind == Expr::Kind::Name) {
-    auto bindingIt = bindings.find(receiver.name);
+  if (receiver.kind() == Expr::Kind::Name) {
+    auto bindingIt = bindings.find(receiver.name());
     if (bindingIt != bindings.end() && isExperimentalKeyValueValueBinding(bindingIt->second)) {
       receiverBinding = bindingIt->second;
     }
-  } else if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
+  } else if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
     std::vector<std::string> candidatePaths;
-    if (!receiver.name.empty() && receiver.name.front() == '/') {
-      candidatePaths.push_back(receiver.name);
+    if (!receiver.name().empty() && receiver.name().front() == '/') {
+      candidatePaths.push_back(receiver.name());
     } else {
-      if (!receiver.namespacePrefix.empty()) {
-        candidatePaths.push_back(receiver.namespacePrefix + "/" + receiver.name);
+      if (!receiver.namespacePrefix().empty()) {
+        candidatePaths.push_back(receiver.namespacePrefix() + "/" + receiver.name());
       }
       if (!definitionNamespace.empty()) {
-        candidatePaths.push_back(definitionNamespace + "/" + receiver.name);
+        candidatePaths.push_back(definitionNamespace + "/" + receiver.name());
       }
-      candidatePaths.push_back("/" + receiver.name);
-      candidatePaths.push_back(receiver.name);
+      candidatePaths.push_back("/" + receiver.name());
+      candidatePaths.push_back(receiver.name());
     }
     for (const std::string &candidatePath : candidatePaths) {
       auto returnIt = valueReturnDefinitions.find(candidatePath);
@@ -267,18 +268,18 @@ void rewriteExperimentalKeyValueValueMethodExpr(
   }
   std::string keyType;
   std::string valueType;
-  if (expr.templateArgs.empty() &&
-      !semantics::extractKeyValueCollectionTypesFromTypeText(bindingTypeText(*receiverBinding), keyType, valueType)) {
+  if (expr.templateArgs().empty() && !semantics::extractKeyValueCollectionTypesFromTypeText(
+                                         bindingTypeText(*receiverBinding), keyType, valueType)) {
     return;
   }
   expr.isMethodCall = false;
   expr.isFieldAccess = false;
-  expr.name = helperName;
-  expr.namespacePrefix.clear();
-  if (expr.templateArgs.empty()) {
-    expr.templateArgs = {keyType, valueType};
+  expr.setName(helperName);
+  expr.mutableNamespacePrefix().clear();
+  if (expr.templateArgs().empty()) {
+    expr.mutableTemplateArgs() = {keyType, valueType};
   }
-  expr.argNames.clear();
+  expr.mutableArgNames().clear();
 }
 
 } // namespace
@@ -299,7 +300,7 @@ bool rewriteExperimentalKeyValueValueMethods(Program &program, std::string &erro
     std::unordered_map<std::string, semantics::BindingInfo> bindings;
     for (const Expr &param : def.parameters) {
       if (auto binding = extractExperimentalKeyValueValueBinding(param); binding.has_value()) {
-        bindings[param.name] = *binding;
+        bindings[param.name()] = *binding;
       }
     }
     std::string definitionNamespace;
@@ -451,7 +452,7 @@ bool isBuiltinCanonicalKeyValueConstructorExpr(
     const Expr &expr,
     const std::unordered_map<std::string, const Definition *> &definitionMap,
     const std::string &definitionNamespace) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
   auto isCanonicalConstructorPath = [](std::string path) {
@@ -461,12 +462,12 @@ bool isBuiltinCanonicalKeyValueConstructorExpr(
     }
     return isResolvedKeyValueConstructorPath(path);
   };
-  if (expr.name == "map" || isCanonicalConstructorPath(expr.name)) {
+  if (expr.name() == "map" || isCanonicalConstructorPath(expr.name())) {
     return true;
   }
   const std::string namespacedConstructorPath =
-      !expr.namespacePrefix.empty() && expr.name.find('/') == std::string::npos
-          ? expr.namespacePrefix + "/" + expr.name
+      !expr.namespacePrefix().empty() && expr.name().find('/') == std::string::npos
+          ? expr.namespacePrefix() + "/" + expr.name()
           : std::string{};
   if (!namespacedConstructorPath.empty() &&
       isCanonicalConstructorPath(namespacedConstructorPath)) {
@@ -494,22 +495,23 @@ std::optional<semantics::BindingInfo> resolveBuiltinKeyValueInsertReceiverBindin
     const std::unordered_map<std::string, const Definition *> &definitionMap,
     const std::unordered_set<std::string> &structPaths,
     const std::string &definitionNamespace) {
-  if (expr.kind == Expr::Kind::Name) {
-    auto bindingIt = bindings.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto bindingIt = bindings.find(expr.name());
     if (bindingIt == bindings.end()) {
       return std::nullopt;
     }
     return bindingIt->second;
   }
 
-  if (expr.isFieldAccess && expr.args.size() == 1) {
+  if (expr.isFieldAccess && expr.args().size() == 1) {
     auto receiverBinding = resolveBuiltinKeyValueInsertReceiverBinding(
-        expr.args.front(), bindings, definitionMap, structPaths, definitionNamespace);
+        expr.args().front(), bindings, definitionMap, structPaths, definitionNamespace);
     if (!receiverBinding.has_value()) {
       return std::nullopt;
     }
-    const std::string receiverNamespace =
-        !expr.args.front().namespacePrefix.empty() ? expr.args.front().namespacePrefix : definitionNamespace;
+    const std::string receiverNamespace = !expr.args().front().namespacePrefix().empty()
+                                              ? expr.args().front().namespacePrefix()
+                                              : definitionNamespace;
     const std::string receiverStructPath = resolveStructReceiverPathFromBinding(
         *receiverBinding, receiverNamespace, structPaths);
     if (receiverStructPath.empty()) {
@@ -520,7 +522,7 @@ std::optional<semantics::BindingInfo> resolveBuiltinKeyValueInsertReceiverBindin
       return std::nullopt;
     }
     for (const Expr &fieldExpr : defIt->second->statements) {
-      if (!fieldExpr.isBinding || fieldExpr.name != expr.name) {
+      if (!fieldExpr.isBinding || fieldExpr.name() != expr.name()) {
         continue;
       }
       return extractParsedBindingInfo(fieldExpr, &structPaths);
@@ -528,9 +530,9 @@ std::optional<semantics::BindingInfo> resolveBuiltinKeyValueInsertReceiverBindin
     return std::nullopt;
   }
 
-  if (semantics::isSimpleCallName(expr, "location") && expr.args.size() == 1) {
+  if (semantics::isSimpleCallName(expr, "location") && expr.args().size() == 1) {
     auto pointeeBinding = resolveBuiltinKeyValueInsertReceiverBinding(
-        expr.args.front(), bindings, definitionMap, structPaths, definitionNamespace);
+        expr.args().front(), bindings, definitionMap, structPaths, definitionNamespace);
     if (!pointeeBinding.has_value()) {
       return std::nullopt;
     }
@@ -540,9 +542,9 @@ std::optional<semantics::BindingInfo> resolveBuiltinKeyValueInsertReceiverBindin
     return binding;
   }
 
-  if (semantics::isSimpleCallName(expr, "dereference") && expr.args.size() == 1) {
+  if (semantics::isSimpleCallName(expr, "dereference") && expr.args().size() == 1) {
     auto borrowedBinding = resolveBuiltinKeyValueInsertReceiverBinding(
-        expr.args.front(), bindings, definitionMap, structPaths, definitionNamespace);
+        expr.args().front(), bindings, definitionMap, structPaths, definitionNamespace);
     if (!borrowedBinding.has_value()) {
       return std::nullopt;
     }
@@ -555,9 +557,9 @@ std::optional<semantics::BindingInfo> resolveBuiltinKeyValueInsertReceiverBindin
   }
 
   std::string accessName;
-  if (semantics::getBuiltinArrayAccessName(expr, accessName) &&
-      expr.args.size() == 2 && expr.args.front().kind == Expr::Kind::Name) {
-    auto packIt = bindings.find(expr.args.front().name);
+  if (semantics::getBuiltinArrayAccessName(expr, accessName) && expr.args().size() == 2 &&
+      expr.args().front().kind() == Expr::Kind::Name) {
+    auto packIt = bindings.find(expr.args().front().name());
     if (packIt == bindings.end()) {
       return std::nullopt;
     }
@@ -568,7 +570,7 @@ std::optional<semantics::BindingInfo> resolveBuiltinKeyValueInsertReceiverBindin
     return bindingInfoFromTypeText(elemType);
   }
 
-  if (expr.kind == Expr::Kind::Call && !expr.isMethodCall) {
+  if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall) {
     for (const std::string &candidatePath :
          candidateDefinitionPaths(expr, definitionNamespace)) {
       auto defIt = definitionMap.find(candidatePath);
@@ -592,7 +594,7 @@ void rewriteBuiltinKeyValueInsertExpr(
     const std::unordered_map<std::string, const Definition *> &definitionMap,
     const std::unordered_set<std::string> &structPaths,
     const std::string &definitionNamespace) {
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     rewriteBuiltinKeyValueInsertExpr(
         arg,
         bindings,
@@ -601,16 +603,16 @@ void rewriteBuiltinKeyValueInsertExpr(
         structPaths,
         definitionNamespace);
   }
-  if (expr.kind != Expr::Kind::Call || expr.args.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.args().empty()) {
     return;
   }
 
   const bool matchesBuiltinReadMethod =
-      expr.isMethodCall && isBuiltinKeyValueReadHelperName(expr.name);
+      expr.isMethodCall && isBuiltinKeyValueReadHelperName(expr.name());
   const std::string scopedExprName =
-      !expr.namespacePrefix.empty() && expr.name.find('/') == std::string::npos
-          ? expr.namespacePrefix + "/" + expr.name
-          : expr.name;
+      !expr.namespacePrefix().empty() && expr.name().find('/') == std::string::npos
+          ? expr.namespacePrefix() + "/" + expr.name()
+          : expr.name();
   const std::string directReadHelper =
       !expr.isMethodCall ? resolveBuiltinKeyValueReadSurfaceMemberName(scopedExprName)
                          : std::string{};
@@ -619,14 +621,12 @@ void rewriteBuiltinKeyValueInsertExpr(
       !expr.isMethodCall && semantics::getBuiltinArrayAccessName(expr, builtinAccessHelper);
   // The `m.at(k)` / `m.at_unsafe(k)` method spellings take the same canonical
   // access rewrite as the bare call.
-  const bool isPlainAccessMethodSpelling =
-      expr.isMethodCall && expr.namespacePrefix.empty() &&
-      (expr.name == "at" || expr.name == "at_unsafe") &&
-      expr.args.size() == 2 && expr.templateArgs.empty() &&
-      !expr.hasBodyArguments && expr.bodyArguments.empty() &&
-      !semantics::hasNamedArguments(expr.argNames);
-  const std::string methodReadHelper =
-      isPlainAccessMethodSpelling ? expr.name : std::string{};
+  const bool isPlainAccessMethodSpelling = expr.isMethodCall && expr.namespacePrefix().empty() &&
+                                           (expr.name() == "at" || expr.name() == "at_unsafe") &&
+                                           expr.args().size() == 2 && expr.templateArgs().empty() &&
+                                           !expr.hasBodyArguments && expr.bodyArguments().empty() &&
+                                           !semantics::hasNamedArguments(expr.argNames());
+  const std::string methodReadHelper = isPlainAccessMethodSpelling ? expr.name() : std::string{};
   const bool matchesBuiltinAccessCall =
       directReadHelper == "at" || directReadHelper == "at_unsafe" ||
       builtinAccessHelper == "at" || builtinAccessHelper == "at_unsafe" ||
@@ -636,15 +636,15 @@ void rewriteBuiltinKeyValueInsertExpr(
   // call. Bare `count(r)` on a borrowed map takes it too: by-value
   // map counts keep their existing resolution.
   const bool isBareBorrowedCountCandidate =
-      !expr.isMethodCall && expr.namespacePrefix.empty() && expr.name == "count" &&
-      expr.args.size() == 1 && expr.templateArgs.empty() &&
-      directReadHelper == "count" && definitionMap.count("/count") == 0;
+      !expr.isMethodCall && expr.namespacePrefix().empty() && expr.name() == "count" &&
+      expr.args().size() == 1 && expr.templateArgs().empty() && directReadHelper == "count" &&
+      definitionMap.count("/count") == 0;
   const bool matchesBuiltinBareReadCall =
-      !expr.isMethodCall && expr.namespacePrefix.empty() &&
-      expr.name.find('/') == std::string::npos &&
-      ((expr.args.size() == 2 && expr.templateArgs.empty() &&
+      !expr.isMethodCall && expr.namespacePrefix().empty() &&
+      expr.name().find('/') == std::string::npos &&
+      ((expr.args().size() == 2 && expr.templateArgs().empty() &&
         collection_helpers::isContainsHelperName(directReadHelper) &&
-        directReadHelper == expr.name && definitionMap.count("/" + expr.name) == 0) ||
+        directReadHelper == expr.name() && definitionMap.count("/" + expr.name()) == 0) ||
        isBareBorrowedCountCandidate);
   auto isStdlibOwnedDefinitionNamespace = [](const std::string &path) {
     if (path.rfind("/std/", 0) == 0) {
@@ -691,7 +691,7 @@ void rewriteBuiltinKeyValueInsertExpr(
     return;
   }
   if (matchesBuiltinReadMethod || matchesBuiltinBareReadCall || matchesBuiltinAccessCall) {
-    const Expr &receiver = expr.args.front();
+    const Expr &receiver = expr.args().front();
     auto receiverBinding = resolveBuiltinKeyValueInsertReceiverBinding(
         receiver, bindings, definitionMap, structPaths, definitionNamespace);
     if (!receiverBinding.has_value() ||
@@ -733,10 +733,10 @@ void rewriteBuiltinKeyValueInsertExpr(
     // Explicit template arguments that disagree with the receiver's key/value
     // types stay on the call so validation rejects the mismatch instead of
     // the rewrite silently replacing them with the receiver's types.
-    if (matchesBuiltinAccessCall && expr.templateArgs.size() == 2 &&
-        (semantics::normalizeBindingTypeName(expr.templateArgs[0]) !=
+    if (matchesBuiltinAccessCall && expr.templateArgs().size() == 2 &&
+        (semantics::normalizeBindingTypeName(expr.templateArgs()[0]) !=
              semantics::normalizeBindingTypeName(keyType) ||
-         semantics::normalizeBindingTypeName(expr.templateArgs[1]) !=
+         semantics::normalizeBindingTypeName(expr.templateArgs()[1]) !=
              semantics::normalizeBindingTypeName(valueType))) {
       return;
     }
@@ -759,24 +759,24 @@ void rewriteBuiltinKeyValueInsertExpr(
     if (helperName.empty()) {
       return;
     }
-    expr.name = helperName;
-    expr.namespacePrefix.clear();
+    expr.setName(helperName);
+    expr.mutableNamespacePrefix().clear();
     if (matchesBuiltinAccessCall) {
-      expr.templateArgs.clear();
+      expr.mutableTemplateArgs().clear();
     }
-    expr.argNames.clear();
+    expr.mutableArgNames().clear();
     return;
   }
 
   const bool matchesBuiltinInsertMethod =
-      expr.isMethodCall && isBuiltinKeyValueInsertHelperName(expr.name);
+      expr.isMethodCall && isBuiltinKeyValueInsertHelperName(expr.name());
   const bool matchesBuiltinInsertCall =
-      !expr.isMethodCall && isBuiltinKeyValueInsertHelperName(expr.name);
+      !expr.isMethodCall && isBuiltinKeyValueInsertHelperName(expr.name());
   if (!matchesBuiltinInsertMethod && !matchesBuiltinInsertCall) {
     return;
   }
 
-  const Expr &receiver = expr.args.front();
+  const Expr &receiver = expr.args().front();
   auto receiverBinding = resolveBuiltinKeyValueInsertReceiverBinding(
       receiver, bindings, definitionMap, structPaths, definitionNamespace);
   if (!receiverBinding.has_value() || !isBuiltinKeyValueMutationBinding(*receiverBinding)) {
@@ -784,18 +784,17 @@ void rewriteBuiltinKeyValueInsertExpr(
   }
   const bool receiverIsReference = isBuiltinKeyValueReferenceBinding(*receiverBinding);
   const bool expectsReferenceSurface =
-      !expr.isMethodCall && isBuiltinKeyValueInsertReferenceHelperName(expr.name);
+      !expr.isMethodCall && isBuiltinKeyValueInsertReferenceHelperName(expr.name());
   const bool expectsValueSurface =
-      !expr.isMethodCall && isBuiltinKeyValueInsertValueHelperName(expr.name);
+      !expr.isMethodCall && isBuiltinKeyValueInsertValueHelperName(expr.name());
   if ((expectsReferenceSurface && !receiverIsReference) ||
       (expectsValueSurface && receiverIsReference)) {
     return;
   }
   std::string keyType;
   std::string valueType;
-  if (expr.templateArgs.empty() &&
-      !semantics::extractKeyValueCollectionTypesFromTypeText(
-          bindingTypeText(*receiverBinding), keyType, valueType)) {
+  if (expr.templateArgs().empty() && !semantics::extractKeyValueCollectionTypesFromTypeText(
+                                         bindingTypeText(*receiverBinding), keyType, valueType)) {
     return;
   }
   const std::string canonicalInsertPath =
@@ -805,12 +804,12 @@ void rewriteBuiltinKeyValueInsertExpr(
   }
   expr.isMethodCall = false;
   expr.isFieldAccess = false;
-  expr.name = canonicalInsertPath;
-  expr.namespacePrefix.clear();
-  if (expr.templateArgs.empty()) {
-    expr.templateArgs = {keyType, valueType};
+  expr.setName(canonicalInsertPath);
+  expr.mutableNamespacePrefix().clear();
+  if (expr.templateArgs().empty()) {
+    expr.mutableTemplateArgs() = {keyType, valueType};
   }
-  expr.argNames.clear();
+  expr.mutableArgNames().clear();
 }
 
 void rewriteBuiltinKeyValueInsertStatements(
@@ -828,20 +827,19 @@ void rewriteBuiltinKeyValueInsertStatements(
         definitionMap,
         structPaths,
         definitionNamespace);
-    if (!stmt.bodyArguments.empty()) {
+    if (!stmt.bodyArguments().empty()) {
       auto bodyBindings = bindings;
       auto bodyConstructorBackedBindings = constructorBackedBuiltinKeyValueBindings;
-      rewriteBuiltinKeyValueInsertStatements(
-          stmt.bodyArguments,
-          bodyBindings,
-          bodyConstructorBackedBindings,
-          definitionMap,
-          structPaths,
-          definitionNamespace);
+      rewriteBuiltinKeyValueInsertStatements(stmt.mutableBodyArguments(),
+                                             bodyBindings,
+                                             bodyConstructorBackedBindings,
+                                             definitionMap,
+                                             structPaths,
+                                             definitionNamespace);
     }
     if (stmt.isBinding) {
       if (auto binding = extractParsedBindingInfo(stmt, &structPaths); binding.has_value()) {
-        bindings[stmt.name] = *binding;
+        bindings[stmt.name()] = *binding;
         auto isConstructorBackedKeyValueInitializer = [&](const Expr &initializer) {
           if (isBuiltinCanonicalKeyValueConstructorExpr(
                   initializer,
@@ -849,22 +847,22 @@ void rewriteBuiltinKeyValueInsertStatements(
                   definitionNamespace)) {
             return true;
           }
-          if (initializer.kind == Expr::Kind::Name) {
-            return constructorBackedBuiltinKeyValueBindings.count(initializer.name) != 0;
+          if (initializer.kind() == Expr::Kind::Name) {
+            return constructorBackedBuiltinKeyValueBindings.count(initializer.name()) != 0;
           }
           if (semantics::isSimpleCallName(initializer, "location") &&
-              initializer.args.size() == 1 &&
-              initializer.args.front().kind == Expr::Kind::Name) {
-            return constructorBackedBuiltinKeyValueBindings.count(initializer.args.front().name) != 0;
+              initializer.args().size() == 1 &&
+              initializer.args().front().kind() == Expr::Kind::Name) {
+            return constructorBackedBuiltinKeyValueBindings.count(
+                       initializer.args().front().name()) != 0;
           }
           return false;
         };
-        if (stmt.args.size() == 1 &&
-            isBuiltinKeyValueMutationBinding(*binding) &&
-            isConstructorBackedKeyValueInitializer(stmt.args.front())) {
-          constructorBackedBuiltinKeyValueBindings.insert(stmt.name);
+        if (stmt.args().size() == 1 && isBuiltinKeyValueMutationBinding(*binding) &&
+            isConstructorBackedKeyValueInitializer(stmt.args().front())) {
+          constructorBackedBuiltinKeyValueBindings.insert(stmt.name());
         } else {
-          constructorBackedBuiltinKeyValueBindings.erase(stmt.name);
+          constructorBackedBuiltinKeyValueBindings.erase(stmt.name());
         }
       }
     }
@@ -888,14 +886,14 @@ bool rewriteBuiltinKeyValueInsertMethods(Program &program, std::string &error) {
     std::unordered_set<std::string> constructorBackedBuiltinKeyValueBindings;
     for (const Expr &param : def.parameters) {
       if (auto binding = extractParsedBindingInfo(param, &structPaths); binding.has_value()) {
-        bindings[param.name] = *binding;
+        bindings[param.name()] = *binding;
       } else {
-        for (const auto &transform : param.transforms) {
+        for (const auto &transform : param.transforms()) {
           if (transform.name == "args" && transform.templateArgs.size() == 1) {
             semantics::BindingInfo argsBinding;
             argsBinding.typeName = "args";
             argsBinding.typeTemplateArg = transform.templateArgs.front();
-            bindings[param.name] = std::move(argsBinding);
+            bindings[param.name()] = std::move(argsBinding);
             break;
           }
         }
@@ -918,16 +916,13 @@ bool rewriteBuiltinKeyValueInsertMethods(Program &program, std::string &error) {
       auto returnConstructorBackedBindings = constructorBackedBuiltinKeyValueBindings;
       for (const Expr &stmt : def.statements) {
         if (auto binding = extractParsedBindingInfo(stmt, &structPaths); binding.has_value()) {
-          returnBindings[stmt.name] = *binding;
-          if (stmt.args.size() == 1 &&
-              isBuiltinKeyValueMutationBinding(*binding) &&
+          returnBindings[stmt.name()] = *binding;
+          if (stmt.args().size() == 1 && isBuiltinKeyValueMutationBinding(*binding) &&
               isBuiltinCanonicalKeyValueConstructorExpr(
-                  stmt.args.front(),
-                  definitionMap,
-                  definitionNamespace)) {
-            returnConstructorBackedBindings.insert(stmt.name);
+                  stmt.args().front(), definitionMap, definitionNamespace)) {
+            returnConstructorBackedBindings.insert(stmt.name());
           } else {
-            returnConstructorBackedBindings.erase(stmt.name);
+            returnConstructorBackedBindings.erase(stmt.name());
           }
         }
       }

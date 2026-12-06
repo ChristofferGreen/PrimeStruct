@@ -36,7 +36,7 @@ bool TypeCheckerExprs::prepareExprMethodCompatibilitySetup(
       return failMethodCompatibilityDiagnostic(
           "runtime reflection objects/tables are unsupported: " +
           methodReflectionTarget);
-    } else if (isReflectionMetadataQueryName(expr.name)) {
+    } else if (isReflectionMetadataQueryName(expr.name())) {
       return failMethodCompatibilityDiagnostic(
           "reflection metadata queries are compile-time only and not yet "
           "implemented: " +
@@ -73,7 +73,7 @@ bool TypeCheckerExprs::prepareExprMethodCompatibilitySetup(
                                 expr, dispatchBootstrap.dispatchResolvers)) {
     std::string compatibilityPath = nameResolver_.resolveCalleePath(expr);
     if (compatibilityPath.empty()) {
-      compatibilityPath = expr.name;
+      compatibilityPath = expr.name();
       if (!compatibilityPath.empty() && compatibilityPath.front() != '/') {
         compatibilityPath.insert(compatibilityPath.begin(), '/');
       }

@@ -38,12 +38,13 @@
 namespace primec {
 
 bool isBuiltinResultOkPayloadCall(const Expr &candidate) {
-  if (candidate.kind != Expr::Kind::Call || !candidate.isMethodCall || candidate.name != "ok" ||
-      candidate.args.size() != 2) {
+  if (candidate.kind() != Expr::Kind::Call || !candidate.isMethodCall || candidate.name() != "ok" ||
+      candidate.args().size() != 2) {
     return false;
   }
-  const Expr &receiver = candidate.args.front();
-  return receiver.kind == Expr::Kind::Name && semantics::normalizeBindingTypeName(receiver.name) == "Result";
+  const Expr &receiver = candidate.args().front();
+  return receiver.kind() == Expr::Kind::Name &&
+         semantics::normalizeBindingTypeName(receiver.name()) == "Result";
 }
 
 } // namespace primec

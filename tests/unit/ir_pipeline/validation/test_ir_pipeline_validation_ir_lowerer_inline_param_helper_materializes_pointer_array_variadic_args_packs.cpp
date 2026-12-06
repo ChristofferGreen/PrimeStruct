@@ -6,8 +6,8 @@ TEST_CASE("ir lowerer inline param helper preserves generic pointer target metad
   primec::Expr ptrParam = primec::validation_test_support::makeBindingNameExpr("ptr");
 
   primec::Expr valuesArg;
-  valuesArg.kind = primec::Expr::Kind::Name;
-  valuesArg.name = "values";
+  valuesArg.setKind(primec::Expr::Kind::Name);
+  valuesArg.setName("values");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo valuesInfo;
@@ -54,7 +54,7 @@ TEST_CASE("ir lowerer inline param helper preserves generic pointer target metad
               [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return true; },
           .emitExpr =
               [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-                CHECK(expr.name == "values");
+                CHECK(expr.name() == "values");
                 instructions.push_back({primec::IrOpcode::LoadLocal, 12});
                 return true;
               },
@@ -69,7 +69,7 @@ TEST_CASE("ir lowerer inline param helper preserves generic pointer target metad
                  const primec::ir_lowerer::LocalMap &locals,
                  primec::ir_lowerer::LocalInfo &infoOut,
                  std::string &) {
-                auto localIt = locals.find(expr.name);
+                auto localIt = locals.find(expr.name());
                 if (localIt == locals.end()) {
                   return false;
                 }
@@ -96,11 +96,11 @@ TEST_CASE("ir lowerer inline param helper materializes pointer array variadic ar
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo leftInfo;
@@ -227,11 +227,11 @@ TEST_CASE("ir lowerer inline param helper materializes borrowed map variadic arg
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   int32_t nextLocal = 3;
   primec::ir_lowerer::LocalMap calleeLocals;
@@ -259,7 +259,7 @@ TEST_CASE("ir lowerer inline param helper materializes borrowed map variadic arg
       error,
       [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
         instructions.push_back(
-            {primec::IrOpcode::LoadLocal, static_cast<uint64_t>(arg.name == "left" ? 21 : 22)});
+            {primec::IrOpcode::LoadLocal, static_cast<uint64_t>(arg.name() == "left" ? 21 : 22)});
         return true;
       }));
 
@@ -352,11 +352,11 @@ TEST_CASE("ir lowerer inline param helper materializes pointer map variadic args
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo leftInfo;
@@ -412,11 +412,11 @@ TEST_CASE("ir lowerer inline param helper materializes pointer vector variadic a
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo leftInfo;

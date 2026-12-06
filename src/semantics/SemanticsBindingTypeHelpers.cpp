@@ -141,7 +141,7 @@ bool matchesKeyValueBackingRootMetadataLocal(const std::string &normalized) {
 }
 
 bool hasExplicitBindingTypeTransform(const Expr &expr) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
     }
@@ -160,7 +160,7 @@ bool isCompileTimeTypeBinding(const Expr &expr) {
   if (!expr.isBinding) {
     return false;
   }
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "type") {
       return true;
     }
@@ -464,10 +464,10 @@ bool resolveArgsPackElementTypeForExpr(const Expr &expr,
                                        const std::vector<ParameterInfo> &params,
                                        const std::unordered_map<std::string, BindingInfo> &locals,
                                        std::string &elementTypeOut) {
-  if (expr.kind != Expr::Kind::Name) {
+  if (expr.kind() != Expr::Kind::Name) {
     return false;
   }
-  const BindingInfo *binding = findBinding(params, locals, expr.name);
+  const BindingInfo *binding = findBinding(params, locals, expr.name());
   if (binding == nullptr) {
     return false;
   }

@@ -80,17 +80,17 @@ bool emitDestroyHelperFromPtr(
   destroyLocals.emplace(receiverName, receiverInfo);
 
   Expr receiverExpr;
-  receiverExpr.kind = Expr::Kind::Name;
-  receiverExpr.name = receiverName;
+  receiverExpr.setKind(Expr::Kind::Name);
+  receiverExpr.setName(receiverName);
 
   Expr destroyCallExpr;
-  destroyCallExpr.kind = Expr::Kind::Call;
+  destroyCallExpr.setKind(Expr::Kind::Call);
   destroyCallExpr.isMethodCall = true;
   const size_t slash = destroyHelper->fullPath.find_last_of('/');
-  destroyCallExpr.name = slash == std::string::npos ? destroyHelper->fullPath
-                                                    : destroyHelper->fullPath.substr(slash + 1);
-  destroyCallExpr.args.push_back(receiverExpr);
-  destroyCallExpr.argNames.resize(1);
+  destroyCallExpr.setName(slash == std::string::npos ? destroyHelper->fullPath
+                                                     : destroyHelper->fullPath.substr(slash + 1));
+  destroyCallExpr.mutableArgs().push_back(receiverExpr);
+  destroyCallExpr.mutableArgNames().resize(1);
 
   return emitInlineDefinitionCall(destroyCallExpr, *destroyHelper, destroyLocals, false);
 }
@@ -137,21 +137,22 @@ bool emitMoveHelperFromPtrs(
   moveLocals.emplace(sourceName, sourceInfo);
 
   Expr receiverExpr;
-  receiverExpr.kind = Expr::Kind::Name;
-  receiverExpr.name = receiverName;
+  receiverExpr.setKind(Expr::Kind::Name);
+  receiverExpr.setName(receiverName);
 
   Expr sourceExpr;
-  sourceExpr.kind = Expr::Kind::Name;
-  sourceExpr.name = sourceName;
+  sourceExpr.setKind(Expr::Kind::Name);
+  sourceExpr.setName(sourceName);
 
   Expr moveCallExpr;
-  moveCallExpr.kind = Expr::Kind::Call;
+  moveCallExpr.setKind(Expr::Kind::Call);
   moveCallExpr.isMethodCall = true;
   const size_t slash = moveHelper->fullPath.find_last_of('/');
-  moveCallExpr.name = slash == std::string::npos ? moveHelper->fullPath : moveHelper->fullPath.substr(slash + 1);
-  moveCallExpr.args.push_back(receiverExpr);
-  moveCallExpr.args.push_back(sourceExpr);
-  moveCallExpr.argNames.resize(2);
+  moveCallExpr.setName(slash == std::string::npos ? moveHelper->fullPath
+                                                  : moveHelper->fullPath.substr(slash + 1));
+  moveCallExpr.mutableArgs().push_back(receiverExpr);
+  moveCallExpr.mutableArgs().push_back(sourceExpr);
+  moveCallExpr.mutableArgNames().resize(2);
 
   return emitInlineDefinitionCall(moveCallExpr, *moveHelper, moveLocals, false);
 }
@@ -793,7 +794,7 @@ findStackDestroyHelper(const std::unordered_map<std::string, const Definition *>
 }
 
 bool parameterHasTransform(const Expr &param, std::string_view name) {
-  for (const Transform &transform : param.transforms) {
+  for (const Transform &transform : param.transforms()) {
     if (transform.name == name) {
       return true;
     }
@@ -1031,7 +1032,7 @@ bool emitDisarmTemporaryStructAfterCopy(
 }
 
 bool shouldDisarmStructCopySourceExpr(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
   if (expr.isFieldAccess) {
@@ -1039,20 +1040,20 @@ bool shouldDisarmStructCopySourceExpr(const Expr &expr) {
   }
   // `Type{place}` parses its one positional argument as `block() { place }`; the block yields what its one
   // expression yields, so a place inside is copied exactly as the labeled `Type{[field] place}` copies it.
-  if (isSimpleCallName(expr, "block") && expr.args.empty() && expr.bodyArguments.size() == 1 &&
-      !expr.bodyArguments.front().isBinding) {
-    return shouldDisarmStructCopySourceExpr(expr.bodyArguments.front());
+  if (isSimpleCallName(expr, "block") && expr.args().empty() && expr.bodyArguments().size() == 1 &&
+      !expr.bodyArguments().front().isBinding) {
+    return shouldDisarmStructCopySourceExpr(expr.bodyArguments().front());
   }
   // `block() { [String] e{...} e }` hands over the local the block declared; a value that is a local of an outer
   // scope, a field or an element is a place the outer scope keeps owning, which a copy duplicates.
-  if (isSimpleCallName(expr, "block") && expr.args.empty() && expr.bodyArguments.size() > 1 &&
-      !expr.bodyArguments.back().isBinding) {
-    const Expr &value = expr.bodyArguments.back();
-    if (value.kind != Expr::Kind::Name) {
+  if (isSimpleCallName(expr, "block") && expr.args().empty() && expr.bodyArguments().size() > 1 &&
+      !expr.bodyArguments().back().isBinding) {
+    const Expr &value = expr.bodyArguments().back();
+    if (value.kind() != Expr::Kind::Name) {
       return shouldDisarmStructCopySourceExpr(value);
     }
-    for (size_t i = 0; i + 1 < expr.bodyArguments.size(); ++i) {
-      if (expr.bodyArguments[i].isBinding && expr.bodyArguments[i].name == value.name) {
+    for (size_t i = 0; i + 1 < expr.bodyArguments().size(); ++i) {
+      if (expr.bodyArguments()[i].isBinding && expr.bodyArguments()[i].name() == value.name()) {
         return true;
       }
     }
@@ -1063,12 +1064,13 @@ bool shouldDisarmStructCopySourceExpr(const Expr &expr) {
   }
   // `try(result)` on a named Result reads the payload out of the Result's own storage, which keeps owning it: the
   // value is a copy of a place, not a temporary.
-  if (isSimpleCallName(expr, "try") && expr.args.size() == 1 && expr.args.front().kind == Expr::Kind::Name) {
+  if (isSimpleCallName(expr, "try") && expr.args().size() == 1 &&
+      expr.args().front().kind() == Expr::Kind::Name) {
     return false;
   }
   // `wait(task)` reads the result out of the task binding, which owns it (docs/spec/vm-design.md, Tasks).
-  if (isSimpleCallName(expr, "wait") && expr.args.size() == 1 && !expr.isMethodCall &&
-      expr.args.front().kind == Expr::Kind::Name) {
+  if (isSimpleCallName(expr, "wait") && expr.args().size() == 1 && !expr.isMethodCall &&
+      expr.args().front().kind() == Expr::Kind::Name) {
     return false;
   }
   // An element access (`v[i]`, `at(v, i)`, `v.at(i)`) reads a place: the slots it yields are
@@ -1089,7 +1091,7 @@ bool isTemporaryStructCopySourceExpr(
 }
 
 bool isElementAccessCopySourceExpr(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.isFieldAccess || expr.args.size() != 2) {
+  if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess || expr.args().size() != 2) {
     return false;
   }
   std::string accessName;
@@ -1115,16 +1117,16 @@ bool isOwnedTemporaryArgumentExpr(
   }
   // `block() { temporary }` yields that temporary: a lambda converted to a `Function` boxes
   // `block() { /closure_make(captures) }` (docs/spec/value-lifecycle.md, Lambdas).
-  if (isSimpleCallName(expr, "block") && expr.args.empty() && expr.bodyArguments.size() == 1) {
+  if (isSimpleCallName(expr, "block") && expr.args().empty() && expr.bodyArguments().size() == 1) {
     return isOwnedTemporaryArgumentExpr(
-        expr.bodyArguments.front(), resolveDefinitionCall, isElementPlace);
+        expr.bodyArguments().front(), resolveDefinitionCall, isElementPlace);
   }
   // `block() { [String] e{...} e }` yields `e`, which the block hands over: nobody else owns it.
-  if (isSimpleCallName(expr, "block") && expr.args.empty() && expr.bodyArguments.size() > 1) {
-    const Expr &value = expr.bodyArguments.back();
-    if (value.kind == Expr::Kind::Name) {
-      for (size_t i = 0; i + 1 < expr.bodyArguments.size(); ++i) {
-        if (expr.bodyArguments[i].isBinding && expr.bodyArguments[i].name == value.name) {
+  if (isSimpleCallName(expr, "block") && expr.args().empty() && expr.bodyArguments().size() > 1) {
+    const Expr &value = expr.bodyArguments().back();
+    if (value.kind() == Expr::Kind::Name) {
+      for (size_t i = 0; i + 1 < expr.bodyArguments().size(); ++i) {
+        if (expr.bodyArguments()[i].isBinding && expr.bodyArguments()[i].name() == value.name()) {
           return true;
         }
       }
@@ -1141,7 +1143,7 @@ bool isOwnedTemporaryArgumentExpr(
     return true;
   }
   // A `pick` expression builds a result of its own, which owns what its arm yielded (`tryEmitPickExpr`).
-  if (isSimpleCallName(expr, "pick") && expr.args.size() == 1 && !expr.bodyArguments.empty()) {
+  if (isSimpleCallName(expr, "pick") && expr.args().size() == 1 && !expr.bodyArguments().empty()) {
     return true;
   }
   // The builtin vector constructor `vector<T>(...)` has no definition and makes a vector nobody else owns.

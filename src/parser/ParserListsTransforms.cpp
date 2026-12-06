@@ -69,75 +69,75 @@ void printExpr(std::ostringstream &out, const Expr &expr) {
   if (expr.isSpread) {
     out << "[spread] ";
   }
-  switch (expr.kind) {
-    case Expr::Kind::Literal:
-      if (expr.isUnsigned) {
-        out << expr.literalValue << (expr.intWidth == 64 ? "u64" : "u8");
-      } else {
-        out << static_cast<int64_t>(expr.literalValue) << (expr.intWidth == 64 ? "i64" : "i32");
-      }
-      break;
-    case Expr::Kind::BoolLiteral:
-      out << (expr.boolValue ? "true" : "false");
-      break;
-    case Expr::Kind::FloatLiteral:
-      out << expr.floatValue << (expr.floatWidth == 64 ? "f64" : "f32");
-      break;
-    case Expr::Kind::StringLiteral:
-      out << expr.stringValue;
-      break;
-    case Expr::Kind::Name:
-      if (!expr.transforms.empty()) {
-        printTransforms(out, expr.transforms);
-      }
-      out << expr.name;
-      break;
-    case Expr::Kind::Call:
-      if (expr.isMethodCall && !expr.args.empty()) {
-        printExpr(out, expr.args.front());
-        out << "." << expr.name;
-        printTemplateArgs(out, expr.templateArgs);
-        out << "(";
-        for (size_t i = 1; i < expr.args.size(); ++i) {
-          if (i > 1) {
-            out << ", ";
-          }
-          if (i < expr.argNames.size() && expr.argNames[i].has_value()) {
-            out << "[" << *expr.argNames[i] << "] ";
-          }
-          printExpr(out, expr.args[i]);
+  switch (expr.kind()) {
+  case Expr::Kind::Literal:
+    if (expr.isUnsigned) {
+      out << expr.literalValue() << (expr.intWidth == 64 ? "u64" : "u8");
+    } else {
+      out << static_cast<int64_t>(expr.literalValue()) << (expr.intWidth == 64 ? "i64" : "i32");
+    }
+    break;
+  case Expr::Kind::BoolLiteral:
+    out << (expr.boolValue ? "true" : "false");
+    break;
+  case Expr::Kind::FloatLiteral:
+    out << expr.floatValue() << (expr.floatWidth == 64 ? "f64" : "f32");
+    break;
+  case Expr::Kind::StringLiteral:
+    out << expr.stringValue();
+    break;
+  case Expr::Kind::Name:
+    if (!expr.transforms().empty()) {
+      printTransforms(out, expr.transforms());
+    }
+    out << expr.name();
+    break;
+  case Expr::Kind::Call:
+    if (expr.isMethodCall && !expr.args().empty()) {
+      printExpr(out, expr.args().front());
+      out << "." << expr.name();
+      printTemplateArgs(out, expr.templateArgs());
+      out << "(";
+      for (size_t i = 1; i < expr.args().size(); ++i) {
+        if (i > 1) {
+          out << ", ";
         }
-        out << ")";
-      } else {
-        if (!expr.transforms.empty()) {
-          printTransforms(out, expr.transforms);
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value()) {
+          out << "[" << *expr.argNames()[i] << "] ";
         }
-        out << expr.name;
-        printTemplateArgs(out, expr.templateArgs);
-        const bool useBraces = expr.isBinding;
-        out << (useBraces ? "{" : "(");
-        for (size_t i = 0; i < expr.args.size(); ++i) {
-          if (i > 0) {
-            out << ", ";
-          }
-          if (i < expr.argNames.size() && expr.argNames[i].has_value()) {
-            out << "[" << *expr.argNames[i] << "] ";
-          }
-          printExpr(out, expr.args[i]);
-        }
-        out << (useBraces ? "}" : ")");
+        printExpr(out, expr.args()[i]);
       }
-      if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
-        out << " { ";
-        for (size_t i = 0; i < expr.bodyArguments.size(); ++i) {
-          if (i > 0) {
-            out << ", ";
-          }
-          printExpr(out, expr.bodyArguments[i]);
-        }
-        out << " }";
+      out << ")";
+    } else {
+      if (!expr.transforms().empty()) {
+        printTransforms(out, expr.transforms());
       }
-      break;
+      out << expr.name();
+      printTemplateArgs(out, expr.templateArgs());
+      const bool useBraces = expr.isBinding;
+      out << (useBraces ? "{" : "(");
+      for (size_t i = 0; i < expr.args().size(); ++i) {
+        if (i > 0) {
+          out << ", ";
+        }
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value()) {
+          out << "[" << *expr.argNames()[i] << "] ";
+        }
+        printExpr(out, expr.args()[i]);
+      }
+      out << (useBraces ? "}" : ")");
+    }
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
+      out << " { ";
+      for (size_t i = 0; i < expr.bodyArguments().size(); ++i) {
+        if (i > 0) {
+          out << ", ";
+        }
+        printExpr(out, expr.bodyArguments()[i]);
+      }
+      out << " }";
+    }
+    break;
   }
 }
 

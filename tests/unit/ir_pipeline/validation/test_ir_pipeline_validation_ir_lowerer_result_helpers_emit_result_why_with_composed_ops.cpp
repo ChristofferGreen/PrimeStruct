@@ -6,10 +6,10 @@ TEST_CASE("ir lowerer result helpers emit Result.why with composed ops") {
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr resultWhyExpr;
-  resultWhyExpr.kind = primec::Expr::Kind::Call;
+  resultWhyExpr.setKind(primec::Expr::Kind::Call);
   resultWhyExpr.isMethodCall = true;
-  resultWhyExpr.name = "why";
-  resultWhyExpr.namespacePrefix = "/pkg";
+  resultWhyExpr.setName("why");
+  resultWhyExpr.setNamespacePrefix("/pkg");
 
   primec::Definition i32WhyDef;
   i32WhyDef.fullPath = "/i32/why";
@@ -63,9 +63,9 @@ TEST_CASE("ir lowerer result helpers emit Result.why with composed ops") {
       [&](const primec::Expr &callExpr, const primec::Definition &callee, const primec::ir_lowerer::LocalMap &) {
         inlineCalled = true;
         CHECK(callee.fullPath == "/i32/why");
-        REQUIRE(callExpr.args.size() == 1);
-        CHECK(callExpr.args.front().kind == primec::Expr::Kind::Name);
-        CHECK(callExpr.args.front().name == "__result_why_err_0");
+        REQUIRE(callExpr.args().size() == 1);
+        CHECK(callExpr.args().front().kind() == primec::Expr::Kind::Name);
+        CHECK(callExpr.args().front().name() == "__result_why_err_0");
         return true;
       },
       [&](int32_t) {
@@ -109,10 +109,10 @@ TEST_CASE("ir lowerer result helpers emit resolved Result.why calls") {
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr resultWhyExpr;
-  resultWhyExpr.kind = primec::Expr::Kind::Call;
+  resultWhyExpr.setKind(primec::Expr::Kind::Call);
   resultWhyExpr.isMethodCall = true;
-  resultWhyExpr.name = "why";
-  resultWhyExpr.namespacePrefix = "/pkg";
+  resultWhyExpr.setName("why");
+  resultWhyExpr.setNamespacePrefix("/pkg");
 
   primec::Definition structWhyDef;
   structWhyDef.fullPath = "/MyError/why";
@@ -179,14 +179,14 @@ TEST_CASE("ir lowerer result helpers emit resolved Result.why calls") {
   };
   ops.makeErrorValueExpr = [](primec::ir_lowerer::LocalMap &, ValueKind) {
     primec::Expr value;
-    value.kind = primec::Expr::Kind::Name;
-    value.name = "err";
+    value.setKind(primec::Expr::Kind::Name);
+    value.setName("err");
     return value;
   };
   ops.makeBoolErrorExpr = [](primec::ir_lowerer::LocalMap &) {
     primec::Expr value;
-    value.kind = primec::Expr::Kind::Name;
-    value.name = "err_bool";
+    value.setKind(primec::Expr::Kind::Name);
+    value.setName("err_bool");
     return value;
   };
 
@@ -197,7 +197,7 @@ TEST_CASE("ir lowerer result helpers emit resolved Result.why calls") {
                                      const primec::Definition &callee,
                                      const primec::ir_lowerer::LocalMap &) {
     ++inlineCalls;
-    CHECK(callExpr.kind == primec::Expr::Kind::Call);
+    CHECK(callExpr.kind() == primec::Expr::Kind::Call);
     CHECK(callee.fullPath == "/i32/why");
     return true;
   };
@@ -537,35 +537,35 @@ TEST_CASE("ir lowerer flow helpers disarm soa storage temporaries after copy") {
 
 TEST_CASE("ir lowerer flow helpers classify borrowed struct copy sources") {
   primec::Expr localName;
-  localName.kind = primec::Expr::Kind::Name;
-  localName.name = "value";
+  localName.setKind(primec::Expr::Kind::Name);
+  localName.setName("value");
   CHECK_FALSE(primec::ir_lowerer::shouldDisarmStructCopySourceExpr(localName));
 
   primec::Expr temporaryCall;
-  temporaryCall.kind = primec::Expr::Kind::Call;
-  temporaryCall.name = "make_value";
+  temporaryCall.setKind(primec::Expr::Kind::Call);
+  temporaryCall.setName("make_value");
   CHECK(primec::ir_lowerer::shouldDisarmStructCopySourceExpr(temporaryCall));
 
   primec::Expr derefCall;
-  derefCall.kind = primec::Expr::Kind::Call;
-  derefCall.name = "dereference";
-  derefCall.args.push_back(localName);
+  derefCall.setKind(primec::Expr::Kind::Call);
+  derefCall.setName("dereference");
+  derefCall.mutableArgs().push_back(localName);
   CHECK_FALSE(primec::ir_lowerer::shouldDisarmStructCopySourceExpr(derefCall));
 
   primec::Expr locationCall;
-  locationCall.kind = primec::Expr::Kind::Call;
-  locationCall.name = "location";
-  locationCall.args.push_back(localName);
+  locationCall.setKind(primec::Expr::Kind::Call);
+  locationCall.setName("location");
+  locationCall.mutableArgs().push_back(localName);
   CHECK_FALSE(primec::ir_lowerer::shouldDisarmStructCopySourceExpr(locationCall));
 
   primec::Expr indexLiteral;
-  indexLiteral.kind = primec::Expr::Kind::Literal;
-  indexLiteral.literalValue = 0;
+  indexLiteral.setKind(primec::Expr::Kind::Literal);
+  indexLiteral.setLiteralValue(0);
   primec::Expr accessCall;
-  accessCall.kind = primec::Expr::Kind::Call;
-  accessCall.name = "at";
-  accessCall.args.push_back(localName);
-  accessCall.args.push_back(indexLiteral);
+  accessCall.setKind(primec::Expr::Kind::Call);
+  accessCall.setName("at");
+  accessCall.mutableArgs().push_back(localName);
+  accessCall.mutableArgs().push_back(indexLiteral);
   // An element access reads a place the container keeps owning: copy it, never disarm it.
   CHECK(primec::ir_lowerer::isElementAccessCopySourceExpr(accessCall));
   CHECK_FALSE(primec::ir_lowerer::shouldDisarmStructCopySourceExpr(accessCall));
@@ -588,17 +588,17 @@ TEST_CASE("ir lowerer flow helpers classify borrowed struct copy sources") {
   CHECK_FALSE(primec::ir_lowerer::isTemporaryStructCopySourceExpr(localName, {}));
 
   primec::Expr oneArgAt;
-  oneArgAt.kind = primec::Expr::Kind::Call;
-  oneArgAt.name = "at";
-  oneArgAt.args.push_back(localName);
+  oneArgAt.setKind(primec::Expr::Kind::Call);
+  oneArgAt.setName("at");
+  oneArgAt.mutableArgs().push_back(localName);
   CHECK_FALSE(primec::ir_lowerer::isElementAccessCopySourceExpr(oneArgAt));
   CHECK(primec::ir_lowerer::shouldDisarmStructCopySourceExpr(oneArgAt));
 
   primec::Expr fieldAccessCall;
-  fieldAccessCall.kind = primec::Expr::Kind::Call;
-  fieldAccessCall.name = "storage";
+  fieldAccessCall.setKind(primec::Expr::Kind::Call);
+  fieldAccessCall.setName("storage");
   fieldAccessCall.isFieldAccess = true;
-  fieldAccessCall.args.push_back(localName);
+  fieldAccessCall.mutableArgs().push_back(localName);
   CHECK_FALSE(primec::ir_lowerer::shouldDisarmStructCopySourceExpr(fieldAccessCall));
 }
 
@@ -635,12 +635,12 @@ TEST_CASE("ir lowerer flow helpers emit destroy helper calls from ptr locals") {
   CHECK(error.empty());
   REQUIRE(capturedCallee == &destroyHelper);
   CHECK_FALSE(capturedRequireValue);
-  CHECK(capturedExpr.kind == primec::Expr::Kind::Call);
+  CHECK(capturedExpr.kind() == primec::Expr::Kind::Call);
   CHECK(capturedExpr.isMethodCall);
-  CHECK(capturedExpr.name == "DestroyStack");
-  REQUIRE(capturedExpr.args.size() == 1u);
-  CHECK(capturedExpr.args.front().kind == primec::Expr::Kind::Name);
-  const std::string receiverName = capturedExpr.args.front().name;
+  CHECK(capturedExpr.name() == "DestroyStack");
+  REQUIRE(capturedExpr.args().size() == 1u);
+  CHECK(capturedExpr.args().front().kind() == primec::Expr::Kind::Name);
+  const std::string receiverName = capturedExpr.args().front().name();
   auto receiverIt = capturedLocals.find(receiverName);
   REQUIRE(receiverIt != capturedLocals.end());
   CHECK(receiverIt->second.index == 9);
@@ -701,15 +701,15 @@ TEST_CASE("ir lowerer flow helpers emit move helper calls from ptr locals") {
   CHECK(error.empty());
   REQUIRE(capturedCallee == &moveHelper);
   CHECK_FALSE(capturedRequireValue);
-  CHECK(capturedExpr.kind == primec::Expr::Kind::Call);
+  CHECK(capturedExpr.kind() == primec::Expr::Kind::Call);
   CHECK(capturedExpr.isMethodCall);
-  CHECK(capturedExpr.name == "Move");
-  REQUIRE(capturedExpr.args.size() == 2u);
-  CHECK(capturedExpr.args.front().kind == primec::Expr::Kind::Name);
-  CHECK(capturedExpr.args[1].kind == primec::Expr::Kind::Name);
+  CHECK(capturedExpr.name() == "Move");
+  REQUIRE(capturedExpr.args().size() == 2u);
+  CHECK(capturedExpr.args().front().kind() == primec::Expr::Kind::Name);
+  CHECK(capturedExpr.args()[1].kind() == primec::Expr::Kind::Name);
 
-  const std::string receiverName = capturedExpr.args.front().name;
-  const std::string sourceName = capturedExpr.args[1].name;
+  const std::string receiverName = capturedExpr.args().front().name();
+  const std::string sourceName = capturedExpr.args()[1].name();
   REQUIRE(capturedLocals.count(receiverName) == 1u);
   REQUIRE(capturedLocals.count(sourceName) == 1u);
   CHECK(capturedLocals.at(receiverName).index == 9);
@@ -770,8 +770,8 @@ TEST_CASE("ir lowerer flow helpers emit vector removed-slot destruction sequence
   CHECK(instructions[5].op == primec::IrOpcode::StoreLocal);
   CHECK(instructions[5].imm == 11u);
   REQUIRE(capturedCallee == &destroyHelper);
-  REQUIRE(capturedExpr.args.size() == 1u);
-  auto receiverIt = capturedLocals.find(capturedExpr.args.front().name);
+  REQUIRE(capturedExpr.args().size() == 1u);
+  auto receiverIt = capturedLocals.find(capturedExpr.args().front().name());
   REQUIRE(receiverIt != capturedLocals.end());
   CHECK(receiverIt->second.index == 11);
   CHECK(receiverIt->second.structTypeName == "/thing");
@@ -836,21 +836,21 @@ TEST_CASE("ir lowerer flow helpers emit compare-to-zero sequences") {
 TEST_CASE("ir lowerer comparison helpers treat builtin comparisons as bool conditions") {
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Literal;
-  lhs.literalValue = 1;
+  lhs.setKind(primec::Expr::Kind::Literal);
+  lhs.setLiteralValue(1);
   lhs.intWidth = 32;
 
   primec::Expr rhs = lhs;
 
   primec::Expr equalExpr;
-  equalExpr.kind = primec::Expr::Kind::Call;
-  equalExpr.name = "equal";
-  equalExpr.args = {lhs, rhs};
+  equalExpr.setKind(primec::Expr::Kind::Call);
+  equalExpr.setName("equal");
+  equalExpr.mutableArgs() = {lhs, rhs};
 
   primec::Expr notExpr;
-  notExpr.kind = primec::Expr::Kind::Call;
-  notExpr.name = "not";
-  notExpr.args = {equalExpr};
+  notExpr.setKind(primec::Expr::Kind::Call);
+  notExpr.setName("not");
+  notExpr.mutableArgs() = {equalExpr};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -884,8 +884,8 @@ TEST_CASE("ir lowerer flow helpers emit float literal sequences") {
   std::string error;
 
   primec::Expr float64Expr;
-  float64Expr.kind = primec::Expr::Kind::FloatLiteral;
-  float64Expr.floatValue = "1.5";
+  float64Expr.setKind(primec::Expr::Kind::FloatLiteral);
+  float64Expr.setFloatValue("1.5");
   float64Expr.floatWidth = 64;
   CHECK(primec::ir_lowerer::emitFloatLiteral(instructions, float64Expr, error));
   REQUIRE(instructions.size() == 1u);
@@ -895,8 +895,8 @@ TEST_CASE("ir lowerer flow helpers emit float literal sequences") {
 
   instructions.clear();
   primec::Expr float32Expr;
-  float32Expr.kind = primec::Expr::Kind::FloatLiteral;
-  float32Expr.floatValue = "2.5";
+  float32Expr.setKind(primec::Expr::Kind::FloatLiteral);
+  float32Expr.setFloatValue("2.5");
   float32Expr.floatWidth = 32;
   CHECK(primec::ir_lowerer::emitFloatLiteral(instructions, float32Expr, error));
   REQUIRE(instructions.size() == 1u);
@@ -906,7 +906,7 @@ TEST_CASE("ir lowerer flow helpers emit float literal sequences") {
 
   instructions.clear();
   primec::Expr invalidExpr = float64Expr;
-  invalidExpr.floatValue = "not_a_float";
+  invalidExpr.setFloatValue("not_a_float");
   CHECK_FALSE(primec::ir_lowerer::emitFloatLiteral(instructions, invalidExpr, error));
   CHECK(error == "invalid float literal");
   CHECK(instructions.empty());
@@ -1012,14 +1012,14 @@ TEST_CASE("ir lowerer flow helpers resolve and emit gpu builtins") {
 
 TEST_CASE("ir lowerer flow helpers match and emit unary passthrough calls") {
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "upload";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("upload");
 
   primec::Expr argExpr;
-  argExpr.kind = primec::Expr::Kind::Literal;
+  argExpr.setKind(primec::Expr::Kind::Literal);
   argExpr.intWidth = 32;
-  argExpr.literalValue = 7;
-  callExpr.args.push_back(argExpr);
+  argExpr.setLiteralValue(7);
+  callExpr.mutableArgs().push_back(argExpr);
 
   bool emitCalled = false;
   std::string error;
@@ -1028,8 +1028,8 @@ TEST_CASE("ir lowerer flow helpers match and emit unary passthrough calls") {
             "upload",
             [&](const primec::Expr &forwardedExpr) {
               emitCalled = true;
-              CHECK(forwardedExpr.kind == primec::Expr::Kind::Literal);
-              CHECK(forwardedExpr.literalValue == 7u);
+              CHECK(forwardedExpr.kind() == primec::Expr::Kind::Literal);
+              CHECK(forwardedExpr.literalValue() == 7u);
               return true;
             },
             error) == primec::ir_lowerer::UnaryPassthroughCallResult::Emitted);
@@ -1037,7 +1037,7 @@ TEST_CASE("ir lowerer flow helpers match and emit unary passthrough calls") {
   CHECK(error.empty());
 
   primec::Expr notMatchedExpr = callExpr;
-  notMatchedExpr.name = "buffer";
+  notMatchedExpr.setName("buffer");
   emitCalled = false;
   CHECK(primec::ir_lowerer::tryEmitUnaryPassthroughCall(
             notMatchedExpr,
@@ -1051,8 +1051,8 @@ TEST_CASE("ir lowerer flow helpers match and emit unary passthrough calls") {
   CHECK(error.empty());
 
   primec::Expr wrongArityExpr = callExpr;
-  wrongArityExpr.name = "readback";
-  wrongArityExpr.args.push_back(argExpr);
+  wrongArityExpr.setName("readback");
+  wrongArityExpr.mutableArgs().push_back(argExpr);
   emitCalled = false;
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitUnaryPassthroughCall(

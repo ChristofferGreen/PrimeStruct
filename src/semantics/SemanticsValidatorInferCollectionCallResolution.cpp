@@ -25,14 +25,14 @@ bool NameResolver::resolveCallCollectionTypePath(
     std::string &typePathOut) {
   typePathOut.clear();
   auto explicitCallPath = [&](const Expr &callExpr) -> std::string {
-    if (callExpr.kind != Expr::Kind::Call || callExpr.name.empty()) {
+    if (callExpr.kind() != Expr::Kind::Call || callExpr.name().empty()) {
       return {};
     }
-    std::string rawName = callExpr.name;
+    std::string rawName = callExpr.name();
     if (!rawName.empty() && rawName.front() == '/') {
       return rawName;
     }
-    std::string rawPrefix = callExpr.namespacePrefix;
+    std::string rawPrefix = callExpr.namespacePrefix();
     if (!rawPrefix.empty() && rawPrefix.front() != '/') {
       rawPrefix.insert(rawPrefix.begin(), '/');
     }
@@ -42,8 +42,8 @@ bool NameResolver::resolveCallCollectionTypePath(
     return rawPrefix + "/" + rawName;
   };
   auto resolvedCallPath = [&](const Expr &callExpr) {
-    return !callExpr.resolvedCallPath.empty() ? callExpr.resolvedCallPath
-                                               : resolveCalleePath(callExpr);
+    return !callExpr.resolvedCallPath().empty() ? callExpr.resolvedCallPath()
+                                                : resolveCalleePath(callExpr);
   };
   auto inferCollectionTypePathFromType =
       [&](const std::string &typeName, auto &&inferCollectionTypePathFromTypeRef) -> std::string {
@@ -89,10 +89,10 @@ bool NameResolver::resolveCallCollectionTypePath(
     return {};
   };
 
-  if (target.kind != Expr::Kind::Call) {
+  if (target.kind() != Expr::Kind::Call) {
     return false;
   }
-  const bool hasNamedTargetArgs = hasNamedArguments(target.argNames);
+  const bool hasNamedTargetArgs = hasNamedArguments(target.argNames());
 
   const BuiltinCollectionDispatchResolverAdapters builtinCollectionDispatchResolverAdapters;
   const BuiltinCollectionDispatchResolvers builtinCollectionDispatchResolvers =
@@ -143,16 +143,17 @@ bool NameResolver::resolveCallCollectionTypePath(
     return true;
   };
   auto validateExplicitMapTemplateArgs = [&](const std::vector<std::string> &declaredTemplateArgs) {
-    if (declaredTemplateArgs.size() != 2 || target.args.empty() || target.args.size() % 2 != 0) {
+    if (declaredTemplateArgs.size() != 2 || target.args().empty() ||
+        target.args().size() % 2 != 0) {
       return true;
     }
     const std::string declaredKeyType = normalizeBindingTypeName(declaredTemplateArgs[0]);
     const std::string declaredValueType = normalizeBindingTypeName(declaredTemplateArgs[1]);
-    for (size_t index = 0; index + 1 < target.args.size(); index += 2) {
+    for (size_t index = 0; index + 1 < target.args().size(); index += 2) {
       std::string inferredKeyType;
       std::string inferredValueType;
-      if (!inferCallArgumentTypeText(target.args[index], inferredKeyType) ||
-          !inferCallArgumentTypeText(target.args[index + 1], inferredValueType)) {
+      if (!inferCallArgumentTypeText(target.args()[index], inferredKeyType) ||
+          !inferCallArgumentTypeText(target.args()[index + 1], inferredValueType)) {
         return false;
       }
       if (normalizeBindingTypeName(inferredKeyType) != declaredKeyType ||
@@ -164,8 +165,8 @@ bool NameResolver::resolveCallCollectionTypePath(
   };
   if (isDirectMapConstructorPath(resolvedTarget) ||
       isDirectMapConstructorPath(explicitTarget)) {
-    if (target.templateArgs.size() == 2) {
-      if (!validateExplicitMapTemplateArgs(target.templateArgs)) {
+    if (target.templateArgs().size() == 2) {
+      if (!validateExplicitMapTemplateArgs(target.templateArgs())) {
         return false;
       }
       typePathOut = collection_helpers::kRootedMap;
@@ -246,14 +247,14 @@ bool NameResolver::resolveCallCollectionTemplateArgs(
     std::vector<std::string> &argsOut) {
   argsOut.clear();
   auto explicitCallPath = [&](const Expr &callExpr) -> std::string {
-    if (callExpr.kind != Expr::Kind::Call || callExpr.name.empty()) {
+    if (callExpr.kind() != Expr::Kind::Call || callExpr.name().empty()) {
       return {};
     }
-    std::string rawName = callExpr.name;
+    std::string rawName = callExpr.name();
     if (!rawName.empty() && rawName.front() == '/') {
       return rawName;
     }
-    std::string rawPrefix = callExpr.namespacePrefix;
+    std::string rawPrefix = callExpr.namespacePrefix();
     if (!rawPrefix.empty() && rawPrefix.front() != '/') {
       rawPrefix.insert(rawPrefix.begin(), '/');
     }
@@ -263,8 +264,8 @@ bool NameResolver::resolveCallCollectionTemplateArgs(
     return rawPrefix + "/" + rawName;
   };
   auto resolvedCallPath = [&](const Expr &callExpr) {
-    return !callExpr.resolvedCallPath.empty() ? callExpr.resolvedCallPath
-                                               : resolveCalleePath(callExpr);
+    return !callExpr.resolvedCallPath().empty() ? callExpr.resolvedCallPath()
+                                                : resolveCalleePath(callExpr);
   };
   auto extractCollectionArgsFromType =
       [&](const std::string &typeName, auto &&extractCollectionArgsFromTypeRef) -> bool {
@@ -290,10 +291,10 @@ bool NameResolver::resolveCallCollectionTemplateArgs(
     return false;
   };
 
-  if (target.kind != Expr::Kind::Call) {
+  if (target.kind() != Expr::Kind::Call) {
     return false;
   }
-  const bool hasNamedTargetArgs = hasNamedArguments(target.argNames);
+  const bool hasNamedTargetArgs = hasNamedArguments(target.argNames());
 
   auto extractCollectionArgsFromBinding = [&](const BindingInfo &binding) {
     if (expectedBase == "vector") {
@@ -340,16 +341,17 @@ bool NameResolver::resolveCallCollectionTemplateArgs(
     return true;
   };
   auto validateExplicitMapTemplateArgs = [&](const std::vector<std::string> &declaredTemplateArgs) {
-    if (declaredTemplateArgs.size() != 2 || target.args.empty() || target.args.size() % 2 != 0) {
+    if (declaredTemplateArgs.size() != 2 || target.args().empty() ||
+        target.args().size() % 2 != 0) {
       return true;
     }
     const std::string declaredKeyType = normalizeBindingTypeName(declaredTemplateArgs[0]);
     const std::string declaredValueType = normalizeBindingTypeName(declaredTemplateArgs[1]);
-    for (size_t index = 0; index + 1 < target.args.size(); index += 2) {
+    for (size_t index = 0; index + 1 < target.args().size(); index += 2) {
       std::string inferredKeyType;
       std::string inferredValueType;
-      if (!inferCallArgumentTypeText(target.args[index], inferredKeyType) ||
-          !inferCallArgumentTypeText(target.args[index + 1], inferredValueType)) {
+      if (!inferCallArgumentTypeText(target.args()[index], inferredKeyType) ||
+          !inferCallArgumentTypeText(target.args()[index + 1], inferredValueType)) {
         return false;
       }
       if (normalizeBindingTypeName(inferredKeyType) != declaredKeyType ||
@@ -379,57 +381,48 @@ bool NameResolver::resolveCallCollectionTemplateArgs(
       isRootKeyValueAliasPath(resolvedTarget) ||
       isRootKeyValueAliasPath(explicitTarget);
   if (expectedBase == "map" &&
-      (isDirectMapConstructorPath(resolvedTarget) ||
-       isDirectMapConstructorPath(explicitTarget)) &&
-      target.templateArgs.size() == 2) {
-    if (!validateExplicitMapTemplateArgs(target.templateArgs)) {
+      (isDirectMapConstructorPath(resolvedTarget) || isDirectMapConstructorPath(explicitTarget)) &&
+      target.templateArgs().size() == 2) {
+    if (!validateExplicitMapTemplateArgs(target.templateArgs())) {
       return false;
     }
-    argsOut = target.templateArgs;
+    argsOut = target.templateArgs();
     return true;
   }
   std::string collectionName;
   if (!inferredNonCollectionTargetType &&
       getBuiltinCollectionName(target, collectionName) && collectionName == expectedBase) {
     const size_t expectedArgCount = expectedBase == "map" ? 2u : 1u;
-    if (target.templateArgs.size() == expectedArgCount &&
+    if (target.templateArgs().size() == expectedArgCount &&
         (expectedBase != "map" || !targetIsRootKeyValueAlias)) {
-      if (expectedBase == "map" &&
-          !validateExplicitMapTemplateArgs(target.templateArgs)) {
+      if (expectedBase == "map" && !validateExplicitMapTemplateArgs(target.templateArgs())) {
         return false;
       }
-      argsOut = target.templateArgs;
+      argsOut = target.templateArgs();
       return true;
     }
   }
 
-  if (expectedBase == "vector" &&
-      !hasNamedTargetArgs &&
-      !inferredNonCollectionTargetType &&
+  if (expectedBase == "vector" && !hasNamedTargetArgs && !inferredNonCollectionTargetType &&
       (isResolvedVectorConstructorHelperPath(resolvedTarget) ||
        isResolvedVectorConstructorHelperPath(explicitTarget)) &&
-      target.templateArgs.size() == 1) {
-    argsOut = target.templateArgs;
+      target.templateArgs().size() == 1) {
+    argsOut = target.templateArgs();
     return true;
   }
 
-  if (expectedBase == "map" &&
-      !targetIsRootKeyValueAlias &&
-      (isDirectMapConstructorPath(resolvedTarget) ||
-       isDirectMapConstructorPath(explicitTarget)) &&
-      target.templateArgs.size() == 2) {
-    if (!validateExplicitMapTemplateArgs(target.templateArgs)) {
+  if (expectedBase == "map" && !targetIsRootKeyValueAlias &&
+      (isDirectMapConstructorPath(resolvedTarget) || isDirectMapConstructorPath(explicitTarget)) &&
+      target.templateArgs().size() == 2) {
+    if (!validateExplicitMapTemplateArgs(target.templateArgs())) {
       return false;
     }
-    argsOut = target.templateArgs;
+    argsOut = target.templateArgs();
     return true;
   }
-  if (expectedBase == "map" &&
-      !targetIsRootKeyValueAlias &&
-      (isDirectMapConstructorPath(resolvedTarget) ||
-       isDirectMapConstructorPath(explicitTarget)) &&
-      target.templateArgs.empty() && !target.args.empty() &&
-      target.args.size() % 2 == 0) {
+  if (expectedBase == "map" && !targetIsRootKeyValueAlias &&
+      (isDirectMapConstructorPath(resolvedTarget) || isDirectMapConstructorPath(explicitTarget)) &&
+      target.templateArgs().empty() && !target.args().empty() && target.args().size() % 2 == 0) {
     // Entry-pack constructor arguments are not key/value pairs: derive the
     // map template args from the first entry argument instead of peeking at
     // argument types pairwise.
@@ -437,16 +430,14 @@ bool NameResolver::resolveCallCollectionTemplateArgs(
       const StdlibSurfaceMetadata *entryMetadata =
           keyValueHelperSurfaceMetadataLocal();
       const auto isEntryConstructorArg = [&](const Expr &argExpr) {
-        return entryMetadata != nullptr && argExpr.kind == Expr::Kind::Call &&
-               !argExpr.isMethodCall && !argExpr.name.empty() &&
-               resolveStdlibSurfaceMemberName(*entryMetadata, argExpr.name) ==
-                   "entry";
+        return entryMetadata != nullptr && argExpr.kind() == Expr::Kind::Call &&
+               !argExpr.isMethodCall && !argExpr.name().empty() &&
+               resolveStdlibSurfaceMemberName(*entryMetadata, argExpr.name()) == "entry";
       };
-      if (std::all_of(target.args.begin(), target.args.end(),
-                      isEntryConstructorArg)) {
-        const Expr &firstEntry = target.args.front();
-        if (firstEntry.templateArgs.size() == 2) {
-          argsOut = firstEntry.templateArgs;
+      if (std::all_of(target.args().begin(), target.args().end(), isEntryConstructorArg)) {
+        const Expr &firstEntry = target.args().front();
+        if (firstEntry.templateArgs().size() == 2) {
+          argsOut = firstEntry.templateArgs();
           return true;
         }
         return false;
@@ -469,15 +460,15 @@ bool NameResolver::resolveCallCollectionTemplateArgs(
     };
     std::string keyType;
     std::string valueType;
-    if (!inferArgTypeText(target.args[0], keyType) ||
-        !inferArgTypeText(target.args[1], valueType)) {
+    if (!inferArgTypeText(target.args()[0], keyType) ||
+        !inferArgTypeText(target.args()[1], valueType)) {
       return false;
     }
-    for (size_t i = 2; i + 1 < target.args.size(); i += 2) {
+    for (size_t i = 2; i + 1 < target.args().size(); i += 2) {
       std::string nextKeyType;
       std::string nextValueType;
-      if (!inferArgTypeText(target.args[i], nextKeyType) ||
-          !inferArgTypeText(target.args[i + 1], nextValueType) ||
+      if (!inferArgTypeText(target.args()[i], nextKeyType) ||
+          !inferArgTypeText(target.args()[i + 1], nextValueType) ||
           normalizeBindingTypeName(nextKeyType) != normalizeBindingTypeName(keyType) ||
           normalizeBindingTypeName(nextValueType) != normalizeBindingTypeName(valueType)) {
         return false;

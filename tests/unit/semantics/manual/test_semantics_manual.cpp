@@ -11,22 +11,22 @@
 namespace {
 primec::Expr makeLiteral(int value) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Literal;
-  expr.literalValue = value;
+  expr.setKind(primec::Expr::Kind::Literal);
+  expr.setLiteralValue(value);
   return expr;
 }
 
 primec::Expr makeBool(bool value) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::BoolLiteral;
+  expr.setKind(primec::Expr::Kind::BoolLiteral);
   expr.boolValue = value;
   return expr;
 }
 
 primec::Expr makeName(const std::string &name) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Name;
-  expr.name = name;
+  expr.setKind(primec::Expr::Kind::Name);
+  expr.setName(name);
   return expr;
 }
 
@@ -45,11 +45,11 @@ primec::Expr makeCall(const std::string &name,
                       std::vector<std::optional<std::string>> argNames = {},
                       std::vector<primec::Expr> bodyArguments = {}) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = name;
-  expr.args = std::move(args);
-  expr.argNames = std::move(argNames);
-  expr.bodyArguments = std::move(bodyArguments);
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName(name);
+  expr.mutableArgs() = std::move(args);
+  expr.mutableArgNames() = std::move(argNames);
+  expr.mutableBodyArguments() = std::move(bodyArguments);
   return expr;
 }
 
@@ -57,11 +57,11 @@ primec::Expr makeBinding(const std::string &name,
                          std::vector<primec::Transform> transforms,
                          std::vector<primec::Expr> args) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
+  expr.setKind(primec::Expr::Kind::Call);
   expr.isBinding = true;
-  expr.name = name;
-  expr.transforms = std::move(transforms);
-  expr.args = std::move(args);
+  expr.setName(name);
+  expr.mutableTransforms() = std::move(transforms);
+  expr.mutableArgs() = std::move(args);
   return expr;
 }
 

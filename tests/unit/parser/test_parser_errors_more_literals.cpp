@@ -625,8 +625,8 @@ main() {
   std::string error;
   REQUIRE(parser.parse(program, error));
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::Name);
-  CHECK(program.definitions[0].returnExpr->name == "_1");
+  CHECK(program.definitions[0].returnExpr->kind() == primec::Expr::Kind::Name);
+  CHECK(program.definitions[0].returnExpr->name() == "_1");
 }
 
 TEST_CASE("a digit comma is no longer part of a literal") {

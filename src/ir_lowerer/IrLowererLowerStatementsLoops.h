@@ -1,78 +1,80 @@
-    auto isLoopBlockEnvelope = [&](const Expr &candidate) -> bool {
-      if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
-        return false;
-      }
-      if (!candidate.args.empty() || !candidate.templateArgs.empty()) {
-        return false;
-      }
-      if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
-        return false;
-      }
-      return true;
-    };
-    if (isLoopCall(stmt)) {
-      if (stmt.args.size() != 2) {
-        error = "loop requires count and body";
-        return false;
-      }
-      const Expr &countExpr = stmt.args[0];
-      if (!emitExpr(countExpr, localsIn)) {
-        return false;
-      }
-      LocalInfo::ValueKind countKind = LocalInfo::ValueKind::Unknown;
-      if (!ir_lowerer::resolveCountedLoopKind(
-              inferExprKind(countExpr, localsIn),
-              false,
-              "loop count requires integer",
-              countKind,
-              error)) {
-        return false;
-      }
+auto isLoopBlockEnvelope = [&](const Expr &candidate) -> bool {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+    return false;
+  }
+  if (!candidate.args().empty() || !candidate.templateArgs().empty()) {
+    return false;
+  }
+  if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
+    return false;
+  }
+  return true;
+};
+if (isLoopCall(stmt)) {
+  if (stmt.args().size() != 2) {
+    error = "loop requires count and body";
+    return false;
+  }
+  const Expr &countExpr = stmt.args()[0];
+  if (!emitExpr(countExpr, localsIn)) {
+    return false;
+  }
+  LocalInfo::ValueKind countKind = LocalInfo::ValueKind::Unknown;
+  if (!ir_lowerer::resolveCountedLoopKind(inferExprKind(countExpr, localsIn),
+                                          false,
+                                          "loop count requires integer",
+                                          countKind,
+                                          error)) {
+    return false;
+  }
 
-      ir_lowerer::CountedLoopControl loopControl;
-      if (!ir_lowerer::emitCountedLoopPrologue(
-              countKind,
-              [&]() { return allocTempLocal(); },
-              [&]() { return function.instructions.size(); },
-              [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
-              [&](size_t instructionIndex, int32_t imm) { function.instructions[instructionIndex].imm = imm; },
-              [&]() { emitLoopCountNegative(); },
-              loopControl,
-              error)) {
-        return false;
-      }
-
-      const Expr &body = stmt.args[1];
-      if (!isLoopBlockEnvelope(body)) {
-        error = "loop body requires a block envelope";
-        return false;
-      }
-      pushFileScope();
-      LocalMap bodyLocals = localsIn;
-      for (const auto &bodyStmt : body.bodyArguments) {
-        if (!emitStatement(bodyStmt, bodyLocals)) {
-          return false;
-        }
-      }
-      emitFileScopeCleanup(fileScopeStack.back());
-      popFileScope();
-
-      ir_lowerer::emitCountedLoopIterationStep(
-          loopControl,
-          [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); });
-      ir_lowerer::patchCountedLoopEnd(
-          loopControl,
+  ir_lowerer::CountedLoopControl loopControl;
+  if (!ir_lowerer::emitCountedLoopPrologue(
+          countKind,
+          [&]() { return allocTempLocal(); },
           [&]() { return function.instructions.size(); },
-          [&](size_t instructionIndex, int32_t imm) { function.instructions[instructionIndex].imm = imm; });
-      return true;
+          [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+          [&](size_t instructionIndex, int32_t imm) {
+            function.instructions[instructionIndex].imm = imm;
+          },
+          [&]() { emitLoopCountNegative(); },
+          loopControl,
+          error)) {
+    return false;
+  }
+
+  const Expr &body = stmt.args()[1];
+  if (!isLoopBlockEnvelope(body)) {
+    error = "loop body requires a block envelope";
+    return false;
+  }
+  pushFileScope();
+  LocalMap bodyLocals = localsIn;
+  for (const auto &bodyStmt : body.bodyArguments()) {
+    if (!emitStatement(bodyStmt, bodyLocals)) {
+      return false;
     }
+  }
+  emitFileScopeCleanup(fileScopeStack.back());
+  popFileScope();
+
+  ir_lowerer::emitCountedLoopIterationStep(
+      loopControl, [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); });
+  ir_lowerer::patchCountedLoopEnd(
+      loopControl,
+      [&]() { return function.instructions.size(); },
+      [&](size_t instructionIndex, int32_t imm) {
+        function.instructions[instructionIndex].imm = imm;
+      });
+  return true;
+}
     if (isWhileCall(stmt)) {
-      if (stmt.args.size() != 2) {
+      if (stmt.args().size() != 2) {
         error = "while requires condition and body";
         return false;
       }
-      const Expr &cond = stmt.args[0];
-      const Expr &body = stmt.args[1];
+      const Expr &cond = stmt.args()[0];
+      const Expr &body = stmt.args()[1];
       if (!isLoopBlockEnvelope(body)) {
         error = "while body requires a block envelope";
         return false;
@@ -99,10 +101,11 @@
       // condition is checked again.
       pushFileScope();
       LocalMap bodyLocals = localsIn;
-      if (!ir_lowerer::emitBodyStatements(
-              body.bodyArguments, bodyLocals, [&](const Expr &bodyStmt, LocalMap &statementLocals) {
-                return emitStatement(bodyStmt, statementLocals);
-              })) {
+      if (!ir_lowerer::emitBodyStatements(body.bodyArguments(),
+                                          bodyLocals,
+                                          [&](const Expr &bodyStmt, LocalMap &statementLocals) {
+                                            return emitStatement(bodyStmt, statementLocals);
+                                          })) {
         return false;
       }
       emitFileScopeCleanup(fileScopeStack.back());
@@ -114,7 +117,7 @@
       return true;
     }
     if (isForCall(stmt)) {
-      if (stmt.args.size() != 4) {
+      if (stmt.args().size() != 4) {
         error = "for requires init, condition, step, and body";
         return false;
       }
@@ -122,12 +125,12 @@
       // immediately on loop exit rather than leaking until enclosing scope exit.
       pushFileScope();
       LocalMap loopLocals = localsIn;
-      if (!emitStatement(stmt.args[0], loopLocals)) {
+      if (!emitStatement(stmt.args()[0], loopLocals)) {
         return false;
       }
-      const Expr &cond = stmt.args[1];
-      const Expr &step = stmt.args[2];
-      const Expr &body = stmt.args[3];
+      const Expr &cond = stmt.args()[1];
+      const Expr &step = stmt.args()[2];
+      const Expr &body = stmt.args()[3];
       if (!isLoopBlockEnvelope(body)) {
         error = "for body requires a block envelope";
         return false;
@@ -182,13 +185,13 @@
             const std::string scopePath =
                 activeInlineContext != nullptr ? activeInlineContext->defPath : function.name;
             error = "missing semantic-product for-condition binding fact: " + scopePath +
-                    " -> local " + (cond.name.empty() ? std::string("<unnamed>") : cond.name);
+                    " -> local " + (cond.name().empty() ? std::string("<unnamed>") : cond.name());
             return false;
           }
           semanticForConditionBindingExpr = cond;
           semanticForConditionBindingExpr.semanticNodeId = 0;
-          semanticForConditionBindingExpr.transforms.clear();
-          semanticForConditionBindingExpr.transforms.push_back(
+          semanticForConditionBindingExpr.mutableTransforms().clear();
+          semanticForConditionBindingExpr.mutableTransforms().push_back(
               makeSemanticBindingTypeTransform(bindingTypeText));
           conditionBindingForDeclaration = &semanticForConditionBindingExpr;
         }
@@ -227,9 +230,9 @@
           return false;
         }
         Expr condName;
-        condName.kind = Expr::Kind::Name;
-        condName.name = cond.name;
-        condName.namespacePrefix = cond.namespacePrefix;
+        condName.setKind(Expr::Kind::Name);
+        condName.setName(cond.name());
+        condName.setNamespacePrefix(cond.namespacePrefix());
         if (!emitExpr(condName, loopLocals)) {
           return false;
         }
@@ -254,7 +257,7 @@
       function.instructions.push_back({IrOpcode::JumpIfZero, 0});
 
       if (!ir_lowerer::emitBodyStatementsWithFileScope(
-              body.bodyArguments,
+              body.bodyArguments(),
               loopLocals,
               [&](const Expr &bodyStmt, LocalMap &bodyLocals) {
                 return emitStatement(bodyStmt, bodyLocals);
@@ -274,20 +277,19 @@
       return true;
     }
     if (isRepeatCall(stmt)) {
-      if (stmt.args.size() != 1) {
+      if (stmt.args().size() != 1) {
         error = "repeat requires exactly one argument";
         return false;
       }
-      if (!emitExpr(stmt.args.front(), localsIn)) {
+      if (!emitExpr(stmt.args().front(), localsIn)) {
         return false;
       }
       LocalInfo::ValueKind countKind = LocalInfo::ValueKind::Unknown;
-      if (!ir_lowerer::resolveCountedLoopKind(
-              inferExprKind(stmt.args.front(), localsIn),
-              true,
-              "repeat count requires integer or bool",
-              countKind,
-              error)) {
+      if (!ir_lowerer::resolveCountedLoopKind(inferExprKind(stmt.args().front(), localsIn),
+                                              true,
+                                              "repeat count requires integer or bool",
+                                              countKind,
+                                              error)) {
         return false;
       }
 
@@ -306,7 +308,7 @@
 
       pushFileScope();
       LocalMap bodyLocals = localsIn;
-      for (const auto &bodyStmt : stmt.bodyArguments) {
+      for (const auto &bodyStmt : stmt.bodyArguments()) {
         if (!emitStatement(bodyStmt, bodyLocals)) {
           return false;
         }
@@ -323,8 +325,10 @@
           [&](size_t instructionIndex, int32_t imm) { function.instructions[instructionIndex].imm = imm; });
       return true;
     }
-    if (stmt.kind == Expr::Kind::Call && isBlockCall(stmt) && stmt.hasBodyArguments && resolveDefinitionCall(stmt) == nullptr) {
-      if (!stmt.args.empty() || !stmt.templateArgs.empty() || hasNamedArguments(stmt.argNames)) {
+    if (stmt.kind() == Expr::Kind::Call && isBlockCall(stmt) && stmt.hasBodyArguments &&
+        resolveDefinitionCall(stmt) == nullptr) {
+      if (!stmt.args().empty() || !stmt.templateArgs().empty() ||
+          hasNamedArguments(stmt.argNames())) {
         error = "block does not accept arguments";
         return false;
       }
@@ -332,8 +336,13 @@
       auto definitionExists = [&](const std::string &path) {
         return defMap.find(path) != defMap.end();
       };
-      if (!ir_lowerer::parseOnErrorTransform(
-              stmt.transforms, stmt.namespacePrefix, "block", resolveExprPath, definitionExists, blockOnError, error)) {
+      if (!ir_lowerer::parseOnErrorTransform(stmt.transforms(),
+                                             stmt.namespacePrefix(),
+                                             "block",
+                                             resolveExprPath,
+                                             definitionExists,
+                                             blockOnError,
+                                             error)) {
         return false;
       }
       // A block inherits the handler in force; its own `on_error` overrides it for the block and what is nested in it.
@@ -341,7 +350,7 @@
                                 blockOnError.has_value() ? blockOnError : currentOnError);
       pushFileScope();
       LocalMap blockLocals = localsIn;
-      for (const auto &bodyStmt : stmt.bodyArguments) {
+      for (const auto &bodyStmt : stmt.bodyArguments()) {
         if (!emitStatement(bodyStmt, blockLocals)) {
           return false;
         }
@@ -350,10 +359,10 @@
       popFileScope();
       return true;
     }
-    if (stmt.kind == Expr::Kind::Call) {
-      if ((stmt.hasBodyArguments || !stmt.bodyArguments.empty()) && !isBlockCall(stmt)) {
+    if (stmt.kind() == Expr::Kind::Call) {
+      if ((stmt.hasBodyArguments || !stmt.bodyArguments().empty()) && !isBlockCall(stmt)) {
         Expr callExpr = stmt;
-        callExpr.bodyArguments.clear();
+        callExpr.mutableBodyArguments().clear();
         callExpr.hasBodyArguments = false;
         const Definition *callee = nullptr;
         if (callExpr.isMethodCall && !isArrayCountCall(callExpr, localsIn) && !isStringCountCall(callExpr, localsIn) &&
@@ -379,7 +388,7 @@
         ir_lowerer::dropInlinedStatementResult(function.instructions, info.returnsVoid);
         pushFileScope();
         LocalMap blockLocals = localsIn;
-        for (const auto &bodyExpr : stmt.bodyArguments) {
+        for (const auto &bodyExpr : stmt.bodyArguments()) {
           if (!emitStatement(bodyExpr, blockLocals)) {
             return false;
           }
@@ -388,8 +397,7 @@
         popFileScope();
         return true;
       }
-      if (!stmt.isMethodCall &&
-          stmt.name.rfind(vectorBackingMemberRoot(), 0) == 0) {
+      if (!stmt.isMethodCall && stmt.name().rfind(vectorBackingMemberRoot(), 0) == 0) {
         if (const Definition *callee = resolveDefinitionCall(stmt)) {
           ReturnInfo info;
           if (!getReturnInfo(callee->fullPath, info)) {
@@ -450,12 +458,12 @@
       if (discardedVectorMethod != nullptr ||
           ir_lowerer::isFreshBuiltinVectorExpr(stmt, resolveDiscardedCallee)) {
         std::string elementText;
-        std::string elementNamespace = stmt.namespacePrefix;
+        std::string elementNamespace = stmt.namespacePrefix();
         std::string collectionName;
         if (discardedVectorMethod == nullptr && getBuiltinCollectionName(stmt, collectionName) &&
             !ir_lowerer::isUserShadowedCollectionCall(stmt, resolveDiscardedCallee)) {
-          if (stmt.templateArgs.size() == 1) {
-            elementText = trimTemplateTypeText(stmt.templateArgs.front());
+          if (stmt.templateArgs().size() == 1) {
+            elementText = trimTemplateTypeText(stmt.templateArgs().front());
           }
         } else if (const Definition *callee = discardedVectorMethod != nullptr
                                                   ? discardedVectorMethod

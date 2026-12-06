@@ -21,7 +21,7 @@ bool TypeCheckerExprs::validateExprBodyArguments(
                                             std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
-  if (!(expr.hasBodyArguments || !expr.bodyArguments.empty()) ||
+  if (!(expr.hasBodyArguments || !expr.bodyArguments().empty()) ||
       nameResolver_.isBuiltinBlockCall(expr)) {
     return true;
   }
@@ -49,8 +49,8 @@ bool TypeCheckerExprs::validateExprBodyArguments(
     return binding.typeName + "<" + binding.typeTemplateArg + ">";
   };
   auto inferPointerLikeTargetTypeText = [&](const Expr &receiverExpr) -> std::string {
-    if (receiverExpr.kind == Expr::Kind::Name) {
-      if (const BindingInfo *binding = findBinding(params, locals, receiverExpr.name);
+    if (receiverExpr.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *binding = findBinding(params, locals, receiverExpr.name());
           binding != nullptr &&
           (binding->typeName == "Pointer" || binding->typeName == "Reference") &&
           !binding->typeTemplateArg.empty()) {
@@ -59,16 +59,16 @@ bool TypeCheckerExprs::validateExprBodyArguments(
       return "";
     }
 
-    if (receiverExpr.kind != Expr::Kind::Call) {
+    if (receiverExpr.kind() != Expr::Kind::Call) {
       return "";
     }
 
     std::string builtinName;
     if (getBuiltinPointerName(receiverExpr, builtinName) && builtinName == "location" &&
-        receiverExpr.args.size() == 1) {
-      const Expr &target = receiverExpr.args.front();
-      if (target.kind == Expr::Kind::Name) {
-        if (const BindingInfo *binding = findBinding(params, locals, target.name)) {
+        receiverExpr.args().size() == 1) {
+      const Expr &target = receiverExpr.args().front();
+      if (target.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *binding = findBinding(params, locals, target.name())) {
           return bindingTypeText(*binding);
         }
       }
@@ -97,14 +97,13 @@ bool TypeCheckerExprs::validateExprBodyArguments(
     }
     return "";
   };
-  if (expr.isMethodCall && !expr.args.empty()) {
+  if (expr.isMethodCall && !expr.args().empty()) {
     std::string namespacedCollection;
     std::string namespacedHelper;
     if (getNamespacedCollectionHelperName(expr, namespacedCollection, namespacedHelper) &&
         namespacedCollection == "vector" &&
         (namespacedHelper == "count" || namespacedHelper == "capacity")) {
-      const std::string targetTypeText =
-          inferPointerLikeTargetTypeText(expr.args.front());
+      const std::string targetTypeText = inferPointerLikeTargetTypeText(expr.args().front());
       if (!targetTypeText.empty()) {
         resolved = "/" + normalizeBindingTypeName(targetTypeText) + "/" + namespacedHelper;
         resolvedMethod = false;
@@ -125,11 +124,10 @@ bool TypeCheckerExprs::validateExprBodyArguments(
                                          : std::min(statementIndex + 1, enclosingStatements->size());
   BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
                              state_.currentValidationState.borrowState.endedReferenceBorrows);
-  for (size_t bodyIndex = 0; bodyIndex < expr.bodyArguments.size();
-       ++bodyIndex) {
-    const Expr &bodyExpr = expr.bodyArguments[bodyIndex];
+  for (size_t bodyIndex = 0; bodyIndex < expr.bodyArguments().size(); ++bodyIndex) {
+    const Expr &bodyExpr = expr.bodyArguments()[bodyIndex];
     BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState, &bodyExpr);
-    continuationScope.push(&expr.bodyArguments, bodyIndex + 1);
+    continuationScope.push(&expr.bodyArguments(), bodyIndex + 1);
     continuationScope.push(postMergeStatements, postMergeStartIndex);
     if (!host_.validateStatement(params,
                                  blockLocals,
@@ -138,8 +136,8 @@ bool TypeCheckerExprs::validateExprBodyArguments(
                                  false,
                                  true,
                                  nullptr,
-                                 expr.namespacePrefix,
-                                 &expr.bodyArguments,
+                                 expr.namespacePrefix(),
+                                 &expr.bodyArguments(),
                                  bodyIndex,
                                  false)) {
       return false;

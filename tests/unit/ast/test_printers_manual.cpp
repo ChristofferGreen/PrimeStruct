@@ -7,30 +7,30 @@
 namespace {
 primec::Expr makeLiteral(int value) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Literal;
-  expr.literalValue = value;
+  expr.setKind(primec::Expr::Kind::Literal);
+  expr.setLiteralValue(value);
   return expr;
 }
 
 primec::Expr makeFloat(const std::string &value, int width) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::FloatLiteral;
-  expr.floatValue = value;
+  expr.setKind(primec::Expr::Kind::FloatLiteral);
+  expr.setFloatValue(value);
   expr.floatWidth = width;
   return expr;
 }
 
 primec::Expr makeString(const std::string &value) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::StringLiteral;
-  expr.stringValue = value;
+  expr.setKind(primec::Expr::Kind::StringLiteral);
+  expr.setStringValue(value);
   return expr;
 }
 
 primec::Expr makeName(const std::string &name) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Name;
-  expr.name = name;
+  expr.setKind(primec::Expr::Kind::Name);
+  expr.setName(name);
   return expr;
 }
 
@@ -51,13 +51,13 @@ primec::Expr makeCall(const std::string &name,
                       std::vector<primec::Transform> transforms = {},
                       std::vector<std::string> templateArgs = {}) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = name;
-  expr.args = std::move(args);
-  expr.argNames = std::move(argNames);
-  expr.bodyArguments = std::move(bodyArguments);
-  expr.transforms = std::move(transforms);
-  expr.templateArgs = std::move(templateArgs);
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName(name);
+  expr.mutableArgs() = std::move(args);
+  expr.mutableArgNames() = std::move(argNames);
+  expr.mutableBodyArguments() = std::move(bodyArguments);
+  expr.mutableTransforms() = std::move(transforms);
+  expr.mutableTemplateArgs() = std::move(templateArgs);
   return expr;
 }
 } // namespace
@@ -102,11 +102,11 @@ TEST_CASE("ir printer covers bindings assigns and exec bodies") {
   def.transforms = {makeTransform("return", {"f64"})};
 
   primec::Expr binding;
-  binding.kind = primec::Expr::Kind::Call;
+  binding.setKind(primec::Expr::Kind::Call);
   binding.isBinding = true;
-  binding.name = "value";
-  binding.transforms = {makeTransform("mut"), makeTransform("f64")};
-  binding.args = {makeFloat("1.5", 64)};
+  binding.setName("value");
+  binding.mutableTransforms() = {makeTransform("mut"), makeTransform("f64")};
+  binding.mutableArgs() = {makeFloat("1.5", 64)};
 
   primec::Expr assignCall = makeCall("/assign", {makeName("value"), makeFloat("2.0", 64)});
   primec::Expr bodyCall = makeCall("blend", {makeName("value")}, {},

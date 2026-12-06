@@ -250,7 +250,7 @@ bool resolveBuiltinVectorElementStructPath(const std::string &elementText,
 void applyUninitializedVectorSlotElementPath(const Expr &binding,
                                              const ResolveStructTypeNameFn &resolveStructTypeName,
                                              LocalInfo &info) {
-  for (const auto &transform : binding.transforms) {
+  for (const auto &transform : binding.transforms()) {
     if (transform.name != "Pointer" || transform.templateArgs.size() != 1) {
       continue;
     }
@@ -267,7 +267,7 @@ void applyUninitializedVectorSlotElementPath(const Expr &binding,
     }
     std::string elementPath;
     if (resolveBuiltinVectorElementStructPath(
-            arg, binding.namespacePrefix, resolveStructTypeName, elementPath) &&
+            arg, binding.namespacePrefix(), resolveStructTypeName, elementPath) &&
         !elementPath.empty()) {
       info.vectorElementLifecyclePath = elementPath;
     }
@@ -334,7 +334,7 @@ void appendStructLayoutFieldsFromFieldBindings(
   }
 
   auto isStaticFieldBinding = [](const Expr &fieldExpr) {
-    for (const auto &transform : fieldExpr.transforms) {
+    for (const auto &transform : fieldExpr.transforms()) {
       if (transform.name == "static" || transform.name == "ctor_only") {
         return true;
       }
@@ -356,7 +356,7 @@ void appendStructLayoutFieldsFromFieldBindings(
       }
       const LayoutFieldBinding *field = nullptr;
       for (const auto &candidate : entry.second) {
-        if (!candidate.name.empty() && candidate.name == fieldStmt.name) {
+        if (!candidate.name.empty() && candidate.name == fieldStmt.name()) {
           field = &candidate;
           break;
         }
@@ -367,7 +367,7 @@ void appendStructLayoutFieldsFromFieldBindings(
       ++fieldIndex;
 
       StructLayoutFieldInfo info;
-      info.name = fieldStmt.name;
+      info.name = fieldStmt.name();
       info.typeName = field->typeName;
       info.typeTemplateArg = field->typeTemplateArg;
       info.isStatic = isStaticFieldBinding(fieldStmt);
@@ -496,25 +496,26 @@ std::string resolveStructLayoutExprPathFromScope(
     const Expr &expr,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return "";
   }
-  if (expr.name[0] == '/') {
-    return expr.name;
+  if (expr.name()[0] == '/') {
+    return expr.name();
   }
-  if (expr.name.find('/') != std::string::npos) {
-    return "/" + expr.name;
+  if (expr.name().find('/') != std::string::npos) {
+    return "/" + expr.name();
   }
-  if (!expr.namespacePrefix.empty()) {
-    const size_t lastSlash = expr.namespacePrefix.find_last_of('/');
-    const std::string suffix = lastSlash == std::string::npos ? expr.namespacePrefix
-                                                               : expr.namespacePrefix.substr(lastSlash + 1);
-    if (suffix == expr.name && defMap.count(expr.namespacePrefix) > 0) {
-      return expr.namespacePrefix;
+  if (!expr.namespacePrefix().empty()) {
+    const size_t lastSlash = expr.namespacePrefix().find_last_of('/');
+    const std::string suffix = lastSlash == std::string::npos
+                                   ? expr.namespacePrefix()
+                                   : expr.namespacePrefix().substr(lastSlash + 1);
+    if (suffix == expr.name() && defMap.count(expr.namespacePrefix()) > 0) {
+      return expr.namespacePrefix();
     }
-    std::string prefix = expr.namespacePrefix;
+    std::string prefix = expr.namespacePrefix();
     while (!prefix.empty()) {
-      std::string candidate = prefix + "/" + expr.name;
+      std::string candidate = prefix + "/" + expr.name();
       if (defMap.count(candidate) > 0) {
         return candidate;
       }
@@ -524,17 +525,17 @@ std::string resolveStructLayoutExprPathFromScope(
       }
       prefix = prefix.substr(0, slash);
     }
-    auto importIt = importAliases.find(expr.name);
+    auto importIt = importAliases.find(expr.name());
     if (importIt != importAliases.end()) {
       return primec::normalizeSyntaxImportAliasTargetPath(importIt->second);
     }
-    return expr.namespacePrefix + "/" + expr.name;
+    return expr.namespacePrefix() + "/" + expr.name();
   }
-  std::string root = "/" + expr.name;
+  std::string root = "/" + expr.name();
   if (defMap.count(root) > 0) {
     return root;
   }
-  auto importIt = importAliases.find(expr.name);
+  auto importIt = importAliases.find(expr.name());
   if (importIt != importAliases.end()) {
     return primec::normalizeSyntaxImportAliasTargetPath(importIt->second);
   }
@@ -680,7 +681,7 @@ bool resolveStructArrayTypeInfoFromBinding(const Expr &expr,
                                            StructArrayTypeInfo &out) {
   out = StructArrayTypeInfo{};
   std::string typeName;
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
     }
@@ -697,7 +698,7 @@ bool resolveStructArrayTypeInfoFromBinding(const Expr &expr,
     return false;
   }
   std::string resolved;
-  if (!resolveStructTypeName(typeName, expr.namespacePrefix, resolved)) {
+  if (!resolveStructTypeName(typeName, expr.namespacePrefix(), resolved)) {
     return false;
   }
   return resolveStructArrayTypeInfoFromPath(
@@ -747,10 +748,10 @@ ExprLocalInfoVisitorFn makeApplyStructArrayInfoFromBindingWithLayoutFieldIndex(
 }
 
 std::string inferStructPathFromNameExpr(const Expr &expr, const LocalMap &localsIn) {
-  if (expr.kind != Expr::Kind::Name) {
+  if (expr.kind() != Expr::Kind::Name) {
     return "";
   }
-  auto localIt = localsIn.find(expr.name);
+  auto localIt = localsIn.find(expr.name());
   if (localIt == localsIn.end()) {
     return "";
   }
@@ -799,20 +800,19 @@ std::string inferStructPathFromFieldAccessCall(
     const LocalMap &localsIn,
     const InferStructExprWithLocalsFn &inferStructExprPath,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot) {
-  if (expr.kind != Expr::Kind::Call || !expr.isFieldAccess || expr.args.size() != 1) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isFieldAccess || expr.args().size() != 1) {
     return "";
   }
 
-  std::string receiverStruct = inferStructExprPath(expr.args.front(), localsIn);
+  std::string receiverStruct = inferStructExprPath(expr.args().front(), localsIn);
   if (receiverStruct.empty()) {
-    const Expr &receiver = expr.args.front();
-    if (receiver.kind == Expr::Kind::Call &&
-        receiver.args.size() == 2 &&
-        receiver.args.front().kind == Expr::Kind::Name) {
-      const auto localIt = localsIn.find(receiver.args.front().name);
+    const Expr &receiver = expr.args().front();
+    if (receiver.kind() == Expr::Kind::Call && receiver.args().size() == 2 &&
+        receiver.args().front().kind() == Expr::Kind::Name) {
+      const auto localIt = localsIn.find(receiver.args().front().name());
       if (localIt != localsIn.end() && localIt->second.isArgsPack &&
           !localIt->second.structTypeName.empty()) {
-        std::string rawName = receiver.name;
+        std::string rawName = receiver.name();
         const size_t lastSlash = rawName.rfind('/');
         if (lastSlash != std::string::npos) {
           rawName = rawName.substr(lastSlash + 1);
@@ -828,11 +828,9 @@ std::string inferStructPathFromFieldAccessCall(
     }
     if (receiverStruct.empty()) {
       std::string accessName;
-      if (receiver.kind == Expr::Kind::Call &&
-          getBuiltinArrayAccessName(receiver, accessName) &&
-          receiver.args.size() == 2 &&
-          receiver.args.front().kind == Expr::Kind::Name) {
-        const auto localIt = localsIn.find(receiver.args.front().name);
+      if (receiver.kind() == Expr::Kind::Call && getBuiltinArrayAccessName(receiver, accessName) &&
+          receiver.args().size() == 2 && receiver.args().front().kind() == Expr::Kind::Name) {
+        const auto localIt = localsIn.find(receiver.args().front().name());
         if (localIt != localsIn.end() && localIt->second.isArgsPack &&
             !localIt->second.structTypeName.empty()) {
           receiverStruct = localIt->second.structTypeName;
@@ -845,7 +843,7 @@ std::string inferStructPathFromFieldAccessCall(
   }
 
   StructSlotFieldInfo fieldInfo;
-  if (!resolveStructFieldSlot(receiverStruct, expr.name, fieldInfo)) {
+  if (!resolveStructFieldSlot(receiverStruct, expr.name(), fieldInfo)) {
     return "";
   }
 

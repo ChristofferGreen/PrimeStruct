@@ -166,16 +166,16 @@ bool Parser::parseLambdaCaptureList(std::vector<std::string> &captures,
       const size_t lastSpace = entry.rfind(' ');
       const std::string qualifiers = lastSpace == std::string::npos ? std::string() : entry.substr(0, lastSpace);
       Expr binding;
-      binding.kind = Expr::Kind::Call;
+      binding.setKind(Expr::Kind::Call);
       binding.isBinding = true;
-      binding.name = lastSpace == std::string::npos ? entry : entry.substr(lastSpace + 1);
-      binding.namespacePrefix = namespacePrefix;
+      binding.setName(lastSpace == std::string::npos ? entry : entry.substr(lastSpace + 1));
+      binding.setNamespacePrefix(namespacePrefix);
       binding.sourceLine = tokens_[pos_].line;
       binding.sourceColumn = tokens_[pos_].column;
       if (qualifiers == "mut") {
         Transform mutTransform;
         mutTransform.name = "mut";
-        binding.transforms.push_back(std::move(mutTransform));
+        binding.mutableTransforms().push_back(std::move(mutTransform));
       } else if (!qualifiers.empty()) {
         return fail("init capture accepts only the mut qualifier: " + entry);
       }
@@ -184,10 +184,10 @@ bool Parser::parseLambdaCaptureList(std::vector<std::string> &captures,
         return false;
       }
       if (initializer.size() != 1) {
-        return fail("init capture requires exactly one initializer: " + binding.name);
+        return fail("init capture requires exactly one initializer: " + binding.name());
       }
-      binding.args.push_back(std::move(initializer.front()));
-      binding.argNames.push_back(std::nullopt);
+      binding.mutableArgs().push_back(std::move(initializer.front()));
+      binding.mutableArgNames().push_back(std::nullopt);
       binding.hasBodyArguments = false;
       initCaptures.push_back(std::move(binding));
     } else {
@@ -696,19 +696,19 @@ bool Parser::parseParameterBinding(Expr &out,
     return fail("parameter identifiers do not accept template arguments");
   }
   Expr param;
-  param.kind = Expr::Kind::Call;
-  param.name = name.text;
-  param.namespacePrefix = namespacePrefix;
+  param.setKind(Expr::Kind::Call);
+  param.setName(name.text);
+  param.setNamespacePrefix(namespacePrefix);
   param.sourceLine = name.line;
   param.sourceColumn = name.column;
-  param.transforms = std::move(transforms);
+  param.mutableTransforms() = std::move(transforms);
   param.isBinding = true;
   bool isVariadic = false;
   if (match(TokenKind::Ellipsis)) {
     expect(TokenKind::Ellipsis, "expected '...'");
     isVariadic = true;
     std::optional<Transform> explicitType;
-    for (const auto &transform : param.transforms) {
+    for (const auto &transform : param.transforms()) {
       if (isBindingAuxTransformName(transform.name) || !transform.arguments.empty()) {
         return fail("variadic parameter does not accept binding modifiers");
       }
@@ -736,8 +736,8 @@ bool Parser::parseParameterBinding(Expr &out,
     Transform packTransform;
     packTransform.name = "args";
     packTransform.templateArgs.push_back(std::move(packType));
-    param.transforms.clear();
-    param.transforms.push_back(std::move(packTransform));
+    param.mutableTransforms().clear();
+    param.mutableTransforms().push_back(std::move(packTransform));
   }
   if (match(TokenKind::LParen)) {
     return fail("parameter defaults must use braces");
@@ -746,10 +746,11 @@ bool Parser::parseParameterBinding(Expr &out,
     if (isVariadic) {
       return fail("variadic parameter does not accept default initializer");
     }
-    if (!parseBindingInitializerList(param.args, param.argNames, namespacePrefix)) {
+    if (!parseBindingInitializerList(
+            param.mutableArgs(), param.mutableArgNames(), namespacePrefix)) {
       return false;
     }
-    for (const auto &name : param.argNames) {
+    for (const auto &name : param.argNames()) {
       if (name.has_value()) {
         return fail("parameter defaults do not accept named arguments");
       }
@@ -828,9 +829,9 @@ bool Parser::parseParameterList(std::vector<Expr> &out,
           return false;
         }
         Expr packParam;
-        packParam.kind = Expr::Kind::Call;
-        packParam.name = name.text;
-        packParam.namespacePrefix = namespacePrefix;
+        packParam.setKind(Expr::Kind::Call);
+        packParam.setName(name.text);
+        packParam.setNamespacePrefix(namespacePrefix);
         packParam.sourceLine = name.line;
         packParam.sourceColumn = name.column;
         packParam.isBinding = true;
@@ -838,7 +839,7 @@ bool Parser::parseParameterList(std::vector<Expr> &out,
         packTransform.name = "args";
         packTransform.templateArgs.push_back(nextVariadicPackTemplateName(*implicitTemplateArgsOut));
         implicitTemplateArgsOut->push_back(packTransform.templateArgs.front());
-        packParam.transforms.push_back(std::move(packTransform));
+        packParam.mutableTransforms().push_back(std::move(packTransform));
         param = std::move(packParam);
       } else if (next < tokens_.size() &&
                  (tokens_[next].kind == TokenKind::LBrace ||
@@ -857,17 +858,18 @@ bool Parser::parseParameterList(std::vector<Expr> &out,
           return fail("parameter identifiers do not accept template arguments");
         }
         Expr bareParam;
-        bareParam.kind = Expr::Kind::Call;
-        bareParam.name = name.text;
-        bareParam.namespacePrefix = namespacePrefix;
+        bareParam.setKind(Expr::Kind::Call);
+        bareParam.setName(name.text);
+        bareParam.setNamespacePrefix(namespacePrefix);
         bareParam.sourceLine = name.line;
         bareParam.sourceColumn = name.column;
         bareParam.isBinding = true;
         if (matchRaw(TokenKind::LBrace)) {
-          if (!parseBindingInitializerList(bareParam.args, bareParam.argNames, namespacePrefix)) {
+          if (!parseBindingInitializerList(
+                  bareParam.mutableArgs(), bareParam.mutableArgNames(), namespacePrefix)) {
             return false;
           }
-          for (const auto &nameLabel : bareParam.argNames) {
+          for (const auto &nameLabel : bareParam.argNames()) {
             if (nameLabel.has_value()) {
               return fail("parameter defaults do not accept named arguments");
             }
@@ -878,12 +880,13 @@ bool Parser::parseParameterList(std::vector<Expr> &out,
         return fail("expected '[' to start parameter");
       }
     }
-    if (param.name.empty() &&
-        !parseParameterBinding(param, namespacePrefix, implicitTemplateArgsOut, implicitTemplateArgIsPackOut)) {
+    if (param.name().empty() &&
+        !parseParameterBinding(
+            param, namespacePrefix, implicitTemplateArgsOut, implicitTemplateArgIsPackOut)) {
       return false;
     }
-    const bool isVariadic =
-        !param.transforms.empty() && param.transforms.front().name == "args" && param.args.empty();
+    const bool isVariadic = !param.transforms().empty() &&
+                            param.transforms().front().name == "args" && param.args().empty();
     if (sawVariadicParam) {
       return fail("variadic parameter must be final");
     }

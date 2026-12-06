@@ -103,25 +103,30 @@ bool NameResolver::resolveLeadingNonCollectionAccessReceiverPath(
             isPointerLikeExpr(candidate, params, locals));
   };
 
-  if (receiverExpr.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name)) {
+  if (receiverExpr.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name())) {
       if (isArgsPackBinding(*paramBinding) || isKnownCollectionLikeReceiver(receiverExpr)) {
         return false;
       }
-      return resolveNonCollectionAccessHelperPathFromTypeText(
-          formatBindingTypeText(*paramBinding), receiverExpr.namespacePrefix, helperName, pathOut);
+      return resolveNonCollectionAccessHelperPathFromTypeText(formatBindingTypeText(*paramBinding),
+                                                              receiverExpr.namespacePrefix(),
+                                                              helperName,
+                                                              pathOut);
     }
-    auto localIt = locals.find(receiverExpr.name);
+    auto localIt = locals.find(receiverExpr.name());
     if (localIt != locals.end()) {
       if (isArgsPackBinding(localIt->second) || isKnownCollectionLikeReceiver(receiverExpr)) {
         return false;
       }
       return resolveNonCollectionAccessHelperPathFromTypeText(
-          formatBindingTypeText(localIt->second), receiverExpr.namespacePrefix, helperName, pathOut);
+          formatBindingTypeText(localIt->second),
+          receiverExpr.namespacePrefix(),
+          helperName,
+          pathOut);
     }
     return false;
   }
-  if (receiverExpr.kind != Expr::Kind::Call) {
+  if (receiverExpr.kind() != Expr::Kind::Call) {
     return false;
   }
   if (isSimpleCallName(receiverExpr, "array") || isSimpleCallName(receiverExpr, "vector") ||
@@ -166,7 +171,7 @@ bool NameResolver::resolveLeadingNonCollectionAccessReceiverPath(
   if (host_.inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText) &&
       !receiverTypeText.empty() &&
       resolveNonCollectionAccessHelperPathFromTypeText(
-          receiverTypeText, receiverExpr.namespacePrefix, helperName, pathOut)) {
+          receiverTypeText, receiverExpr.namespacePrefix(), helperName, pathOut)) {
     return true;
   }
   BindingInfo inferredReceiverBinding;
@@ -177,7 +182,7 @@ bool NameResolver::resolveLeadingNonCollectionAccessReceiverPath(
               ? inferredReceiverBinding.typeName
               : inferredReceiverBinding.typeName + "<" + inferredReceiverBinding.typeTemplateArg +
                     ">",
-          receiverExpr.namespacePrefix,
+          receiverExpr.namespacePrefix(),
           helperName,
           pathOut)) {
     return true;
@@ -195,7 +200,8 @@ bool NameResolver::resolveDirectCallTemporaryAccessReceiverPath(const Expr &rece
                                                                 std::string_view helperName,
                                                                 std::string &pathOut) {
   pathOut.clear();
-  if (receiverExpr.kind != Expr::Kind::Call || receiverExpr.isBinding || receiverExpr.isMethodCall) {
+  if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isBinding ||
+      receiverExpr.isMethodCall) {
     return false;
   }
   if (isSimpleCallName(receiverExpr, "array") || isSimpleCallName(receiverExpr, "vector") ||
@@ -232,12 +238,12 @@ bool NameResolver::resolveUserStructOwnAccessHelperCallPath(
     const Expr &expr,
     std::string &pathOut) {
   pathOut.clear();
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isBinding ||
-      expr.args.size() < 2 || hasNamedArguments(expr.argNames) ||
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isBinding ||
+      expr.args().size() < 2 || hasNamedArguments(expr.argNames()) ||
       !(isSimpleCallName(expr, "at") || isSimpleCallName(expr, collection_helpers::kAtRef) ||
         isSimpleCallName(expr, "at_unsafe") ||
         isSimpleCallName(expr, collection_helpers::kAtUnsafeRef)) ||
-      state_.defMap.count("/" + expr.name) > 0) {
+      state_.defMap.count("/" + expr.name()) > 0) {
     return false;
   }
   BuiltinCollectionDispatchResolverAdapters dispatchAdapters{
@@ -245,7 +251,7 @@ bool NameResolver::resolveUserStructOwnAccessHelperCallPath(
         return resolveFieldBindingTarget(params, locals, target, bindingOut);
       },
       [this](const Expr &target, BindingInfo &bindingOut) {
-        if (target.kind != Expr::Kind::Call) {
+        if (target.kind() != Expr::Kind::Call) {
           return false;
         }
         auto defIt = state_.defMap.find(resolveCalleePath(target));
@@ -255,9 +261,10 @@ bool NameResolver::resolveUserStructOwnAccessHelperCallPath(
   const BuiltinCollectionDispatchResolvers dispatchResolvers =
       makeBuiltinCollectionDispatchResolvers(params, locals, dispatchAdapters);
   std::string candidatePath;
-  if (!resolveDirectCallTemporaryAccessReceiverPath(expr.args.front(), expr.name, candidatePath) &&
+  if (!resolveDirectCallTemporaryAccessReceiverPath(
+          expr.args().front(), expr.name(), candidatePath) &&
       !resolveLeadingNonCollectionAccessReceiverPath(
-          params, locals, expr.args.front(), expr.name, dispatchResolvers, candidatePath)) {
+          params, locals, expr.args().front(), expr.name(), dispatchResolvers, candidatePath)) {
     return false;
   }
   const size_t helperSlash = candidatePath.find_last_of('/');

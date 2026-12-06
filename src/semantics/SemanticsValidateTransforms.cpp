@@ -75,11 +75,13 @@ void stripTextTransforms(std::vector<Transform> &transforms) {
 }
 
 void stripTextTransforms(Expr &expr) {
-  stripTextTransforms(expr.transforms);
-  for (auto &arg : expr.args) {
+  if (!expr.transforms().empty()) {
+    stripTextTransforms(expr.mutableTransforms());
+  }
+  for (auto &arg : expr.mutableArgsSpan()) {
     stripTextTransforms(arg);
   }
-  for (auto &arg : expr.bodyArguments) {
+  for (auto &arg : expr.mutableBodyArgumentsSpan()) {
     stripTextTransforms(arg);
   }
 }
@@ -244,12 +246,12 @@ bool astTransformHookHasSupportedSignature(const Definition &def, std::string &e
     return false;
   }
   const Expr &param = def.parameters.front();
-  if (!param.isBinding || param.name.empty() || param.transforms.size() != 1) {
+  if (!param.isBinding || param.name().empty() || param.transforms().size() != 1) {
     error = "ast transform hook with return<FunctionAst> must declare one FunctionAst parameter: " +
             def.fullPath;
     return false;
   }
-  const Transform &paramType = param.transforms.front();
+  const Transform &paramType = param.transforms().front();
   if (paramType.name != "FunctionAst" || !paramType.templateArgs.empty() ||
       !paramType.arguments.empty()) {
     error = "ast transform hook with return<FunctionAst> must declare one FunctionAst parameter: " +
@@ -280,7 +282,7 @@ bool astTransformCtEvalResolveHelperTarget(const Expr &result,
                                            const Definition &targetDef,
                                            std::string &resolvedPathOut,
                                            std::string &error) {
-  if (result.kind != Expr::Kind::Call) {
+  if (result.kind() != Expr::Kind::Call) {
     error = astTransformCtEvalUnsupportedShapeError(
         hookDef, targetDef, "expected a FunctionAst helper call");
     return false;
@@ -290,27 +292,25 @@ bool astTransformCtEvalResolveHelperTarget(const Expr &result,
         hookDef, targetDef, "method and field helper targets are not supported");
     return false;
   }
-  if (result.name != "replace_body_with_return_i32") {
+  if (result.name() != "replace_body_with_return_i32") {
+    error = astTransformCtEvalUnsupportedShapeError(
+        hookDef, targetDef, "unresolved FunctionAst helper target " + result.name());
+    return false;
+  }
+  if (!result.namespacePrefix().empty() && result.namespacePrefix() != hookDef.namespacePrefix) {
     error = astTransformCtEvalUnsupportedShapeError(
         hookDef,
         targetDef,
-        "unresolved FunctionAst helper target " + result.name);
+        "FunctionAst helper target must be unqualified: " + result.namespacePrefix() + "/" +
+            result.name());
     return false;
   }
-  if (!result.namespacePrefix.empty() && result.namespacePrefix != hookDef.namespacePrefix) {
-    error = astTransformCtEvalUnsupportedShapeError(
-        hookDef,
-        targetDef,
-        "FunctionAst helper target must be unqualified: " + result.namespacePrefix + "/" +
-            result.name);
-    return false;
-  }
-  if (!result.templateArgs.empty()) {
+  if (!result.templateArgs().empty()) {
     error = astTransformCtEvalUnsupportedShapeError(
         hookDef, targetDef, "FunctionAst helper target must not be templated");
     return false;
   }
-  if (result.hasBodyArguments || !result.bodyArguments.empty()) {
+  if (result.hasBodyArguments || !result.bodyArguments().empty()) {
     error = astTransformCtEvalUnsupportedShapeError(
         hookDef, targetDef, "FunctionAst helper target must not use body arguments");
     return false;
@@ -325,40 +325,39 @@ bool astTransformCtEvalReadReplacementLiteral(const Expr &result,
                                               const std::string &paramName,
                                               Expr &returnValueOut,
                                               std::string &error) {
-  if (result.args.size() != 2) {
+  if (result.args().size() != 2) {
     error = astTransformCtEvalUnsupportedShapeError(
         hookDef, targetDef, "replace_body_with_return_i32 expects two arguments");
     return false;
   }
-  if (result.args[0].kind != Expr::Kind::Name || result.args[0].name != paramName) {
+  if (result.args()[0].kind() != Expr::Kind::Name || result.args()[0].name() != paramName) {
     error = astTransformCtEvalUnsupportedShapeError(
         hookDef,
         targetDef,
         "first FunctionAst helper argument must be the hook parameter " + paramName);
     return false;
   }
-  if (result.args[1].kind != Expr::Kind::Literal ||
-      result.args[1].intWidth != 32 ||
-      result.args[1].isUnsigned) {
+  if (result.args()[1].kind() != Expr::Kind::Literal || result.args()[1].intWidth != 32 ||
+      result.args()[1].isUnsigned) {
     error = astTransformCtEvalUnsupportedShapeError(
         hookDef,
         targetDef,
         "second FunctionAst helper argument must be a signed i32 literal");
     return false;
   }
-  returnValueOut = result.args[1];
+  returnValueOut = result.args()[1];
   return true;
 }
 
 Expr makeReturnCallForExpr(const Definition &def, Expr returnValue) {
   Expr returnCall;
-  returnCall.kind = Expr::Kind::Call;
-  returnCall.name = "return";
-  returnCall.namespacePrefix = def.namespacePrefix;
+  returnCall.setKind(Expr::Kind::Call);
+  returnCall.setName("return");
+  returnCall.setNamespacePrefix(def.namespacePrefix);
   returnCall.sourceLine = def.sourceLine;
   returnCall.sourceColumn = def.sourceColumn;
-  returnCall.args.push_back(std::move(returnValue));
-  returnCall.argNames.push_back(std::nullopt);
+  returnCall.mutableArgs().push_back(std::move(returnValue));
+  returnCall.mutableArgNames().push_back(std::nullopt);
   return returnCall;
 }
 
@@ -372,7 +371,7 @@ bool applyExecutableAstTransformHook(const Definition &hookDef,
   }
 
   const Expr &result = *hookDef.returnExpr;
-  const std::string &paramName = hookDef.parameters.front().name;
+  const std::string &paramName = hookDef.parameters.front().name();
   std::string resolvedHelperPath;
   if (!astTransformCtEvalResolveHelperTarget(
           result, hookDef, targetDef, resolvedHelperPath, error)) {
@@ -385,7 +384,7 @@ bool applyExecutableAstTransformHook(const Definition &hookDef,
           result, hookDef, targetDef, paramName, returnValue, error)) {
     return false;
   }
-  returnValue.namespacePrefix = targetDef.namespacePrefix;
+  returnValue.setNamespacePrefix(targetDef.namespacePrefix);
   targetDef.returnExpr = returnValue;
   targetDef.statements.clear();
   targetDef.statements.push_back(makeReturnCallForExpr(targetDef, std::move(returnValue)));
@@ -703,13 +702,13 @@ bool resolveDefinitionAstTransformHooks(Program &program, std::string &error) {
 }
 
 bool isLoopBodyEnvelope(const Expr &candidate) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
     return false;
   }
-  if (!candidate.args.empty() || !candidate.templateArgs.empty()) {
+  if (!candidate.args().empty() || !candidate.templateArgs().empty()) {
     return false;
   }
-  if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
+  if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
     return false;
   }
   return true;
@@ -746,7 +745,7 @@ bool stripSharedScopeTransform(std::vector<Transform> &transforms,
 bool rewriteSharedScopeStatements(std::vector<Expr> &statements, std::string &error);
 
 bool shouldRewriteIndexedAccessSugar(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty() || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty() || expr.isMethodCall) {
     return false;
   }
   std::string ignoredName;
@@ -757,43 +756,43 @@ bool shouldRewriteIndexedAccessSugar(const Expr &expr) {
 }
 
 void rewriteIndexedAccessSugar(Expr &expr) {
-  for (auto &arg : expr.args) {
+  for (auto &arg : expr.mutableArgsSpan()) {
     rewriteIndexedAccessSugar(arg);
   }
-  for (auto &arg : expr.bodyArguments) {
+  for (auto &arg : expr.mutableBodyArgumentsSpan()) {
     rewriteIndexedAccessSugar(arg);
   }
-  if (!shouldRewriteIndexedAccessSugar(expr) || expr.args.size() < 2) {
+  if (!shouldRewriteIndexedAccessSugar(expr) || expr.args().size() < 2) {
     return;
   }
-  if (!expr.templateArgs.empty() || expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+  if (!expr.templateArgs().empty() || expr.hasBodyArguments || !expr.bodyArguments().empty()) {
     return;
   }
-  if (expr.argNames.size() < expr.args.size()) {
-    expr.argNames.resize(expr.args.size());
+  if (expr.argNames().size() < expr.args().size()) {
+    expr.mutableArgNames().resize(expr.args().size());
   }
-  for (size_t argIndex = 1; argIndex < expr.args.size(); ++argIndex) {
-    if (expr.argNames[argIndex - 1].has_value() || !expr.argNames[argIndex].has_value()) {
+  for (size_t argIndex = 1; argIndex < expr.args().size(); ++argIndex) {
+    if (expr.argNames()[argIndex - 1].has_value() || !expr.argNames()[argIndex].has_value()) {
       continue;
     }
-    const std::string &indexName = *expr.argNames[argIndex];
+    const std::string &indexName = *expr.argNames()[argIndex];
     if (indexName.empty()) {
       continue;
     }
 
     Expr accessExpr;
-    accessExpr.kind = Expr::Kind::Call;
-    accessExpr.name = "at";
-    accessExpr.args.push_back(std::move(expr.args[argIndex - 1]));
+    accessExpr.setKind(Expr::Kind::Call);
+    accessExpr.setName("at");
+    accessExpr.mutableArgs().push_back(std::move(expr.mutableArgs()[argIndex - 1]));
 
     Expr indexExpr;
-    indexExpr.kind = Expr::Kind::Name;
-    indexExpr.name = indexName;
-    accessExpr.args.push_back(std::move(indexExpr));
-    accessExpr.argNames.resize(2);
+    indexExpr.setKind(Expr::Kind::Name);
+    indexExpr.setName(indexName);
+    accessExpr.mutableArgs().push_back(std::move(indexExpr));
+    accessExpr.mutableArgNames().resize(2);
 
-    expr.args[argIndex - 1] = std::move(accessExpr);
-    expr.argNames[argIndex] = std::nullopt;
+    expr.mutableArgs()[argIndex - 1] = std::move(accessExpr);
+    expr.mutableArgNames()[argIndex] = std::nullopt;
   }
 }
 
@@ -819,9 +818,9 @@ void rewriteIndexedAccessSugar(Execution &exec) {
 }
 
 bool rewriteSharedScopeStatement(Expr &stmt, std::string &error) {
-  if (stmt.kind == Expr::Kind::Call) {
+  if (stmt.kind() == Expr::Kind::Call) {
     bool hasSharedScope = false;
-    if (!stripSharedScopeTransform(stmt.transforms, hasSharedScope, "statement", error)) {
+    if (!stripSharedScopeTransform(stmt.mutableTransforms(), hasSharedScope, "statement", error)) {
       return false;
     }
     if (hasSharedScope) {
@@ -833,26 +832,26 @@ bool rewriteSharedScopeStatement(Expr &stmt, std::string &error) {
         return false;
       }
       const size_t bodyIndex = isFor ? 3 : 1;
-      if (stmt.args.size() <= bodyIndex) {
+      if (stmt.args().size() <= bodyIndex) {
         error = "shared_scope requires loop body";
         return false;
       }
-      Expr &body = stmt.args[bodyIndex];
+      Expr &body = stmt.mutableArgs()[bodyIndex];
       if (!isLoopBodyEnvelope(body)) {
         error = "shared_scope requires loop body in do() { ... }";
         return false;
       }
       std::vector<Expr> hoisted;
       std::vector<Expr> remaining;
-      for (auto &bodyStmt : body.bodyArguments) {
+      for (auto &bodyStmt : body.mutableBodyArgumentsSpan()) {
         if (bodyStmt.isBinding) {
           hoisted.push_back(std::move(bodyStmt));
         } else {
           remaining.push_back(std::move(bodyStmt));
         }
       }
-      body.bodyArguments = std::move(remaining);
-      if (!rewriteSharedScopeStatements(body.bodyArguments, error)) {
+      body.mutableBodyArguments() = std::move(remaining);
+      if (!rewriteSharedScopeStatements(body.mutableBodyArguments(), error)) {
         return false;
       }
       if (hoisted.empty()) {
@@ -860,57 +859,57 @@ bool rewriteSharedScopeStatement(Expr &stmt, std::string &error) {
       }
 
       Expr blockCall;
-      blockCall.kind = Expr::Kind::Call;
-      blockCall.name = "block";
-      blockCall.namespacePrefix = stmt.namespacePrefix;
+      blockCall.setKind(Expr::Kind::Call);
+      blockCall.setName("block");
+      blockCall.setNamespacePrefix(stmt.namespacePrefix());
       blockCall.hasBodyArguments = true;
-      blockCall.bodyArguments.reserve(hoisted.size() + 2);
+      blockCall.mutableBodyArguments().reserve(hoisted.size() + 2);
 
       if (isFor) {
-        Expr initStmt = std::move(stmt.args[0]);
-        Expr cond = std::move(stmt.args[1]);
-        Expr step = std::move(stmt.args[2]);
+        Expr initStmt = std::move(stmt.mutableArgs()[0]);
+        Expr cond = std::move(stmt.mutableArgs()[1]);
+        Expr step = std::move(stmt.mutableArgs()[2]);
         Expr forBody = std::move(body);
 
         Expr noOpInit;
-        noOpInit.kind = Expr::Kind::Call;
-        noOpInit.name = "block";
-        noOpInit.namespacePrefix = stmt.namespacePrefix;
+        noOpInit.setKind(Expr::Kind::Call);
+        noOpInit.setName("block");
+        noOpInit.setNamespacePrefix(stmt.namespacePrefix());
         noOpInit.hasBodyArguments = true;
 
         Expr forCall;
-        forCall.kind = Expr::Kind::Call;
-        forCall.name = "for";
-        forCall.namespacePrefix = stmt.namespacePrefix;
-        forCall.transforms = std::move(stmt.transforms);
-        forCall.args.push_back(std::move(noOpInit));
-        forCall.argNames.push_back(std::nullopt);
-        forCall.args.push_back(std::move(cond));
-        forCall.argNames.push_back(std::nullopt);
-        forCall.args.push_back(std::move(step));
-        forCall.argNames.push_back(std::nullopt);
-        forCall.args.push_back(std::move(forBody));
-        forCall.argNames.push_back(std::nullopt);
+        forCall.setKind(Expr::Kind::Call);
+        forCall.setName("for");
+        forCall.setNamespacePrefix(stmt.namespacePrefix());
+        forCall.mutableTransforms() = std::move(stmt.mutableTransforms());
+        forCall.mutableArgs().push_back(std::move(noOpInit));
+        forCall.mutableArgNames().push_back(std::nullopt);
+        forCall.mutableArgs().push_back(std::move(cond));
+        forCall.mutableArgNames().push_back(std::nullopt);
+        forCall.mutableArgs().push_back(std::move(step));
+        forCall.mutableArgNames().push_back(std::nullopt);
+        forCall.mutableArgs().push_back(std::move(forBody));
+        forCall.mutableArgNames().push_back(std::nullopt);
 
-        blockCall.bodyArguments.push_back(std::move(initStmt));
+        blockCall.mutableBodyArguments().push_back(std::move(initStmt));
         for (auto &binding : hoisted) {
-          blockCall.bodyArguments.push_back(std::move(binding));
+          blockCall.mutableBodyArguments().push_back(std::move(binding));
         }
-        blockCall.bodyArguments.push_back(std::move(forCall));
+        blockCall.mutableBodyArguments().push_back(std::move(forCall));
         stmt = std::move(blockCall);
         return true;
       }
 
       for (auto &binding : hoisted) {
-        blockCall.bodyArguments.push_back(std::move(binding));
+        blockCall.mutableBodyArguments().push_back(std::move(binding));
       }
-      blockCall.bodyArguments.push_back(std::move(stmt));
+      blockCall.mutableBodyArguments().push_back(std::move(stmt));
       stmt = std::move(blockCall);
       return true;
     }
 
-    if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
-      return rewriteSharedScopeStatements(stmt.bodyArguments, error);
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
+      return rewriteSharedScopeStatements(stmt.mutableBodyArguments(), error);
     }
   }
   return true;
@@ -1010,15 +1009,15 @@ bool applySingleTypeToReturn(std::vector<Transform> &transforms,
 }
 
 bool validateExprTransforms(const Expr &expr, const std::string &context, std::string &error) {
-  if (!validateTransformListContext(expr.transforms, context, false, error)) {
+  if (!validateTransformListContext(expr.transforms(), context, false, error)) {
     return false;
   }
-  for (const auto &arg : expr.args) {
+  for (const auto &arg : expr.args()) {
     if (!validateExprTransforms(arg, context, error)) {
       return false;
     }
   }
-  for (const auto &arg : expr.bodyArguments) {
+  for (const auto &arg : expr.bodyArguments()) {
     if (!validateExprTransforms(arg, context, error)) {
       return false;
     }

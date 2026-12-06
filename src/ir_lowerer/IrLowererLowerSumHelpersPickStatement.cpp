@@ -8,14 +8,14 @@ namespace primec::ir_lowerer {
       if (!isPickCall(stmt)) {
         return LoweredSumPickEmitResult::NotMatched;
       }
-      if (!stmt.hasBodyArguments && stmt.bodyArguments.empty()) {
+      if (!stmt.hasBodyArguments && stmt.bodyArguments().empty()) {
         return LoweredSumPickEmitResult::NotMatched;
       }
-      if (stmt.args.size() != 1 || stmt.bodyArguments.empty()) {
+      if (stmt.args().size() != 1 || stmt.bodyArguments().empty()) {
         error = "native backend requires pick(value) with variant arms";
         return LoweredSumPickEmitResult::Error;
       }
-      const Definition *sumDef = resolvePickTargetSumDefinition(stmt.args.front(), localsIn);
+      const Definition *sumDef = resolvePickTargetSumDefinition(stmt.args().front(), localsIn);
       if (sumDef == nullptr) {
         if (error.empty()) {
           error = "native backend pick target requires sum value";
@@ -23,15 +23,15 @@ namespace primec::ir_lowerer {
         return LoweredSumPickEmitResult::Error;
       }
       const int32_t sumPtrLocal = allocTempLocal();
-      if (!emitExpr(stmt.args.front(), localsIn)) {
+      if (!emitExpr(stmt.args().front(), localsIn)) {
         return LoweredSumPickEmitResult::Error;
       }
       function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(sumPtrLocal)});
       int32_t subjectDropFlagLocal = -1;
       const bool ownsSubject = beginOwnedPickSubjectScope(
-          stmt.args.front(), *sumDef, sumPtrLocal, localsIn, subjectDropFlagLocal);
+          stmt.args().front(), *sumDef, sumPtrLocal, localsIn, subjectDropFlagLocal);
       std::vector<size_t> endJumps;
-      for (const Expr &arm : stmt.bodyArguments) {
+      for (const Expr &arm : stmt.bodyArguments()) {
         const bool payloadArm = isPayloadPickArmEnvelope(arm);
         if (!isSupportedPickArmEnvelope(arm)) {
           error = "native backend requires pick arms as variant blocks";
@@ -61,10 +61,10 @@ namespace primec::ir_lowerer {
         returnEmitStage.pushFileScope();
         if (payloadArm && !bindPickPayload(*sumDef,
                                            *variant,
-                                           arm.args.front(),
+                                           arm.args().front(),
                                            sumPtrLocal,
                                            branchLocals,
-                                           isMutableLocalExpr(stmt.args.front(), localsIn),
+                                           isMutableLocalExpr(stmt.args().front(), localsIn),
                                            subjectDropFlagLocal)) {
           return LoweredSumPickEmitResult::Error;
         }

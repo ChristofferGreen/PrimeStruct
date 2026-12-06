@@ -6,14 +6,14 @@ namespace {
 
 primec::Expr makeMethodCallExpr(const std::string &name, size_t argCount) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = name;
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName(name);
   expr.isMethodCall = true;
   for (size_t i = 0; i < argCount; ++i) {
     primec::Expr receiver;
-    receiver.kind = primec::Expr::Kind::Name;
-    receiver.name = "receiver";
-    expr.args.push_back(receiver);
+    receiver.setKind(primec::Expr::Kind::Name);
+    receiver.setName("receiver");
+    expr.mutableArgs().push_back(receiver);
   }
   return expr;
 }

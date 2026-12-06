@@ -58,13 +58,13 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
   using Result = primec::ir_lowerer::FileConstructorCallEmitResult;
 
   primec::Expr fileCallExpr;
-  fileCallExpr.kind = primec::Expr::Kind::Call;
-  fileCallExpr.name = "File";
-  fileCallExpr.templateArgs = {"Read"};
+  fileCallExpr.setKind(primec::Expr::Kind::Call);
+  fileCallExpr.setName("File");
+  fileCallExpr.mutableTemplateArgs() = {"Read"};
   primec::Expr pathArg;
-  pathArg.kind = primec::Expr::Kind::StringLiteral;
-  pathArg.stringValue = "\"out.txt\"";
-  fileCallExpr.args = {pathArg};
+  pathArg.setKind(primec::Expr::Kind::StringLiteral);
+  pathArg.setStringValue("\"out.txt\"");
+  fileCallExpr.mutableArgs() = {pathArg};
 
   primec::ir_lowerer::LocalMap locals;
   std::vector<primec::IrInstruction> instructions;
@@ -80,15 +80,14 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
                 const primec::ir_lowerer::LocalMap &localMap,
                 int32_t &stringIndexOut,
                 size_t &lengthOut) {
-              CHECK(valueExpr.kind == primec::Expr::Kind::StringLiteral);
+              CHECK(valueExpr.kind() == primec::Expr::Kind::StringLiteral);
               CHECK(localMap.empty());
               stringIndexOut = 41;
               lengthOut = 7;
               return true;
             },
             emitInstruction,
-            error) ==
-        Result::Emitted);
+            error) == Result::Emitted);
   CHECK(error.empty());
   REQUIRE(instructions.size() == 1);
   CHECK(instructions[0].op == primec::IrOpcode::FileOpenRead);
@@ -96,7 +95,7 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
 
   instructions.clear();
   primec::Expr scopedFileCallExpr = fileCallExpr;
-  scopedFileCallExpr.namespacePrefix = "/std/file";
+  scopedFileCallExpr.setNamespacePrefix("/std/file");
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             scopedFileCallExpr,
             locals,
@@ -104,15 +103,14 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
                 const primec::ir_lowerer::LocalMap &localMap,
                 int32_t &stringIndexOut,
                 size_t &lengthOut) {
-              CHECK(valueExpr.kind == primec::Expr::Kind::StringLiteral);
+              CHECK(valueExpr.kind() == primec::Expr::Kind::StringLiteral);
               CHECK(localMap.empty());
               stringIndexOut = 52;
               lengthOut = 7;
               return true;
             },
             emitInstruction,
-            error) ==
-        Result::Emitted);
+            error) == Result::Emitted);
   CHECK(error.empty());
   REQUIRE(instructions.size() == 1);
   CHECK(instructions[0].op == primec::IrOpcode::FileOpenRead);
@@ -120,7 +118,7 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
 
   instructions.clear();
   primec::Expr nonMatchExpr = fileCallExpr;
-  nonMatchExpr.name = "open_file";
+  nonMatchExpr.setName("open_file");
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             nonMatchExpr,
             locals,
@@ -134,7 +132,7 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
   // A bare `File{...}` is the program's own struct, not the file handle (type-system.md, "User Types Named Like
   // Builtin Types"); the lowerer leaves it to the ordinary struct construction.
   primec::Expr badTemplateExpr = fileCallExpr;
-  badTemplateExpr.templateArgs.clear();
+  badTemplateExpr.mutableTemplateArgs().clear();
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             badTemplateExpr,
@@ -147,7 +145,7 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
   CHECK(error.empty());
 
   primec::Expr badArityExpr = fileCallExpr;
-  badArityExpr.args.push_back(pathArg);
+  badArityExpr.mutableArgs().push_back(pathArg);
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             badArityExpr,
@@ -171,7 +169,7 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
   CHECK(error == "native backend only supports File() with string literals or literal-backed bindings");
 
   primec::Expr invalidModeExpr = fileCallExpr;
-  invalidModeExpr.templateArgs = {"BadMode"};
+  invalidModeExpr.mutableTemplateArgs() = {"BadMode"};
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             invalidModeExpr,
@@ -191,14 +189,14 @@ TEST_CASE("ir lowerer file write helpers prefer graph facts for File paths") {
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr pathArg;
-  pathArg.kind = primec::Expr::Kind::Name;
-  pathArg.name = "path";
+  pathArg.setKind(primec::Expr::Kind::Name);
+  pathArg.setName("path");
 
   primec::Expr fileCallExpr;
-  fileCallExpr.kind = primec::Expr::Kind::Call;
-  fileCallExpr.name = "File";
-  fileCallExpr.templateArgs = {"Append"};
-  fileCallExpr.args = {pathArg};
+  fileCallExpr.setKind(primec::Expr::Kind::Call);
+  fileCallExpr.setName("File");
+  fileCallExpr.mutableTemplateArgs() = {"Append"};
+  fileCallExpr.mutableArgs() = {pathArg};
 
   primec::ir_lowerer::LocalMap staleStringLocals;
   primec::ir_lowerer::LocalInfo stalePathInfo;
@@ -272,7 +270,7 @@ TEST_CASE("ir lowerer file write helpers prefer graph facts for File paths") {
   instructions.clear();
   error.clear();
   emitExprCalls = 0;
-  fileCallExpr.templateArgs = {"Write"};
+  fileCallExpr.mutableTemplateArgs() = {"Write"};
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             fileCallExpr,
             {},
@@ -301,7 +299,7 @@ TEST_CASE("ir lowerer file write helpers prefer graph facts for File paths") {
   error.clear();
   emitExprCalls = 0;
   resolveStringCalls = 0;
-  fileCallExpr.templateArgs = {"Read"};
+  fileCallExpr.mutableTemplateArgs() = {"Read"};
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             fileCallExpr,
             staleTableLocals,
@@ -331,7 +329,7 @@ TEST_CASE("ir lowerer file write helpers prefer graph facts for File paths") {
   instructions.clear();
   error.clear();
   emitExprCalls = 0;
-  fileCallExpr.templateArgs = {"Append"};
+  fileCallExpr.mutableTemplateArgs() = {"Append"};
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             fileCallExpr,
             staleStringLocals,
@@ -382,12 +380,12 @@ main() {
   REQUIRE(mainDef->statements.size() == 2);
   const primec::Expr &binding = mainDef->statements.front();
   REQUIRE(binding.isBinding);
-  REQUIRE(binding.args.size() == 1);
-  REQUIRE(binding.args.front().kind == primec::Expr::Kind::Call);
-  CHECK(binding.args.front().name == "/File/open_write");
-  CHECK(binding.args.front().templateArgs.empty());
-  REQUIRE(binding.args.front().args.size() == 1);
-  CHECK(binding.args.front().args.front().kind == primec::Expr::Kind::StringLiteral);
+  REQUIRE(binding.args().size() == 1);
+  REQUIRE(binding.args().front().kind() == primec::Expr::Kind::Call);
+  CHECK(binding.args().front().name() == "/File/open_write");
+  CHECK(binding.args().front().templateArgs().empty());
+  REQUIRE(binding.args().front().args().size() == 1);
+  CHECK(binding.args().front().args().front().kind() == primec::Expr::Kind::StringLiteral);
 }
 
 TEST_CASE("ir lowerer file write helpers emit write steps") {
@@ -398,8 +396,8 @@ TEST_CASE("ir lowerer file write helpers emit write steps") {
   std::string error;
 
   primec::Expr arg;
-  arg.kind = primec::Expr::Kind::Name;
-  arg.name = "value";
+  arg.setKind(primec::Expr::Kind::Name);
+  arg.setName("value");
 
   bool emitExprCalled = false;
   CHECK(primec::ir_lowerer::emitFileWriteStep(
@@ -580,17 +578,17 @@ TEST_CASE("ir lowerer file write helpers emit write and write_line calls") {
   auto patchInstructionImm = [&](size_t index, int32_t imm) { instructions.at(index).imm = imm; };
 
   primec::Expr receiver;
-  receiver.kind = primec::Expr::Kind::Name;
-  receiver.name = "file";
+  receiver.setKind(primec::Expr::Kind::Name);
+  receiver.setName("file");
   primec::Expr argA = receiver;
-  argA.name = "a";
+  argA.setName("a");
   primec::Expr argB = receiver;
-  argB.name = "b";
+  argB.setName("b");
 
   primec::Expr writeExpr;
-  writeExpr.kind = primec::Expr::Kind::Call;
-  writeExpr.name = "write";
-  writeExpr.args = {receiver, argA, argB};
+  writeExpr.setKind(primec::Expr::Kind::Call);
+  writeExpr.setName("write");
+  writeExpr.mutableArgs() = {receiver, argA, argB};
 
   int nextLocal = 20;
   int writeStepCalls = 0;
@@ -622,9 +620,9 @@ TEST_CASE("ir lowerer file write helpers emit write and write_line calls") {
 
   instructions.clear();
   primec::Expr writeLineExpr;
-  writeLineExpr.kind = primec::Expr::Kind::Call;
-  writeLineExpr.name = "write_line";
-  writeLineExpr.args = {receiver};
+  writeLineExpr.setKind(primec::Expr::Kind::Call);
+  writeLineExpr.setName("write_line");
+  writeLineExpr.mutableArgs() = {receiver};
   nextLocal = 30;
   writeStepCalls = 0;
   CHECK(primec::ir_lowerer::emitFileWriteCall(
@@ -654,9 +652,9 @@ TEST_CASE("ir lowerer file write helpers emit write and write_line calls") {
 
   instructions.clear();
   primec::Expr failingWriteExpr;
-  failingWriteExpr.kind = primec::Expr::Kind::Call;
-  failingWriteExpr.name = "write";
-  failingWriteExpr.args = {receiver, argA};
+  failingWriteExpr.setKind(primec::Expr::Kind::Call);
+  failingWriteExpr.setName("write");
+  failingWriteExpr.mutableArgs() = {receiver, argA};
   nextLocal = 40;
   CHECK_FALSE(primec::ir_lowerer::emitFileWriteCall(
       failingWriteExpr,
@@ -680,16 +678,16 @@ TEST_CASE("ir lowerer file write helpers emit write_byte calls") {
   };
 
   primec::Expr receiver;
-  receiver.kind = primec::Expr::Kind::Name;
-  receiver.name = "file";
+  receiver.setKind(primec::Expr::Kind::Name);
+  receiver.setName("file");
   primec::Expr byteArg;
-  byteArg.kind = primec::Expr::Kind::Name;
-  byteArg.name = "value";
+  byteArg.setKind(primec::Expr::Kind::Name);
+  byteArg.setName("value");
 
   primec::Expr writeByteExpr;
-  writeByteExpr.kind = primec::Expr::Kind::Call;
-  writeByteExpr.name = "write_byte";
-  writeByteExpr.args = {receiver, byteArg};
+  writeByteExpr.setKind(primec::Expr::Kind::Call);
+  writeByteExpr.setName("write_byte");
+  writeByteExpr.mutableArgs() = {receiver, byteArg};
 
   int emitExprCalls = 0;
   std::string error;
@@ -715,7 +713,7 @@ TEST_CASE("ir lowerer file write helpers emit write_byte calls") {
   instructions.clear();
   error.clear();
   primec::Expr badArityExpr = writeByteExpr;
-  badArityExpr.args = {receiver};
+  badArityExpr.mutableArgs() = {receiver};
   CHECK_FALSE(primec::ir_lowerer::emitFileWriteByteCall(
       badArityExpr, 14, [](const primec::Expr &) { return true; }, emitInstruction, error));
   CHECK(error == "write_byte requires exactly one argument");
@@ -746,16 +744,16 @@ TEST_CASE("ir lowerer file write helpers emit read_byte calls") {
   };
 
   primec::Expr receiver;
-  receiver.kind = primec::Expr::Kind::Name;
-  receiver.name = "file";
+  receiver.setKind(primec::Expr::Kind::Name);
+  receiver.setName("file");
   primec::Expr valueArg;
-  valueArg.kind = primec::Expr::Kind::Name;
-  valueArg.name = "value";
+  valueArg.setKind(primec::Expr::Kind::Name);
+  valueArg.setName("value");
 
   primec::Expr readByteExpr;
-  readByteExpr.kind = primec::Expr::Kind::Call;
-  readByteExpr.name = "read_byte";
-  readByteExpr.args = {receiver, valueArg};
+  readByteExpr.setKind(primec::Expr::Kind::Call);
+  readByteExpr.setName("read_byte");
+  readByteExpr.mutableArgs() = {receiver, valueArg};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valueInfo;
@@ -776,7 +774,7 @@ TEST_CASE("ir lowerer file write helpers emit read_byte calls") {
   instructions.clear();
   error.clear();
   primec::Expr badArityExpr = readByteExpr;
-  badArityExpr.args = {receiver};
+  badArityExpr.mutableArgs() = {receiver};
   CHECK_FALSE(primec::ir_lowerer::emitFileReadByteCall(badArityExpr, locals, 14, emitInstruction, error));
   CHECK(error == "read_byte requires exactly one argument");
   CHECK(instructions.empty());
@@ -799,16 +797,16 @@ TEST_CASE("ir lowerer file write helpers emit write_bytes calls") {
   auto patchInstructionImm = [&](size_t index, int32_t imm) { instructions.at(index).imm = imm; };
 
   primec::Expr receiver;
-  receiver.kind = primec::Expr::Kind::Name;
-  receiver.name = "file";
+  receiver.setKind(primec::Expr::Kind::Name);
+  receiver.setName("file");
   primec::Expr bytesArg;
-  bytesArg.kind = primec::Expr::Kind::Name;
-  bytesArg.name = "bytes";
+  bytesArg.setKind(primec::Expr::Kind::Name);
+  bytesArg.setName("bytes");
 
   primec::Expr writeBytesExpr;
-  writeBytesExpr.kind = primec::Expr::Kind::Call;
-  writeBytesExpr.name = "write_bytes";
-  writeBytesExpr.args = {receiver, bytesArg};
+  writeBytesExpr.setKind(primec::Expr::Kind::Call);
+  writeBytesExpr.setName("write_bytes");
+  writeBytesExpr.mutableArgs() = {receiver, bytesArg};
 
   int nextLocal = 50;
   int emitExprCalls = 0;
@@ -838,7 +836,7 @@ TEST_CASE("ir lowerer file write helpers emit write_bytes calls") {
   instructions.clear();
   error.clear();
   primec::Expr badArityExpr = writeBytesExpr;
-  badArityExpr.args = {receiver};
+  badArityExpr.mutableArgs() = {receiver};
   CHECK_FALSE(primec::ir_lowerer::emitFileWriteBytesCall(
       badArityExpr,
       3,

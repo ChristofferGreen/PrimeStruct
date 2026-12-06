@@ -59,15 +59,14 @@ inline bool getArrayVectorAccessClassifierName(const Expr &expr,
   if (getBuiltinArrayAccessName(expr, accessNameOut)) {
     return true;
   }
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall ||
-      !expr.namespacePrefix.empty() || expr.name.find('/') != std::string::npos ||
-      expr.args.size() != 2) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || !expr.namespacePrefix().empty() ||
+      expr.name().find('/') != std::string::npos || expr.args().size() != 2) {
     return false;
   }
-  if (expr.name != "at" && expr.name != "at_unsafe") {
+  if (expr.name() != "at" && expr.name() != "at_unsafe") {
     return false;
   }
-  accessNameOut = expr.name;
+  accessNameOut = expr.name();
   return true;
 }
 
@@ -132,13 +131,12 @@ inline std::string resolveCallLeafName(const Expr &expr) {
 
 inline bool isInternalSoaStorageMetadataCall(const Expr &expr,
                                       std::string_view fieldName) {
-  return expr.kind == Expr::Kind::Call &&
-         expr.args.size() == 1 &&
+  return expr.kind() == Expr::Kind::Call && expr.args().size() == 1 &&
          resolveCallLeafName(expr) == fieldName;
 }
 
 inline bool isExplicitVectorCountMethodCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || !expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall) {
     return false;
   }
   const auto *metadata =
@@ -156,8 +154,7 @@ inline bool isExplicitVectorCountMethodCall(const Expr &expr) {
 
 inline bool isResolvedVectorCountMethodCall(const Expr &expr,
                                      const SemanticProgram *semanticProgram) {
-  if (expr.kind != Expr::Kind::Call || !expr.isMethodCall ||
-      expr.args.size() != 1) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.args().size() != 1) {
     return false;
   }
   if (isExplicitVectorCountMethodCall(expr)) {
@@ -173,7 +170,7 @@ inline bool isResolvedVectorCountMethodCall(const Expr &expr,
 
 inline bool isExplicitPublishedVectorMetadataCall(const Expr &expr,
                                            std::string_view helperName) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
   std::string resolvedHelperName;
@@ -189,7 +186,7 @@ inline bool isExplicitPublishedVectorMetadataCall(const Expr &expr,
 inline bool isExplicitPublishedKeyValueMetadataCall(const Expr &expr,
                                              const SemanticProgram *semanticProgram,
                                              std::string_view helperName) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
   const auto *metadata =
@@ -209,8 +206,8 @@ inline bool isExplicitPublishedKeyValueMetadataCall(const Expr &expr,
 
 inline bool isSemanticVectorCountBridgeCall(const Expr &expr,
                                      const SemanticProgram *semanticProgram) {
-  if (semanticProgram == nullptr || expr.kind != Expr::Kind::Call ||
-      expr.isMethodCall || expr.semanticNodeId == 0) {
+  if (semanticProgram == nullptr || expr.kind() != Expr::Kind::Call || expr.isMethodCall ||
+      expr.semanticNodeId == 0) {
     return false;
   }
   const std::optional<StdlibSurfaceId> surfaceId =
@@ -226,15 +223,16 @@ inline bool isSemanticVectorCountBridgeCall(const Expr &expr,
 
 inline bool isSemanticArrayCountMethodTarget(const Expr &expr,
                                       const SemanticProgram *semanticProgram) {
-  return semanticProgram != nullptr && expr.kind == Expr::Kind::Call &&
-         expr.isMethodCall && expr.semanticNodeId != 0 &&
-         findSemanticProductMethodCallTarget(semanticProgram, expr) == collection_helpers::kRootedArrayCount;
+  return semanticProgram != nullptr && expr.kind() == Expr::Kind::Call && expr.isMethodCall &&
+         expr.semanticNodeId != 0 &&
+         findSemanticProductMethodCallTarget(semanticProgram, expr) ==
+             collection_helpers::kRootedArrayCount;
 }
 
 inline std::string semanticMethodReceiverTypeText(const SemanticProgram *semanticProgram,
                                            const Expr &expr) {
-  if (semanticProgram == nullptr || expr.kind != Expr::Kind::Call ||
-      !expr.isMethodCall || expr.semanticNodeId == 0) {
+  if (semanticProgram == nullptr || expr.kind() != Expr::Kind::Call || !expr.isMethodCall ||
+      expr.semanticNodeId == 0) {
     return {};
   }
   const auto methodCallTargets =
@@ -258,8 +256,7 @@ inline std::string semanticMethodReceiverTypeText(const SemanticProgram *semanti
 
 inline bool isInternalVectorMetadataCall(const Expr &expr,
                                   std::string_view helperName) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall ||
-      expr.args.size() != 1) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.args().size() != 1) {
     return false;
   }
   std::string scopedPath = resolveScopedCallPath(expr);
@@ -287,7 +284,7 @@ inline bool isInternalVectorMetadataCall(const Expr &expr,
 
 inline bool isExplicitRemovedCountLikeAliasCall(const Expr &expr,
                                          std::string_view helperName) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
   const std::string scopedPath = resolveScopedCallPath(expr);
@@ -315,7 +312,7 @@ inline bool isExplicitRemovedCountLikeAliasCall(const Expr &expr,
 
 inline bool isNamedArgumentCollectionTemporary(const Expr &expr,
                                         std::string_view collectionName) {
-  if (expr.kind != Expr::Kind::Call || !hasNamedArguments(expr.argNames)) {
+  if (expr.kind() != Expr::Kind::Call || !hasNamedArguments(expr.argNames())) {
     return false;
   }
   std::string collection;
@@ -380,10 +377,10 @@ inline std::string normalizedInternalSoaStorageMetadataLeaf(std::string structPa
 
 inline bool isInternalSoaStorageMetadataTarget(const Expr &target,
                                         const LocalMap &localsIn) {
-  if (target.kind != Expr::Kind::Name) {
+  if (target.kind() != Expr::Kind::Name) {
     return false;
   }
-  auto it = localsIn.find(target.name);
+  auto it = localsIn.find(target.name());
   return it != localsIn.end() &&
          !normalizedInternalSoaStorageMetadataLeaf(it->second.structTypeName).empty();
 }
@@ -392,8 +389,8 @@ inline bool emitInternalSoaStorageMetadataBase(const Expr &target,
                                         const LocalMap &localsIn,
                                         const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
                                         const std::function<bool(const Expr &, const LocalMap &)> &emitExpr) {
-  if (target.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(target.name);
+  if (target.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(target.name());
     if (it != localsIn.end() &&
         !normalizedInternalSoaStorageMetadataLeaf(it->second.structTypeName).empty()) {
       emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
@@ -608,10 +605,10 @@ inline SemanticStringKeyValueAccessResolution classifySemanticStringKeyValueAcce
     }
     return SemanticStringKeyValueAccessResolution::NonStringKeyValueAccess;
   }
-  if (accessExpr.args.empty()) {
+  if (accessExpr.args().empty()) {
     return SemanticStringKeyValueAccessResolution::NoFact;
   }
-  const Expr &accessTarget = accessExpr.args.front();
+  const Expr &accessTarget = accessExpr.args().front();
   if (!hasPublishedSemanticCountTargetFact(accessTarget, semanticIndex)) {
     return SemanticStringKeyValueAccessResolution::NoFact;
   }
@@ -720,12 +717,11 @@ inline SemanticDereferencedCountTargetResolution classifySemanticDereferencedCou
     const Expr &target,
     const SemanticProgram *semanticProgram,
     const SemanticProductIndex *semanticIndex) {
-  if (!(target.kind == Expr::Kind::Call &&
-        isSimpleCallName(target, "dereference") &&
-        target.args.size() == 1)) {
+  if (!(target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
+        target.args().size() == 1)) {
     return SemanticDereferencedCountTargetResolution::NoFact;
   }
-  const Expr &derefTarget = target.args.front();
+  const Expr &derefTarget = target.args().front();
   if (semanticProgram == nullptr || semanticIndex == nullptr ||
       derefTarget.semanticNodeId == 0) {
     return SemanticDereferencedCountTargetResolution::NoFact;
@@ -772,10 +768,10 @@ inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(
   if (target.sourceLine != 0 && target.sourceColumn != 0) {
     sourcePositions.emplace_back(target.sourceLine, target.sourceColumn);
   }
-  if (!target.args.empty() && target.args.front().sourceLine != 0 &&
-      target.args.front().sourceColumn != 0) {
-    sourcePositions.emplace_back(target.args.front().sourceLine,
-                                 target.args.front().sourceColumn);
+  if (!target.args().empty() && target.args().front().sourceLine != 0 &&
+      target.args().front().sourceColumn != 0) {
+    sourcePositions.emplace_back(target.args().front().sourceLine,
+                                 target.args().front().sourceColumn);
   }
   for (const auto &queryFact : semanticProgram->queryFacts) {
     const bool sameSourcePosition =
@@ -791,8 +787,8 @@ inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(
         resolveSemanticProductText(*semanticProgram,
                                    queryFact.callNameId,
                                    queryFact.callName);
-    if (callName == target.name ||
-        (!target.sourceName.empty() && callName == target.sourceName)) {
+    if (callName == target.name() ||
+        (!target.sourceName().empty() && callName == target.sourceName())) {
       return &queryFact;
     }
   }
@@ -805,7 +801,7 @@ inline bool isSourceMethodStringKeyValueAccessTarget(
     const SemanticProductIndex *semanticIndex,
     std::string *accessNameOut = nullptr) {
   std::string accessName;
-  if (target.kind != Expr::Kind::Call || target.args.size() != 2 ||
+  if (target.kind() != Expr::Kind::Call || target.args().size() != 2 ||
       !getBuiltinArrayAccessName(target, accessName) ||
       (accessName != "at" && accessName != "at_unsafe")) {
     return false;
@@ -874,7 +870,7 @@ inline bool hasExplicitStdKeyValueSourceSpelling(const Expr &expr) {
   const auto hasStdMapPrefix = [](std::string_view text) {
     return hasCanonicalCollectionMemberPrefix(text, "map");
   };
-  return hasStdMapPrefix(expr.name) || hasStdMapPrefix(expr.namespacePrefix);
+  return hasStdMapPrefix(expr.name()) || hasStdMapPrefix(expr.namespacePrefix());
 }
 
 inline bool resolveEntryArgsParameterFromSemanticProduct(const Definition &entryDef,

@@ -16,13 +16,13 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 2);
   const auto &loopCall = program.definitions[0].statements[0];
-  REQUIRE(loopCall.kind == primec::Expr::Kind::Call);
-  CHECK(loopCall.name == "loop");
-  REQUIRE(loopCall.args.size() == 2);
-  REQUIRE(loopCall.args[1].kind == primec::Expr::Kind::Call);
-  CHECK(loopCall.args[1].name == "do");
-  CHECK(loopCall.args[1].hasBodyArguments);
-  REQUIRE(loopCall.args[1].bodyArguments.size() == 1);
+  REQUIRE(loopCall.kind() == primec::Expr::Kind::Call);
+  CHECK(loopCall.name() == "loop");
+  REQUIRE(loopCall.args().size() == 2);
+  REQUIRE(loopCall.args()[1].kind() == primec::Expr::Kind::Call);
+  CHECK(loopCall.args()[1].name() == "do");
+  CHECK(loopCall.args()[1].hasBodyArguments);
+  REQUIRE(loopCall.args()[1].bodyArguments().size() == 1);
 }
 
 TEST_CASE("parses while loop form with body and condition") {
@@ -39,11 +39,11 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 2);
   const auto &loopCall = program.definitions[0].statements[0];
-  REQUIRE(loopCall.kind == primec::Expr::Kind::Call);
-  CHECK(loopCall.name == "while");
-  REQUIRE(loopCall.args.size() == 2);
-  REQUIRE(loopCall.args[1].kind == primec::Expr::Kind::Call);
-  CHECK(loopCall.args[1].name == "do");
+  REQUIRE(loopCall.kind() == primec::Expr::Kind::Call);
+  CHECK(loopCall.name() == "while");
+  REQUIRE(loopCall.args().size() == 2);
+  REQUIRE(loopCall.args()[1].kind() == primec::Expr::Kind::Call);
+  CHECK(loopCall.args()[1].name() == "do");
 }
 
 TEST_CASE("parses for loop form with init condition and step") {
@@ -60,12 +60,12 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 2);
   const auto &loopCall = program.definitions[0].statements[0];
-  REQUIRE(loopCall.kind == primec::Expr::Kind::Call);
-  CHECK(loopCall.name == "for");
-  REQUIRE(loopCall.args.size() == 4);
-  CHECK(loopCall.args[0].isBinding);
-  REQUIRE(loopCall.args[3].kind == primec::Expr::Kind::Call);
-  CHECK(loopCall.args[3].name == "do");
+  REQUIRE(loopCall.kind() == primec::Expr::Kind::Call);
+  CHECK(loopCall.name() == "for");
+  REQUIRE(loopCall.args().size() == 4);
+  CHECK(loopCall.args()[0].isBinding);
+  REQUIRE(loopCall.args()[3].kind() == primec::Expr::Kind::Call);
+  CHECK(loopCall.args()[3].name() == "do");
 }
 
 TEST_CASE("parses for form with separators") {
@@ -82,12 +82,12 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 2);
   const auto &loopCall = program.definitions[0].statements[0];
-  REQUIRE(loopCall.kind == primec::Expr::Kind::Call);
-  CHECK(loopCall.name == "for");
-  REQUIRE(loopCall.args.size() == 4);
-  CHECK(loopCall.args[0].isBinding);
-  REQUIRE(loopCall.args[3].kind == primec::Expr::Kind::Call);
-  CHECK(loopCall.args[3].name == "do");
+  REQUIRE(loopCall.kind() == primec::Expr::Kind::Call);
+  CHECK(loopCall.name() == "for");
+  REQUIRE(loopCall.args().size() == 4);
+  CHECK(loopCall.args()[0].isBinding);
+  REQUIRE(loopCall.args()[3].kind() == primec::Expr::Kind::Call);
+  CHECK(loopCall.args()[3].name() == "do");
 }
 
 TEST_CASE("parses transform-prefixed loop form") {
@@ -104,13 +104,13 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 2);
   const auto &loopCall = program.definitions[0].statements[0];
-  REQUIRE(loopCall.kind == primec::Expr::Kind::Call);
-  CHECK(loopCall.name == "loop");
-  REQUIRE(loopCall.transforms.size() == 1);
-  CHECK(loopCall.transforms[0].name == "effects");
-  REQUIRE(loopCall.args.size() == 2);
-  REQUIRE(loopCall.args[1].kind == primec::Expr::Kind::Call);
-  CHECK(loopCall.args[1].name == "do");
+  REQUIRE(loopCall.kind() == primec::Expr::Kind::Call);
+  CHECK(loopCall.name() == "loop");
+  REQUIRE(loopCall.transforms().size() == 1);
+  CHECK(loopCall.transforms()[0].name == "effects");
+  REQUIRE(loopCall.args().size() == 2);
+  REQUIRE(loopCall.args()[1].kind() == primec::Expr::Kind::Call);
+  CHECK(loopCall.args()[1].name() == "do");
 }
 
 TEST_CASE("parses single-quoted strings") {
@@ -125,9 +125,9 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 2);
   const auto &stmt = program.definitions[0].statements[0];
-  REQUIRE(stmt.kind == primec::Expr::Kind::Call);
-  REQUIRE(stmt.args.size() == 1);
-  CHECK(stmt.args[0].kind == primec::Expr::Kind::StringLiteral);
+  REQUIRE(stmt.kind() == primec::Expr::Kind::Call);
+  REQUIRE(stmt.args().size() == 1);
+  CHECK(stmt.args()[0].kind() == primec::Expr::Kind::StringLiteral);
 }
 
 TEST_CASE("parses arguments without commas") {
@@ -141,9 +141,9 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &expr = program.definitions[0].returnExpr.value();
-  CHECK(expr.kind == primec::Expr::Kind::Call);
-  CHECK(expr.name == "plus");
-  CHECK(expr.args.size() == 2);
+  CHECK(expr.kind() == primec::Expr::Kind::Call);
+  CHECK(expr.name() == "plus");
+  CHECK(expr.args().size() == 2);
 }
 
 TEST_CASE("parses separators as whitespace") {
@@ -164,7 +164,7 @@ main([i32] a{1i32;}; [i32] b{2i32,};) {
   REQUIRE(program.definitions[0].transforms.size() == 2);
   CHECK(program.definitions[0].parameters.size() == 2);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->args.size() == 1);
+  CHECK(program.definitions[0].returnExpr->args().size() == 1);
 }
 
 TEST_CASE("parses transform arguments with slash paths") {
@@ -193,7 +193,7 @@ main([i32] a{1i32} [i32] b{2i32}) {
   REQUIRE(program.definitions.size() == 1);
   CHECK(program.definitions[0].parameters.size() == 2);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->args.size() == 2);
+  CHECK(program.definitions[0].returnExpr->args().size() == 2);
 }
 
 TEST_CASE("parses semicolon parameters without return transform") {
@@ -218,7 +218,7 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->templateArgs.size() == 2);
+  CHECK(program.definitions[0].returnExpr->templateArgs().size() == 2);
 }
 
 TEST_CASE("parses type-pack index template arguments") {
@@ -234,11 +234,11 @@ pick<Index, Ts...>() {
   REQUIRE(program.definitions[0].transforms[0].templateArgs.size() == 1);
   CHECK(program.definitions[0].transforms[0].templateArgs[0] == "Ts[Index]");
   REQUIRE(program.definitions[0].statements.size() == 1);
-  REQUIRE(program.definitions[0].statements[0].args.size() == 1);
-  const auto &packAt = program.definitions[0].statements[0].args[0];
-  REQUIRE(packAt.templateArgs.size() == 2);
-  CHECK(packAt.templateArgs[0] == "Index");
-  CHECK(packAt.templateArgs[1] == "values");
+  REQUIRE(program.definitions[0].statements[0].args().size() == 1);
+  const auto &packAt = program.definitions[0].statements[0].args()[0];
+  REQUIRE(packAt.templateArgs().size() == 2);
+  CHECK(packAt.templateArgs()[0] == "Index");
+  CHECK(packAt.templateArgs()[1] == "values");
 }
 
 TEST_CASE("parses comments as whitespace") {
@@ -253,7 +253,7 @@ main(/* params */ [i32] value{1i32} /* end params */) {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
-  CHECK(program.definitions[0].returnExpr->templateArgs.size() == 2);
+  CHECK(program.definitions[0].returnExpr->templateArgs().size() == 2);
 }
 
 TEST_CASE("parses if call labels with comments") {
@@ -267,11 +267,11 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &expr = *program.definitions[0].returnExpr;
-  CHECK(expr.kind == primec::Expr::Kind::Call);
-  CHECK(expr.name == "if");
-  REQUIRE(expr.argNames.size() == 1);
-  REQUIRE(expr.argNames[0].has_value());
-  CHECK(*expr.argNames[0] == "cond");
+  CHECK(expr.kind() == primec::Expr::Kind::Call);
+  CHECK(expr.name() == "if");
+  REQUIRE(expr.argNames().size() == 1);
+  REQUIRE(expr.argNames()[0].has_value());
+  CHECK(*expr.argNames()[0] == "cond");
 }
 
 TEST_CASE("parses if call labels with trailing label comments") {
@@ -285,11 +285,11 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &expr = *program.definitions[0].returnExpr;
-  CHECK(expr.kind == primec::Expr::Kind::Call);
-  CHECK(expr.name == "if");
-  REQUIRE(expr.argNames.size() == 1);
-  REQUIRE(expr.argNames[0].has_value());
-  CHECK(*expr.argNames[0] == "cond");
+  CHECK(expr.kind() == primec::Expr::Kind::Call);
+  CHECK(expr.name() == "if");
+  REQUIRE(expr.argNames().size() == 1);
+  REQUIRE(expr.argNames()[0].has_value());
+  CHECK(*expr.argNames()[0] == "cond");
 }
 
 TEST_CASE("parses match call labels with comments") {
@@ -303,11 +303,11 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &expr = *program.definitions[0].returnExpr;
-  CHECK(expr.kind == primec::Expr::Kind::Call);
-  CHECK(expr.name == "match");
-  REQUIRE(expr.argNames.size() == 1);
-  REQUIRE(expr.argNames[0].has_value());
-  CHECK(*expr.argNames[0] == "cond");
+  CHECK(expr.kind() == primec::Expr::Kind::Call);
+  CHECK(expr.name() == "match");
+  REQUIRE(expr.argNames().size() == 1);
+  REQUIRE(expr.argNames()[0].has_value());
+  CHECK(*expr.argNames()[0] == "cond");
 }
 
 TEST_CASE("parses comment between signature and body") {
@@ -343,9 +343,9 @@ main() {
   REQUIRE(program.definitions[0].statements.size() == 2);
   const auto &stmt = program.definitions[0].statements[0];
   CHECK(stmt.isBinding);
-  CHECK(stmt.name == "value");
-  REQUIRE(stmt.transforms.size() == 1);
-  CHECK(stmt.transforms[0].name == "i32");
+  CHECK(stmt.name() == "value");
+  REQUIRE(stmt.transforms().size() == 1);
+  CHECK(stmt.transforms()[0].name == "i32");
 }
 
 TEST_CASE("parses bare binding statements") {
@@ -361,8 +361,8 @@ main() {
   REQUIRE(program.definitions[0].statements.size() == 2);
   const auto &stmt = program.definitions[0].statements[0];
   CHECK(stmt.isBinding);
-  CHECK(stmt.name == "value");
-  CHECK(stmt.transforms.empty());
+  CHECK(stmt.name() == "value");
+  CHECK(stmt.transforms().empty());
 }
 
 TEST_CASE("parses binding type transforms with multiple template args") {
@@ -378,12 +378,12 @@ main() {
   REQUIRE(program.definitions[0].statements.size() == 2);
   const auto &stmt = program.definitions[0].statements[0];
   CHECK(stmt.isBinding);
-  CHECK(stmt.name == "values");
-  REQUIRE(stmt.transforms.size() == 1);
-  CHECK(stmt.transforms[0].name == "map");
-  REQUIRE(stmt.transforms[0].templateArgs.size() == 2);
-  CHECK(stmt.transforms[0].templateArgs[0] == "i32");
-  CHECK(stmt.transforms[0].templateArgs[1] == "i32");
+  CHECK(stmt.name() == "values");
+  REQUIRE(stmt.transforms().size() == 1);
+  CHECK(stmt.transforms()[0].name == "map");
+  REQUIRE(stmt.transforms()[0].templateArgs.size() == 2);
+  CHECK(stmt.transforms()[0].templateArgs[0] == "i32");
+  CHECK(stmt.transforms()[0].templateArgs[1] == "i32");
 }
 
 TEST_CASE("parses transform template lists with multiple args") {
@@ -448,7 +448,7 @@ main([i32] value) [return<int> effects(io_out)] {
   REQUIRE(def.transforms[1].arguments.size() == 1);
   CHECK(def.transforms[1].arguments[0] == "io_out");
   REQUIRE(def.parameters.size() == 1);
-  CHECK(def.parameters[0].name == "value");
+  CHECK(def.parameters[0].name() == "value");
 }
 
 TEST_CASE("parses nested definition tail transforms") {
@@ -540,8 +540,8 @@ main([i32] a [i32] b) {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].parameters.size() == 2);
-  CHECK(program.definitions[0].parameters[0].name == "a");
-  CHECK(program.definitions[0].parameters[1].name == "b");
+  CHECK(program.definitions[0].parameters[0].name() == "a");
+  CHECK(program.definitions[0].parameters[1].name() == "b");
 }
 
 TEST_CASE("parses call arguments without commas") {
@@ -555,10 +555,10 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &call = *program.definitions[0].returnExpr;
-  REQUIRE(call.kind == primec::Expr::Kind::Call);
-  REQUIRE(call.args.size() == 2);
-  CHECK(call.args[0].kind == primec::Expr::Kind::Literal);
-  CHECK(call.args[1].kind == primec::Expr::Kind::Literal);
+  REQUIRE(call.kind() == primec::Expr::Kind::Call);
+  REQUIRE(call.args().size() == 2);
+  CHECK(call.args()[0].kind() == primec::Expr::Kind::Literal);
+  CHECK(call.args()[1].kind() == primec::Expr::Kind::Literal);
 }
 
 TEST_CASE("single_type_to_return stays in transform list") {
@@ -611,11 +611,11 @@ main() {
   REQUIRE(program.definitions.size() == 3);
   REQUIRE(program.definitions[2].returnExpr.has_value());
   const auto &call = program.definitions[2].returnExpr.value();
-  CHECK(call.kind == primec::Expr::Kind::Call);
+  CHECK(call.kind() == primec::Expr::Kind::Call);
   CHECK(call.isMethodCall);
-  CHECK(call.name == "wrap");
-  REQUIRE(call.templateArgs.size() == 1);
-  CHECK(call.templateArgs[0] == "i32");
+  CHECK(call.name() == "wrap");
+  REQUIRE(call.templateArgs().size() == 1);
+  CHECK(call.templateArgs()[0] == "i32");
 }
 
 TEST_CASE("parses literal statement") {
@@ -629,7 +629,7 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].statements.size() == 2);
-  CHECK(program.definitions[0].statements[0].kind == primec::Expr::Kind::Literal);
+  CHECK(program.definitions[0].statements[0].kind() == primec::Expr::Kind::Literal);
 }
 
 TEST_CASE("parses struct definition without return") {

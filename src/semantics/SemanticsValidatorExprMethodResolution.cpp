@@ -74,7 +74,7 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
   const auto &resolveKeyValueTargetWithTypes = dispatchResolvers.resolveMapTarget;
   const auto &resolveExperimentalKeyValueTarget =
       dispatchResolvers.resolveKeyValueTarget;
-  const std::string normalizedMethodName = nameResolver_.normalizeCollectionMethodName(expr.name);
+  const std::string normalizedMethodName = nameResolver_.normalizeCollectionMethodName(expr.name());
   auto resolveKeyValueTarget = [&](const Expr &target) -> bool {
     std::string keyType;
     std::string valueType;
@@ -99,26 +99,22 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
            nameResolver_.hasImportedDefinitionPath(samePath);
   };
   auto shouldPreferRootVectorAliasForMethodExtraArgs = [&]() {
-    if (!expr.isMethodCall ||
-        expr.args.size() <= 1 ||
-        !(normalizedMethodName == "count" ||
-          normalizedMethodName == "capacity") ||
+    if (!expr.isMethodCall || expr.args().size() <= 1 ||
+        !(normalizedMethodName == "count" || normalizedMethodName == "capacity") ||
         !hasVisibleRootVectorAlias(normalizedMethodName)) {
       return false;
     }
-    for (size_t i = 1; i < expr.args.size(); ++i) {
-      if (expr.args[i].kind == Expr::Kind::Call ||
-          expr.args[i].kind == Expr::Kind::BoolLiteral) {
+    for (size_t i = 1; i < expr.args().size(); ++i) {
+      if (expr.args()[i].kind() == Expr::Kind::Call ||
+          expr.args()[i].kind() == Expr::Kind::BoolLiteral) {
         return false;
       }
     }
     return true;
   };
-  if (expr.namespacePrefix.empty() &&
-      !expr.args.empty() &&
-      isVectorCompatibilityMethod) {
+  if (expr.namespacePrefix().empty() && !expr.args().empty() && isVectorCompatibilityMethod) {
     std::string elemType;
-    const bool isVectorReceiver = resolveVectorTarget(expr.args.front(), elemType);
+    const bool isVectorReceiver = resolveVectorTarget(expr.args().front(), elemType);
     const std::string canonicalVectorHelperPath =
         canonicalVectorCompatibilityHelperPathOrFallback(normalizedMethodName);
     if (isVectorReceiver && (nameResolver_.hasDefinitionFamilyPath(canonicalVectorHelperPath) ||
@@ -136,23 +132,20 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
       // forwarding in method-call sugar".
       const auto canonicalHelperParamsIt = state_.paramsByDef.find(canonicalVectorHelperPath);
       const bool hasMatchingRealDefinitionArity =
-          expr.name == canonicalVectorHelperPath &&
+          expr.name() == canonicalVectorHelperPath &&
           canonicalHelperParamsIt != state_.paramsByDef.end() &&
-          canonicalHelperParamsIt->second.size() == expr.args.size();
-      if (normalizedMethodName == "count" && expr.args.size() != 1 &&
-          !hasMatchingRealDefinitionArity &&
-          !shouldPreferRootVectorAliasForMethodExtraArgs()) {
+          canonicalHelperParamsIt->second.size() == expr.args().size();
+      if (normalizedMethodName == "count" && expr.args().size() != 1 &&
+          !hasMatchingRealDefinitionArity && !shouldPreferRootVectorAliasForMethodExtraArgs()) {
         return failMethodResolutionDiagnostic("argument count mismatch for builtin count");
       }
-      if (normalizedMethodName == "capacity" && expr.args.size() != 1 &&
-          !hasMatchingRealDefinitionArity &&
-          !shouldPreferRootVectorAliasForMethodExtraArgs()) {
+      if (normalizedMethodName == "capacity" && expr.args().size() != 1 &&
+          !hasMatchingRealDefinitionArity && !shouldPreferRootVectorAliasForMethodExtraArgs()) {
         return failMethodResolutionDiagnostic("argument count mismatch for builtin capacity");
       }
       if ((normalizedMethodName == "at" || normalizedMethodName == "at_unsafe") &&
-          expr.args.size() == 2 &&
-          !hasMatchingRealDefinitionArity) {
-        const ReturnKind indexKind = inference_.inferExprReturnKind(expr.args[1], params, locals);
+          expr.args().size() == 2 && !hasMatchingRealDefinitionArity) {
+        const ReturnKind indexKind = inference_.inferExprReturnKind(expr.args()[1], params, locals);
         if (indexKind != ReturnKind::Int &&
             indexKind != ReturnKind::Int64 &&
             (indexKind != ReturnKind::UInt64 && indexKind != ReturnKind::UInt8)) {
@@ -161,12 +154,13 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
       }
     }
   }
-  auto rejectBuiltinStringCountShadowOnKeyValueAccessReceiver = [&](const std::string &resolvedPath) -> bool {
-    if (resolvedPath != collection_helpers::kRootedStringCount || expr.args.empty()) {
+  auto rejectBuiltinStringCountShadowOnKeyValueAccessReceiver =
+      [&](const std::string &resolvedPath) -> bool {
+    if (resolvedPath != collection_helpers::kRootedStringCount || expr.args().empty()) {
       return false;
     }
-    const Expr &receiverExpr = expr.args.front();
-    if (receiverExpr.kind != Expr::Kind::Call || !receiverExpr.isMethodCall) {
+    const Expr &receiverExpr = expr.args().front();
+    if (receiverExpr.kind() != Expr::Kind::Call || !receiverExpr.isMethodCall) {
       return false;
     }
     if (inference_.inferExprReturnKind(receiverExpr, params, locals) == ReturnKind::String) {
@@ -203,7 +197,7 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
     std::string keyValueValueType;
     if (!nameResolver_.resolveKeyValueValueType(
             *accessReceiver, dispatchResolvers, keyValueValueType)) {
-      if (accessReceiver->kind == Expr::Kind::Call) {
+      if (accessReceiver->kind() == Expr::Kind::Call) {
         const std::string receiverPath = nameResolver_.resolveCalleePath(*accessReceiver);
         auto receiverDefIt = state_.defMap.find(receiverPath);
         if (receiverDefIt != state_.defMap.end() && receiverDefIt->second != nullptr) {
@@ -234,7 +228,7 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
   if (!removedKeyValueMethodPath.empty()) {
     return failMethodResolutionDiagnostic("unknown method: " + removedKeyValueMethodPath);
   }
-  if (expr.args.empty()) {
+  if (expr.args().empty()) {
     return failMethodResolutionDiagnostic("method call missing receiver");
   }
   usedMethodTarget = true;
@@ -244,19 +238,19 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
   auto resolveCurrentArgsPackCountReceiver = [&](const Expr &receiverExpr,
                                                 std::string &elemTypeOut) {
     elemTypeOut.clear();
-    if (receiverExpr.kind != Expr::Kind::Name) {
+    if (receiverExpr.kind() != Expr::Kind::Name) {
       return false;
     }
     auto resolveBinding = [&](const BindingInfo &binding) {
       return getArgsPackElementType(binding, elemTypeOut);
     };
-    if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name)) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name())) {
       if (resolveBinding(*paramBinding)) {
         return true;
       }
     }
-    if (auto localIt = locals.find(receiverExpr.name); localIt != locals.end() &&
-        resolveBinding(localIt->second)) {
+    if (auto localIt = locals.find(receiverExpr.name());
+        localIt != locals.end() && resolveBinding(localIt->second)) {
       return true;
     }
     if (state_.currentValidationState.context.definitionPath.empty()) {
@@ -265,7 +259,7 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
     if (auto paramsIt =
             state_.paramsByDef.find(state_.currentValidationState.context.definitionPath);
         paramsIt != state_.paramsByDef.end()) {
-      if (const BindingInfo *binding = findParamBinding(paramsIt->second, receiverExpr.name)) {
+      if (const BindingInfo *binding = findParamBinding(paramsIt->second, receiverExpr.name())) {
         return resolveBinding(*binding);
       }
     }
@@ -281,7 +275,7 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
           collection_helpers::isInsertHelperName(normalizedMethodName))) {
       return false;
     }
-    const Expr &receiverExpr = expr.args.front();
+    const Expr &receiverExpr = expr.args().front();
     std::string elemType;
     bool borrowedReceiver = false;
     if (dispatchResolvers.resolveIndexedArgsPackElementType != nullptr &&
@@ -341,28 +335,28 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
     resolvedMethod = false;
     return true;
   }
-  const bool hasBlockArgs = expr.hasBodyArguments || !expr.bodyArguments.empty();
+  const bool hasBlockArgs = expr.hasBodyArguments || !expr.bodyArguments().empty();
   auto shouldRewriteExperimentalVectorCompatibilityMethodTargetToCanonical =
       [&](std::string_view methodTarget) {
         const std::string canonicalVectorCompatibilityMethodTarget =
-            canonicalVectorCompatibilityHelperPathOrFallback(expr.name);
+            canonicalVectorCompatibilityHelperPathOrFallback(expr.name());
         return isLegacyExperimentalVectorCompatibilityPath(methodTarget) &&
                (nameResolver_.hasImportedDefinitionPath(canonicalVectorCompatibilityMethodTarget) ||
                 state_.defMap.count(canonicalVectorCompatibilityMethodTarget) > 0);
-  };
+      };
   std::string vectorMethodTarget;
   bool resolvedCanonicalVectorCompatibilityMethod = false;
   if (hasIndexedArgsPackKeyValueMethodTarget) {
-  } else if (isVectorCompatibilityMethod && expr.namespacePrefix != "vector" &&
+  } else if (isVectorCompatibilityMethod && expr.namespacePrefix() != "vector" &&
              !collection_helpers::isCollectionFamilyRoot(
-                 expr.namespacePrefix, collection_helpers::CollectionFamily::Vector) &&
-             !isCanonicalVectorCompatibilityNamespace(expr.namespacePrefix) &&
+                 expr.namespacePrefix(), collection_helpers::CollectionFamily::Vector) &&
+             !isCanonicalVectorCompatibilityNamespace(expr.namespacePrefix()) &&
              nameResolver_.resolveVectorHelperMethodTarget(
-                 params, locals, expr.args.front(), normalizedMethodName, vectorMethodTarget)) {
+                 params, locals, expr.args().front(), normalizedMethodName, vectorMethodTarget)) {
     if (normalizedMethodName == "count" || normalizedMethodName == "capacity" ||
         normalizedMethodName == "at" || normalizedMethodName == "at_unsafe") {
       std::string elemType;
-      if (resolveVectorTarget(expr.args.front(), elemType)) {
+      if (resolveVectorTarget(expr.args().front(), elemType)) {
         const std::string preferredVectorMethodTarget =
             nameResolver_.preferredBareVectorHelperTarget(normalizedMethodName);
         if ((shouldPreferRootVectorAliasForMethodExtraArgs() || normalizedMethodName == "at" ||
@@ -385,8 +379,7 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
       if (!nameResolver_.hasImportedDefinitionPath(vectorMethodTarget) &&
           state_.defMap.count(vectorMethodTarget) == 0 &&
           shouldRewriteExperimentalVectorCompatibilityMethodTargetToCanonical(vectorMethodTarget)) {
-        vectorMethodTarget =
-            canonicalVectorCompatibilityHelperPathOrFallback(expr.name);
+        vectorMethodTarget = canonicalVectorCompatibilityHelperPathOrFallback(expr.name());
       }
       if (nameResolver_.hasImportedDefinitionPath(vectorMethodTarget) ||
           nameResolver_.hasDefinitionFamilyPath(vectorMethodTarget)) {
@@ -394,13 +387,13 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
         isBuiltinMethod = false;
       } else if (!nameResolver_.resolveMethodTarget(params,
                                                     locals,
-                                                    expr.namespacePrefix,
-                                                    expr.args.front(),
-                                                    expr.name,
+                                                    expr.namespacePrefix(),
+                                                    expr.args().front(),
+                                                    expr.name(),
                                                     resolved,
                                                     isBuiltinMethod)) {
         if (hasBlockArgs && nameResolver_.resolvePointerLikeMethodTarget(
-                                params, locals, expr.args.front(), expr.name, resolved)) {
+                                params, locals, expr.args().front(), expr.name(), resolved)) {
           isBuiltinMethod = false;
         } else {
           return false;
@@ -409,18 +402,18 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
     }
   } else if (!nameResolver_.resolveMethodTarget(params,
                                                 locals,
-                                                expr.namespacePrefix,
-                                                expr.args.front(),
-                                                expr.name,
+                                                expr.namespacePrefix(),
+                                                expr.args().front(),
+                                                expr.name(),
                                                 resolved,
                                                 isBuiltinMethod)) {
     std::string collectionMethodTarget;
     const bool resolvedVisibleCollectionMethod =
-        (collection_helpers::isGetHelperName(expr.name) ||
-         collection_helpers::isRefHelperName(expr.name) ||
-         collection_helpers::isToAosHelperName(expr.name)) &&
+        (collection_helpers::isGetHelperName(expr.name()) ||
+         collection_helpers::isRefHelperName(expr.name()) ||
+         collection_helpers::isToAosHelperName(expr.name())) &&
         nameResolver_.resolveVectorHelperMethodTarget(
-            params, locals, expr.args.front(), expr.name, collectionMethodTarget) &&
+            params, locals, expr.args().front(), expr.name(), collectionMethodTarget) &&
         nameResolver_.hasImportedDefinitionPath(collectionMethodTarget);
     bool promotedCapacityToBuiltinValidation = false;
     if (resolvedVisibleCollectionMethod) {
@@ -429,8 +422,8 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
     } else if (nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity") &&
                isStdNamespacedVectorCompatibilityHelperPath(nameResolver_.resolveCalleePath(expr),
                                                             "capacity")) {
-      context.promoteCapacityToBuiltinValidation(expr.args.front(), resolved,
-                                                 isBuiltinMethod, true);
+      context.promoteCapacityToBuiltinValidation(
+          expr.args().front(), resolved, isBuiltinMethod, true);
       promotedCapacityToBuiltinValidation = isBuiltinMethod;
     }
     auto bindingTypeText = [](const BindingInfo &binding) {
@@ -439,18 +432,16 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
       }
       return binding.typeName + "<" + binding.typeTemplateArg + ">";
     };
-    auto inferPointerLikeTargetTypeText =
-        [&](const Expr &receiverExpr) -> std::string {
-      if (receiverExpr.kind == Expr::Kind::Name) {
-        if (const BindingInfo *binding =
-                findParamBinding(params, receiverExpr.name)) {
+    auto inferPointerLikeTargetTypeText = [&](const Expr &receiverExpr) -> std::string {
+      if (receiverExpr.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *binding = findParamBinding(params, receiverExpr.name())) {
           if ((binding->typeName == "Pointer" ||
                binding->typeName == "Reference") &&
               !binding->typeTemplateArg.empty()) {
             return binding->typeTemplateArg;
           }
         }
-        auto localIt = locals.find(receiverExpr.name);
+        auto localIt = locals.find(receiverExpr.name());
         if (localIt != locals.end() &&
             (localIt->second.typeName == "Pointer" ||
              localIt->second.typeName == "Reference") &&
@@ -460,19 +451,19 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
         return "";
       }
 
-      if (receiverExpr.kind != Expr::Kind::Call) {
+      if (receiverExpr.kind() != Expr::Kind::Call) {
         return "";
       }
 
       std::string builtinName;
-      if (getBuiltinPointerName(receiverExpr, builtinName) &&
-          builtinName == "location" && receiverExpr.args.size() == 1) {
-        const Expr &target = receiverExpr.args.front();
-        if (target.kind == Expr::Kind::Name) {
-          if (const BindingInfo *binding = findParamBinding(params, target.name)) {
+      if (getBuiltinPointerName(receiverExpr, builtinName) && builtinName == "location" &&
+          receiverExpr.args().size() == 1) {
+        const Expr &target = receiverExpr.args().front();
+        if (target.kind() == Expr::Kind::Name) {
+          if (const BindingInfo *binding = findParamBinding(params, target.name())) {
             return bindingTypeText(*binding);
           }
-          auto localIt = locals.find(target.name);
+          auto localIt = locals.find(target.name());
           if (localIt != locals.end()) {
             return bindingTypeText(localIt->second);
           }
@@ -514,8 +505,7 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
           (namespacedHelper != "count" && namespacedHelper != "capacity")) {
         return false;
       }
-      const std::string targetTypeText =
-          inferPointerLikeTargetTypeText(expr.args.front());
+      const std::string targetTypeText = inferPointerLikeTargetTypeText(expr.args().front());
       if (targetTypeText.empty()) {
         return false;
       }
@@ -525,29 +515,28 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
       return true;
     };
     auto resolveInferredKeyValueMethodFallback = [&]() -> bool {
-      const std::string helperName = expr.name;
+      const std::string helperName = expr.name();
       const bool requestsExplicitVectorHelperNamespace =
-          expr.namespacePrefix == "vector" ||
+          expr.namespacePrefix() == "vector" ||
           collection_helpers::isCollectionFamilyRoot(
-              expr.namespacePrefix, collection_helpers::CollectionFamily::Vector) ||
-          isCanonicalVectorCompatibilityNamespace(expr.namespacePrefix) ||
+              expr.namespacePrefix(), collection_helpers::CollectionFamily::Vector) ||
+          isCanonicalVectorCompatibilityNamespace(expr.namespacePrefix()) ||
           nameResolver_.isRootedVectorHelperPath(helperName) ||
           isCanonicalVectorCompatibilityPath(helperName);
       if (requestsExplicitVectorHelperNamespace) {
         return false;
       }
-      if (!(collection_helpers::isCountHelperName(helperName) ||
-            helperName == "size" ||
+      if (!(collection_helpers::isCountHelperName(helperName) || helperName == "size" ||
             collection_helpers::isContainsHelperName(helperName) ||
             collection_helpers::isTryAtHelperName(helperName) ||
             collection_helpers::isAtHelperName(helperName) ||
             collection_helpers::isAtUnsafeHelperName(helperName) ||
             collection_helpers::isInsertHelperName(helperName)) ||
-          !resolveKeyValueTarget(expr.args.front())) {
+          !resolveKeyValueTarget(expr.args().front())) {
         return false;
       }
       resolved = nameResolver_.preferredKeyValueMethodTargetForCall(
-          params, locals, expr.args.front(), helperName);
+          params, locals, expr.args().front(), helperName);
       std::string canonicalKeyValueHelperName;
       if (resolveCanonicalCompatibilityKeyValueHelperNameFromResolvedPath(
               resolved, canonicalKeyValueHelperName) &&
@@ -566,7 +555,7 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
     } else if (resolveInferredKeyValueMethodFallback()) {
     } else if (resolveNamespacedVectorBodyArgumentTarget()) {
     } else if (hasBlockArgs && nameResolver_.resolvePointerLikeMethodTarget(
-                                   params, locals, expr.args.front(), expr.name, resolved)) {
+                                   params, locals, expr.args().front(), expr.name(), resolved)) {
       isBuiltinMethod = false;
     } else {
       return false;
@@ -581,36 +570,35 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
         namespacedCollection == "vector" &&
         (namespacedHelper == "count" || namespacedHelper == "capacity")) {
       std::string targetTypeText;
-      if (expr.args.front().kind == Expr::Kind::Name) {
-        if (const BindingInfo *binding =
-                findParamBinding(params, expr.args.front().name)) {
+      if (expr.args().front().kind() == Expr::Kind::Name) {
+        if (const BindingInfo *binding = findParamBinding(params, expr.args().front().name())) {
           if ((binding->typeName == "Pointer" ||
                binding->typeName == "Reference") &&
               !binding->typeTemplateArg.empty()) {
             targetTypeText = binding->typeTemplateArg;
           }
         }
-        auto localIt = locals.find(expr.args.front().name);
+        auto localIt = locals.find(expr.args().front().name());
         if (targetTypeText.empty() && localIt != locals.end() &&
             (localIt->second.typeName == "Pointer" ||
              localIt->second.typeName == "Reference") &&
             !localIt->second.typeTemplateArg.empty()) {
           targetTypeText = localIt->second.typeTemplateArg;
         }
-      } else if (expr.args.front().kind == Expr::Kind::Call) {
-        const Expr &receiverExpr = expr.args.front();
+      } else if (expr.args().front().kind() == Expr::Kind::Call) {
+        const Expr &receiverExpr = expr.args().front();
         std::string builtinName;
-        if (getBuiltinPointerName(receiverExpr, builtinName) &&
-            builtinName == "location" && receiverExpr.args.size() == 1) {
-          const Expr &target = receiverExpr.args.front();
-          if (target.kind == Expr::Kind::Name) {
-            if (const BindingInfo *binding = findParamBinding(params, target.name)) {
+        if (getBuiltinPointerName(receiverExpr, builtinName) && builtinName == "location" &&
+            receiverExpr.args().size() == 1) {
+          const Expr &target = receiverExpr.args().front();
+          if (target.kind() == Expr::Kind::Name) {
+            if (const BindingInfo *binding = findParamBinding(params, target.name())) {
               targetTypeText = binding->typeTemplateArg.empty()
                                    ? binding->typeName
                                    : binding->typeName + "<" +
                                          binding->typeTemplateArg + ">";
             }
-            auto localIt = locals.find(target.name);
+            auto localIt = locals.find(target.name());
             if (targetTypeText.empty() && localIt != locals.end()) {
               targetTypeText = localIt->second.typeTemplateArg.empty()
                                    ? localIt->second.typeName
@@ -653,17 +641,17 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
       }
     } else {
       const std::string pointerLikeType =
-          nameResolver_.inferPointerLikeCallReturnType(expr.args.front(), params, locals);
+          nameResolver_.inferPointerLikeCallReturnType(expr.args().front(), params, locals);
       if (!pointerLikeType.empty()) {
         resolved =
-            "/" + pointerLikeType + "/" + nameResolver_.normalizeCollectionMethodName(expr.name);
+            "/" + pointerLikeType + "/" + nameResolver_.normalizeCollectionMethodName(expr.name());
         isBuiltinMethod = false;
       }
     }
   }
   if (!isBuiltinMethod && isVectorCompatibilityMethod && !resolved.empty() &&
       shouldRewriteExperimentalVectorCompatibilityMethodTargetToCanonical(resolved)) {
-    resolved = canonicalVectorCompatibilityHelperPathOrFallback(expr.name);
+    resolved = canonicalVectorCompatibilityHelperPathOrFallback(expr.name());
   }
   // A rooted alias definition (e.g. /vector/count) shadows the implicit
   // builtin fallback for the explicit canonical-path spelling
@@ -677,8 +665,8 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
     // path>()) is covered here - extra positional/block arguments go
     // through their own dedicated arity/body-argument handling elsewhere
     // and must not be reinterpreted by this same-path-rival check.
-    if (expr.name != resolved || expr.args.size() != 1 ||
-        expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.name() != resolved || expr.args().size() != 1 || expr.hasBodyArguments ||
+        !expr.bodyArguments().empty()) {
       return false;
     }
     const std::string rootedAliasPath = nameResolver_.rootedVectorHelperPath(helperName);
@@ -688,22 +676,23 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
   if (isStdNamespacedVectorCompatibilityHelperPath(resolved, "capacity")) {
     isBuiltinMethod = !explicitCanonicalPathHasRootedAliasRival("capacity");
   } else if (isStdNamespacedVectorCompatibilityHelperPath(resolved, "count") &&
-             !expr.args.empty()) {
+             !expr.args().empty()) {
     std::string elemType;
-    if (resolveCurrentArgsPackCountReceiver(expr.args.front(), elemType)) {
+    if (resolveCurrentArgsPackCountReceiver(expr.args().front(), elemType)) {
       resolved = collection_helpers::kRootedArrayCount;
       isBuiltinMethod = true;
-    } else if (resolveVectorTarget(expr.args.front(), elemType)) {
+    } else if (resolveVectorTarget(expr.args().front(), elemType)) {
       isBuiltinMethod = !explicitCanonicalPathHasRootedAliasRival("count");
     }
   }
   bool keepBuiltinIndexedArgsPackKeyValueMethod = false;
-  keepBuiltinIndexedArgsPackKeyValueMethod = resolveKeyValueTarget(expr.args.front());
-  if (expr.args.front().kind == Expr::Kind::Call) {
+  keepBuiltinIndexedArgsPackKeyValueMethod = resolveKeyValueTarget(expr.args().front());
+  if (expr.args().front().kind() == Expr::Kind::Call) {
     std::string accessName;
-    if (getBuiltinArrayAccessName(expr.args.front(), accessName) && expr.args.front().args.size() == 2) {
+    if (getBuiltinArrayAccessName(expr.args().front(), accessName) &&
+        expr.args().front().args().size() == 2) {
       if (const Expr *accessReceiver =
-              nameResolver_.resolveBuiltinAccessReceiverExpr(expr.args.front())) {
+              nameResolver_.resolveBuiltinAccessReceiverExpr(expr.args().front())) {
         std::string elemType;
         std::string keyType;
         std::string valueType;
@@ -728,13 +717,11 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
       !keepBuiltinIndexedArgsPackKeyValueMethod) {
     isBuiltinMethod = false;
   }
-  if (expr.isMethodCall &&
-      expr.namespacePrefix.empty() &&
-      !expr.args.empty() &&
-      (expr.name == "at" || expr.name == "at_unsafe")) {
+  if (expr.isMethodCall && expr.namespacePrefix().empty() && !expr.args().empty() &&
+      (expr.name() == "at" || expr.name() == "at_unsafe")) {
     std::string elemType;
-    if (resolveVectorTarget(expr.args.front(), elemType)) {
-      const std::string methodPath = nameResolver_.preferredBareVectorHelperTarget(expr.name);
+    if (resolveVectorTarget(expr.args().front(), elemType)) {
+      const std::string methodPath = nameResolver_.preferredBareVectorHelperTarget(expr.name());
       if (!nameResolver_.hasDeclaredDefinitionPath(methodPath) &&
           !nameResolver_.hasImportedDefinitionPath(methodPath)) {
         return failMethodResolutionDiagnostic("unknown method: " + methodPath);
@@ -745,10 +732,10 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
     return path == "/File/write" || path == "/File/write_line" ||
            path == "/std/file/File/write" || path == "/std/file/File/write_line";
   };
-  if (!isBuiltinMethod && isStdlibFileWriteFacadeResolvedPath(resolved) && expr.args.size() > 10 &&
-      (expr.name == "write" || expr.name == "write_line") &&
+  if (!isBuiltinMethod && isStdlibFileWriteFacadeResolvedPath(resolved) &&
+      expr.args().size() > 10 && (expr.name() == "write" || expr.name() == "write_line") &&
       !nameResolver_.hasDeclaredDefinitionPath(resolved)) {
-    resolved = "/file/" + expr.name;
+    resolved = "/file/" + expr.name();
     isBuiltinMethod = true;
   }
   if (!isBuiltinMethod &&
@@ -763,22 +750,21 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
   }
   if (!isBuiltinMethod && state_.defMap.find(resolved) == state_.defMap.end() &&
       nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity")) {
-    context.promoteCapacityToBuiltinValidation(expr.args.front(), resolved, isBuiltinMethod, true);
+    context.promoteCapacityToBuiltinValidation(
+        expr.args().front(), resolved, isBuiltinMethod, true);
   }
-  if (!isBuiltinMethod &&
-      isStdNamespacedVectorCompatibilityHelperPath(resolved, "count") &&
-      expr.args.size() != 1) {
-    if (hasNamedArguments(expr.argNames)) {
+  if (!isBuiltinMethod && isStdNamespacedVectorCompatibilityHelperPath(resolved, "count") &&
+      expr.args().size() != 1) {
+    if (hasNamedArguments(expr.argNames())) {
       return failMethodResolutionDiagnostic(
           "named arguments not supported for builtin calls");
     }
     return failMethodResolutionDiagnostic(
         "argument count mismatch for builtin count");
   }
-  if (!isBuiltinMethod &&
-      isStdNamespacedVectorCompatibilityHelperPath(resolved, "capacity") &&
-      expr.args.size() != 1) {
-    if (hasNamedArguments(expr.argNames)) {
+  if (!isBuiltinMethod && isStdNamespacedVectorCompatibilityHelperPath(resolved, "capacity") &&
+      expr.args().size() != 1) {
+    if (hasNamedArguments(expr.argNames())) {
       return failMethodResolutionDiagnostic(
           "named arguments not supported for builtin calls");
     }

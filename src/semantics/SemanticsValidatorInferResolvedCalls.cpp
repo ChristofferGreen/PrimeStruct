@@ -40,15 +40,15 @@ ReturnKind TypeCheckerInference::inferResolvedCallReturnKind(
 
   auto isTypeNamespaceMethodCall = [&](const Expr &callExpr,
                                        const std::string &resolvedPath) -> bool {
-    if (!callExpr.isMethodCall || callExpr.args.empty() || resolvedPath.empty()) {
+    if (!callExpr.isMethodCall || callExpr.args().empty() || resolvedPath.empty()) {
       return false;
     }
-    const Expr &receiver = callExpr.args.front();
-    if (receiver.kind != Expr::Kind::Name) {
+    const Expr &receiver = callExpr.args().front();
+    if (receiver.kind() != Expr::Kind::Name) {
       return false;
     }
-    if (findParamBinding(params, receiver.name) != nullptr ||
-        locals.find(receiver.name) != locals.end()) {
+    if (findParamBinding(params, receiver.name()) != nullptr ||
+        locals.find(receiver.name()) != locals.end()) {
       return false;
     }
     const size_t methodSlash = resolvedPath.find_last_of('/');
@@ -61,25 +61,23 @@ ReturnKind TypeCheckerInference::inferResolvedCallReturnKind(
         receiverSlash == std::string::npos
             ? receiverPath
             : receiverPath.substr(receiverSlash + 1);
-    return receiverTypeName == receiver.name;
+    return receiverTypeName == receiver.name();
   };
 
   if (expr.isMethodCall) {
     const auto &calleeParams = state_.paramsByDef[resolvedPath];
     Expr trimmedTypeNamespaceCallExpr;
-    const std::vector<Expr> *orderedCallArgs = &expr.args;
-    const std::vector<std::optional<std::string>> *orderedCallArgNames =
-        &expr.argNames;
+    const std::vector<Expr> *orderedCallArgs = &expr.args();
+    const std::vector<std::optional<std::string>> *orderedCallArgNames = &expr.argNames();
     if (isTypeNamespaceMethodCall(expr, resolvedPath)) {
       trimmedTypeNamespaceCallExpr = expr;
-      trimmedTypeNamespaceCallExpr.args.erase(
-          trimmedTypeNamespaceCallExpr.args.begin());
-      if (!trimmedTypeNamespaceCallExpr.argNames.empty()) {
-        trimmedTypeNamespaceCallExpr.argNames.erase(
-            trimmedTypeNamespaceCallExpr.argNames.begin());
+      trimmedTypeNamespaceCallExpr.mutableArgs().erase(trimmedTypeNamespaceCallExpr.args().begin());
+      if (!trimmedTypeNamespaceCallExpr.argNames().empty()) {
+        trimmedTypeNamespaceCallExpr.mutableArgNames().erase(
+            trimmedTypeNamespaceCallExpr.argNames().begin());
       }
-      orderedCallArgs = &trimmedTypeNamespaceCallExpr.args;
-      orderedCallArgNames = &trimmedTypeNamespaceCallExpr.argNames;
+      orderedCallArgs = &trimmedTypeNamespaceCallExpr.mutableArgs();
+      orderedCallArgNames = &trimmedTypeNamespaceCallExpr.mutableArgNames();
     }
 
     std::string orderedArgError;

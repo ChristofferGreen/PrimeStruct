@@ -33,17 +33,15 @@
             auto defIt = defMap.find(path);
             return defIt != defMap.end() && defIt->second != nullptr;
           };
-          return isRealNonCanonical(inlineDispatchExpr.name) ||
+          return isRealNonCanonical(inlineDispatchExpr.name()) ||
                  isRealNonCanonical(inlineDispatchRawPath);
         };
-        if (!inlineDispatchExpr.isMethodCall &&
-            inlineDispatchExpr.args.size() == 1 &&
+        if (!inlineDispatchExpr.isMethodCall && inlineDispatchExpr.args().size() == 1 &&
             !hasNonCanonicalSoaDefinition(primec::collection_helpers::kCanonicalSoaCount) &&
             (inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaCount ||
-             findSemanticProductDirectCallTarget(
-                 semanticProgram, inlineDispatchExpr) ==
+             findSemanticProductDirectCallTarget(semanticProgram, inlineDispatchExpr) ==
                  primec::collection_helpers::kCanonicalSoaCount)) {
-          if (!emitExpr(inlineDispatchExpr.args.front(), localsIn)) {
+          if (!emitExpr(inlineDispatchExpr.args().front(), localsIn)) {
             return false;
           }
           function.instructions.push_back(
@@ -52,22 +50,19 @@
           function.instructions.push_back({IrOpcode::LoadIndirect, 0});
           return true;
         }
-        if (inlineDispatchExpr.isMethodCall &&
-            inlineDispatchExpr.args.size() == 1 &&
-            inlineDispatchExpr.args.front().kind == Expr::Kind::Name &&
+        if (inlineDispatchExpr.isMethodCall && inlineDispatchExpr.args().size() == 1 &&
+            inlineDispatchExpr.args().front().kind() == Expr::Kind::Name &&
             [&]() {
-              auto localIt =
-                  localsIn.find(inlineDispatchExpr.args.front().name);
+              auto localIt = localsIn.find(inlineDispatchExpr.args().front().name());
               return localIt != localsIn.end() &&
                      localIt->second.isSoaVector;
             }() &&
             !hasNonCanonicalSoaDefinition(primec::collection_helpers::kCanonicalSoaCount) &&
             (inlineDispatchRawPath == "count" ||
              inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaCount ||
-             findSemanticProductMethodCallTarget(
-                 semanticProgram, inlineDispatchExpr) ==
+             findSemanticProductMethodCallTarget(semanticProgram, inlineDispatchExpr) ==
                  primec::collection_helpers::kCanonicalSoaCount)) {
-          if (!emitExpr(inlineDispatchExpr.args.front(), localsIn)) {
+          if (!emitExpr(inlineDispatchExpr.args().front(), localsIn)) {
             return false;
           }
           function.instructions.push_back(
@@ -76,17 +71,14 @@
           function.instructions.push_back({IrOpcode::LoadIndirect, 0});
           return true;
         }
-        if (!inlineDispatchExpr.isMethodCall &&
-            inlineDispatchExpr.args.size() == 2 &&
+        if (!inlineDispatchExpr.isMethodCall && inlineDispatchExpr.args().size() == 2 &&
             !hasNonCanonicalSoaDefinition(primec::collection_helpers::kCanonicalSoaGet) &&
             !hasNonCanonicalSoaDefinition(primec::collection_helpers::kCanonicalSoaRef) &&
             (inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaGet ||
              inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaRef ||
-             findSemanticProductDirectCallTarget(
-                 semanticProgram, inlineDispatchExpr) ==
+             findSemanticProductDirectCallTarget(semanticProgram, inlineDispatchExpr) ==
                  primec::collection_helpers::kCanonicalSoaGet ||
-             findSemanticProductDirectCallTarget(
-                 semanticProgram, inlineDispatchExpr) ==
+             findSemanticProductDirectCallTarget(semanticProgram, inlineDispatchExpr) ==
                  primec::collection_helpers::kCanonicalSoaRef)) {
           const bool returnsReference =
               inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaRef ||
@@ -94,14 +86,13 @@
                   semanticProgram, inlineDispatchExpr) ==
                   primec::collection_helpers::kCanonicalSoaRef;
           const auto targetInfo =
-              ir_lowerer::resolveArrayVectorAccessTargetInfo(
-                  inlineDispatchExpr.args.front(),
-                  localsIn,
-                  {},
-                  semanticProgram,
-                  tailDispatchSemanticIndexPtr);
+              ir_lowerer::resolveArrayVectorAccessTargetInfo(inlineDispatchExpr.args().front(),
+                                                             localsIn,
+                                                             {},
+                                                             semanticProgram,
+                                                             tailDispatchSemanticIndexPtr);
           const int32_t storagePtrLocal = allocTempLocal();
-          if (!emitExpr(inlineDispatchExpr.args.front(), localsIn)) {
+          if (!emitExpr(inlineDispatchExpr.args().front(), localsIn)) {
             return false;
           }
           function.instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
@@ -110,7 +101,7 @@
               {IrOpcode::StoreLocal,
                static_cast<uint64_t>(storagePtrLocal)});
           const int32_t indexLocal = allocTempLocal();
-          if (!emitExpr(inlineDispatchExpr.args[1], localsIn)) {
+          if (!emitExpr(inlineDispatchExpr.args()[1], localsIn)) {
             return false;
           }
           function.instructions.push_back(
@@ -125,9 +116,8 @@
               targetInfo.elemSlotCount > 0 ? targetInfo.elemSlotCount : 1;
           std::string soaContainerStructTypeName = targetInfo.structTypeName;
           if (soaContainerStructTypeName.empty() &&
-              inlineDispatchExpr.args.front().kind == Expr::Kind::Name) {
-            auto receiverLocalIt =
-                localsIn.find(inlineDispatchExpr.args.front().name);
+              inlineDispatchExpr.args().front().kind() == Expr::Kind::Name) {
+            auto receiverLocalIt = localsIn.find(inlineDispatchExpr.args().front().name());
             if (receiverLocalIt != localsIn.end()) {
               soaContainerStructTypeName = receiverLocalIt->second.structTypeName;
             }
@@ -144,7 +134,7 @@
               return false;
             }
             for (const auto &fieldExpr : ownerDefIt->second->statements) {
-              if (!fieldExpr.isBinding || fieldExpr.name != fieldName) {
+              if (!fieldExpr.isBinding || fieldExpr.name() != fieldName) {
                 continue;
               }
               std::string fieldTypeName;
@@ -175,7 +165,7 @@
               auto columnDefIt = defMap.find(columnStructPath);
               if (columnDefIt != defMap.end() && columnDefIt->second != nullptr) {
                 for (const auto &fieldExpr : columnDefIt->second->statements) {
-                  if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+                  if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
                     continue;
                   }
                   std::string dataTypeName;
@@ -206,18 +196,15 @@
               "at",
               storagePtrLocal,
               indexLocal,
-              inferExprKind(inlineDispatchExpr.args[1], localsIn),
+              inferExprKind(inlineDispatchExpr.args()[1], localsIn),
               true,
               1,
               elementSlotCount,
-              !returnsReference &&
-                  targetInfo.elemKind != LocalInfo::ValueKind::Unknown,
+              !returnsReference && targetInfo.elemKind != LocalInfo::ValueKind::Unknown,
               [&]() { return allocTempLocal(); },
               [&]() { emitArrayIndexOutOfBounds(); },
               [&]() { return function.instructions.size(); },
-              [&](IrOpcode op, uint64_t imm) {
-                function.instructions.push_back({op, imm});
-              },
+              [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
               [&](size_t indexToPatch, uint64_t target) {
                 function.instructions[indexToPatch].imm = target;
               });
@@ -246,12 +233,10 @@
         }
         auto emitInternalSoaMetadataBeforeInline = [&]() -> std::optional<bool> {
           auto metadataLeaf = [](const Expr &callExpr) {
-            std::string path = callExpr.name;
-            if (path.find('/') == std::string::npos &&
-                !callExpr.namespacePrefix.empty()) {
-              path = callExpr.namespacePrefix == "/"
-                         ? "/" + path
-                         : callExpr.namespacePrefix + "/" + path;
+            std::string path = callExpr.name();
+            if (path.find('/') == std::string::npos && !callExpr.namespacePrefix().empty()) {
+              path = callExpr.namespacePrefix() == "/" ? "/" + path
+                                                       : callExpr.namespacePrefix() + "/" + path;
             }
             const size_t leafStart = path.find_last_of('/');
             std::string leaf =
@@ -265,7 +250,7 @@
             }
             return std::string{};
           }(inlineDispatchExpr);
-          if (metadataLeaf.empty() || inlineDispatchExpr.args.size() != 1) {
+          if (metadataLeaf.empty() || inlineDispatchExpr.args().size() != 1) {
             return std::nullopt;
           }
           auto normalizeInternalSoaType = [](std::string typeText) {
@@ -297,7 +282,7 @@
             return normalized == collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, collection_paths::kSoaColumnTypeName) ||
                    normalized == collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "SoaFieldView");
           };
-          const Expr &receiverExpr = inlineDispatchExpr.args.front();
+          const Expr &receiverExpr = inlineDispatchExpr.args().front();
           auto classifyInternalReceiverFromSemanticFacts = [&]() -> std::optional<bool> {
             if (semanticProgram == nullptr || tailDispatchSemanticIndexPtr == nullptr) {
               return std::nullopt;
@@ -316,8 +301,8 @@
                   classifyInternalReceiverFromSemanticFacts();
               semanticInternalReceiver.has_value()) {
             hasInternalReceiver = *semanticInternalReceiver;
-          } else if (receiverExpr.kind == Expr::Kind::Name) {
-            auto localIt = localsIn.find(receiverExpr.name);
+          } else if (receiverExpr.kind() == Expr::Kind::Name) {
+            auto localIt = localsIn.find(receiverExpr.name());
             hasInternalReceiver =
                 localIt != localsIn.end() &&
                 isInternalSoaType(localIt->second.structTypeName);
@@ -341,8 +326,8 @@
           return *metadataResult;
         }
         auto emitVectorIndexedAccessBeforeInline = [&]() -> std::optional<bool> {
-          if (inlineDispatchExpr.kind != Expr::Kind::Call ||
-              inlineDispatchExpr.args.size() != 2) {
+          if (inlineDispatchExpr.kind() != Expr::Kind::Call ||
+              inlineDispatchExpr.args().size() != 2) {
             return std::nullopt;
           }
           std::string accessName;
@@ -359,12 +344,11 @@
             return std::nullopt;
           }
           const auto targetInfo =
-              ir_lowerer::resolveArrayVectorAccessTargetInfo(
-                  inlineDispatchExpr.args.front(),
-                  localsIn,
-                  {},
-                  semanticProgram,
-                  tailDispatchSemanticIndexPtr);
+              ir_lowerer::resolveArrayVectorAccessTargetInfo(inlineDispatchExpr.args().front(),
+                                                             localsIn,
+                                                             {},
+                                                             semanticProgram,
+                                                             tailDispatchSemanticIndexPtr);
           if (!targetInfo.isArrayOrVectorTarget || !targetInfo.isVectorTarget) {
             return std::nullopt;
           }
@@ -407,8 +391,8 @@
           }
           return ir_lowerer::emitArrayVectorIndexedAccess(
               accessName,
-              inlineDispatchExpr.args.front(),
-              inlineDispatchExpr.args[1],
+              inlineDispatchExpr.args().front(),
+              inlineDispatchExpr.args()[1],
               localsIn,
               {},
               [&](const Expr &indexExpr, const ir_lowerer::LocalMap &indexLocals) {
@@ -420,9 +404,7 @@
               },
               [&]() { emitArrayIndexOutOfBounds(); },
               [&]() { return function.instructions.size(); },
-              [&](IrOpcode op, uint64_t imm) {
-                function.instructions.push_back({op, imm});
-              },
+              [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
               [&](size_t indexToPatch, uint64_t target) {
                 function.instructions[indexToPatch].imm = target;
               },
@@ -435,8 +417,7 @@
             vectorAccessResult.has_value()) {
           return *vectorAccessResult;
         }
-        if (!inlineDispatchExpr.isMethodCall &&
-            inlineDispatchExpr.args.size() == 1) {
+        if (!inlineDispatchExpr.isMethodCall && inlineDispatchExpr.args().size() == 1) {
           std::string vectorMetadataHelperName;
           const std::string vectorMetadataPath =
               resolveExprPath(inlineDispatchExpr);
@@ -457,7 +438,7 @@
               }
             }
             if (directVectorMetadataCallee != nullptr &&
-                inlineDispatchExpr.args.front().kind == Expr::Kind::Call) {
+                inlineDispatchExpr.args().front().kind() == Expr::Kind::Call) {
               if (!emitInlineDefinitionCall(
                       inlineDispatchExpr,
                       *directVectorMetadataCallee,
@@ -544,8 +525,7 @@
               }
             }
             if (error.empty()) {
-              error = "inline dispatch failed without diagnostic: " +
-                      inlineDispatchExpr.name;
+              error = "inline dispatch failed without diagnostic: " + inlineDispatchExpr.name();
             }
           }
           return false;
@@ -562,12 +542,12 @@
         auto emitInternalSoaMetadataCall = [&]() -> std::optional<bool> {
           const std::string metadataLeaf =
               tailDispatchHelpers.internalSoaMetadataCallLeaf(nativeTailExpr);
-          if (metadataLeaf.empty() || nativeTailExpr.args.size() != 1 ||
-              !tailDispatchHelpers.isInternalSoaMetadataReceiver(nativeTailExpr.args.front(),
-                                             nativeTailExpr, localsIn)) {
+          if (metadataLeaf.empty() || nativeTailExpr.args().size() != 1 ||
+              !tailDispatchHelpers.isInternalSoaMetadataReceiver(
+                  nativeTailExpr.args().front(), nativeTailExpr, localsIn)) {
             return std::nullopt;
           }
-          if (!emitExpr(nativeTailExpr.args.front(), localsIn)) {
+          if (!emitExpr(nativeTailExpr.args().front(), localsIn)) {
             return false;
           }
           const uint64_t slotOffset =
@@ -648,14 +628,14 @@
                   return false;
                 }
                 Expr syntheticExpr;
-                syntheticExpr.kind = Expr::Kind::Call;
-                syntheticExpr.name = normalized;
+                syntheticExpr.setKind(Expr::Kind::Call);
+                syntheticExpr.setName(normalized);
                 const Definition *structDef = resolveDefinitionCall(syntheticExpr);
                 if (structDef == nullptr || !ir_lowerer::isStructDefinition(*structDef)) {
                   return false;
                 }
                 for (const auto &fieldExpr : structDef->statements) {
-                  if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+                  if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
                     continue;
                   }
                   std::string typeName;
@@ -886,12 +866,13 @@
               if (tryPopulateArrayVectorFromSemanticReceiverFacts()) {
                 return true;
               }
-              if (targetCallExpr.isFieldAccess && targetCallExpr.args.size() == 1) {
-                const std::string receiverStruct = inferStructExprPath(targetCallExpr.args.front(), localsIn);
+              if (targetCallExpr.isFieldAccess && targetCallExpr.args().size() == 1) {
+                const std::string receiverStruct =
+                    inferStructExprPath(targetCallExpr.args().front(), localsIn);
                 if (!receiverStruct.empty()) {
                   StructSlotFieldInfo fieldInfo;
                   // An `array<T>` field holds a pointer to its own array value (count, elements inline).
-                  if (resolveStructFieldSlot(receiverStruct, targetCallExpr.name, fieldInfo) &&
+                  if (resolveStructFieldSlot(receiverStruct, targetCallExpr.name(), fieldInfo) &&
                       ir_lowerer::isOwnedArrayField(fieldInfo)) {
                     targetInfoOut.isArrayOrVectorTarget = true;
                     targetInfoOut.isVectorTarget = false;
@@ -902,7 +883,7 @@
                             : 0;
                     return true;
                   }
-                  if (resolveStructFieldSlot(receiverStruct, targetCallExpr.name, fieldInfo) &&
+                  if (resolveStructFieldSlot(receiverStruct, targetCallExpr.name(), fieldInfo) &&
                       tailDispatchHelpers.isVectorStructPath(fieldInfo.structPath)) {
                     targetInfoOut.isArrayOrVectorTarget = true;
                     targetInfoOut.isVectorTarget = true;
@@ -1011,14 +992,11 @@
           if (!semanticTarget.empty()) {
             if (((semanticTarget == primec::collection_helpers::kRootedStringCount ||
                   semanticTarget == primec::collection_helpers::kCanonicalVectorCount) &&
-                 expr.args.size() == 1 &&
-                 isSimpleCallName(expr, "count")) ||
+                 expr.args().size() == 1 && isSimpleCallName(expr, "count")) ||
                 (semanticTarget == primec::collection_helpers::kCanonicalVectorCapacity &&
-                 expr.args.size() == 1 &&
-                 isSimpleCallName(expr, "capacity")) ||
+                 expr.args().size() == 1 && isSimpleCallName(expr, "capacity")) ||
                 (semanticTarget == primec::collection_helpers::kCanonicalSoaToAos &&
-                 expr.args.size() == 1 &&
-                 isSimpleCallName(expr, "to_aos"))) {
+                 expr.args().size() == 1 && isSimpleCallName(expr, "to_aos"))) {
               // Builtin bridge forms are emitted by fallback paths below.
             } else {
               error = "semantic-product method-call target missing lowered definition: " +

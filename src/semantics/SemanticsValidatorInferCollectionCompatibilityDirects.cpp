@@ -25,7 +25,7 @@ std::string NameResolver::directKeyValueHelperCompatibilityPath(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const BuiltinCollectionDispatchResolverAdapters &adapters) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.name().empty()) {
     return "";
   }
   const BuiltinCollectionDispatchResolvers dispatchResolvers =
@@ -51,18 +51,16 @@ std::string NameResolver::directKeyValueHelperCompatibilityPath(
   bool resolvedBareKeyValueHelper = false;
   std::string explicitSurfaceHelperName;
   const bool spellsCurrentKeyValueWrapperSurface =
-      candidate.namespacePrefix.empty() &&
-      resolvePublishedKeyValueHelperMemberTokenLocal(candidate.name,
-                                                     explicitSurfaceHelperName) &&
-      explicitSurfaceHelperName == helperName &&
-      trimLeadingSlash(candidate.name) != helperName &&
+      candidate.namespacePrefix().empty() &&
+      resolvePublishedKeyValueHelperMemberTokenLocal(candidate.name(), explicitSurfaceHelperName) &&
+      explicitSurfaceHelperName == helperName && trimLeadingSlash(candidate.name()) != helperName &&
       metadataBackedKeyValueHelperRootAliasMethodName(explicitPath).empty() &&
       !isCanonicalKeyValueHelperResolvedPathLocal(explicitPath);
   if (!resolvedCompatibilityHelper &&
       !resolveExplicitPublishedKeyValueHelperExprMemberName(
-          candidate.name, candidate.namespacePrefix, helperName)) {
-    if (candidate.namespacePrefix.empty() &&
-        resolvePublishedKeyValueHelperMemberTokenLocal(candidate.name, helperName) &&
+          candidate.name(), candidate.namespacePrefix(), helperName)) {
+    if (candidate.namespacePrefix().empty() &&
+        resolvePublishedKeyValueHelperMemberTokenLocal(candidate.name(), helperName) &&
         isPublishedKeyValueBaseHelperName(helperName)) {
       resolvedBareKeyValueHelper = true;
     } else {
@@ -86,7 +84,7 @@ std::string NameResolver::directKeyValueHelperCompatibilityPath(
     return "";
   }
   if (hasExplicitDefinitionFamilyPath(state_.program, state_.defMap, removedPath) ||
-      candidate.args.empty()) {
+      candidate.args().empty()) {
     return "";
   }
   if (!metadataBackedKeyValueHelperRootAliasMethodName(explicitPath).empty()) {
@@ -123,12 +121,12 @@ std::string NameResolver::directKeyValueHelperCompatibilityPath(
     return "";
   }
   auto resolveReceiverIndex = [&]() -> size_t {
-    if (!hasNamedArguments(candidate.argNames)) {
+    if (!hasNamedArguments(candidate.argNames())) {
       return 0;
     }
-    for (size_t i = 0; i < candidate.args.size(); ++i) {
-      if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
-          *candidate.argNames[i] == "values") {
+    for (size_t i = 0; i < candidate.args().size(); ++i) {
+      if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+          *candidate.argNames()[i] == "values") {
         return i;
       }
     }
@@ -136,8 +134,8 @@ std::string NameResolver::directKeyValueHelperCompatibilityPath(
   };
   auto hasKeyValueReceiver = [&]() {
     const size_t receiverIndex = resolveReceiverIndex();
-    return receiverIndex < candidate.args.size() &&
-           resolveAnyKeyValueTarget(candidate.args[receiverIndex]);
+    return receiverIndex < candidate.args().size() &&
+           resolveAnyKeyValueTarget(candidate.args()[receiverIndex]);
   };
   if (resolvedBareKeyValueHelper) {
     if (hasKeyValueReceiver() &&
@@ -151,7 +149,8 @@ std::string NameResolver::directKeyValueHelperCompatibilityPath(
     return removedPath;
   }
   const size_t receiverIndex = resolveReceiverIndex();
-  if (receiverIndex >= candidate.args.size() || !resolveAnyKeyValueTarget(candidate.args[receiverIndex])) {
+  if (receiverIndex >= candidate.args().size() ||
+      !resolveAnyKeyValueTarget(candidate.args()[receiverIndex])) {
     return "";
   }
   return removedPath;
@@ -195,8 +194,8 @@ std::string NameResolver::methodRemovedCollectionCompatibilityPath(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const BuiltinCollectionDispatchResolverAdapters &adapters) {
-  if (candidate.kind != Expr::Kind::Call || !candidate.isMethodCall || candidate.name.empty() ||
-      candidate.args.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || !candidate.isMethodCall || candidate.name().empty() ||
+      candidate.args().empty()) {
     return "";
   }
 
@@ -204,7 +203,7 @@ std::string NameResolver::methodRemovedCollectionCompatibilityPath(
   std::string helperName;
   bool preserveArrayPath = false;
   if (!resolveRemovedCollectionHelperReference(
-          candidate.name, candidate.namespacePrefix, family, helperName, preserveArrayPath)) {
+          candidate.name(), candidate.namespacePrefix(), family, helperName, preserveArrayPath)) {
     return "";
   }
 
@@ -218,17 +217,19 @@ std::string NameResolver::methodRemovedCollectionCompatibilityPath(
     }
     std::string keyType;
     std::string valueType;
-    return dispatchResolvers.resolveMapTarget(candidate.args.front(), keyType, valueType) ? removedPath : "";
+    return dispatchResolvers.resolveMapTarget(candidate.args().front(), keyType, valueType)
+               ? removedPath
+               : "";
   }
 
   std::string elemType;
   if ((helperName == "at" || helperName == "at_unsafe") &&
-      dispatchResolvers.resolveVectorTarget(candidate.args.front(), elemType)) {
+      dispatchResolvers.resolveVectorTarget(candidate.args().front(), elemType)) {
     return "";
   }
-  if (!dispatchResolvers.resolveVectorTarget(candidate.args.front(), elemType) &&
-      !dispatchResolvers.resolveArrayTarget(candidate.args.front(), elemType) &&
-      !dispatchResolvers.resolveSoaVectorTarget(candidate.args.front(), elemType)) {
+  if (!dispatchResolvers.resolveVectorTarget(candidate.args().front(), elemType) &&
+      !dispatchResolvers.resolveArrayTarget(candidate.args().front(), elemType) &&
+      !dispatchResolvers.resolveSoaVectorTarget(candidate.args().front(), elemType)) {
     return "";
   }
   return removedCollectionMethodPath(family, helperName, preserveArrayPath);
@@ -237,11 +238,11 @@ std::string NameResolver::methodRemovedCollectionCompatibilityPath(
 bool NameResolver::getVectorMutatorHelperName(const Expr &candidate,
                                               std::string &helperNameOut) const {
   helperNameOut.clear();
-  if (candidate.kind != Expr::Kind::Call || candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.name().empty()) {
     return false;
   }
 
-  const std::string normalizedName = std::string(trimLeadingSlash(candidate.name));
+  const std::string normalizedName = std::string(trimLeadingSlash(candidate.name()));
   if (isPublishedVectorMutatorHelperName(normalizedName)) {
     helperNameOut = normalizedName;
     return true;
@@ -263,7 +264,7 @@ bool NameResolver::getVectorMutatorHelperName(const Expr &candidate,
   auto canonicalSoaMutatorHelperName = [&]() -> std::string {
     std::string normalizedCanonicalName = normalizedName;
     std::string normalizedCanonicalPrefix =
-        std::string(trimLeadingSlash(candidate.namespacePrefix));
+        std::string(trimLeadingSlash(candidate.namespacePrefix()));
     if (const size_t specializationSuffix = normalizedCanonicalName.find("__");
         specializationSuffix != std::string::npos) {
       normalizedCanonicalName.erase(specializationSuffix);
@@ -292,7 +293,8 @@ bool NameResolver::getVectorMutatorHelperName(const Expr &candidate,
     return true;
   }
 
-  std::string removedPath = explicitRemovedCollectionMethodPath(candidate.name, candidate.namespacePrefix);
+  std::string removedPath =
+      explicitRemovedCollectionMethodPath(candidate.name(), candidate.namespacePrefix());
   if (removedPath.empty()) {
     removedPath = explicitRemovedCollectionMethodPath(resolveCalleePath(candidate), "");
   }
@@ -317,8 +319,7 @@ bool NameResolver::getVectorMutatorHelperName(const Expr &candidate,
 }
 
 std::string NameResolver::getRemovedRootedVectorDirectCallPath(const Expr &candidate) const {
-  if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall ||
-      candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.name().empty()) {
     return "";
   }
 
@@ -328,7 +329,7 @@ std::string NameResolver::getRemovedRootedVectorDirectCallPath(const Expr &candi
   }
 
   std::string removedPath =
-      explicitRemovedCollectionMethodPath(candidate.name, candidate.namespacePrefix);
+      explicitRemovedCollectionMethodPath(candidate.name(), candidate.namespacePrefix());
   if (removedPath.empty()) {
     removedPath = explicitRemovedCollectionMethodPath(explicitPath, "");
   }
@@ -371,10 +372,10 @@ bool NameResolver::isUnnamespacedMapCountBuiltinFallbackCall(
     return dispatchResolvers.resolveMapTarget(target, keyType, valueType) ||
            dispatchResolvers.resolveKeyValueTarget(target, keyType, valueType);
   };
-  if (candidate.kind != Expr::Kind::Call || candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.name().empty()) {
     return false;
   }
-  std::string normalized = candidate.name;
+  std::string normalized = candidate.name();
   if (!normalized.empty() && normalized.front() == '/') {
     normalized.erase(normalized.begin());
   }
@@ -383,15 +384,15 @@ bool NameResolver::isUnnamespacedMapCountBuiltinFallbackCall(
   if (!spellsCount && !resolvesCount) {
     return false;
   }
-  if (state_.defMap.find("/count") != state_.defMap.end() || candidate.args.empty()) {
+  if (state_.defMap.find("/count") != state_.defMap.end() || candidate.args().empty()) {
     return false;
   }
   size_t receiverIndex = 0;
-  if (hasNamedArguments(candidate.argNames)) {
+  if (hasNamedArguments(candidate.argNames())) {
     bool foundValues = false;
-    for (size_t i = 0; i < candidate.args.size(); ++i) {
-      if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
-          *candidate.argNames[i] == "values") {
+    for (size_t i = 0; i < candidate.args().size(); ++i) {
+      if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+          *candidate.argNames()[i] == "values") {
         receiverIndex = i;
         foundValues = true;
         break;
@@ -401,10 +402,10 @@ bool NameResolver::isUnnamespacedMapCountBuiltinFallbackCall(
       receiverIndex = 0;
     }
   }
-  if (receiverIndex >= candidate.args.size()) {
+  if (receiverIndex >= candidate.args().size()) {
     return false;
   }
-  return resolveAnyKeyValueTarget(candidate.args[receiverIndex]);
+  return resolveAnyKeyValueTarget(candidate.args()[receiverIndex]);
 }
 
 bool NameResolver::resolveRemovedMapBodyArgumentTarget(
@@ -428,16 +429,16 @@ bool NameResolver::resolveRemovedMapBodyArgumentTarget(
     return canonicalKeyValueHelperPathLocal(helperName);
   };
 
-  if (candidate.kind != Expr::Kind::Call || candidate.name.empty() || candidate.args.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.name().empty() ||
+      candidate.args().empty()) {
     return false;
   }
 
   if (!candidate.isMethodCall) {
     std::string helperName;
-    if (!resolveExplicitPublishedKeyValueHelperExprMemberName(
-            candidate.name, "", helperName) &&
-        !resolveCanonicalCompatibilityKeyValueHelperNameFromResolvedPath(
-            resolvedPath, helperName)) {
+    if (!resolveExplicitPublishedKeyValueHelperExprMemberName(candidate.name(), "", helperName) &&
+        !resolveCanonicalCompatibilityKeyValueHelperNameFromResolvedPath(resolvedPath,
+                                                                         helperName)) {
       return false;
     }
     if (!isPublishedKeyValueBaseHelperName(helperName) ||
@@ -446,20 +447,20 @@ bool NameResolver::resolveRemovedMapBodyArgumentTarget(
     }
 
     auto tryResolveReceiverIndex = [&](size_t index) -> bool {
-      if (index >= candidate.args.size()) {
+      if (index >= candidate.args().size()) {
         return false;
       }
-      if (!resolveAnyKeyValueTarget(candidate.args[index])) {
+      if (!resolveAnyKeyValueTarget(candidate.args()[index])) {
         return false;
       }
       targetPathOut = preferredRemovedKeyValueHelperPath(helperName);
       return true;
     };
-    if (hasNamedArguments(candidate.argNames)) {
+    if (hasNamedArguments(candidate.argNames())) {
       bool foundValues = false;
-      for (size_t i = 0; i < candidate.args.size(); ++i) {
-        if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
-            *candidate.argNames[i] == "values") {
+      for (size_t i = 0; i < candidate.args().size(); ++i) {
+        if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+            *candidate.argNames()[i] == "values") {
           foundValues = true;
           if (tryResolveReceiverIndex(i)) {
             return true;
@@ -468,14 +469,14 @@ bool NameResolver::resolveRemovedMapBodyArgumentTarget(
         }
       }
       if (!foundValues) {
-        for (size_t i = 0; i < candidate.args.size(); ++i) {
+        for (size_t i = 0; i < candidate.args().size(); ++i) {
           if (tryResolveReceiverIndex(i)) {
             return true;
           }
         }
       }
     } else {
-      for (size_t i = 0; i < candidate.args.size(); ++i) {
+      for (size_t i = 0; i < candidate.args().size(); ++i) {
         if (tryResolveReceiverIndex(i)) {
           return true;
         }
@@ -503,7 +504,7 @@ bool NameResolver::resolveRemovedMapBodyArgumentTarget(
   }
 
   auto isWrappedKeyValueReceiverCall = [&](const Expr &receiverExpr) {
-    if (receiverExpr.kind != Expr::Kind::Call) {
+    if (receiverExpr.kind() != Expr::Kind::Call) {
       return false;
     }
     auto defIt = state_.defMap.find(resolveCalleePath(receiverExpr));
@@ -519,7 +520,8 @@ bool NameResolver::resolveRemovedMapBodyArgumentTarget(
     return false;
   };
 
-  if (!(resolveAnyKeyValueTarget(candidate.args.front()) || isWrappedKeyValueReceiverCall(candidate.args.front()))) {
+  if (!(resolveAnyKeyValueTarget(candidate.args().front()) ||
+        isWrappedKeyValueReceiverCall(candidate.args().front()))) {
     return false;
   }
 

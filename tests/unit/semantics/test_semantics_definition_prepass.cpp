@@ -531,17 +531,17 @@ main() {
   REQUIRE(mainIt != program.definitions.end());
   CHECK(std::none_of(
       mainIt->statements.begin(), mainIt->statements.end(), [](const primec::Expr &stmt) {
-        return stmt.isBinding && stmt.name == "LocalT";
+        return stmt.isBinding && stmt.name() == "LocalT";
       }));
   const auto omittedStmtIt = std::find_if(
       mainIt->statements.begin(), mainIt->statements.end(), [](const primec::Expr &stmt) {
-        return stmt.isBinding && stmt.name == "omitted";
+        return stmt.isBinding && stmt.name() == "omitted";
       });
   REQUIRE(omittedStmtIt != mainIt->statements.end());
-  REQUIRE(omittedStmtIt->args.size() == 1);
-  CHECK(omittedStmtIt->args.front().kind == primec::Expr::Kind::Call);
-  CHECK(omittedStmtIt->args.front().name == "/Holder");
-  CHECK(omittedStmtIt->args.front().semanticNodeId != 0);
+  REQUIRE(omittedStmtIt->args().size() == 1);
+  CHECK(omittedStmtIt->args().front().kind() == primec::Expr::Kind::Call);
+  CHECK(omittedStmtIt->args().front().name() == "/Holder");
+  CHECK(omittedStmtIt->args().front().semanticNodeId != 0);
 
   auto resolveText = [&](primec::SymbolId id, const std::string &fallback) {
     if (id == primec::InvalidSymbolId) {

@@ -30,9 +30,9 @@ SoaBindingMap collectSoaReturnDefinitionBindings(const Program &program,
 
 void trackBuiltinSoaBinding(const Expr &expr, SoaBindingMap &bindings) {
   if (auto vectorBinding = extractBuiltinVectorBinding(expr); vectorBinding.has_value()) {
-    bindings[expr.name] = *vectorBinding;
+    bindings[expr.name()] = *vectorBinding;
   } else if (auto soaBinding = extractBuiltinSoaVectorBinding(expr); soaBinding.has_value()) {
-    bindings[expr.name] = *soaBinding;
+    bindings[expr.name()] = *soaBinding;
   }
 }
 
@@ -40,22 +40,22 @@ std::optional<semantics::BindingInfo> findBuiltinVectorValueBinding(
     const Expr &candidate, const SoaBindingMap &bindings, const BuiltinSoaRewriteScope &scope) {
   const SoaBindingMap &vectorReturnDefinitions = scope.vectorReturnDefinitions;
   const std::string &definitionNamespace = scope.definitionNamespace;
-  if (candidate.kind == Expr::Kind::Name) {
-    auto bindingIt = bindings.find(candidate.name);
+  if (candidate.kind() == Expr::Kind::Name) {
+    auto bindingIt = bindings.find(candidate.name());
     if (bindingIt != bindings.end() && isBuiltinVectorBinding(bindingIt->second)) {
       return bindingIt->second;
     }
     return std::nullopt;
   }
-  if (candidate.kind != Expr::Kind::Call || candidate.isBinding) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding) {
     return std::nullopt;
   }
   std::string collectionName;
   if (semantics::getBuiltinCollectionName(candidate, collectionName) &&
-      collectionName == "vector" && candidate.templateArgs.size() == 1) {
+      collectionName == "vector" && candidate.templateArgs().size() == 1) {
     semantics::BindingInfo binding;
     binding.typeName = "vector";
-    binding.typeTemplateArg = candidate.templateArgs.front();
+    binding.typeTemplateArg = candidate.templateArgs().front();
     return binding;
   }
   for (const std::string &candidatePath :
@@ -66,10 +66,10 @@ std::optional<semantics::BindingInfo> findBuiltinVectorValueBinding(
     }
   }
   if (!candidate.isMethodCall && semantics::isSimpleCallName(candidate, "dereference") &&
-      candidate.args.size() == 1) {
-    const Expr &derefTarget = candidate.args.front();
-    if (derefTarget.kind == Expr::Kind::Name) {
-      auto bindingIt = bindings.find(derefTarget.name);
+      candidate.args().size() == 1) {
+    const Expr &derefTarget = candidate.args().front();
+    if (derefTarget.kind() == Expr::Kind::Name) {
+      auto bindingIt = bindings.find(derefTarget.name());
       if (bindingIt != bindings.end()) {
         return extractBuiltinCollectionBindingFromWrappedTypeText(
             bindingTypeText(bindingIt->second), "vector");
@@ -77,8 +77,8 @@ std::optional<semantics::BindingInfo> findBuiltinVectorValueBinding(
     }
     std::string accessName;
     if (semantics::getBuiltinArrayAccessName(derefTarget, accessName) &&
-        derefTarget.args.size() == 2 && derefTarget.args.front().kind == Expr::Kind::Name) {
-      auto bindingIt = bindings.find(derefTarget.args.front().name);
+        derefTarget.args().size() == 2 && derefTarget.args().front().kind() == Expr::Kind::Name) {
+      auto bindingIt = bindings.find(derefTarget.args().front().name());
       if (bindingIt != bindings.end()) {
         return extractBuiltinCollectionBindingFromWrappedTypeText(
             bindingTypeText(bindingIt->second), "vector");
@@ -92,23 +92,23 @@ std::optional<BuiltinSoaReceiverBindingInfo> findBuiltinSoaReceiverValueBinding(
     const Expr &candidate, const SoaBindingMap &bindings, const BuiltinSoaRewriteScope &scope) {
   const SoaBindingMap &soaCollectionReturnDefinitions = scope.soaCollectionReturnDefinitions;
   const std::string &definitionNamespace = scope.definitionNamespace;
-  if (candidate.kind == Expr::Kind::Name) {
-    auto bindingIt = bindings.find(candidate.name);
+  if (candidate.kind() == Expr::Kind::Name) {
+    auto bindingIt = bindings.find(candidate.name());
     if (bindingIt != bindings.end()) {
       return extractBuiltinSoaReceiverBinding(bindingIt->second);
     }
     return std::nullopt;
   }
-  if (candidate.kind != Expr::Kind::Call || candidate.isBinding) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding) {
     return std::nullopt;
   }
   std::string collectionName;
   if (semantics::getBuiltinCollectionName(candidate, collectionName) &&
       collectionName == semantics::internalSoaCollectionTypeName() &&
-      candidate.templateArgs.size() == 1) {
+      candidate.templateArgs().size() == 1) {
     semantics::BindingInfo binding;
     binding.typeName = semantics::internalSoaCollectionTypeName();
-    binding.typeTemplateArg = candidate.templateArgs.front();
+    binding.typeTemplateArg = candidate.templateArgs().front();
     return BuiltinSoaReceiverBindingInfo{binding, false};
   }
   for (const std::string &candidatePath :
@@ -119,10 +119,10 @@ std::optional<BuiltinSoaReceiverBindingInfo> findBuiltinSoaReceiverValueBinding(
     }
   }
   if (!candidate.isMethodCall && semantics::isSimpleCallName(candidate, "dereference") &&
-      candidate.args.size() == 1) {
-    const Expr &derefTarget = candidate.args.front();
-    if (derefTarget.kind == Expr::Kind::Name) {
-      auto bindingIt = bindings.find(derefTarget.name);
+      candidate.args().size() == 1) {
+    const Expr &derefTarget = candidate.args().front();
+    if (derefTarget.kind() == Expr::Kind::Name) {
+      auto bindingIt = bindings.find(derefTarget.name());
       if (bindingIt != bindings.end()) {
         if (auto binding = extractBuiltinCollectionBindingFromWrappedTypeText(
                 bindingTypeText(bindingIt->second), semantics::internalSoaCollectionTypeName());
@@ -133,8 +133,8 @@ std::optional<BuiltinSoaReceiverBindingInfo> findBuiltinSoaReceiverValueBinding(
     }
     std::string accessName;
     if (semantics::getBuiltinArrayAccessName(derefTarget, accessName) &&
-        derefTarget.args.size() == 2 && derefTarget.args.front().kind == Expr::Kind::Name) {
-      auto bindingIt = bindings.find(derefTarget.args.front().name);
+        derefTarget.args().size() == 2 && derefTarget.args().front().kind() == Expr::Kind::Name) {
+      auto bindingIt = bindings.find(derefTarget.args().front().name());
       if (bindingIt != bindings.end()) {
         if (auto binding = extractBuiltinCollectionBindingFromWrappedTypeText(
                 bindingTypeText(bindingIt->second), semantics::internalSoaCollectionTypeName());
@@ -174,7 +174,7 @@ void trackExperimentalSoaBinding(const Expr &expr,
                                  SoaBindingMap &bindings) {
   if (auto binding = extractParsedOrExperimentalSoaBindingInfo(expr, &structPaths);
       binding.has_value()) {
-    bindings[expr.name] = *binding;
+    bindings[expr.name()] = *binding;
   }
 }
 

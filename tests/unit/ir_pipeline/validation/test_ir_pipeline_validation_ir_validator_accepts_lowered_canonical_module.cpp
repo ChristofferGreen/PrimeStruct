@@ -269,8 +269,8 @@ TEST_CASE("ir lowerer gpu effects unit rejects published runtime reflection pref
 
 TEST_CASE("ir lowerer helper classifies soa as collection builtin") {
   primec::Expr soaVectorCall;
-  soaVectorCall.kind = primec::Expr::Kind::Call;
-  soaVectorCall.name = "soa";
+  soaVectorCall.setKind(primec::Expr::Kind::Call);
+  soaVectorCall.setName("soa");
 
   std::string builtin;
   CHECK(primec::ir_lowerer::getBuiltinCollectionName(soaVectorCall, builtin));
@@ -279,8 +279,8 @@ TEST_CASE("ir lowerer helper classifies soa as collection builtin") {
 
 TEST_CASE("ir lowerer helper rejects array namespaced vector constructor alias builtin") {
   primec::Expr arrayVectorCall;
-  arrayVectorCall.kind = primec::Expr::Kind::Call;
-  arrayVectorCall.name = "/array/vector";
+  arrayVectorCall.setKind(primec::Expr::Kind::Call);
+  arrayVectorCall.setName("/array/vector");
 
   std::string builtin;
   CHECK_FALSE(primec::ir_lowerer::getBuiltinCollectionName(arrayVectorCall, builtin));
@@ -288,8 +288,8 @@ TEST_CASE("ir lowerer helper rejects array namespaced vector constructor alias b
 
 TEST_CASE("ir lowerer helper keeps canonical vector constructor builtin") {
   primec::Expr canonicalVectorCall;
-  canonicalVectorCall.kind = primec::Expr::Kind::Call;
-  canonicalVectorCall.name = "/std/collections/vector/vector";
+  canonicalVectorCall.setKind(primec::Expr::Kind::Call);
+  canonicalVectorCall.setName("/std/collections/vector/vector");
 
   std::string builtin;
   CHECK(primec::ir_lowerer::getBuiltinCollectionName(canonicalVectorCall, builtin));
@@ -298,9 +298,9 @@ TEST_CASE("ir lowerer helper keeps canonical vector constructor builtin") {
 
 TEST_CASE("ir lowerer helper keeps parser-shaped canonical vector constructor builtin") {
   primec::Expr canonicalVectorCall;
-  canonicalVectorCall.kind = primec::Expr::Kind::Call;
-  canonicalVectorCall.name = "vector";
-  canonicalVectorCall.namespacePrefix = "/std/collections/vector";
+  canonicalVectorCall.setKind(primec::Expr::Kind::Call);
+  canonicalVectorCall.setName("vector");
+  canonicalVectorCall.setNamespacePrefix("/std/collections/vector");
 
   std::string builtin;
   CHECK(primec::ir_lowerer::getBuiltinCollectionName(canonicalVectorCall, builtin));
@@ -309,9 +309,9 @@ TEST_CASE("ir lowerer helper keeps parser-shaped canonical vector constructor bu
 
 TEST_CASE("ir lowerer helper recognizes experimental vector element alias constructor") {
   primec::Expr rewrittenVectorCall;
-  rewrittenVectorCall.kind = primec::Expr::Kind::Call;
-  rewrittenVectorCall.name = "i32";
-  rewrittenVectorCall.namespacePrefix = "/std/collections/experimental_vector";
+  rewrittenVectorCall.setKind(primec::Expr::Kind::Call);
+  rewrittenVectorCall.setName("i32");
+  rewrittenVectorCall.setNamespacePrefix("/std/collections/experimental_vector");
 
   std::string elementType;
   CHECK(primec::ir_lowerer::getExperimentalVectorConstructorElementTypeAlias(
@@ -326,11 +326,11 @@ TEST_CASE("ir lowerer helper recognizes experimental vector element alias constr
       "/std/collections/experimental_vector/vectorCount", elementType));
 
   primec::Expr helperCall = rewrittenVectorCall;
-  helperCall.name = "/std/collections/vector/count";
+  helperCall.setName("/std/collections/vector/count");
   CHECK_FALSE(primec::ir_lowerer::getExperimentalVectorConstructorElementTypeAlias(
       helperCall, elementType));
 
-  helperCall.name = "vector";
+  helperCall.setName("vector");
   CHECK_FALSE(primec::ir_lowerer::getExperimentalVectorConstructorElementTypeAlias(
       helperCall, elementType));
 }
@@ -352,8 +352,8 @@ TEST_CASE("semantics removed-alias helpers reject rooted vector spellings") {
 
 TEST_CASE("semantics namespaced vector helper detection rejects removed rooted aliases") {
   primec::Expr canonicalCountCall;
-  canonicalCountCall.kind = primec::Expr::Kind::Call;
-  canonicalCountCall.name = "/std/collections/vector/count";
+  canonicalCountCall.setKind(primec::Expr::Kind::Call);
+  canonicalCountCall.setName("/std/collections/vector/count");
 
   std::string collectionName;
   std::string helperName;
@@ -363,9 +363,9 @@ TEST_CASE("semantics namespaced vector helper detection rejects removed rooted a
   CHECK(helperName == "count");
 
   primec::Expr namespaceSplitCountCall;
-  namespaceSplitCountCall.kind = primec::Expr::Kind::Call;
-  namespaceSplitCountCall.namespacePrefix = "/std/collections/vector";
-  namespaceSplitCountCall.name = "count";
+  namespaceSplitCountCall.setKind(primec::Expr::Kind::Call);
+  namespaceSplitCountCall.setNamespacePrefix("/std/collections/vector");
+  namespaceSplitCountCall.setName("count");
   collectionName.clear();
   helperName.clear();
   CHECK(primec::semantics::getNamespacedCollectionHelperName(
@@ -374,7 +374,7 @@ TEST_CASE("semantics namespaced vector helper detection rejects removed rooted a
   CHECK(helperName == "count");
 
   primec::Expr removedAliasCall = canonicalCountCall;
-  removedAliasCall.name = "/vector/count";
+  removedAliasCall.setName("/vector/count");
   collectionName.clear();
   helperName.clear();
   CHECK_FALSE(primec::semantics::getNamespacedCollectionHelperName(
@@ -385,8 +385,8 @@ TEST_CASE("semantics namespaced vector helper detection rejects removed rooted a
 
 TEST_CASE("ir lowerer setup-type vector helper detection rejects removed rooted aliases") {
   primec::Expr canonicalCountCall;
-  canonicalCountCall.kind = primec::Expr::Kind::Call;
-  canonicalCountCall.name = "/std/collections/vector/count";
+  canonicalCountCall.setKind(primec::Expr::Kind::Call);
+  canonicalCountCall.setName("/std/collections/vector/count");
 
   std::string collectionName;
   std::string helperName;
@@ -396,7 +396,7 @@ TEST_CASE("ir lowerer setup-type vector helper detection rejects removed rooted 
   CHECK(helperName == "count");
 
   primec::Expr removedAliasCall = canonicalCountCall;
-  removedAliasCall.name = "/vector/count";
+  removedAliasCall.setName("/vector/count");
   collectionName.clear();
   helperName.clear();
   CHECK_FALSE(primec::ir_lowerer::getNamespacedCollectionHelperName(
@@ -413,8 +413,8 @@ TEST_CASE("ir lowerer setup-type removed vector method alias helper rejects root
 
 TEST_CASE("ir lowerer access helper rejects removed rooted vector access aliases") {
   primec::Expr canonicalAccessCall;
-  canonicalAccessCall.kind = primec::Expr::Kind::Call;
-  canonicalAccessCall.name = "/std/collections/vector/at";
+  canonicalAccessCall.setKind(primec::Expr::Kind::Call);
+  canonicalAccessCall.setName("/std/collections/vector/at");
 
   // TODO-4726 (still open): getBuiltinArrayAccessName does not recognize
   // this rooted canonical spelling (verified current behavior: returns
@@ -425,7 +425,7 @@ TEST_CASE("ir lowerer access helper rejects removed rooted vector access aliases
   CHECK(helperName.empty());
 
   primec::Expr removedAliasCall = canonicalAccessCall;
-  removedAliasCall.name = "/vector/at";
+  removedAliasCall.setName("/vector/at");
   helperName.clear();
   CHECK_FALSE(primec::ir_lowerer::getBuiltinArrayAccessName(
       removedAliasCall, helperName));
@@ -559,18 +559,18 @@ TEST_CASE("stdlib surface metadata classifies collection helper categories") {
 
 TEST_CASE("ir lowerer helper keeps parser-shaped gpu builtins") {
   primec::Expr globalIdXCall;
-  globalIdXCall.kind = primec::Expr::Kind::Call;
-  globalIdXCall.name = "global_id_x";
-  globalIdXCall.namespacePrefix = "/std/gpu";
+  globalIdXCall.setKind(primec::Expr::Kind::Call);
+  globalIdXCall.setName("global_id_x");
+  globalIdXCall.setNamespacePrefix("/std/gpu");
 
   std::string builtin;
   CHECK(primec::ir_lowerer::getBuiltinGpuName(globalIdXCall, builtin));
   CHECK(builtin == "global_id_x");
 
   primec::Expr globalIdZCall;
-  globalIdZCall.kind = primec::Expr::Kind::Call;
-  globalIdZCall.name = "global_id_z";
-  globalIdZCall.namespacePrefix = "/std/gpu";
+  globalIdZCall.setKind(primec::Expr::Kind::Call);
+  globalIdZCall.setName("global_id_z");
+  globalIdZCall.setNamespacePrefix("/std/gpu");
 
   CHECK(primec::ir_lowerer::getBuiltinGpuName(globalIdZCall, builtin));
   CHECK(builtin == "global_id_z");

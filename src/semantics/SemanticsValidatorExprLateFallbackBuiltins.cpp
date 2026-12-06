@@ -45,14 +45,14 @@ bool TypeCheckerExprs::validateExprLateFallbackBuiltins(
 
   std::string builtinName;
   if (!expr.isMethodCall && getBuiltinArrayAccessName(expr, builtinName) &&
-      expr.args.size() == 2 && !hasNamedArguments(expr.argNames)) {
+      expr.args().size() == 2 && !hasNamedArguments(expr.argNames())) {
     if (!nameResolver_.isMapLikeBareAccessReceiver(
-            expr.args.front(), params, locals, *context.dispatchResolvers) &&
+            expr.args().front(), params, locals, *context.dispatchResolvers) &&
         nameResolver_.isMapLikeBareAccessReceiver(
-            expr.args[1], params, locals, *context.dispatchResolvers)) {
+            expr.args()[1], params, locals, *context.dispatchResolvers)) {
       Expr rewrittenKeyValueAccessCall = expr;
-      std::swap(rewrittenKeyValueAccessCall.args[0],
-                rewrittenKeyValueAccessCall.args[1]);
+      std::swap(rewrittenKeyValueAccessCall.mutableArgs()[0],
+                rewrittenKeyValueAccessCall.mutableArgs()[1]);
       handledOut = true;
       return validateExpr(params, locals, rewrittenKeyValueAccessCall);
     }
@@ -79,11 +79,11 @@ bool TypeCheckerExprs::validateExprLateFallbackBuiltins(
   }
 
   if (!expr.isMethodCall && getBuiltinArrayAccessName(expr, builtinName) &&
-      expr.args.size() == 2) {
+      expr.args().size() == 2) {
     const size_t receiverIndex =
         nameResolver_.keyValueHelperReceiverIndex(expr, *context.dispatchResolvers);
-    if (receiverIndex < expr.args.size()) {
-      const Expr &receiverExpr = expr.args[receiverIndex];
+    if (receiverIndex < expr.args().size()) {
+      const Expr &receiverExpr = expr.args()[receiverIndex];
       std::string elemType;
       std::string keyType;
       std::string valueType;
@@ -104,7 +104,7 @@ bool TypeCheckerExprs::validateExprLateFallbackBuiltins(
         std::string methodResolved;
         if (nameResolver_.resolveMethodTarget(params,
                                               locals,
-                                              expr.namespacePrefix,
+                                              expr.namespacePrefix(),
                                               receiverExpr,
                                               builtinName,
                                               methodResolved,

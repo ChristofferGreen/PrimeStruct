@@ -22,20 +22,20 @@ bool TypeCheckerExprs::validateExprTryBuiltin(
   }
 
   handledOut = true;
-  if (hasNamedArguments(expr.argNames)) {
+  if (hasNamedArguments(expr.argNames())) {
     return failTryDiagnostic("named arguments not supported for builtin calls");
   }
-  if (!expr.templateArgs.empty()) {
+  if (!expr.templateArgs().empty()) {
     return failTryDiagnostic("try does not accept template arguments");
   }
-  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+  if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
     return failTryDiagnostic("try does not accept block arguments");
   }
-  if (expr.args.size() != 1) {
+  if (expr.args().size() != 1) {
     return failTryDiagnostic("try requires exactly one argument");
   }
-  if (expr.args.front().kind == Expr::Kind::Call) {
-    const Expr &tryTargetExpr = expr.args.front();
+  if (expr.args().front().kind() == Expr::Kind::Call) {
+    const Expr &tryTargetExpr = expr.args().front();
     const std::string removedKeyValueCompatibilityPath =
         context.getDirectKeyValueHelperCompatibilityPath != nullptr
             ? context.getDirectKeyValueHelperCompatibilityPath(tryTargetExpr)
@@ -46,8 +46,8 @@ bool TypeCheckerExprs::validateExprTryBuiltin(
     const std::string tryTargetPath = nameResolver_.resolveCalleePath(tryTargetExpr);
     bool isBareKeyValueTryAtFallback = false;
     if (isSimpleCallName(tryTargetExpr, "tryAt") &&
-        state_.defMap.find("/tryAt") == state_.defMap.end() && tryTargetExpr.args.size() == 2) {
-      for (const auto &tryArg : tryTargetExpr.args) {
+        state_.defMap.find("/tryAt") == state_.defMap.end() && tryTargetExpr.args().size() == 2) {
+      for (const auto &tryArg : tryTargetExpr.args()) {
         std::string inferredTypeText;
         if (inference_.inferQueryExprTypeText(tryArg, params, locals, inferredTypeText) &&
             returnsKeyValueCollectionType(inferredTypeText)) {
@@ -78,8 +78,8 @@ bool TypeCheckerExprs::validateExprTryBuiltin(
         !nameResolver_.hasImportedDefinitionPath("/tryAt") &&
         !nameResolver_.hasDeclaredDefinitionPath("/tryAt") &&
         !(context.isIndexedArgsPackKeyValueReceiverTarget != nullptr &&
-          !tryTargetExpr.args.empty() &&
-          context.isIndexedArgsPackKeyValueReceiverTarget(tryTargetExpr.args.front()))) {
+          !tryTargetExpr.args().empty() &&
+          context.isIndexedArgsPackKeyValueReceiverTarget(tryTargetExpr.args().front()))) {
       return failTryDiagnostic(
           "unknown call target: " + canonicalTryAtDiagnosticPath);
     }
@@ -105,21 +105,21 @@ bool TypeCheckerExprs::validateExprTryBuiltin(
   if (returnsResult &&
       !inference_.errorTypesMatch(state_.currentValidationState.context.resultType->errorType,
                                   state_.currentValidationState.context.onError->errorType,
-                                  expr.namespacePrefix)) {
+                                  expr.namespacePrefix())) {
     return failTryDiagnostic("on_error error type mismatch");
   }
-  if (!validateExpr(params, locals, expr.args.front())) {
+  if (!validateExpr(params, locals, expr.args().front())) {
     return false;
   }
   ResultTypeInfo argResult;
-  if (!inference_.resolveResultTypeForExpr(expr.args.front(), params, locals, argResult) ||
+  if (!inference_.resolveResultTypeForExpr(expr.args().front(), params, locals, argResult) ||
       !argResult.isResult) {
     return failTryDiagnostic("try requires Result argument");
   }
   if (state_.currentValidationState.context.onError.has_value() &&
       !inference_.errorTypesMatch(argResult.errorType,
                                   state_.currentValidationState.context.onError->errorType,
-                                  expr.namespacePrefix)) {
+                                  expr.namespacePrefix())) {
     return failTryDiagnostic("try error type mismatch");
   }
 

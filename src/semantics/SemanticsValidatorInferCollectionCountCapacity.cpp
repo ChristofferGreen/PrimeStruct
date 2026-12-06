@@ -7,7 +7,7 @@ bool TypeCheckerInference::resolveBuiltinCollectionCountCapacityReturnKind(
     const BuiltinCollectionCountCapacityDispatchContext &context,
     ReturnKind &kindOut) {
   kindOut = ReturnKind::Unknown;
-  if (callExpr.isMethodCall || callExpr.args.empty()) {
+  if (callExpr.isMethodCall || callExpr.args().empty()) {
     return false;
   }
   if ((!context.isCountLike && !context.isCapacityLike) ||
@@ -39,7 +39,7 @@ bool TypeCheckerInference::resolveBuiltinCollectionCountCapacityReturnKind(
     return false;
   }
   return resolveBuiltinCollectionMethodReturnKind(
-      methodResolved, callExpr.args.front(), *context.dispatchResolvers, kindOut);
+      methodResolved, callExpr.args().front(), *context.dispatchResolvers, kindOut);
 }
 
 } // namespace primec::semantics

@@ -29,10 +29,10 @@ bool TypeCheckerInference::inferQueryExprTypeText(
   diagnostics_.error().clear();
   // `File<Mode>(path)` opens a file even next to a user struct named `File`: its value is the open result, not
   // the struct.
-  if (expr.kind == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding &&
-      isSimpleCallName(expr, "File") && expr.templateArgs.size() == 1 &&
-      isBuiltinFileHandleCall(expr.templateArgs.size(), nameResolver_.resolveCalleePath(expr))) {
-    typeTextOut = "Result<File<" + expr.templateArgs.front() + ">, FileError>";
+  if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding &&
+      isSimpleCallName(expr, "File") && expr.templateArgs().size() == 1 &&
+      isBuiltinFileHandleCall(expr.templateArgs().size(), nameResolver_.resolveCalleePath(expr))) {
+    typeTextOut = "Result<File<" + expr.templateArgs().front() + ">, FileError>";
     return true;
   }
   auto resolveBindingTypeText = [&](const std::string &name,
@@ -51,7 +51,7 @@ bool TypeCheckerInference::inferQueryExprTypeText(
   };
   auto inferOldSurfaceSoaToAosTypeTextWithoutDispatchResolvers =
       [&](const Expr &candidate) -> bool {
-    if (candidate.kind != Expr::Kind::Call || candidate.args.size() != 1) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 1) {
       return false;
     }
     const std::string resolvedCandidate = nameResolver_.resolveCalleePath(candidate);
@@ -63,16 +63,15 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         resolvedCandidate == "/to_aos_ref";
     const bool isRootToAosMethodCall =
         candidate.isMethodCall &&
-        (collection_helpers::isToAosHelperName(candidate.name) ||
-         candidate.name == "/to_aos" || candidate.name == "/to_aos_ref");
+        (collection_helpers::isToAosHelperName(candidate.name()) || candidate.name() == "/to_aos" ||
+         candidate.name() == "/to_aos_ref");
     if (!isBareToAosCall && !isRootToAosDirectCall && !isRootToAosMethodCall) {
       return false;
     }
     const std::string samePathHelper =
         (resolvedCandidate == "/to_aos_ref" ||
          isSimpleCallName(candidate, collection_helpers::kToAosRef) ||
-         candidate.name == collection_helpers::kToAosRef ||
-         candidate.name == "/to_aos_ref")
+         candidate.name() == collection_helpers::kToAosRef || candidate.name() == "/to_aos_ref")
             ? "/to_aos_ref"
             : "/to_aos";
     if (nameResolver_.hasVisibleDefinitionPathForCurrentImports(samePathHelper)) {
@@ -81,22 +80,22 @@ bool TypeCheckerInference::inferQueryExprTypeText(
     std::function<bool(const Expr &, std::string &)> resolveReceiverTypeText =
         [&](const Expr &receiver, std::string &receiverTypeTextOut) -> bool {
       receiverTypeTextOut.clear();
-      if (receiver.kind == Expr::Kind::Name) {
-        return resolveBindingTypeText(receiver.name, receiverTypeTextOut);
+      if (receiver.kind() == Expr::Kind::Name) {
+        return resolveBindingTypeText(receiver.name(), receiverTypeTextOut);
       }
-      if (isSimpleCallName(receiver, "location") && receiver.args.size() == 1 &&
-          receiver.args.front().kind == Expr::Kind::Name) {
+      if (isSimpleCallName(receiver, "location") && receiver.args().size() == 1 &&
+          receiver.args().front().kind() == Expr::Kind::Name) {
         std::string pointeeTypeText;
-        if (!resolveBindingTypeText(receiver.args.front().name, pointeeTypeText) ||
+        if (!resolveBindingTypeText(receiver.args().front().name(), pointeeTypeText) ||
             pointeeTypeText.empty()) {
           return false;
         }
         receiverTypeTextOut = "Reference<" + pointeeTypeText + ">";
         return true;
       }
-      if (isSimpleCallName(receiver, "dereference") && receiver.args.size() == 1) {
+      if (isSimpleCallName(receiver, "dereference") && receiver.args().size() == 1) {
         std::string wrappedTypeText;
-        if (!resolveReceiverTypeText(receiver.args.front(), wrappedTypeText) ||
+        if (!resolveReceiverTypeText(receiver.args().front(), wrappedTypeText) ||
             wrappedTypeText.empty()) {
           return false;
         }
@@ -106,7 +105,7 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       return false;
     };
     std::string receiverTypeText;
-    if (!resolveReceiverTypeText(candidate.args.front(), receiverTypeText)) {
+    if (!resolveReceiverTypeText(candidate.args().front(), receiverTypeText)) {
       return false;
     }
     std::string elemType;
@@ -141,28 +140,28 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         }
       }
     } exprGuard{queryTypeInferenceExprStack_, &candidate};
-    if (candidate.kind == Expr::Kind::Name) {
-      return resolveBindingTypeText(candidate.name, currentTypeTextOut);
+    if (candidate.kind() == Expr::Kind::Name) {
+      return resolveBindingTypeText(candidate.name(), currentTypeTextOut);
     }
-    if (candidate.kind == Expr::Kind::Literal) {
+    if (candidate.kind() == Expr::Kind::Literal) {
       currentTypeTextOut = candidate.integerTypeName();
       return true;
     }
-    if (candidate.kind == Expr::Kind::BoolLiteral) {
+    if (candidate.kind() == Expr::Kind::BoolLiteral) {
       currentTypeTextOut = "bool";
       return true;
     }
-    if (candidate.kind == Expr::Kind::FloatLiteral) {
+    if (candidate.kind() == Expr::Kind::FloatLiteral) {
       currentTypeTextOut = candidate.floatWidth == 64 ? "f64" : "f32";
       return true;
     }
-    if (candidate.kind == Expr::Kind::StringLiteral) {
+    if (candidate.kind() == Expr::Kind::StringLiteral) {
       currentTypeTextOut = "string";
       return true;
     }
-    if (isIfCall(candidate) && candidate.args.size() == 3) {
-      const Expr &thenArg = candidate.args[1];
-      const Expr &elseArg = candidate.args[2];
+    if (isIfCall(candidate) && candidate.args().size() == 3) {
+      const Expr &thenArg = candidate.args()[1];
+      const Expr &elseArg = candidate.args()[2];
       std::unordered_map<std::string, BindingInfo> ifBranchLocals = locals;
       auto inferIfBranchTypeText = [&](const Expr &branchExpr, std::string &branchTypeTextOut) -> bool {
         branchTypeTextOut.clear();
@@ -172,10 +171,10 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         LocalBindingScope branchScope(state_, ifBranchLocals);
         const Expr *valueExpr = nullptr;
         bool sawReturn = false;
-        for (const auto &bodyExpr : branchExpr.bodyArguments) {
+        for (const auto &bodyExpr : branchExpr.bodyArguments()) {
           if (isSyntheticBlockValueBinding(bodyExpr)) {
             if (!sawReturn) {
-              valueExpr = &bodyExpr.args.front();
+              valueExpr = &bodyExpr.args().front();
             }
             continue;
           }
@@ -183,7 +182,7 @@ bool TypeCheckerInference::inferQueryExprTypeText(
             BindingInfo binding;
             std::optional<std::string> restrictType;
             if (!parseBindingInfo(bodyExpr,
-                                  branchExpr.namespacePrefix,
+                                  branchExpr.namespacePrefix(),
                                   state_.structNames,
                                   nameResolver_.importAliases(),
                                   binding,
@@ -195,9 +194,9 @@ bool TypeCheckerInference::inferQueryExprTypeText(
             const bool hasExplicitType = hasExplicitBindingTypeTransform(bodyExpr);
             const bool explicitAutoType =
                 hasExplicitType && normalizeBindingTypeName(binding.typeName) == "auto";
-            if (bodyExpr.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
+            if (bodyExpr.args().size() == 1 && (!hasExplicitType || explicitAutoType)) {
               (void)inferBindingTypeFromInitializer(
-                  bodyExpr.args.front(), params, ifBranchLocals, binding, &bodyExpr);
+                  bodyExpr.args().front(), params, ifBranchLocals, binding, &bodyExpr);
             }
             if (restrictType.has_value()) {
               const bool hasTemplate = !binding.typeTemplateArg.empty();
@@ -205,15 +204,15 @@ bool TypeCheckerInference::inferQueryExprTypeText(
                                           binding.typeName,
                                           binding.typeTemplateArg,
                                           hasTemplate,
-                                          branchExpr.namespacePrefix)) {
+                                          branchExpr.namespacePrefix())) {
                 return false;
               }
             }
-            insertLocalBinding(ifBranchLocals, bodyExpr.name, std::move(binding));
+            insertLocalBinding(ifBranchLocals, bodyExpr.name(), std::move(binding));
             continue;
           }
-          if (isReturnCall(bodyExpr) && bodyExpr.args.size() == 1) {
-            valueExpr = &bodyExpr.args.front();
+          if (isReturnCall(bodyExpr) && bodyExpr.args().size() == 1) {
+            valueExpr = &bodyExpr.args().front();
             sawReturn = true;
             continue;
           }
@@ -248,7 +247,7 @@ bool TypeCheckerInference::inferQueryExprTypeText(
     if (const Expr *valueExpr = nameResolver_.getEnvelopeValueExpr(candidate, false)) {
       return inferExprTypeText(*valueExpr, currentTypeTextOut);
     }
-    if (candidate.kind != Expr::Kind::Call) {
+    if (candidate.kind() != Expr::Kind::Call) {
       return false;
     }
     if (isPickCall(candidate)) {
@@ -259,18 +258,18 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       currentTypeTextOut = bindingTypeText(sumConstructorBinding);
       return !currentTypeTextOut.empty();
     }
-    if (candidate.isFieldAccess && candidate.args.size() == 1) {
+    if (candidate.isFieldAccess && candidate.args().size() == 1) {
       BindingInfo fieldBinding;
       if (!nameResolver_.resolveStructFieldBinding(
-              params, locals, candidate.args.front(), candidate.name, fieldBinding)) {
+              params, locals, candidate.args().front(), candidate.name(), fieldBinding)) {
         return false;
       }
       currentTypeTextOut = bindingTypeText(fieldBinding);
       diagnostics_.error().clear();
       return !currentTypeTextOut.empty();
     }
-    if (isSimpleCallName(candidate, "move") && candidate.args.size() == 1) {
-      return inferExprTypeText(candidate.args.front(), currentTypeTextOut);
+    if (isSimpleCallName(candidate, "move") && candidate.args().size() == 1) {
+      return inferExprTypeText(candidate.args().front(), currentTypeTextOut);
     }
     if (borrowChecker_.isTaskWaitExpr(candidate)) {
       BindingInfo waitBinding;
@@ -280,12 +279,12 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       currentTypeTextOut = bindingTypeText(waitBinding);
       return !currentTypeTextOut.empty();
     }
-    if (isAssignCall(candidate) && candidate.args.size() == 2) {
-      return inferExprTypeText(candidate.args[1], currentTypeTextOut);
+    if (isAssignCall(candidate) && candidate.args().size() == 2) {
+      return inferExprTypeText(candidate.args()[1], currentTypeTextOut);
     }
-    if (isSimpleCallName(candidate, "dereference") && candidate.args.size() == 1) {
+    if (isSimpleCallName(candidate, "dereference") && candidate.args().size() == 1) {
       std::string wrappedTypeText;
-      if (!inferExprTypeText(candidate.args.front(), wrappedTypeText)) {
+      if (!inferExprTypeText(candidate.args().front(), wrappedTypeText)) {
         return false;
       }
       currentTypeTextOut = unwrapReferencePointerTypeText(wrappedTypeText);
@@ -293,7 +292,7 @@ bool TypeCheckerInference::inferQueryExprTypeText(
     }
     const std::string resolvedCandidate = nameResolver_.resolveCalleePath(candidate);
     auto inferOldSurfaceSoaToAosTypeText = [&]() -> bool {
-      if (candidate.args.size() != 1) {
+      if (candidate.args().size() != 1) {
         return false;
       }
       const bool isBareToAosCall =
@@ -304,23 +303,22 @@ bool TypeCheckerInference::inferQueryExprTypeText(
           resolvedCandidate == "/to_aos_ref";
       const bool isRootToAosMethodCall =
           candidate.isMethodCall &&
-          (collection_helpers::isToAosHelperName(candidate.name) ||
-           candidate.name == "/to_aos" || candidate.name == "/to_aos_ref");
+          (collection_helpers::isToAosHelperName(candidate.name()) ||
+           candidate.name() == "/to_aos" || candidate.name() == "/to_aos_ref");
       if (!isBareToAosCall && !isRootToAosDirectCall && !isRootToAosMethodCall) {
         return false;
       }
       const std::string samePathHelper =
           (resolvedCandidate == "/to_aos_ref" ||
            isSimpleCallName(candidate, collection_helpers::kToAosRef) ||
-           candidate.name == collection_helpers::kToAosRef ||
-           candidate.name == "/to_aos_ref")
+           candidate.name() == collection_helpers::kToAosRef || candidate.name() == "/to_aos_ref")
               ? "/to_aos_ref"
               : "/to_aos";
       if (nameResolver_.hasVisibleDefinitionPathForCurrentImports(samePathHelper)) {
         return false;
       }
       std::string receiverTypeText;
-      if (!inferExprTypeText(candidate.args.front(), receiverTypeText)) {
+      if (!inferExprTypeText(candidate.args().front(), receiverTypeText)) {
         return false;
       }
       std::string elemType;
@@ -335,15 +333,13 @@ bool TypeCheckerInference::inferQueryExprTypeText(
     if (inferOldSurfaceSoaToAosTypeText()) {
       return true;
     }
-    if (candidate.args.size() == 1) {
+    if (candidate.args().size() == 1) {
       ReturnKind builtinMethodKind = ReturnKind::Unknown;
-      if (resolveBuiltinCollectionMethodReturnKind(
-              resolvedCandidate,
-              candidate.args.front(),
-              builtinCollectionDispatchResolvers,
-              builtinMethodKind) &&
-          builtinMethodKind != ReturnKind::Unknown &&
-          builtinMethodKind != ReturnKind::Void &&
+      if (resolveBuiltinCollectionMethodReturnKind(resolvedCandidate,
+                                                   candidate.args().front(),
+                                                   builtinCollectionDispatchResolvers,
+                                                   builtinMethodKind) &&
+          builtinMethodKind != ReturnKind::Unknown && builtinMethodKind != ReturnKind::Void &&
           builtinMethodKind != ReturnKind::Array) {
         currentTypeTextOut = typeNameForReturnKind(builtinMethodKind);
         return !currentTypeTextOut.empty();
@@ -352,33 +348,31 @@ bool TypeCheckerInference::inferQueryExprTypeText(
     std::string resolvedSoaCanonical =
         canonicalizeLegacySoaGetHelperPath(resolvedCandidate);
     const auto soaAccessHelper =
-        candidate.args.size() == 2
+        candidate.args().size() == 2
             ? nameResolver_.builtinSoaAccessHelperName(candidate, params, locals)
             : std::nullopt;
     if (soaAccessHelper.has_value()) {
       const bool oldSurfaceCallShape =
           (*soaAccessHelper == "get" &&
            (isSimpleCallName(candidate, "get") ||
-            (candidate.isMethodCall && candidate.name == "get") ||
+            (candidate.isMethodCall && candidate.name() == "get") ||
             isLegacyOrCanonicalSoaHelperPath(resolvedSoaCanonical, "get"))) ||
           (*soaAccessHelper == collection_helpers::kGetRef &&
            (isSimpleCallName(candidate, collection_helpers::kGetRef) ||
-            (candidate.isMethodCall && candidate.name == collection_helpers::kGetRef) ||
-            isLegacyOrCanonicalSoaHelperPath(resolvedSoaCanonical,
-                                             collection_helpers::kGetRef))) ||
+            (candidate.isMethodCall && candidate.name() == collection_helpers::kGetRef) ||
+            isLegacyOrCanonicalSoaHelperPath(resolvedSoaCanonical, collection_helpers::kGetRef))) ||
           ((*soaAccessHelper == "ref" || *soaAccessHelper == collection_helpers::kRefRef) &&
-           (((*soaAccessHelper == "ref" &&
-              isSimpleCallName(candidate, "ref")) ||
+           (((*soaAccessHelper == "ref" && isSimpleCallName(candidate, "ref")) ||
              (*soaAccessHelper == collection_helpers::kRefRef &&
               isSimpleCallName(candidate, collection_helpers::kRefRef))) ||
-            (candidate.isMethodCall && candidate.name == *soaAccessHelper) ||
-            isLegacyOrCanonicalSoaHelperPath(resolvedSoaCanonical,
-                                             *soaAccessHelper)));
+            (candidate.isMethodCall && candidate.name() == *soaAccessHelper) ||
+            isLegacyOrCanonicalSoaHelperPath(resolvedSoaCanonical, *soaAccessHelper)));
       if (!(nameResolver_.hasVisibleDefinitionPathForCurrentImports(
                 collection_helpers::kRootedSoaPrefix + *soaAccessHelper) &&
             oldSurfaceCallShape)) {
         std::string elemType;
-        if (builtinCollectionDispatchResolvers.resolveSoaVectorTarget(candidate.args.front(), elemType)) {
+        if (builtinCollectionDispatchResolvers.resolveSoaVectorTarget(candidate.args().front(),
+                                                                      elemType)) {
           currentTypeTextOut = normalizeBindingTypeName(elemType);
           return !currentTypeTextOut.empty();
         }
@@ -424,8 +418,8 @@ bool TypeCheckerInference::inferQueryExprTypeText(
     };
 
     std::string builtinAccessName;
-    if (getBuiltinArrayAccessName(candidate, builtinAccessName) && candidate.args.size() == 2) {
-      std::string normalizedAccessName = candidate.name;
+    if (getBuiltinArrayAccessName(candidate, builtinAccessName) && candidate.args().size() == 2) {
+      std::string normalizedAccessName = candidate.name();
       if (!normalizedAccessName.empty() && normalizedAccessName.front() == '/') {
         normalizedAccessName.erase(normalizedAccessName.begin());
       }
@@ -436,8 +430,9 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       const bool isExplicitAccessAlias =
           normalizedAccessName.find('/') != std::string::npos;
       const Expr &receiver =
-          candidate.isMethodCall ? candidate.args.front()
-                                 : (candidate.args.empty() ? candidate : candidate.args.front());
+          candidate.isMethodCall
+              ? candidate.args().front()
+              : (candidate.args().empty() ? candidate : candidate.args().front());
       std::string elemType;
       std::string keyType;
       std::string valueType;
@@ -453,9 +448,9 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         if (candidate.isMethodCall && !isExplicitAccessAlias) {
           haveResolvedAccessTarget = nameResolver_.resolveMethodTarget(params,
                                                                        locals,
-                                                                       candidate.namespacePrefix,
+                                                                       candidate.namespacePrefix(),
                                                                        receiver,
-                                                                       candidate.name,
+                                                                       candidate.name(),
                                                                        resolvedAccessTarget,
                                                                        isBuiltinMethod);
         } else {
@@ -495,9 +490,9 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         bool isBuiltinMethod = false;
         if (nameResolver_.resolveMethodTarget(params,
                                               locals,
-                                              candidate.namespacePrefix,
+                                              candidate.namespacePrefix(),
                                               receiver,
-                                              candidate.name,
+                                              candidate.name(),
                                               resolvedMethodTarget,
                                               isBuiltinMethod)) {
           auto resolvedMethodIt = state_.defMap.find(resolvedMethodTarget);
@@ -561,11 +556,9 @@ bool TypeCheckerInference::inferQueryExprTypeText(
                   hasDirectExperimentalVectorImport());
         };
     const bool prefersImportedExperimentalVectorConstructor =
-        !candidate.isMethodCall &&
-        candidate.templateArgs.size() == 1 &&
-        [&]() {
-          if (candidate.name == "vector" && candidate.namespacePrefix.empty()) {
-            auto aliasIt = nameResolver_.importAliases().find(candidate.name);
+        !candidate.isMethodCall && candidate.templateArgs().size() == 1 && [&]() {
+          if (candidate.name() == "vector" && candidate.namespacePrefix().empty()) {
+            auto aliasIt = nameResolver_.importAliases().find(candidate.name());
             if (aliasIt != nameResolver_.importAliases().end() &&
                 canonicalizeResolvedPath(aliasIt->second) ==
                     legacyExperimentalVectorCompatibilityConstructorPath()) {
@@ -580,18 +573,17 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         }();
     if (prefersImportedExperimentalVectorConstructor) {
       currentTypeTextOut =
-          legacyExperimentalVectorCompatibilityShorthandTypeText(
-              candidate.templateArgs.front());
+          legacyExperimentalVectorCompatibilityShorthandTypeText(candidate.templateArgs().front());
       return true;
     }
     const std::string canonicalResolvedCandidate = canonicalizeResolvedPath(resolvedCandidate);
     auto sourceMethodKeyValueResolvedCandidate = [&]() -> std::string {
-      if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall ||
-          !candidate.sourceIsMethodCall || !candidate.namespacePrefix.empty() ||
-          candidate.name.empty() || candidate.args.empty()) {
+      if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
+          !candidate.sourceIsMethodCall || !candidate.namespacePrefix().empty() ||
+          candidate.name().empty() || candidate.args().empty()) {
         return {};
       }
-      std::string helperName = candidate.name;
+      std::string helperName = candidate.name();
       if (!helperName.empty() && helperName.front() == '/') {
         helperName.erase(helperName.begin());
       }
@@ -606,7 +598,7 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       }
       const size_t receiverIndex =
           nameResolver_.keyValueHelperReceiverIndex(candidate, builtinCollectionDispatchResolvers);
-      if (receiverIndex >= candidate.args.size()) {
+      if (receiverIndex >= candidate.args().size()) {
         return {};
       }
       std::string keyType;
@@ -614,22 +606,22 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       const bool isKeyValueReceiver =
           builtinCollectionDispatchResolvers.resolveMapTarget != nullptr &&
           builtinCollectionDispatchResolvers.resolveMapTarget(
-              candidate.args[receiverIndex], keyType, valueType);
+              candidate.args()[receiverIndex], keyType, valueType);
       keyType.clear();
       valueType.clear();
       const bool isExperimentalKeyValueReceiver =
           builtinCollectionDispatchResolvers.resolveKeyValueTarget != nullptr &&
           builtinCollectionDispatchResolvers.resolveKeyValueTarget(
-              candidate.args[receiverIndex], keyType, valueType);
+              candidate.args()[receiverIndex], keyType, valueType);
       if (!isKeyValueReceiver && !isExperimentalKeyValueReceiver) {
         return {};
       }
       return nameResolver_.preferredBareKeyValueHelperTarget(helperName);
     };
-    if (collection_helpers::isCollectionFamilyRoot(canonicalResolvedCandidate, collection_helpers::CollectionFamily::Vector) &&
-        !hasDirectExperimentalVectorImport() &&
-        candidate.templateArgs.size() == 1) {
-      currentTypeTextOut = "vector<" + candidate.templateArgs.front() + ">";
+    if (collection_helpers::isCollectionFamilyRoot(canonicalResolvedCandidate,
+                                                   collection_helpers::CollectionFamily::Vector) &&
+        !hasDirectExperimentalVectorImport() && candidate.templateArgs().size() == 1) {
+      currentTypeTextOut = "vector<" + candidate.templateArgs().front() + ">";
       return true;
     }
     std::string collection;
@@ -641,12 +633,12 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         // Imported stdlib collection constructors should infer from their declared return type
         // instead of collapsing to the legacy builtin collection surface.
       } else if ((collection == "array" || collection == "vector" || collection == "soa") &&
-                 candidate.templateArgs.size() == 1) {
-        currentTypeTextOut = collection + "<" + candidate.templateArgs.front() + ">";
+                 candidate.templateArgs().size() == 1) {
+        currentTypeTextOut = collection + "<" + candidate.templateArgs().front() + ">";
         return true;
-      } else if (isKeyValueSurfaceTypeName(collection) && candidate.templateArgs.size() == 2) {
-        currentTypeTextOut = collection + "<" + candidate.templateArgs[0] + ", " +
-                             candidate.templateArgs[1] + ">";
+      } else if (isKeyValueSurfaceTypeName(collection) && candidate.templateArgs().size() == 2) {
+        currentTypeTextOut = collection + "<" + candidate.templateArgs()[0] + ", " +
+                             candidate.templateArgs()[1] + ">";
         return true;
       }
     }
@@ -662,11 +654,11 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         }
         return preferredCollectionHelper;
       }
-      std::string normalizedName = candidate.name;
+      std::string normalizedName = candidate.name();
       if (!normalizedName.empty() && normalizedName.front() == '/') {
         normalizedName.erase(normalizedName.begin());
       }
-      std::string normalizedPrefix = candidate.namespacePrefix;
+      std::string normalizedPrefix = candidate.namespacePrefix();
       if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
         normalizedPrefix.erase(normalizedPrefix.begin());
       }
@@ -708,10 +700,10 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       return {};
     };
     auto methodResolvedCandidate = [&]() -> std::string {
-      if (!candidate.isMethodCall || candidate.args.empty() || candidate.name.empty()) {
+      if (!candidate.isMethodCall || candidate.args().empty() || candidate.name().empty()) {
         return {};
       }
-      std::string methodName = candidate.name;
+      std::string methodName = candidate.name();
       if (!methodName.empty() && methodName.front() == '/') {
         methodName.erase(methodName.begin());
       }
@@ -761,28 +753,29 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         return resolvedType;
       };
 
-      const Expr &receiver = candidate.args.front();
+      const Expr &receiver = candidate.args().front();
       std::string receiverTypeText;
       if (!inferExprTypeText(receiver, receiverTypeText) || receiverTypeText.empty()) {
         return std::string{};
       }
-      const std::string ownerPath = resolveMethodOwnerPath(receiverTypeText, receiver.namespacePrefix);
+      const std::string ownerPath =
+          resolveMethodOwnerPath(receiverTypeText, receiver.namespacePrefix());
       if (ownerPath.empty()) {
         return std::string{};
       }
       return ownerPath + "/" + methodName;
     };
     auto resolvedMethodTargetCandidate = [&]() -> std::string {
-      if (!candidate.isMethodCall || candidate.args.empty() || candidate.name.empty()) {
+      if (!candidate.isMethodCall || candidate.args().empty() || candidate.name().empty()) {
         return {};
       }
       std::string resolvedMethodTarget;
       bool isBuiltinMethod = false;
       if (!nameResolver_.resolveMethodTarget(params,
                                              locals,
-                                             candidate.namespacePrefix,
-                                             candidate.args.front(),
-                                             candidate.name,
+                                             candidate.namespacePrefix(),
+                                             candidate.args().front(),
+                                             candidate.name(),
                                              resolvedMethodTarget,
                                              isBuiltinMethod)) {
         return {};
@@ -794,35 +787,33 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       if (keyValueAlias.empty()) {
         return false;
       }
-      if (candidate.templateArgs.size() == 2) {
-        currentTypeTextOut = keyValueAlias + "<" + candidate.templateArgs[0] + ", " +
-                             candidate.templateArgs[1] + ">";
+      if (candidate.templateArgs().size() == 2) {
+        currentTypeTextOut = keyValueAlias + "<" + candidate.templateArgs()[0] + ", " +
+                             candidate.templateArgs()[1] + ">";
         return true;
       }
-      if (candidate.args.empty() || candidate.args.size() % 2 != 0) {
+      if (candidate.args().empty() || candidate.args().size() % 2 != 0) {
         return false;
       }
       const StdlibSurfaceMetadata *entryMetadata =
           keyValueHelperSurfaceMetadataLocal();
       const auto isEntryConstructorArg = [&](const Expr &argExpr) {
-        return entryMetadata != nullptr && argExpr.kind == Expr::Kind::Call &&
-               !argExpr.isMethodCall && !argExpr.name.empty() &&
-               resolveStdlibSurfaceMemberName(*entryMetadata, argExpr.name) ==
-                   "entry";
+        return entryMetadata != nullptr && argExpr.kind() == Expr::Kind::Call &&
+               !argExpr.isMethodCall && !argExpr.name().empty() &&
+               resolveStdlibSurfaceMemberName(*entryMetadata, argExpr.name()) == "entry";
       };
-      if (std::all_of(candidate.args.begin(), candidate.args.end(),
-                      isEntryConstructorArg)) {
+      if (std::all_of(candidate.args().begin(), candidate.args().end(), isEntryConstructorArg)) {
         // Entry-pack constructor calls carry no key/value pairs to infer
         // from; let the declared binding type drive the specialization.
         return false;
       }
       std::string keyTypeText;
       std::string valueTypeText;
-      for (size_t i = 0; i < candidate.args.size(); i += 2) {
+      for (size_t i = 0; i < candidate.args().size(); i += 2) {
         std::string currentKeyTypeText;
         std::string currentValueTypeText;
-        if (!inferExprTypeText(candidate.args[i], currentKeyTypeText) ||
-            !inferExprTypeText(candidate.args[i + 1], currentValueTypeText)) {
+        if (!inferExprTypeText(candidate.args()[i], currentKeyTypeText) ||
+            !inferExprTypeText(candidate.args()[i + 1], currentValueTypeText)) {
           return false;
         }
         if (keyTypeText.empty()) {
@@ -967,9 +958,11 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         if (normalized.empty()) {
           return currentTypeText;
         }
-        for (size_t i = 0; i < resolvedDefinition->templateArgs.size() && i < candidate.templateArgs.size(); ++i) {
+        for (size_t i = 0;
+             i < resolvedDefinition->templateArgs.size() && i < candidate.templateArgs().size();
+             ++i) {
           if (normalizeBindingTypeName(resolvedDefinition->templateArgs[i]) == normalized) {
-            return candidate.templateArgs[i];
+            return candidate.templateArgs()[i];
           }
         }
         std::string base;

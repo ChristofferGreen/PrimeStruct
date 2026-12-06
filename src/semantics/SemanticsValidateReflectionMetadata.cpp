@@ -92,32 +92,33 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
     }
     return std::string("type");
   };
-  auto parseFieldIndex = [&](const Expr &indexExpr, const std::string &queryName, size_t &indexOut) {
-    if (indexExpr.kind != Expr::Kind::Literal) {
-      error = "meta." + queryName + " requires constant integer index argument";
-      return false;
-    }
-    if (indexExpr.isUnsigned) {
-      indexOut = static_cast<size_t>(indexExpr.literalValue);
-      return true;
-    }
-    if (indexExpr.intWidth == 64) {
-      const int64_t value = static_cast<int64_t>(indexExpr.literalValue);
-      if (value < 0) {
-        error = "meta." + queryName + " requires non-negative field index";
-        return false;
-      }
-      indexOut = static_cast<size_t>(value);
-      return true;
-    }
-    const int32_t value = static_cast<int32_t>(static_cast<uint32_t>(indexExpr.literalValue));
-    if (value < 0) {
-      error = "meta." + queryName + " requires non-negative field index";
-      return false;
-    }
-    indexOut = static_cast<size_t>(value);
-    return true;
-  };
+  auto parseFieldIndex =
+      [&](const Expr &indexExpr, const std::string &queryName, size_t &indexOut) {
+        if (indexExpr.kind() != Expr::Kind::Literal) {
+          error = "meta." + queryName + " requires constant integer index argument";
+          return false;
+        }
+        if (indexExpr.isUnsigned) {
+          indexOut = static_cast<size_t>(indexExpr.literalValue());
+          return true;
+        }
+        if (indexExpr.intWidth == 64) {
+          const int64_t value = static_cast<int64_t>(indexExpr.literalValue());
+          if (value < 0) {
+            error = "meta." + queryName + " requires non-negative field index";
+            return false;
+          }
+          indexOut = static_cast<size_t>(value);
+          return true;
+        }
+        const int32_t value = static_cast<int32_t>(static_cast<uint32_t>(indexExpr.literalValue()));
+        if (value < 0) {
+          error = "meta." + queryName + " requires non-negative field index";
+          return false;
+        }
+        indexOut = static_cast<size_t>(value);
+        return true;
+      };
   auto resolveDefinitionTarget = [&](const std::string &canonicalType,
                                      const std::string &structPath,
                                      const std::string &namespacePrefix) -> const Definition * {
@@ -160,17 +161,17 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
                                  const std::string &queryName,
                                  const std::string &nameLabel,
                                  std::string &nameOut) {
-    if (argExpr.kind == Expr::Kind::Name) {
-      nameOut = argExpr.name;
+    if (argExpr.kind() == Expr::Kind::Name) {
+      nameOut = argExpr.name();
       return true;
     }
-    if (argExpr.kind != Expr::Kind::StringLiteral) {
+    if (argExpr.kind() != Expr::Kind::StringLiteral) {
       error = "meta." + queryName + " requires constant string or identifier argument";
       return false;
     }
     ParsedStringLiteral parsed;
     std::string parseError;
-    if (!parseStringLiteralToken(argExpr.stringValue, parsed, parseError)) {
+    if (!parseStringLiteralToken(argExpr.stringValue(), parsed, parseError)) {
       error = "meta." + queryName + " requires utf8/ascii string literal argument";
       return false;
     }
@@ -358,28 +359,29 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
   };
 
   auto rewriteExpr = [&](auto &self, Expr &expr) -> bool {
-    for (auto &arg : expr.args) {
+    for (auto &arg : expr.mutableArgsSpan()) {
       if (!self(self, arg)) {
         return false;
       }
     }
-    for (auto &arg : expr.bodyArguments) {
+    for (auto &arg : expr.mutableBodyArgumentsSpan()) {
       if (!self(self, arg)) {
         return false;
       }
     }
-    if (expr.kind != Expr::Kind::Call || expr.isBinding) {
+    if (expr.kind() != Expr::Kind::Call || expr.isBinding) {
       return true;
     }
 
     std::string queryName;
     if (expr.isMethodCall) {
-      if (expr.args.empty() || expr.args.front().kind != Expr::Kind::Name || expr.args.front().name != "meta") {
+      if (expr.args().empty() || expr.args().front().kind() != Expr::Kind::Name ||
+          expr.args().front().name() != "meta") {
         return true;
       }
-      queryName = expr.name;
-    } else if (expr.name.rfind("/meta/", 0) == 0) {
-      queryName = expr.name.substr(6);
+      queryName = expr.name();
+    } else if (expr.name().rfind("/meta/", 0) == 0) {
+      queryName = expr.name().substr(6);
     } else {
       return true;
     }
@@ -397,7 +399,7 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
     const size_t expectedArgs =
         expr.isMethodCall ? (needsFieldIndex || needsTransformName || needsTraitName ? 2u : 1u)
                           : (needsFieldIndex || needsTransformName || needsTraitName ? 1u : 0u);
-    if (expr.args.size() != expectedArgs) {
+    if (expr.args().size() != expectedArgs) {
       if (needsFieldIndex) {
         error = "meta." + queryName + " requires exactly one index argument";
       } else if (needsTransformName) {
@@ -409,28 +411,31 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
       }
       return false;
     }
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       error = "meta." + queryName + " does not accept named arguments";
       return false;
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       error = "meta." + queryName + " does not accept block arguments";
       return false;
     }
     if (queryName == "has_trait") {
-      if (expr.templateArgs.empty() || expr.templateArgs.size() > 2) {
+      if (expr.templateArgs().empty() || expr.templateArgs().size() > 2) {
         error = "meta.has_trait requires one or two template arguments";
         return false;
       }
-    } else if (expr.templateArgs.size() != 1) {
+    } else if (expr.templateArgs().size() != 1) {
       error = "meta." + queryName + " requires exactly one template argument";
       return false;
     }
 
     std::string canonicalType;
     std::string structPath;
-    if (!rewriteContext.canonicalizeTypeName(expr.templateArgs.front(), expr.namespacePrefix, canonicalType,
-                                             structPath, error)) {
+    if (!rewriteContext.canonicalizeTypeName(expr.templateArgs().front(),
+                                             expr.namespacePrefix(),
+                                             canonicalType,
+                                             structPath,
+                                             error)) {
       return false;
     }
 
@@ -438,13 +443,14 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
     rewritten.sourceLine = expr.sourceLine;
     rewritten.sourceColumn = expr.sourceColumn;
     if (queryName == "type_name") {
-      rewritten.kind = Expr::Kind::StringLiteral;
-      rewritten.stringValue = escapeStringLiteral(canonicalType);
+      rewritten.setKind(Expr::Kind::StringLiteral);
+      rewritten.setStringValue(escapeStringLiteral(canonicalType));
     } else if (queryName == "type_kind") {
-      rewritten.kind = Expr::Kind::StringLiteral;
-      rewritten.stringValue = escapeStringLiteral(typeKindForCanonical(canonicalType, structPath));
+      rewritten.setKind(Expr::Kind::StringLiteral);
+      rewritten.setStringValue(
+          escapeStringLiteral(typeKindForCanonical(canonicalType, structPath)));
     } else if (queryName == "is_struct") {
-      rewritten.kind = Expr::Kind::BoolLiteral;
+      rewritten.setKind(Expr::Kind::BoolLiteral);
       rewritten.boolValue = !structPath.empty();
     } else if (queryName == "field_count") {
       if (structPath.empty()) {
@@ -460,18 +466,19 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
       if (fieldMetaIt != structFieldMetadata.end()) {
         fieldCount = fieldMetaIt->second.size();
       }
-      rewritten.kind = Expr::Kind::Literal;
+      rewritten.setKind(Expr::Kind::Literal);
       rewritten.intWidth = 32;
       rewritten.isUnsigned = false;
-      rewritten.literalValue = static_cast<uint64_t>(fieldCount);
+      rewritten.setLiteralValue(static_cast<uint64_t>(fieldCount));
     } else if (queryName == "has_transform") {
       const size_t nameArg = expr.isMethodCall ? 1u : 0u;
       std::string transformName;
-      if (!parseNamedQueryName(expr.args[nameArg], "has_transform", "transform", transformName)) {
+      if (!parseNamedQueryName(expr.args()[nameArg], "has_transform", "transform", transformName)) {
         return false;
       }
       bool hasTransform = false;
-      if (const Definition *targetDef = resolveDefinitionTarget(canonicalType, structPath, expr.namespacePrefix)) {
+      if (const Definition *targetDef =
+              resolveDefinitionTarget(canonicalType, structPath, expr.namespacePrefix())) {
         for (const auto &transform : targetDef->transforms) {
           if (transform.name == transformName) {
             hasTransform = true;
@@ -479,12 +486,12 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
           }
         }
       }
-      rewritten.kind = Expr::Kind::BoolLiteral;
+      rewritten.setKind(Expr::Kind::BoolLiteral);
       rewritten.boolValue = hasTransform;
     } else if (queryName == "has_trait") {
       const size_t nameArg = expr.isMethodCall ? 1u : 0u;
       std::string traitName;
-      if (!parseNamedQueryName(expr.args[nameArg], "has_trait", "trait", traitName)) {
+      if (!parseNamedQueryName(expr.args()[nameArg], "has_trait", "trait", traitName)) {
         return false;
       }
       traitName = trim(traitName);
@@ -504,11 +511,11 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
         return false;
       }
       if (isIndexable) {
-        if (expr.templateArgs.size() != 2) {
+        if (expr.templateArgs().size() != 2) {
           error = "meta.has_trait Indexable requires type and element template arguments";
           return false;
         }
-      } else if (expr.templateArgs.size() != 1) {
+      } else if (expr.templateArgs().size() != 1) {
         error = "meta.has_trait " + traitName + " requires exactly one type template argument";
         return false;
       }
@@ -516,13 +523,16 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
       if (isIndexable) {
         std::string elemStructPath;
         std::string elemCanonical;
-        if (!rewriteContext.canonicalizeTypeName(expr.templateArgs[1], expr.namespacePrefix, elemCanonical,
-                                                 elemStructPath, error)) {
+        if (!rewriteContext.canonicalizeTypeName(expr.templateArgs()[1],
+                                                 expr.namespacePrefix(),
+                                                 elemCanonical,
+                                                 elemStructPath,
+                                                 error)) {
           return false;
         }
         elemCanonicalType = std::move(elemCanonical);
       }
-      rewritten.kind = Expr::Kind::BoolLiteral;
+      rewritten.setKind(Expr::Kind::BoolLiteral);
       rewritten.boolValue = hasTraitConformance(traitName, canonicalType, structPath, elemCanonicalType);
     } else {
       if (structPath.empty()) {
@@ -535,7 +545,7 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
       }
       const size_t indexArg = expr.isMethodCall ? 1u : 0u;
       size_t fieldIndex = 0;
-      if (!parseFieldIndex(expr.args[indexArg], queryName, fieldIndex)) {
+      if (!parseFieldIndex(expr.args()[indexArg], queryName, fieldIndex)) {
         return false;
       }
       auto fieldMetaIt = structFieldMetadata.find(structPath);
@@ -545,13 +555,13 @@ bool rewriteReflectionMetadataQueries(Program &program, std::string &error) {
         return false;
       }
       const ReflectionFieldMetadata &field = fieldMetaIt->second[fieldIndex];
-      rewritten.kind = Expr::Kind::StringLiteral;
+      rewritten.setKind(Expr::Kind::StringLiteral);
       if (queryName == "field_name") {
-        rewritten.stringValue = escapeStringLiteral(field.name);
+        rewritten.setStringValue(escapeStringLiteral(field.name));
       } else if (queryName == "field_type") {
-        rewritten.stringValue = escapeStringLiteral(field.typeName);
+        rewritten.setStringValue(escapeStringLiteral(field.typeName));
       } else {
-        rewritten.stringValue = escapeStringLiteral(field.visibility);
+        rewritten.setStringValue(escapeStringLiteral(field.visibility));
       }
     }
     expr = std::move(rewritten);

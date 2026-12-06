@@ -16,9 +16,8 @@ namespace primec::semantics {
 namespace {
 
 bool isEmptyBraceBlockArgument(const Expr &expr) {
-  return expr.kind == Expr::Kind::Call && expr.name == "block" &&
-         expr.hasBodyArguments && expr.bodyArguments.empty() &&
-         expr.args.empty();
+  return expr.kind() == Expr::Kind::Call && expr.name() == "block" && expr.hasBodyArguments &&
+         expr.bodyArguments().empty() && expr.args().empty();
 }
 
 std::string bindingTypeText(const BindingInfo &binding) {
@@ -72,10 +71,10 @@ const SumVariant *defaultUnitVariant(const Definition &sumDef) {
 
 const SumVariant *unitVariantForNameInitializer(const Definition &sumDef,
                                                 const Expr &initializer) {
-  if (initializer.kind != Expr::Kind::Name) {
+  if (initializer.kind() != Expr::Kind::Name) {
     return nullptr;
   }
-  const SumVariant *variant = findVariantByName(sumDef, initializer.name);
+  const SumVariant *variant = findVariantByName(sumDef, initializer.name());
   if (variant == nullptr || variant->hasPayload) {
     return nullptr;
   }
@@ -111,43 +110,41 @@ const SumVariant *unitVariantForConstructorArgument(const Definition &sumDef,
   if (const SumVariant *variant = unitVariantForNameInitializer(sumDef, arg)) {
     return variant;
   }
-  if (arg.kind != Expr::Kind::Call || arg.name != "block" ||
-      !arg.hasBodyArguments || !arg.args.empty() ||
-      arg.bodyArguments.size() != 1) {
+  if (arg.kind() != Expr::Kind::Call || arg.name() != "block" || !arg.hasBodyArguments ||
+      !arg.args().empty() || arg.bodyArguments().size() != 1) {
     return nullptr;
   }
-  return unitVariantForNameInitializer(sumDef, arg.bodyArguments.front());
+  return unitVariantForNameInitializer(sumDef, arg.bodyArguments().front());
 }
 
 std::string explicitSumConstructorTypeText(const Expr &expr) {
-  if (expr.templateArgs.empty()) {
-    return expr.name;
+  if (expr.templateArgs().empty()) {
+    return expr.name();
   }
-  return expr.name + "<" + joinTemplateArgs(expr.templateArgs) + ">";
+  return expr.name() + "<" + joinTemplateArgs(expr.templateArgs()) + ">";
 }
 
 } // namespace
 
 bool TypeCheckerExprs::inferExplicitSumConstructorBinding(const Expr &initializer,
                                                           BindingInfo &bindingOut) const {
-  if (initializer.kind != Expr::Kind::Call || initializer.isMethodCall ||
+  if (initializer.kind() != Expr::Kind::Call || initializer.isMethodCall ||
       initializer.isFieldAccess || !initializer.isBraceConstructor) {
     return false;
   }
   const Definition *sumDef = nameResolver_.resolveSumDefinitionForTypeText(
-      explicitSumConstructorTypeText(initializer), initializer.namespacePrefix);
+      explicitSumConstructorTypeText(initializer), initializer.namespacePrefix());
   if (sumDef == nullptr) {
     return false;
   }
 
-  const std::vector<Expr> *constructorArgs = &initializer.args;
-  const std::vector<std::optional<std::string>> *constructorArgNames =
-      &initializer.argNames;
+  const std::vector<Expr> *constructorArgs = &initializer.args();
+  const std::vector<std::optional<std::string>> *constructorArgNames = &initializer.argNames();
   std::vector<Expr> normalizedArgs;
   std::vector<std::optional<std::string>> normalizedArgNames;
-  if (initializer.args.size() == 1 && initializer.argNames.size() == 1 &&
-      !initializer.argNames.front().has_value() &&
-      isEmptyBraceBlockArgument(initializer.args.front())) {
+  if (initializer.args().size() == 1 && initializer.argNames().size() == 1 &&
+      !initializer.argNames().front().has_value() &&
+      isEmptyBraceBlockArgument(initializer.args().front())) {
     constructorArgs = &normalizedArgs;
     constructorArgNames = &normalizedArgNames;
   }
@@ -190,14 +187,14 @@ const Definition *TypeCheckerExprs::resolvePickSumDefinitionForExpr(
     return nameResolver_.resolveSumDefinitionForTypeText(bindingTypeText(binding),
                                                          bindingNamespace);
   };
-  if (expr.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, expr.name)) {
+  if (expr.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, expr.name())) {
       if (const Definition *sumDef = resolveBinding(*paramBinding,
                                                     namespacePrefix)) {
         return sumDef;
       }
     }
-    auto localIt = locals.find(expr.name);
+    auto localIt = locals.find(expr.name());
     if (localIt != locals.end()) {
       if (const Definition *sumDef = resolveBinding(localIt->second,
                                                     namespacePrefix)) {
@@ -209,8 +206,7 @@ const Definition *TypeCheckerExprs::resolvePickSumDefinitionForExpr(
   BindingInfo inferredBinding;
   if (inferExplicitSumConstructorBinding(expr, inferredBinding) ||
       inference_.inferBindingTypeFromInitializer(expr, params, locals, inferredBinding)) {
-    if (const Definition *sumDef =
-            resolveBinding(inferredBinding, expr.namespacePrefix)) {
+    if (const Definition *sumDef = resolveBinding(inferredBinding, expr.namespacePrefix())) {
       return sumDef;
     }
     if (const Definition *sumDef =
@@ -222,8 +218,8 @@ const Definition *TypeCheckerExprs::resolvePickSumDefinitionForExpr(
   std::string inferredTypeText;
   if (inference_.inferQueryExprTypeText(expr, params, locals, inferredTypeText) &&
       !inferredTypeText.empty()) {
-    if (const Definition *sumDef =
-            nameResolver_.resolveSumDefinitionForTypeText(inferredTypeText, expr.namespacePrefix)) {
+    if (const Definition *sumDef = nameResolver_.resolveSumDefinitionForTypeText(
+            inferredTypeText, expr.namespacePrefix())) {
       return sumDef;
     }
     return nameResolver_.resolveSumDefinitionForTypeText(inferredTypeText, namespacePrefix);
@@ -291,19 +287,18 @@ bool TypeCheckerExprs::validateTargetTypedSumInitializer(
     if (sumLeaf.rfind("Result", 0) != 0) {
       return std::nullopt;
     }
-    if (initializer.kind != Expr::Kind::Call || !initializer.templateArgs.empty() ||
-        initializer.hasBodyArguments || !initializer.bodyArguments.empty()) {
+    if (initializer.kind() != Expr::Kind::Call || !initializer.templateArgs().empty() ||
+        initializer.hasBodyArguments || !initializer.bodyArguments().empty()) {
       return std::nullopt;
     }
-    if (initializer.isMethodCall && initializer.name == "ok" &&
-        !initializer.args.empty()) {
-      const Expr &receiver = initializer.args.front();
-      if (receiver.kind == Expr::Kind::Name &&
-          normalizeBindingTypeName(receiver.name) == "Result") {
+    if (initializer.isMethodCall && initializer.name() == "ok" && !initializer.args().empty()) {
+      const Expr &receiver = initializer.args().front();
+      if (receiver.kind() == Expr::Kind::Name &&
+          normalizeBindingTypeName(receiver.name()) == "Result") {
         return size_t{1};
       }
     }
-    if (initializer.isMethodCall && initializer.name == "ok" &&
+    if (initializer.isMethodCall && initializer.name() == "ok" &&
         (nameResolver_.resolveCalleePath(initializer) == "/result/ok" ||
          nameResolver_.resolveCalleePath(initializer) == "/Result/ok")) {
       return size_t{0};
@@ -344,13 +339,13 @@ bool TypeCheckerExprs::validateTargetTypedSumInitializer(
   }
   if (!directResultOkInitializer &&
       inference_.inferBindingTypeFromInitializer(initializer, params, locals, directBinding) &&
-      resolvesToTargetSum(bindingTypeText(directBinding), initializer.namespacePrefix)) {
+      resolvesToTargetSum(bindingTypeText(directBinding), initializer.namespacePrefix())) {
     return validateExpr(params, locals, initializer);
   }
   std::string directTypeText;
   if (!directResultOkInitializer &&
       inference_.inferQueryExprTypeText(initializer, params, locals, directTypeText) &&
-      resolvesToTargetSum(directTypeText, initializer.namespacePrefix)) {
+      resolvesToTargetSum(directTypeText, initializer.namespacePrefix())) {
     return validateExpr(params, locals, initializer);
   }
   ResultTypeInfo directResultType;
@@ -360,7 +355,7 @@ bool TypeCheckerExprs::validateTargetTypedSumInitializer(
           ? resultTypeText(directResultType)
           : std::string{};
   if (!directResultTypeText.empty() &&
-      resolvesToTargetSum(directResultTypeText, initializer.namespacePrefix)) {
+      resolvesToTargetSum(directResultTypeText, initializer.namespacePrefix())) {
     return validateExpr(params, locals, initializer);
   }
 
@@ -378,7 +373,7 @@ bool TypeCheckerExprs::validateTargetTypedSumInitializer(
     if (const Definition *expectedSum =
             nameResolver_.resolveSumDefinitionForTypeText(expectedTypeText, expectedNamespace)) {
       if (const Definition *actualSum = nameResolver_.resolveSumDefinitionForTypeText(
-              actualTypeText, initializer.namespacePrefix)) {
+              actualTypeText, initializer.namespacePrefix())) {
         return actualSum->fullPath == expectedSum->fullPath;
       }
       if (const Definition *actualSum =
@@ -392,10 +387,10 @@ bool TypeCheckerExprs::validateTargetTypedSumInitializer(
         resolveStructTypePath(expectedTypeText, expectedNamespace, state_.structNames);
     if (!expectedStructPath.empty()) {
       std::string actualStructPath =
-          resolveStructTypePath(actualTypeText, initializer.namespacePrefix, state_.structNames);
+          resolveStructTypePath(actualTypeText, initializer.namespacePrefix(), state_.structNames);
       if (actualStructPath.empty()) {
         actualStructPath = resolveStructTypePath(
-            actualBinding.typeName, initializer.namespacePrefix, state_.structNames);
+            actualBinding.typeName, initializer.namespacePrefix(), state_.structNames);
       }
       if (actualStructPath.empty()) {
         actualStructPath =
@@ -487,7 +482,7 @@ bool TypeCheckerExprs::validateTargetTypedSumInitializer(
     const std::string resolved = sumDef->fullPath;
     const std::string diagnosticResolved = sumDef->fullPath;
     Expr contextExpr = initializer;
-    contextExpr.namespacePrefix = sumDef->namespacePrefix;
+    contextExpr.setNamespacePrefix(sumDef->namespacePrefix);
     ExprArgumentValidationContext argumentContext;
     argumentContext.callExpr = &contextExpr;
     argumentContext.resolved = &resolved;
@@ -509,20 +504,20 @@ bool TypeCheckerExprs::validateTargetTypedSumInitializer(
   // the named argument is that struct's own field and the initializer is a
   // payload value to match against the sum's variants below instead.
   const bool initializerNamesPayloadStruct =
-      !resolveStructTypePath(initializer.name, initializer.namespacePrefix, state_.structNames)
+      !resolveStructTypePath(initializer.name(), initializer.namespacePrefix(), state_.structNames)
            .empty();
   const bool initializerHasEmptyBraces =
-      initializer.args.empty() ||
-      (initializer.args.size() == 1 && initializer.argNames.size() == 1 &&
-       !initializer.argNames.front().has_value() &&
-       isEmptyBraceBlockArgument(initializer.args.front()));
+      initializer.args().empty() ||
+      (initializer.args().size() == 1 && initializer.argNames().size() == 1 &&
+       !initializer.argNames().front().has_value() &&
+       isEmptyBraceBlockArgument(initializer.args().front()));
   if (initializer.isBraceConstructor && !initializerNamesPayloadStruct &&
-      (hasNamedArguments(initializer.argNames) || initializerHasEmptyBraces)) {
-    if (initializer.args.size() != 1 || initializer.argNames.size() != 1 ||
-        !initializer.argNames.front().has_value()) {
-      if (hasNamedArguments(initializer.argNames) && initializer.argNames.size() > 1) {
+      (hasNamedArguments(initializer.argNames()) || initializerHasEmptyBraces)) {
+    if (initializer.args().size() != 1 || initializer.argNames().size() != 1 ||
+        !initializer.argNames().front().has_value()) {
+      if (hasNamedArguments(initializer.argNames()) && initializer.argNames().size() > 1) {
         std::unordered_set<std::string> seenVariantNames;
-        for (const auto &argName : initializer.argNames) {
+        for (const auto &argName : initializer.argNames()) {
           if (argName.has_value() && !seenVariantNames.insert(*argName).second) {
             return failInferredSumDiagnostic(
                 "duplicate sum variant in construction: " + *argName + " on " +
@@ -534,7 +529,7 @@ bool TypeCheckerExprs::validateTargetTypedSumInitializer(
           "sum construction requires exactly one explicit variant for " +
           sumDef->fullPath);
     }
-    const std::string &variantName = *initializer.argNames.front();
+    const std::string &variantName = *initializer.argNames().front();
     const SumVariant *selectedVariant = findVariantByName(*sumDef, variantName);
     if (selectedVariant == nullptr) {
       return failInferredSumDiagnostic(
@@ -545,24 +540,23 @@ bool TypeCheckerExprs::validateTargetTypedSumInitializer(
           "unit sum variant does not accept payload: " +
           sumDef->fullPath + "/" + selectedVariant->name);
     }
-    return validatePayloadAgainstVariant(initializer.args.front(),
-                                         *selectedVariant);
+    return validatePayloadAgainstVariant(initializer.args().front(), *selectedVariant);
   }
 
   if (directResultOkInitializer) {
-    if (*resultOkPayloadIndex >= initializer.args.size() ||
-        initializer.args.size() > *resultOkPayloadIndex + 1) {
+    if (*resultOkPayloadIndex >= initializer.args().size() ||
+        initializer.args().size() > *resultOkPayloadIndex + 1) {
       return validateExpr(params, locals, initializer);
     }
     const SumVariant *okVariant = findVariantByName(*sumDef, "ok");
     if (okVariant != nullptr) {
-      if (!okVariant->hasPayload && initializer.args.size() == *resultOkPayloadIndex) {
+      if (!okVariant->hasPayload && initializer.args().size() == *resultOkPayloadIndex) {
         return validateExpr(params, locals, initializer);
       }
-      if (okVariant->hasPayload && initializer.args.size() == *resultOkPayloadIndex + 1) {
+      if (okVariant->hasPayload && initializer.args().size() == *resultOkPayloadIndex + 1) {
         BindingInfo payloadBinding;
         if (inference_.inferBindingTypeFromInitializer(
-                initializer.args[*resultOkPayloadIndex], params, locals, payloadBinding) &&
+                initializer.args()[*resultOkPayloadIndex], params, locals, payloadBinding) &&
             bindingMatchesExpected(
                 payloadBinding, payloadTypeText(*okVariant), sumDef->namespacePrefix)) {
           return validateExpr(params, locals, initializer);
@@ -652,11 +646,11 @@ bool TypeCheckerExprs::validateExplicitSumConstructorExpr(
     const Expr &expr,
     bool &handledOut) {
   handledOut = false;
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isFieldAccess) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isFieldAccess) {
     return true;
   }
   const Definition *sumDef = nameResolver_.resolveSumDefinitionForTypeText(
-      explicitSumConstructorTypeText(expr), expr.namespacePrefix);
+      explicitSumConstructorTypeText(expr), expr.namespacePrefix());
   if (sumDef == nullptr) {
     return true;
   }
@@ -668,20 +662,18 @@ bool TypeCheckerExprs::validateExplicitSumConstructorExpr(
     return failSumConstructorDiagnostic(
         "sum construction requires braces: " + sumDef->fullPath);
   }
-  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+  if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
     return failSumConstructorDiagnostic(
         "sum construction requires exactly one explicit variant for " +
         sumDef->fullPath);
   }
 
-  const std::vector<Expr> *constructorArgs = &expr.args;
-  const std::vector<std::optional<std::string>> *constructorArgNames =
-      &expr.argNames;
+  const std::vector<Expr> *constructorArgs = &expr.args();
+  const std::vector<std::optional<std::string>> *constructorArgNames = &expr.argNames();
   std::vector<Expr> normalizedArgs;
   std::vector<std::optional<std::string>> normalizedArgNames;
-  if (expr.args.size() == 1 && expr.argNames.size() == 1 &&
-      !expr.argNames.front().has_value() &&
-      isEmptyBraceBlockArgument(expr.args.front())) {
+  if (expr.args().size() == 1 && expr.argNames().size() == 1 &&
+      !expr.argNames().front().has_value() && isEmptyBraceBlockArgument(expr.args().front())) {
     constructorArgs = &normalizedArgs;
     constructorArgNames = &normalizedArgNames;
   }

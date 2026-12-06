@@ -7,7 +7,7 @@
 namespace primec::ir_lowerer {
 
 bool isBindingMutable(const Expr &expr) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "mut") {
       return true;
     }
@@ -22,7 +22,7 @@ bool isBindingQualifierName(const std::string &name) {
 }
 
 bool hasExplicitBindingTypeTransform(const Expr &expr) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
     }
@@ -42,7 +42,7 @@ bool extractFirstBindingTypeTransform(const Expr &expr,
                                       std::vector<std::string> &templateArgsOut) {
   typeNameOut.clear();
   templateArgsOut.clear();
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
     }
@@ -61,7 +61,7 @@ bool extractFirstBindingTypeTransform(const Expr &expr,
 
 bool extractUninitializedTemplateArg(const Expr &expr, std::string &typeTextOut) {
   typeTextOut.clear();
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
     }
@@ -110,7 +110,7 @@ std::string unsupportedAllocTargetMessage(const std::string &targetTypeName) {
 }
 
 bool isArgsPackBinding(const Expr &expr) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
     }
@@ -129,7 +129,7 @@ bool isEntryArgsParam(const Expr &param) {
   std::string typeName;
   std::string templateArg;
   bool hasTemplateArg = false;
-  for (const auto &transform : param.transforms) {
+  for (const auto &transform : param.transforms()) {
     if (isBindingQualifierName(transform.name)) {
       continue;
     }

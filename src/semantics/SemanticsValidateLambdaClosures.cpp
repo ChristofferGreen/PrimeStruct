@@ -60,9 +60,9 @@ Transform namedTransform(std::string name) {
 
 Expr nameExpr(const std::string &name, const Expr &origin) {
   Expr out;
-  out.kind = Expr::Kind::Name;
-  out.name = name;
-  out.namespacePrefix = origin.namespacePrefix;
+  out.setKind(Expr::Kind::Name);
+  out.setName(name);
+  out.setNamespacePrefix(origin.namespacePrefix());
   out.sourceLine = origin.sourceLine;
   out.sourceColumn = origin.sourceColumn;
   return out;
@@ -70,63 +70,64 @@ Expr nameExpr(const std::string &name, const Expr &origin) {
 
 Expr thisFieldAccess(const std::string &field, const Expr &origin) {
   Expr access;
-  access.kind = Expr::Kind::Call;
-  access.name = field;
-  access.sourceName = field;
-  access.namespacePrefix = origin.namespacePrefix;
+  access.setKind(Expr::Kind::Call);
+  access.setName(field);
+  access.setSourceName(field);
+  access.setNamespacePrefix(origin.namespacePrefix());
   access.isMethodCall = true;
   access.sourceIsMethodCall = true;
   access.isFieldAccess = true;
   access.sourceLine = origin.sourceLine;
   access.sourceColumn = origin.sourceColumn;
-  access.args.push_back(nameExpr("this", origin));
-  access.argNames.push_back(std::nullopt);
+  access.mutableArgs().push_back(nameExpr("this", origin));
+  access.mutableArgNames().push_back(std::nullopt);
   return access;
 }
 
 bool isResultHelperCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
-  if (expr.name == "Result.map" || expr.name == "Result.and_then" || expr.name == "Result.map2" ||
-      expr.name == "/Result/map" || expr.name == "/Result/and_then" || expr.name == "/Result/map2") {
+  if (expr.name() == "Result.map" || expr.name() == "Result.and_then" ||
+      expr.name() == "Result.map2" || expr.name() == "/Result/map" ||
+      expr.name() == "/Result/and_then" || expr.name() == "/Result/map2") {
     return true;
   }
-  if (expr.isMethodCall && !expr.args.empty() && expr.args.front().kind == Expr::Kind::Name &&
-      expr.args.front().name == "Result") {
-    return expr.name == "map" || expr.name == "and_then" || expr.name == "map2";
+  if (expr.isMethodCall && !expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
+      expr.args().front().name() == "Result") {
+    return expr.name() == "map" || expr.name() == "and_then" || expr.name() == "map2";
   }
   return false;
 }
 
 // Variables a lambda body reads (names only, not calls).
 void collectValueNames(const Expr &expr, NameSet &out) {
-  if (expr.kind == Expr::Kind::Name) {
-    out.insert(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    out.insert(expr.name());
     return;
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     collectValueNames(arg, out);
   }
-  for (const Expr &arg : expr.bodyArguments) {
+  for (const Expr &arg : expr.bodyArguments()) {
     collectValueNames(arg, out);
   }
 }
 
 // Names a lambda body reads (variables and bare calls), for `[=]`/`[&]`.
 void collectUsedNames(const Expr &expr, NameSet &out) {
-  if (expr.kind == Expr::Kind::Name) {
-    out.insert(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    out.insert(expr.name());
     return;
   }
-  if (expr.kind == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding && !expr.isLambda &&
-      expr.name.find('/') == std::string::npos) {
-    out.insert(expr.name);
+  if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding && !expr.isLambda &&
+      expr.name().find('/') == std::string::npos) {
+    out.insert(expr.name());
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     collectUsedNames(arg, out);
   }
-  for (const Expr &arg : expr.bodyArguments) {
+  for (const Expr &arg : expr.bodyArguments()) {
     collectUsedNames(arg, out);
   }
 }
@@ -152,37 +153,37 @@ void collectTextIdentifiers(const std::string &text, NameSet &out) {
 // arguments of calls, and names. A lambda in a generic definition needs the definition's type parameters among its
 // own template parameters exactly when it writes one of them.
 void collectTypeIdentifiers(const Expr &expr, NameSet &out) {
-  for (const Transform &transform : expr.transforms) {
+  for (const Transform &transform : expr.transforms()) {
     collectTextIdentifiers(transform.name, out);
     for (const std::string &arg : transform.templateArgs) {
       collectTextIdentifiers(arg, out);
     }
   }
-  for (const std::string &arg : expr.templateArgs) {
+  for (const std::string &arg : expr.templateArgs()) {
     collectTextIdentifiers(arg, out);
   }
-  if (expr.kind == Expr::Kind::Call || expr.kind == Expr::Kind::Name) {
-    collectTextIdentifiers(expr.name, out);
+  if (expr.kind() == Expr::Kind::Call || expr.kind() == Expr::Kind::Name) {
+    collectTextIdentifiers(expr.name(), out);
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     collectTypeIdentifiers(arg, out);
   }
-  for (const Expr &arg : expr.bodyArguments) {
+  for (const Expr &arg : expr.bodyArguments()) {
     collectTypeIdentifiers(arg, out);
   }
-  for (const Expr &init : expr.lambdaInitCaptures) {
+  for (const Expr &init : expr.lambdaInitCaptures()) {
     collectTypeIdentifiers(init, out);
   }
 }
 
 void collectBoundNames(const Expr &expr, NameSet &out) {
   if (expr.isBinding) {
-    out.insert(expr.name);
+    out.insert(expr.name());
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     collectBoundNames(arg, out);
   }
-  for (const Expr &arg : expr.bodyArguments) {
+  for (const Expr &arg : expr.bodyArguments()) {
     collectBoundNames(arg, out);
   }
 }
@@ -315,7 +316,7 @@ public:
 
 private:
   static bool hasMutTransform(const Expr &binding) {
-    for (const Transform &transform : binding.transforms) {
+    for (const Transform &transform : binding.transforms()) {
       if (transform.name == "mut") {
         return true;
       }
@@ -325,16 +326,17 @@ private:
 
   void collectMutableNames(const Expr &expr) {
     if (expr.isBinding && hasMutTransform(expr)) {
-      mutableNames_.insert(expr.name);
+      mutableNames_.insert(expr.name());
     }
-    if (expr.isBinding && !expr.transforms.empty() &&
-        (expr.transforms.front().name == "Reference" || expr.transforms.front().name == "Pointer")) {
-      referenceNames_.insert(expr.name);
+    if (expr.isBinding && !expr.transforms().empty() &&
+        (expr.transforms().front().name == "Reference" ||
+         expr.transforms().front().name == "Pointer")) {
+      referenceNames_.insert(expr.name());
     }
-    for (const Expr &arg : expr.args) {
+    for (const Expr &arg : expr.args()) {
       collectMutableNames(arg);
     }
-    for (const Expr &arg : expr.bodyArguments) {
+    for (const Expr &arg : expr.bodyArguments()) {
       collectMutableNames(arg);
     }
   }
@@ -358,7 +360,7 @@ private:
     NameSet visible;
     for (const Expr &param : def.parameters) {
       if (param.isBinding) {
-        visible.insert(param.name);
+        visible.insert(param.name());
       }
     }
     for (Expr &param : def.parameters) {
@@ -372,9 +374,9 @@ private:
     if (def.returnExpr.has_value()) {
       // The parser keeps a copy of the last return argument; refresh it from the rewritten statement.
       for (auto it = def.statements.rbegin(); it != def.statements.rend(); ++it) {
-        if (it->kind == Expr::Kind::Call && it->name == "return" && !it->isMethodCall) {
-          if (!it->args.empty()) {
-            def.returnExpr = it->args.front();
+        if (it->kind() == Expr::Kind::Call && it->name() == "return" && !it->isMethodCall) {
+          if (!it->args().empty()) {
+            def.returnExpr = it->mutableArgs().front();
           }
           break;
         }
@@ -390,7 +392,7 @@ private:
         return false;
       }
       if (expr.isBinding) {
-        visible.insert(expr.name);
+        visible.insert(expr.name());
       }
     }
     return true;
@@ -399,18 +401,18 @@ private:
   bool rewriteExpr(Expr &expr, NameSet &visible, bool skipLambda) {
     if (expr.isLambda) {
       NameSet inner = visible;
-      for (const Expr &param : expr.args) {
-        inner.insert(param.name);
+      for (const Expr &param : expr.args()) {
+        inner.insert(param.name());
       }
-      for (Expr &init : expr.lambdaInitCaptures) {
-        for (Expr &arg : init.args) {
+      for (Expr &init : expr.mutableLambdaInitCapturesSpan()) {
+        for (Expr &arg : init.mutableArgsSpan()) {
           if (!rewriteExpr(arg, visible, false)) {
             return false;
           }
         }
-        inner.insert(init.name);
+        inner.insert(init.name());
       }
-      if (!rewriteList(expr.bodyArguments, inner)) {
+      if (!expr.bodyArguments().empty() && !rewriteList(expr.mutableBodyArguments(), inner)) {
         return false;
       }
       if (skipLambda) {
@@ -425,24 +427,24 @@ private:
     }
     const bool resultHelper = isResultHelperCall(expr);
     NameSet scoped = visible;
-    for (Expr &arg : expr.args) {
+    for (Expr &arg : expr.mutableArgsSpan()) {
       if (!rewriteExpr(arg, scoped, resultHelper)) {
         return false;
       }
       if (arg.isBinding) {
-        scoped.insert(arg.name);
+        scoped.insert(arg.name());
       }
     }
-    if (expr.kind == Expr::Kind::Call && !expr.isBinding && !expr.isMethodCall &&
-        expr.name == "pick" && expr.args.size() == 1) {
+    if (expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.isMethodCall &&
+        expr.name() == "pick" && expr.args().size() == 1) {
       // A `variant(payload) { ... }` arm binds its payload for its own body only.
-      for (Expr &arm : expr.bodyArguments) {
+      for (Expr &arm : expr.mutableBodyArgumentsSpan()) {
         NameSet armVisible = scoped;
-        if (arm.kind == Expr::Kind::Call && !arm.isBinding && !arm.isMethodCall &&
-            arm.args.size() == 1 && arm.args.front().kind == Expr::Kind::Name &&
-            !arm.bodyArguments.empty()) {
-          armVisible.insert(arm.args.front().name);
-          if (!rewriteList(arm.bodyArguments, armVisible)) {
+        if (arm.kind() == Expr::Kind::Call && !arm.isBinding && !arm.isMethodCall &&
+            arm.args().size() == 1 && arm.args().front().kind() == Expr::Kind::Name &&
+            !arm.bodyArguments().empty()) {
+          armVisible.insert(arm.args().front().name());
+          if (!rewriteList(arm.mutableBodyArguments(), armVisible)) {
             return false;
           }
           continue;
@@ -453,7 +455,10 @@ private:
       }
       return true;
     }
-    return rewriteList(expr.bodyArguments, scoped);
+    if (expr.bodyArguments().empty()) {
+      return true;
+    }
+    return rewriteList(expr.mutableBodyArguments(), scoped);
   }
 
   bool fail(const Expr &at, const std::string &message) {
@@ -466,12 +471,12 @@ private:
 
   bool collectCaptures(const Expr &lambda, const NameSet &visible, std::vector<Capture> &captures) {
     NameSet params;
-    for (const Expr &param : lambda.args) {
-      params.insert(param.name);
+    for (const Expr &param : lambda.args()) {
+      params.insert(param.name());
     }
     NameSet explicitNames;
     std::optional<CaptureKind> captureAll;
-    for (const std::string &text : lambda.lambdaCaptures) {
+    for (const std::string &text : lambda.lambdaCaptures()) {
       std::vector<std::string> tokens = splitCaptureTokens(text);
       if (tokens.empty()) {
         return fail(lambda, "invalid lambda capture");
@@ -526,29 +531,29 @@ private:
       }
       captures.push_back(std::move(capture));
     }
-    for (const Expr &init : lambda.lambdaInitCaptures) {
-      if (!explicitNames.insert(init.name).second) {
-        return fail(lambda, "duplicate lambda capture: " + init.name);
+    for (const Expr &init : lambda.lambdaInitCaptures()) {
+      if (!explicitNames.insert(init.name()).second) {
+        return fail(lambda, "duplicate lambda capture: " + init.name());
       }
-      if (params.count(init.name) > 0) {
-        return fail(lambda, "duplicate binding name: " + init.name);
+      if (params.count(init.name()) > 0) {
+        return fail(lambda, "duplicate binding name: " + init.name());
       }
       Capture capture;
-      capture.name = init.name;
+      capture.name = init.name();
       capture.kind = CaptureKind::Init;
-      for (const Transform &transform : init.transforms) {
+      for (const Transform &transform : init.transforms()) {
         if (transform.name == "mut") {
           capture.isMutable = true;
         }
       }
-      capture.initializer = init.args.front();
+      capture.initializer = init.args().front();
       captures.push_back(std::move(capture));
     }
     if (!captureAll.has_value()) {
       // A body that reads an enclosing binding it did not capture: say so here, where the lambda is written.
       NameSet read;
       NameSet bound;
-      for (const Expr &stmt : lambda.bodyArguments) {
+      for (const Expr &stmt : lambda.bodyArguments()) {
         collectValueNames(stmt, read);
         collectBoundNames(stmt, bound);
       }
@@ -562,7 +567,7 @@ private:
     if (captureAll.has_value()) {
       NameSet used;
       NameSet bound;
-      for (const Expr &stmt : lambda.bodyArguments) {
+      for (const Expr &stmt : lambda.bodyArguments()) {
         collectUsedNames(stmt, used);
         collectBoundNames(stmt, bound);
       }
@@ -583,39 +588,39 @@ private:
   // A `[ref name]` capture is read through a `Reference` local of the same name that `call` binds from its field
   // first, so the body keeps using the plain name.
   bool renameCaptures(Expr &expr, const NameSet &captured) {
-    if (expr.kind == Expr::Kind::Name) {
-      if (captured.count(expr.name) > 0 && refCaptures_.count(expr.name) == 0) {
-        expr = thisFieldAccess(expr.name, expr);
+    if (expr.kind() == Expr::Kind::Name) {
+      if (captured.count(expr.name()) > 0 && refCaptures_.count(expr.name()) == 0) {
+        expr = thisFieldAccess(expr.name(), expr);
       }
       return true;
     }
-    if (expr.isBinding && captured.count(expr.name) > 0) {
-      return fail(expr, "lambda binding shadows a capture: " + expr.name);
+    if (expr.isBinding && captured.count(expr.name()) > 0) {
+      return fail(expr, "lambda binding shadows a capture: " + expr.name());
     }
-    if (expr.kind == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding && captured.count(expr.name) > 0 &&
-        refCaptures_.count(expr.name) == 0) {
+    if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding &&
+        captured.count(expr.name()) > 0 && refCaptures_.count(expr.name()) == 0) {
       // Calling a captured callable: `f(x)` becomes `this.f(x)`, which resolves to the field's `call`.
       expr.isMethodCall = true;
-      expr.args.insert(expr.args.begin(), nameExpr("this", expr));
-      expr.argNames.insert(expr.argNames.begin(), std::nullopt);
-      for (size_t i = 1; i < expr.args.size(); ++i) {
-        if (!renameCaptures(expr.args[i], captured)) {
+      expr.mutableArgs().insert(expr.args().begin(), nameExpr("this", expr));
+      expr.mutableArgNames().insert(expr.argNames().begin(), std::nullopt);
+      for (size_t i = 1; i < expr.args().size(); ++i) {
+        if (!renameCaptures(expr.mutableArgs()[i], captured)) {
           return false;
         }
       }
-      for (Expr &arg : expr.bodyArguments) {
+      for (Expr &arg : expr.mutableBodyArgumentsSpan()) {
         if (!renameCaptures(arg, captured)) {
           return false;
         }
       }
       return true;
     }
-    for (Expr &arg : expr.args) {
+    for (Expr &arg : expr.mutableArgsSpan()) {
       if (!renameCaptures(arg, captured)) {
         return false;
       }
     }
-    for (Expr &arg : expr.bodyArguments) {
+    for (Expr &arg : expr.mutableBodyArgumentsSpan()) {
       if (!renameCaptures(arg, captured)) {
         return false;
       }
@@ -624,15 +629,15 @@ private:
   }
 
   static bool containsReturn(const Expr &expr) {
-    if (expr.kind == Expr::Kind::Call && expr.name == "return" && !expr.isMethodCall) {
+    if (expr.kind() == Expr::Kind::Call && expr.name() == "return" && !expr.isMethodCall) {
       return true;
     }
-    for (const Expr &arg : expr.args) {
+    for (const Expr &arg : expr.args()) {
       if (containsReturn(arg)) {
         return true;
       }
     }
-    for (const Expr &arg : expr.bodyArguments) {
+    for (const Expr &arg : expr.bodyArguments()) {
       if (containsReturn(arg)) {
         return true;
       }
@@ -641,10 +646,10 @@ private:
   }
 
   static bool resultHelperLambdaNeedsClosure(const Expr &lambda) {
-    if (!lambda.lambdaInitCaptures.empty()) {
+    if (!lambda.lambdaInitCaptures().empty()) {
       return true;
     }
-    for (const std::string &capture : lambda.lambdaCaptures) {
+    for (const std::string &capture : lambda.lambdaCaptures()) {
       const std::vector<std::string> tokens = splitCaptureTokens(capture);
       for (const std::string &token : tokens) {
         if (token == "mut" || token == "move" || token == "ref" || token == "&") {
@@ -653,7 +658,7 @@ private:
       }
     }
     // A `return` that is not in tail position leaves the body early.
-    return !returnsOnlyInTail(lambda.bodyArguments);
+    return !returnsOnlyInTail(lambda.bodyArguments());
   }
 
   // Whether every `return` in `block` is its last statement, or sits in tail position of a final `if`
@@ -668,25 +673,25 @@ private:
         }
         continue;
       }
-      if (stmt.kind == Expr::Kind::Call && stmt.name == "return" && !stmt.isMethodCall) {
-        for (const Expr &arg : stmt.args) {
+      if (stmt.kind() == Expr::Kind::Call && stmt.name() == "return" && !stmt.isMethodCall) {
+        for (const Expr &arg : stmt.args()) {
           if (containsReturn(arg)) {
             return false;
           }
         }
         continue;
       }
-      if (stmt.kind == Expr::Kind::Call && stmt.name == "if" && !stmt.isMethodCall) {
-        for (size_t k = 0; k < stmt.args.size(); ++k) {
-          const Expr &arg = stmt.args[k];
+      if (stmt.kind() == Expr::Kind::Call && stmt.name() == "if" && !stmt.isMethodCall) {
+        for (size_t k = 0; k < stmt.args().size(); ++k) {
+          const Expr &arg = stmt.args()[k];
           if (k == 0) {
             if (containsReturn(arg)) {
               return false;
             }
             continue;
           }
-          if (!arg.bodyArguments.empty() || arg.hasBodyArguments) {
-            if (!returnsOnlyInTail(arg.bodyArguments)) {
+          if (!arg.bodyArguments().empty() || arg.hasBodyArguments) {
+            if (!returnsOnlyInTail(arg.bodyArguments())) {
               return false;
             }
           } else if (containsReturn(arg)) {
@@ -706,8 +711,8 @@ private:
   // the helper gets a one-statement trampoline `[names](params) { return(<closure>.call(params)) }`: the body's own
   // `return`s stay inside `call`, and by-value captures are real copies.
   bool desugarResultHelperLambda(Expr &lambda, const NameSet &visible) {
-    std::vector<Expr> params = lambda.args;
-    const std::string namespacePrefix = lambda.namespacePrefix;
+    std::vector<Expr> params = lambda.args();
+    const std::string namespacePrefix = lambda.namespacePrefix();
     const Expr origin = nameExpr("lambda", lambda);
     if (!desugarLambda(lambda, visible)) {
       return false;
@@ -716,49 +721,53 @@ private:
     NameSet captured;
     collectUsedNames(factoryCall, captured);
     Expr invoke;
-    invoke.kind = Expr::Kind::Call;
-    invoke.name = "call";
-    invoke.sourceName = "call";
-    invoke.namespacePrefix = namespacePrefix;
+    invoke.setKind(Expr::Kind::Call);
+    invoke.setName("call");
+    invoke.setSourceName("call");
+    invoke.setNamespacePrefix(namespacePrefix);
     invoke.isMethodCall = true;
     invoke.sourceLine = origin.sourceLine;
     invoke.sourceColumn = origin.sourceColumn;
-    invoke.args.push_back(std::move(factoryCall));
-    invoke.argNames.push_back(std::nullopt);
+    invoke.mutableArgs().push_back(std::move(factoryCall));
+    invoke.mutableArgNames().push_back(std::nullopt);
     for (const Expr &param : params) {
-      invoke.args.push_back(nameExpr(param.name, origin));
-      invoke.argNames.push_back(std::nullopt);
+      invoke.mutableArgs().push_back(nameExpr(param.name(), origin));
+      invoke.mutableArgNames().push_back(std::nullopt);
     }
     Expr returnCall;
-    returnCall.kind = Expr::Kind::Call;
-    returnCall.name = "return";
-    returnCall.sourceName = "return";
-    returnCall.namespacePrefix = namespacePrefix;
+    returnCall.setKind(Expr::Kind::Call);
+    returnCall.setName("return");
+    returnCall.setSourceName("return");
+    returnCall.setNamespacePrefix(namespacePrefix);
     returnCall.sourceLine = origin.sourceLine;
     returnCall.sourceColumn = origin.sourceColumn;
-    returnCall.args.push_back(std::move(invoke));
-    returnCall.argNames.push_back(std::nullopt);
+    returnCall.mutableArgs().push_back(std::move(invoke));
+    returnCall.mutableArgNames().push_back(std::nullopt);
 
     Expr trampoline;
-    trampoline.kind = Expr::Kind::Call;
-    trampoline.name = "lambda";
-    trampoline.namespacePrefix = namespacePrefix;
+    trampoline.setKind(Expr::Kind::Call);
+    trampoline.setName("lambda");
+    trampoline.setNamespacePrefix(namespacePrefix);
     trampoline.sourceLine = origin.sourceLine;
     trampoline.sourceColumn = origin.sourceColumn;
     trampoline.isLambda = true;
     trampoline.hasBodyArguments = true;
     for (const std::string &name : captured) {
       if (visible.count(name) > 0) {
-        trampoline.lambdaCaptures.push_back(name);
+        trampoline.mutableLambdaCaptures().push_back(name);
       }
     }
     for (Expr &param : params) {
-      param.args.clear();
-      param.argNames.clear();
+      if (!param.args().empty()) {
+        param.mutableArgs().clear();
+      }
+      if (!param.argNames().empty()) {
+        param.mutableArgNames().clear();
+      }
     }
-    trampoline.args = std::move(params);
-    trampoline.argNames.resize(trampoline.args.size());
-    trampoline.bodyArguments.push_back(std::move(returnCall));
+    trampoline.mutableArgs() = std::move(params);
+    trampoline.mutableArgNames().resize(trampoline.args().size());
+    trampoline.mutableBodyArguments().push_back(std::move(returnCall));
     lambda = std::move(trampoline);
     return true;
   }
@@ -801,7 +810,7 @@ private:
   bool desugarLambda(Expr &lambda, const NameSet &visible) {
     if (lambda.sourceLine <= 0) {
       // A lambda written as a statement has no position of its own: diagnostics in its body point at the body.
-      for (const Expr &stmt : lambda.bodyArguments) {
+      for (const Expr &stmt : lambda.bodyArguments()) {
         if (stmt.sourceLine > 0) {
           lambda.sourceLine = stmt.sourceLine;
           lambda.sourceColumn = stmt.sourceColumn;
@@ -883,13 +892,13 @@ private:
         method.transforms.push_back(transform);
       }
     }
-    for (const Transform &transform : lambda.transforms) {
+    for (const Transform &transform : lambda.transforms()) {
       if (transform.name == "return") {
         method.transforms.push_back(transform);
       }
     }
-    method.templateArgs = lambda.templateArgs;
-    method.parameters = lambda.args;
+    method.templateArgs = lambda.templateArgs();
+    method.parameters = lambda.args();
     NameSet capturedNames;
     refCaptures_.clear();
     for (const Capture &capture : captures) {
@@ -898,7 +907,7 @@ private:
         refCaptures_.insert(capture.name);
       }
     }
-    method.statements = std::move(lambda.bodyArguments);
+    method.statements = std::move(lambda.mutableBodyArguments());
     for (Expr &stmt : method.statements) {
       if (!renameCaptures(stmt, capturedNames)) {
         return false;
@@ -912,30 +921,30 @@ private:
           continue;
         }
         Expr local;
-        local.kind = Expr::Kind::Call;
+        local.setKind(Expr::Kind::Call);
         local.isBinding = true;
-        local.name = captures[i].name;
-        local.namespacePrefix = lambda.namespacePrefix;
+        local.setName(captures[i].name);
+        local.setNamespacePrefix(lambda.namespacePrefix());
         local.sourceLine = lambda.sourceLine;
         local.sourceColumn = lambda.sourceColumn;
         Transform reference = namedTransform("Reference");
         reference.templateArgs.push_back("C" + std::to_string(i));
-        local.transforms.push_back(std::move(reference));
+        local.mutableTransforms().push_back(std::move(reference));
         if (captures[i].isMutable) {
-          local.transforms.push_back(namedTransform("mut"));
+          local.mutableTransforms().push_back(namedTransform("mut"));
         }
-        local.args.push_back(thisFieldAccess(captures[i].name, lambda));
-        local.argNames.push_back(std::nullopt);
+        local.mutableArgs().push_back(thisFieldAccess(captures[i].name, lambda));
+        local.mutableArgNames().push_back(std::nullopt);
         prologue.push_back(std::move(local));
       }
       method.statements.insert(method.statements.begin(), std::make_move_iterator(prologue.begin()),
                                std::make_move_iterator(prologue.end()));
     }
     for (Expr &stmt : method.statements) {
-      if (stmt.kind == Expr::Kind::Call && stmt.name == "return" && !stmt.isMethodCall) {
+      if (stmt.kind() == Expr::Kind::Call && stmt.name() == "return" && !stmt.isMethodCall) {
         method.hasReturnStatement = true;
-        if (!stmt.args.empty()) {
-          method.returnExpr = stmt.args.front();
+        if (!stmt.args().empty()) {
+          method.returnExpr = stmt.mutableArgs().front();
         }
       }
     }
@@ -953,21 +962,21 @@ private:
     closure.templateArgIsPack.assign(templateParams.size(), false);
     for (size_t i = 0; i < captures.size(); ++i) {
       Expr field;
-      field.kind = Expr::Kind::Call;
+      field.setKind(Expr::Kind::Call);
       field.isBinding = true;
-      field.name = captures[i].name;
-      field.namespacePrefix = structPath;
+      field.setName(captures[i].name);
+      field.setNamespacePrefix(structPath);
       field.sourceLine = lambda.sourceLine;
       field.sourceColumn = lambda.sourceColumn;
       if (captures[i].kind == CaptureKind::Ref) {
         Transform reference = namedTransform("Reference");
         reference.templateArgs.push_back(typeParams[i]);
-        field.transforms.push_back(std::move(reference));
+        field.mutableTransforms().push_back(std::move(reference));
       } else {
-        field.transforms.push_back(namedTransform(typeParams[i]));
+        field.mutableTransforms().push_back(namedTransform(typeParams[i]));
       }
       if (captures[i].isMutable) {
-        field.transforms.push_back(namedTransform("mut"));
+        field.mutableTransforms().push_back(namedTransform("mut"));
       }
       closure.statements.push_back(std::move(field));
     }
@@ -991,59 +1000,59 @@ private:
       }
     }
     Expr construct;
-    construct.kind = Expr::Kind::Call;
-    construct.name = structPath;
-    construct.namespacePrefix = closureNamespace_;
+    construct.setKind(Expr::Kind::Call);
+    construct.setName(structPath);
+    construct.setNamespacePrefix(closureNamespace_);
     construct.isBraceConstructor = true;
-    construct.templateArgs = templateParams;
+    construct.mutableTemplateArgs() = templateParams;
     construct.sourceLine = lambda.sourceLine;
     construct.sourceColumn = lambda.sourceColumn;
     for (size_t i = 0; i < captures.size(); ++i) {
       Expr param;
-      param.kind = Expr::Kind::Call;
+      param.setKind(Expr::Kind::Call);
       param.isBinding = true;
-      param.name = captures[i].name;
-      param.namespacePrefix = factoryPath;
+      param.setName(captures[i].name);
+      param.setNamespacePrefix(factoryPath);
       param.sourceLine = lambda.sourceLine;
       param.sourceColumn = lambda.sourceColumn;
-      param.transforms.push_back(namedTransform(typeParams[i]));
+      param.mutableTransforms().push_back(namedTransform(typeParams[i]));
       factory.parameters.push_back(std::move(param));
       if (captures[i].kind == CaptureKind::Move) {
         Expr moved;
-        moved.kind = Expr::Kind::Call;
-        moved.name = "move";
-        moved.sourceName = "move";
-        moved.namespacePrefix = closureNamespace_;
+        moved.setKind(Expr::Kind::Call);
+        moved.setName("move");
+        moved.setSourceName("move");
+        moved.setNamespacePrefix(closureNamespace_);
         moved.sourceLine = lambda.sourceLine;
         moved.sourceColumn = lambda.sourceColumn;
-        moved.args.push_back(nameExpr(captures[i].name, lambda));
-        moved.argNames.push_back(std::nullopt);
-        construct.args.push_back(std::move(moved));
+        moved.mutableArgs().push_back(nameExpr(captures[i].name, lambda));
+        moved.mutableArgNames().push_back(std::nullopt);
+        construct.mutableArgs().push_back(std::move(moved));
       } else {
-        construct.args.push_back(nameExpr(captures[i].name, lambda));
+        construct.mutableArgs().push_back(nameExpr(captures[i].name, lambda));
       }
-      construct.argNames.push_back(captures[i].name);
+      construct.mutableArgNames().push_back(captures[i].name);
     }
     Expr returnCall;
-    returnCall.kind = Expr::Kind::Call;
-    returnCall.name = "return";
-    returnCall.sourceName = "return";
-    returnCall.namespacePrefix = closureNamespace_;
+    returnCall.setKind(Expr::Kind::Call);
+    returnCall.setName("return");
+    returnCall.setSourceName("return");
+    returnCall.setNamespacePrefix(closureNamespace_);
     returnCall.sourceLine = lambda.sourceLine;
     returnCall.sourceColumn = lambda.sourceColumn;
-    returnCall.args.push_back(construct);
-    returnCall.argNames.push_back(std::nullopt);
+    returnCall.mutableArgs().push_back(construct);
+    returnCall.mutableArgNames().push_back(std::nullopt);
     factory.statements.push_back(std::move(returnCall));
     factory.hasReturnStatement = true;
     factory.returnExpr = std::move(construct);
 
     // The lambda expression becomes the factory call.
     Expr call;
-    call.kind = Expr::Kind::Call;
-    call.name = factoryPath;
-    call.sourceName = "lambda";
-    call.templateArgs = outerParams; // the capture types after them are inferred
-    call.namespacePrefix = lambda.namespacePrefix;
+    call.setKind(Expr::Kind::Call);
+    call.setName(factoryPath);
+    call.setSourceName("lambda");
+    call.mutableTemplateArgs() = outerParams; // the capture types after them are inferred
+    call.setNamespacePrefix(lambda.namespacePrefix());
     call.sourceLine = lambda.sourceLine;
     call.sourceColumn = lambda.sourceColumn;
     for (Capture &capture : captures) {
@@ -1051,28 +1060,28 @@ private:
       if (capture.kind == CaptureKind::Init) {
         arg = std::move(*capture.initializer);
       } else if (capture.kind == CaptureKind::Ref) {
-        arg.kind = Expr::Kind::Call;
-        arg.name = "location";
-        arg.sourceName = "location";
-        arg.namespacePrefix = lambda.namespacePrefix;
+        arg.setKind(Expr::Kind::Call);
+        arg.setName("location");
+        arg.setSourceName("location");
+        arg.setNamespacePrefix(lambda.namespacePrefix());
         arg.sourceLine = lambda.sourceLine;
         arg.sourceColumn = lambda.sourceColumn;
-        arg.args.push_back(nameExpr(capture.name, lambda));
-        arg.argNames.push_back(std::nullopt);
+        arg.mutableArgs().push_back(nameExpr(capture.name, lambda));
+        arg.mutableArgNames().push_back(std::nullopt);
       } else if (capture.kind == CaptureKind::Move) {
-        arg.kind = Expr::Kind::Call;
-        arg.name = "move";
-        arg.sourceName = "move";
-        arg.namespacePrefix = lambda.namespacePrefix;
+        arg.setKind(Expr::Kind::Call);
+        arg.setName("move");
+        arg.setSourceName("move");
+        arg.setNamespacePrefix(lambda.namespacePrefix());
         arg.sourceLine = lambda.sourceLine;
         arg.sourceColumn = lambda.sourceColumn;
-        arg.args.push_back(nameExpr(capture.name, lambda));
-        arg.argNames.push_back(std::nullopt);
+        arg.mutableArgs().push_back(nameExpr(capture.name, lambda));
+        arg.mutableArgNames().push_back(std::nullopt);
       } else {
         arg = nameExpr(capture.name, lambda);
       }
-      call.args.push_back(std::move(arg));
-      call.argNames.push_back(std::nullopt);
+      call.mutableArgs().push_back(std::move(arg));
+      call.mutableArgNames().push_back(std::nullopt);
     }
 
     bool hasRefCapture = false;
@@ -1090,17 +1099,17 @@ private:
     // `location(name)` where the binding lives (a reference does not pass through a factory parameter). The
     // monomorphizer infers the struct's template arguments from the field arguments.
     Expr inPlace;
-    inPlace.kind = Expr::Kind::Call;
-    inPlace.name = structPath;
-    inPlace.sourceName = "lambda";
-    inPlace.namespacePrefix = lambda.namespacePrefix;
+    inPlace.setKind(Expr::Kind::Call);
+    inPlace.setName(structPath);
+    inPlace.setSourceName("lambda");
+    inPlace.setNamespacePrefix(lambda.namespacePrefix());
     inPlace.isBraceConstructor = true;
-    inPlace.templateArgs = outerParams;
+    inPlace.mutableTemplateArgs() = outerParams;
     inPlace.sourceLine = lambda.sourceLine;
     inPlace.sourceColumn = lambda.sourceColumn;
     for (size_t i = 0; i < captures.size(); ++i) {
-      inPlace.args.push_back(std::move(call.args[i]));
-      inPlace.argNames.push_back(captures[i].name);
+      inPlace.mutableArgs().push_back(std::move(call.mutableArgs()[i]));
+      inPlace.mutableArgNames().push_back(captures[i].name);
     }
     lambda = std::move(inPlace);
     return true;

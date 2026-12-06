@@ -12,37 +12,36 @@ namespace {
 bool isPointerExpression(const Expr &expr,
                          const LocalMap &localsIn,
                          const GetSetupInferenceBuiltinOperatorNameFn &getBuiltinOperatorName) {
-  if (expr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.name());
     return it != localsIn.end() &&
            (it->second.kind == LocalInfo::Kind::Pointer ||
             it->second.kind == LocalInfo::Kind::Reference);
   }
-  if (expr.kind == Expr::Kind::Call && isSimpleCallName(expr, "location")) {
+  if (expr.kind() == Expr::Kind::Call && isSimpleCallName(expr, "location")) {
     return true;
   }
-  if (expr.kind == Expr::Kind::Call) {
+  if (expr.kind() == Expr::Kind::Call) {
     std::string memoryBuiltinName;
     if (getBuiltinMemoryName(expr, memoryBuiltinName)) {
-      if (memoryBuiltinName == "alloc" && expr.templateArgs.size() == 1) {
+      if (memoryBuiltinName == "alloc" && expr.templateArgs().size() == 1) {
         return true;
       }
-      if (memoryBuiltinName == "realloc" && expr.args.size() == 2) {
-        return isPointerExpression(expr.args.front(), localsIn, getBuiltinOperatorName);
+      if (memoryBuiltinName == "realloc" && expr.args().size() == 2) {
+        return isPointerExpression(expr.args().front(), localsIn, getBuiltinOperatorName);
       }
-      if (memoryBuiltinName == "at" && expr.args.size() == 3) {
-        return isPointerExpression(expr.args.front(), localsIn, getBuiltinOperatorName);
+      if (memoryBuiltinName == "at" && expr.args().size() == 3) {
+        return isPointerExpression(expr.args().front(), localsIn, getBuiltinOperatorName);
       }
-      if (memoryBuiltinName == "at_unsafe" && expr.args.size() == 2) {
-        return isPointerExpression(expr.args.front(), localsIn, getBuiltinOperatorName);
+      if (memoryBuiltinName == "at_unsafe" && expr.args().size() == 2) {
+        return isPointerExpression(expr.args().front(), localsIn, getBuiltinOperatorName);
       }
     }
     std::string builtinName;
     if (getBuiltinOperatorName(expr, builtinName) &&
-        (builtinName == "plus" || builtinName == "minus") &&
-        expr.args.size() == 2) {
-      return isPointerExpression(expr.args[0], localsIn, getBuiltinOperatorName) &&
-             !isPointerExpression(expr.args[1], localsIn, getBuiltinOperatorName);
+        (builtinName == "plus" || builtinName == "minus") && expr.args().size() == 2) {
+      return isPointerExpression(expr.args()[0], localsIn, getBuiltinOperatorName) &&
+             !isPointerExpression(expr.args()[1], localsIn, getBuiltinOperatorName);
     }
   }
   return false;
@@ -54,8 +53,8 @@ LocalInfo::ValueKind inferPointerTargetValueKind(
     const Expr &expr,
     const LocalMap &localsIn,
     const GetSetupInferenceBuiltinOperatorNameFn &getBuiltinOperatorName) {
-  if (expr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       return LocalInfo::ValueKind::Unknown;
     }
@@ -71,7 +70,7 @@ LocalInfo::ValueKind inferPointerTargetValueKind(
     }
     return LocalInfo::ValueKind::Unknown;
   }
-  if (expr.kind == Expr::Kind::Call) {
+  if (expr.kind() == Expr::Kind::Call) {
     // Note: a bare `at`/`at_unsafe` builtin-array-access call on an
     // args-pack-of-pointers/references local deliberately does NOT resolve
     // a pointer target kind here - that access is a collection lookup into
@@ -81,10 +80,10 @@ LocalInfo::ValueKind inferPointerTargetValueKind(
     // targets" and "infers pointer target kinds" tests, which pin Unknown
     // for both an args-pack-of-references and an args-pack-of-pointers `at`
     // call).
-    if (isSimpleCallName(expr, "location") && expr.args.size() == 1) {
-      const Expr &target = expr.args.front();
-      if (target.kind == Expr::Kind::Name) {
-        auto it = localsIn.find(target.name);
+    if (isSimpleCallName(expr, "location") && expr.args().size() == 1) {
+      const Expr &target = expr.args().front();
+      if (target.kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(target.name());
         if (it != localsIn.end()) {
           if (hasKeyValueKinds(it->second)) {
             return it->second.keyValueValueKind;
@@ -100,26 +99,25 @@ LocalInfo::ValueKind inferPointerTargetValueKind(
     }
     std::string memoryBuiltinName;
     if (getBuiltinMemoryName(expr, memoryBuiltinName)) {
-      if (memoryBuiltinName == "alloc" && expr.templateArgs.size() == 1) {
-        return valueKindFromTypeName(expr.templateArgs.front());
+      if (memoryBuiltinName == "alloc" && expr.templateArgs().size() == 1) {
+        return valueKindFromTypeName(expr.templateArgs().front());
       }
-      if (memoryBuiltinName == "realloc" && expr.args.size() == 2) {
-        return inferPointerTargetValueKind(expr.args.front(), localsIn, getBuiltinOperatorName);
+      if (memoryBuiltinName == "realloc" && expr.args().size() == 2) {
+        return inferPointerTargetValueKind(expr.args().front(), localsIn, getBuiltinOperatorName);
       }
-      if (memoryBuiltinName == "at" && expr.args.size() == 3) {
-        return inferPointerTargetValueKind(expr.args.front(), localsIn, getBuiltinOperatorName);
+      if (memoryBuiltinName == "at" && expr.args().size() == 3) {
+        return inferPointerTargetValueKind(expr.args().front(), localsIn, getBuiltinOperatorName);
       }
-      if (memoryBuiltinName == "at_unsafe" && expr.args.size() == 2) {
-        return inferPointerTargetValueKind(expr.args.front(), localsIn, getBuiltinOperatorName);
+      if (memoryBuiltinName == "at_unsafe" && expr.args().size() == 2) {
+        return inferPointerTargetValueKind(expr.args().front(), localsIn, getBuiltinOperatorName);
       }
     }
     std::string builtinName;
     if (getBuiltinOperatorName(expr, builtinName) &&
-        (builtinName == "plus" || builtinName == "minus") &&
-        expr.args.size() == 2 &&
-        isPointerExpression(expr.args[0], localsIn, getBuiltinOperatorName) &&
-        !isPointerExpression(expr.args[1], localsIn, getBuiltinOperatorName)) {
-      return inferPointerTargetValueKind(expr.args[0], localsIn, getBuiltinOperatorName);
+        (builtinName == "plus" || builtinName == "minus") && expr.args().size() == 2 &&
+        isPointerExpression(expr.args()[0], localsIn, getBuiltinOperatorName) &&
+        !isPointerExpression(expr.args()[1], localsIn, getBuiltinOperatorName)) {
+      return inferPointerTargetValueKind(expr.args()[0], localsIn, getBuiltinOperatorName);
     }
   }
   return LocalInfo::ValueKind::Unknown;
@@ -129,14 +127,14 @@ LocalInfo::ValueKind inferBufferElementValueKind(
     const Expr &expr,
     const LocalMap &localsIn,
     const ExprLocalsValueKindFn &inferArrayElementKind) {
-  if (expr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.name());
     if (it != localsIn.end() && it->second.kind == LocalInfo::Kind::Buffer) {
       return it->second.valueKind;
     }
     return LocalInfo::ValueKind::Unknown;
   }
-  if (expr.kind == Expr::Kind::Call) {
+  if (expr.kind() == Expr::Kind::Call) {
     // Note: a bare `at`/`at_unsafe` builtin-array-access call on an
     // args-pack-of-buffers/buffer-references/buffer-pointers local
     // deliberately does NOT resolve a buffer element kind here (directly,
@@ -147,10 +145,10 @@ LocalInfo::ValueKind inferBufferElementValueKind(
     // "infers buffer element kinds" test, which pins Unknown for a packed
     // buffer access, a borrowed-buffer-reference dereference, and a
     // buffer-pointer dereference).
-    if (isSimpleCallName(expr, "dereference") && expr.args.size() == 1) {
-      const Expr &targetExpr = expr.args.front();
-      if (targetExpr.kind == Expr::Kind::Name) {
-        auto it = localsIn.find(targetExpr.name);
+    if (isSimpleCallName(expr, "dereference") && expr.args().size() == 1) {
+      const Expr &targetExpr = expr.args().front();
+      if (targetExpr.kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(targetExpr.name());
         if (it != localsIn.end() &&
             ((it->second.kind == LocalInfo::Kind::Reference && it->second.referenceToBuffer) ||
              (it->second.kind == LocalInfo::Kind::Pointer && it->second.pointerToBuffer))) {
@@ -158,11 +156,11 @@ LocalInfo::ValueKind inferBufferElementValueKind(
         }
       }
     }
-    if (isSimpleCallName(expr, "buffer") && expr.templateArgs.size() == 1) {
-      return valueKindFromTypeName(expr.templateArgs.front());
+    if (isSimpleCallName(expr, "buffer") && expr.templateArgs().size() == 1) {
+      return valueKindFromTypeName(expr.templateArgs().front());
     }
-    if (isSimpleCallName(expr, "upload") && expr.args.size() == 1) {
-      return inferArrayElementKind(expr.args.front(), localsIn);
+    if (isSimpleCallName(expr, "upload") && expr.args().size() == 1) {
+      return inferArrayElementKind(expr.args().front(), localsIn);
     }
   }
   return LocalInfo::ValueKind::Unknown;
@@ -177,8 +175,8 @@ LocalInfo::ValueKind inferArrayElementValueKind(
     const ResolveSetupInferenceArrayReturnKindFn &resolveDirectCallArrayReturnKind,
     const ResolveSetupInferenceArrayReturnKindFn &resolveCountMethodArrayReturnKind,
     const ResolveSetupInferenceArrayReturnKindFn &resolveMethodCallArrayReturnKind) {
-  if (expr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.name());
     if (it != localsIn.end()) {
       if (it->second.kind == LocalInfo::Kind::Array || it->second.kind == LocalInfo::Kind::Vector ||
           hasKeyValueKinds(it->second) || it->second.kind == LocalInfo::Kind::Buffer ||
@@ -189,9 +187,9 @@ LocalInfo::ValueKind inferArrayElementValueKind(
     }
     return LocalInfo::ValueKind::Unknown;
   }
-  if (expr.kind == Expr::Kind::Call) {
-    if (!expr.isMethodCall && isSimpleCallName(expr, "readback") && expr.args.size() == 1) {
-      LocalInfo::ValueKind bufferKind = inferBufferElementKind(expr.args.front(), localsIn);
+  if (expr.kind() == Expr::Kind::Call) {
+    if (!expr.isMethodCall && isSimpleCallName(expr, "readback") && expr.args().size() == 1) {
+      LocalInfo::ValueKind bufferKind = inferBufferElementKind(expr.args().front(), localsIn);
       if (bufferKind != LocalInfo::ValueKind::Unknown && bufferKind != LocalInfo::ValueKind::String) {
         return bufferKind;
       }
@@ -219,11 +217,11 @@ LocalInfo::ValueKind inferArrayElementValueKind(
     std::string collection;
     if (getBuiltinCollectionName(expr, collection)) {
       if ((collection == "array" || collection == "vector" || collection == "soa") &&
-          expr.templateArgs.size() == 1) {
-        return valueKindFromTypeName(expr.templateArgs.front());
+          expr.templateArgs().size() == 1) {
+        return valueKindFromTypeName(expr.templateArgs().front());
       }
-      if (collection == "map" && expr.templateArgs.size() == 2) {
-        return valueKindFromTypeName(expr.templateArgs.back());
+      if (collection == "map" && expr.templateArgs().size() == 2) {
+        return valueKindFromTypeName(expr.templateArgs().back());
       }
     }
   }
@@ -329,7 +327,7 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
   if (!getBuiltinArrayAccessName(expr, accessName)) {
     return ArrayKeyValueAccessElementKindResolution::NotMatched;
   }
-  if (expr.args.size() != 2) {
+  if (expr.args().size() != 2) {
     return ArrayKeyValueAccessElementKindResolution::Resolved;
   }
   // TODO-5302 round 10: every real compiled program assigns a nonzero
@@ -352,7 +350,7 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
   }
 
   auto hasNamedArgs = [&]() {
-    for (const auto &argName : expr.argNames) {
+    for (const auto &argName : expr.argNames()) {
       if (argName.has_value()) {
         return true;
       }
@@ -360,13 +358,13 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
     return false;
   };
   auto isKnownCollectionAccessReceiverExpr = [&](const Expr &candidate) -> bool {
-    if (candidate.kind != Expr::Kind::Name) {
+    if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
     if (isGraphOrFallbackStringReceiver(candidate, nullptr)) {
       return true;
     }
-    auto it = localsIn.find(candidate.name);
+    auto it = localsIn.find(candidate.name());
     if (it == localsIn.end()) {
       return false;
     }
@@ -382,7 +380,7 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
 
   std::vector<size_t> receiverIndices;
   auto appendReceiverIndex = [&](size_t index) {
-    if (index >= expr.args.size()) {
+    if (index >= expr.args().size()) {
       return;
     }
     for (size_t existing : receiverIndices) {
@@ -395,15 +393,16 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
   const bool hasNamedArgsValue = hasNamedArgs();
   if (hasNamedArgsValue) {
     bool hasValuesNamedReceiver = false;
-    for (size_t i = 0; i < expr.args.size(); ++i) {
-      if (i < expr.argNames.size() && expr.argNames[i].has_value() && *expr.argNames[i] == "values") {
+    for (size_t i = 0; i < expr.args().size(); ++i) {
+      if (i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+          *expr.argNames()[i] == "values") {
         appendReceiverIndex(i);
         hasValuesNamedReceiver = true;
       }
     }
     if (!hasValuesNamedReceiver) {
       appendReceiverIndex(0);
-      for (size_t i = 1; i < expr.args.size(); ++i) {
+      for (size_t i = 1; i < expr.args().size(); ++i) {
         appendReceiverIndex(i);
       }
     }
@@ -411,31 +410,34 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
     appendReceiverIndex(0);
   }
   const bool probePositionalReorderedReceiver =
-      !hasNamedArgsValue && expr.args.size() > 1 &&
-      (expr.args.front().kind == Expr::Kind::Literal || expr.args.front().kind == Expr::Kind::BoolLiteral ||
-       expr.args.front().kind == Expr::Kind::FloatLiteral || expr.args.front().kind == Expr::Kind::StringLiteral ||
-       (expr.args.front().kind == Expr::Kind::Name &&
-        !isKnownCollectionAccessReceiverExpr(expr.args.front())));
+      !hasNamedArgsValue && expr.args().size() > 1 &&
+      (expr.args().front().kind() == Expr::Kind::Literal ||
+       expr.args().front().kind() == Expr::Kind::BoolLiteral ||
+       expr.args().front().kind() == Expr::Kind::FloatLiteral ||
+       expr.args().front().kind() == Expr::Kind::StringLiteral ||
+       (expr.args().front().kind() == Expr::Kind::Name &&
+        !isKnownCollectionAccessReceiverExpr(expr.args().front())));
   if (probePositionalReorderedReceiver) {
-    for (size_t i = 1; i < expr.args.size(); ++i) {
+    for (size_t i = 1; i < expr.args().size(); ++i) {
       appendReceiverIndex(i);
     }
   }
   const bool hasAlternativeCollectionReceiver =
       probePositionalReorderedReceiver &&
       std::any_of(receiverIndices.begin(), receiverIndices.end(), [&](size_t index) {
-        return index > 0 && index < expr.args.size() && isKnownCollectionAccessReceiverExpr(expr.args[index]);
+        return index > 0 && index < expr.args().size() &&
+               isKnownCollectionAccessReceiverExpr(expr.args()[index]);
       });
 
   for (size_t receiverIndex : receiverIndices) {
-    if (receiverIndex >= expr.args.size()) {
+    if (receiverIndex >= expr.args().size()) {
       continue;
     }
     if (hasAlternativeCollectionReceiver && receiverIndex == 0) {
       continue;
     }
-    const Expr &target = expr.args[receiverIndex];
-    if (target.kind == Expr::Kind::StringLiteral) {
+    const Expr &target = expr.args()[receiverIndex];
+    if (target.kind() == Expr::Kind::StringLiteral) {
       kindOut = LocalInfo::ValueKind::Int32;
       return ArrayKeyValueAccessElementKindResolution::Resolved;
     }
@@ -449,8 +451,8 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
       return ArrayKeyValueAccessElementKindResolution::Resolved;
     }
 
-    if (target.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(target.name);
+    if (target.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(target.name());
       if (it != localsIn.end() &&
           ((it->second.kind == LocalInfo::Kind::Value) ||
            (it->second.kind == LocalInfo::Kind::Reference) ||
@@ -460,7 +462,7 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
         kindOut = it->second.keyValueValueKind;
         return ArrayKeyValueAccessElementKindResolution::Resolved;
       }
-    } else if (target.kind == Expr::Kind::Call) {
+    } else if (target.kind() == Expr::Kind::Call) {
       LocalInfo::ValueKind callValueKind = LocalInfo::ValueKind::Unknown;
       if (resolveCallCollectionAccessValueKind &&
           resolveCallCollectionAccessValueKind(target, localsIn, callValueKind)) {
@@ -468,8 +470,9 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
         return ArrayKeyValueAccessElementKindResolution::Resolved;
       }
       std::string collection;
-      if (getBuiltinCollectionName(target, collection) && collection == "map" && target.templateArgs.size() == 2) {
-        const LocalInfo::ValueKind valueKind = valueKindFromTypeName(target.templateArgs[1]);
+      if (getBuiltinCollectionName(target, collection) && collection == "map" &&
+          target.templateArgs().size() == 2) {
+        const LocalInfo::ValueKind valueKind = valueKindFromTypeName(target.templateArgs()[1]);
         if (valueKind != LocalInfo::ValueKind::Unknown) {
           kindOut = valueKind;
           return ArrayKeyValueAccessElementKindResolution::Resolved;
@@ -478,25 +481,26 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
     }
 
     LocalInfo::ValueKind elementKind = LocalInfo::ValueKind::Unknown;
-    if (target.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(target.name);
-        if (it != localsIn.end()) {
-          if (it->second.kind == LocalInfo::Kind::Array || it->second.kind == LocalInfo::Kind::Vector) {
-            elementKind = it->second.valueKind;
-          } else if (it->second.kind == LocalInfo::Kind::Reference &&
-                     (it->second.referenceToArray || it->second.referenceToVector)) {
-            elementKind = it->second.valueKind;
-          } else if (it->second.kind == LocalInfo::Kind::Pointer && it->second.pointerToArray) {
-            elementKind = it->second.valueKind;
-          } else if (it->second.kind == LocalInfo::Kind::Pointer && it->second.pointerToVector) {
-            elementKind = it->second.valueKind;
-          }
+    if (target.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(target.name());
+      if (it != localsIn.end()) {
+        if (it->second.kind == LocalInfo::Kind::Array ||
+            it->second.kind == LocalInfo::Kind::Vector) {
+          elementKind = it->second.valueKind;
+        } else if (it->second.kind == LocalInfo::Kind::Reference &&
+                   (it->second.referenceToArray || it->second.referenceToVector)) {
+          elementKind = it->second.valueKind;
+        } else if (it->second.kind == LocalInfo::Kind::Pointer && it->second.pointerToArray) {
+          elementKind = it->second.valueKind;
+        } else if (it->second.kind == LocalInfo::Kind::Pointer && it->second.pointerToVector) {
+          elementKind = it->second.valueKind;
         }
-    } else if (target.kind == Expr::Kind::Call) {
+      }
+    } else if (target.kind() == Expr::Kind::Call) {
       std::string collection;
-      if (getBuiltinCollectionName(target, collection) && (collection == "array" || collection == "vector") &&
-          target.templateArgs.size() == 1) {
-        elementKind = valueKindFromTypeName(target.templateArgs.front());
+      if (getBuiltinCollectionName(target, collection) &&
+          (collection == "array" || collection == "vector") && target.templateArgs().size() == 1) {
+        elementKind = valueKindFromTypeName(target.templateArgs().front());
       }
     }
     if (elementKind != LocalInfo::ValueKind::Unknown) {
@@ -557,7 +561,7 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
   LocalInfo::ValueKind lastKind = LocalInfo::ValueKind::Unknown;
   for (const auto &bodyExpr : bodyExpressions) {
     if (bodyExpr.isBinding) {
-      if (bodyExpr.args.size() != 1) {
+      if (bodyExpr.args().size() != 1) {
         return LocalInfo::ValueKind::Unknown;
       }
       LocalInfo info;
@@ -565,7 +569,7 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
       info.isMutable = isBindingMutableFn(bodyExpr);
       const StatementBindingTypeInfo typeInfo =
           inferStatementBindingTypeInfo(bodyExpr,
-                                        bodyExpr.args.front(),
+                                        bodyExpr.args().front(),
                                         bodyLocals,
                                         hasExplicitBindingTypeTransformFn,
                                         bindingKindFn,
@@ -581,7 +585,7 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
       info.structTypeName = typeInfo.structTypeName;
       if (info.valueKind == LocalInfo::ValueKind::Unknown && info.kind == LocalInfo::Kind::Value) {
         std::string builtinComparison;
-        if (getBuiltinComparisonName(bodyExpr.args.front(), builtinComparison)) {
+        if (getBuiltinComparisonName(bodyExpr.args().front(), builtinComparison)) {
           info.valueKind = LocalInfo::ValueKind::Bool;
         } else {
           info.valueKind = LocalInfo::ValueKind::Int32;
@@ -590,7 +594,7 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
       applyStructArrayInfoFn(bodyExpr, info);
       applyStructValueInfoFn(bodyExpr, info);
       if (info.structTypeName.empty() && info.kind == LocalInfo::Kind::Value) {
-        std::string inferredStruct = inferStructExprPathFn(bodyExpr.args.front(), bodyLocals);
+        std::string inferredStruct = inferStructExprPathFn(bodyExpr.args().front(), bodyLocals);
         if (!inferredStruct.empty()) {
           info.structTypeName = inferredStruct;
         }
@@ -598,17 +602,17 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
       if (info.kind == LocalInfo::Kind::Value && !info.structTypeName.empty()) {
         info.valueKind = LocalInfo::ValueKind::Int64;
       }
-      bodyLocals.emplace(bodyExpr.name, info);
+      bodyLocals.emplace(bodyExpr.name(), info);
       continue;
     }
     if (isReturnCall(bodyExpr)) {
-      if (bodyExpr.args.size() != 1) {
+      if (bodyExpr.args().size() != 1) {
         return LocalInfo::ValueKind::Unknown;
       }
-      LocalInfo::ValueKind returnKind = inferExprKindFn(bodyExpr.args.front(), bodyLocals);
+      LocalInfo::ValueKind returnKind = inferExprKindFn(bodyExpr.args().front(), bodyLocals);
       if (returnKind == LocalInfo::ValueKind::Unknown) {
         std::string builtinComparison;
-        if (getBuiltinComparisonName(bodyExpr.args.front(), builtinComparison)) {
+        if (getBuiltinComparisonName(bodyExpr.args().front(), builtinComparison)) {
           returnKind = LocalInfo::ValueKind::Bool;
         }
       }

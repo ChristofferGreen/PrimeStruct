@@ -3,7 +3,7 @@
 namespace primec::semantics {
 
 bool isPrivateFieldBinding(const Expr &fieldBinding) {
-  for (const auto &transform : fieldBinding.transforms) {
+  for (const auto &transform : fieldBinding.transforms()) {
     if (transform.name == "private") {
       return true;
     }
@@ -38,7 +38,7 @@ std::string privateFieldViolation(const std::unordered_map<std::string, const De
     return {};
   }
   for (const Expr &stmt : defIt->second->statements) {
-    if (stmt.isBinding && stmt.name == fieldName && isPrivateFieldBinding(stmt)) {
+    if (stmt.isBinding && stmt.name() == fieldName && isPrivateFieldBinding(stmt)) {
       return privateFieldDiagnostic(structPath, fieldName);
     }
   }

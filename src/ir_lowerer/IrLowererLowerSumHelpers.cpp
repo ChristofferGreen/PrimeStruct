@@ -58,12 +58,12 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
     }
 
     bool SumHelpersContext::isLegacyResultOkCall(const Expr &expr) {
-      return expr.kind == Expr::Kind::Call && expr.isMethodCall &&
-             !expr.isFieldAccess && expr.name == "ok" &&
-             !expr.args.empty() && expr.args.front().kind == Expr::Kind::Name &&
-             expr.args.front().name == "Result" &&
-             expr.templateArgs.empty() && !expr.hasBodyArguments &&
-             expr.bodyArguments.empty() && !hasNamedArguments(expr.argNames);
+      return expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.isFieldAccess &&
+             expr.name() == "ok" && !expr.args().empty() &&
+             expr.args().front().kind() == Expr::Kind::Name &&
+             expr.args().front().name() == "Result" && expr.templateArgs().empty() &&
+             !expr.hasBodyArguments && expr.bodyArguments().empty() &&
+             !hasNamedArguments(expr.argNames());
     }
 
     std::string SumHelpersContext::stripGeneratedResultHelperSuffix(std::string helperPath) {
@@ -79,14 +79,12 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
     }
 
     bool SumHelpersContext::isStdlibResultVariantHelperCall(const Expr &expr, const std::string &variantName) {
-      if (expr.kind != Expr::Kind::Call || expr.hasBodyArguments ||
-          !expr.bodyArguments.empty() || hasNamedArguments(expr.argNames)) {
+      if (expr.kind() != Expr::Kind::Call || expr.hasBodyArguments ||
+          !expr.bodyArguments().empty() || hasNamedArguments(expr.argNames())) {
         return false;
       }
-      const std::string normalizedExprName =
-          stripGeneratedResultHelperSuffix(expr.name);
-      const std::string normalizedSourceName =
-          stripGeneratedResultHelperSuffix(expr.sourceName);
+      const std::string normalizedExprName = stripGeneratedResultHelperSuffix(expr.name());
+      const std::string normalizedSourceName = stripGeneratedResultHelperSuffix(expr.sourceName());
       const std::string resultVariantCallName = "Result." + variantName;
       if ((normalizedExprName == resultVariantCallName ||
            normalizedSourceName == resultVariantCallName) &&
@@ -100,26 +98,22 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
         return true;
       }
       if (!expr.isMethodCall &&
-          (normalizedExprName == variantName ||
-           normalizedSourceName == variantName) &&
-          (expr.namespacePrefix == "Result" ||
-           expr.namespacePrefix == "/result/Result" ||
-           expr.namespacePrefix == "/std/result/Result")) {
+          (normalizedExprName == variantName || normalizedSourceName == variantName) &&
+          (expr.namespacePrefix() == "Result" || expr.namespacePrefix() == "/result/Result" ||
+           expr.namespacePrefix() == "/std/result/Result")) {
         return true;
       }
       if (!expr.isMethodCall &&
-          (normalizedExprName == variantName ||
-           normalizedSourceName == variantName) &&
-          expr.templateArgs.size() == 2) {
+          (normalizedExprName == variantName || normalizedSourceName == variantName) &&
+          expr.templateArgs().size() == 2) {
         return true;
       }
       if (expr.isMethodCall &&
-          (normalizedExprName == variantName ||
-           normalizedSourceName == variantName) &&
-          !expr.args.empty() && expr.args.front().kind == Expr::Kind::Name &&
-          (expr.args.front().name == "Result" ||
-           expr.args.front().name == "/result/Result" ||
-           expr.args.front().name == "/std/result/Result")) {
+          (normalizedExprName == variantName || normalizedSourceName == variantName) &&
+          !expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
+          (expr.args().front().name() == "Result" ||
+           expr.args().front().name() == "/result/Result" ||
+           expr.args().front().name() == "/std/result/Result")) {
         return true;
       }
       const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
@@ -158,34 +152,34 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
     }
 
     unsigned SumHelpersContext::stdlibResultVariantHelperPayloadIndex(const Expr &expr) {
-      return !expr.args.empty() && expr.args.front().kind == Expr::Kind::Name &&
-                     expr.args.front().name == "Result"
+      return !expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
+                     expr.args().front().name() == "Result"
                  ? 1u
                  : 0u;
     }
 
     bool SumHelpersContext::isLegacyResultMapCall(const Expr &expr) {
-      return expr.kind == Expr::Kind::Call && !expr.isFieldAccess && expr.name == "map" &&
-             expr.args.size() == 3 && expr.args.front().kind == Expr::Kind::Name &&
-             expr.args.front().name == "Result" &&
-             expr.templateArgs.empty() && !expr.hasBodyArguments &&
-             expr.bodyArguments.empty() && !hasNamedArguments(expr.argNames);
+      return expr.kind() == Expr::Kind::Call && !expr.isFieldAccess && expr.name() == "map" &&
+             expr.args().size() == 3 && expr.args().front().kind() == Expr::Kind::Name &&
+             expr.args().front().name() == "Result" && expr.templateArgs().empty() &&
+             !expr.hasBodyArguments && expr.bodyArguments().empty() &&
+             !hasNamedArguments(expr.argNames());
     }
 
     bool SumHelpersContext::isLegacyResultAndThenCall(const Expr &expr) {
-      return expr.kind == Expr::Kind::Call && !expr.isFieldAccess && expr.name == "and_then" &&
-             expr.args.size() == 3 && expr.args.front().kind == Expr::Kind::Name &&
-             expr.args.front().name == "Result" &&
-             expr.templateArgs.empty() && !expr.hasBodyArguments &&
-             expr.bodyArguments.empty() && !hasNamedArguments(expr.argNames);
+      return expr.kind() == Expr::Kind::Call && !expr.isFieldAccess && expr.name() == "and_then" &&
+             expr.args().size() == 3 && expr.args().front().kind() == Expr::Kind::Name &&
+             expr.args().front().name() == "Result" && expr.templateArgs().empty() &&
+             !expr.hasBodyArguments && expr.bodyArguments().empty() &&
+             !hasNamedArguments(expr.argNames());
     }
 
     bool SumHelpersContext::isLegacyResultMap2Call(const Expr &expr) {
-      return expr.kind == Expr::Kind::Call && !expr.isFieldAccess && expr.name == "map2" &&
-             expr.args.size() == 4 && expr.args.front().kind == Expr::Kind::Name &&
-             expr.args.front().name == "Result" &&
-             expr.templateArgs.empty() && !expr.hasBodyArguments &&
-             expr.bodyArguments.empty() && !hasNamedArguments(expr.argNames);
+      return expr.kind() == Expr::Kind::Call && !expr.isFieldAccess && expr.name() == "map2" &&
+             expr.args().size() == 4 && expr.args().front().kind() == Expr::Kind::Name &&
+             expr.args().front().name() == "Result" && expr.templateArgs().empty() &&
+             !expr.hasBodyArguments && expr.bodyArguments().empty() &&
+             !hasNamedArguments(expr.argNames());
     }
 
     std::string SumHelpersContext::sumPayloadTypeText(const SumVariant &variant) {
@@ -427,9 +421,9 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
         }
       }
       Expr syntheticTypeExpr;
-      syntheticTypeExpr.kind = Expr::Kind::Call;
-      syntheticTypeExpr.name = normalized;
-      syntheticTypeExpr.namespacePrefix = namespacePrefix;
+      syntheticTypeExpr.setKind(Expr::Kind::Call);
+      syntheticTypeExpr.setName(normalized);
+      syntheticTypeExpr.setNamespacePrefix(namespacePrefix);
       addCandidate(resolveExprPath(syntheticTypeExpr));
 
       std::sort(candidatePaths.begin(), candidatePaths.end());
@@ -548,10 +542,10 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
     }
 
     const SumVariant * SumHelpersContext::unitVariantForNameExpr(const Definition &sumDef, const Expr &expr) {
-      if (expr.kind != Expr::Kind::Name) {
+      if (expr.kind() != Expr::Kind::Name) {
         return nullptr;
       }
-      const SumVariant *variant = findSumVariantByName(sumDef, expr.name);
+      const SumVariant *variant = findSumVariantByName(sumDef, expr.name());
       return variant != nullptr && !variant->hasPayload ? variant : nullptr;
     }
 
@@ -559,17 +553,16 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       if (const SumVariant *variant = unitVariantForNameExpr(sumDef, arg)) {
         return variant;
       }
-      if (arg.kind != Expr::Kind::Call || arg.name != "block" ||
-          !arg.hasBodyArguments || !arg.args.empty() ||
-          arg.bodyArguments.size() != 1) {
+      if (arg.kind() != Expr::Kind::Call || arg.name() != "block" || !arg.hasBodyArguments ||
+          !arg.args().empty() || arg.bodyArguments().size() != 1) {
         return nullptr;
       }
-      return unitVariantForNameExpr(sumDef, arg.bodyArguments.front());
+      return unitVariantForNameExpr(sumDef, arg.bodyArguments().front());
     }
 
     const SumVariant * SumHelpersContext::payloadVariantForConstructorArg(const Definition &sumDef, const Expr &arg) {
       const SumVariant *matchedVariant = nullptr;
-      for (const auto &transform : arg.transforms) {
+      for (const auto &transform : arg.transforms()) {
         if (!transform.arguments.empty()) {
           continue;
         }
@@ -599,7 +592,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
             const Definition &targetSum,
             LoweredSumVariantSelection &selectionOut) {
       selectionOut = {};
-      if (initializer.kind != Expr::Kind::Call || initializer.isMethodCall ||
+      if (initializer.kind() != Expr::Kind::Call || initializer.isMethodCall ||
           initializer.isFieldAccess) {
         return false;
       }
@@ -616,29 +609,27 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
         const size_t slash = targetPath.find_last_of('/');
         const std::string targetName =
             slash == std::string::npos ? targetPath : targetPath.substr(slash + 1);
-        return initializer.name == targetName ||
-               initializer.name == targetPath ||
+        return initializer.name() == targetName || initializer.name() == targetPath ||
                (!targetPath.empty() && targetPath.front() == '/' &&
-                initializer.name == targetPath.substr(1));
+                initializer.name() == targetPath.substr(1));
       };
       const Definition *constructorSum =
-          resolveSumDefinitionForTypeText(initializer.name, initializer.namespacePrefix);
+          resolveSumDefinitionForTypeText(initializer.name(), initializer.namespacePrefix());
       if ((constructorSum == nullptr || constructorSum->fullPath != targetSum.fullPath) &&
           !constructorNameMatchesTargetSum()) {
         return false;
       }
-      const std::vector<Expr> *constructorArgs = &initializer.args;
-      const std::vector<std::optional<std::string>> *constructorArgNames =
-          &initializer.argNames;
+      const std::vector<Expr> *constructorArgs = &initializer.args();
+      const std::vector<std::optional<std::string>> *constructorArgNames = &initializer.argNames();
       std::vector<Expr> normalizedArgs;
       std::vector<std::optional<std::string>> normalizedArgNames;
-      if (initializer.args.size() == 1 && initializer.argNames.size() == 1 &&
-          !initializer.argNames.front().has_value() &&
-          initializer.args.front().kind == Expr::Kind::Call &&
-          initializer.args.front().name == "block" &&
-          initializer.args.front().hasBodyArguments &&
-          initializer.args.front().bodyArguments.empty() &&
-          initializer.args.front().args.empty()) {
+      if (initializer.args().size() == 1 && initializer.argNames().size() == 1 &&
+          !initializer.argNames().front().has_value() &&
+          initializer.args().front().kind() == Expr::Kind::Call &&
+          initializer.args().front().name() == "block" &&
+          initializer.args().front().hasBodyArguments &&
+          initializer.args().front().bodyArguments().empty() &&
+          initializer.args().front().args().empty()) {
         constructorArgs = &normalizedArgs;
         constructorArgNames = &normalizedArgNames;
       }
@@ -689,8 +680,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
           }
           const size_t payloadIndex =
               stdlibResultVariantHelperPayloadIndex(initializer);
-          if (variant->hasPayload !=
-              (initializer.args.size() == payloadIndex + 1)) {
+          if (variant->hasPayload != (initializer.args().size() == payloadIndex + 1)) {
             return false;
           }
           LoweredSumPayloadStorageInfo payloadInfo;
@@ -701,7 +691,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
           selectionOut.sumDef = &targetSum;
           selectionOut.variant = variant;
           selectionOut.payloadExpr =
-              variant->hasPayload ? &initializer.args[payloadIndex] : nullptr;
+              variant->hasPayload ? &initializer.args()[payloadIndex] : nullptr;
           selectionOut.payloadKind = payloadInfo.valueKind;
           selectionOut.payloadLifecyclePath = payloadInfo.lifecyclePath;
           selectionOut.payloadStructPath = std::move(payloadInfo.structPath);
@@ -711,14 +701,14 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
         }
       }
       if (isStdlibResultSumDefinition(targetSum) && isLegacyResultOkCall(initializer)) {
-        if (initializer.args.size() != 2 && initializer.args.size() != 1) {
+        if (initializer.args().size() != 2 && initializer.args().size() != 1) {
           return false;
         }
         const SumVariant *variant = findSumVariantByName(targetSum, "ok");
         if (variant == nullptr) {
           return false;
         }
-        if (variant->hasPayload != (initializer.args.size() == 2)) {
+        if (variant->hasPayload != (initializer.args().size() == 2)) {
           return false;
         }
         LoweredSumPayloadStorageInfo payloadInfo;
@@ -728,7 +718,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
         }
         selectionOut.sumDef = &targetSum;
         selectionOut.variant = variant;
-        selectionOut.payloadExpr = variant->hasPayload ? &initializer.args[1] : nullptr;
+        selectionOut.payloadExpr = variant->hasPayload ? &initializer.args()[1] : nullptr;
         selectionOut.payloadKind = payloadInfo.valueKind;
         selectionOut.payloadLifecyclePath = payloadInfo.lifecyclePath;
         selectionOut.payloadStructPath = std::move(payloadInfo.structPath);
@@ -747,9 +737,9 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
         selectionOut.variant = variant;
         return true;
       }
-      if (initializer.kind == Expr::Kind::Call && initializer.name == "block" &&
-          initializer.hasBodyArguments && initializer.bodyArguments.empty() &&
-          initializer.args.empty()) {
+      if (initializer.kind() == Expr::Kind::Call && initializer.name() == "block" &&
+          initializer.hasBodyArguments && initializer.bodyArguments().empty() &&
+          initializer.args().empty()) {
         if (const SumVariant *variant = defaultUnitVariant(targetSum)) {
           selectionOut.sumDef = &targetSum;
           selectionOut.variant = variant;
@@ -813,9 +803,9 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
             return true;
           }
           Expr syntheticTypeExpr;
-          syntheticTypeExpr.kind = Expr::Kind::Call;
-          syntheticTypeExpr.name = normalizedTypeText;
-          syntheticTypeExpr.namespacePrefix = initializer.namespacePrefix;
+          syntheticTypeExpr.setKind(Expr::Kind::Call);
+          syntheticTypeExpr.setName(normalizedTypeText);
+          syntheticTypeExpr.setNamespacePrefix(initializer.namespacePrefix());
           if (const Definition *typeDef = resolveDefinitionCall(syntheticTypeExpr);
               typeDef != nullptr && ir_lowerer::isStructDefinition(*typeDef)) {
             initializerStructPathOut = typeDef->fullPath;
@@ -823,8 +813,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
           }
           if (!targetSum.namespacePrefix.empty() &&
               !normalizedTypeText.empty() && normalizedTypeText.front() != '/') {
-            syntheticTypeExpr.name = normalizedTypeText;
-            syntheticTypeExpr.namespacePrefix = targetSum.namespacePrefix;
+            syntheticTypeExpr.setName(normalizedTypeText);
+            syntheticTypeExpr.setNamespacePrefix(targetSum.namespacePrefix);
             if (const Definition *typeDef = resolveDefinitionCall(syntheticTypeExpr);
                 typeDef != nullptr && ir_lowerer::isStructDefinition(*typeDef)) {
               initializerStructPathOut = typeDef->fullPath;
@@ -832,8 +822,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
             }
           }
           if (!normalizedTypeText.empty() && normalizedTypeText.front() != '/') {
-            syntheticTypeExpr.name = "/" + normalizedTypeText;
-            syntheticTypeExpr.namespacePrefix.clear();
+            syntheticTypeExpr.setName("/" + normalizedTypeText);
+            syntheticTypeExpr.mutableNamespacePrefix().clear();
             if (const Definition *typeDef = resolveDefinitionCall(syntheticTypeExpr);
                 typeDef != nullptr && ir_lowerer::isStructDefinition(*typeDef)) {
               initializerStructPathOut = typeDef->fullPath;
@@ -861,7 +851,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       if (!resolvedInitializerShape.has_value()) {
         initializerKind = inferExprKind(initializer, valueLocals);
         initializerStructPath = inferStructExprPath(initializer, valueLocals);
-        if (initializerStructPath.empty() && initializer.kind == Expr::Kind::Call) {
+        if (initializerStructPath.empty() && initializer.kind() == Expr::Kind::Call) {
           if (const Definition *initCallee = resolveDefinitionCall(initializer);
               initCallee != nullptr && ir_lowerer::isStructDefinition(*initCallee)) {
             initializerStructPath = initCallee->fullPath;

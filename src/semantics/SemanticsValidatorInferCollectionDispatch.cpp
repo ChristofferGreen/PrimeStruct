@@ -168,7 +168,7 @@ bool TypeCheckerInference::resolveBuiltinCollectionAccessCallReturnKind(
     const BuiltinCollectionDispatchResolvers &resolvers,
     ReturnKind &kindOut) const {
   kindOut = ReturnKind::Unknown;
-  if (callExpr.isMethodCall || callExpr.args.size() != 2) {
+  if (callExpr.isMethodCall || callExpr.args().size() != 2) {
     return false;
   }
   std::string builtinName;
@@ -230,18 +230,18 @@ bool TypeCheckerInference::resolveBuiltinCollectionAccessCallReturnKind(
   };
 
   auto tryResolveReceiverIndex = [&](size_t index) -> bool {
-    if (index >= callExpr.args.size()) {
+    if (index >= callExpr.args().size()) {
       return false;
     }
-    return resolveReceiverReturnKind(callExpr.args[index]);
+    return resolveReceiverReturnKind(callExpr.args()[index]);
   };
 
-  const bool hasNamedArgs = hasNamedArguments(callExpr.argNames);
+  const bool hasNamedArgs = hasNamedArguments(callExpr.argNames());
   if (hasNamedArgs) {
     bool foundValuesReceiver = false;
-    for (size_t i = 0; i < callExpr.args.size(); ++i) {
-      if (i < callExpr.argNames.size() && callExpr.argNames[i].has_value() &&
-          *callExpr.argNames[i] == "values") {
+    for (size_t i = 0; i < callExpr.args().size(); ++i) {
+      if (i < callExpr.argNames().size() && callExpr.argNames()[i].has_value() &&
+          *callExpr.argNames()[i] == "values") {
         foundValuesReceiver = true;
         if (tryResolveReceiverIndex(i)) {
           return true;
@@ -258,13 +258,12 @@ bool TypeCheckerInference::resolveBuiltinCollectionAccessCallReturnKind(
     return true;
   }
   const bool probePositionalReorderedReceiver =
-      callExpr.args.size() > 1 &&
-      (callExpr.args.front().kind == Expr::Kind::Literal ||
-       callExpr.args.front().kind == Expr::Kind::BoolLiteral ||
-       callExpr.args.front().kind == Expr::Kind::FloatLiteral ||
-       callExpr.args.front().kind == Expr::Kind::StringLiteral);
+      callExpr.args().size() > 1 && (callExpr.args().front().kind() == Expr::Kind::Literal ||
+                                     callExpr.args().front().kind() == Expr::Kind::BoolLiteral ||
+                                     callExpr.args().front().kind() == Expr::Kind::FloatLiteral ||
+                                     callExpr.args().front().kind() == Expr::Kind::StringLiteral);
   if (probePositionalReorderedReceiver) {
-    for (size_t i = 1; i < callExpr.args.size(); ++i) {
+    for (size_t i = 1; i < callExpr.args().size(); ++i) {
       if (tryResolveReceiverIndex(i)) {
         return true;
       }

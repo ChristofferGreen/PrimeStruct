@@ -25,32 +25,32 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup infers try from indexe
   };
   auto makeNameExpr = [](const std::string &name) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     return expr;
   };
   auto makeLiteralExpr = [](int64_t value) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Literal;
+    expr.setKind(primec::Expr::Kind::Literal);
     expr.intWidth = 32;
-    expr.literalValue = value;
+    expr.setLiteralValue(value);
     return expr;
   };
   auto makeTryDereferenceAtExpr = [&](const std::string &packName) {
     primec::Expr atExpr;
-    atExpr.kind = primec::Expr::Kind::Call;
-    atExpr.name = "at";
-    atExpr.args = {makeNameExpr(packName), makeLiteralExpr(0)};
+    atExpr.setKind(primec::Expr::Kind::Call);
+    atExpr.setName("at");
+    atExpr.mutableArgs() = {makeNameExpr(packName), makeLiteralExpr(0)};
 
     primec::Expr dereferenceExpr;
-    dereferenceExpr.kind = primec::Expr::Kind::Call;
-    dereferenceExpr.name = "dereference";
-    dereferenceExpr.args = {atExpr};
+    dereferenceExpr.setKind(primec::Expr::Kind::Call);
+    dereferenceExpr.setName("dereference");
+    dereferenceExpr.mutableArgs() = {atExpr};
 
     primec::Expr tryExpr;
-    tryExpr.kind = primec::Expr::Kind::Call;
-    tryExpr.name = "try";
-    tryExpr.args = {dereferenceExpr};
+    tryExpr.setKind(primec::Expr::Kind::Call);
+    tryExpr.setName("try");
+    tryExpr.mutableArgs() = {dereferenceExpr};
     return tryExpr;
   };
 
@@ -126,17 +126,17 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic query fa
   REQUIRE(static_cast<bool>(state.inferCallExprBaseKind));
 
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Literal;
+  lhs.setKind(primec::Expr::Kind::Literal);
   lhs.intWidth = 32;
-  lhs.literalValue = 1;
+  lhs.setLiteralValue(1);
 
   primec::Expr rhs = lhs;
-  rhs.literalValue = 0;
+  rhs.setLiteralValue(0);
 
   primec::Expr comparisonExpr;
-  comparisonExpr.kind = primec::Expr::Kind::Call;
-  comparisonExpr.name = "greater_than";
-  comparisonExpr.args = {lhs, rhs};
+  comparisonExpr.setKind(primec::Expr::Kind::Call);
+  comparisonExpr.setName("greater_than");
+  comparisonExpr.mutableArgs() = {lhs, rhs};
   comparisonExpr.semanticNodeId = 501;
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -144,8 +144,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic query fa
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Bool);
 
   primec::Expr readyExpr;
-  readyExpr.kind = primec::Expr::Kind::Call;
-  readyExpr.name = "is_ready";
+  readyExpr.setKind(primec::Expr::Kind::Call);
+  readyExpr.setName("is_ready");
   readyExpr.semanticNodeId = 502;
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -186,23 +186,23 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic File con
 
   auto makeFileCallExpr = [](uint64_t semanticNodeId) {
     primec::Expr pathExpr;
-    pathExpr.kind = primec::Expr::Kind::StringLiteral;
-    pathExpr.stringValue = "tmp.txt";
+    pathExpr.setKind(primec::Expr::Kind::StringLiteral);
+    pathExpr.setStringValue("tmp.txt");
 
     primec::Expr fileExpr;
-    fileExpr.kind = primec::Expr::Kind::Call;
-    fileExpr.name = "File";
-    fileExpr.templateArgs = {"Read"};
-    fileExpr.args = {pathExpr};
+    fileExpr.setKind(primec::Expr::Kind::Call);
+    fileExpr.setName("File");
+    fileExpr.mutableTemplateArgs() = {"Read"};
+    fileExpr.mutableArgs() = {pathExpr};
     fileExpr.semanticNodeId = semanticNodeId;
     return fileExpr;
   };
 
   auto makeTryFileExpr = [&](uint64_t fileSemanticNodeId) {
     primec::Expr tryExpr;
-    tryExpr.kind = primec::Expr::Kind::Call;
-    tryExpr.name = "try";
-    tryExpr.args = {makeFileCallExpr(fileSemanticNodeId)};
+    tryExpr.setKind(primec::Expr::Kind::Call);
+    tryExpr.setName("try");
+    tryExpr.mutableArgs() = {makeFileCallExpr(fileSemanticNodeId)};
     return tryExpr;
   };
 
@@ -405,50 +405,50 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic try oper
 
   auto makeNameExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeCallExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeLiteralExpr = [] {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Literal;
+    expr.setKind(primec::Expr::Kind::Literal);
     expr.intWidth = 32;
-    expr.literalValue = 0;
+    expr.setLiteralValue(0);
     return expr;
   };
 
   auto makeAtExpr = [&](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "at";
-    expr.args = {makeNameExpr(name, 0), makeLiteralExpr()};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("at");
+    expr.mutableArgs() = {makeNameExpr(name, 0), makeLiteralExpr()};
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeDereferenceExpr = [](primec::Expr target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "dereference";
-    expr.args = {std::move(target)};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("dereference");
+    expr.mutableArgs() = {std::move(target)};
     return expr;
   };
 
   auto makeTryExpr = [](primec::Expr operand) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "try";
-    expr.args = {std::move(operand)};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("try");
+    expr.mutableArgs() = {std::move(operand)};
     return expr;
   };
 
@@ -662,34 +662,34 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic try file
 
   auto makeNameExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeCallExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeFileMethodExpr = [](const std::string &methodName, primec::Expr receiver) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
+    expr.setKind(primec::Expr::Kind::Call);
     expr.isMethodCall = true;
-    expr.name = methodName;
-    expr.args = {receiver};
+    expr.setName(methodName);
+    expr.mutableArgs() = {receiver};
     return expr;
   };
 
   auto makeTryExpr = [](primec::Expr operand) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "try";
-    expr.args = {operand};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("try");
+    expr.mutableArgs() = {operand};
     return expr;
   };
 
@@ -884,16 +884,16 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic field re
 
   auto makeNameExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeCallExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
@@ -930,10 +930,10 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic field re
 
   auto makeFieldExpr = [](const std::string &fieldName, primec::Expr receiver) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
+    expr.setKind(primec::Expr::Kind::Call);
     expr.isFieldAccess = true;
-    expr.name = fieldName;
-    expr.args = {receiver};
+    expr.setName(fieldName);
+    expr.mutableArgs() = {receiver};
     return expr;
   };
 
@@ -1079,17 +1079,17 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic take and
 
   auto makeStorageExpr = [] {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = "storage";
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName("storage");
     return expr;
   };
 
   auto makeStorageCallExpr = [&](const std::string &callName,
                                  uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = callName;
-    expr.args = {makeStorageExpr()};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(callName);
+    expr.mutableArgs() = {makeStorageExpr()};
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
@@ -1236,19 +1236,19 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic Result.o
   };
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr payloadExpr;
-  payloadExpr.kind = primec::Expr::Kind::Call;
-  payloadExpr.name = "lookup";
+  payloadExpr.setKind(primec::Expr::Kind::Call);
+  payloadExpr.setName("lookup");
   payloadExpr.semanticNodeId = 801;
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultType, payloadExpr};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultType, payloadExpr};
   okExpr.semanticNodeId = 802;
 
   ValueKind kindOut = ValueKind::Unknown;
@@ -1257,12 +1257,12 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic Result.o
   CHECK_FALSE(fallbackCalled);
 
   primec::Expr payloadName;
-  payloadName.kind = primec::Expr::Kind::Name;
-  payloadName.name = "payload";
+  payloadName.setKind(primec::Expr::Kind::Name);
+  payloadName.setName("payload");
   payloadName.semanticNodeId = 803;
 
   primec::Expr okNameExpr = okExpr;
-  okNameExpr.args = {resultType, payloadName};
+  okNameExpr.mutableArgs() = {resultType, payloadName};
   okNameExpr.semanticNodeId = 804;
 
   primec::ir_lowerer::LocalInfo stalePayload;
@@ -1302,19 +1302,19 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup does not infer missing
   };
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr payloadExpr;
-  payloadExpr.kind = primec::Expr::Kind::Call;
-  payloadExpr.name = "lookup";
+  payloadExpr.setKind(primec::Expr::Kind::Call);
+  payloadExpr.setName("lookup");
   payloadExpr.semanticNodeId = 811;
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultType, payloadExpr};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultType, payloadExpr};
   okExpr.semanticNodeId = 812;
 
   ValueKind kindOut = ValueKind::Unknown;
@@ -1322,8 +1322,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup does not infer missing
   CHECK(kindOut == ValueKind::Unknown);
 
   primec::Expr errorExpr = okExpr;
-  errorExpr.name = "error";
-  errorExpr.args = {resultType};
+  errorExpr.setName("error");
+  errorExpr.mutableArgs() = {resultType};
   errorExpr.semanticNodeId = 813;
 
   kindOut = ValueKind::Unknown;
@@ -1331,7 +1331,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup does not infer missing
   CHECK(kindOut == ValueKind::Unknown);
 
   primec::Expr whyExpr = errorExpr;
-  whyExpr.name = "why";
+  whyExpr.setName("why");
   whyExpr.semanticNodeId = 814;
 
   kindOut = ValueKind::Unknown;
@@ -1351,19 +1351,19 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup keeps syntax Result me
   REQUIRE(static_cast<bool>(state.inferCallExprBaseKind));
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr payloadExpr;
-  payloadExpr.kind = primec::Expr::Kind::Literal;
+  payloadExpr.setKind(primec::Expr::Kind::Literal);
   payloadExpr.intWidth = 32;
-  payloadExpr.literalValue = 1;
+  payloadExpr.setLiteralValue(1);
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultType, payloadExpr};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultType, payloadExpr};
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut =
       primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -1371,15 +1371,15 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup keeps syntax Result me
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr errorExpr = okExpr;
-  errorExpr.name = "error";
-  errorExpr.args = {resultType};
+  errorExpr.setName("error");
+  errorExpr.mutableArgs() = {resultType};
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprBaseKind(errorExpr, primec::ir_lowerer::LocalMap{}, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Bool);
 
   primec::Expr whyExpr = errorExpr;
-  whyExpr.name = "why";
+  whyExpr.setName("why");
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprBaseKind(whyExpr, primec::ir_lowerer::LocalMap{}, kindOut));
@@ -1420,15 +1420,15 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic FileErro
 
   auto makeWhyExpr = [](uint64_t receiverSemanticNodeId) {
     primec::Expr receiver;
-    receiver.kind = primec::Expr::Kind::Name;
-    receiver.name = "err";
+    receiver.setKind(primec::Expr::Kind::Name);
+    receiver.setName("err");
     receiver.semanticNodeId = receiverSemanticNodeId;
 
     primec::Expr whyExpr;
-    whyExpr.kind = primec::Expr::Kind::Call;
+    whyExpr.setKind(primec::Expr::Kind::Call);
     whyExpr.isMethodCall = true;
-    whyExpr.name = "why";
-    whyExpr.args = {receiver};
+    whyExpr.setName("why");
+    whyExpr.mutableArgs() = {receiver};
     return whyExpr;
   };
 

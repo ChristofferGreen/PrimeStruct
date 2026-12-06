@@ -132,7 +132,7 @@ bool TypeChecker::buildParameters() {
       return binding.typeName + "<" + binding.typeTemplateArg + ">";
     };
     auto defaultResolvesToDefinition = [&](const Expr &candidate) -> bool {
-      return candidate.kind == Expr::Kind::Call &&
+      return candidate.kind() == Expr::Kind::Call &&
              state_.defMap.find(nameResolver_.resolveCalleePath(candidate)) != state_.defMap.end();
     };
     auto typeTextIsExperimentalKeyValue = [](const std::string &typeText) {
@@ -188,25 +188,27 @@ bool TypeChecker::buildParameters() {
       return isResolvedKeyValueConstructorPath(normalizedPath);
     };
     auto isBuiltinResultOkPayloadCall = [](const Expr &candidate) {
-      if (candidate.kind != Expr::Kind::Call || !candidate.isMethodCall || candidate.name != "ok" ||
-          candidate.args.size() != 2) {
+      if (candidate.kind() != Expr::Kind::Call || !candidate.isMethodCall ||
+          candidate.name() != "ok" || candidate.args().size() != 2) {
         return false;
       }
-      const Expr &receiver = candidate.args.front();
-      return receiver.kind == Expr::Kind::Name && normalizeBindingTypeName(receiver.name) == "Result";
+      const Expr &receiver = candidate.args().front();
+      return receiver.kind() == Expr::Kind::Name &&
+             normalizeBindingTypeName(receiver.name()) == "Result";
     };
     std::function<bool(const Expr &)> isAllowedExperimentalKeyValueDefaultExpr = [&](const Expr &candidate) {
       if (isDefaultExprAllowed(candidate, defaultResolvesToDefinition)) {
         return true;
       }
-      if (candidate.isBinding || candidate.kind != Expr::Kind::Call) {
+      if (candidate.isBinding || candidate.kind() != Expr::Kind::Call) {
         return false;
       }
-      if (hasNamedArguments(candidate.argNames) || candidate.hasBodyArguments || !candidate.bodyArguments.empty()) {
+      if (hasNamedArguments(candidate.argNames()) || candidate.hasBodyArguments ||
+          !candidate.bodyArguments().empty()) {
         return false;
       }
       if (isBuiltinResultOkPayloadCall(candidate)) {
-        return isAllowedExperimentalKeyValueDefaultExpr(candidate.args.back());
+        return isAllowedExperimentalKeyValueDefaultExpr(candidate.args().back());
       }
       const std::string resolvedPath = nameResolver_.resolveCalleePath(candidate);
       const bool isDirectExperimentalKeyValueConstructor = isResolvedExperimentalKeyValueConstructorPath(resolvedPath);
@@ -214,15 +216,15 @@ bool TypeChecker::buildParameters() {
         return true;
       }
       if (!isDirectExperimentalKeyValueConstructor) {
-        for (const auto &arg : candidate.args) {
+        for (const auto &arg : candidate.args()) {
           if (!isAllowedExperimentalKeyValueDefaultExpr(arg)) {
             return false;
           }
         }
       }
-      if (!isDirectExperimentalKeyValueConstructor && candidate.args.size() == 1) {
+      if (!isDirectExperimentalKeyValueConstructor && candidate.args().size() == 1) {
         auto isKeyValueConstructorExpr = [&](const Expr &expr) {
-          if (expr.kind != Expr::Kind::Call) {
+          if (expr.kind() != Expr::Kind::Call) {
             return false;
           }
           const std::string resolvedExprPath = nameResolver_.resolveCalleePath(expr);
@@ -237,14 +239,13 @@ bool TypeChecker::buildParameters() {
                                  member) == 0 &&
                     path[path.size() - member.size() - 1] == '/');
           };
-          if (pathHasMember(expr.name, "map") ||
-              pathHasMember(resolvedExprPath, "map")) {
+          if (pathHasMember(expr.name(), "map") || pathHasMember(resolvedExprPath, "map")) {
             return true;
           }
           return false;
         };
         auto argCarriesExperimentalKeyValue = [&]() {
-          const Expr &argExpr = candidate.args.front();
+          const Expr &argExpr = candidate.args().front();
           if (isKeyValueConstructorExpr(argExpr)) {
             return true;
           }
@@ -279,7 +280,7 @@ bool TypeChecker::buildParameters() {
         };
         auto defIt = findDefinitionForCallPath(resolvedPath);
         if (defIt == state_.defMap.end()) {
-          defIt = findDefinitionForCallPath(candidate.name);
+          defIt = findDefinitionForCallPath(candidate.name());
         }
         const bool returnsExperimentalKeyValue =
             defIt != state_.defMap.end() && defIt->second != nullptr &&
@@ -362,12 +363,12 @@ bool TypeChecker::buildParameters() {
         return failParameterDiagnostic("parameters must use binding syntax: " +
                                        def.fullPath);
       }
-      if (param.hasBodyArguments || !param.bodyArguments.empty()) {
-        return failParameterDiagnostic(
-            "parameter does not accept block arguments: " + param.name);
+      if (param.hasBodyArguments || !param.bodyArguments().empty()) {
+        return failParameterDiagnostic("parameter does not accept block arguments: " +
+                                       param.name());
       }
-      if (!seen.insert(param.name).second) {
-        return failParameterDiagnostic("duplicate parameter: " + param.name);
+      if (!seen.insert(param.name()).second) {
+        return failParameterDiagnostic("duplicate parameter: " + param.name());
       }
       BindingInfo binding;
       std::optional<std::string> restrictType;
@@ -384,43 +385,41 @@ bool TypeChecker::buildParameters() {
         return diagnostics_.failExprDiagnostic(param, diagnostics_.error());
       }
       if (binding.typeName == "uninitialized") {
-        return failParameterDiagnostic(
-            "uninitialized storage is not allowed on parameters: " +
-            param.name);
+        return failParameterDiagnostic("uninitialized storage is not allowed on parameters: " +
+                                       param.name());
       }
-      if (param.args.size() > 1) {
-        return failParameterDiagnostic(
-            "parameter defaults accept at most one argument: " + param.name);
+      if (param.args().size() > 1) {
+        return failParameterDiagnostic("parameter defaults accept at most one argument: " +
+                                       param.name());
       }
-      if (param.args.size() == 1 &&
-          !isDefaultExprAllowed(param.args.front(), defaultResolvesToDefinition) &&
-          !isAllowedExperimentalKeyValueDefaultExpr(param.args.front())) {
-        if (param.args.front().kind == Expr::Kind::Call && hasNamedArguments(param.args.front().argNames)) {
-          return failParameterDiagnostic(
-              "parameter default does not accept named arguments: " +
-              param.name);
+      if (param.args().size() == 1 &&
+          !isDefaultExprAllowed(param.args().front(), defaultResolvesToDefinition) &&
+          !isAllowedExperimentalKeyValueDefaultExpr(param.args().front())) {
+        if (param.args().front().kind() == Expr::Kind::Call &&
+            hasNamedArguments(param.args().front().argNames())) {
+          return failParameterDiagnostic("parameter default does not accept named arguments: " +
+                                         param.name());
         } else {
           return failParameterDiagnostic(
-              "parameter default must be a literal or pure expression: " +
-              param.name);
+              "parameter default must be a literal or pure expression: " + param.name());
         }
       }
-      if (!hasExplicitBindingTypeTransform(param) && param.args.size() == 1) {
+      if (!hasExplicitBindingTypeTransform(param) && param.args().size() == 1) {
         const bool isCopy = binding.isCopy;
         const bool isMove = binding.isMove;
         BindingInfo inferredBinding;
         if (inference_.inferBindingTypeFromInitializer(
-                param.args.front(), {}, {}, inferredBinding, &param)) {
+                param.args().front(), {}, {}, inferredBinding, &param)) {
           binding = std::move(inferredBinding);
         } else {
           (void)tryInferBindingTypeFromInitializer(
-              param.args.front(), {}, {}, binding, nameResolver_.hasAnyMathImport());
+              param.args().front(), {}, {}, binding, nameResolver_.hasAnyMathImport());
         }
         binding.isCopy = isCopy;
         binding.isMove = isMove;
       }
       if (isLifecycle && isCopyHelperName(def.fullPath) &&
-          !hasExplicitBindingTypeTransform(param) && param.args.empty()) {
+          !hasExplicitBindingTypeTransform(param) && param.args().empty()) {
         binding.typeName = "Reference";
         binding.typeTemplateArg = parentPath;
       }
@@ -441,10 +440,10 @@ bool TypeChecker::buildParameters() {
         }
       }
       ParameterInfo info;
-      info.name = param.name;
+      info.name = param.name();
       info.binding = std::move(binding);
-      if (param.args.size() == 1) {
-        info.defaultExpr = &param.args.front();
+      if (param.args().size() == 1) {
+        info.defaultExpr = &param.args().front();
       }
       if (restrictType.has_value()) {
         const bool hasTemplate = !info.binding.typeTemplateArg.empty();

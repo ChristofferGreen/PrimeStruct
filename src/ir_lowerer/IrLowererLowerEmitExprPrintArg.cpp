@@ -37,8 +37,8 @@ bool emitPrintArgImpl(
     if (isEntryArgsName(target, localsIn)) {
       return true;
     }
-    if (!hasEntryArgs || semanticProgram == nullptr || target.kind != Expr::Kind::Name ||
-        target.name != entryArgsName) {
+    if (!hasEntryArgs || semanticProgram == nullptr || target.kind() != Expr::Kind::Name ||
+        target.name() != entryArgsName) {
       return false;
     }
     const auto *bindingFact = findSemanticProductBindingFact(
@@ -51,7 +51,7 @@ bool emitPrintArgImpl(
            (bindingFact->siteKind == "parameter" ||
             bindingFact->siteKind == "parameter-reference");
   };
-  if (arg.kind == Expr::Kind::Call) {
+  if (arg.kind() == Expr::Kind::Call) {
     std::string accessName;
     const bool isBuiltinAccess =
         getBuiltinArrayAccessName(arg, accessName) ||
@@ -68,14 +68,14 @@ bool emitPrintArgImpl(
           return false;
         })();
     if (isBuiltinAccess) {
-      if (arg.args.size() != 2) {
+      if (arg.args().size() != 2) {
         error = accessName + " requires exactly two arguments";
         return false;
       }
-      if (isEntryArgsPrintTarget(arg.args.front())) {
+      if (isEntryArgsPrintTarget(arg.args().front())) {
         LocalInfo::ValueKind indexKind = LocalInfo::ValueKind::Unknown;
         if (!resolveValidatedAccessIndexKind(
-                arg.args[1],
+                arg.args()[1],
                 localsIn,
                 accessName,
                 inferExprKind,
@@ -87,7 +87,7 @@ bool emitPrintArgImpl(
         }
 
         const int32_t indexLocal = allocTempLocal();
-        if (!emitExpr(arg.args[1], localsIn)) {
+        if (!emitExpr(arg.args()[1], localsIn)) {
           return false;
         }
         function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
@@ -121,9 +121,9 @@ bool emitPrintArgImpl(
       }
     }
   }
-  if (arg.kind == Expr::Kind::StringLiteral) {
+  if (arg.kind() == Expr::Kind::StringLiteral) {
     std::string decoded;
-    if (!ir_lowerer::parseLowererStringLiteral(arg.stringValue, decoded, error)) {
+    if (!ir_lowerer::parseLowererStringLiteral(arg.stringValue(), decoded, error)) {
       return false;
     }
     int32_t index = internString(decoded);
@@ -131,10 +131,10 @@ bool emitPrintArgImpl(
         {IrOpcode::PrintString, encodePrintStringImm(static_cast<uint64_t>(index), flags)});
     return true;
   }
-  if (arg.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(arg.name);
+  if (arg.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(arg.name());
     if (it == localsIn.end()) {
-      error = "native backend does not know identifier: " + arg.name;
+      error = "native backend does not know identifier: " + arg.name();
       return false;
     }
     const LocalInfo::ValueKind printNameKind = inferExprKind(arg, localsIn);
@@ -143,7 +143,7 @@ bool emitPrintArgImpl(
         it->second.valueKind == LocalInfo::ValueKind::String) {
       if (it->second.stringSource == LocalInfo::StringSource::TableIndex) {
         if (it->second.stringIndex < 0) {
-          error = "native backend missing string data for: " + arg.name;
+          error = "native backend missing string data for: " + arg.name();
           return false;
         }
         function.instructions.push_back(
@@ -183,10 +183,10 @@ bool emitPrintArgImpl(
     function.instructions.push_back({IrOpcode::PrintI32, flags});
     return true;
   }
-  if (arg.kind == Expr::Kind::Call) {
-    const size_t slashPos = arg.name.find_last_of('/');
+  if (arg.kind() == Expr::Kind::Call) {
+    const size_t slashPos = arg.name().find_last_of('/');
     const std::string whyLeaf =
-        slashPos == std::string::npos ? arg.name : arg.name.substr(slashPos + 1);
+        slashPos == std::string::npos ? arg.name() : arg.name().substr(slashPos + 1);
     if (whyLeaf == "why") {
       function.instructions.push_back({IrOpcode::PrintStringDynamic, flags});
       return true;

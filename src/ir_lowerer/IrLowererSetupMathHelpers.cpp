@@ -5,13 +5,13 @@ namespace primec::ir_lowerer {
 
 namespace {
 std::string resolveMathExprName(const Expr &expr) {
-  if (expr.name.find('/') != std::string::npos || expr.namespacePrefix.empty()) {
-    return expr.name;
+  if (expr.name().find('/') != std::string::npos || expr.namespacePrefix().empty()) {
+    return expr.name();
   }
-  if (expr.namespacePrefix == "/") {
-    return "/" + expr.name;
+  if (expr.namespacePrefix() == "/") {
+    return "/" + expr.name();
   }
-  return expr.namespacePrefix + "/" + expr.name;
+  return expr.namespacePrefix() + "/" + expr.name();
 }
 
 } // namespace
@@ -64,7 +64,7 @@ GetSetupMathConstantNameFn makeGetSetupMathConstantName(bool hasMathImport) {
 }
 
 bool getSetupMathBuiltinName(const Expr &expr, bool hasMathImport, std::string &out) {
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
   if (!primec::parseMathName(resolveMathExprName(expr), out, {hasMathImport})) {

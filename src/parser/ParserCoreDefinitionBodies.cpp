@@ -412,16 +412,16 @@ bool Parser::parseCopyConstructorShorthand(std::vector<Expr> &out, const std::st
     return fail(nameError);
   }
   Expr param;
-  param.kind = Expr::Kind::Call;
-  param.name = name.text;
-  param.namespacePrefix = namespacePrefix;
+  param.setKind(Expr::Kind::Call);
+  param.setName(name.text);
+  param.setNamespacePrefix(namespacePrefix);
   param.sourceLine = name.line;
   param.sourceColumn = name.column;
   param.isBinding = true;
   Transform typeTransform;
   typeTransform.name = "Reference";
   typeTransform.templateArgs.push_back("Self");
-  param.transforms.push_back(std::move(typeTransform));
+  param.mutableTransforms().push_back(std::move(typeTransform));
   out.push_back(std::move(param));
   return true;
 }

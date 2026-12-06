@@ -55,7 +55,7 @@ std::string transformTypeText(const Transform &transform) {
 }
 
 std::string bindingTypeText(const Expr &binding) {
-  for (const Transform &transform : binding.transforms) {
+  for (const Transform &transform : binding.transforms()) {
     if (!isQualifierTransform(transform.name)) {
       return transformTypeText(transform);
     }
@@ -64,7 +64,7 @@ std::string bindingTypeText(const Expr &binding) {
 }
 
 const std::string &calleePath(const Expr &expr) {
-  return expr.resolvedCallPath.empty() ? expr.name : expr.resolvedCallPath;
+  return expr.resolvedCallPath().empty() ? expr.name() : expr.resolvedCallPath();
 }
 
 // Whether a definition explicitly declares an `[effects(...)]` transform.
@@ -132,22 +132,23 @@ struct FunctionValueRewriter {
   // A call of the getter of a routine's address, in the place of the placeholder of a conversion.
   static Expr addressGetterCall(const std::string &path, const Expr &like) {
     Expr call;
-    call.kind = Expr::Kind::Call;
-    call.name = path;
-    call.namespacePrefix = like.namespacePrefix;
+    call.setKind(Expr::Kind::Call);
+    call.setName(path);
+    call.setNamespacePrefix(like.namespacePrefix());
     call.sourceLine = like.sourceLine;
     call.sourceColumn = like.sourceColumn;
     return call;
   }
 
   void collect(Expr &expr) {
-    for (Expr &arg : expr.args) {
+    for (Expr &arg : expr.mutableArgsSpan()) {
       collect(arg);
     }
-    for (Expr &arg : expr.bodyArguments) {
+    for (Expr &arg : expr.mutableBodyArgumentsSpan()) {
       collect(arg);
     }
-    if (expr.kind != Expr::Kind::Call || !expr.isBraceConstructor || !isFunctionInstancePath(expr.name)) {
+    if (expr.kind() != Expr::Kind::Call || !expr.isBraceConstructor ||
+        !isFunctionInstancePath(expr.name())) {
       return;
     }
     const std::string functionPath = functionInstanceOf(expr);
@@ -158,23 +159,24 @@ struct FunctionValueRewriter {
     Expr *clone = nullptr;
     Expr *release = nullptr;
     const Expr *env = nullptr;
-    for (size_t i = 0; i < expr.args.size(); ++i) {
-      const std::optional<std::string> &label = i < expr.argNames.size() ? expr.argNames[i] : std::nullopt;
+    for (size_t i = 0; i < expr.args().size(); ++i) {
+      const std::optional<std::string> &label =
+          i < expr.argNames().size() ? expr.argNames()[i] : std::nullopt;
       if (!label.has_value()) {
         continue;
       }
       if (*label == "invoke") {
-        invoke = &expr.args[i];
+        invoke = &expr.mutableArgs()[i];
       } else if (*label == "clone") {
-        clone = &expr.args[i];
+        clone = &expr.mutableArgs()[i];
       } else if (*label == "release") {
-        release = &expr.args[i];
+        release = &expr.mutableArgs()[i];
       } else if (*label == "env") {
-        env = &expr.args[i];
+        env = &expr.mutableArgs()[i];
       }
     }
     if (invoke == nullptr || clone == nullptr || release == nullptr || env == nullptr ||
-        env->kind != Expr::Kind::Call || !isFunctionBoxPath(calleePath(*env))) {
+        env->kind() != Expr::Kind::Call || !isFunctionBoxPath(calleePath(*env))) {
       return;
     }
     const Definition *box = find(calleePath(*env));
@@ -310,11 +312,12 @@ struct FunctionValueRewriter {
     const size_t passed = functionCall->parameters.size();
     // A `call` written outside its struct takes the receiver as an explicit `self` first.
     const size_t first =
-        !closureCall->parameters.empty() && closureCall->parameters.front().name == "self" ? 1 : 0;
+        !closureCall->parameters.empty() && closureCall->parameters.front().name() == "self" ? 1
+                                                                                             : 0;
     const size_t takes = closureCall->parameters.size() - first;
     size_t required = 0;
     for (size_t i = first; i < closureCall->parameters.size(); ++i) {
-      if (closureCall->parameters[i].args.empty()) {
+      if (closureCall->parameters[i].args().empty()) {
         ++required;
       }
     }
@@ -333,18 +336,19 @@ struct FunctionValueRewriter {
         referent = given.substr(10, given.size() - 11);
       }
       if (certainlyMismatched(declared, referent)) {
-        error = prefix + "its parameter " + param.name + " is " + declared + ", the Function passes " + given;
+        error = prefix + "its parameter " + param.name() + " is " + declared +
+                ", the Function passes " + given;
         return false;
       }
       // A `mut` parameter changes the caller's value, so the Function passes it as a `Reference<T>`: the
       // generated `call` could not give a by-value parameter to the closure as a mutable place.
       bool isMut = false;
-      for (const Transform &transform : param.transforms) {
+      for (const Transform &transform : param.transforms()) {
         isMut = isMut || transform.name == "mut";
       }
       if (isMut && given.rfind("Reference<", 0) != 0 && declared.rfind("Reference<", 0) != 0 &&
           declared.rfind("Pointer<", 0) != 0) {
-        error = prefix + "its parameter " + param.name +
+        error = prefix + "its parameter " + param.name() +
                 " is mut, spell the Function's parameter Reference<" + given + ">";
         return false;
       }
@@ -442,10 +446,10 @@ struct FunctionValueRewriter {
     def.hasReturnStatement = false;
     def.returnExpr.reset();
     for (const Expr &stmt : def.statements) {
-      if (stmt.kind == Expr::Kind::Call && stmt.name == "return" && !stmt.isMethodCall) {
+      if (stmt.kind() == Expr::Kind::Call && stmt.name() == "return" && !stmt.isMethodCall) {
         def.hasReturnStatement = true;
-        if (!stmt.args.empty()) {
-          def.returnExpr = stmt.args.front();
+        if (!stmt.args().empty()) {
+          def.returnExpr = stmt.args().front();
         }
       }
     }
@@ -552,7 +556,7 @@ struct FunctionValueRewriter {
   static std::string argumentNames(const Definition &call) {
     std::string arguments;
     for (size_t i = 0; i < call.parameters.size(); ++i) {
-      arguments += (i == 0 ? "" : ", ") + call.parameters[i].name;
+      arguments += (i == 0 ? "" : ", ") + call.parameters[i].name();
     }
     return arguments;
   }

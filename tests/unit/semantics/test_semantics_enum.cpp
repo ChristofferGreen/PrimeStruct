@@ -16,7 +16,7 @@ const primec::Definition *findDefinition(const primec::Program &program, const s
 
 const primec::Expr *findBinding(const primec::Definition &def, const std::string &name) {
   for (const auto &stmt : def.statements) {
-    if (stmt.isBinding && stmt.name == name) {
+    if (stmt.isBinding && stmt.name() == name) {
       return &stmt;
     }
   }
@@ -61,8 +61,8 @@ main() {
 
   const primec::Expr *valueField = findBinding(*def, "value");
   REQUIRE(valueField != nullptr);
-  CHECK(hasTransform(valueField->transforms, "i32"));
-  CHECK_FALSE(hasTransform(valueField->transforms, "static"));
+  CHECK(hasTransform(valueField->transforms(), "i32"));
+  CHECK_FALSE(hasTransform(valueField->transforms(), "static"));
 
   const struct EntryExpectation {
     const char *name;
@@ -72,18 +72,18 @@ main() {
   for (const auto &entry : entries) {
     const primec::Expr *binding = findBinding(*def, entry.name);
     REQUIRE(binding != nullptr);
-    CHECK(hasTransform(binding->transforms, "public"));
-    CHECK(hasTransform(binding->transforms, "static"));
-    CHECK(hasTransform(binding->transforms, "/Colors"));
-    REQUIRE(binding->args.size() == 1);
-    const primec::Expr &call = binding->args.front();
-    REQUIRE(call.kind == primec::Expr::Kind::Call);
+    CHECK(hasTransform(binding->transforms(), "public"));
+    CHECK(hasTransform(binding->transforms(), "static"));
+    CHECK(hasTransform(binding->transforms(), "/Colors"));
+    REQUIRE(binding->args().size() == 1);
+    const primec::Expr &call = binding->args().front();
+    REQUIRE(call.kind() == primec::Expr::Kind::Call);
     CHECK(call.isBraceConstructor);
-    CHECK(call.name == "/Colors");
-    REQUIRE(call.args.size() == 1);
-    const primec::Expr &literal = call.args.front();
-    REQUIRE(literal.kind == primec::Expr::Kind::Literal);
-    CHECK(static_cast<int64_t>(literal.literalValue) == entry.value);
+    CHECK(call.name() == "/Colors");
+    REQUIRE(call.args().size() == 1);
+    const primec::Expr &literal = call.args().front();
+    REQUIRE(literal.kind() == primec::Expr::Kind::Literal);
+    CHECK(static_cast<int64_t>(literal.literalValue()) == entry.value);
   }
 }
 

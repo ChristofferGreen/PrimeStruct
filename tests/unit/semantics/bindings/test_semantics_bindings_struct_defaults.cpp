@@ -35,12 +35,12 @@ main() {
   REQUIRE_FALSE(mainDef->statements.empty());
   const primec::Expr &valueBinding = mainDef->statements.front();
   REQUIRE(valueBinding.isBinding);
-  CHECK(valueBinding.name == "value");
-  REQUIRE(valueBinding.args.size() == 1);
-  const primec::Expr &initializer = valueBinding.args.front();
-  REQUIRE(initializer.kind == primec::Expr::Kind::Call);
+  CHECK(valueBinding.name() == "value");
+  REQUIRE(valueBinding.args().size() == 1);
+  const primec::Expr &initializer = valueBinding.args().front();
+  REQUIRE(initializer.kind() == primec::Expr::Kind::Call);
   CHECK(initializer.isBraceConstructor);
-  CHECK(initializer.name == "/Thing");
+  CHECK(initializer.name() == "/Thing");
 }
 
 TEST_CASE("omitted initializer rejects non-struct binding") {

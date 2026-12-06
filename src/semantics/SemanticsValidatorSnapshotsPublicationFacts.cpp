@@ -276,7 +276,7 @@ void TypeChecker::collectPilotRoutingSemanticProductFacts() {
   };
 
   collectDirectCallExpr = [&](const std::string &scopePath, const Expr &expr) {
-    if (expr.kind == Expr::Kind::Call && !expr.isMethodCall) {
+    if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall) {
       std::string resolvedPath;
       if (borrowChecker_.isTaskWaitExpr(expr)) {
         resolvedPath = "/task/wait";
@@ -326,18 +326,18 @@ void TypeChecker::collectPilotRoutingSemanticProductFacts() {
               expr.semanticNodeId,
           });
         }
-          collectedDirectCallTargets_.push_back(CollectedDirectCallTargetEntry{
-              scopePath,
-              expr.name,
-              std::move(resolvedPath),
-              expr.sourceLine,
+        collectedDirectCallTargets_.push_back(CollectedDirectCallTargetEntry{
+            scopePath,
+            expr.name(),
+            std::move(resolvedPath),
+            expr.sourceLine,
             expr.sourceColumn,
-              expr.semanticNodeId,
-          });
+            expr.semanticNodeId,
+        });
       }
     }
-    collectDirectCallExprs(scopePath, expr.args);
-    collectDirectCallExprs(scopePath, expr.bodyArguments);
+    collectDirectCallExprs(scopePath, expr.args());
+    collectDirectCallExprs(scopePath, expr.bodyArguments());
   };
 
   if (!useMergedWorkerPublicationFacts) {
@@ -383,16 +383,18 @@ void TypeChecker::collectPilotRoutingSemanticProductFacts() {
             const std::vector<ParameterInfo> &defParams,
             const Expr &expr,
             const std::unordered_map<std::string, BindingInfo> &activeLocals) {
-          if (expr.kind == Expr::Kind::Call && !expr.isMethodCall) {
+          if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall) {
             CallSnapshotData callData;
             if (inference_.inferCallSnapshotData(defParams, activeLocals, expr, callData) &&
                 !callData.resolvedPath.empty()) {
               // Refinements replace the first-pass entry for the same call. Erasing from
               // the shared vectors per call made this loop quadratic in the call count,
               // so replaced calls are recorded and removed in one pass afterwards.
-              const std::string directKey = expr.semanticNodeId != 0
-                                                ? nodeKey(expr.semanticNodeId)
-                                                : directPositionKey(def.fullPath, expr.name, expr.sourceLine, expr.sourceColumn);
+              const std::string directKey =
+                  expr.semanticNodeId != 0
+                      ? nodeKey(expr.semanticNodeId)
+                      : directPositionKey(
+                            def.fullPath, expr.name(), expr.sourceLine, expr.sourceColumn);
               const std::string bridgeKey = expr.semanticNodeId != 0
                                                 ? nodeKey(expr.semanticNodeId)
                                                 : bridgePositionKey(def.fullPath, expr.sourceLine, expr.sourceColumn);
@@ -427,7 +429,7 @@ void TypeChecker::collectPilotRoutingSemanticProductFacts() {
               refinedDirectSlot[directKey] = refinedDirectCallTargets.size();
               refinedDirectCallTargets.push_back(CollectedDirectCallTargetEntry{
                   def.fullPath,
-                  expr.name,
+                  expr.name(),
                   std::move(callData.resolvedPath),
                   expr.sourceLine,
                   expr.sourceColumn,
@@ -436,7 +438,7 @@ void TypeChecker::collectPilotRoutingSemanticProductFacts() {
             }
             return;
           }
-          if (expr.kind != Expr::Kind::Call || !expr.isMethodCall || expr.args.empty()) {
+          if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.args().empty()) {
             return;
           }
 
@@ -448,7 +450,7 @@ void TypeChecker::collectPilotRoutingSemanticProductFacts() {
 
           collectedMethodCallTargets_.push_back(CollectedMethodCallTargetEntry{
               def.fullPath,
-              expr.name,
+              expr.name(),
               std::move(queryData.resolvedPath),
               expr.sourceLine,
               expr.sourceColumn,

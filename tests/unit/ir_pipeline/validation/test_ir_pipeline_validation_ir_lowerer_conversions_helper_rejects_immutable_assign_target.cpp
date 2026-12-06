@@ -6,15 +6,15 @@ TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
 TEST_CASE("ir lowerer conversions helper rejects immutable assign target") {
   primec::Expr target;
-  target.kind = primec::Expr::Kind::Name;
-  target.name = "x";
+  target.setKind(primec::Expr::Kind::Name);
+  target.setName("x");
   primec::Expr value;
-  value.kind = primec::Expr::Kind::Literal;
-  value.literalValue = 3;
+  value.setKind(primec::Expr::Kind::Literal);
+  value.setLiteralValue(3);
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "assign";
-  expr.args = {target, value};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("assign");
+  expr.mutableArgs() = {target, value};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo info;
@@ -33,7 +33,8 @@ TEST_CASE("ir lowerer conversions helper rejects immutable assign target") {
       locals,
       nextLocal,
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue)});
+        instructions.push_back(
+            {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue())});
         return true;
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
@@ -138,30 +139,30 @@ TEST_CASE("ir lowerer conversions helper uses semantic mutation target facts bef
                          const std::string &targetName,
                          uint64_t semanticNodeId) {
     primec::Expr target;
-    target.kind = primec::Expr::Kind::Name;
-    target.name = targetName;
+    target.setKind(primec::Expr::Kind::Name);
+    target.setName(targetName);
     target.semanticNodeId = semanticNodeId;
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = callName;
-    expr.args = {target};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(callName);
+    expr.mutableArgs() = {target};
     return expr;
   };
   auto makeDereferenceMutation = [](const std::string &callName,
                                     const std::string &targetName,
                                     uint64_t semanticNodeId) {
     primec::Expr target;
-    target.kind = primec::Expr::Kind::Name;
-    target.name = targetName;
+    target.setKind(primec::Expr::Kind::Name);
+    target.setName(targetName);
     target.semanticNodeId = semanticNodeId;
     primec::Expr dereference;
-    dereference.kind = primec::Expr::Kind::Call;
-    dereference.name = "dereference";
-    dereference.args = {target};
+    dereference.setKind(primec::Expr::Kind::Call);
+    dereference.setName("dereference");
+    dereference.mutableArgs() = {target};
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = callName;
-    expr.args = {dereference};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(callName);
+    expr.mutableArgs() = {dereference};
     return expr;
   };
 
@@ -279,27 +280,27 @@ TEST_CASE("ir lowerer indexed assign consumes semantic collection facts before s
                               uint64_t semanticNodeId,
                               const std::string &accessName = "at") {
     primec::Expr target;
-    target.kind = primec::Expr::Kind::Name;
-    target.name = targetName;
+    target.setKind(primec::Expr::Kind::Name);
+    target.setName(targetName);
     target.semanticNodeId = semanticNodeId;
 
     primec::Expr index;
-    index.kind = primec::Expr::Kind::Literal;
-    index.literalValue = 0;
+    index.setKind(primec::Expr::Kind::Literal);
+    index.setLiteralValue(0);
 
     primec::Expr access;
-    access.kind = primec::Expr::Kind::Call;
-    access.name = accessName;
-    access.args = {target, index};
+    access.setKind(primec::Expr::Kind::Call);
+    access.setName(accessName);
+    access.mutableArgs() = {target, index};
 
     primec::Expr value;
-    value.kind = primec::Expr::Kind::Literal;
-    value.literalValue = 9;
+    value.setKind(primec::Expr::Kind::Literal);
+    value.setLiteralValue(9);
 
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "assign";
-    expr.args = {access, value};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("assign");
+    expr.mutableArgs() = {access, value};
     return expr;
   };
 
@@ -330,20 +331,20 @@ TEST_CASE("ir lowerer indexed assign consumes semantic collection facts before s
         locals,
         nextLocal,
         [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-          if (valueExpr.kind == primec::Expr::Kind::Name) {
-            instructions.push_back({primec::IrOpcode::LoadLocal,
-                                    valueExpr.name == "staleVector" ? 4u : 3u});
+          if (valueExpr.kind() == primec::Expr::Kind::Name) {
+            instructions.push_back(
+                {primec::IrOpcode::LoadLocal, valueExpr.name() == "staleVector" ? 4u : 3u});
             return true;
           }
-          if (valueExpr.kind == primec::Expr::Kind::Literal) {
+          if (valueExpr.kind() == primec::Expr::Kind::Literal) {
             instructions.push_back(
-                {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue)});
+                {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue())});
             return true;
           }
           return false;
         },
         [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-          return valueExpr.kind == primec::Expr::Kind::Literal
+          return valueExpr.kind() == primec::Expr::Kind::Literal
                      ? primec::ir_lowerer::LocalInfo::ValueKind::Int32
                      : primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
         },
@@ -404,15 +405,15 @@ TEST_CASE("ir lowerer indexed assign consumes semantic collection facts before s
 
 TEST_CASE("ir lowerer conversions helper assigns compatible internal soa storage aliases") {
   primec::Expr target;
-  target.kind = primec::Expr::Kind::Name;
-  target.name = "storage";
+  target.setKind(primec::Expr::Kind::Name);
+  target.setName("storage");
   primec::Expr value;
-  value.kind = primec::Expr::Kind::Name;
-  value.name = "nextStorage";
+  value.setKind(primec::Expr::Kind::Name);
+  value.setName("nextStorage");
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "assign";
-  expr.args = {target, value};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("assign");
+  expr.mutableArgs() = {target, value};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo storageInfo;
@@ -452,7 +453,7 @@ TEST_CASE("ir lowerer conversions helper assigns compatible internal soa storage
       [](const std::string &) { return primec::ir_lowerer::LocalInfo::ValueKind::Unknown; },
       [](const std::string &, std::string &) { return false; },
       [](const primec::Expr &candidate, const primec::ir_lowerer::LocalMap &) {
-        if (candidate.name == "nextStorage") {
+        if (candidate.name() == "nextStorage") {
           return std::string("SoaColumn<i32>");
         }
         return std::string();
@@ -502,15 +503,15 @@ TEST_CASE("ir lowerer conversions helper assigns compatible internal soa storage
 
 TEST_CASE("ir lowerer conversions helper rejects incompatible internal soa storage aliases") {
   primec::Expr target;
-  target.kind = primec::Expr::Kind::Name;
-  target.name = "storage";
+  target.setKind(primec::Expr::Kind::Name);
+  target.setName("storage");
   primec::Expr value;
-  value.kind = primec::Expr::Kind::Name;
-  value.name = "wrongStorage";
+  value.setKind(primec::Expr::Kind::Name);
+  value.setName("wrongStorage");
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "assign";
-  expr.args = {target, value};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("assign");
+  expr.mutableArgs() = {target, value};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo storageInfo;
@@ -563,8 +564,8 @@ TEST_CASE("ir lowerer conversions helper rejects incompatible internal soa stora
 
 TEST_CASE("ir lowerer conversions helper ignores unrelated call names") {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "pow";
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("pow");
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -590,31 +591,31 @@ TEST_CASE("ir lowerer conversions helper ignores unrelated call names") {
 
 TEST_CASE("ir lowerer conversions control-tail helper lowers if blocks") {
   primec::Expr cond;
-  cond.kind = primec::Expr::Kind::BoolLiteral;
+  cond.setKind(primec::Expr::Kind::BoolLiteral);
   cond.boolValue = true;
 
   primec::Expr thenValue;
-  thenValue.kind = primec::Expr::Kind::Literal;
-  thenValue.literalValue = 1;
+  thenValue.setKind(primec::Expr::Kind::Literal);
+  thenValue.setLiteralValue(1);
   primec::Expr thenBlock;
-  thenBlock.kind = primec::Expr::Kind::Call;
-  thenBlock.name = "then_block";
+  thenBlock.setKind(primec::Expr::Kind::Call);
+  thenBlock.setName("then_block");
   thenBlock.hasBodyArguments = true;
-  thenBlock.bodyArguments = {thenValue};
+  thenBlock.mutableBodyArguments() = {thenValue};
 
   primec::Expr elseValue;
-  elseValue.kind = primec::Expr::Kind::Literal;
-  elseValue.literalValue = 2;
+  elseValue.setKind(primec::Expr::Kind::Literal);
+  elseValue.setLiteralValue(2);
   primec::Expr elseBlock;
-  elseBlock.kind = primec::Expr::Kind::Call;
-  elseBlock.name = "else_block";
+  elseBlock.setKind(primec::Expr::Kind::Call);
+  elseBlock.setName("else_block");
   elseBlock.hasBodyArguments = true;
-  elseBlock.bodyArguments = {elseValue};
+  elseBlock.mutableBodyArguments() = {elseValue};
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "if";
-  expr.args = {cond, thenBlock, elseBlock};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("if");
+  expr.mutableArgs() = {cond, thenBlock, elseBlock};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -625,34 +626,36 @@ TEST_CASE("ir lowerer conversions control-tail helper lowers if blocks") {
       expr,
       {},
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        if (valueExpr.kind == primec::Expr::Kind::BoolLiteral) {
+        if (valueExpr.kind() == primec::Expr::Kind::BoolLiteral) {
           instructions.push_back({primec::IrOpcode::PushI32, valueExpr.boolValue ? 1u : 0u});
           return true;
         }
-        if (valueExpr.kind == primec::Expr::Kind::Literal) {
-          instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue)});
+        if (valueExpr.kind() == primec::Expr::Kind::Literal) {
+          instructions.push_back(
+              {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue())});
           return true;
         }
         return false;
       },
       [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
       [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        if (valueExpr.kind == primec::Expr::Kind::BoolLiteral) {
+        if (valueExpr.kind() == primec::Expr::Kind::BoolLiteral) {
           return primec::ir_lowerer::LocalInfo::ValueKind::Bool;
         }
-        if (valueExpr.kind == primec::Expr::Kind::Literal) {
+        if (valueExpr.kind() == primec::Expr::Kind::Literal) {
           return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         }
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](primec::ir_lowerer::LocalInfo::ValueKind leftKind, primec::ir_lowerer::LocalInfo::ValueKind rightKind) {
+      [](primec::ir_lowerer::LocalInfo::ValueKind leftKind,
+         primec::ir_lowerer::LocalInfo::ValueKind rightKind) {
         return (leftKind == rightKind) ? leftKind : primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
       [](const std::vector<std::optional<std::string>> &argNames) {
         return std::any_of(argNames.begin(), argNames.end(), [](const auto &name) { return name.has_value(); });
       },
       [](const primec::Expr &) { return static_cast<const primec::Definition *>(nullptr); },
-      [](const primec::Expr &callExpr) { return std::string("/") + callExpr.name; },
+      [](const primec::Expr &callExpr) { return std::string("/") + callExpr.name(); },
       [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
@@ -665,10 +668,18 @@ TEST_CASE("ir lowerer conversions control-tail helper lowers if blocks") {
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
       [&]() { ++enteredScopes; },
       [&]() { ++exitedScopes; },
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "return"; },
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "block"; },
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "match"; },
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "if"; },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "return";
+      },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "block";
+      },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "match";
+      },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "if";
+      },
       instructions,
       handled,
       error);
@@ -685,40 +696,40 @@ TEST_CASE("ir lowerer conversions control-tail helper lowers if blocks") {
 
 TEST_CASE("ir lowerer conversions control-tail helper treats builtin comparisons as bool conditions") {
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Literal;
-  lhs.literalValue = 2;
+  lhs.setKind(primec::Expr::Kind::Literal);
+  lhs.setLiteralValue(2);
 
   primec::Expr rhs;
-  rhs.kind = primec::Expr::Kind::Literal;
-  rhs.literalValue = 1;
+  rhs.setKind(primec::Expr::Kind::Literal);
+  rhs.setLiteralValue(1);
 
   primec::Expr cond;
-  cond.kind = primec::Expr::Kind::Call;
-  cond.name = "greater_than";
-  cond.args = {lhs, rhs};
+  cond.setKind(primec::Expr::Kind::Call);
+  cond.setName("greater_than");
+  cond.mutableArgs() = {lhs, rhs};
 
   primec::Expr thenValue;
-  thenValue.kind = primec::Expr::Kind::Literal;
-  thenValue.literalValue = 7;
+  thenValue.setKind(primec::Expr::Kind::Literal);
+  thenValue.setLiteralValue(7);
   primec::Expr thenBlock;
-  thenBlock.kind = primec::Expr::Kind::Call;
-  thenBlock.name = "then_block";
+  thenBlock.setKind(primec::Expr::Kind::Call);
+  thenBlock.setName("then_block");
   thenBlock.hasBodyArguments = true;
-  thenBlock.bodyArguments = {thenValue};
+  thenBlock.mutableBodyArguments() = {thenValue};
 
   primec::Expr elseValue;
-  elseValue.kind = primec::Expr::Kind::Literal;
-  elseValue.literalValue = 3;
+  elseValue.setKind(primec::Expr::Kind::Literal);
+  elseValue.setLiteralValue(3);
   primec::Expr elseBlock;
-  elseBlock.kind = primec::Expr::Kind::Call;
-  elseBlock.name = "else_block";
+  elseBlock.setKind(primec::Expr::Kind::Call);
+  elseBlock.setName("else_block");
   elseBlock.hasBodyArguments = true;
-  elseBlock.bodyArguments = {elseValue};
+  elseBlock.mutableBodyArguments() = {elseValue};
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "if";
-  expr.args = {cond, thenBlock, elseBlock};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("if");
+  expr.mutableArgs() = {cond, thenBlock, elseBlock};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -727,11 +738,12 @@ TEST_CASE("ir lowerer conversions control-tail helper treats builtin comparisons
       expr,
       {},
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        if (valueExpr.kind == primec::Expr::Kind::Literal) {
-          instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue)});
+        if (valueExpr.kind() == primec::Expr::Kind::Literal) {
+          instructions.push_back(
+              {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue())});
           return true;
         }
-        if (valueExpr.kind == primec::Expr::Kind::Call && valueExpr.name == "greater_than") {
+        if (valueExpr.kind() == primec::Expr::Kind::Call && valueExpr.name() == "greater_than") {
           instructions.push_back({primec::IrOpcode::PushI32, 1u});
           return true;
         }
@@ -739,22 +751,23 @@ TEST_CASE("ir lowerer conversions control-tail helper treats builtin comparisons
       },
       [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
       [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        if (valueExpr.kind == primec::Expr::Kind::Literal) {
+        if (valueExpr.kind() == primec::Expr::Kind::Literal) {
           return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         }
-        if (valueExpr.kind == primec::Expr::Kind::Call && valueExpr.name == "greater_than") {
+        if (valueExpr.kind() == primec::Expr::Kind::Call && valueExpr.name() == "greater_than") {
           return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
         }
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](primec::ir_lowerer::LocalInfo::ValueKind leftKind, primec::ir_lowerer::LocalInfo::ValueKind rightKind) {
+      [](primec::ir_lowerer::LocalInfo::ValueKind leftKind,
+         primec::ir_lowerer::LocalInfo::ValueKind rightKind) {
         return (leftKind == rightKind) ? leftKind : primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
       [](const std::vector<std::optional<std::string>> &argNames) {
         return std::any_of(argNames.begin(), argNames.end(), [](const auto &name) { return name.has_value(); });
       },
       [](const primec::Expr &) { return static_cast<const primec::Definition *>(nullptr); },
-      [](const primec::Expr &callExpr) { return std::string("/") + callExpr.name; },
+      [](const primec::Expr &callExpr) { return std::string("/") + callExpr.name(); },
       [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
@@ -767,10 +780,18 @@ TEST_CASE("ir lowerer conversions control-tail helper treats builtin comparisons
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
       []() {},
       []() {},
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "return"; },
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "block"; },
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "match"; },
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "if"; },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "return";
+      },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "block";
+      },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "match";
+      },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "if";
+      },
       instructions,
       handled,
       error);
@@ -787,41 +808,41 @@ TEST_CASE("ir lowerer conversions control-tail helper infers comparison branch v
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr cond;
-  cond.kind = primec::Expr::Kind::BoolLiteral;
+  cond.setKind(primec::Expr::Kind::BoolLiteral);
   cond.boolValue = true;
 
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Literal;
-  lhs.literalValue = 4;
+  lhs.setKind(primec::Expr::Kind::Literal);
+  lhs.setLiteralValue(4);
 
   primec::Expr rhs;
-  rhs.kind = primec::Expr::Kind::Literal;
-  rhs.literalValue = 1;
+  rhs.setKind(primec::Expr::Kind::Literal);
+  rhs.setLiteralValue(1);
 
   primec::Expr thenValue;
-  thenValue.kind = primec::Expr::Kind::Call;
-  thenValue.name = "greater_than";
-  thenValue.args = {lhs, rhs};
+  thenValue.setKind(primec::Expr::Kind::Call);
+  thenValue.setName("greater_than");
+  thenValue.mutableArgs() = {lhs, rhs};
   primec::Expr thenBlock;
-  thenBlock.kind = primec::Expr::Kind::Call;
-  thenBlock.name = "then_block";
+  thenBlock.setKind(primec::Expr::Kind::Call);
+  thenBlock.setName("then_block");
   thenBlock.hasBodyArguments = true;
-  thenBlock.bodyArguments = {thenValue};
+  thenBlock.mutableBodyArguments() = {thenValue};
 
   primec::Expr elseValue;
-  elseValue.kind = primec::Expr::Kind::Call;
-  elseValue.name = "equal";
-  elseValue.args = {lhs, rhs};
+  elseValue.setKind(primec::Expr::Kind::Call);
+  elseValue.setName("equal");
+  elseValue.mutableArgs() = {lhs, rhs};
   primec::Expr elseBlock;
-  elseBlock.kind = primec::Expr::Kind::Call;
-  elseBlock.name = "else_block";
+  elseBlock.setKind(primec::Expr::Kind::Call);
+  elseBlock.setName("else_block");
   elseBlock.hasBodyArguments = true;
-  elseBlock.bodyArguments = {elseValue};
+  elseBlock.mutableBodyArguments() = {elseValue};
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "if";
-  expr.args = {cond, thenBlock, elseBlock};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("if");
+  expr.mutableArgs() = {cond, thenBlock, elseBlock};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -830,12 +851,12 @@ TEST_CASE("ir lowerer conversions control-tail helper infers comparison branch v
       expr,
       {},
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        if (valueExpr.kind == primec::Expr::Kind::BoolLiteral) {
+        if (valueExpr.kind() == primec::Expr::Kind::BoolLiteral) {
           instructions.push_back({primec::IrOpcode::PushI32, valueExpr.boolValue ? 1u : 0u});
           return true;
         }
-        if (valueExpr.kind == primec::Expr::Kind::Call &&
-            (valueExpr.name == "greater_than" || valueExpr.name == "equal")) {
+        if (valueExpr.kind() == primec::Expr::Kind::Call &&
+            (valueExpr.name() == "greater_than" || valueExpr.name() == "equal")) {
           instructions.push_back({primec::IrOpcode::PushI32, 1u});
           return true;
         }
@@ -843,23 +864,24 @@ TEST_CASE("ir lowerer conversions control-tail helper infers comparison branch v
       },
       [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
       [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        if (valueExpr.kind == primec::Expr::Kind::BoolLiteral) {
+        if (valueExpr.kind() == primec::Expr::Kind::BoolLiteral) {
           return ValueKind::Bool;
         }
-        if (valueExpr.kind == primec::Expr::Kind::Call &&
-            (valueExpr.name == "greater_than" || valueExpr.name == "equal")) {
+        if (valueExpr.kind() == primec::Expr::Kind::Call &&
+            (valueExpr.name() == "greater_than" || valueExpr.name() == "equal")) {
           return ValueKind::Unknown;
         }
         return ValueKind::Unknown;
       },
-      [](primec::ir_lowerer::LocalInfo::ValueKind leftKind, primec::ir_lowerer::LocalInfo::ValueKind rightKind) {
+      [](primec::ir_lowerer::LocalInfo::ValueKind leftKind,
+         primec::ir_lowerer::LocalInfo::ValueKind rightKind) {
         return (leftKind == rightKind) ? leftKind : primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
       [](const std::vector<std::optional<std::string>> &argNames) {
         return std::any_of(argNames.begin(), argNames.end(), [](const auto &name) { return name.has_value(); });
       },
       [](const primec::Expr &) { return static_cast<const primec::Definition *>(nullptr); },
-      [](const primec::Expr &callExpr) { return std::string("/") + callExpr.name; },
+      [](const primec::Expr &callExpr) { return std::string("/") + callExpr.name(); },
       [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
@@ -872,10 +894,18 @@ TEST_CASE("ir lowerer conversions control-tail helper infers comparison branch v
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
       []() {},
       []() {},
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "return"; },
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "block"; },
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "match"; },
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "if"; },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "return";
+      },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "block";
+      },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "match";
+      },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "if";
+      },
       instructions,
       handled,
       error);
@@ -890,31 +920,31 @@ TEST_CASE("ir lowerer conversions control-tail helper infers comparison branch v
 
 TEST_CASE("ir lowerer conversions control-tail helper rejects incompatible if branch values") {
   primec::Expr cond;
-  cond.kind = primec::Expr::Kind::BoolLiteral;
+  cond.setKind(primec::Expr::Kind::BoolLiteral);
   cond.boolValue = true;
 
   primec::Expr thenValue;
-  thenValue.kind = primec::Expr::Kind::Literal;
-  thenValue.literalValue = 1;
+  thenValue.setKind(primec::Expr::Kind::Literal);
+  thenValue.setLiteralValue(1);
   primec::Expr thenBlock;
-  thenBlock.kind = primec::Expr::Kind::Call;
-  thenBlock.name = "then_block";
+  thenBlock.setKind(primec::Expr::Kind::Call);
+  thenBlock.setName("then_block");
   thenBlock.hasBodyArguments = true;
-  thenBlock.bodyArguments = {thenValue};
+  thenBlock.mutableBodyArguments() = {thenValue};
 
   primec::Expr elseValue;
-  elseValue.kind = primec::Expr::Kind::BoolLiteral;
+  elseValue.setKind(primec::Expr::Kind::BoolLiteral);
   elseValue.boolValue = false;
   primec::Expr elseBlock;
-  elseBlock.kind = primec::Expr::Kind::Call;
-  elseBlock.name = "else_block";
+  elseBlock.setKind(primec::Expr::Kind::Call);
+  elseBlock.setName("else_block");
   elseBlock.hasBodyArguments = true;
-  elseBlock.bodyArguments = {elseValue};
+  elseBlock.mutableBodyArguments() = {elseValue};
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "if";
-  expr.args = {cond, thenBlock, elseBlock};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("if");
+  expr.mutableArgs() = {cond, thenBlock, elseBlock};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -925,15 +955,16 @@ TEST_CASE("ir lowerer conversions control-tail helper rejects incompatible if br
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
       [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
       [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        if (valueExpr.kind == primec::Expr::Kind::BoolLiteral) {
+        if (valueExpr.kind() == primec::Expr::Kind::BoolLiteral) {
           return primec::ir_lowerer::LocalInfo::ValueKind::Bool;
         }
-        if (valueExpr.kind == primec::Expr::Kind::Literal) {
+        if (valueExpr.kind() == primec::Expr::Kind::Literal) {
           return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         }
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](primec::ir_lowerer::LocalInfo::ValueKind leftKind, primec::ir_lowerer::LocalInfo::ValueKind rightKind) {
+      [](primec::ir_lowerer::LocalInfo::ValueKind leftKind,
+         primec::ir_lowerer::LocalInfo::ValueKind rightKind) {
         return (leftKind == rightKind) ? leftKind : primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
       [](const std::vector<std::optional<std::string>> &) { return false; },
@@ -951,10 +982,14 @@ TEST_CASE("ir lowerer conversions control-tail helper rejects incompatible if br
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
       []() {},
       []() {},
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "return"; },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "return";
+      },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return false; },
-      [](const primec::Expr &callExpr) { return callExpr.kind == primec::Expr::Kind::Call && callExpr.name == "if"; },
+      [](const primec::Expr &callExpr) {
+        return callExpr.kind() == primec::Expr::Kind::Call && callExpr.name() == "if";
+      },
       instructions,
       handled,
       error);
@@ -966,8 +1001,8 @@ TEST_CASE("ir lowerer conversions control-tail helper rejects incompatible if br
 
 TEST_CASE("ir lowerer conversions control-tail helper ignores unrelated calls") {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "pow";
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("pow");
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -1014,7 +1049,7 @@ TEST_CASE("ir lowerer conversions control-tail helper ignores unrelated calls") 
 
 TEST_CASE("ir lowerer return inference helpers infer parameter locals") {
   primec::Expr bindingExpr;
-  bindingExpr.name = "param";
+  bindingExpr.setName("param");
 
   primec::ir_lowerer::LocalMap locals;
   std::string error;
@@ -1046,11 +1081,11 @@ TEST_CASE("ir lowerer return inference helpers infer parameter locals") {
 
 TEST_CASE("ir lowerer return inference helpers keep namespaced File bindings scalar") {
   primec::Expr bindingExpr;
-  bindingExpr.name = "file";
+  bindingExpr.setName("file");
   primec::Transform fileTransform;
   fileTransform.name = "/std/file/File";
   fileTransform.templateArgs.push_back("Read");
-  bindingExpr.transforms.push_back(fileTransform);
+  bindingExpr.mutableTransforms().push_back(fileTransform);
 
   primec::ir_lowerer::LocalMap locals;
   std::string error;
@@ -1084,19 +1119,19 @@ TEST_CASE("ir lowerer return inference helpers keep namespaced File bindings sca
 
 TEST_CASE("ir lowerer return inference helpers keep namespaced File constructor bindings as inferred structs") {
   primec::Expr fileCtor;
-  fileCtor.kind = primec::Expr::Kind::Call;
-  fileCtor.name = "File";
-  fileCtor.namespacePrefix = "/std/file";
-  fileCtor.templateArgs.push_back("Read");
+  fileCtor.setKind(primec::Expr::Kind::Call);
+  fileCtor.setName("File");
+  fileCtor.setNamespacePrefix("/std/file");
+  fileCtor.mutableTemplateArgs().push_back("Read");
 
   primec::Expr pathArg;
-  pathArg.kind = primec::Expr::Kind::StringLiteral;
-  pathArg.stringValue = "in.txt";
-  fileCtor.args.push_back(pathArg);
+  pathArg.setKind(primec::Expr::Kind::StringLiteral);
+  pathArg.setStringValue("in.txt");
+  fileCtor.mutableArgs().push_back(pathArg);
 
   primec::Expr bindingExpr;
-  bindingExpr.name = "file";
-  bindingExpr.args.push_back(fileCtor);
+  bindingExpr.setName("file");
+  bindingExpr.mutableArgs().push_back(fileCtor);
 
   primec::ir_lowerer::LocalMap locals;
   std::string error;
@@ -1119,8 +1154,8 @@ TEST_CASE("ir lowerer return inference helpers keep namespaced File constructor 
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
       [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.kind == primec::Expr::Kind::Call && expr.name == "File" &&
-            expr.namespacePrefix == "/std/file") {
+        if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "File" &&
+            expr.namespacePrefix() == "/std/file") {
           return std::string("/std/file/File<Read>");
         }
         return std::string();
@@ -1136,21 +1171,21 @@ TEST_CASE("ir lowerer return inference helpers keep namespaced File constructor 
 
 TEST_CASE("ir lowerer return inference helpers recover bool comparison bindings") {
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Name;
-  lhs.name = "lhs";
+  lhs.setKind(primec::Expr::Kind::Name);
+  lhs.setName("lhs");
 
   primec::Expr rhs;
-  rhs.kind = primec::Expr::Kind::Name;
-  rhs.name = "rhs";
+  rhs.setKind(primec::Expr::Kind::Name);
+  rhs.setName("rhs");
 
   primec::Expr comparisonExpr;
-  comparisonExpr.kind = primec::Expr::Kind::Call;
-  comparisonExpr.name = "greater_than";
-  comparisonExpr.args = {lhs, rhs};
+  comparisonExpr.setKind(primec::Expr::Kind::Call);
+  comparisonExpr.setName("greater_than");
+  comparisonExpr.mutableArgs() = {lhs, rhs};
 
   primec::Expr bindingExpr;
-  bindingExpr.name = "flag";
-  bindingExpr.args = {comparisonExpr};
+  bindingExpr.setName("flag");
+  bindingExpr.mutableArgs() = {comparisonExpr};
 
   primec::ir_lowerer::LocalMap locals;
   std::string error;
@@ -1182,7 +1217,7 @@ TEST_CASE("ir lowerer return inference helpers recover bool comparison bindings"
 
 TEST_CASE("ir lowerer return inference helpers report untyped bindings") {
   primec::Expr bindingExpr;
-  bindingExpr.name = "tmp";
+  bindingExpr.setName("tmp");
 
   primec::ir_lowerer::LocalMap locals;
   std::string error;
@@ -1213,7 +1248,7 @@ TEST_CASE("ir lowerer return inference helpers report untyped bindings") {
 
 TEST_CASE("ir lowerer return inference helpers reject string references") {
   primec::Expr bindingExpr;
-  bindingExpr.name = "label";
+  bindingExpr.setName("label");
 
   primec::ir_lowerer::LocalMap locals;
   std::string error;
@@ -1243,11 +1278,11 @@ TEST_CASE("ir lowerer return inference helpers reject string references") {
 
 TEST_CASE("ir lowerer return inference helpers reject variadic string references with arg-pack diagnostic") {
   primec::Expr bindingExpr;
-  bindingExpr.name = "labels";
+  bindingExpr.setName("labels");
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Reference<string>");
-  bindingExpr.transforms.push_back(argsTransform);
+  bindingExpr.mutableTransforms().push_back(argsTransform);
 
   primec::ir_lowerer::LocalMap locals;
   std::string error;
@@ -1280,21 +1315,21 @@ TEST_CASE("ir lowerer return inference helpers infer typed value returns") {
   def.fullPath = "/main";
 
   primec::Expr literalOne;
-  literalOne.kind = primec::Expr::Kind::Literal;
-  literalOne.literalValue = 1;
+  literalOne.setKind(primec::Expr::Kind::Literal);
+  literalOne.setLiteralValue(1);
 
   primec::Expr bindingStmt;
   bindingStmt.isBinding = true;
-  bindingStmt.name = "x";
-  bindingStmt.args = {literalOne};
+  bindingStmt.setName("x");
+  bindingStmt.mutableArgs() = {literalOne};
 
   primec::Expr returnStmt;
-  returnStmt.kind = primec::Expr::Kind::Call;
-  returnStmt.name = "return";
+  returnStmt.setKind(primec::Expr::Kind::Call);
+  returnStmt.setName("return");
   primec::Expr nameX;
-  nameX.kind = primec::Expr::Kind::Name;
-  nameX.name = "x";
-  returnStmt.args = {nameX};
+  nameX.setKind(primec::Expr::Kind::Name);
+  nameX.setName("x");
+  returnStmt.mutableArgs() = {nameX};
 
   def.statements = {bindingStmt, returnStmt};
   def.hasReturnStatement = true;
@@ -1303,15 +1338,15 @@ TEST_CASE("ir lowerer return inference helpers infer typed value returns") {
     primec::ir_lowerer::LocalInfo info;
     info.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
     info.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-    locals[bindingExpr.name] = info;
+    locals[bindingExpr.name()] = info;
     return true;
   };
   auto inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &locals) {
-    if (expr.kind == primec::Expr::Kind::Literal) {
+    if (expr.kind() == primec::Expr::Kind::Literal) {
       return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
     }
-    if (expr.kind == primec::Expr::Kind::Name) {
-      auto it = locals.find(expr.name);
+    if (expr.kind() == primec::Expr::Kind::Name) {
+      auto it = locals.find(expr.name());
       if (it != locals.end()) {
         return it->second.valueKind;
       }
@@ -1349,21 +1384,21 @@ TEST_CASE("ir lowerer return inference helpers recover bool comparison returns")
   def.hasReturnStatement = true;
 
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Literal;
-  lhs.literalValue = 1;
+  lhs.setKind(primec::Expr::Kind::Literal);
+  lhs.setLiteralValue(1);
 
   primec::Expr rhs = lhs;
-  rhs.literalValue = 0;
+  rhs.setLiteralValue(0);
 
   primec::Expr comparisonExpr;
-  comparisonExpr.kind = primec::Expr::Kind::Call;
-  comparisonExpr.name = "greater_than";
-  comparisonExpr.args = {lhs, rhs};
+  comparisonExpr.setKind(primec::Expr::Kind::Call);
+  comparisonExpr.setName("greater_than");
+  comparisonExpr.mutableArgs() = {lhs, rhs};
 
   primec::Expr returnStmt;
-  returnStmt.kind = primec::Expr::Kind::Call;
-  returnStmt.name = "return";
-  returnStmt.args = {comparisonExpr};
+  returnStmt.setKind(primec::Expr::Kind::Call);
+  returnStmt.setName("return");
+  returnStmt.mutableArgs() = {comparisonExpr};
 
   def.statements = {returnStmt};
 
@@ -1427,16 +1462,16 @@ TEST_CASE("ir lowerer return inference helpers reject mixed void and value retur
   def.hasReturnStatement = true;
 
   primec::Expr returnVoid;
-  returnVoid.kind = primec::Expr::Kind::Call;
-  returnVoid.name = "return";
+  returnVoid.setKind(primec::Expr::Kind::Call);
+  returnVoid.setName("return");
 
   primec::Expr literalOne;
-  literalOne.kind = primec::Expr::Kind::Literal;
-  literalOne.literalValue = 1;
+  literalOne.setKind(primec::Expr::Kind::Literal);
+  literalOne.setLiteralValue(1);
   primec::Expr returnValue;
-  returnValue.kind = primec::Expr::Kind::Call;
-  returnValue.name = "return";
-  returnValue.args = {literalOne};
+  returnValue.setKind(primec::Expr::Kind::Call);
+  returnValue.setName("return");
+  returnValue.mutableArgs() = {literalOne};
 
   def.statements = {returnVoid, returnValue};
 
@@ -1465,18 +1500,18 @@ TEST_CASE("ir lowerer return inference helpers reject mixed void and value retur
 
 TEST_CASE("ir lowerer result helpers resolve Result.ok method") {
   primec::Expr resultName;
-  resultName.kind = primec::Expr::Kind::Name;
-  resultName.name = "Result";
+  resultName.setKind(primec::Expr::Kind::Name);
+  resultName.setName("Result");
 
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Literal;
-  valueExpr.literalValue = 1;
+  valueExpr.setKind(primec::Expr::Kind::Literal);
+  valueExpr.setLiteralValue(1);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
+  callExpr.setKind(primec::Expr::Kind::Call);
   callExpr.isMethodCall = true;
-  callExpr.name = "ok";
-  callExpr.args = {resultName, valueExpr};
+  callExpr.setName("ok");
+  callExpr.mutableArgs() = {resultName, valueExpr};
 
   auto lookupLocal = [](const std::string &) { return primec::ir_lowerer::LocalResultInfo{}; };
   auto resolveNone = [](const primec::Expr &) -> const primec::Definition * { return nullptr; };
@@ -1491,14 +1526,14 @@ TEST_CASE("ir lowerer result helpers resolve Result.ok method") {
 
 TEST_CASE("ir lowerer conversions helper dereferences direct aggregate pointer calls from semantic-product return facts") {
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "makePairRef";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("makePairRef");
   callExpr.semanticNodeId = 101;
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "dereference";
-  expr.args = {callExpr};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("dereference");
+  expr.mutableArgs() = {callExpr};
 
   primec::Definition callee;
   callee.fullPath = "/makePairRef";
@@ -1644,14 +1679,14 @@ TEST_CASE("ir lowerer conversions helper dereferences direct aggregate pointer c
 
 TEST_CASE("ir lowerer conversions helper locations direct reference calls from semantic-product return facts") {
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "makePairRef";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("makePairRef");
   callExpr.semanticNodeId = 111;
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "location";
-  expr.args = {callExpr};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("location");
+  expr.mutableArgs() = {callExpr};
 
   primec::Definition callee;
   callee.fullPath = "/makePairRef";

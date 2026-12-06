@@ -47,15 +47,15 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
   handledOut = false;
 
   auto resolveArrayElemType = [&](const Expr &arg, std::string &elemType) -> bool {
-    if (arg.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, arg.name)) {
+    if (arg.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
         if (paramBinding->typeName == "array" &&
             !paramBinding->typeTemplateArg.empty()) {
           elemType = paramBinding->typeTemplateArg;
           return true;
         }
       }
-      auto itLocal = locals.find(arg.name);
+      auto itLocal = locals.find(arg.name());
       if (itLocal != locals.end()) {
         if (itLocal->second.typeName == "array" &&
             !itLocal->second.typeTemplateArg.empty()) {
@@ -64,14 +64,14 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
         }
       }
     }
-    if (arg.kind == Expr::Kind::Call) {
+    if (arg.kind() == Expr::Kind::Call) {
       std::string collection;
       if (state_.defMap.find(nameResolver_.resolveCalleePath(arg)) != state_.defMap.end()) {
         return false;
       }
       if (getBuiltinCollectionName(arg, collection) && collection == "array" &&
-          arg.templateArgs.size() == 1) {
-        elemType = arg.templateArgs.front();
+          arg.templateArgs().size() == 1) {
+        elemType = arg.templateArgs().front();
         return true;
       }
     }
@@ -113,13 +113,12 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
     auto resolveIndexedArgsPackReferenceBuffer =
         [&](const Expr &targetExpr, std::string &elemTypeOut) -> bool {
       std::string accessName;
-      if (targetExpr.kind != Expr::Kind::Call ||
-          !getBuiltinArrayAccessName(targetExpr, accessName) ||
-          targetExpr.args.size() != 2 ||
-          targetExpr.args.front().kind != Expr::Kind::Name) {
+      if (targetExpr.kind() != Expr::Kind::Call ||
+          !getBuiltinArrayAccessName(targetExpr, accessName) || targetExpr.args().size() != 2 ||
+          targetExpr.args().front().kind() != Expr::Kind::Name) {
         return false;
       }
-      const std::string &targetName = targetExpr.args.front().name;
+      const std::string &targetName = targetExpr.args().front().name();
       if (const BindingInfo *paramBinding = findParamBinding(params, targetName)) {
         if (resolveArgsPackReferenceBufferType(paramBinding->typeName,
                                                paramBinding->typeTemplateArg,
@@ -136,13 +135,12 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
     auto resolveIndexedArgsPackValueBuffer =
         [&](const Expr &targetExpr, std::string &elemTypeOut) -> bool {
       std::string accessName;
-      if (targetExpr.kind != Expr::Kind::Call ||
-          !getBuiltinArrayAccessName(targetExpr, accessName) ||
-          targetExpr.args.size() != 2 ||
-          targetExpr.args.front().kind != Expr::Kind::Name) {
+      if (targetExpr.kind() != Expr::Kind::Call ||
+          !getBuiltinArrayAccessName(targetExpr, accessName) || targetExpr.args().size() != 2 ||
+          targetExpr.args().front().kind() != Expr::Kind::Name) {
         return false;
       }
-      const std::string &targetName = targetExpr.args.front().name;
+      const std::string &targetName = targetExpr.args().front().name();
       auto resolveBinding = [&](const BindingInfo &binding) {
         std::string packElemType;
         std::string base;
@@ -158,15 +156,15 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
       return itLocal != locals.end() && resolveBinding(itLocal->second);
     };
 
-    if (arg.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, arg.name)) {
+    if (arg.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
         if (normalizeBindingTypeName(paramBinding->typeName) == "Buffer" &&
             !paramBinding->typeTemplateArg.empty()) {
           elemType = paramBinding->typeTemplateArg;
           return true;
         }
       }
-      auto itLocal = locals.find(arg.name);
+      auto itLocal = locals.find(arg.name());
       if (itLocal != locals.end()) {
         if (normalizeBindingTypeName(itLocal->second.typeName) == "Buffer" &&
             !itLocal->second.typeTemplateArg.empty()) {
@@ -175,22 +173,21 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
         }
       }
     }
-    if (arg.kind == Expr::Kind::Call) {
+    if (arg.kind() == Expr::Kind::Call) {
       if (resolveIndexedArgsPackValueBuffer(arg, elemType)) {
         return true;
       }
-      if (isSimpleCallName(arg, "dereference") && arg.args.size() == 1) {
-        const Expr &targetExpr = arg.args.front();
-        if (targetExpr.kind == Expr::Kind::Name) {
-          if (const BindingInfo *paramBinding =
-                  findParamBinding(params, targetExpr.name)) {
+      if (isSimpleCallName(arg, "dereference") && arg.args().size() == 1) {
+        const Expr &targetExpr = arg.args().front();
+        if (targetExpr.kind() == Expr::Kind::Name) {
+          if (const BindingInfo *paramBinding = findParamBinding(params, targetExpr.name())) {
             if (resolveReferenceBufferType(paramBinding->typeName,
                                            paramBinding->typeTemplateArg,
                                            elemType)) {
               return true;
             }
           }
-          auto itLocal = locals.find(targetExpr.name);
+          auto itLocal = locals.find(targetExpr.name());
           if (itLocal != locals.end() &&
               resolveReferenceBufferType(itLocal->second.typeName,
                                          itLocal->second.typeTemplateArg,
@@ -202,12 +199,12 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
           return true;
         }
       }
-      if (isSimpleCallName(arg, "buffer") && arg.templateArgs.size() == 1) {
-        elemType = arg.templateArgs.front();
+      if (isSimpleCallName(arg, "buffer") && arg.templateArgs().size() == 1) {
+        elemType = arg.templateArgs().front();
         return true;
       }
-      if (isSimpleCallName(arg, "upload") && arg.args.size() == 1) {
-        return resolveArrayElemType(arg.args.front(), elemType);
+      if (isSimpleCallName(arg, "upload") && arg.args().size() == 1) {
+        return resolveArrayElemType(arg.args().front(), elemType);
       }
     }
     return false;
@@ -221,19 +218,19 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
     if (!effectChecker_.requireEffect("gpu_dispatch", effectCallerContext())) {
       return failGpuBufferDiagnostic("dispatch requires gpu_dispatch effect");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failGpuBufferDiagnostic("dispatch does not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failGpuBufferDiagnostic("dispatch does not accept block arguments");
     }
-    if (expr.args.size() < 4) {
+    if (expr.args().size() < 4) {
       return failGpuBufferDiagnostic("dispatch requires kernel and three dimension arguments");
     }
-    if (expr.args.front().kind != Expr::Kind::Name) {
+    if (expr.args().front().kind() != Expr::Kind::Name) {
       return failGpuBufferDiagnostic("dispatch requires kernel name as first argument");
     }
-    const Expr &kernelExpr = expr.args.front();
+    const Expr &kernelExpr = expr.args().front();
     const std::string kernelPath = nameResolver_.resolveCalleePath(kernelExpr);
     auto defIt = state_.defMap.find(kernelPath);
     if (defIt == state_.defMap.end()) {
@@ -250,10 +247,10 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
       return failGpuBufferDiagnostic("dispatch requires compute definition: " + kernelPath);
     }
     for (size_t i = 1; i <= 3; ++i) {
-      if (!validateExpr(params, locals, expr.args[i])) {
+      if (!validateExpr(params, locals, expr.args()[i])) {
         return false;
       }
-      ReturnKind dimKind = inference_.inferExprReturnKind(expr.args[i], params, locals);
+      ReturnKind dimKind = inference_.inferExprReturnKind(expr.args()[i], params, locals);
       if (!isIntegerReturnKind(dimKind)) {
         return failGpuBufferDiagnostic("dispatch dimensions require integer expressions");
       }
@@ -264,18 +261,18 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
         findTrailingArgsPackParameter(kernelParams, trailingArgsPackIndex, nullptr);
     const size_t minDispatchArgs =
         (hasTrailingArgsPack ? trailingArgsPackIndex : kernelParams.size()) + 4;
-    if ((!hasTrailingArgsPack && expr.args.size() != minDispatchArgs) ||
-        (hasTrailingArgsPack && expr.args.size() < minDispatchArgs)) {
+    if ((!hasTrailingArgsPack && expr.args().size() != minDispatchArgs) ||
+        (hasTrailingArgsPack && expr.args().size() < minDispatchArgs)) {
       return failGpuBufferDiagnostic("dispatch argument count mismatch for " + kernelPath);
     }
-    for (size_t i = 4; i < expr.args.size(); ++i) {
-      if (!validateExpr(params, locals, expr.args[i])) {
+    for (size_t i = 4; i < expr.args().size(); ++i) {
+      if (!validateExpr(params, locals, expr.args()[i])) {
         return false;
       }
     }
     return true;
   }
-  if (!expr.isMethodCall && isSimpleCallName(expr, "buffer") && expr.templateArgs.size() == 1 &&
+  if (!expr.isMethodCall && isSimpleCallName(expr, "buffer") && expr.templateArgs().size() == 1 &&
       state_.defMap.find(nameResolver_.resolveCalleePath(expr)) == state_.defMap.end()) {
     handledOut = true;
     if (state_.currentValidationState.context.definitionIsCompute) {
@@ -284,23 +281,23 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
     if (!effectChecker_.requireEffect("gpu_dispatch", effectCallerContext())) {
       return failGpuBufferDiagnostic("buffer requires gpu_dispatch effect");
     }
-    if (expr.templateArgs.size() != 1) {
+    if (expr.templateArgs().size() != 1) {
       return failGpuBufferDiagnostic("buffer requires exactly one template argument");
     }
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return failGpuBufferDiagnostic("buffer requires exactly one argument");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failGpuBufferDiagnostic("buffer does not accept block arguments");
     }
-    if (!validateExpr(params, locals, expr.args.front())) {
+    if (!validateExpr(params, locals, expr.args().front())) {
       return false;
     }
-    ReturnKind countKind = inference_.inferExprReturnKind(expr.args.front(), params, locals);
+    ReturnKind countKind = inference_.inferExprReturnKind(expr.args().front(), params, locals);
     if (!isIntegerReturnKind(countKind)) {
       return failGpuBufferDiagnostic("buffer size requires integer expression");
     }
-    ReturnKind elemKind = returnKindForTypeName(expr.templateArgs.front());
+    ReturnKind elemKind = returnKindForTypeName(expr.templateArgs().front());
     if (!isNumericOrBoolReturnKind(elemKind)) {
       return failGpuBufferDiagnostic("buffer requires numeric/bool element type");
     }
@@ -314,20 +311,20 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
     if (!effectChecker_.requireEffect("gpu_dispatch", effectCallerContext())) {
       return failGpuBufferDiagnostic("upload requires gpu_dispatch effect");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failGpuBufferDiagnostic("upload does not accept template arguments");
     }
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return failGpuBufferDiagnostic("upload requires exactly one argument");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failGpuBufferDiagnostic("upload does not accept block arguments");
     }
-    if (!validateExpr(params, locals, expr.args.front())) {
+    if (!validateExpr(params, locals, expr.args().front())) {
       return false;
     }
     std::string elemType;
-    if (!resolveArrayElemType(expr.args.front(), elemType)) {
+    if (!resolveArrayElemType(expr.args().front(), elemType)) {
       return failGpuBufferDiagnostic("upload requires array input");
     }
     ReturnKind elemKind = returnKindForTypeName(elemType);
@@ -344,20 +341,20 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
     if (!effectChecker_.requireEffect("gpu_dispatch", effectCallerContext())) {
       return failGpuBufferDiagnostic("readback requires gpu_dispatch effect");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failGpuBufferDiagnostic("readback does not accept template arguments");
     }
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return failGpuBufferDiagnostic("readback requires exactly one argument");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failGpuBufferDiagnostic("readback does not accept block arguments");
     }
-    if (!validateExpr(params, locals, expr.args.front())) {
+    if (!validateExpr(params, locals, expr.args().front())) {
       return false;
     }
     std::string elemType;
-    if (!resolveBufferElemType(expr.args.front(), elemType)) {
+    if (!resolveBufferElemType(expr.args().front(), elemType)) {
       return failGpuBufferDiagnostic("readback requires Buffer input");
     }
     ReturnKind elemKind = returnKindForTypeName(elemType);
@@ -373,28 +370,28 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
             state_.currentValidationState.context.definitionPath)) {
       return failGpuBufferDiagnostic("buffer_load requires a compute definition");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failGpuBufferDiagnostic("buffer_load does not accept template arguments");
     }
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       return failGpuBufferDiagnostic("buffer_load requires buffer and index arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failGpuBufferDiagnostic("buffer_load does not accept block arguments");
     }
-    if (!validateExpr(params, locals, expr.args[0]) ||
-        !validateExpr(params, locals, expr.args[1])) {
+    if (!validateExpr(params, locals, expr.args()[0]) ||
+        !validateExpr(params, locals, expr.args()[1])) {
       return false;
     }
     std::string elemType;
-    if (!resolveBufferElemType(expr.args[0], elemType)) {
+    if (!resolveBufferElemType(expr.args()[0], elemType)) {
       return failGpuBufferDiagnostic("buffer_load requires Buffer input");
     }
     ReturnKind elemKind = returnKindForTypeName(elemType);
     if (!isNumericOrBoolReturnKind(elemKind)) {
       return failGpuBufferDiagnostic("buffer_load requires numeric/bool element type");
     }
-    ReturnKind indexKind = inference_.inferExprReturnKind(expr.args[1], params, locals);
+    ReturnKind indexKind = inference_.inferExprReturnKind(expr.args()[1], params, locals);
     if (!isIntegerReturnKind(indexKind)) {
       return failGpuBufferDiagnostic("buffer_load requires integer index");
     }
@@ -407,33 +404,33 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
             state_.currentValidationState.context.definitionPath)) {
       return failGpuBufferDiagnostic("buffer_store requires a compute definition");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failGpuBufferDiagnostic("buffer_store does not accept template arguments");
     }
-    if (expr.args.size() != 3) {
+    if (expr.args().size() != 3) {
       return failGpuBufferDiagnostic("buffer_store requires buffer, index, and value arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failGpuBufferDiagnostic("buffer_store does not accept block arguments");
     }
-    if (!validateExpr(params, locals, expr.args[0]) ||
-        !validateExpr(params, locals, expr.args[1]) ||
-        !validateExpr(params, locals, expr.args[2])) {
+    if (!validateExpr(params, locals, expr.args()[0]) ||
+        !validateExpr(params, locals, expr.args()[1]) ||
+        !validateExpr(params, locals, expr.args()[2])) {
       return false;
     }
     std::string elemType;
-    if (!resolveBufferElemType(expr.args[0], elemType)) {
+    if (!resolveBufferElemType(expr.args()[0], elemType)) {
       return failGpuBufferDiagnostic("buffer_store requires Buffer input");
     }
     ReturnKind elemKind = returnKindForTypeName(elemType);
     if (!isNumericOrBoolReturnKind(elemKind)) {
       return failGpuBufferDiagnostic("buffer_store requires numeric/bool element type");
     }
-    ReturnKind indexKind = inference_.inferExprReturnKind(expr.args[1], params, locals);
+    ReturnKind indexKind = inference_.inferExprReturnKind(expr.args()[1], params, locals);
     if (!isIntegerReturnKind(indexKind)) {
       return failGpuBufferDiagnostic("buffer_store requires integer index");
     }
-    ReturnKind valueKind = inference_.inferExprReturnKind(expr.args[2], params, locals);
+    ReturnKind valueKind = inference_.inferExprReturnKind(expr.args()[2], params, locals);
     if (valueKind != ReturnKind::Unknown && valueKind != elemKind) {
       return failGpuBufferDiagnostic("buffer_store value type mismatch");
     }

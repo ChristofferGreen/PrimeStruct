@@ -260,6 +260,10 @@ void publishCollectionSpecializationForBinding(
   entry.valueTypeTextId =
       semanticProgramInternCallTargetString(state.semanticProgram, entry.valueTypeText);
   entry.structPathId = semanticProgramInternCallTargetString(state.semanticProgram, entry.structPath);
+  entry.bindingTypeId = semanticProgramInternTypeText(state.semanticProgram, entry.bindingTypeText);
+  entry.elementTypeId = semanticProgramInternTypeText(state.semanticProgram, entry.elementTypeText);
+  entry.keyTypeId = semanticProgramInternTypeText(state.semanticProgram, entry.keyTypeText);
+  entry.valueTypeId = semanticProgramInternTypeText(state.semanticProgram, entry.valueTypeText);
 
   state.semanticProgram.collectionSpecializations.push_back(std::move(entry));
   const std::size_t entryIndex = state.semanticProgram.collectionSpecializations.size() - 1;

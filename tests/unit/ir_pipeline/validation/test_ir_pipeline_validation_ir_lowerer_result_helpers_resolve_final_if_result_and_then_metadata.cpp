@@ -14,74 +14,74 @@ TEST_CASE("ir lowerer result helpers resolve final-if Result.and_then metadata")
   locals.emplace("sourceResult", sourceResult);
 
   primec::Expr resultName;
-  resultName.kind = primec::Expr::Kind::Name;
-  resultName.name = "Result";
+  resultName.setKind(primec::Expr::Kind::Name);
+  resultName.setName("Result");
 
   primec::Expr sourceResultExpr;
-  sourceResultExpr.kind = primec::Expr::Kind::Name;
-  sourceResultExpr.name = "sourceResult";
+  sourceResultExpr.setKind(primec::Expr::Kind::Name);
+  sourceResultExpr.setName("sourceResult");
 
   primec::Expr valueParamExpr;
-  valueParamExpr.kind = primec::Expr::Kind::Name;
-  valueParamExpr.name = "value";
+  valueParamExpr.setKind(primec::Expr::Kind::Name);
+  valueParamExpr.setName("value");
 
   primec::Expr okThenExpr;
-  okThenExpr.kind = primec::Expr::Kind::Call;
+  okThenExpr.setKind(primec::Expr::Kind::Call);
   okThenExpr.isMethodCall = true;
-  okThenExpr.name = "ok";
-  okThenExpr.args = {resultName, valueParamExpr};
+  okThenExpr.setName("ok");
+  okThenExpr.mutableArgs() = {resultName, valueParamExpr};
 
   primec::Expr thenReturnExpr;
-  thenReturnExpr.kind = primec::Expr::Kind::Call;
-  thenReturnExpr.name = "return";
-  thenReturnExpr.args = {okThenExpr};
+  thenReturnExpr.setKind(primec::Expr::Kind::Call);
+  thenReturnExpr.setName("return");
+  thenReturnExpr.mutableArgs() = {okThenExpr};
 
   primec::Expr elseLiteralExpr;
-  elseLiteralExpr.kind = primec::Expr::Kind::Literal;
-  elseLiteralExpr.literalValue = 0;
+  elseLiteralExpr.setKind(primec::Expr::Kind::Literal);
+  elseLiteralExpr.setLiteralValue(0);
 
   primec::Expr okElseExpr;
-  okElseExpr.kind = primec::Expr::Kind::Call;
+  okElseExpr.setKind(primec::Expr::Kind::Call);
   okElseExpr.isMethodCall = true;
-  okElseExpr.name = "ok";
-  okElseExpr.args = {resultName, elseLiteralExpr};
+  okElseExpr.setName("ok");
+  okElseExpr.mutableArgs() = {resultName, elseLiteralExpr};
 
   primec::Expr elseReturnExpr;
-  elseReturnExpr.kind = primec::Expr::Kind::Call;
-  elseReturnExpr.name = "return";
-  elseReturnExpr.args = {okElseExpr};
+  elseReturnExpr.setKind(primec::Expr::Kind::Call);
+  elseReturnExpr.setName("return");
+  elseReturnExpr.mutableArgs() = {okElseExpr};
 
   primec::Expr thenBlockExpr;
-  thenBlockExpr.kind = primec::Expr::Kind::Call;
-  thenBlockExpr.name = "then";
+  thenBlockExpr.setKind(primec::Expr::Kind::Call);
+  thenBlockExpr.setName("then");
   thenBlockExpr.hasBodyArguments = true;
-  thenBlockExpr.bodyArguments.push_back(thenReturnExpr);
+  thenBlockExpr.mutableBodyArguments().push_back(thenReturnExpr);
 
   primec::Expr elseBlockExpr;
-  elseBlockExpr.kind = primec::Expr::Kind::Call;
-  elseBlockExpr.name = "else";
+  elseBlockExpr.setKind(primec::Expr::Kind::Call);
+  elseBlockExpr.setName("else");
   elseBlockExpr.hasBodyArguments = true;
-  elseBlockExpr.bodyArguments.push_back(elseReturnExpr);
+  elseBlockExpr.mutableBodyArguments().push_back(elseReturnExpr);
 
   primec::Expr condExpr;
-  condExpr.kind = primec::Expr::Kind::Literal;
-  condExpr.literalValue = 1;
+  condExpr.setKind(primec::Expr::Kind::Literal);
+  condExpr.setLiteralValue(1);
 
   primec::Expr ifExpr;
-  ifExpr.kind = primec::Expr::Kind::Call;
-  ifExpr.name = "if";
-  ifExpr.args = {condExpr, thenBlockExpr, elseBlockExpr};
+  ifExpr.setKind(primec::Expr::Kind::Call);
+  ifExpr.setName("if");
+  ifExpr.mutableArgs() = {condExpr, thenBlockExpr, elseBlockExpr};
 
   primec::Expr andThenLambdaExpr;
   andThenLambdaExpr.isLambda = true;
-  andThenLambdaExpr.args.push_back(valueParamExpr);
-  andThenLambdaExpr.bodyArguments.push_back(ifExpr);
+  andThenLambdaExpr.mutableArgs().push_back(valueParamExpr);
+  andThenLambdaExpr.mutableBodyArguments().push_back(ifExpr);
 
   primec::Expr andThenExpr;
-  andThenExpr.kind = primec::Expr::Kind::Call;
+  andThenExpr.setKind(primec::Expr::Kind::Call);
   andThenExpr.isMethodCall = true;
-  andThenExpr.name = "and_then";
-  andThenExpr.args = {resultName, sourceResultExpr, andThenLambdaExpr};
+  andThenExpr.setName("and_then");
+  andThenExpr.mutableArgs() = {resultName, sourceResultExpr, andThenLambdaExpr};
 
   auto resolveMethodCall = primec::validation_test_support::noMethodDefinition;
 
@@ -89,13 +89,13 @@ TEST_CASE("ir lowerer result helpers resolve final-if Result.and_then metadata")
 
   auto lookupReturnInfo = primec::validation_test_support::noReturnInfo;
   auto inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
-    if (expr.kind == primec::Expr::Kind::Name) {
-      auto localIt = localsIn.find(expr.name);
+    if (expr.kind() == primec::Expr::Kind::Name) {
+      auto localIt = localsIn.find(expr.name());
       if (localIt != localsIn.end()) {
         return localIt->second.valueKind;
       }
     }
-    if (expr.kind == primec::Expr::Kind::Literal) {
+    if (expr.kind() == primec::Expr::Kind::Literal) {
       return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
     }
     return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -123,31 +123,31 @@ TEST_CASE("ir lowerer result helpers require semantic query facts for unresolved
   locals.emplace("sourceResult", sourceResult);
 
   primec::Expr resultName;
-  resultName.kind = primec::Expr::Kind::Name;
-  resultName.name = "Result";
+  resultName.setKind(primec::Expr::Kind::Name);
+  resultName.setName("Result");
 
   primec::Expr sourceResultExpr;
-  sourceResultExpr.kind = primec::Expr::Kind::Name;
-  sourceResultExpr.name = "sourceResult";
+  sourceResultExpr.setKind(primec::Expr::Kind::Name);
+  sourceResultExpr.setName("sourceResult");
 
   primec::Expr valueParamExpr;
-  valueParamExpr.kind = primec::Expr::Kind::Name;
-  valueParamExpr.name = "value";
+  valueParamExpr.setKind(primec::Expr::Kind::Name);
+  valueParamExpr.setName("value");
 
   primec::Expr unresolvedValueExpr;
-  unresolvedValueExpr.kind = primec::Expr::Kind::Call;
-  unresolvedValueExpr.name = "mystery";
+  unresolvedValueExpr.setKind(primec::Expr::Kind::Call);
+  unresolvedValueExpr.setName("mystery");
 
   primec::Expr mapLambdaExpr;
   mapLambdaExpr.isLambda = true;
-  mapLambdaExpr.args.push_back(valueParamExpr);
-  mapLambdaExpr.bodyArguments.push_back(unresolvedValueExpr);
+  mapLambdaExpr.mutableArgs().push_back(valueParamExpr);
+  mapLambdaExpr.mutableBodyArguments().push_back(unresolvedValueExpr);
 
   primec::Expr mapExpr;
-  mapExpr.kind = primec::Expr::Kind::Call;
+  mapExpr.setKind(primec::Expr::Kind::Call);
   mapExpr.isMethodCall = true;
-  mapExpr.name = "map";
-  mapExpr.args = {resultName, sourceResultExpr, mapLambdaExpr};
+  mapExpr.setName("map");
+  mapExpr.mutableArgs() = {resultName, sourceResultExpr, mapLambdaExpr};
   mapExpr.semanticNodeId = 771;
 
   const auto resolveMethodCall = [](const primec::Expr &,
@@ -269,91 +269,91 @@ TEST_CASE("ir lowerer result helpers resolve packed error struct Result combinat
   locals.emplace("rightResult", sourceResult);
 
   primec::Expr resultName;
-  resultName.kind = primec::Expr::Kind::Name;
-  resultName.name = "Result";
+  resultName.setKind(primec::Expr::Kind::Name);
+  resultName.setName("Result");
 
   primec::Expr sourceResultExpr;
-  sourceResultExpr.kind = primec::Expr::Kind::Name;
-  sourceResultExpr.name = "sourceResult";
+  sourceResultExpr.setKind(primec::Expr::Kind::Name);
+  sourceResultExpr.setName("sourceResult");
 
   primec::Expr leftResultExpr;
-  leftResultExpr.kind = primec::Expr::Kind::Name;
-  leftResultExpr.name = "leftResult";
+  leftResultExpr.setKind(primec::Expr::Kind::Name);
+  leftResultExpr.setName("leftResult");
 
   primec::Expr rightResultExpr;
-  rightResultExpr.kind = primec::Expr::Kind::Name;
-  rightResultExpr.name = "rightResult";
+  rightResultExpr.setKind(primec::Expr::Kind::Name);
+  rightResultExpr.setName("rightResult");
 
   primec::Expr valueParamExpr;
-  valueParamExpr.kind = primec::Expr::Kind::Name;
-  valueParamExpr.name = "value";
+  valueParamExpr.setKind(primec::Expr::Kind::Name);
+  valueParamExpr.setName("value");
 
   primec::Expr leftParamExpr;
-  leftParamExpr.kind = primec::Expr::Kind::Name;
-  leftParamExpr.name = "left";
+  leftParamExpr.setKind(primec::Expr::Kind::Name);
+  leftParamExpr.setName("left");
 
   primec::Expr rightParamExpr;
-  rightParamExpr.kind = primec::Expr::Kind::Name;
-  rightParamExpr.name = "right";
+  rightParamExpr.setKind(primec::Expr::Kind::Name);
+  rightParamExpr.setName("right");
 
   primec::Expr containerCtorExpr;
-  containerCtorExpr.kind = primec::Expr::Kind::Call;
-  containerCtorExpr.name = "ContainerError";
-  containerCtorExpr.args = {valueParamExpr};
+  containerCtorExpr.setKind(primec::Expr::Kind::Call);
+  containerCtorExpr.setName("ContainerError");
+  containerCtorExpr.mutableArgs() = {valueParamExpr};
 
   primec::Expr mapLambdaExpr;
   mapLambdaExpr.isLambda = true;
-  mapLambdaExpr.args.push_back(valueParamExpr);
-  mapLambdaExpr.bodyArguments.push_back(containerCtorExpr);
+  mapLambdaExpr.mutableArgs().push_back(valueParamExpr);
+  mapLambdaExpr.mutableBodyArguments().push_back(containerCtorExpr);
 
   primec::Expr mapExpr;
-  mapExpr.kind = primec::Expr::Kind::Call;
+  mapExpr.setKind(primec::Expr::Kind::Call);
   mapExpr.isMethodCall = true;
-  mapExpr.name = "map";
-  mapExpr.args = {resultName, sourceResultExpr, mapLambdaExpr};
+  mapExpr.setName("map");
+  mapExpr.mutableArgs() = {resultName, sourceResultExpr, mapLambdaExpr};
 
   primec::Expr imageCtorExpr;
-  imageCtorExpr.kind = primec::Expr::Kind::Call;
-  imageCtorExpr.name = "ImageError";
-  imageCtorExpr.args = {valueParamExpr};
+  imageCtorExpr.setKind(primec::Expr::Kind::Call);
+  imageCtorExpr.setName("ImageError");
+  imageCtorExpr.mutableArgs() = {valueParamExpr};
 
   primec::Expr okImageExpr;
-  okImageExpr.kind = primec::Expr::Kind::Call;
+  okImageExpr.setKind(primec::Expr::Kind::Call);
   okImageExpr.isMethodCall = true;
-  okImageExpr.name = "ok";
-  okImageExpr.args = {resultName, imageCtorExpr};
+  okImageExpr.setName("ok");
+  okImageExpr.mutableArgs() = {resultName, imageCtorExpr};
 
   primec::Expr andThenLambdaExpr;
   andThenLambdaExpr.isLambda = true;
-  andThenLambdaExpr.args.push_back(valueParamExpr);
-  andThenLambdaExpr.bodyArguments.push_back(okImageExpr);
+  andThenLambdaExpr.mutableArgs().push_back(valueParamExpr);
+  andThenLambdaExpr.mutableBodyArguments().push_back(okImageExpr);
 
   primec::Expr andThenExpr;
-  andThenExpr.kind = primec::Expr::Kind::Call;
+  andThenExpr.setKind(primec::Expr::Kind::Call);
   andThenExpr.isMethodCall = true;
-  andThenExpr.name = "and_then";
-  andThenExpr.args = {resultName, sourceResultExpr, andThenLambdaExpr};
+  andThenExpr.setName("and_then");
+  andThenExpr.mutableArgs() = {resultName, sourceResultExpr, andThenLambdaExpr};
 
   primec::Expr plusExpr;
-  plusExpr.kind = primec::Expr::Kind::Call;
-  plusExpr.name = "plus";
-  plusExpr.args = {leftParamExpr, rightParamExpr};
+  plusExpr.setKind(primec::Expr::Kind::Call);
+  plusExpr.setName("plus");
+  plusExpr.mutableArgs() = {leftParamExpr, rightParamExpr};
 
   primec::Expr gfxCtorExpr;
-  gfxCtorExpr.kind = primec::Expr::Kind::Call;
-  gfxCtorExpr.name = "GfxError";
-  gfxCtorExpr.args = {plusExpr};
+  gfxCtorExpr.setKind(primec::Expr::Kind::Call);
+  gfxCtorExpr.setName("GfxError");
+  gfxCtorExpr.mutableArgs() = {plusExpr};
 
   primec::Expr map2LambdaExpr;
   map2LambdaExpr.isLambda = true;
-  map2LambdaExpr.args = {leftParamExpr, rightParamExpr};
-  map2LambdaExpr.bodyArguments.push_back(gfxCtorExpr);
+  map2LambdaExpr.mutableArgs() = {leftParamExpr, rightParamExpr};
+  map2LambdaExpr.mutableBodyArguments().push_back(gfxCtorExpr);
 
   primec::Expr map2Expr;
-  map2Expr.kind = primec::Expr::Kind::Call;
+  map2Expr.setKind(primec::Expr::Kind::Call);
   map2Expr.isMethodCall = true;
-  map2Expr.name = "map2";
-  map2Expr.args = {resultName, leftResultExpr, rightResultExpr, map2LambdaExpr};
+  map2Expr.setName("map2");
+  map2Expr.mutableArgs() = {resultName, leftResultExpr, rightResultExpr, map2LambdaExpr};
 
   auto resolveMethodCall = primec::validation_test_support::noMethodDefinition;
 
@@ -361,13 +361,13 @@ TEST_CASE("ir lowerer result helpers resolve packed error struct Result combinat
 
   auto lookupReturnInfo = primec::validation_test_support::noReturnInfo;
   auto inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
-    if (expr.kind == primec::Expr::Kind::Name) {
-      auto localIt = localsIn.find(expr.name);
+    if (expr.kind() == primec::Expr::Kind::Name) {
+      auto localIt = localsIn.find(expr.name());
       if (localIt != localsIn.end()) {
         return localIt->second.valueKind;
       }
     }
-    if (expr.kind == primec::Expr::Kind::Call && expr.name == "plus") {
+    if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "plus") {
       return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
     }
     return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -410,72 +410,72 @@ TEST_CASE("ir lowerer result helpers resolve parser-shaped packed error struct R
   locals.emplace("sourceResult", sourceResult);
 
   primec::Expr resultName;
-  resultName.kind = primec::Expr::Kind::Name;
-  resultName.name = "Result";
+  resultName.setKind(primec::Expr::Kind::Name);
+  resultName.setName("Result");
 
   primec::Expr sourceResultExpr;
-  sourceResultExpr.kind = primec::Expr::Kind::Name;
-  sourceResultExpr.name = "sourceResult";
+  sourceResultExpr.setKind(primec::Expr::Kind::Name);
+  sourceResultExpr.setName("sourceResult");
 
   primec::Expr leftResultExpr;
-  leftResultExpr.kind = primec::Expr::Kind::Name;
-  leftResultExpr.name = "leftResult";
+  leftResultExpr.setKind(primec::Expr::Kind::Name);
+  leftResultExpr.setName("leftResult");
 
   primec::Expr rightResultExpr;
-  rightResultExpr.kind = primec::Expr::Kind::Name;
-  rightResultExpr.name = "rightResult";
+  rightResultExpr.setKind(primec::Expr::Kind::Name);
+  rightResultExpr.setName("rightResult");
 
   primec::Expr valueParamExpr;
-  valueParamExpr.kind = primec::Expr::Kind::Name;
-  valueParamExpr.name = "value";
+  valueParamExpr.setKind(primec::Expr::Kind::Name);
+  valueParamExpr.setName("value");
 
   primec::Expr leftParamExpr;
-  leftParamExpr.kind = primec::Expr::Kind::Name;
-  leftParamExpr.name = "left";
+  leftParamExpr.setKind(primec::Expr::Kind::Name);
+  leftParamExpr.setName("left");
 
   primec::Expr rightParamExpr;
-  rightParamExpr.kind = primec::Expr::Kind::Name;
-  rightParamExpr.name = "right";
+  rightParamExpr.setKind(primec::Expr::Kind::Name);
+  rightParamExpr.setName("right");
 
   primec::Expr containerCtorExpr;
-  containerCtorExpr.kind = primec::Expr::Kind::Call;
-  containerCtorExpr.name = "ContainerError";
-  containerCtorExpr.namespacePrefix = "/std/collections";
-  containerCtorExpr.args = {valueParamExpr};
+  containerCtorExpr.setKind(primec::Expr::Kind::Call);
+  containerCtorExpr.setName("ContainerError");
+  containerCtorExpr.setNamespacePrefix("/std/collections");
+  containerCtorExpr.mutableArgs() = {valueParamExpr};
 
   primec::Expr mapLambdaExpr;
   mapLambdaExpr.isLambda = true;
-  mapLambdaExpr.args.push_back(valueParamExpr);
-  mapLambdaExpr.bodyArguments.push_back(containerCtorExpr);
+  mapLambdaExpr.mutableArgs().push_back(valueParamExpr);
+  mapLambdaExpr.mutableBodyArguments().push_back(containerCtorExpr);
 
   primec::Expr mapExpr;
-  mapExpr.kind = primec::Expr::Kind::Call;
+  mapExpr.setKind(primec::Expr::Kind::Call);
   mapExpr.isMethodCall = true;
-  mapExpr.name = "map";
-  mapExpr.args = {resultName, sourceResultExpr, mapLambdaExpr};
+  mapExpr.setName("map");
+  mapExpr.mutableArgs() = {resultName, sourceResultExpr, mapLambdaExpr};
 
   primec::Expr imageCtorExpr;
-  imageCtorExpr.kind = primec::Expr::Kind::Call;
-  imageCtorExpr.name = "ImageError";
-  imageCtorExpr.namespacePrefix = "/std/image";
-  imageCtorExpr.args = {valueParamExpr};
+  imageCtorExpr.setKind(primec::Expr::Kind::Call);
+  imageCtorExpr.setName("ImageError");
+  imageCtorExpr.setNamespacePrefix("/std/image");
+  imageCtorExpr.mutableArgs() = {valueParamExpr};
 
   primec::Expr okImageExpr;
-  okImageExpr.kind = primec::Expr::Kind::Call;
+  okImageExpr.setKind(primec::Expr::Kind::Call);
   okImageExpr.isMethodCall = true;
-  okImageExpr.name = "ok";
-  okImageExpr.args = {resultName, imageCtorExpr};
+  okImageExpr.setName("ok");
+  okImageExpr.mutableArgs() = {resultName, imageCtorExpr};
 
   primec::Expr andThenLambdaExpr;
   andThenLambdaExpr.isLambda = true;
-  andThenLambdaExpr.args.push_back(valueParamExpr);
-  andThenLambdaExpr.bodyArguments.push_back(okImageExpr);
+  andThenLambdaExpr.mutableArgs().push_back(valueParamExpr);
+  andThenLambdaExpr.mutableBodyArguments().push_back(okImageExpr);
 
   primec::Expr andThenExpr;
-  andThenExpr.kind = primec::Expr::Kind::Call;
+  andThenExpr.setKind(primec::Expr::Kind::Call);
   andThenExpr.isMethodCall = true;
-  andThenExpr.name = "and_then";
-  andThenExpr.args = {resultName, sourceResultExpr, andThenLambdaExpr};
+  andThenExpr.setName("and_then");
+  andThenExpr.mutableArgs() = {resultName, sourceResultExpr, andThenLambdaExpr};
 
   primec::ir_lowerer::LocalInfo leftResult = sourceResult;
   locals.emplace("leftResult", leftResult);
@@ -483,26 +483,26 @@ TEST_CASE("ir lowerer result helpers resolve parser-shaped packed error struct R
   locals.emplace("rightResult", rightResult);
 
   primec::Expr plusExpr;
-  plusExpr.kind = primec::Expr::Kind::Call;
-  plusExpr.name = "plus";
-  plusExpr.args = {leftParamExpr, rightParamExpr};
+  plusExpr.setKind(primec::Expr::Kind::Call);
+  plusExpr.setName("plus");
+  plusExpr.mutableArgs() = {leftParamExpr, rightParamExpr};
 
   primec::Expr gfxCtorExpr;
-  gfxCtorExpr.kind = primec::Expr::Kind::Call;
-  gfxCtorExpr.name = "GfxError";
-  gfxCtorExpr.namespacePrefix = "/std/gfx";
-  gfxCtorExpr.args = {plusExpr};
+  gfxCtorExpr.setKind(primec::Expr::Kind::Call);
+  gfxCtorExpr.setName("GfxError");
+  gfxCtorExpr.setNamespacePrefix("/std/gfx");
+  gfxCtorExpr.mutableArgs() = {plusExpr};
 
   primec::Expr map2LambdaExpr;
   map2LambdaExpr.isLambda = true;
-  map2LambdaExpr.args = {leftParamExpr, rightParamExpr};
-  map2LambdaExpr.bodyArguments.push_back(gfxCtorExpr);
+  map2LambdaExpr.mutableArgs() = {leftParamExpr, rightParamExpr};
+  map2LambdaExpr.mutableBodyArguments().push_back(gfxCtorExpr);
 
   primec::Expr map2Expr;
-  map2Expr.kind = primec::Expr::Kind::Call;
+  map2Expr.setKind(primec::Expr::Kind::Call);
   map2Expr.isMethodCall = true;
-  map2Expr.name = "map2";
-  map2Expr.args = {resultName, leftResultExpr, rightResultExpr, map2LambdaExpr};
+  map2Expr.setName("map2");
+  map2Expr.mutableArgs() = {resultName, leftResultExpr, rightResultExpr, map2LambdaExpr};
 
   auto resolveMethodCall = primec::validation_test_support::noMethodDefinition;
 
@@ -510,13 +510,13 @@ TEST_CASE("ir lowerer result helpers resolve parser-shaped packed error struct R
 
   auto lookupReturnInfo = primec::validation_test_support::noReturnInfo;
   auto inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
-    if (expr.kind == primec::Expr::Kind::Name) {
-      auto localIt = localsIn.find(expr.name);
+    if (expr.kind() == primec::Expr::Kind::Name) {
+      auto localIt = localsIn.find(expr.name());
       if (localIt != localsIn.end()) {
         return localIt->second.valueKind;
       }
     }
-    if (expr.kind == primec::Expr::Kind::Call && expr.name == "plus") {
+    if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "plus") {
       return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
     }
     return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -543,14 +543,14 @@ TEST_CASE("ir lowerer result helpers resolve function-returned array Result payl
   makeNumbersDef.fullPath = "/make_numbers";
 
   primec::Expr makeNumbersExpr;
-  makeNumbersExpr.kind = primec::Expr::Kind::Call;
-  makeNumbersExpr.name = "make_numbers";
+  makeNumbersExpr.setKind(primec::Expr::Kind::Call);
+  makeNumbersExpr.setName("make_numbers");
 
   auto resolveMethodCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     return nullptr;
   };
   auto resolveDefinitionCall = [&](const primec::Expr &expr) -> const primec::Definition * {
-    if (expr.kind == primec::Expr::Kind::Call && expr.name == "make_numbers") {
+    if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "make_numbers") {
       return &makeNumbersDef;
     }
     return nullptr;
@@ -586,14 +586,14 @@ TEST_CASE("ir lowerer result helpers resolve function-returned map Result payloa
   makeValuesDef.fullPath = "/make_values";
 
   primec::Expr makeValuesExpr;
-  makeValuesExpr.kind = primec::Expr::Kind::Call;
-  makeValuesExpr.name = "make_values";
+  makeValuesExpr.setKind(primec::Expr::Kind::Call);
+  makeValuesExpr.setName("make_values");
 
   auto resolveMethodCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     return nullptr;
   };
   auto resolveDefinitionCall = [&](const primec::Expr &expr) -> const primec::Definition * {
-    if (expr.kind == primec::Expr::Kind::Call && expr.name == "make_values") {
+    if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "make_values") {
       return &makeValuesDef;
     }
     return nullptr;
@@ -631,14 +631,14 @@ TEST_CASE("ir lowerer result helpers resolve function-returned Buffer Result pay
   makeBufferDef.fullPath = "/make_buffer";
 
   primec::Expr makeBufferExpr;
-  makeBufferExpr.kind = primec::Expr::Kind::Call;
-  makeBufferExpr.name = "make_buffer";
+  makeBufferExpr.setKind(primec::Expr::Kind::Call);
+  makeBufferExpr.setName("make_buffer");
 
   auto resolveMethodCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     return nullptr;
   };
   auto resolveDefinitionCall = [&](const primec::Expr &expr) -> const primec::Definition * {
-    if (expr.kind == primec::Expr::Kind::Call && expr.name == "make_buffer") {
+    if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "make_buffer") {
       return &makeBufferDef;
     }
     return nullptr;
@@ -678,8 +678,8 @@ TEST_CASE("ir lowerer result helpers build locals-aware resolver adapters") {
   locals.emplace("resultLocal", localResult);
 
   primec::Expr localNameExpr;
-  localNameExpr.kind = primec::Expr::Kind::Name;
-  localNameExpr.name = "resultLocal";
+  localNameExpr.setKind(primec::Expr::Kind::Name);
+  localNameExpr.setName("resultLocal");
 
   auto resolveMethodCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     return nullptr;
@@ -702,8 +702,8 @@ TEST_CASE("ir lowerer result helpers build locals-aware resolver adapters") {
   CHECK(out.errorType == "LocalError");
 
   primec::Expr unknownName;
-  unknownName.kind = primec::Expr::Kind::Name;
-  unknownName.name = "missing";
+  unknownName.setKind(primec::Expr::Kind::Name);
+  unknownName.setName("missing");
   CHECK_FALSE(resolveResultExprInfo(unknownName, locals, out));
 }
 
@@ -719,15 +719,15 @@ TEST_CASE("ir lowerer result helpers resolve indexed args-pack Result expression
   locals.emplace("values", resultPack);
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessExpr;
-  accessExpr.kind = primec::Expr::Kind::Call;
-  accessExpr.name = "at";
-  accessExpr.args = {valuesName, indexExpr};
+  accessExpr.setKind(primec::Expr::Kind::Call);
+  accessExpr.setName("at");
+  accessExpr.mutableArgs() = {valuesName, indexExpr};
 
   auto resolveMethodCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     return nullptr;
@@ -826,17 +826,17 @@ TEST_CASE("ir lowerer result helpers use semantic local Result source facts") {
 
   auto makeNameExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeDereferenceExpr = [](primec::Expr target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "dereference";
-    expr.args = {target};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("dereference");
+    expr.mutableArgs() = {target};
     return expr;
   };
 
@@ -1067,32 +1067,32 @@ TEST_CASE("ir lowerer result helpers use semantic indexed args-pack Result facts
 
   auto makeNameExpr = [](const std::string &name) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     return expr;
   };
 
   auto makeIndexExpr = [] {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Literal;
-    expr.literalValue = 0;
+    expr.setKind(primec::Expr::Kind::Literal);
+    expr.setLiteralValue(0);
     return expr;
   };
 
   auto makeAtExpr = [&](uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "at";
-    expr.args = {makeNameExpr("values"), makeIndexExpr()};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("at");
+    expr.mutableArgs() = {makeNameExpr("values"), makeIndexExpr()};
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeDereferenceExpr = [](primec::Expr target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "dereference";
-    expr.args = {target};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("dereference");
+    expr.mutableArgs() = {target};
     return expr;
   };
 
@@ -1236,25 +1236,25 @@ TEST_CASE("ir lowerer result helpers resolve indexed args-pack file handle metho
   locals.emplace("values", handlePack);
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessExpr;
-  accessExpr.kind = primec::Expr::Kind::Call;
-  accessExpr.name = "at";
-  accessExpr.args = {valuesName, indexExpr};
+  accessExpr.setKind(primec::Expr::Kind::Call);
+  accessExpr.setName("at");
+  accessExpr.mutableArgs() = {valuesName, indexExpr};
 
   primec::Expr lineExpr;
-  lineExpr.kind = primec::Expr::Kind::StringLiteral;
-  lineExpr.stringValue = "msg";
+  lineExpr.setKind(primec::Expr::Kind::StringLiteral);
+  lineExpr.setStringValue("msg");
 
   primec::Expr writeExpr;
-  writeExpr.kind = primec::Expr::Kind::Call;
+  writeExpr.setKind(primec::Expr::Kind::Call);
   writeExpr.isMethodCall = true;
-  writeExpr.name = "write_line";
-  writeExpr.args = {accessExpr, lineExpr};
+  writeExpr.setName("write_line");
+  writeExpr.mutableArgs() = {accessExpr, lineExpr};
 
   auto resolveMethodCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     return nullptr;
@@ -1275,7 +1275,7 @@ TEST_CASE("ir lowerer result helpers resolve indexed args-pack file handle metho
   CHECK(out.errorType.empty());
 
   primec::Expr wrappedWriteExpr = writeExpr;
-  wrappedWriteExpr.args = {accessExpr, lineExpr};
+  wrappedWriteExpr.mutableArgs() = {accessExpr, lineExpr};
 
   primec::ir_lowerer::ResultExprInfo wrappedOut;
   CHECK_FALSE(primec::ir_lowerer::resolveResultExprInfoFromLocals(
@@ -1296,30 +1296,30 @@ TEST_CASE("ir lowerer result helpers resolve indexed borrowed args-pack file han
   locals.emplace("values", handlePack);
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessExpr;
-  accessExpr.kind = primec::Expr::Kind::Call;
-  accessExpr.name = "at";
-  accessExpr.args = {valuesName, indexExpr};
+  accessExpr.setKind(primec::Expr::Kind::Call);
+  accessExpr.setName("at");
+  accessExpr.mutableArgs() = {valuesName, indexExpr};
 
   primec::Expr derefExpr;
-  derefExpr.kind = primec::Expr::Kind::Call;
-  derefExpr.name = "dereference";
-  derefExpr.args = {accessExpr};
+  derefExpr.setKind(primec::Expr::Kind::Call);
+  derefExpr.setName("dereference");
+  derefExpr.mutableArgs() = {accessExpr};
 
   primec::Expr lineExpr;
-  lineExpr.kind = primec::Expr::Kind::StringLiteral;
-  lineExpr.stringValue = "msg";
+  lineExpr.setKind(primec::Expr::Kind::StringLiteral);
+  lineExpr.setStringValue("msg");
 
   primec::Expr writeExpr;
-  writeExpr.kind = primec::Expr::Kind::Call;
+  writeExpr.setKind(primec::Expr::Kind::Call);
   writeExpr.isMethodCall = true;
-  writeExpr.name = "write_line";
-  writeExpr.args = {derefExpr, lineExpr};
+  writeExpr.setName("write_line");
+  writeExpr.mutableArgs() = {derefExpr, lineExpr};
 
   auto resolveMethodCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     return nullptr;
@@ -1340,7 +1340,7 @@ TEST_CASE("ir lowerer result helpers resolve indexed borrowed args-pack file han
   CHECK(out.errorType.empty());
 
   primec::Expr wrappedWriteExpr = writeExpr;
-  wrappedWriteExpr.args = {accessExpr, lineExpr};
+  wrappedWriteExpr.mutableArgs() = {accessExpr, lineExpr};
 
   primec::ir_lowerer::ResultExprInfo wrappedOut;
   CHECK_FALSE(primec::ir_lowerer::resolveResultExprInfoFromLocals(

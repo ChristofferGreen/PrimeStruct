@@ -67,7 +67,7 @@ PhaseStatus prerewriteReceiverConstructors(ExprReferenceContext &rc) {
       return rc.done(st.done(false));
     }
     const auto callLeafIsPlausibleCollectionHelper = [](const Expr &callExpr) {
-      std::string name = callExpr.name;
+      std::string name = callExpr.name();
       const size_t lastSlash = name.find_last_of('/');
       const std::string leaf = lastSlash == std::string::npos ? name : name.substr(lastSlash + 1);
       const size_t genericSuffix = leaf.find("__t");
@@ -103,10 +103,10 @@ PhaseStatus prerewriteReceiverConstructors(ExprReferenceContext &rc) {
     // to avoid.
     const std::function<bool(const Expr &)> subtreeContainsCollectionHelperCall =
         [&](const Expr &node) -> bool {
-      if (node.kind == Expr::Kind::Call && callLeafIsPlausibleCollectionHelper(node)) {
+      if (node.kind() == Expr::Kind::Call && callLeafIsPlausibleCollectionHelper(node)) {
         return true;
       }
-      for (const Expr &arg : node.args) {
+      for (const Expr &arg : node.args()) {
         if (subtreeContainsCollectionHelperCall(arg)) {
           return true;
         }
@@ -137,12 +137,12 @@ PhaseStatus prerewriteReceiverConstructors(ExprReferenceContext &rc) {
     return rc.done(st.done(false));
   }
   const auto isKeyValueEntryConstructorArg = [](const Expr &argExpr) {
-    if (argExpr.kind != Expr::Kind::Call || argExpr.isMethodCall || argExpr.name.empty()) {
+    if (argExpr.kind() != Expr::Kind::Call || argExpr.isMethodCall || argExpr.name().empty()) {
       return false;
     }
-    std::string path = argExpr.name;
+    std::string path = argExpr.name();
     if (path.front() != '/') {
-      std::string prefix = argExpr.namespacePrefix;
+      std::string prefix = argExpr.namespacePrefix();
       if (!prefix.empty() && prefix.front() != '/') {
         prefix.insert(prefix.begin(), '/');
       }
@@ -151,10 +151,10 @@ PhaseStatus prerewriteReceiverConstructors(ExprReferenceContext &rc) {
     return isTemplateMonomorphMapEntryConstructorPath(path);
   };
   rc.usesKeyValueEntryConstructorArgs =
-      !expr.isMethodCall && !expr.args.empty() &&
+      !expr.isMethodCall && !expr.args().empty() &&
       isTemplateMonomorphMapConstructorCallPath(resolvedPath) &&
-      std::all_of(expr.args.begin(), expr.args.end(), isKeyValueEntryConstructorArg);
-  if (!expr.isMethodCall && expr.templateArgs.empty() && !expr.args.empty() &&
+      std::all_of(expr.args().begin(), expr.args().end(), isKeyValueEntryConstructorArg);
+  if (!expr.isMethodCall && expr.templateArgs().empty() && !expr.args().empty() &&
       !usesKeyValueEntryConstructorArgs &&
       isTemplateMonomorphMapConstructorCallPath(resolvedPath)) {
     const auto speculativeDefIt = ctx.sourceDefs.find(resolvedPath);
@@ -178,7 +178,7 @@ PhaseStatus prerewriteReceiverConstructors(ExprReferenceContext &rc) {
                                     allowMathBare,
                                     speculativeInferredArgs,
                                     speculativeError)) {
-        expr.templateArgs = std::move(speculativeInferredArgs);
+        expr.mutableTemplateArgs() = std::move(speculativeInferredArgs);
       }
     }
   }
@@ -195,16 +195,16 @@ PhaseStatus rewriteKeyValuePairConstructor(ExprReferenceContext &rc) {
   const std::vector<semantics::ParameterInfo> &params = rc.params;
   auto &resolvedPath = rc.resolvedPath;
   auto &usesKeyValueEntryConstructorArgs = rc.usesKeyValueEntryConstructorArgs;
-  if (!expr.isMethodCall && expr.templateArgs.size() == 2 && !expr.args.empty() &&
+  if (!expr.isMethodCall && expr.templateArgs().size() == 2 && !expr.args().empty() &&
       !usesKeyValueEntryConstructorArgs &&
       isTemplateMonomorphMapConstructorCallPath(resolvedPath)) {
-    if (expr.args.size() % 2 != 0) {
+    if (expr.args().size() % 2 != 0) {
       error = "argument count mismatch for " + resolvedPath;
       return rc.done(st.done(false));
     }
     const bool hasNamedPairArguments =
-        std::any_of(expr.argNames.begin(),
-                    expr.argNames.end(),
+        std::any_of(expr.argNames().begin(),
+                    expr.argNames().end(),
                     [](const std::optional<std::string> &name) { return name.has_value(); });
     if (hasNamedPairArguments) {
       static constexpr std::array<std::string_view, 8> PairOrdinals = {
@@ -220,26 +220,26 @@ PhaseStatus rewriteKeyValuePairConstructor(ExprReferenceContext &rc) {
             return ordinal * 2 + 1;
           }
         }
-        return expr.args.size();
+        return expr.args().size();
       };
-      std::vector<const Expr *> slots(expr.args.size(), nullptr);
+      std::vector<const Expr *> slots(expr.args().size(), nullptr);
       std::vector<size_t> unnamedArgIndexes;
-      for (size_t i = 0; i < expr.args.size(); ++i) {
-        const bool hasName = i < expr.argNames.size() && expr.argNames[i].has_value();
+      for (size_t i = 0; i < expr.args().size(); ++i) {
+        const bool hasName = i < expr.argNames().size() && expr.argNames()[i].has_value();
         if (!hasName) {
           unnamedArgIndexes.push_back(i);
           continue;
         }
-        const size_t slot = pairSlotForName(*expr.argNames[i]);
+        const size_t slot = pairSlotForName(*expr.argNames()[i]);
         if (slot >= slots.size()) {
-          error = "unknown named argument: " + *expr.argNames[i];
+          error = "unknown named argument: " + *expr.argNames()[i];
           return rc.done(st.done(false));
         }
         if (slots[slot] != nullptr) {
-          error = "named argument duplicates parameter: " + *expr.argNames[i];
+          error = "named argument duplicates parameter: " + *expr.argNames()[i];
           return rc.done(st.done(false));
         }
-        slots[slot] = &expr.args[i];
+        slots[slot] = &expr.mutableArgs()[i];
       }
       size_t nextUnnamed = 0;
       for (size_t slot = 0; slot < slots.size(); ++slot) {
@@ -250,15 +250,15 @@ PhaseStatus rewriteKeyValuePairConstructor(ExprReferenceContext &rc) {
           error = "argument count mismatch for " + resolvedPath;
           return rc.done(st.done(false));
         }
-        slots[slot] = &expr.args[unnamedArgIndexes[nextUnnamed++]];
+        slots[slot] = &expr.mutableArgs()[unnamedArgIndexes[nextUnnamed++]];
       }
       std::vector<Expr> orderedArgs;
       orderedArgs.reserve(slots.size());
       for (const Expr *argExpr : slots) {
         orderedArgs.push_back(*argExpr);
       }
-      expr.args = std::move(orderedArgs);
-      expr.argNames.assign(expr.args.size(), std::nullopt);
+      expr.mutableArgs() = std::move(orderedArgs);
+      expr.mutableArgNames().assign(expr.args().size(), std::nullopt);
     }
     const std::string diagnosticPath =
         keyValueConstructorSurfaceMetadataLocal() == nullptr
@@ -273,14 +273,14 @@ PhaseStatus rewriteKeyValuePairConstructor(ExprReferenceContext &rc) {
                                       : "arg" + std::to_string(pairIndex + 1);
       return ordinal + (argIndex % 2 == 0 ? "Key" : "Value");
     };
-    for (std::size_t argIndex = 0; argIndex < expr.args.size(); ++argIndex) {
+    for (std::size_t argIndex = 0; argIndex < expr.args().size(); ++argIndex) {
       const std::optional<std::string> actualType =
-          requirementOverloadArgumentTypeText(expr.args[argIndex], &locals, &params);
+          requirementOverloadArgumentTypeText(expr.args()[argIndex], &locals, &params);
       if (!actualType.has_value()) {
         continue;
       }
       const std::string expectedType =
-          semantics::normalizeBindingTypeName(expr.templateArgs[argIndex % 2]);
+          semantics::normalizeBindingTypeName(expr.templateArgs()[argIndex % 2]);
       const std::string normalizedActualType = semantics::normalizeBindingTypeName(*actualType);
       const semantics::ReturnKind expectedKind = semantics::returnKindForTypeName(expectedType);
       const semantics::ReturnKind actualKind =
@@ -324,7 +324,7 @@ PhaseStatus rewriteKeyValuePairConstructor(ExprReferenceContext &rc) {
         return false;
       }
       return std::any_of(familyIt->second.begin(), familyIt->second.end(), [&](const auto &entry) {
-        return !entry.isVariadic && entry.parameterCount == expr.args.size();
+        return !entry.isVariadic && entry.parameterCount == expr.args().size();
       });
     }();
     if (keyValueMetadata != nullptr && !keyValueMetadata->canonicalPath.empty() &&
@@ -333,22 +333,22 @@ PhaseStatus rewriteKeyValuePairConstructor(ExprReferenceContext &rc) {
       const std::string entryConstructorPath =
           std::string(keyValueMetadata->canonicalPath) + "/entry";
       std::vector<Expr> entryPack;
-      entryPack.reserve(expr.args.size() / 2);
-      for (size_t argIndex = 0; argIndex + 1 < expr.args.size(); argIndex += 2) {
+      entryPack.reserve(expr.args().size() / 2);
+      for (size_t argIndex = 0; argIndex + 1 < expr.args().size(); argIndex += 2) {
         Expr entryCall;
-        entryCall.kind = Expr::Kind::Call;
-        entryCall.name = entryConstructorPath;
-        entryCall.templateArgs = expr.templateArgs;
-        entryCall.templateArgDetails = expr.templateArgDetails;
-        entryCall.sourceLine = expr.args[argIndex].sourceLine;
-        entryCall.sourceColumn = expr.args[argIndex].sourceColumn;
-        entryCall.args.push_back(std::move(expr.args[argIndex]));
-        entryCall.args.push_back(std::move(expr.args[argIndex + 1]));
-        entryCall.argNames.assign(2, std::nullopt);
+        entryCall.setKind(Expr::Kind::Call);
+        entryCall.setName(entryConstructorPath);
+        entryCall.mutableTemplateArgs() = expr.templateArgs();
+        entryCall.mutableTemplateArgDetails() = expr.templateArgDetails();
+        entryCall.sourceLine = expr.args()[argIndex].sourceLine;
+        entryCall.sourceColumn = expr.args()[argIndex].sourceColumn;
+        entryCall.mutableArgs().push_back(std::move(expr.mutableArgs()[argIndex]));
+        entryCall.mutableArgs().push_back(std::move(expr.mutableArgs()[argIndex + 1]));
+        entryCall.mutableArgNames().assign(2, std::nullopt);
         entryPack.push_back(std::move(entryCall));
       }
-      expr.args = std::move(entryPack);
-      expr.argNames.assign(expr.args.size(), std::nullopt);
+      expr.mutableArgs() = std::move(entryPack);
+      expr.mutableArgNames().assign(expr.args().size(), std::nullopt);
       resolvedPath = resolveCalleePath(expr, namespacePrefix, ctx, &locals, &params);
       if (!ctx.requirementOverloadSelectionError.empty()) {
         error = ctx.requirementOverloadSelectionError;
@@ -403,7 +403,7 @@ PhaseStatus rewriteKeyValueEntryConstructor(ExprReferenceContext &rc) {
       ctx.templateDefs.count(removedKeyValueCompatibilityPath) == 0 &&
       ctx.helperOverloads.count(removedKeyValueCompatibilityPath) == 0) {
     const std::string helperName(removedKeyValueCompatibilityHelperBase);
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       error = "block arguments require a definition target: " + removedKeyValueCompatibilityPath;
       return rc.done(st.done(false));
     }
@@ -416,7 +416,7 @@ PhaseStatus rewriteKeyValueEntryConstructor(ExprReferenceContext &rc) {
                 collection_helpers::isTryAtHelperName(helperName))
                    ? 2
                    : 3);
-    if (expr.args.size() != expectedArgCount) {
+    if (expr.args().size() != expectedArgCount) {
       error = "argument count mismatch for " + removedKeyValueCompatibilityPath;
       return rc.done(st.done(false));
     }
@@ -426,8 +426,8 @@ PhaseStatus rewriteKeyValueEntryConstructor(ExprReferenceContext &rc) {
   if (isRemovedKeyValueCompatibilityPath && removedKeyValueCompatibilityPath != resolvedPath &&
       ctx.templateDefs.count(removedKeyValueCompatibilityPath) > 0) {
     resolvedPath = removedKeyValueCompatibilityPath;
-    expr.name = removedKeyValueCompatibilityPath;
-    expr.namespacePrefix.clear();
+    expr.setName(removedKeyValueCompatibilityPath);
+    expr.mutableNamespacePrefix().clear();
   }
   const std::string experimentalKeyValuePath =
       experimentalKeyValueHelperPathForCanonicalHelper(resolvedPath);
@@ -436,7 +436,7 @@ PhaseStatus rewriteKeyValueEntryConstructor(ExprReferenceContext &rc) {
       isPublishedMapConstructorReceiverExpr(experimentalKeyValueReceiverExpr, namespacePrefix, ctx);
   const bool rejectsWrapperReturnedKeyValueAccess =
       experimentalKeyValueReceiverExpr != nullptr &&
-      experimentalKeyValueReceiverExpr->kind == Expr::Kind::Call &&
+      experimentalKeyValueReceiverExpr->kind() == Expr::Kind::Call &&
       !experimentalKeyValueReceiverExpr->isFieldAccess && !receiverIsPublishedKeyValueConstructor &&
       isTemplateMonomorphCanonicalKeyValueAccessPath(borrowedCanonicalKeyValueUnknownTarget);
   if (!experimentalKeyValuePath.empty() && ctx.sourceDefs.count(experimentalKeyValuePath) > 0 &&
@@ -453,9 +453,9 @@ PhaseStatus rewriteKeyValueEntryConstructor(ExprReferenceContext &rc) {
       return rc.done(st.done(false));
     }
     resolvedPath = experimentalKeyValuePath;
-    expr.name = experimentalKeyValuePath;
-    expr.namespacePrefix.clear();
-    if (expr.templateArgs.empty()) {
+    expr.setName(experimentalKeyValuePath);
+    expr.mutableNamespacePrefix().clear();
+    if (expr.templateArgs().empty()) {
       std::vector<std::string> receiverTemplateArgs;
       if (resolveExperimentalKeyValueReceiverTemplateArgs(experimentalKeyValueReceiverExpr,
                                                           params,
@@ -464,7 +464,7 @@ PhaseStatus rewriteKeyValueEntryConstructor(ExprReferenceContext &rc) {
                                                           namespacePrefix,
                                                           ctx,
                                                           receiverTemplateArgs)) {
-        expr.templateArgs = std::move(receiverTemplateArgs);
+        expr.mutableTemplateArgs() = std::move(receiverTemplateArgs);
       }
     }
     if (Expr *receiverExpr = mutableCollectionHelperReceiverExpr(rc.st, expr)) {
@@ -486,9 +486,9 @@ PhaseStatus rewriteKeyValueEntryConstructor(ExprReferenceContext &rc) {
                                            namespacePrefix,
                                            ctx)) {
     resolvedPath = experimentalWrapperKeyValuePath;
-    expr.name = experimentalWrapperKeyValuePath;
-    expr.namespacePrefix.clear();
-    if (expr.templateArgs.empty()) {
+    expr.setName(experimentalWrapperKeyValuePath);
+    expr.mutableNamespacePrefix().clear();
+    if (expr.templateArgs().empty()) {
       std::vector<std::string> receiverTemplateArgs;
       if (resolveExperimentalKeyValueReceiverTemplateArgs(collectionHelperReceiverExpr(rc.st, expr),
                                                           params,
@@ -497,7 +497,7 @@ PhaseStatus rewriteKeyValueEntryConstructor(ExprReferenceContext &rc) {
                                                           namespacePrefix,
                                                           ctx,
                                                           receiverTemplateArgs)) {
-        expr.templateArgs = std::move(receiverTemplateArgs);
+        expr.mutableTemplateArgs() = std::move(receiverTemplateArgs);
       }
     }
     if (Expr *receiverExpr = mutableCollectionHelperReceiverExpr(rc.st, expr)) {
@@ -518,7 +518,7 @@ PhaseStatus rewriteConstructorArgsForTarget(ExprReferenceContext &rc) {
   const std::vector<semantics::ParameterInfo> &params = rc.params;
   auto &allowMathBare = rc.st.allowMathBare;
   const std::string finalDirectCallResolvedPath = resolveCalleePath(expr, namespacePrefix, ctx);
-  expr.resolvedCallPath = finalDirectCallResolvedPath;
+  expr.setResolvedCallPath(finalDirectCallResolvedPath);
   auto defIt = ctx.sourceDefs.find(finalDirectCallResolvedPath);
   if (defIt != ctx.sourceDefs.end()) {
     if (!rewriteExperimentalConstructorArgsForTarget(

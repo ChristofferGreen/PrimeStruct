@@ -57,15 +57,14 @@ bool isExplicitRemovedCollectionCallAlias(std::string rawPath) {
 }
 
 std::string removedRootMapMethodDiagnostic(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || !expr.isMethodCall ||
-      expr.args.empty()) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.args().empty()) {
     return {};
   }
-  std::string normalizedName = expr.name;
+  std::string normalizedName = expr.name();
   if (!normalizedName.empty() && normalizedName.front() == '/') {
     normalizedName.erase(normalizedName.begin());
   }
-  std::string normalizedPrefix = expr.namespacePrefix;
+  std::string normalizedPrefix = expr.namespacePrefix();
   if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
     normalizedPrefix.erase(normalizedPrefix.begin());
   }
@@ -117,7 +116,8 @@ bool isLifecycleHelperName(const std::string &fullPath) {
 
 bool isMathBuiltinName(const std::string &name) {
   Expr probe;
-  probe.name = name;
+  probe.setKind(Expr::Kind::Call);
+  probe.setName(name);
   std::string builtinName;
   return getBuiltinMathName(probe, builtinName, true) || getBuiltinClampName(probe, builtinName, true) ||
          getBuiltinMinMaxName(probe, builtinName, true) || getBuiltinAbsSignName(probe, builtinName, true) ||
@@ -125,17 +125,17 @@ bool isMathBuiltinName(const std::string &name) {
 }
 
 bool getBuiltinGpuName(const Expr &expr, std::string &out) {
-  if (!parseGpuName(expr.name, out)) {
+  if (!parseGpuName(expr.name(), out)) {
     return false;
   }
   return out == "global_id_x" || out == "global_id_y" || out == "global_id_z";
 }
 
 bool getBuiltinMemoryName(const Expr &expr, std::string &out) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
-  if (!parseMemoryName(resolveTypePath(expr.name, expr.namespacePrefix), out)) {
+  if (!parseMemoryName(resolveTypePath(expr.name(), expr.namespacePrefix()), out)) {
     return false;
   }
   return out == "alloc" || out == "free" || out == "realloc" || out == "at" || out == "at_unsafe" ||
@@ -143,10 +143,10 @@ bool getBuiltinMemoryName(const Expr &expr, std::string &out) {
 }
 
 bool getBuiltinPointerName(const Expr &expr, std::string &out) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return false;
   }
-  std::string name = expr.name;
+  std::string name = expr.name();
   if (!name.empty() && name[0] == '/') {
     name.erase(0, 1);
   }
@@ -174,11 +174,11 @@ bool getBuiltinPointerName(const Expr &expr, std::string &out) {
 }
 
 bool getBuiltinConvertName(const Expr &expr, std::string &out) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return false;
   }
   std::string name;
-  if (!readSingleSegmentName(expr.name, name)) {
+  if (!readSingleSegmentName(expr.name(), name)) {
     return false;
   }
   if (name == "convert") {
@@ -189,10 +189,10 @@ bool getBuiltinConvertName(const Expr &expr, std::string &out) {
 }
 
 bool getBuiltinCollectionName(const Expr &expr, std::string &out) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return false;
   }
-  std::string name = expr.name;
+  std::string name = expr.name();
   if (!name.empty() && name[0] == '/') {
     name.erase(0, 1);
   }

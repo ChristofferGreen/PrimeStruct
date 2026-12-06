@@ -250,13 +250,13 @@ main() {
   CHECK(generated->hasReturnStatement);
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::Call);
-  CHECK(returnExpr.name == "and");
-  REQUIRE(returnExpr.args.size() == 2);
-  CHECK(returnExpr.args[0].kind == primec::Expr::Kind::Call);
-  CHECK(returnExpr.args[1].kind == primec::Expr::Kind::Call);
-  CHECK(returnExpr.args[0].name == "equal");
-  CHECK(returnExpr.args[1].name == "equal");
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::Call);
+  CHECK(returnExpr.name() == "and");
+  REQUIRE(returnExpr.args().size() == 2);
+  CHECK(returnExpr.args()[0].kind() == primec::Expr::Kind::Call);
+  CHECK(returnExpr.args()[1].kind() == primec::Expr::Kind::Call);
+  CHECK(returnExpr.args()[0].name() == "equal");
+  CHECK(returnExpr.args()[1].name() == "equal");
 }
 
 TEST_CASE("reflected Equal structs accept operator equality") {
@@ -422,7 +422,7 @@ main() {
   REQUIRE(generated != nullptr);
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::BoolLiteral);
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::BoolLiteral);
   CHECK(returnExpr.boolValue);
 }
 
@@ -457,7 +457,7 @@ main() {
   REQUIRE(generated != nullptr);
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::BoolLiteral);
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::BoolLiteral);
   CHECK(returnExpr.boolValue);
 }
 
@@ -517,13 +517,13 @@ main() {
   CHECK(generated->hasReturnStatement);
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::Call);
-  CHECK(returnExpr.name == "or");
-  REQUIRE(returnExpr.args.size() == 2);
-  CHECK(returnExpr.args[0].kind == primec::Expr::Kind::Call);
-  CHECK(returnExpr.args[1].kind == primec::Expr::Kind::Call);
-  CHECK(returnExpr.args[0].name == "not_equal");
-  CHECK(returnExpr.args[1].name == "not_equal");
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::Call);
+  CHECK(returnExpr.name() == "or");
+  REQUIRE(returnExpr.args().size() == 2);
+  CHECK(returnExpr.args()[0].kind() == primec::Expr::Kind::Call);
+  CHECK(returnExpr.args()[1].kind() == primec::Expr::Kind::Call);
+  CHECK(returnExpr.args()[0].name() == "not_equal");
+  CHECK(returnExpr.args()[1].name() == "not_equal");
 }
 
 TEST_CASE("generate NotEqual for empty reflected struct returns false") {
@@ -556,7 +556,7 @@ main() {
   REQUIRE(generated != nullptr);
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::BoolLiteral);
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::BoolLiteral);
   CHECK_FALSE(returnExpr.boolValue);
 }
 
@@ -591,7 +591,7 @@ main() {
   REQUIRE(generated != nullptr);
   REQUIRE(generated->returnExpr.has_value());
   const primec::Expr &returnExpr = *generated->returnExpr;
-  REQUIRE(returnExpr.kind == primec::Expr::Kind::BoolLiteral);
+  REQUIRE(returnExpr.kind() == primec::Expr::Kind::BoolLiteral);
   CHECK_FALSE(returnExpr.boolValue);
 }
 

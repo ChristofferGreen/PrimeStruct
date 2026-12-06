@@ -36,7 +36,7 @@ bool NameResolver::resolveCurrentDefinitionParamBinding(const std::string &name,
     return false;
   }
   for (const Expr &param : defIt->second->parameters) {
-    if (param.name != name) {
+    if (param.name() != name) {
       continue;
     }
     std::optional<std::string> restrictType;
@@ -62,20 +62,20 @@ bool NameResolver::resolveArgsPackCountTarget(
   auto resolveBinding = [&](const BindingInfo &binding) {
     return getArgsPackElementType(binding, elemType);
   };
-  if (target.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (target.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       if (resolveBinding(*paramBinding)) {
         return true;
       }
     }
-    auto it = locals.find(target.name);
+    auto it = locals.find(target.name());
     if (it != locals.end()) {
       if (resolveBinding(it->second)) {
         return true;
       }
     }
     BindingInfo currentDefBinding;
-    if (resolveCurrentDefinitionParamBinding(target.name, currentDefBinding)) {
+    if (resolveCurrentDefinitionParamBinding(target.name(), currentDefBinding)) {
       return resolveBinding(currentDefBinding);
     }
   }
@@ -90,11 +90,11 @@ bool NameResolver::resolveArgsPackAccessTarget(
   if (resolveArgsPackElementTypeForExpr(target, params, locals, elemType)) {
     return true;
   }
-  if (target.kind != Expr::Kind::Name) {
+  if (target.kind() != Expr::Kind::Name) {
     return false;
   }
   BindingInfo currentDefBinding;
-  return resolveCurrentDefinitionParamBinding(target.name, currentDefBinding) &&
+  return resolveCurrentDefinitionParamBinding(target.name(), currentDefBinding) &&
          getArgsPackElementType(currentDefBinding, elemType);
 }
 
@@ -104,8 +104,8 @@ bool NameResolver::resolveIndexedArgsPackElementType(
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) const {
   elemTypeOut.clear();
   std::string accessName;
-  if (target.kind != Expr::Kind::Call || !getBuiltinArrayAccessName(target, accessName) ||
-      target.args.size() != 2) {
+  if (target.kind() != Expr::Kind::Call || !getBuiltinArrayAccessName(target, accessName) ||
+      target.args().size() != 2) {
     return false;
   }
   const Expr *accessReceiver = resolveBuiltinAccessReceiverExpr(target);
@@ -117,12 +117,12 @@ bool NameResolver::resolveDereferencedIndexedArgsPackElementType(
     std::string &elemTypeOut,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) const {
   elemTypeOut.clear();
-  if (!isSimpleCallName(target, "dereference") || target.args.size() != 1) {
+  if (!isSimpleCallName(target, "dereference") || target.args().size() != 1) {
     return false;
   }
   std::string wrappedType;
-  return resolveIndexedArgsPackElementType(target.args.front(), wrappedType,
-                                           resolveArgsPackAccessTarget) &&
+  return resolveIndexedArgsPackElementType(
+             target.args().front(), wrappedType, resolveArgsPackAccessTarget) &&
          extractWrappedPointeeType(wrappedType, elemTypeOut);
 }
 
@@ -244,9 +244,9 @@ bool NameResolver::resolveArgsPackElementMethodTarget(
       break;
   }
   std::string resolvedElemType =
-      resolveMethodTargetStructTypePath(collectionElemType, receiverExpr.namespacePrefix);
+      resolveMethodTargetStructTypePath(collectionElemType, receiverExpr.namespacePrefix());
   if (resolvedElemType.empty()) {
-    resolvedElemType = resolveTypePath(collectionElemType, receiverExpr.namespacePrefix);
+    resolvedElemType = resolveTypePath(collectionElemType, receiverExpr.namespacePrefix());
   }
   if (!resolvedElemType.empty()) {
     resolvedOut = resolvedElemType + "/" + normalizedMethodName;

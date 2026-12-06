@@ -18,15 +18,15 @@ uint64_t TypeCheckerInference::exprMemoFingerprint(const Expr &expr) {
     hash ^= value + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2);
   };
   auto mixShallow = [&](const Expr &e) {
-    mix(static_cast<uint64_t>(e.kind));
-    mix(std::hash<std::string>{}(e.name));
-    mix(e.literalValue);
+    mix(static_cast<uint64_t>(e.kind()));
+    mix(std::hash<std::string>{}(e.name()));
+    mix(e.literalValue());
     mix(e.semanticNodeId);
     mix(static_cast<uint64_t>(e.sourceLine) << 32 | static_cast<uint32_t>(e.sourceColumn));
-    mix(e.args.size() << 8 | e.templateArgs.size() << 1 | (e.isMethodCall ? 1 : 0));
+    mix(e.args().size() << 8 | e.templateArgs().size() << 1 | (e.isMethodCall ? 1 : 0));
   };
   mixShallow(expr);
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     mixShallow(arg);
   }
   return hash;
@@ -74,7 +74,7 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
     return ReturnKind::Unknown;
   }
 
-  if (expr.kind == Expr::Kind::Literal) {
+  if (expr.kind() == Expr::Kind::Literal) {
     if (expr.isUnsigned) {
       return expr.intWidth == 8 ? ReturnKind::UInt8 : ReturnKind::UInt64;
     }
@@ -83,13 +83,13 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
     }
     return ReturnKind::Int;
   }
-  if (expr.kind == Expr::Kind::BoolLiteral) {
+  if (expr.kind() == Expr::Kind::BoolLiteral) {
     return ReturnKind::Bool;
   }
-  if (expr.kind == Expr::Kind::FloatLiteral) {
+  if (expr.kind() == Expr::Kind::FloatLiteral) {
     return expr.floatWidth == 64 ? ReturnKind::Float64 : ReturnKind::Float32;
   }
-  if (expr.kind == Expr::Kind::StringLiteral) {
+  if (expr.kind() == Expr::Kind::StringLiteral) {
     return ReturnKind::String;
   }
   if (const std::string removedRootMapDiagnostic =
@@ -98,10 +98,11 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
     (void)diagnostics_.failExprDiagnostic(expr, removedRootMapDiagnostic);
     return ReturnKind::Unknown;
   }
-  if (expr.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, expr.name)) {
+  if (expr.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, expr.name())) {
       if (paramBinding->typeName == "Reference" && !paramBinding->typeTemplateArg.empty()) {
-        ReturnKind refKind = inferReferenceTargetKind(paramBinding->typeTemplateArg, expr.namespacePrefix);
+        ReturnKind refKind =
+            inferReferenceTargetKind(paramBinding->typeTemplateArg, expr.namespacePrefix());
         if (refKind != ReturnKind::Unknown) {
           return refKind;
         }
@@ -112,17 +113,18 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
           !paramBinding->typeTemplateArg.empty()) {
         return ReturnKind::Array;
       }
-      if (isInferStructTypeName(paramBinding->typeName, expr.namespacePrefix)) {
+      if (isInferStructTypeName(paramBinding->typeName, expr.namespacePrefix())) {
         return ReturnKind::Array;
       }
       return returnKindForTypeName(bindingTypeText(*paramBinding));
     }
-    auto it = locals.find(expr.name);
+    auto it = locals.find(expr.name());
     if (it == locals.end()) {
       return ReturnKind::Unknown;
     }
     if (it->second.typeName == "Reference" && !it->second.typeTemplateArg.empty()) {
-      ReturnKind refKind = inferReferenceTargetKind(it->second.typeTemplateArg, expr.namespacePrefix);
+      ReturnKind refKind =
+          inferReferenceTargetKind(it->second.typeTemplateArg, expr.namespacePrefix());
       if (refKind != ReturnKind::Unknown) {
         return refKind;
       }
@@ -133,16 +135,16 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
         !it->second.typeTemplateArg.empty()) {
       return ReturnKind::Array;
     }
-    if (isInferStructTypeName(it->second.typeName, expr.namespacePrefix)) {
+    if (isInferStructTypeName(it->second.typeName, expr.namespacePrefix())) {
       return ReturnKind::Array;
     }
     return returnKindForTypeName(bindingTypeText(it->second));
   }
-  if (expr.kind == Expr::Kind::Name &&
-      isBuiltinMathConstant(expr.name, nameResolver_.allowMathBareName(expr.name))) {
+  if (expr.kind() == Expr::Kind::Name &&
+      isBuiltinMathConstant(expr.name(), nameResolver_.allowMathBareName(expr.name()))) {
     return ReturnKind::Float64;
   }
-  if (expr.kind == Expr::Kind::Call) {
+  if (expr.kind() == Expr::Kind::Call) {
     if (borrowChecker_.isTaskWaitExpr(expr)) {
       BindingInfo waitBinding;
       if (!borrowChecker_.inferTaskWaitBinding(expr, params, locals, waitBinding)) {
@@ -153,12 +155,13 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
       if (kind != ReturnKind::Unknown) {
         return kind;
       }
-      return borrowChecker_.taskResultReturnKind(waitTypeText, expr.namespacePrefix);
+      return borrowChecker_.taskResultReturnKind(waitTypeText, expr.namespacePrefix());
     }
     if (expr.isFieldAccess) {
-      auto resolveStructFieldKind = [&](const Expr &receiver, const std::string &fieldName) -> ReturnKind {
+      auto resolveStructFieldKind = [&](const Expr &receiver,
+                                        const std::string &fieldName) -> ReturnKind {
         auto isStaticField = [](const Expr &stmt) -> bool {
-          for (const auto &transform : stmt.transforms) {
+          for (const auto &transform : stmt.transforms()) {
             if (transform.name == "static") {
               return true;
             }
@@ -248,14 +251,14 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
         };
         std::string structPath;
         const bool isTypeReceiver =
-            receiver.kind == Expr::Kind::Name &&
-            findParamBinding(params, receiver.name) == nullptr &&
-            locals.find(receiver.name) == locals.end() &&
-            resolveStructPathFromType(receiver.name, receiver.namespacePrefix, structPath);
-        if (receiver.kind == Expr::Kind::Name) {
-          const BindingInfo *binding = findParamBinding(params, receiver.name);
+            receiver.kind() == Expr::Kind::Name &&
+            findParamBinding(params, receiver.name()) == nullptr &&
+            locals.find(receiver.name()) == locals.end() &&
+            resolveStructPathFromType(receiver.name(), receiver.namespacePrefix(), structPath);
+        if (receiver.kind() == Expr::Kind::Name) {
+          const BindingInfo *binding = findParamBinding(params, receiver.name());
           if (!binding) {
-            auto it = locals.find(receiver.name);
+            auto it = locals.find(receiver.name());
             if (it != locals.end()) {
               binding = &it->second;
             }
@@ -267,9 +270,9 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
             } else if (!binding->typeTemplateArg.empty()) {
               typeName += "<" + binding->typeTemplateArg + ">";
             }
-            (void)resolveStructPathFromType(typeName, receiver.namespacePrefix, structPath);
+            (void)resolveStructPathFromType(typeName, receiver.namespacePrefix(), structPath);
           }
-        } else if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
+        } else if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
           structPath = inferStructReturnPath(receiver, params, locals);
           if (structPath.empty()) {
             // An indexed element (`items[i].name`): the vector helpers do not forward a struct return path,
@@ -277,8 +280,8 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
             std::string elementType;
             if (inferQueryExprTypeText(receiver, params, locals, elementType) && !elementType.empty()) {
               const std::string scope =
-                  !receiver.namespacePrefix.empty() || diagnostics_.currentDefinition() == nullptr
-                      ? receiver.namespacePrefix
+                  !receiver.namespacePrefix().empty() || diagnostics_.currentDefinition() == nullptr
+                      ? receiver.namespacePrefix()
                       : diagnostics_.currentDefinition()->fullPath;
               (void)resolveStructPathFromType(elementType, scope, structPath);
             }
@@ -315,7 +318,7 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
               (isTypeReceiver ? !isStaticField(stmt) : isStaticField(stmt))) {
             continue;
           }
-          if (stmt.name != fieldName) {
+          if (stmt.name() != fieldName) {
             continue;
           }
           BindingInfo fieldBinding;
@@ -332,7 +335,7 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
             break;
           }
           std::string fieldStructPath;
-          if (resolveStructPathFromType(typeName, stmt.namespacePrefix, fieldStructPath)) {
+          if (resolveStructPathFromType(typeName, stmt.namespacePrefix(), fieldStructPath)) {
             inferredFieldKind = ReturnKind::Array;
           }
           break;
@@ -341,24 +344,26 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
         structFieldReturnKindMemo_.insert_or_assign(std::move(fieldMemoKey), inferredFieldKind);
         return inferredFieldKind;
       };
-      if (expr.args.size() != 1) {
+      if (expr.args().size() != 1) {
         return ReturnKind::Unknown;
       }
-      return resolveStructFieldKind(expr.args.front(), expr.name);
+      return resolveStructFieldKind(expr.args().front(), expr.name());
     }
     if (isLoopCall(expr) || isWhileCall(expr) || isForCall(expr) || isRepeatCall(expr)) {
       return ReturnKind::Void;
     }
     if (!expr.isMethodCall &&
-        (isSimpleCallName(expr, "take") || isSimpleCallName(expr, "borrow")) && expr.args.size() == 1) {
-      const Expr &storage = expr.args.front();
+        (isSimpleCallName(expr, "take") || isSimpleCallName(expr, "borrow")) &&
+        expr.args().size() == 1) {
+      const Expr &storage = expr.args().front();
       BindingInfo binding;
       bool resolved = false;
       if (!resolveUninitializedStorageBinding(params, locals, storage, binding, resolved)) {
         return ReturnKind::Unknown;
       }
       if (resolved && binding.typeName == "uninitialized" && !binding.typeTemplateArg.empty()) {
-        ReturnKind kind = inferUninitializedTargetKind(binding.typeTemplateArg, storage.namespacePrefix);
+        ReturnKind kind =
+            inferUninitializedTargetKind(binding.typeTemplateArg, storage.namespacePrefix());
         if (kind != ReturnKind::Unknown) {
           return kind;
         }
@@ -369,17 +374,17 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
     // `File<Mode>(path)` is the builtin handle even next to a user struct named `File`, so the struct's return
     // kind does not describe it.
     if (!expr.isMethodCall && isSimpleCallName(expr, "File") &&
-        isBuiltinFileHandleCall(expr.templateArgs.size(), resolvedCalleePath)) {
+        isBuiltinFileHandleCall(expr.templateArgs().size(), resolvedCalleePath)) {
       return ReturnKind::Unknown;
     }
     std::string collection;
     if (state_.defMap.find(resolvedCalleePath) == state_.defMap.end() &&
         getBuiltinCollectionName(expr, collection)) {
       if ((collection == "array" || collection == "vector" || collection == "soa") &&
-          expr.templateArgs.size() == 1) {
+          expr.templateArgs().size() == 1) {
         return ReturnKind::Array;
       }
-      if (collection == "map" && expr.templateArgs.size() == 2) {
+      if (collection == "map" && expr.templateArgs().size() == 2) {
         return ReturnKind::Array;
       }
     }
@@ -392,16 +397,17 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
     const BuiltinCollectionDispatchResolvers builtinCollectionDispatchResolvers =
         nameResolver_.makeBuiltinCollectionDispatchResolvers(
             params, locals, builtinCollectionDispatchResolverAdapters);
-    if (expr.kind == Expr::Kind::Call && !expr.isMethodCall && !expr.args.empty()) {
+    if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.args().empty()) {
       std::string builtinArgsPackAccessHelperName;
       if (getBuiltinArrayAccessName(expr, builtinArgsPackAccessHelperName)) {
-        const Expr &argsPackReceiverExpr = expr.args.front();
+        const Expr &argsPackReceiverExpr = expr.args().front();
         bool receiverIsDeclaredArgsPackParam = false;
-        if (argsPackReceiverExpr.kind == Expr::Kind::Name) {
-          if (const BindingInfo *receiverBinding = findParamBinding(params, argsPackReceiverExpr.name)) {
+        if (argsPackReceiverExpr.kind() == Expr::Kind::Name) {
+          if (const BindingInfo *receiverBinding =
+                  findParamBinding(params, argsPackReceiverExpr.name())) {
             receiverIsDeclaredArgsPackParam =
                 normalizeBindingTypeName(receiverBinding->typeName) == "args";
-          } else if (auto localIt = locals.find(argsPackReceiverExpr.name);
+          } else if (auto localIt = locals.find(argsPackReceiverExpr.name());
                      localIt != locals.end()) {
             receiverIsDeclaredArgsPackParam =
                 normalizeBindingTypeName(localIt->second.typeName) == "args";

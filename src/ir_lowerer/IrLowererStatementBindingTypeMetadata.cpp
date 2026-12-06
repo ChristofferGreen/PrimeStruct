@@ -19,13 +19,13 @@ namespace primec::ir_lowerer {
 namespace {
 
 bool isExplicitPackedResultLiteral(const Expr &expr) {
-  return expr.kind == Expr::Kind::Literal && !expr.isUnsigned && expr.intWidth == 64 &&
-         expr.literalValue == 4294967296ull;
+  return expr.kind() == Expr::Kind::Literal && !expr.isUnsigned && expr.intWidth == 64 &&
+         expr.literalValue() == 4294967296ull;
 }
 
 bool isPointerMemoryIntrinsicCallImpl(const Expr &expr) {
   std::string builtinName;
-  if (expr.kind != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
+  if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return false;
   }
   return builtinName == "alloc" || builtinName == "realloc" || builtinName == "at" ||
@@ -34,23 +34,24 @@ bool isPointerMemoryIntrinsicCallImpl(const Expr &expr) {
 
 bool inferPointerMemoryIntrinsicTargetsUninitializedStorageImpl(const Expr &expr, const LocalMap &localsIn) {
   std::string builtinName;
-  if (expr.kind != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
+  if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return false;
   }
-  if (builtinName == "alloc" && expr.templateArgs.size() == 1) {
+  if (builtinName == "alloc" && expr.templateArgs().size() == 1) {
     std::string targetType;
-    return extractTopLevelUninitializedTypeText(expr.templateArgs.front(), targetType);
+    return extractTopLevelUninitializedTypeText(expr.templateArgs().front(), targetType);
   }
-  if (builtinName == "reinterpret" && expr.templateArgs.size() == 1 && expr.args.size() == 1) {
+  if (builtinName == "reinterpret" && expr.templateArgs().size() == 1 && expr.args().size() == 1) {
     std::string targetType;
-    return extractTopLevelUninitializedTypeText(expr.templateArgs.front(), targetType);
+    return extractTopLevelUninitializedTypeText(expr.templateArgs().front(), targetType);
   }
-  if ((builtinName == "realloc" && expr.args.size() == 2) || (builtinName == "at" && expr.args.size() == 3) ||
-      (builtinName == "at_unsafe" && expr.args.size() == 2)) {
-    if (expr.args.front().kind != Expr::Kind::Name) {
+  if ((builtinName == "realloc" && expr.args().size() == 2) ||
+      (builtinName == "at" && expr.args().size() == 3) ||
+      (builtinName == "at_unsafe" && expr.args().size() == 2)) {
+    if (expr.args().front().kind() != Expr::Kind::Name) {
       return false;
     }
-    auto it = localsIn.find(expr.args.front().name);
+    auto it = localsIn.find(expr.args().front().name());
     return it != localsIn.end() && it->second.targetsUninitializedStorage;
   }
   return false;
@@ -193,7 +194,7 @@ bool extractResultValueTypeText(const std::string &typeText, std::string &valueT
 }
 
 bool hasSoaVectorTypeTransform(const Expr &expr) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (normalizeCollectionBindingTypeName(transform.name) == "soa") {
       return true;
     }
@@ -203,7 +204,7 @@ bool hasSoaVectorTypeTransform(const Expr &expr) {
 
 bool extractArgsPackElementTypeText(const Expr &expr, std::string &typeTextOut) {
   typeTextOut.clear();
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
     }
@@ -238,10 +239,12 @@ bool extractArgsPackElementTypeTextFromTypeText(const std::string &typeText,
 }
 
 bool isExplicitPackedResultReturnExpr(const Expr &expr) {
-  if (!(expr.kind == Expr::Kind::Call && isSimpleCallName(expr, "multiply") && expr.args.size() == 2)) {
+  if (!(expr.kind() == Expr::Kind::Call && isSimpleCallName(expr, "multiply") &&
+        expr.args().size() == 2)) {
     return false;
   }
-  return isExplicitPackedResultLiteral(expr.args[0]) || isExplicitPackedResultLiteral(expr.args[1]);
+  return isExplicitPackedResultLiteral(expr.args()[0]) ||
+         isExplicitPackedResultLiteral(expr.args()[1]);
 }
 
 bool inferCallParameterDefaultResultInfo(
@@ -606,7 +609,7 @@ void applyArgsPackElementStructMetadata(const Expr &param,
     return;
   }
   Expr syntheticBinding;
-  syntheticBinding.namespacePrefix = param.namespacePrefix;
+  syntheticBinding.setNamespacePrefix(param.namespacePrefix());
 
   Transform syntheticTransform;
   std::string base;
@@ -638,7 +641,7 @@ void applyArgsPackElementStructMetadata(const Expr &param,
   } else {
     syntheticTransform.name = trimTemplateTypeText(structElementTypeText);
   }
-  syntheticBinding.transforms.push_back(std::move(syntheticTransform));
+  syntheticBinding.mutableTransforms().push_back(std::move(syntheticTransform));
 
   LocalInfo elementInfo = infoOut;
   elementInfo.kind =
@@ -673,29 +676,30 @@ LocalInfo::ValueKind inferPointerMemoryIntrinsicValueKind(const Expr &expr,
                                                           const LocalMap &localsIn,
                                                           const ExprLocalsValueKindFn &inferExprKind) {
   std::string builtinName;
-  if (expr.kind != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
+  if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return LocalInfo::ValueKind::Unknown;
   }
-  if (builtinName == "alloc" && expr.templateArgs.size() == 1) {
-    return valueKindFromTypeName(unwrapTopLevelUninitializedTypeText(expr.templateArgs.front()));
+  if (builtinName == "alloc" && expr.templateArgs().size() == 1) {
+    return valueKindFromTypeName(unwrapTopLevelUninitializedTypeText(expr.templateArgs().front()));
   }
-  if ((builtinName == "realloc" && expr.args.size() == 2) || (builtinName == "at" && expr.args.size() == 3) ||
-      (builtinName == "at_unsafe" && expr.args.size() == 2)) {
-    if (expr.args.front().kind == Expr::Kind::Name) {
-      auto it = localsIn.find(expr.args.front().name);
+  if ((builtinName == "realloc" && expr.args().size() == 2) ||
+      (builtinName == "at" && expr.args().size() == 3) ||
+      (builtinName == "at_unsafe" && expr.args().size() == 2)) {
+    if (expr.args().front().kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(expr.args().front().name());
       if (it != localsIn.end() &&
           (it->second.kind == LocalInfo::Kind::Pointer || it->second.kind == LocalInfo::Kind::Reference)) {
         return it->second.valueKind;
       }
     }
-    return inferExprKind(expr.args.front(), localsIn);
+    return inferExprKind(expr.args().front(), localsIn);
   }
   return LocalInfo::ValueKind::Unknown;
 }
 
 std::string inferPointerMemoryIntrinsicStructType(const Expr &expr, const LocalMap &localsIn) {
   std::string builtinName;
-  if (expr.kind != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
+  if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return "";
   }
   const auto structTypeFromTargetLocal = [&](const LocalInfo &localInfo) -> std::string {
@@ -708,15 +712,18 @@ std::string inferPointerMemoryIntrinsicStructType(const Expr &expr, const LocalM
     }
     return localInfo.structTypeName;
   };
-  if (builtinName == "realloc" && expr.args.size() == 2 && expr.args.front().kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.args.front().name);
+  if (builtinName == "realloc" && expr.args().size() == 2 &&
+      expr.args().front().kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.args().front().name());
     if (it != localsIn.end()) {
       return structTypeFromTargetLocal(it->second);
     }
   }
-  if ((builtinName == "at" && expr.args.size() == 3 && expr.args.front().kind == Expr::Kind::Name) ||
-      (builtinName == "at_unsafe" && expr.args.size() == 2 && expr.args.front().kind == Expr::Kind::Name)) {
-    auto it = localsIn.find(expr.args.front().name);
+  if ((builtinName == "at" && expr.args().size() == 3 &&
+       expr.args().front().kind() == Expr::Kind::Name) ||
+      (builtinName == "at_unsafe" && expr.args().size() == 2 &&
+       expr.args().front().kind() == Expr::Kind::Name)) {
+    auto it = localsIn.find(expr.args().front().name());
     if (it != localsIn.end()) {
       return structTypeFromTargetLocal(it->second);
     }
@@ -725,17 +732,17 @@ std::string inferPointerMemoryIntrinsicStructType(const Expr &expr, const LocalM
 }
 
 LocalInfo::ValueKind inferSpecialCallValueKind(const Expr &expr) {
-  if (!(expr.kind == Expr::Kind::Call && expr.isMethodCall && !expr.args.empty() &&
-        expr.args.front().kind == Expr::Kind::Name && expr.args.front().name == "Result")) {
+  if (!(expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.args().empty() &&
+        expr.args().front().kind() == Expr::Kind::Name && expr.args().front().name() == "Result")) {
     return LocalInfo::ValueKind::Unknown;
   }
-  if (expr.name == "ok") {
-    return expr.args.size() > 1 ? LocalInfo::ValueKind::Int64 : LocalInfo::ValueKind::Int32;
+  if (expr.name() == "ok") {
+    return expr.args().size() > 1 ? LocalInfo::ValueKind::Int64 : LocalInfo::ValueKind::Int32;
   }
-  if (expr.name == "error") {
+  if (expr.name() == "error") {
     return LocalInfo::ValueKind::Bool;
   }
-  if (expr.name == "why") {
+  if (expr.name() == "why") {
     return LocalInfo::ValueKind::String;
   }
   return LocalInfo::ValueKind::Unknown;

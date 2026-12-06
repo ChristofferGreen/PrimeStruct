@@ -48,7 +48,7 @@ bool TypeCheckerExprs::validateExpr(const std::vector<ParameterInfo> &params,
                                     bool expressionIsStatementContext) {
   SemanticDiagnostics::ExprContextScope exprScope(diagnostics_, expr);
   state_.observeLocalMapSize(locals.size());
-  if (expr.kind == Expr::Kind::Call) {
+  if (expr.kind() == Expr::Kind::Call) {
     state_.observeCallVisited();
   }
   auto publishExprRootDiagnostic = [&]() -> bool {
@@ -68,7 +68,7 @@ bool TypeCheckerExprs::validateExpr(const std::vector<ParameterInfo> &params,
     }
   }
   std::optional<EffectScope> effectScope;
-  if (expr.kind == Expr::Kind::Call && !expr.isBinding && !expr.transforms.empty()) {
+  if (expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.transforms().empty()) {
     std::unordered_set<std::string> executionEffects;
     if (!effectChecker_.resolveExecutionEffects(
             expr, state_.currentValidationState.context.activeEffects, executionEffects)) {
@@ -77,21 +77,21 @@ bool TypeCheckerExprs::validateExpr(const std::vector<ParameterInfo> &params,
     effectScope.emplace(state_.currentValidationState.context.activeEffects,
                         std::move(executionEffects));
   }
-  if (expr.kind == Expr::Kind::Literal) {
+  if (expr.kind() == Expr::Kind::Literal) {
     if (expr.wideLiteral != Expr::WideLiteral::None) {
       return failExprRootDiagnostic("integer literal out of range");
     }
     return true;
   }
-  if (expr.kind == Expr::Kind::BoolLiteral) {
+  if (expr.kind() == Expr::Kind::BoolLiteral) {
     return true;
   }
-  if (expr.kind == Expr::Kind::FloatLiteral) {
+  if (expr.kind() == Expr::Kind::FloatLiteral) {
     return true;
   }
-  if (expr.kind == Expr::Kind::StringLiteral) {
+  if (expr.kind() == Expr::Kind::StringLiteral) {
     ParsedStringLiteral parsed;
-    if (!parseStringLiteralToken(expr.stringValue, parsed, diagnostics_.error())) {
+    if (!parseStringLiteralToken(expr.stringValue(), parsed, diagnostics_.error())) {
       return publishExprRootDiagnostic();
     }
     if (parsed.encoding == StringEncoding::Ascii && !isAsciiText(parsed.decoded)) {
@@ -99,29 +99,29 @@ bool TypeCheckerExprs::validateExpr(const std::vector<ParameterInfo> &params,
     }
     return true;
   }
-  if (expr.kind == Expr::Kind::Name) {
-    if (isParam(params, expr.name) || locals.count(expr.name) > 0) {
+  if (expr.kind() == Expr::Kind::Name) {
+    if (isParam(params, expr.name()) || locals.count(expr.name()) > 0) {
       if (borrowChecker_.movedAtOtherSite(
-              expr.name, expr, state_.currentValidationState.borrowState)) {
+              expr.name(), expr, state_.currentValidationState.borrowState)) {
         return failExprRootDiagnostic(
-            borrowChecker_.useAfterMoveMessage(expr.name, params, locals, borrowReadContext()));
+            borrowChecker_.useAfterMoveMessage(expr.name(), params, locals, borrowReadContext()));
       }
       return true;
     }
-    if (state_.currentValidationState.compileTimeTypeLocals.count(expr.name) > 0) {
-      return failExprRootDiagnostic("type local is not a runtime value: " + expr.name);
+    if (state_.currentValidationState.compileTimeTypeLocals.count(expr.name()) > 0) {
+      return failExprRootDiagnostic("type local is not a runtime value: " + expr.name());
     }
-    if (!nameResolver_.allowMathBareName(expr.name) && expr.name.find('/') == std::string::npos &&
-        isBuiltinMathConstant(expr.name, true)) {
+    if (!nameResolver_.allowMathBareName(expr.name()) &&
+        expr.name().find('/') == std::string::npos && isBuiltinMathConstant(expr.name(), true)) {
       return failExprRootDiagnostic(
-          "math constant requires import /std/math/* or /std/math/<name>: " + expr.name);
+          "math constant requires import /std/math/* or /std/math/<name>: " + expr.name());
     }
-    if (isBuiltinMathConstant(expr.name, nameResolver_.allowMathBareName(expr.name))) {
+    if (isBuiltinMathConstant(expr.name(), nameResolver_.allowMathBareName(expr.name()))) {
       return true;
     }
-    return failExprRootDiagnostic("unknown identifier: " + expr.name);
+    return failExprRootDiagnostic("unknown identifier: " + expr.name());
   }
-  if (expr.kind == Expr::Kind::Call) {
+  if (expr.kind() == Expr::Kind::Call) {
     ExprCallContext cc{params, locals, expr};
     cc.enclosingStatements = enclosingStatements;
     cc.statementIndex = statementIndex;
@@ -153,40 +153,41 @@ bool TypeCheckerExprs::validateExprFieldAccess(
   auto failFieldAccessDiagnostic = [&](std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
-  if (expr.args.size() != 1) {
+  if (expr.args().size() != 1) {
     return failFieldAccessDiagnostic("field access requires a receiver");
   }
-  if (!expr.templateArgs.empty()) {
+  if (!expr.templateArgs().empty()) {
     return failFieldAccessDiagnostic("field access does not accept template arguments");
   }
-  if (hasNamedArguments(expr.argNames)) {
+  if (hasNamedArguments(expr.argNames())) {
     return failFieldAccessDiagnostic("field access does not accept named arguments");
   }
-  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+  if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
     return failFieldAccessDiagnostic("field access does not accept block arguments");
   }
   std::string typeReceiverPath;
   const bool typeNamespaceReceiver = nameResolver_.isTypeNamespaceFieldReceiver(
-      params, locals, expr.args.front(), typeReceiverPath);
-  if (!typeNamespaceReceiver && !validateExpr(params, locals, expr.args.front())) {
+      params, locals, expr.args().front(), typeReceiverPath);
+  if (!typeNamespaceReceiver && !validateExpr(params, locals, expr.args().front())) {
     return false;
   }
   BindingInfo fieldBinding;
   if (!nameResolver_.resolveStructFieldBinding(
-          params, locals, expr.args.front(), expr.name, fieldBinding)) {
+          params, locals, expr.args().front(), expr.name(), fieldBinding)) {
     if (diagnostics_.error().empty()) {
       std::string receiverStructPath;
       if (!nameResolver_.resolveStructFieldReceiverPath(
-              params, locals, expr.args.front(), receiverStructPath)) {
+              params, locals, expr.args().front(), receiverStructPath)) {
         return failFieldAccessDiagnostic("field access requires struct receiver");
       } else {
-        return failFieldAccessDiagnostic("unknown field: " + expr.name);
+        return failFieldAccessDiagnostic("unknown field: " + expr.name());
       }
     }
     return diagnostics_.failExprDiagnostic(expr, diagnostics_.error());
   }
   diagnostics_.error().clear();
-  return nameResolver_.checkPrivateFieldAccess(params, locals, expr.args.front(), expr.name, expr);
+  return nameResolver_.checkPrivateFieldAccess(
+      params, locals, expr.args().front(), expr.name(), expr);
 }
 
 } // namespace primec::semantics

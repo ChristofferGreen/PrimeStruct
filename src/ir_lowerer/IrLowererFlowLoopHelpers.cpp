@@ -182,12 +182,12 @@ bool declareForConditionBinding(
     const std::function<void(const Expr &, LocalInfo &)> &applyStructArrayInfo,
     const std::function<void(const Expr &, LocalInfo &)> &applyStructValueInfo,
     std::string &error) {
-  if (binding.args.size() != 1) {
+  if (binding.args().size() != 1) {
     error = "binding requires exactly one argument";
     return false;
   }
-  if (locals.count(binding.name) > 0) {
-    error = "binding redefines existing name: " + binding.name;
+  if (locals.count(binding.name()) > 0) {
+    error = "binding redefines existing name: " + binding.name();
     return false;
   }
 
@@ -201,15 +201,15 @@ bool declareForConditionBinding(
   if (hasExplicitBindingTypeTransform(binding)) {
     info.valueKind = bindingValueKind(binding, info.kind);
   } else if (info.kind == LocalInfo::Kind::Value) {
-    info.valueKind = inferExprKind(binding.args.front(), locals);
+    info.valueKind = inferExprKind(binding.args().front(), locals);
     if (info.valueKind == LocalInfo::ValueKind::Unknown) {
       std::string builtinComparison;
-      if (getBuiltinComparisonName(binding.args.front(), builtinComparison)) {
+      if (getBuiltinComparisonName(binding.args().front(), builtinComparison)) {
         info.valueKind = LocalInfo::ValueKind::Bool;
       }
     }
     if (info.valueKind == LocalInfo::ValueKind::Unknown) {
-      std::string inferredStruct = inferStructExprPath(binding.args.front(), locals);
+      std::string inferredStruct = inferStructExprPath(binding.args().front(), locals);
       if (!inferredStruct.empty()) {
         info.structTypeName = inferredStruct;
       } else {
@@ -220,7 +220,7 @@ bool declareForConditionBinding(
   applyStructArrayInfo(binding, info);
   applyStructValueInfo(binding, info);
   if (info.structTypeName.empty() && info.kind == LocalInfo::Kind::Value) {
-    std::string inferredStruct = inferStructExprPath(binding.args.front(), locals);
+    std::string inferredStruct = inferStructExprPath(binding.args().front(), locals);
     if (!inferredStruct.empty()) {
       info.structTypeName = inferredStruct;
     }
@@ -228,7 +228,7 @@ bool declareForConditionBinding(
   if (info.kind == LocalInfo::Kind::Value && !info.structTypeName.empty()) {
     info.valueKind = LocalInfo::ValueKind::Int64;
   }
-  locals.emplace(binding.name, info);
+  locals.emplace(binding.name(), info);
   return true;
 }
 
@@ -238,16 +238,16 @@ bool emitForConditionBindingInit(
     const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     std::string &error) {
-  if (binding.args.size() != 1) {
+  if (binding.args().size() != 1) {
     error = "binding requires exactly one argument";
     return false;
   }
-  auto it = localsIn.find(binding.name);
+  auto it = localsIn.find(binding.name());
   if (it == localsIn.end()) {
-    error = "binding missing local: " + binding.name;
+    error = "binding missing local: " + binding.name();
     return false;
   }
-  if (!emitExpr(binding.args.front(), localsIn)) {
+  if (!emitExpr(binding.args().front(), localsIn)) {
     return false;
   }
   emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(it->second.index));

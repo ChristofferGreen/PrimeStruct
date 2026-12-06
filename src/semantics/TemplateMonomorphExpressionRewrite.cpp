@@ -56,10 +56,12 @@ bool rewriteCompileTimePredicateExpr(Expr &expr,
                                      const std::string &namespacePrefix,
                                      Context &ctx,
                                      std::string &error) {
-  if (!rewriteTransforms(expr.transforms, mapping, allowedParams, namespacePrefix, ctx, error)) {
+  if (!expr.transforms().empty() &&
+      !rewriteTransforms(
+          expr.mutableTransforms(), mapping, allowedParams, namespacePrefix, ctx, error)) {
     return false;
   }
-  for (std::string &templateArg : expr.templateArgs) {
+  for (std::string &templateArg : expr.mutableTemplateArgsSpan()) {
     if (isCompileTimeTypeofPredicateArg(templateArg)) {
       continue;
     }
@@ -70,7 +72,7 @@ bool rewriteCompileTimePredicateExpr(Expr &expr,
     }
     templateArg = std::move(resolved.text);
   }
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     if (!rewriteCompileTimePredicateExpr(
             arg, mapping, allowedParams, namespacePrefix, ctx, error)) {
       return false;
@@ -125,9 +127,9 @@ bool rewriteKeyValueWrapperHelperCallToMethod(Expr &expr,
                                               const LocalTypeMap &locals,
                                               const std::vector<semantics::ParameterInfo> &params,
                                               bool allowMathBare) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isBinding || expr.isFieldAccess ||
-      expr.args.empty() || expr.hasBodyArguments || !expr.bodyArguments.empty() ||
-      hasNamedCallArguments(expr)) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isBinding ||
+      expr.isFieldAccess || expr.args().empty() || expr.hasBodyArguments ||
+      !expr.bodyArguments().empty() || hasNamedCallArguments(expr)) {
     return false;
   }
   std::string resolved =
@@ -148,7 +150,7 @@ bool rewriteKeyValueWrapperHelperCallToMethod(Expr &expr,
   }
   semantics::BindingInfo receiverInfo;
   if (!inferBindingTypeForMonomorph(
-          expr.args.front(), params, locals, allowMathBare, ctx, receiverInfo)) {
+          expr.args().front(), params, locals, allowMathBare, ctx, receiverInfo)) {
     return false;
   }
   const std::string receiverBase = semantics::normalizeBindingTypeName(receiverInfo.typeName);
@@ -161,25 +163,25 @@ bool rewriteKeyValueWrapperHelperCallToMethod(Expr &expr,
   if (!isKeyValueWrapperStructTypeText(receiverTypeText, namespacePrefix, ctx)) {
     return false;
   }
-  if (expr.sourceName.empty()) {
-    expr.sourceName = expr.name;
+  if (expr.sourceName().empty()) {
+    expr.setSourceName(expr.name());
   }
-  expr.name = helperName;
+  expr.setName(helperName);
   expr.isMethodCall = true;
-  expr.templateArgs.clear();
-  expr.templateArgDetails.clear();
+  expr.mutableTemplateArgs().clear();
+  expr.mutableTemplateArgDetails().clear();
   return true;
 }
 
 namespace {
 
 bool decodedStringLiteral(const Expr &expr, std::string &decoded, StringEncoding &encoding) {
-  if (expr.kind != Expr::Kind::StringLiteral) {
+  if (expr.kind() != Expr::Kind::StringLiteral) {
     return false;
   }
   ParsedStringLiteral parsed;
   std::string parseError;
-  if (!parseStringLiteralToken(expr.stringValue, parsed, parseError)) {
+  if (!parseStringLiteralToken(expr.stringValue(), parsed, parseError)) {
     return false;
   }
   decoded = std::move(parsed.decoded);
@@ -189,16 +191,16 @@ bool decodedStringLiteral(const Expr &expr, std::string &decoded, StringEncoding
 
 // `textOf("literal")` (the StringView of a literal): the literal's text.
 bool decodedTextOfLiteral(const Expr &expr, std::string &decoded) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isBinding ||
-      expr.args.size() != 1 || !expr.templateArgs.empty() || hasNamedCallArguments(expr)) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isBinding ||
+      expr.args().size() != 1 || !expr.templateArgs().empty() || hasNamedCallArguments(expr)) {
     return false;
   }
-  const std::string &callee = expr.name;
+  const std::string &callee = expr.name();
   if (callee != "textOf" && callee != "/std/text/view/textOf") {
     return false;
   }
   StringEncoding encoding = StringEncoding::Utf8;
-  return decodedStringLiteral(expr.args.front(), decoded, encoding);
+  return decodedStringLiteral(expr.args().front(), decoded, encoding);
 }
 
 std::string stringLiteralToken(const std::string &decoded, StringEncoding encoding) {
@@ -234,25 +236,17 @@ std::string stringLiteralToken(const std::string &decoded, StringEncoding encodi
 }
 
 void makeBoolLiteral(Expr &expr, bool value) {
-  expr.kind = Expr::Kind::BoolLiteral;
+  expr.setKind(Expr::Kind::BoolLiteral);
   expr.boolValue = value;
-  expr.args.clear();
-  expr.argNames.clear();
-  expr.templateArgs.clear();
   expr.isMethodCall = false;
-  expr.name.clear();
 }
 
 void makeIntLiteral(Expr &expr, uint64_t value, int width, bool isUnsigned) {
-  expr.kind = Expr::Kind::Literal;
-  expr.literalValue = value;
+  expr.setKind(Expr::Kind::Literal);
+  expr.setLiteralValue(value);
   expr.intWidth = width;
   expr.isUnsigned = isUnsigned;
-  expr.args.clear();
-  expr.argNames.clear();
-  expr.templateArgs.clear();
   expr.isMethodCall = false;
-  expr.name.clear();
 }
 
 } // namespace
@@ -261,17 +255,17 @@ void makeIntLiteral(Expr &expr, uint64_t value, int width, bool isUnsigned) {
 // `"a" + "b"`, `"a" == "b"`, `at("text", 1)` and, on views of literals, `textOf("a") == textOf("b")`, `.count()`,
 // `.startsWith`, `.endsWith`, `.contains`, `.equals` and `textOf("text")[1]`. A literal index out of range is an error.
 bool foldLiteralTextCall(Expr &expr, std::string &error) {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
-      expr.hasBodyArguments || !expr.bodyArguments.empty() || hasNamedCallArguments(expr)) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
+      expr.hasBodyArguments || !expr.bodyArguments().empty() || hasNamedCallArguments(expr)) {
     return true;
   }
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     if (!foldLiteralTextCall(arg, error)) {
       return false;
     }
   }
-  const std::string &name = expr.name;
-  if (expr.args.empty() || expr.args.size() > 2 || !expr.templateArgs.empty()) {
+  const std::string &name = expr.name();
+  if (expr.args().empty() || expr.args().size() > 2 || !expr.templateArgs().empty()) {
     return true;
   }
   std::string left;
@@ -279,21 +273,21 @@ bool foldLiteralTextCall(Expr &expr, std::string &error) {
   StringEncoding leftEncoding = StringEncoding::Utf8;
   StringEncoding rightEncoding = StringEncoding::Utf8;
   const bool plain = !expr.isMethodCall;
-  if (expr.args.size() == 2 && plain) {
-    const bool bothLiterals = decodedStringLiteral(expr.args[0], left, leftEncoding) &&
-                              decodedStringLiteral(expr.args[1], right, rightEncoding);
+  if (expr.args().size() == 2 && plain) {
+    const bool bothLiterals = decodedStringLiteral(expr.args()[0], left, leftEncoding) &&
+                              decodedStringLiteral(expr.args()[1], right, rightEncoding);
     if (bothLiterals) {
       if (name == "plus") {
         const StringEncoding joined =
             leftEncoding == StringEncoding::Ascii && rightEncoding == StringEncoding::Ascii
                 ? StringEncoding::Ascii
                 : StringEncoding::Utf8;
-        const std::string sourceNameKept = expr.sourceName;
+        const std::string sourceNameKept = expr.sourceName();
         const int line = expr.sourceLine;
         const int column = expr.sourceColumn;
         expr = Expr();
-        expr.kind = Expr::Kind::StringLiteral;
-        expr.stringValue = stringLiteralToken(left + right, joined);
+        expr.setKind(Expr::Kind::StringLiteral);
+        expr.setStringValue(stringLiteralToken(left + right, joined));
         expr.sourceLine = line;
         expr.sourceColumn = column;
         return true;
@@ -305,9 +299,9 @@ bool foldLiteralTextCall(Expr &expr, std::string &error) {
       return true;
     }
     int64_t index = 0;
-    if (name == "at" && decodedStringLiteral(expr.args[0], left, leftEncoding) &&
-        expr.args[1].kind == Expr::Kind::Literal && !expr.args[1].isUnsigned) {
-      index = static_cast<int64_t>(static_cast<int32_t>(expr.args[1].literalValue));
+    if (name == "at" && decodedStringLiteral(expr.args()[0], left, leftEncoding) &&
+        expr.args()[1].kind() == Expr::Kind::Literal && !expr.args()[1].isUnsigned) {
+      index = static_cast<int64_t>(static_cast<int32_t>(expr.args()[1].literalValue()));
       if (index < 0 || static_cast<size_t>(index) >= left.size()) {
         error = "string index " + std::to_string(index) + " is out of bounds for a literal of " +
                 std::to_string(left.size()) + " bytes";
@@ -319,8 +313,8 @@ bool foldLiteralTextCall(Expr &expr, std::string &error) {
   }
   // Views of literals: textOf("a") compared with textOf("b"), indexed, counted or searched.
   const bool methodForm = expr.isMethodCall;
-  if (expr.args.size() == 2 && decodedTextOfLiteral(expr.args[0], left)) {
-    if (decodedTextOfLiteral(expr.args[1], right)) {
+  if (expr.args().size() == 2 && decodedTextOfLiteral(expr.args()[0], left)) {
+    if (decodedTextOfLiteral(expr.args()[1], right)) {
       const int order =
           left < right ? -1 : (left == right ? 0 : 1); // std::string compares unsigned bytes
       bool value = false;
@@ -352,9 +346,10 @@ bool foldLiteralTextCall(Expr &expr, std::string &error) {
         return true;
       }
     }
-    if (name == "at" && plain && expr.args[1].kind == Expr::Kind::Literal &&
-        !expr.args[1].isUnsigned) {
-      const int64_t index = static_cast<int64_t>(static_cast<int32_t>(expr.args[1].literalValue));
+    if (name == "at" && plain && expr.args()[1].kind() == Expr::Kind::Literal &&
+        !expr.args()[1].isUnsigned) {
+      const int64_t index =
+          static_cast<int64_t>(static_cast<int32_t>(expr.args()[1].literalValue()));
       if (index < 0 || static_cast<size_t>(index) >= left.size()) {
         error = "string index " + std::to_string(index) + " is out of bounds for a literal of " +
                 std::to_string(left.size()) + " bytes";
@@ -364,7 +359,7 @@ bool foldLiteralTextCall(Expr &expr, std::string &error) {
       return true;
     }
   }
-  if (expr.args.size() == 1 && name == "count" && decodedTextOfLiteral(expr.args[0], left)) {
+  if (expr.args().size() == 1 && name == "count" && decodedTextOfLiteral(expr.args()[0], left)) {
     makeIntLiteral(expr, left.size(), 32, false);
     return true;
   }
@@ -380,20 +375,21 @@ bool rewriteVectorViewMethod(Expr &expr,
                              const LocalTypeMap &locals,
                              const std::vector<semantics::ParameterInfo> &params,
                              bool allowMathBare) {
-  if (expr.kind != Expr::Kind::Call || !expr.isMethodCall || expr.isBinding ||
-      expr.hasBodyArguments || !expr.bodyArguments.empty() || hasNamedCallArguments(expr) ||
-      !expr.templateArgs.empty()) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.isBinding ||
+      expr.hasBodyArguments || !expr.bodyArguments().empty() || hasNamedCallArguments(expr) ||
+      !expr.templateArgs().empty()) {
     return false;
   }
-  const bool viewForm = expr.name == "view" && expr.args.size() == 1;
-  const bool sliceForm = (expr.name == "slice" || expr.name == "sliceMut") && expr.args.size() == 3;
+  const bool viewForm = expr.name() == "view" && expr.args().size() == 1;
+  const bool sliceForm =
+      (expr.name() == "slice" || expr.name() == "sliceMut") && expr.args().size() == 3;
   if (!viewForm && !sliceForm) {
     return false;
   }
-  const Expr &receiver = expr.args.front();
+  const Expr &receiver = expr.args().front();
   const bool fieldReceiver =
-      receiver.kind == Expr::Kind::Call && receiver.isFieldAccess && receiver.args.size() == 1;
-  if (receiver.kind != Expr::Kind::Name && !fieldReceiver) {
+      receiver.kind() == Expr::Kind::Call && receiver.isFieldAccess && receiver.args().size() == 1;
+  if (receiver.kind() != Expr::Kind::Name && !fieldReceiver) {
     return false;
   }
   semantics::BindingInfo receiverInfo;
@@ -422,24 +418,24 @@ bool rewriteVectorViewMethod(Expr &expr,
       }
     }
     if (!arrayElement.empty()) {
-      if (expr.sourceName.empty()) {
-        expr.sourceName = expr.name;
+      if (expr.sourceName().empty()) {
+        expr.setSourceName(expr.name());
       }
-      const std::string helper = expr.name == "view"
+      const std::string helper = expr.name() == "view"
                                      ? "arrayView"
-                                     : (expr.name == "slice" ? "arraySlice" : "arraySliceMut");
-      expr.name = std::string(collection_helpers::kCanonicalSlicePrefix) + helper;
+                                     : (expr.name() == "slice" ? "arraySlice" : "arraySliceMut");
+      expr.setName(std::string(collection_helpers::kCanonicalSlicePrefix) + helper);
       expr.isMethodCall = false;
-      expr.templateArgs.push_back(arrayElement);
+      expr.mutableTemplateArgs().push_back(arrayElement);
       if (wrapInLocation) {
         Expr reference;
-        reference.kind = Expr::Kind::Call;
-        reference.name = "location";
-        reference.namespacePrefix = expr.args.front().namespacePrefix;
-        reference.sourceLine = expr.args.front().sourceLine;
-        reference.sourceColumn = expr.args.front().sourceColumn;
-        reference.args.push_back(expr.args.front());
-        expr.args.front() = std::move(reference);
+        reference.setKind(Expr::Kind::Call);
+        reference.setName("location");
+        reference.setNamespacePrefix(expr.args().front().namespacePrefix());
+        reference.sourceLine = expr.args().front().sourceLine;
+        reference.sourceColumn = expr.args().front().sourceColumn;
+        reference.mutableArgs().push_back(expr.args().front());
+        expr.mutableArgs().front() = std::move(reference);
       }
       return true;
     }
@@ -447,12 +443,12 @@ bool rewriteVectorViewMethod(Expr &expr,
   if (!isVector || receiverInfo.typeTemplateArg.empty()) {
     return false;
   }
-  if (expr.sourceName.empty()) {
-    expr.sourceName = expr.name;
+  if (expr.sourceName().empty()) {
+    expr.setSourceName(expr.name());
   }
-  expr.name = std::string(collection_helpers::kCanonicalVectorPrefix) + expr.name;
+  expr.setName(std::string(collection_helpers::kCanonicalVectorPrefix) + expr.name());
   expr.isMethodCall = false;
-  expr.templateArgs.push_back(receiverInfo.typeTemplateArg);
+  expr.mutableTemplateArgs().push_back(receiverInfo.typeTemplateArg);
   return true;
 }
 
@@ -463,19 +459,20 @@ bool rewriteStructIndexAssign(Expr &expr,
                               const LocalTypeMap &locals,
                               const std::vector<semantics::ParameterInfo> &params,
                               bool allowMathBare) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isBinding || expr.isFieldAccess ||
-      expr.name != "assign" || expr.args.size() != 2 || hasNamedCallArguments(expr)) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isBinding ||
+      expr.isFieldAccess || expr.name() != "assign" || expr.args().size() != 2 ||
+      hasNamedCallArguments(expr)) {
     return false;
   }
-  const Expr &target = expr.args[0];
-  if (target.kind != Expr::Kind::Call || target.isMethodCall || target.isBinding ||
-      target.isFieldAccess || target.name != "at" || target.args.size() != 2 ||
-      target.args[0].kind != Expr::Kind::Name) {
+  const Expr &target = expr.args()[0];
+  if (target.kind() != Expr::Kind::Call || target.isMethodCall || target.isBinding ||
+      target.isFieldAccess || target.name() != "at" || target.args().size() != 2 ||
+      target.args()[0].kind() != Expr::Kind::Name) {
     return false;
   }
   semantics::BindingInfo receiverInfo;
   if (!inferBindingTypeForMonomorph(
-          target.args[0], params, locals, allowMathBare, ctx, receiverInfo)) {
+          target.args()[0], params, locals, allowMathBare, ctx, receiverInfo)) {
     return false;
   }
   std::string base = semantics::normalizeBindingTypeName(receiverInfo.typeName);
@@ -498,13 +495,13 @@ bool rewriteStructIndexAssign(Expr &expr,
       !anySourceDefStartsWith(ctx, memberPath + "__t")) {
     return false;
   }
-  std::vector<Expr> args = {target.args[0], target.args[1], expr.args[1]};
-  if (expr.sourceName.empty()) {
-    expr.sourceName = expr.name;
+  std::vector<Expr> args = {target.args()[0], target.args()[1], expr.args()[1]};
+  if (expr.sourceName().empty()) {
+    expr.setSourceName(expr.name());
   }
-  expr.args = std::move(args);
-  expr.argNames.clear();
-  expr.name = "opSet";
+  expr.mutableArgs() = std::move(args);
+  expr.mutableArgNames().clear();
+  expr.setName("opSet");
   expr.isMethodCall = true;
   return true;
 }
@@ -518,35 +515,35 @@ bool rewriteStructOperatorCallToMethod(Expr &expr,
                                        const LocalTypeMap &locals,
                                        const std::vector<semantics::ParameterInfo> &params,
                                        bool allowMathBare) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isBinding || expr.isFieldAccess ||
-      expr.args.size() != 2 || expr.hasBodyArguments || !expr.bodyArguments.empty() ||
-      hasNamedCallArguments(expr) || !expr.templateArgs.empty() || expr.name.empty() ||
-      expr.name.front() == '/') {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isBinding ||
+      expr.isFieldAccess || expr.args().size() != 2 || expr.hasBodyArguments ||
+      !expr.bodyArguments().empty() || hasNamedCallArguments(expr) ||
+      !expr.templateArgs().empty() || expr.name().empty() || expr.name().front() == '/') {
     return false;
   }
-  const std::string name = expr.name;
+  const std::string name = expr.name();
   if (name != "plus" && name != "equal" && name != "not_equal" && name != "less_than" &&
       name != "less_equal" && name != "greater_than" && name != "greater_equal" && name != "at") {
     return false;
   }
   // Operands first, so `a == b + c` sees the type of `b.opPlus(c)`.
-  for (Expr &operand : expr.args) {
+  for (Expr &operand : expr.mutableArgsSpan()) {
     (void)rewriteStructOperatorCallToMethod(
         operand, namespacePrefix, ctx, locals, params, allowMathBare);
   }
   // Only operands whose type the inference reports reliably: names, calls of free functions, and operator
   // results; a field access or an arbitrary method chain is left alone (bind it to a local to use an operator).
-  for (const Expr &operand : expr.args) {
-    const bool operatorResult = operand.isMethodCall && operand.name.rfind("op", 0) == 0;
+  for (const Expr &operand : expr.args()) {
+    const bool operatorResult = operand.isMethodCall && operand.name().rfind("op", 0) == 0;
     const bool plainOperand =
-        operand.kind == Expr::Kind::Name ||
-        (operand.kind == Expr::Kind::Call && !operand.isMethodCall && !operand.isFieldAccess);
+        operand.kind() == Expr::Kind::Name ||
+        (operand.kind() == Expr::Kind::Call && !operand.isMethodCall && !operand.isFieldAccess);
     // One method on a named receiver (`owned.view() == wanted`): the receiver's type gives the method's result.
-    const bool namedMethodOperand = operand.kind == Expr::Kind::Call && operand.isMethodCall &&
-                                    !operand.isFieldAccess && !operand.args.empty() &&
-                                    operand.args.front().kind == Expr::Kind::Name;
+    const bool namedMethodOperand = operand.kind() == Expr::Kind::Call && operand.isMethodCall &&
+                                    !operand.isFieldAccess && !operand.args().empty() &&
+                                    operand.args().front().kind() == Expr::Kind::Name;
     if (!operatorResult && !plainOperand && !namedMethodOperand &&
-        operand.kind != Expr::Kind::Literal && operand.kind != Expr::Kind::StringLiteral) {
+        operand.kind() != Expr::Kind::Literal && operand.kind() != Expr::Kind::StringLiteral) {
       return false;
     }
   }
@@ -557,7 +554,7 @@ bool rewriteStructOperatorCallToMethod(Expr &expr,
   }
   semantics::BindingInfo receiverInfo;
   if (!inferBindingTypeForMonomorph(
-          expr.args.front(), params, locals, allowMathBare, ctx, receiverInfo)) {
+          expr.args().front(), params, locals, allowMathBare, ctx, receiverInfo)) {
     return false;
   }
   std::string base = semantics::normalizeBindingTypeName(receiverInfo.typeName);
@@ -579,7 +576,7 @@ bool rewriteStructOperatorCallToMethod(Expr &expr,
     // while a local of the same type is spelled as written (`StringView`).
     semantics::BindingInfo otherInfo;
     if (!inferBindingTypeForMonomorph(
-            expr.args[1], params, locals, allowMathBare, ctx, otherInfo)) {
+            expr.args()[1], params, locals, allowMathBare, ctx, otherInfo)) {
       return false;
     }
     std::string otherBase = semantics::normalizeBindingTypeName(otherInfo.typeName);
@@ -618,8 +615,8 @@ bool rewriteStructOperatorCallToMethod(Expr &expr,
     }
     return false;
   }
-  if (expr.sourceName.empty()) {
-    expr.sourceName = expr.name;
+  if (expr.sourceName().empty()) {
+    expr.setSourceName(expr.name());
   }
   // A chain of three or more Strings is one call: `a + b + c` and `a + (b + c)` become
   // a.opPlusMany(b.view(), c.view()), which sums the counts and allocates once. The chain is flattened (text `+` is
@@ -632,52 +629,52 @@ bool rewriteStructOperatorCallToMethod(Expr &expr,
     };
     std::vector<Leaf> leaves;
     auto collectLeaves = [&](const Expr &part, auto &&self) -> void {
-      if (part.kind == Expr::Kind::Call && part.isMethodCall && part.name == "opPlus" &&
-          part.args.size() == 2) {
-        self(part.args[0], self);
-        self(part.args[1], self);
+      if (part.kind() == Expr::Kind::Call && part.isMethodCall && part.name() == "opPlus" &&
+          part.args().size() == 2) {
+        self(part.args()[0], self);
+        self(part.args()[1], self);
         return;
       }
-      if (part.kind == Expr::Kind::Call && part.isMethodCall && part.name == "opPlusMany" &&
-          !part.args.empty()) {
-        leaves.push_back(Leaf{part.args[0], false});
-        for (size_t k = 1; k < part.args.size(); ++k) {
-          leaves.push_back(Leaf{part.args[k], true});
+      if (part.kind() == Expr::Kind::Call && part.isMethodCall && part.name() == "opPlusMany" &&
+          !part.args().empty()) {
+        leaves.push_back(Leaf{part.args()[0], false});
+        for (size_t k = 1; k < part.args().size(); ++k) {
+          leaves.push_back(Leaf{part.args()[k], true});
         }
         return;
       }
       leaves.push_back(Leaf{part, false});
     };
-    collectLeaves(expr.args[0], collectLeaves);
-    collectLeaves(expr.args[1], collectLeaves);
+    collectLeaves(expr.args()[0], collectLeaves);
+    collectLeaves(expr.args()[1], collectLeaves);
     if (leaves.size() >= 3) {
-      expr.args.clear();
-      expr.argNames.clear();
+      expr.mutableArgs().clear();
+      expr.mutableArgNames().clear();
       for (size_t index = 0; index < leaves.size(); ++index) {
         if (index == 0 || leaves[index].viewed) {
-          expr.args.push_back(std::move(leaves[index].expr));
+          expr.mutableArgs().push_back(std::move(leaves[index].expr));
           continue;
         }
         Expr view;
-        view.kind = Expr::Kind::Call;
-        view.name = "view";
-        view.sourceName = "view";
-        view.namespacePrefix = leaves[index].expr.namespacePrefix;
+        view.setKind(Expr::Kind::Call);
+        view.setName("view");
+        view.setSourceName("view");
+        view.setNamespacePrefix(leaves[index].expr.namespacePrefix());
         view.isMethodCall = true;
         view.sourceIsMethodCall = true;
         view.sourceLine = leaves[index].expr.sourceLine;
         view.sourceColumn = leaves[index].expr.sourceColumn;
-        view.args.push_back(std::move(leaves[index].expr));
-        view.argNames.push_back(std::nullopt);
-        expr.args.push_back(std::move(view));
+        view.mutableArgs().push_back(std::move(leaves[index].expr));
+        view.mutableArgNames().push_back(std::nullopt);
+        expr.mutableArgs().push_back(std::move(view));
       }
-      expr.argNames.assign(expr.args.size(), std::nullopt);
-      expr.name = "opPlusMany";
+      expr.mutableArgNames().assign(expr.args().size(), std::nullopt);
+      expr.setName("opPlusMany");
       expr.isMethodCall = true;
       return true;
     }
   }
-  expr.name = opName;
+  expr.setName(opName);
   expr.isMethodCall = true;
   return true;
 }

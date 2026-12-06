@@ -16,19 +16,19 @@ TEST_CASE("ir lowerer expr emit setup dispatches upload/readback passthrough ste
   REQUIRE(error.empty());
 
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::Literal;
-  literalExpr.literalValue = 9;
+  literalExpr.setKind(primec::Expr::Kind::Literal);
+  literalExpr.setLiteralValue(9);
 
   int emitExprCalls = 0;
   auto emitExpr = [&](const primec::Expr &argExpr, const primec::ir_lowerer::LocalMap &) {
     ++emitExprCalls;
-    return argExpr.kind == primec::Expr::Kind::Literal;
+    return argExpr.kind() == primec::Expr::Kind::Literal;
   };
 
   primec::Expr uploadExpr;
-  uploadExpr.kind = primec::Expr::Kind::Call;
-  uploadExpr.name = "upload";
-  uploadExpr.args.push_back(literalExpr);
+  uploadExpr.setKind(primec::Expr::Kind::Call);
+  uploadExpr.setName("upload");
+  uploadExpr.mutableArgs().push_back(literalExpr);
   CHECK(primec::ir_lowerer::runLowerExprEmitUploadReadbackPassthroughStep(
             uploadExpr,
             primec::ir_lowerer::LocalMap{},
@@ -40,7 +40,7 @@ TEST_CASE("ir lowerer expr emit setup dispatches upload/readback passthrough ste
   CHECK(emitExprCalls == 1);
 
   primec::Expr readbackExpr = uploadExpr;
-  readbackExpr.name = "readback";
+  readbackExpr.setName("readback");
   emitExprCalls = 0;
   error.clear();
   CHECK(primec::ir_lowerer::runLowerExprEmitUploadReadbackPassthroughStep(
@@ -54,7 +54,7 @@ TEST_CASE("ir lowerer expr emit setup dispatches upload/readback passthrough ste
   CHECK(emitExprCalls == 1);
 
   primec::Expr unknownExpr = uploadExpr;
-  unknownExpr.name = "unknown";
+  unknownExpr.setName("unknown");
   emitExprCalls = 0;
   error.clear();
   CHECK(primec::ir_lowerer::runLowerExprEmitUploadReadbackPassthroughStep(
@@ -82,12 +82,12 @@ TEST_CASE("ir lowerer expr emit setup validates upload/readback dispatch depende
   REQUIRE(error.empty());
 
   primec::Expr uploadExpr;
-  uploadExpr.kind = primec::Expr::Kind::Call;
-  uploadExpr.name = "upload";
+  uploadExpr.setKind(primec::Expr::Kind::Call);
+  uploadExpr.setName("upload");
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::Literal;
-  literalExpr.literalValue = 1;
-  uploadExpr.args.push_back(literalExpr);
+  literalExpr.setKind(primec::Expr::Kind::Literal);
+  literalExpr.setLiteralValue(1);
+  uploadExpr.mutableArgs().push_back(literalExpr);
 
   CHECK(primec::ir_lowerer::runLowerExprEmitUploadReadbackPassthroughStep(
             uploadExpr,

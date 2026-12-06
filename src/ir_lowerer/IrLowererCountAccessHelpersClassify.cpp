@@ -29,7 +29,7 @@ namespace primec::ir_lowerer {
 using namespace count_access_internal;
 
 bool isEntryArgsName(const Expr &expr, const LocalMap &localsIn, bool hasEntryArgs, const std::string &entryArgsName) {
-  if (!hasEntryArgs || expr.kind != Expr::Kind::Name || expr.name != entryArgsName) {
+  if (!hasEntryArgs || expr.kind() != Expr::Kind::Name || expr.name() != entryArgsName) {
     return false;
   }
   return localsIn.count(entryArgsName) == 0;
@@ -66,20 +66,20 @@ bool isArrayCountCall(const Expr &expr,
       isSemanticArrayCountMethodTarget(expr, semanticProgram);
   if (!(count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
         isSemanticVectorCountBridge || isSemanticArrayCountMethod) ||
-      expr.args.size() != 1) {
+      expr.args().size() != 1) {
     return false;
   }
   if (isExplicitVectorCountMethodCall(expr) && !isSemanticArrayCountMethod) {
     return false;
   }
   if (isExplicitPublishedVectorMetadataCall(expr, "count") &&
-      isVectorCountTarget(expr.args.front(), localsIn)) {
+      isVectorCountTarget(expr.args().front(), localsIn)) {
     return false;
   }
   if (isExplicitRemovedCountLikeAliasCall(expr, "count")) {
     return false;
   }
-  const Expr &target = expr.args.front();
+  const Expr &target = expr.args().front();
   if (isNamedArgumentCollectionTemporary(target, "vector")) {
     return false;
   }
@@ -89,9 +89,9 @@ bool isArrayCountCall(const Expr &expr,
       semanticIndex != nullptr && target.semanticNodeId != 0 &&
       classifySemanticCountTarget(target, semanticProgram, semanticIndex, semanticTargetInfo);
   const std::string scopedExprPath = resolveScopedCallPath(expr);
-  const bool isBareSimpleVectorCountCall =
-      expr.kind == Expr::Kind::Call && !expr.isMethodCall &&
-      expr.namespacePrefix.empty() && isSimpleCallName(expr, "count");
+  const bool isBareSimpleVectorCountCall = expr.kind() == Expr::Kind::Call && !expr.isMethodCall &&
+                                           expr.namespacePrefix().empty() &&
+                                           isSimpleCallName(expr, "count");
   if (!hasSemanticTargetInfo && isBareSimpleVectorCountCall &&
       isVectorCountTarget(target, localsIn)) {
     return false;
@@ -119,8 +119,8 @@ bool isArrayCountCall(const Expr &expr,
   if (isDereferencedCollectionCountTarget(expr, target, localsIn)) {
     return true;
   }
-  if (target.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(target.name);
+  if (target.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(target.name());
     if (it == localsIn.end()) {
       return false;
     }
@@ -142,39 +142,39 @@ bool isArrayCountCall(const Expr &expr,
            (it->second.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
             it->second.keyValueValueKind != LocalInfo::ValueKind::Unknown);
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     std::string keyValueHelperAlias;
     const bool isNamespacedKeyValueAccessCall =
         count_access_detail::resolveKeyValueHelperAliasName(target, keyValueHelperAlias) &&
         (keyValueHelperAlias == "at" || keyValueHelperAlias == "at_unsafe") &&
-        (target.name.find('/') != std::string::npos || !target.namespacePrefix.empty());
+        (target.name().find('/') != std::string::npos || !target.namespacePrefix().empty());
     if (isNamespacedKeyValueAccessCall) {
       return false;
     }
     std::string accessName;
-    if (getBuiltinArrayAccessName(target, accessName) && target.args.size() == 2 &&
-        target.args.front().kind == Expr::Kind::Name) {
+    if (getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2 &&
+        target.args().front().kind() == Expr::Kind::Name) {
       const bool hasSemanticIndexAvailable = semanticProgram != nullptr && semanticIndex != nullptr;
-      auto localIt = localsIn.find(target.args.front().name);
-        if (!hasSemanticIndexAvailable && localIt != localsIn.end() && localIt->second.isArgsPack) {
-          const LocalInfo &info = localIt->second;
-          if (info.argsPackElementKind == LocalInfo::Kind::Array ||
-              info.argsPackElementKind == LocalInfo::Kind::Vector ||
-              info.argsPackElementKind == LocalInfo::Kind::Buffer ||
-              (info.argsPackElementKind == LocalInfo::Kind::Value &&
-               info.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
-               info.keyValueValueKind != LocalInfo::ValueKind::Unknown) ||
-              (info.argsPackElementKind == LocalInfo::Kind::Reference &&
-               (info.referenceToArray || info.referenceToVector || info.referenceToBuffer ||
-                hasInferredTypedWrappedKeyValue(info, info.argsPackElementKind))) ||
-              (info.argsPackElementKind == LocalInfo::Kind::Pointer && info.pointerToArray) ||
-              (info.argsPackElementKind == LocalInfo::Kind::Pointer && info.pointerToVector) ||
-              (info.argsPackElementKind == LocalInfo::Kind::Pointer && info.pointerToBuffer) ||
-              (info.argsPackElementKind == LocalInfo::Kind::Pointer &&
-               hasInferredTypedWrappedKeyValue(info, info.argsPackElementKind)) ||
-              info.isSoaVector) {
-            return true;
-          }
+      auto localIt = localsIn.find(target.args().front().name());
+      if (!hasSemanticIndexAvailable && localIt != localsIn.end() && localIt->second.isArgsPack) {
+        const LocalInfo &info = localIt->second;
+        if (info.argsPackElementKind == LocalInfo::Kind::Array ||
+            info.argsPackElementKind == LocalInfo::Kind::Vector ||
+            info.argsPackElementKind == LocalInfo::Kind::Buffer ||
+            (info.argsPackElementKind == LocalInfo::Kind::Value &&
+             info.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
+             info.keyValueValueKind != LocalInfo::ValueKind::Unknown) ||
+            (info.argsPackElementKind == LocalInfo::Kind::Reference &&
+             (info.referenceToArray || info.referenceToVector || info.referenceToBuffer ||
+              hasInferredTypedWrappedKeyValue(info, info.argsPackElementKind))) ||
+            (info.argsPackElementKind == LocalInfo::Kind::Pointer && info.pointerToArray) ||
+            (info.argsPackElementKind == LocalInfo::Kind::Pointer && info.pointerToVector) ||
+            (info.argsPackElementKind == LocalInfo::Kind::Pointer && info.pointerToBuffer) ||
+            (info.argsPackElementKind == LocalInfo::Kind::Pointer &&
+             hasInferredTypedWrappedKeyValue(info, info.argsPackElementKind)) ||
+            info.isSoaVector) {
+          return true;
+        }
       }
     }
     std::string collection;
@@ -183,10 +183,10 @@ bool isArrayCountCall(const Expr &expr,
     }
     if (collection == "array" || collection == "vector" ||
         collection == soa_paths::legacySoaFolder()) {
-      return target.templateArgs.size() == 1;
+      return target.templateArgs().size() == 1;
     }
     if (collection == "map") {
-      return target.templateArgs.size() == 2;
+      return target.templateArgs().size() == 2;
     }
   }
   return false;
@@ -200,20 +200,20 @@ bool isVectorCapacityCall(const Expr &expr,
                           const LocalMap &localsIn,
                           const SemanticProgram *semanticProgram,
                           const SemanticProductIndex *semanticIndex) {
-  if (!count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "capacity") || expr.args.size() != 1) {
+  if (!count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "capacity") ||
+      expr.args().size() != 1) {
     return false;
   }
   if (isExplicitRemovedCountLikeAliasCall(expr, "capacity")) {
     return false;
   }
-  const Expr &target = expr.args.front();
+  const Expr &target = expr.args().front();
   if (isNamedArgumentCollectionTemporary(target, "vector")) {
     return false;
   }
   const std::string scopedExprPath = resolveScopedCallPath(expr);
   const bool isBareVectorCapacityCall =
-      expr.kind == Expr::Kind::Call && !expr.isMethodCall &&
-      scopedExprPath == "capacity";
+      expr.kind() == Expr::Kind::Call && !expr.isMethodCall && scopedExprPath == "capacity";
   // A plain local-variable target (target.kind == Name) is handled below by
   // looking the local up directly and checking its LocalInfo::Kind - that is
   // the common, straightforward case (e.g. `capacity(values)`) and must not
@@ -221,7 +221,7 @@ bool isVectorCapacityCall(const Expr &expr,
   // target shapes (e.g. a soa-to-aos-wrapped temporary), where
   // isVectorCountTarget's generic "is this vector-like" answer is too broad
   // for a capacity query specifically.
-  if (isBareVectorCapacityCall && target.kind != Expr::Kind::Name &&
+  if (isBareVectorCapacityCall && target.kind() != Expr::Kind::Name &&
       isVectorCountTarget(target, localsIn)) {
     return false;
   }
@@ -252,30 +252,30 @@ bool isVectorCapacityCall(const Expr &expr,
                                        semanticInfo);
   };
 
-  if (target.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(target.name);
+  if (target.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(target.name());
     return it != localsIn.end() && !it->second.isArgsPack &&
            isSupportedVectorTarget(it->second, false);
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     if (hasPublishedSemanticCountTargetFact(target, semanticIndex) &&
         hasSemanticCapacityTargetFact(target)) {
       return isSemanticVectorCapacityTarget(target);
     }
-    if (isSimpleCallName(target, "dereference") && target.args.size() == 1) {
-      const Expr &derefTarget = target.args.front();
+    if (isSimpleCallName(target, "dereference") && target.args().size() == 1) {
+      const Expr &derefTarget = target.args().front();
       if (derefTarget.semanticNodeId != 0 && hasSemanticCapacityTargetFact(derefTarget)) {
         return isSemanticVectorCapacityTarget(derefTarget);
       }
-      if (derefTarget.kind == Expr::Kind::Name) {
-        auto it = localsIn.find(derefTarget.name);
+      if (derefTarget.kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(derefTarget.name());
         return it != localsIn.end() && isSupportedVectorTarget(it->second, false);
       }
 
       std::string accessName;
-      if (getArrayVectorAccessClassifierName(derefTarget, accessName) && derefTarget.args.size() == 2 &&
-          derefTarget.args.front().kind == Expr::Kind::Name) {
-        auto localIt = localsIn.find(derefTarget.args.front().name);
+      if (getArrayVectorAccessClassifierName(derefTarget, accessName) &&
+          derefTarget.args().size() == 2 && derefTarget.args().front().kind() == Expr::Kind::Name) {
+        auto localIt = localsIn.find(derefTarget.args().front().name());
         return localIt != localsIn.end() && localIt->second.isArgsPack &&
                isSupportedVectorTarget(localIt->second, true);
       }
@@ -283,9 +283,9 @@ bool isVectorCapacityCall(const Expr &expr,
     }
 
     std::string accessName;
-    if (getArrayVectorAccessClassifierName(target, accessName) && target.args.size() == 2 &&
-        target.args.front().kind == Expr::Kind::Name) {
-      auto localIt = localsIn.find(target.args.front().name);
+    if (getArrayVectorAccessClassifierName(target, accessName) && target.args().size() == 2 &&
+        target.args().front().kind() == Expr::Kind::Name) {
+      auto localIt = localsIn.find(target.args().front().name());
       return localIt != localsIn.end() && localIt->second.isArgsPack &&
              isSupportedVectorTarget(localIt->second, true);
     }
@@ -294,7 +294,7 @@ bool isVectorCapacityCall(const Expr &expr,
     if (!getBuiltinCollectionName(target, collection)) {
       return isVectorCountTarget(target, localsIn);
     }
-    return collection == "vector" && target.templateArgs.size() == 1;
+    return collection == "vector" && target.templateArgs().size() == 1;
   }
   return false;
 }
@@ -319,7 +319,7 @@ bool isStringCountCall(const Expr &expr,
                        const SemanticProgram *semanticProgram,
                        const SemanticProductIndex *semanticIndex) {
   if (!count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
-      expr.args.size() != 1) {
+      expr.args().size() != 1) {
     return false;
   }
   if (isExplicitVectorCountMethodCall(expr)) {
@@ -328,11 +328,11 @@ bool isStringCountCall(const Expr &expr,
   if (isExplicitRemovedCountLikeAliasCall(expr, "count")) {
     return false;
   }
-  const Expr &target = expr.args.front();
-  if (target.kind == Expr::Kind::StringLiteral) {
+  const Expr &target = expr.args().front();
+  if (target.kind() == Expr::Kind::StringLiteral) {
     return true;
   }
-  if (target.kind == Expr::Kind::Name) {
+  if (target.kind() == Expr::Kind::Name) {
     if (semanticProgram != nullptr && semanticIndex != nullptr &&
         target.semanticNodeId != 0) {
       SemanticCountTargetInfo semanticInfo;
@@ -340,7 +340,7 @@ bool isStringCountCall(const Expr &expr,
         return semanticInfo.isString;
       }
     }
-    auto it = localsIn.find(target.name);
+    auto it = localsIn.find(target.name());
     return it != localsIn.end() && it->second.valueKind == LocalInfo::ValueKind::String &&
            it->second.stringSource == LocalInfo::StringSource::TableIndex;
   }
@@ -358,11 +358,11 @@ StringCountCallEmitResult tryEmitStringCountCall(
   if (!isStringCountCallFn(expr, localsIn)) {
     return StringCountCallEmitResult::NotHandled;
   }
-  if (expr.args.size() != 1) {
+  if (expr.args().size() != 1) {
     error = "count requires exactly one argument";
     return StringCountCallEmitResult::Error;
   }
-  const Expr &target = expr.args.front();
+  const Expr &target = expr.args().front();
   if (inferExprKind) {
     const LocalInfo::ValueKind targetKind = inferExprKind(target, localsIn);
     if (targetKind != LocalInfo::ValueKind::Unknown &&

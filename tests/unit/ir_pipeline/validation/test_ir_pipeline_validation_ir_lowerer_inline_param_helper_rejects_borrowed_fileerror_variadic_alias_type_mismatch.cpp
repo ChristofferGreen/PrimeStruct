@@ -96,8 +96,8 @@ TEST_CASE("ir lowerer inline param helper clears stale struct paths on file-hand
   primec::Expr fileParam = primec::validation_test_support::makeBindingNameExpr("file");
 
   primec::Expr fileArg;
-  fileArg.kind = primec::Expr::Kind::Name;
-  fileArg.name = "source";
+  fileArg.setKind(primec::Expr::Kind::Name);
+  fileArg.setName("source");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo sourceInfo;
@@ -171,11 +171,11 @@ TEST_CASE("ir lowerer inline param helper materializes pointer File handle varia
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo leftInfo;
@@ -232,7 +232,7 @@ TEST_CASE("ir lowerer inline param helper materializes pointer File handle varia
           .emitExpr =
               [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
                 instructions.push_back({primec::IrOpcode::LoadLocal,
-                                        static_cast<uint64_t>(arg.name == "left" ? 31 : 32)});
+                                        static_cast<uint64_t>(arg.name() == "left" ? 31 : 32)});
                 return true;
               },
           .emitStructCopySlots = [](int32_t, int32_t, int32_t) { return true; },
@@ -371,11 +371,11 @@ TEST_CASE("ir lowerer inline param helper materializes pointer FileError variadi
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo leftInfo;

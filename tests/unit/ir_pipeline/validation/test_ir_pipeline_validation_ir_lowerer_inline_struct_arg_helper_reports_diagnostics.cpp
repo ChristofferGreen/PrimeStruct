@@ -4,8 +4,8 @@ TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
 TEST_CASE("ir lowerer inline struct arg helper reports diagnostics") {
   primec::Expr scalarArg;
-  scalarArg.kind = primec::Expr::Kind::Name;
-  scalarArg.name = "bad";
+  scalarArg.setKind(primec::Expr::Kind::Name);
+  scalarArg.setName("bad");
   const std::vector<const primec::Expr *> orderedArgs = {&scalarArg};
 
   primec::ir_lowerer::StructSlotLayoutInfo layout;
@@ -79,8 +79,8 @@ TEST_CASE("ir lowerer inline struct arg helper accepts compatible soa vector sto
 
   for (const auto &[fieldStructPath, argStructPath] : compatiblePaths) {
     primec::Expr arg;
-    arg.kind = primec::Expr::Kind::Name;
-    arg.name = "values";
+    arg.setKind(primec::Expr::Kind::Name);
+    arg.setName("values");
     const std::vector<const primec::Expr *> orderedArgs = {&arg};
 
     primec::ir_lowerer::StructSlotLayoutInfo layout;
@@ -163,8 +163,8 @@ TEST_CASE("ir lowerer inline struct arg helper accepts internal soa storage alia
 
   for (const auto &[fieldStructPath, argStructPath] : compatiblePaths) {
     primec::Expr arg;
-    arg.kind = primec::Expr::Kind::Name;
-    arg.name = "storage";
+    arg.setKind(primec::Expr::Kind::Name);
+    arg.setName("storage");
     const std::vector<const primec::Expr *> orderedArgs = {&arg};
 
     primec::ir_lowerer::StructSlotLayoutInfo layout;
@@ -234,20 +234,20 @@ TEST_CASE("ir lowerer inline struct arg helper accepts internal soa storage alia
 
 TEST_CASE("ir lowerer inline struct arg helper accepts expected brace field constructors") {
   primec::Expr arg;
-  arg.kind = primec::Expr::Kind::Call;
-  arg.name = "block";
+  arg.setKind(primec::Expr::Kind::Call);
+  arg.setName("block");
   primec::Expr pairCtor;
-  pairCtor.kind = primec::Expr::Kind::Call;
-  pairCtor.name = "Pair";
+  pairCtor.setKind(primec::Expr::Kind::Call);
+  pairCtor.setName("Pair");
   primec::Expr blockArg;
-  blockArg.kind = primec::Expr::Kind::Call;
-  blockArg.name = "block";
+  blockArg.setKind(primec::Expr::Kind::Call);
+  blockArg.setName("block");
   primec::Expr valueArg;
-  valueArg.kind = primec::Expr::Kind::Literal;
-  valueArg.literalValue = 7;
-  blockArg.bodyArguments.push_back(valueArg);
-  pairCtor.args.push_back(blockArg);
-  arg.bodyArguments.push_back(pairCtor);
+  valueArg.setKind(primec::Expr::Kind::Literal);
+  valueArg.setLiteralValue(7);
+  blockArg.mutableBodyArguments().push_back(valueArg);
+  pairCtor.mutableArgs().push_back(blockArg);
+  arg.mutableBodyArguments().push_back(pairCtor);
   const std::vector<const primec::Expr *> orderedArgs = {&arg};
 
   primec::ir_lowerer::StructSlotLayoutInfo layout;
@@ -298,9 +298,9 @@ TEST_CASE("ir lowerer inline struct arg helper accepts expected brace field cons
   CHECK(nextLocal == 25);
 
   primec::Expr callArg;
-  callArg.kind = primec::Expr::Kind::Call;
-  callArg.name = "Pair";
-  callArg.args.push_back(valueArg);
+  callArg.setKind(primec::Expr::Kind::Call);
+  callArg.setName("Pair");
+  callArg.mutableArgs().push_back(valueArg);
   const std::vector<const primec::Expr *> callOrderedArgs = {&callArg};
   nextLocal = 20;
   nextTempLocal = 90;
@@ -333,8 +333,8 @@ TEST_CASE("ir lowerer inline struct arg helper accepts expected brace field cons
 
 TEST_CASE("ir lowerer inline struct arg helper rejects incompatible internal soa storage aliases") {
   primec::Expr arg;
-  arg.kind = primec::Expr::Kind::Name;
-  arg.name = "storage";
+  arg.setKind(primec::Expr::Kind::Name);
+  arg.setName("storage");
   const std::vector<const primec::Expr *> orderedArgs = {&arg};
 
   primec::ir_lowerer::StructSlotLayoutInfo layout;
@@ -379,31 +379,31 @@ TEST_CASE("ir lowerer inline struct arg helper rejects incompatible internal soa
 
 TEST_CASE("ir lowerer inline param helper emits non-struct parameter flow") {
   primec::Expr stringParam;
-  stringParam.kind = primec::Expr::Kind::Name;
-  stringParam.name = "text";
+  stringParam.setKind(primec::Expr::Kind::Name);
+  stringParam.setName("text");
   primec::Expr structValueParam;
-  structValueParam.kind = primec::Expr::Kind::Name;
-  structValueParam.name = "value";
+  structValueParam.setKind(primec::Expr::Kind::Name);
+  structValueParam.setName("value");
   primec::Expr structRefParam;
-  structRefParam.kind = primec::Expr::Kind::Name;
-  structRefParam.name = "ref";
+  structRefParam.setKind(primec::Expr::Kind::Name);
+  structRefParam.setName("ref");
   primec::Expr scalarParam;
-  scalarParam.kind = primec::Expr::Kind::Name;
-  scalarParam.name = "count";
+  scalarParam.setKind(primec::Expr::Kind::Name);
+  scalarParam.setName("count");
   const std::vector<primec::Expr> callParams = {stringParam, structValueParam, structRefParam, scalarParam};
 
   primec::Expr stringArg;
-  stringArg.kind = primec::Expr::Kind::Name;
-  stringArg.name = "textArg";
+  stringArg.setKind(primec::Expr::Kind::Name);
+  stringArg.setName("textArg");
   primec::Expr structValueArg;
-  structValueArg.kind = primec::Expr::Kind::Name;
-  structValueArg.name = "valueArg";
+  structValueArg.setKind(primec::Expr::Kind::Name);
+  structValueArg.setName("valueArg");
   primec::Expr structRefArg;
-  structRefArg.kind = primec::Expr::Kind::Name;
-  structRefArg.name = "refArg";
+  structRefArg.setKind(primec::Expr::Kind::Name);
+  structRefArg.setName("refArg");
   primec::Expr scalarArg;
-  scalarArg.kind = primec::Expr::Kind::Name;
-  scalarArg.name = "countArg";
+  scalarArg.setKind(primec::Expr::Kind::Name);
+  scalarArg.setName("countArg");
   const std::vector<const primec::Expr *> orderedArgs = {&stringArg, &structValueArg, &structRefArg, &scalarArg};
 
   primec::ir_lowerer::LocalMap callerLocals;
@@ -437,22 +437,22 @@ TEST_CASE("ir lowerer inline param helper emits non-struct parameter flow") {
           .calleeLocals = calleeLocals,
           .inferCallParameterLocalInfo =
               [](const primec::Expr &param, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
-                if (param.name == "text") {
+                if (param.name() == "text") {
                   infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
                   infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::String;
                   return true;
                 }
-                if (param.name == "value") {
+                if (param.name() == "value") {
                   infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
                   infoOut.structTypeName = "/pkg/Vec";
                   return true;
                 }
-                if (param.name == "ref") {
+                if (param.name() == "ref") {
                   infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
                   infoOut.structTypeName = "/pkg/Vec";
                   return true;
                 }
-                if (param.name == "count") {
+                if (param.name() == "count") {
                   infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
                   infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
                   infoOut.isFileHandle = true;
@@ -460,7 +460,7 @@ TEST_CASE("ir lowerer inline param helper emits non-struct parameter flow") {
                 }
                 return false;
               },
-          .isStringBinding = [](const primec::Expr &param) { return param.name == "text"; },
+          .isStringBinding = [](const primec::Expr &param) { return param.name() == "text"; },
           .emitStringValueForCall =
               [&](const primec::Expr &arg,
                   const primec::ir_lowerer::LocalMap &,
@@ -468,7 +468,7 @@ TEST_CASE("ir lowerer inline param helper emits non-struct parameter flow") {
                   int32_t &indexOut,
                   bool &argvCheckedOut) {
                 ++emitStringCalls;
-                CHECK(arg.name == "textArg");
+                CHECK(arg.name() == "textArg");
                 sourceOut = primec::ir_lowerer::LocalInfo::StringSource::RuntimeIndex;
                 indexOut = -1;
                 argvCheckedOut = true;
@@ -476,7 +476,7 @@ TEST_CASE("ir lowerer inline param helper emits non-struct parameter flow") {
               },
           .inferStructExprPath =
               [](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
-                if (arg.name == "valueArg" || arg.name == "refArg") {
+                if (arg.name() == "valueArg" || arg.name() == "refArg") {
                   return std::string("/pkg/Vec");
                 }
                 return std::string();
@@ -557,11 +557,11 @@ TEST_CASE("ir lowerer inline param helper emits non-struct parameter flow") {
 
 TEST_CASE("ir lowerer inline param helper reports diagnostics") {
   primec::Expr param;
-  param.kind = primec::Expr::Kind::Name;
-  param.name = "bad";
+  param.setKind(primec::Expr::Kind::Name);
+  param.setName("bad");
   primec::Expr arg;
-  arg.kind = primec::Expr::Kind::Name;
-  arg.name = "badArg";
+  arg.setKind(primec::Expr::Kind::Name);
+  arg.setName("badArg");
 
   int32_t nextLocal = 7;
   primec::ir_lowerer::LocalMap calleeLocals;
@@ -691,12 +691,12 @@ TEST_CASE("ir lowerer inline param helper reports diagnostics") {
 
 TEST_CASE("ir lowerer inline param helper adopts inferred vector auto params") {
   primec::Expr param;
-  param.kind = primec::Expr::Kind::Name;
-  param.name = "values";
+  param.setKind(primec::Expr::Kind::Name);
+  param.setName("values");
 
   primec::Expr arg;
-  arg.kind = primec::Expr::Kind::Name;
-  arg.name = "items";
+  arg.setKind(primec::Expr::Kind::Name);
+  arg.setName("items");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo itemInfo;
@@ -753,7 +753,7 @@ TEST_CASE("ir lowerer inline param helper adopts inferred vector auto params") {
                  const primec::ir_lowerer::LocalMap &locals,
                  primec::ir_lowerer::LocalInfo &infoOut,
                  std::string &) {
-                auto it = locals.find(expr.name);
+                auto it = locals.find(expr.name());
                 if (it == locals.end()) {
                   return false;
                 }
@@ -775,12 +775,12 @@ TEST_CASE("ir lowerer inline param helper adopts inferred vector auto params") {
 
 TEST_CASE("ir lowerer inline param helper preserves explicit vector argument metadata") {
   primec::Expr param;
-  param.kind = primec::Expr::Kind::Name;
-  param.name = "values";
+  param.setKind(primec::Expr::Kind::Name);
+  param.setName("values");
 
   primec::Expr arg;
-  arg.kind = primec::Expr::Kind::Name;
-  arg.name = "items";
+  arg.setKind(primec::Expr::Kind::Name);
+  arg.setName("items");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo itemInfo;
@@ -867,11 +867,11 @@ TEST_CASE("ir lowerer inline param helper materializes variadic args packs") {
   std::string error;
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Literal;
-  firstArg.literalValue = 10;
+  firstArg.setKind(primec::Expr::Kind::Literal);
+  firstArg.setLiteralValue(10);
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Literal;
-  secondArg.literalValue = 20;
+  secondArg.setKind(primec::Expr::Kind::Literal);
+  secondArg.setLiteralValue(20);
   const std::vector<const primec::Expr *> packedArgs = {&firstArg, &secondArg};
 
   REQUIRE(primec::ir_lowerer::emitInlineDefinitionCallParameters(
@@ -937,11 +937,11 @@ TEST_CASE("ir lowerer inline param helper materializes FileError variadic args p
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   int32_t nextLocal = 3;
   primec::ir_lowerer::LocalMap calleeLocals;
@@ -982,7 +982,7 @@ TEST_CASE("ir lowerer inline param helper materializes FileError variadic args p
           .emitExpr =
               [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
                 instructions.push_back({primec::IrOpcode::LoadLocal,
-                                        static_cast<uint64_t>(arg.name == "left" ? 21 : 22)});
+                                        static_cast<uint64_t>(arg.name() == "left" ? 21 : 22)});
                 return true;
               },
           .emitStructCopySlots = [](int32_t, int32_t, int32_t) { return true; },
@@ -1021,11 +1021,11 @@ TEST_CASE("ir lowerer inline param helper materializes File handle variadic args
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   int32_t nextLocal = 3;
   primec::ir_lowerer::LocalMap calleeLocals;
@@ -1066,7 +1066,7 @@ TEST_CASE("ir lowerer inline param helper materializes File handle variadic args
           .emitExpr =
               [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
                 instructions.push_back({primec::IrOpcode::LoadLocal,
-                                        static_cast<uint64_t>(arg.name == "left" ? 21 : 22)});
+                                        static_cast<uint64_t>(arg.name() == "left" ? 21 : 22)});
                 return true;
               },
           .emitStructCopySlots = [](int32_t, int32_t, int32_t) { return true; },

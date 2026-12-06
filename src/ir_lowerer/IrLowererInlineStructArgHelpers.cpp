@@ -101,48 +101,41 @@ std::string pathLeaf(std::string_view path) {
 }
 
 bool isCanonicalBraceBlock(const Expr &expr) {
-  return expr.kind == Expr::Kind::Call &&
-         expr.name == "block" &&
-         expr.args.empty() &&
-         expr.bodyArguments.size() == 1;
+  return expr.kind() == Expr::Kind::Call && expr.name() == "block" && expr.args().empty() &&
+         expr.bodyArguments().size() == 1;
 }
 
 bool isExpectedStructBraceConstructor(const Expr &arg,
                                       const std::string &expectedStructPath) {
   if (isCanonicalBraceBlock(arg)) {
-    return isExpectedStructBraceConstructor(arg.bodyArguments.front(),
-                                            expectedStructPath);
+    return isExpectedStructBraceConstructor(arg.bodyArguments().front(), expectedStructPath);
   }
-  if (arg.kind != Expr::Kind::Call ||
-      arg.isMethodCall ||
-      arg.isFieldAccess ||
-      arg.name.empty()) {
+  if (arg.kind() != Expr::Kind::Call || arg.isMethodCall || arg.isFieldAccess ||
+      arg.name().empty()) {
     return false;
   }
   const bool canonicalBraceBlock =
-      arg.args.size() == 1 &&
-      isCanonicalBraceBlock(arg.args.front());
+      arg.args().size() == 1 && isCanonicalBraceBlock(arg.args().front());
   if (!arg.isBraceConstructor && !canonicalBraceBlock) {
     return false;
   }
 
-  std::string candidatePath = arg.name;
-  if (candidatePath.find('/') == std::string::npos && !arg.namespacePrefix.empty()) {
-    candidatePath = arg.namespacePrefix == "/" ? "/" + candidatePath
-                                               : arg.namespacePrefix + "/" + candidatePath;
+  std::string candidatePath = arg.name();
+  if (candidatePath.find('/') == std::string::npos && !arg.namespacePrefix().empty()) {
+    candidatePath = arg.namespacePrefix() == "/" ? "/" + candidatePath
+                                                 : arg.namespacePrefix() + "/" + candidatePath;
   }
   if (isCompatibleInlineStructFieldPath(expectedStructPath, candidatePath)) {
     return true;
   }
 
-  return arg.namespacePrefix.empty() &&
-         arg.name.find('/') == std::string::npos &&
-         pathLeaf(expectedStructPath) == arg.name;
+  return arg.namespacePrefix().empty() && arg.name().find('/') == std::string::npos &&
+         pathLeaf(expectedStructPath) == arg.name();
 }
 
 bool isExpectedUninitializedStructStorageField(const Expr &param,
                                                const std::string &expectedStructPath) {
-  for (const Transform &transform : param.transforms) {
+  for (const Transform &transform : param.transforms()) {
     if (transform.name != "uninitialized" || transform.templateArgs.size() != 1) {
       continue;
     }
@@ -191,14 +184,14 @@ struct UnstoredFieldEmitter {
   static std::optional<std::string> vectorPlaceElementPath(const Expr &arg,
                                                            const LocalMap &argLocals) {
     const Expr *place = &arg;
-    if (place->kind == Expr::Kind::Call && place->name == "block" && place->args.empty() &&
-        place->bodyArguments.size() == 1) {
-      place = &place->bodyArguments.front();
+    if (place->kind() == Expr::Kind::Call && place->name() == "block" && place->args().empty() &&
+        place->bodyArguments().size() == 1) {
+      place = &place->bodyArguments().front();
     }
-    if (place->kind != Expr::Kind::Name) {
+    if (place->kind() != Expr::Kind::Name) {
       return std::nullopt;
     }
-    const auto argIt = argLocals.find(place->name);
+    const auto argIt = argLocals.find(place->name());
     if (argIt == argLocals.end() || argIt->second.kind != LocalInfo::Kind::Vector ||
         argIt->second.isSoaVector) {
       return std::nullopt;
@@ -232,17 +225,17 @@ struct UnstoredFieldEmitter {
       }
       fieldInfo.index = allocTempLocal();
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(fieldInfo.index));
-      structLocals[param.name] = std::move(fieldInfo);
+      structLocals[param.name()] = std::move(fieldInfo);
       return true;
     }
     StructSlotLayoutInfo layout;
     if (!resolveStructSlotLayout(structPath, layout) || layout.totalSlots <= 0) {
       error = "internal error: no struct layout for the construction-only field " + calleePath +
-              "::" + param.name;
+              "::" + param.name();
       return false;
     }
     StructSlotFieldInfo field;
-    field.name = param.name;
+    field.name = param.name();
     field.slotOffset = 0;
     field.slotCount = layout.totalSlots;
     field.structPath = structPath;
@@ -278,7 +271,7 @@ struct UnstoredFieldEmitter {
           }
           materializeInlineStructFieldLocal(
               field, baseLocal, nextLocal, fieldInfo, emitInstruction);
-          structLocals[param.name] = std::move(fieldInfo);
+          structLocals[param.name()] = std::move(fieldInfo);
           return true;
         }
       }
@@ -287,7 +280,7 @@ struct UnstoredFieldEmitter {
       }
     }
     materializeInlineStructFieldLocal(field, baseLocal, nextLocal, fieldInfo, emitInstruction);
-    structLocals[param.name] = std::move(fieldInfo);
+    structLocals[param.name()] = std::move(fieldInfo);
     return true;
   }
 };
@@ -359,7 +352,7 @@ bool emitInlineStructDefinitionArguments(
       error = "argument count mismatch";
       return false;
     }
-    const bool usesDefaultInitializer = !param.args.empty() && arg == &param.args.front();
+    const bool usesDefaultInitializer = !param.args().empty() && arg == &param.args().front();
     const LocalMap &argLocals = usesDefaultInitializer ? structLocals : callerLocals;
     if (isUnstoredConstructionField(param)) {
       if (!unstoredEmitter.emit(calleePath, param, *arg, argLocals, structLocals, error)) {
@@ -396,7 +389,7 @@ bool emitInlineStructDefinitionArguments(
         return false;
       }
       materializeInlineStructFieldLocal(field, baseLocal, nextLocal, fieldInfo, emitInstruction);
-      structLocals[param.name] = std::move(fieldInfo);
+      structLocals[param.name()] = std::move(fieldInfo);
       continue;
     }
 
@@ -418,19 +411,19 @@ bool emitInlineStructDefinitionArguments(
           emitInstruction(IrOpcode::PushI32, 0);
           emittedFieldValue = true;
         } else if (field.valueKind == LocalInfo::ValueKind::Int32 &&
-            arg->kind == Expr::Kind::Literal && !arg->isUnsigned &&
-            arg->literalValue <=
-                static_cast<uint64_t>(std::numeric_limits<int32_t>::max())) {
-          emitInstruction(IrOpcode::PushI32, arg->literalValue);
+                   arg->kind() == Expr::Kind::Literal && !arg->isUnsigned &&
+                   arg->literalValue() <=
+                       static_cast<uint64_t>(std::numeric_limits<int32_t>::max())) {
+          emitInstruction(IrOpcode::PushI32, arg->literalValue());
           emittedFieldValue = true;
         } else if (field.valueKind == LocalInfo::ValueKind::Int32 &&
                    argKind == LocalInfo::ValueKind::Int64) {
           // Unsuffixed integer literals can flow through explicit i32
           // parameters as i64 facts; the slot representation is still
           // compatible for field materialization.
-        } else if (field.valueKind == LocalInfo::ValueKind::Int64 && arg->kind == Expr::Kind::Name &&
-                   argLocals.count(arg->name) != 0 &&
-                   argLocals.at(arg->name).kind == LocalInfo::Kind::Pointer) {
+        } else if (field.valueKind == LocalInfo::ValueKind::Int64 &&
+                   arg->kind() == Expr::Kind::Name && argLocals.count(arg->name()) != 0 &&
+                   argLocals.at(arg->name()).kind == LocalInfo::Kind::Pointer) {
           // A pointer local passed for a pointer field: its kind is the pointee's, the slot is the address.
         } else {
           error = "struct field type mismatch: expected " +
@@ -449,7 +442,7 @@ bool emitInlineStructDefinitionArguments(
         return false;
       }
       materializeInlineStructFieldLocal(field, baseLocal, nextLocal, fieldInfo, emitInstruction);
-      structLocals[param.name] = std::move(fieldInfo);
+      structLocals[param.name()] = std::move(fieldInfo);
       continue;
     }
 
@@ -457,24 +450,16 @@ bool emitInlineStructDefinitionArguments(
     if (argStruct.empty() && isExpectedStructBraceConstructor(*arg, field.structPath)) {
       argStruct = field.structPath;
     }
-    const bool isParameterlessConstructor =
-        argStruct.empty() &&
-        arg->kind == Expr::Kind::Call &&
-        !arg->isMethodCall &&
-        !arg->isFieldAccess &&
-        arg->args.empty() &&
-        arg->bodyArguments.empty() &&
-        !arg->name.empty();
+    const bool isParameterlessConstructor = argStruct.empty() && arg->kind() == Expr::Kind::Call &&
+                                            !arg->isMethodCall && !arg->isFieldAccess &&
+                                            arg->args().empty() && arg->bodyArguments().empty() &&
+                                            !arg->name().empty();
     if (isParameterlessConstructor) {
       argStruct = field.structPath;
     }
     const bool isUninitializedStructStorage =
-        arg->kind == Expr::Kind::Call &&
-        !arg->isMethodCall &&
-        !arg->isFieldAccess &&
-        arg->name == "uninitialized" &&
-        arg->args.empty() &&
-        arg->templateArgs.size() == 1;
+        arg->kind() == Expr::Kind::Call && !arg->isMethodCall && !arg->isFieldAccess &&
+        arg->name() == "uninitialized" && arg->args().empty() && arg->templateArgs().size() == 1;
     const bool isDefaultUninitializedStructStorage =
         usesDefaultInitializer &&
         isExpectedUninitializedStructStorageField(param, field.structPath);
@@ -510,7 +495,7 @@ bool emitInlineStructDefinitionArguments(
         return false;
       }
       materializeInlineStructFieldLocal(field, baseLocal, nextLocal, fieldInfo, emitInstruction);
-      structLocals[param.name] = std::move(fieldInfo);
+      structLocals[param.name()] = std::move(fieldInfo);
       continue;
     }
     if (isImplicitSingleScalarFieldWrap) {
@@ -523,7 +508,7 @@ bool emitInlineStructDefinitionArguments(
         return false;
       }
       materializeInlineStructFieldLocal(field, baseLocal, nextLocal, fieldInfo, emitInstruction);
-      structLocals[param.name] = std::move(fieldInfo);
+      structLocals[param.name()] = std::move(fieldInfo);
       continue;
     }
     if (!emitExpr(*arg, argLocals)) {
@@ -553,7 +538,7 @@ bool emitInlineStructDefinitionArguments(
       return false;
     }
     materializeInlineStructFieldLocal(field, baseLocal, nextLocal, fieldInfo, emitInstruction);
-    structLocals[param.name] = std::move(fieldInfo);
+    structLocals[param.name()] = std::move(fieldInfo);
   }
 
   if (requireValue) {

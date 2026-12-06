@@ -100,21 +100,21 @@ bool TypeCheckerExprs::validateExprLateUnknownTargetFallbacks(
   }
   if (!expr.isMethodCall && resolvedTarget == "/file_error/why") {
     handledOut = true;
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failLateUnknownTargetDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failLateUnknownTargetDiagnostic("why does not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failLateUnknownTargetDiagnostic("why does not accept block arguments");
     }
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return failLateUnknownTargetDiagnostic("why does not accept arguments");
     }
-    return validateExpr(params, locals, expr.args.front());
+    return validateExpr(params, locals, expr.args().front());
   }
-  std::string normalizedMethodName = expr.name;
+  std::string normalizedMethodName = expr.name();
   if (!normalizedMethodName.empty() && normalizedMethodName.front() == '/') {
     normalizedMethodName.erase(normalizedMethodName.begin());
   }
@@ -122,38 +122,36 @@ bool TypeCheckerExprs::validateExprLateUnknownTargetFallbacks(
   if (methodSlash != std::string::npos) {
     normalizedMethodName = normalizedMethodName.substr(methodSlash + 1);
   }
-  std::string normalizedMethodNamespace = expr.namespacePrefix;
+  std::string normalizedMethodNamespace = expr.namespacePrefix();
   if (!normalizedMethodNamespace.empty() &&
       normalizedMethodNamespace.front() == '/') {
     normalizedMethodNamespace.erase(normalizedMethodNamespace.begin());
   }
   const bool requestsExplicitVectorCompatibilityMethod =
       isExplicitVectorCompatibilityMethodNamespace(normalizedMethodNamespace) ||
-      nameResolver_.isRootedVectorHelperPath(expr.name) ||
-      isCanonicalVectorCompatibilityPath(expr.name);
+      nameResolver_.isRootedVectorHelperPath(expr.name()) ||
+      isCanonicalVectorCompatibilityPath(expr.name());
   if (context.resolveMapTarget != nullptr && expr.isMethodCall &&
       !requestsExplicitVectorCompatibilityMethod &&
-      isCanonicalKeyValueMethodHelper(normalizedMethodName) && !expr.args.empty() &&
-      (context.resolveMapTarget(expr.args.front()) ||
+      isCanonicalKeyValueMethodHelper(normalizedMethodName) && !expr.args().empty() &&
+      (context.resolveMapTarget(expr.args().front()) ||
        (context.isIndexedArgsPackKeyValueReceiverTarget != nullptr &&
-        context.isIndexedArgsPackKeyValueReceiverTarget(expr.args.front())))) {
+        context.isIndexedArgsPackKeyValueReceiverTarget(expr.args().front())))) {
     Expr rewrittenKeyValueMethodCall = expr;
     rewrittenKeyValueMethodCall.isMethodCall = false;
-    rewrittenKeyValueMethodCall.namespacePrefix.clear();
-    rewrittenKeyValueMethodCall.name = nameResolver_.preferredKeyValueMethodTargetForCall(
-        params, locals, expr.args.front(), normalizedMethodName);
-    if (rewrittenKeyValueMethodCall.name.empty()) {
-      rewrittenKeyValueMethodCall.name =
-          canonicalKeyValueMethodHelperTarget(normalizedMethodName);
+    rewrittenKeyValueMethodCall.mutableNamespacePrefix().clear();
+    rewrittenKeyValueMethodCall.setName(nameResolver_.preferredKeyValueMethodTargetForCall(
+        params, locals, expr.args().front(), normalizedMethodName));
+    if (rewrittenKeyValueMethodCall.name().empty()) {
+      rewrittenKeyValueMethodCall.setName(
+          canonicalKeyValueMethodHelperTarget(normalizedMethodName));
     }
     handledOut = true;
     return validateExpr(params, locals, rewrittenKeyValueMethodCall);
   }
-  if (expr.isMethodCall &&
-      !requestsExplicitVectorCompatibilityMethod &&
-      isCanonicalVectorAccessMethodHelper(normalizedMethodName) &&
-      !expr.args.empty()) {
-    const Expr &receiverExpr = expr.args.front();
+  if (expr.isMethodCall && !requestsExplicitVectorCompatibilityMethod &&
+      isCanonicalVectorAccessMethodHelper(normalizedMethodName) && !expr.args().empty()) {
+    const Expr &receiverExpr = expr.args().front();
     const bool isKeyValueReceiver =
         context.resolveMapTarget != nullptr &&
         context.resolveMapTarget(receiverExpr);
@@ -164,8 +162,8 @@ bool TypeCheckerExprs::validateExprLateUnknownTargetFallbacks(
           isVectorFamilyHelperPath(vectorMethodTarget)) {
         Expr rewrittenVectorMethodCall = expr;
         rewrittenVectorMethodCall.isMethodCall = false;
-        rewrittenVectorMethodCall.namespacePrefix.clear();
-        rewrittenVectorMethodCall.name = vectorMethodTarget;
+        rewrittenVectorMethodCall.mutableNamespacePrefix().clear();
+        rewrittenVectorMethodCall.setName(vectorMethodTarget);
         handledOut = true;
         return validateExpr(params, locals, rewrittenVectorMethodCall);
       }
@@ -198,12 +196,11 @@ bool TypeCheckerExprs::validateExprLateUnknownTargetFallbacks(
         hasCollectionReceiver =
             receiverKind == ReturnKind::Array || receiverKind == ReturnKind::String;
       }
-      if (!hasCollectionReceiver && receiverExpr.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding =
-                findParamBinding(params, receiverExpr.name)) {
+      if (!hasCollectionReceiver && receiverExpr.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name())) {
           hasCollectionReceiver = primec::semantics::isArgsPackBinding(*paramBinding);
         } else {
-          auto localIt = locals.find(receiverExpr.name);
+          auto localIt = locals.find(receiverExpr.name());
           if (localIt != locals.end()) {
             hasCollectionReceiver = primec::semantics::isArgsPackBinding(localIt->second);
           }
@@ -212,78 +209,72 @@ bool TypeCheckerExprs::validateExprLateUnknownTargetFallbacks(
       if (hasCollectionReceiver) {
         Expr rewrittenVectorMethodCall = expr;
         rewrittenVectorMethodCall.isMethodCall = false;
-        rewrittenVectorMethodCall.namespacePrefix.clear();
+        rewrittenVectorMethodCall.mutableNamespacePrefix().clear();
         // array receivers keep the builtin bare array helper; only
         // vector-family receivers use the preferred vector helper
-        rewrittenVectorMethodCall.name =
+        rewrittenVectorMethodCall.setName(
             collection_helpers::isCollectionFamilyRoot(matchedCollectionTypePath,
                                                        collection_helpers::CollectionFamily::Array)
                 ? normalizedMethodName
-                : nameResolver_.preferredBareVectorHelperTarget(normalizedMethodName);
+                : nameResolver_.preferredBareVectorHelperTarget(normalizedMethodName));
         handledOut = true;
         return validateExpr(params, locals, rewrittenVectorMethodCall);
       }
     }
   }
 
-  if (expr.isMethodCall &&
-      !requestsExplicitVectorCompatibilityMethod &&
+  if (expr.isMethodCall && !requestsExplicitVectorCompatibilityMethod &&
       (collection_helpers::isGetHelperName(normalizedMethodName) ||
        collection_helpers::isRefHelperName(normalizedMethodName) ||
        collection_helpers::isToAosHelperName(normalizedMethodName)) &&
-      !expr.args.empty()) {
+      !expr.args().empty()) {
     std::string collectionMethodTarget;
     if (nameResolver_.resolveVectorHelperMethodTarget(
-            params, locals, expr.args.front(), normalizedMethodName, collectionMethodTarget) &&
+            params, locals, expr.args().front(), normalizedMethodName, collectionMethodTarget) &&
         nameResolver_.hasVisibleDefinitionPathForCurrentImports(collectionMethodTarget)) {
       Expr rewrittenCollectionMethodCall = expr;
       rewrittenCollectionMethodCall.isMethodCall = false;
-      rewrittenCollectionMethodCall.namespacePrefix.clear();
-      rewrittenCollectionMethodCall.name = collectionMethodTarget;
+      rewrittenCollectionMethodCall.mutableNamespacePrefix().clear();
+      rewrittenCollectionMethodCall.setName(collectionMethodTarget);
       handledOut = true;
       return validateExpr(params, locals, rewrittenCollectionMethodCall);
     }
   }
 
-  if (!requestsExplicitVectorCompatibilityMethod &&
-      normalizedMethodName == "count" && expr.args.size() == 1) {
+  if (!requestsExplicitVectorCompatibilityMethod && normalizedMethodName == "count" &&
+      expr.args().size() == 1) {
     std::string argsPackElemType;
-    if (resolveArgsPackElementTypeForExpr(expr.args.front(), params, locals,
-                                          argsPackElemType)) {
+    if (resolveArgsPackElementTypeForExpr(expr.args().front(), params, locals, argsPackElemType)) {
       handledOut = true;
-      if (hasNamedArguments(expr.argNames)) {
+      if (hasNamedArguments(expr.argNames())) {
         return failLateUnknownTargetDiagnostic(
             "named arguments not supported for builtin calls");
       }
-      if (!expr.templateArgs.empty()) {
+      if (!expr.templateArgs().empty()) {
         return failLateUnknownTargetDiagnostic(
             "count does not accept template arguments");
       }
-      if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+      if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
         return failLateUnknownTargetDiagnostic(
             "count does not accept block arguments");
       }
-      return validateExpr(params, locals, expr.args.front());
+      return validateExpr(params, locals, expr.args().front());
     }
   }
 
-  if (!expr.isMethodCall && expr.args.size() == 2 &&
-      expr.name.find('/') == std::string::npos &&
+  if (!expr.isMethodCall && expr.args().size() == 2 && expr.name().find('/') == std::string::npos &&
       (collection_helpers::isGetHelperName(normalizedMethodName) ||
        collection_helpers::isRefHelperName(normalizedMethodName))) {
     const std::string samePathHelper = collection_helpers::kRootedSoaPrefix + normalizedMethodName;
     if (nameResolver_.hasVisibleDefinitionPathForCurrentImports(samePathHelper)) {
-      std::function<bool(const Expr &)> isVectorOrSoaLikeReceiver =
-          [&](const Expr &receiverExpr) {
-        if (receiverExpr.kind == Expr::Kind::Call && !receiverExpr.isBinding &&
-            isSimpleCallName(receiverExpr, "location") &&
-            receiverExpr.args.size() == 1) {
-          return isVectorOrSoaLikeReceiver(receiverExpr.args.front());
+      std::function<bool(const Expr &)> isVectorOrSoaLikeReceiver = [&](const Expr &receiverExpr) {
+        if (receiverExpr.kind() == Expr::Kind::Call && !receiverExpr.isBinding &&
+            isSimpleCallName(receiverExpr, "location") && receiverExpr.args().size() == 1) {
+          return isVectorOrSoaLikeReceiver(receiverExpr.args().front());
         }
-        if (receiverExpr.kind == Expr::Kind::Call && !receiverExpr.isBinding &&
-            isSimpleCallName(receiverExpr, "dereference") &&
-            receiverExpr.args.size() == 1) {
-          return isVectorOrSoaLikeReceiver(receiverExpr.args.front());
+        if (receiverExpr.kind() == Expr::Kind::Call && !receiverExpr.isBinding &&
+            isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args().size() == 1) {
+          return isVectorOrSoaLikeReceiver(receiverExpr.args().front());
         }
         std::string collectionTypePath;
         if (nameResolver_.resolveCallCollectionTypePath(
@@ -317,11 +308,11 @@ bool TypeCheckerExprs::validateExprLateUnknownTargetFallbacks(
         }
         return false;
       };
-      if (isVectorOrSoaLikeReceiver(expr.args.front())) {
+      if (isVectorOrSoaLikeReceiver(expr.args().front())) {
         Expr rewrittenSoaHelperCall = expr;
         rewrittenSoaHelperCall.isMethodCall = false;
-        rewrittenSoaHelperCall.namespacePrefix.clear();
-        rewrittenSoaHelperCall.name = samePathHelper;
+        rewrittenSoaHelperCall.mutableNamespacePrefix().clear();
+        rewrittenSoaHelperCall.setName(samePathHelper);
         handledOut = true;
         return validateExpr(params, locals, rewrittenSoaHelperCall);
       }
@@ -335,13 +326,13 @@ bool TypeCheckerExprs::validateExprLateUnknownTargetFallbacks(
   }
 
   const std::string normalizedFileMethodName =
-      std::string(normalizeFileLateFallbackMethodName(expr.name));
+      std::string(normalizeFileLateFallbackMethodName(expr.name()));
   if (expr.isMethodCall &&
       (normalizedFileMethodName == "write" || normalizedFileMethodName == "write_line" ||
        normalizedFileMethodName == "write_byte" || normalizedFileMethodName == "read_byte" ||
        normalizedFileMethodName == "write_bytes" || normalizedFileMethodName == "flush" ||
        normalizedFileMethodName == "close") &&
-      !expr.args.empty()) {
+      !expr.args().empty()) {
     auto normalizedTypeLeafName = [](std::string value) {
       value = normalizeBindingTypeName(value);
       std::string base;
@@ -356,12 +347,12 @@ bool TypeCheckerExprs::validateExprLateUnknownTargetFallbacks(
       return slash == std::string::npos ? value : value.substr(slash + 1);
     };
     std::string receiverTypeText;
-    if (inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) &&
+    if (inference_.inferQueryExprTypeText(expr.args().front(), params, locals, receiverTypeText) &&
         normalizedTypeLeafName(receiverTypeText) == "File") {
       Expr rewrittenFileBuiltin = expr;
       rewrittenFileBuiltin.isMethodCall = false;
-      rewrittenFileBuiltin.namespacePrefix.clear();
-      rewrittenFileBuiltin.name = "/file/" + normalizedFileMethodName;
+      rewrittenFileBuiltin.mutableNamespacePrefix().clear();
+      rewrittenFileBuiltin.setName("/file/" + normalizedFileMethodName);
       handledOut = true;
       return validateExpr(params, locals, rewrittenFileBuiltin);
     }
@@ -369,15 +360,15 @@ bool TypeCheckerExprs::validateExprLateUnknownTargetFallbacks(
 
   if (!expr.isMethodCall && isResolvedKeyValueConstructorPath(resolvedTarget)) {
     handledOut = true;
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failLateUnknownTargetDiagnostic(
           "named arguments not supported for builtin calls");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failLateUnknownTargetDiagnostic(
           "block arguments require a definition target: " + resolvedTarget);
     }
-    for (const Expr &arg : expr.args) {
+    for (const Expr &arg : expr.args()) {
       if (!validateExpr(params, locals, arg)) {
         return false;
       }

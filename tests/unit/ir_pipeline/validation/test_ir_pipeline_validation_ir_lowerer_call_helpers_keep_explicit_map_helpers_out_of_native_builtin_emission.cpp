@@ -8,23 +8,23 @@ TEST_CASE("ir lowerer call helpers infer forwarded collection pair scalar facts"
   primec::Expr param = primec::validation_test_support::makeBindingNameExpr("values");
   wrapDef.parameters.push_back(param);
   primec::Expr returnedName;
-  returnedName.kind = primec::Expr::Kind::Name;
-  returnedName.name = "values";
+  returnedName.setKind(primec::Expr::Kind::Name);
+  returnedName.setName("values");
   primec::Expr returnExpr;
-  returnExpr.kind = primec::Expr::Kind::Call;
-  returnExpr.name = "return";
-  returnExpr.args.push_back(returnedName);
+  returnExpr.setKind(primec::Expr::Kind::Call);
+  returnExpr.setName("return");
+  returnExpr.mutableArgs().push_back(returnedName);
   wrapDef.statements.push_back(returnExpr);
 
   primec::Expr mapPair;
-  mapPair.kind = primec::Expr::Kind::Call;
-  mapPair.name = "/std/collections/map/map";
-  mapPair.templateArgs = {"string", "i32"};
+  mapPair.setKind(primec::Expr::Kind::Call);
+  mapPair.setName("/std/collections/map/map");
+  mapPair.mutableTemplateArgs() = {"string", "i32"};
 
   primec::Expr wrapCall;
-  wrapCall.kind = primec::Expr::Kind::Call;
-  wrapCall.name = "wrapValues";
-  wrapCall.args.push_back(mapPair);
+  wrapCall.setKind(primec::Expr::Kind::Call);
+  wrapCall.setName("wrapValues");
+  wrapCall.mutableArgs().push_back(mapPair);
 
   primec::ir_lowerer::CollectionPairTypeInfo info;
   CHECK(primec::ir_lowerer::inferForwardedCollectionPairTypeInfo(
@@ -56,16 +56,16 @@ TEST_CASE("ir lowerer call helpers keep explicit map helpers out of native built
   locals.emplace("key", keyInfo);
 
   primec::Expr mapName;
-  mapName.kind = primec::Expr::Kind::Name;
-  mapName.name = "items";
+  mapName.setKind(primec::Expr::Kind::Name);
+  mapName.setName("items");
 
   primec::Expr keyName;
-  keyName.kind = primec::Expr::Kind::Name;
-  keyName.name = "key";
+  keyName.setKind(primec::Expr::Kind::Name);
+  keyName.setName("key");
 
   primec::Expr helperReturnMap;
-  helperReturnMap.kind = primec::Expr::Kind::Call;
-  helperReturnMap.name = "wrapMap";
+  helperReturnMap.setKind(primec::Expr::Kind::Call);
+  helperReturnMap.setName("wrapMap");
 
   std::vector<primec::IrInstruction> instructions;
   auto emitInstruction = [&](primec::IrOpcode op, uint64_t imm) {
@@ -74,33 +74,34 @@ TEST_CASE("ir lowerer call helpers keep explicit map helpers out of native built
   auto instructionCount = [&]() { return instructions.size(); };
   auto patchInstructionImm = [&](size_t index, uint64_t imm) { instructions.at(index).imm = imm; };
   auto emitExpr = [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &emitLocals) {
-    if (expr.kind != primec::Expr::Kind::Name) {
+    if (expr.kind() != primec::Expr::Kind::Name) {
       return false;
     }
-    auto it = emitLocals.find(expr.name);
+    auto it = emitLocals.find(expr.name());
     if (it == emitLocals.end()) {
       return false;
     }
     emitInstruction(primec::IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
     return true;
   };
-  auto inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &inferLocals) {
-    if (expr.kind != primec::Expr::Kind::Name) {
+  auto inferExprKind = [](const primec::Expr &expr,
+                          const primec::ir_lowerer::LocalMap &inferLocals) {
+    if (expr.kind() != primec::Expr::Kind::Name) {
       return LocalInfo::ValueKind::Unknown;
     }
-    auto it = inferLocals.find(expr.name);
+    auto it = inferLocals.find(expr.name());
     return it == inferLocals.end() ? LocalInfo::ValueKind::Unknown : it->second.valueKind;
   };
-  auto resolveCollectionPairTypeInfo =
-      [&](const primec::Expr &targetExpr, CollectionPairTypeInfo &out) {
-        if (targetExpr.kind != primec::Expr::Kind::Name || targetExpr.name != "items") {
-          return false;
-        }
-        out.isKeyValueTarget = true;
-        out.keyValueKeyKind = LocalInfo::ValueKind::Int32;
-        out.keyValueValueKind = LocalInfo::ValueKind::Int64;
-        return true;
-      };
+  auto resolveCollectionPairTypeInfo = [&](const primec::Expr &targetExpr,
+                                           CollectionPairTypeInfo &out) {
+    if (targetExpr.kind() != primec::Expr::Kind::Name || targetExpr.name() != "items") {
+      return false;
+    }
+    out.isKeyValueTarget = true;
+    out.keyValueKeyKind = LocalInfo::ValueKind::Int32;
+    out.keyValueValueKind = LocalInfo::ValueKind::Int64;
+    return true;
+  };
   auto resolveArrayVectorAccessTargetInfo =
       [](const primec::Expr &, ArrayVectorAccessTargetInfo &) { return false; };
 
@@ -109,13 +110,13 @@ TEST_CASE("ir lowerer call helpers keep explicit map helpers out of native built
                             Result expectedResult,
                             const std::string &expectedError) {
     primec::Expr callExpr;
-    callExpr.kind = primec::Expr::Kind::Call;
-    callExpr.name = helperName;
-    callExpr.args = args;
+    callExpr.setKind(primec::Expr::Kind::Call);
+    callExpr.setName(helperName);
+    callExpr.mutableArgs() = args;
 
-	    instructions.clear();
-	    std::string error = "stale";
-	    CAPTURE(helperName);
+    instructions.clear();
+    std::string error = "stale";
+    CAPTURE(helperName);
     INFO(std::string(helperName));
     const Result actualResult = primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(callExpr, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
             .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
@@ -159,10 +160,10 @@ TEST_CASE("ir lowerer call helpers keep explicit map helpers out of native built
                                       Result expectedResult,
                                       const std::string &expectedError) {
     primec::Expr callExpr;
-    callExpr.kind = primec::Expr::Kind::Call;
-    callExpr.namespacePrefix = namespacePrefix;
-    callExpr.name = helperName;
-    callExpr.args = args;
+    callExpr.setKind(primec::Expr::Kind::Call);
+    callExpr.setNamespacePrefix(namespacePrefix);
+    callExpr.setName(helperName);
+    callExpr.mutableArgs() = args;
 
     instructions.clear();
     std::string error = "stale";
@@ -267,10 +268,10 @@ TEST_CASE("ir lowerer call helpers keep explicit map helpers out of native built
   const auto expectMethodTemporaryReceiverDispatch =
       [&](const char *helperName) {
         primec::Expr callExpr;
-        callExpr.kind = primec::Expr::Kind::Call;
+        callExpr.setKind(primec::Expr::Kind::Call);
         callExpr.isMethodCall = true;
-        callExpr.name = helperName;
-        callExpr.args = {helperReturnMap, keyName};
+        callExpr.setName(helperName);
+        callExpr.mutableArgs() = {helperReturnMap, keyName};
 
         instructions.clear();
         std::string error = "stale";
@@ -319,10 +320,10 @@ TEST_CASE("ir lowerer call helpers keep explicit map helpers out of native built
       91, primec::findStdlibSurfaceMetadataByBridgeKey("collections.map_helpers")->id);
 
   primec::Expr semanticContainsCall;
-  semanticContainsCall.kind = primec::Expr::Kind::Call;
-  semanticContainsCall.name = "/std/collections/mapContains__ov1";
+  semanticContainsCall.setKind(primec::Expr::Kind::Call);
+  semanticContainsCall.setName("/std/collections/mapContains__ov1");
   semanticContainsCall.semanticNodeId = 91;
-  semanticContainsCall.args = {mapName, keyName};
+  semanticContainsCall.mutableArgs() = {mapName, keyName};
 
   instructions.clear();
   std::string semanticError = "stale";
@@ -396,37 +397,37 @@ TEST_CASE("ir lowerer call helpers defer explicit map access for args-pack recei
   locals.emplace("key", keyInfo);
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr pointerValuesName;
-  pointerValuesName.kind = primec::Expr::Kind::Name;
-  pointerValuesName.name = "pointerValues";
+  pointerValuesName.setKind(primec::Expr::Kind::Name);
+  pointerValuesName.setName("pointerValues");
 
   primec::Expr referenceValuesName;
-  referenceValuesName.kind = primec::Expr::Kind::Name;
-  referenceValuesName.name = "referenceValues";
+  referenceValuesName.setKind(primec::Expr::Kind::Name);
+  referenceValuesName.setName("referenceValues");
 
   primec::Expr indexName;
-  indexName.kind = primec::Expr::Kind::Name;
-  indexName.name = "index";
+  indexName.setKind(primec::Expr::Kind::Name);
+  indexName.setName("index");
 
   primec::Expr keyName;
-  keyName.kind = primec::Expr::Kind::Name;
-  keyName.name = "key";
+  keyName.setKind(primec::Expr::Kind::Name);
+  keyName.setName("key");
 
   auto makeIndexedReceiver = [&](const primec::Expr &targetName) {
     primec::Expr receiver;
-    receiver.kind = primec::Expr::Kind::Call;
-    receiver.name = "at";
-    receiver.args = {targetName, indexName};
+    receiver.setKind(primec::Expr::Kind::Call);
+    receiver.setName("at");
+    receiver.mutableArgs() = {targetName, indexName};
     return receiver;
   };
   auto makeDereferencedIndexedReceiver = [&](const primec::Expr &targetName) {
     primec::Expr receiver;
-    receiver.kind = primec::Expr::Kind::Call;
-    receiver.name = "dereference";
-    receiver.args = {makeIndexedReceiver(targetName)};
+    receiver.setKind(primec::Expr::Kind::Call);
+    receiver.setName("dereference");
+    receiver.mutableArgs() = {makeIndexedReceiver(targetName)};
     return receiver;
   };
 
@@ -439,25 +440,26 @@ TEST_CASE("ir lowerer call helpers defer explicit map access for args-pack recei
 
   int nextLocal = 20;
   auto emitExpr = [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &emitLocals) {
-    if (expr.kind == primec::Expr::Kind::Call) {
+    if (expr.kind() == primec::Expr::Kind::Call) {
       emitInstruction(primec::IrOpcode::PushI64, 1);
       return true;
     }
-    if (expr.kind != primec::Expr::Kind::Name) {
+    if (expr.kind() != primec::Expr::Kind::Name) {
       return false;
     }
-    auto it = emitLocals.find(expr.name);
+    auto it = emitLocals.find(expr.name());
     if (it == emitLocals.end()) {
       return false;
     }
     emitInstruction(primec::IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
     return true;
   };
-  auto inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &inferLocals) {
-    if (expr.kind != primec::Expr::Kind::Name) {
+  auto inferExprKind = [](const primec::Expr &expr,
+                          const primec::ir_lowerer::LocalMap &inferLocals) {
+    if (expr.kind() != primec::Expr::Kind::Name) {
       return LocalInfo::ValueKind::Unknown;
     }
-    auto it = inferLocals.find(expr.name);
+    auto it = inferLocals.find(expr.name());
     return it == inferLocals.end() ? LocalInfo::ValueKind::Unknown : it->second.valueKind;
   };
   auto resolveCollectionPairTypeInfo = [](const primec::Expr &, CollectionPairTypeInfo &) {
@@ -469,9 +471,9 @@ TEST_CASE("ir lowerer call helpers defer explicit map access for args-pack recei
                             Result expectedResult,
                             bool expectInstructions) {
     primec::Expr callExpr;
-    callExpr.kind = primec::Expr::Kind::Call;
-    callExpr.name = "/std/collections/map/at_unsafe";
-    callExpr.args = {receiver, keyName};
+    callExpr.setKind(primec::Expr::Kind::Call);
+    callExpr.setName("/std/collections/map/at_unsafe");
+    callExpr.mutableArgs() = {receiver, keyName};
 
     instructions.clear();
     std::string error = "stale";
@@ -528,12 +530,12 @@ TEST_CASE("ir lowerer call helpers defer vector metadata and emit safe at while 
   locals.emplace("index", indexInfo);
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr indexName;
-  indexName.kind = primec::Expr::Kind::Name;
-  indexName.name = "index";
+  indexName.setKind(primec::Expr::Kind::Name);
+  indexName.setName("index");
 
   std::vector<primec::IrInstruction> instructions;
   auto emitInstruction = [&](primec::IrOpcode op, uint64_t imm) {
@@ -542,10 +544,10 @@ TEST_CASE("ir lowerer call helpers defer vector metadata and emit safe at while 
   auto instructionCount = [&]() { return instructions.size(); };
   auto patchInstructionImm = [&](size_t index, uint64_t imm) { instructions.at(index).imm = imm; };
   auto emitExpr = [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &emitLocals) {
-    if (expr.kind != primec::Expr::Kind::Name) {
+    if (expr.kind() != primec::Expr::Kind::Name) {
       return false;
     }
-    auto it = emitLocals.find(expr.name);
+    auto it = emitLocals.find(expr.name());
     if (it == emitLocals.end()) {
       return false;
     }
@@ -553,16 +555,16 @@ TEST_CASE("ir lowerer call helpers defer vector metadata and emit safe at while 
     return true;
   };
   auto resolveCollectionPairTypeInfo = [](const primec::Expr &, CollectionPairTypeInfo &) { return false; };
-  auto resolveArrayVectorAccessTargetInfo =
-      [](const primec::Expr &targetExpr, ArrayVectorAccessTargetInfo &out) {
-        if (targetExpr.kind != primec::Expr::Kind::Name || targetExpr.name != "values") {
-          return false;
-        }
-        out.isArrayOrVectorTarget = true;
-        out.isVectorTarget = true;
-        out.elemKind = LocalInfo::ValueKind::Int32;
-        return true;
-      };
+  auto resolveArrayVectorAccessTargetInfo = [](const primec::Expr &targetExpr,
+                                               ArrayVectorAccessTargetInfo &out) {
+    if (targetExpr.kind() != primec::Expr::Kind::Name || targetExpr.name() != "values") {
+      return false;
+    }
+    out.isArrayOrVectorTarget = true;
+    out.isVectorTarget = true;
+    out.elemKind = LocalInfo::ValueKind::Int32;
+    return true;
+  };
 
   auto expectDispatch = [&](const char *helperName,
                             const std::vector<primec::Expr> &args,
@@ -570,40 +572,51 @@ TEST_CASE("ir lowerer call helpers defer vector metadata and emit safe at while 
                             const std::string &expectedError,
                             bool expectInstructions) {
     primec::Expr callExpr;
-    callExpr.kind = primec::Expr::Kind::Call;
-    callExpr.name = helperName;
-    callExpr.args = args;
+    callExpr.setKind(primec::Expr::Kind::Call);
+    callExpr.setName(helperName);
+    callExpr.mutableArgs() = args;
 
     instructions.clear();
     std::string error = "stale";
-    const Result actualResult = primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(callExpr, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
+    const Result actualResult = primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+        callExpr,
+        locals,
+        primec::ir_lowerer::NativeCallTailDispatchHooks{
             .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
             .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-            .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-                return false;
-              },
+            .isArrayCountCall = [](const primec::Expr &,
+                                   const primec::ir_lowerer::LocalMap &) { return false; },
+            .isVectorCapacityCall = [](const primec::Expr &,
+                                       const primec::ir_lowerer::LocalMap &) { return false; },
+            .isStringCountCall = [](const primec::Expr &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+            .isEntryArgsName = [](const primec::Expr &,
+                                  const primec::ir_lowerer::LocalMap &) { return false; },
+            .resolveStringTableTarget = [](const primec::Expr &,
+                                           const primec::ir_lowerer::LocalMap &,
+                                           int32_t &,
+                                           size_t &) { return false; },
             .emitExpr = emitExpr,
             .resolveCallCollectionPairTypeInfo = resolveCollectionPairTypeInfo,
             .resolveCallArrayVectorAccessTargetInfo = resolveArrayVectorAccessTargetInfo,
             .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-            .inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &inferLocals) {
-                if (expr.kind != primec::Expr::Kind::Name) {
-                  return LocalInfo::ValueKind::Unknown;
-                }
-                auto it = inferLocals.find(expr.name);
-                return it == inferLocals.end() ? LocalInfo::ValueKind::Unknown : it->second.valueKind;
-              },
+            .inferExprKind =
+                [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &inferLocals) {
+                  if (expr.kind() != primec::Expr::Kind::Name) {
+                    return LocalInfo::ValueKind::Unknown;
+                  }
+                  auto it = inferLocals.find(expr.name());
+                  return it == inferLocals.end() ? LocalInfo::ValueKind::Unknown
+                                                 : it->second.valueKind;
+                },
             .allocTempLocal = []() { return 0; },
             .emitStringIndexOutOfBounds = []() {},
             .emitMapKeyNotFound = []() {},
             .emitArrayIndexOutOfBounds = []() {},
             .instructionCount = instructionCount,
             .emitInstruction = emitInstruction,
-            .patchInstructionImm = patchInstructionImm}, error);
+            .patchInstructionImm = patchInstructionImm},
+        error);
     const std::string helperNameText{helperName};
     if (helperNameText.find("count") != std::string::npos ||
         helperNameText.find("capacity") != std::string::npos) {
@@ -658,21 +671,21 @@ TEST_CASE("ir lowerer call helpers defer vector metadata and emit safe at while 
                  false);
 
   primec::Expr namedSecondValue;
-  namedSecondValue.kind = primec::Expr::Kind::Name;
-  namedSecondValue.name = "secondValue";
+  namedSecondValue.setKind(primec::Expr::Kind::Name);
+  namedSecondValue.setName("secondValue");
 
   primec::Expr namedFirstValue;
-  namedFirstValue.kind = primec::Expr::Kind::Name;
-  namedFirstValue.name = "firstValue";
+  namedFirstValue.setKind(primec::Expr::Kind::Name);
+  namedFirstValue.setName("firstValue");
 
   primec::Expr namedVectorTemporary;
-  namedVectorTemporary.kind = primec::Expr::Kind::Call;
-  namedVectorTemporary.name = "vector";
-  namedVectorTemporary.namespacePrefix = "/std/collections/vector";
-  namedVectorTemporary.templateArgs = {"i32"};
-  namedVectorTemporary.args = {namedSecondValue, namedFirstValue};
-  namedVectorTemporary.argNames = {std::optional<std::string>{"second"},
-                                   std::optional<std::string>{"first"}};
+  namedVectorTemporary.setKind(primec::Expr::Kind::Call);
+  namedVectorTemporary.setName("vector");
+  namedVectorTemporary.setNamespacePrefix("/std/collections/vector");
+  namedVectorTemporary.mutableTemplateArgs() = {"i32"};
+  namedVectorTemporary.mutableArgs() = {namedSecondValue, namedFirstValue};
+  namedVectorTemporary.mutableArgNames() = {std::optional<std::string>{"second"},
+                                            std::optional<std::string>{"first"}};
 
   expectDispatch("/std/collections/vector/count",
                  {namedVectorTemporary},
@@ -681,9 +694,9 @@ TEST_CASE("ir lowerer call helpers defer vector metadata and emit safe at while 
                  false);
 
   primec::Expr bareCountCall;
-  bareCountCall.kind = primec::Expr::Kind::Call;
-  bareCountCall.name = "count";
-  bareCountCall.args = {valuesName};
+  bareCountCall.setKind(primec::Expr::Kind::Call);
+  bareCountCall.setName("count");
+  bareCountCall.mutableArgs() = {valuesName};
   instructions.clear();
   std::string bareCountError = "stale";
   CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(bareCountCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
@@ -716,9 +729,9 @@ TEST_CASE("ir lowerer call helpers defer vector metadata and emit safe at while 
   CHECK(instructions.empty());
 
   primec::Expr bareCapacityCall;
-  bareCapacityCall.kind = primec::Expr::Kind::Call;
-  bareCapacityCall.name = "capacity";
-  bareCapacityCall.args = {valuesName};
+  bareCapacityCall.setKind(primec::Expr::Kind::Call);
+  bareCapacityCall.setName("capacity");
+  bareCapacityCall.mutableArgs() = {valuesName};
   instructions.clear();
   std::string bareCapacityError = "stale";
   CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(bareCapacityCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{

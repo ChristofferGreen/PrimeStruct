@@ -41,9 +41,11 @@ inline primec::ir_lowerer::LowerInferenceExprKindCallReturnSetupInput defaultCal
     const std::unordered_map<std::string, const primec::Definition *> &defMap) {
   return {
       .defMap = &defMap,
-      .resolveExprPath = [](const primec::Expr &expr) { return expr.name; },
-      .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-      .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+      .resolveExprPath = [](const primec::Expr &expr) { return expr.name(); },
+      .isArrayCountCall = [](const primec::Expr &,
+                             const primec::ir_lowerer::LocalMap &) { return false; },
+      .isStringCountCall = [](const primec::Expr &,
+                              const primec::ir_lowerer::LocalMap &) { return false; },
   };
 }
 
@@ -84,7 +86,7 @@ inline primec::ir_lowerer::LowerInferenceExprKindDispatchSetupInput defaultDispa
     const std::unordered_map<std::string, const primec::Definition *> &defMap, std::string &error) {
   return {
       .defMap = &defMap,
-      .resolveExprPath = [](const primec::Expr &expr) { return "/" + expr.name; },
+      .resolveExprPath = [](const primec::Expr &expr) { return "/" + expr.name(); },
       .error = &error,
   };
 }
@@ -338,17 +340,17 @@ inline bool noReturnInfo(const std::string &, primec::ir_lowerer::ReturnInfo &) 
 // A parameter binding named `name` (a plain Name expression flagged as a binding).
 inline primec::Expr makeBindingNameExpr(const std::string &name) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Name;
+  expr.setKind(primec::Expr::Kind::Name);
   expr.isBinding = true;
-  expr.name = name;
+  expr.setName(name);
   return expr;
 }
 
 // A spread argument `name...` (a Name expression flagged as spread).
 inline primec::Expr makeSpreadNameExpr(const std::string &name) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Name;
-  expr.name = name;
+  expr.setKind(primec::Expr::Kind::Name);
+  expr.setName(name);
   expr.isSpread = true;
   return expr;
 }

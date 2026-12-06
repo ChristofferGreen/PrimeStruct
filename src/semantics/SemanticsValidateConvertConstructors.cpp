@@ -206,22 +206,22 @@ bool rewriteConvertConstructors(Program &program, std::string &error) {
   };
 
   auto rewriteExpr = [&](auto &self, Expr &expr) -> bool {
-    for (auto &arg : expr.args) {
+    for (auto &arg : expr.mutableArgsSpan()) {
       if (!self(self, arg)) {
         return false;
       }
     }
-    for (auto &arg : expr.bodyArguments) {
+    for (auto &arg : expr.mutableBodyArgumentsSpan()) {
       if (!self(self, arg)) {
         return false;
       }
     }
     std::string builtinName;
-    if (expr.kind != Expr::Kind::Call || expr.isMethodCall || !getBuiltinConvertName(expr, builtinName) ||
-        expr.templateArgs.size() != 1) {
+    if (expr.kind() != Expr::Kind::Call || expr.isMethodCall ||
+        !getBuiltinConvertName(expr, builtinName) || expr.templateArgs().size() != 1) {
       return true;
     }
-    const std::string targetName = expr.templateArgs.front();
+    const std::string targetName = expr.templateArgs().front();
     const std::string normalizedTarget = normalizeBindingTypeName(targetName);
     if (normalizedTarget == "i32" || normalizedTarget == "i64" || normalizedTarget == "u64" || normalizedTarget == "u8" ||
         normalizedTarget == "bool" || normalizedTarget == "f32" || normalizedTarget == "f64") {
@@ -230,7 +230,7 @@ bool rewriteConvertConstructors(Program &program, std::string &error) {
     if (isSoftwareNumericTypeName(normalizedTarget)) {
       return true;
     }
-    ResolvedStructTarget target = resolveStructTarget(targetName, expr.namespacePrefix);
+    ResolvedStructTarget target = resolveStructTarget(targetName, expr.namespacePrefix());
     if (target.path.empty()) {
       return true;
     }
@@ -251,12 +251,12 @@ bool rewriteConvertConstructors(Program &program, std::string &error) {
       error = message.str();
       return false;
     }
-    expr.name = helpers.front();
-    expr.templateArgs.clear();
+    expr.setName(helpers.front());
+    expr.mutableTemplateArgs().clear();
     // Keep resolvedCallPath (set once by TemplateMonomorphization, before
     // this pass runs) in sync: it was computed against the pre-rewrite
     // "convert" callee and is now stale for this node.
-    expr.resolvedCallPath = helpers.front();
+    expr.setResolvedCallPath(helpers.front());
     return true;
   };
 

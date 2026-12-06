@@ -44,10 +44,10 @@ main() {
   REQUIRE(getSpecialization->transforms[0].templateArgs.size() == 1);
   CHECK(getSpecialization->transforms[0].templateArgs[0] == "i32");
   REQUIRE(getSpecialization->statements.size() == 1);
-  REQUIRE(getSpecialization->statements[0].args.size() == 1);
-  const primec::Expr &fieldAccess = getSpecialization->statements[0].args[0];
+  REQUIRE(getSpecialization->statements[0].args().size() == 1);
+  const primec::Expr &fieldAccess = getSpecialization->statements[0].args()[0];
   CHECK(fieldAccess.isFieldAccess);
-  CHECK(fieldAccess.name == "__pack_values_0");
+  CHECK(fieldAccess.name() == "__pack_values_0");
 }
 
 TEST_CASE("type pack index supports borrowed field access") {

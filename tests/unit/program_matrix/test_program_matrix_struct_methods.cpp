@@ -192,13 +192,13 @@ Holder<T>() {
     this.calls = this.calls + weight * 10i32
   }
 
-  [mut effects(none)]
+  [mut effects(heap_alloc)]
   run([Tag] tag, [Function<void, Reference<T>> move mut] handler) {
     handler(location(this.total))
     this.calls = this.calls + 1i32
   }
 
-  [mut effects(none)]
+  [mut effects(heap_alloc)]
   run([Other] other, [Function<void, Reference<T>> move mut] handler) {
     handler(location(this.total))
     this.calls = this.calls + 10i32

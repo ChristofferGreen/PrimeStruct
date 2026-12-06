@@ -70,7 +70,7 @@ bool classifySemanticPointerOperand(const Expr &expr,
                                     const SemanticProductTargetAdapter *semanticProductTargets,
                                     bool &isPointerOut) {
   isPointerOut = false;
-  if (expr.kind != Expr::Kind::Name || semanticProductTargets == nullptr ||
+  if (expr.kind() != Expr::Kind::Name || semanticProductTargets == nullptr ||
       !semanticProductTargets->hasSemanticProduct ||
       semanticProductTargets->semanticProgram == nullptr || expr.semanticNodeId == 0) {
     return false;
@@ -102,8 +102,8 @@ bool classifySemanticPointerOperand(const Expr &expr,
 
 void rewriteHelperCall(const Expr &expr, const std::string &helperPath, Expr &rewrittenExpr) {
   rewrittenExpr = expr;
-  rewrittenExpr.name = helperPath;
-  rewrittenExpr.namespacePrefix.clear();
+  rewrittenExpr.setName(helperPath);
+  rewrittenExpr.mutableNamespacePrefix().clear();
   rewrittenExpr.isMethodCall = false;
   rewrittenExpr.isFieldAccess = false;
 }
@@ -119,14 +119,14 @@ void rewriteScalarHelperCall(const Expr &expr,
     return;
   }
   Expr convertExpr;
-  convertExpr.kind = Expr::Kind::Call;
-  convertExpr.name = "convert";
-  convertExpr.templateArgs = {"f32"};
-  convertExpr.args.push_back(expr.args[scalarIndex]);
-  convertExpr.argNames.push_back(std::nullopt);
-  rewrittenExpr.args[scalarIndex] = std::move(convertExpr);
-  if (rewrittenExpr.argNames.size() > scalarIndex) {
-    rewrittenExpr.argNames[scalarIndex] = std::nullopt;
+  convertExpr.setKind(Expr::Kind::Call);
+  convertExpr.setName("convert");
+  convertExpr.mutableTemplateArgs() = {"f32"};
+  convertExpr.mutableArgs().push_back(expr.args()[scalarIndex]);
+  convertExpr.mutableArgNames().push_back(std::nullopt);
+  rewrittenExpr.mutableArgs()[scalarIndex] = std::move(convertExpr);
+  if (rewrittenExpr.argNames().size() > scalarIndex) {
+    rewrittenExpr.mutableArgNames()[scalarIndex] = std::nullopt;
   }
 }
 
@@ -136,11 +136,11 @@ bool rewriteMathArithmeticCall(const Expr &expr,
                                const InferStructExprPathWithLocalsFn &inferStructExprPath,
                                Expr &rewrittenExpr) {
   std::string builtin;
-  if (!getBuiltinOperatorName(expr, builtin) || expr.args.size() != 2) {
+  if (!getBuiltinOperatorName(expr, builtin) || expr.args().size() != 2) {
     return false;
   }
-  const std::string leftType = inferStructExprPath(expr.args[0], localsIn);
-  const std::string rightType = inferStructExprPath(expr.args[1], localsIn);
+  const std::string leftType = inferStructExprPath(expr.args()[0], localsIn);
+  const std::string rightType = inferStructExprPath(expr.args()[1], localsIn);
   const std::string resultType = inferStructExprPath(expr, localsIn);
   const std::string leftVectorBase = vectorHelperBaseForPath(leftType);
   const std::string rightVectorBase = vectorHelperBaseForPath(rightType);
@@ -148,8 +148,8 @@ bool rewriteMathArithmeticCall(const Expr &expr,
   const std::string rightMatrixBase = matrixHelperBaseForPath(rightType);
   const std::string leftQuaternionBase = quaternionHelperBaseForPath(leftType);
   const std::string rightQuaternionBase = quaternionHelperBaseForPath(rightType);
-  const LocalInfo::ValueKind leftKind = inferExprKind(expr.args[0], localsIn);
-  const LocalInfo::ValueKind rightKind = inferExprKind(expr.args[1], localsIn);
+  const LocalInfo::ValueKind leftKind = inferExprKind(expr.args()[0], localsIn);
+  const LocalInfo::ValueKind rightKind = inferExprKind(expr.args()[1], localsIn);
   if (builtin == "plus" && !leftVectorBase.empty() && leftType == rightType) {
     rewriteHelperCall(expr, leftVectorBase + "_add_internal", rewrittenExpr);
     return true;
@@ -305,14 +305,14 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
   }
 
   if (builtin == "negate") {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       error = "negate requires exactly one argument";
       return OperatorArithmeticEmitResult::Error;
     }
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return OperatorArithmeticEmitResult::Error;
     }
-    LocalInfo::ValueKind kind = inferExprKind(expr.args.front(), localsIn);
+    LocalInfo::ValueKind kind = inferExprKind(expr.args().front(), localsIn);
     if (kind == LocalInfo::ValueKind::Bool || kind == LocalInfo::ValueKind::Unknown) {
       error = "negate requires numeric operand";
       return OperatorArithmeticEmitResult::Error;
@@ -337,7 +337,7 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
     return OperatorArithmeticEmitResult::Handled;
   }
 
-  if (expr.args.size() != 2) {
+  if (expr.args().size() != 2) {
     error = builtin + " requires exactly two arguments";
     return OperatorArithmeticEmitResult::Error;
   }
@@ -346,8 +346,9 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
     return emitExpr(rewrittenExpr, localsIn) ? OperatorArithmeticEmitResult::Handled
                                              : OperatorArithmeticEmitResult::Error;
   }
-  auto isScalarReferenceValueOperand = [&](const Expr &candidate, const LocalMap &localsRef) -> bool {
-    if (candidate.kind != Expr::Kind::Name) {
+  auto isScalarReferenceValueOperand = [&](const Expr &candidate,
+                                           const LocalMap &localsRef) -> bool {
+    if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
     bool semanticPointer = false;
@@ -355,7 +356,7 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
         semanticPointer) {
       return false;
     }
-    auto it = localsRef.find(candidate.name);
+    auto it = localsRef.find(candidate.name());
     if (it == localsRef.end()) {
       return false;
     }
@@ -377,12 +378,12 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
   };
   std::function<bool(const Expr &, const LocalMap &)> isPointerOperand;
   isPointerOperand = [&](const Expr &candidate, const LocalMap &localsRef) -> bool {
-    if (candidate.kind == Expr::Kind::Name) {
+    if (candidate.kind() == Expr::Kind::Name) {
       bool semanticPointer = false;
       if (classifySemanticPointerOperand(candidate, semanticProductTargets, semanticPointer)) {
         return semanticPointer;
       }
-      auto it = localsRef.find(candidate.name);
+      auto it = localsRef.find(candidate.name());
       if (it == localsRef.end()) {
         return false;
       }
@@ -399,36 +400,37 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
       }
       return false;
     }
-    if (candidate.kind == Expr::Kind::Call && isSimpleCallName(candidate, "location")) {
+    if (candidate.kind() == Expr::Kind::Call && isSimpleCallName(candidate, "location")) {
       return true;
     }
-    if (candidate.kind == Expr::Kind::Call) {
+    if (candidate.kind() == Expr::Kind::Call) {
       std::string memoryBuiltinName;
       if (getBuiltinMemoryName(candidate, memoryBuiltinName)) {
-        if (memoryBuiltinName == "alloc" && candidate.templateArgs.size() == 1) {
+        if (memoryBuiltinName == "alloc" && candidate.templateArgs().size() == 1) {
           return true;
         }
-        if (memoryBuiltinName == "realloc" && candidate.args.size() == 2) {
-          return isPointerOperand(candidate.args.front(), localsRef);
+        if (memoryBuiltinName == "realloc" && candidate.args().size() == 2) {
+          return isPointerOperand(candidate.args().front(), localsRef);
         }
-        if (memoryBuiltinName == "at" && candidate.args.size() == 3) {
-          return isPointerOperand(candidate.args.front(), localsRef);
+        if (memoryBuiltinName == "at" && candidate.args().size() == 3) {
+          return isPointerOperand(candidate.args().front(), localsRef);
         }
-        if (memoryBuiltinName == "at_unsafe" && candidate.args.size() == 2) {
-          return isPointerOperand(candidate.args.front(), localsRef);
+        if (memoryBuiltinName == "at_unsafe" && candidate.args().size() == 2) {
+          return isPointerOperand(candidate.args().front(), localsRef);
         }
       }
       std::string opName;
       if (getBuiltinOperatorName(candidate, opName) && (opName == "plus" || opName == "minus") &&
-          candidate.args.size() == 2) {
-        return isPointerOperand(candidate.args[0], localsRef) && !isPointerOperand(candidate.args[1], localsRef);
+          candidate.args().size() == 2) {
+        return isPointerOperand(candidate.args()[0], localsRef) &&
+               !isPointerOperand(candidate.args()[1], localsRef);
       }
     }
     return false;
   };
   auto emitPointerOperand = [&](const Expr &candidate, const LocalMap &localsRef) -> bool {
-    if (candidate.kind == Expr::Kind::Name) {
-      auto it = localsRef.find(candidate.name);
+    if (candidate.kind() == Expr::Kind::Name) {
+      auto it = localsRef.find(candidate.name());
       if (it != localsRef.end() &&
           (it->second.kind == LocalInfo::Kind::Pointer ||
            it->second.kind == LocalInfo::Kind::Reference)) {
@@ -441,9 +443,9 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
   bool leftPointer = false;
   bool rightPointer = false;
   if (builtin == "plus" || builtin == "minus") {
-    leftPointer = isPointerOperand(expr.args[0], localsIn);
-    rightPointer = isPointerOperand(expr.args[1], localsIn);
-    if (rightPointer && isScalarReferenceValueOperand(expr.args[1], localsIn)) {
+    leftPointer = isPointerOperand(expr.args()[0], localsIn);
+    rightPointer = isPointerOperand(expr.args()[1], localsIn);
+    if (rightPointer && isScalarReferenceValueOperand(expr.args()[1], localsIn)) {
       rightPointer = false;
     }
     if (leftPointer && rightPointer) {
@@ -455,7 +457,7 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
       return OperatorArithmeticEmitResult::Error;
     }
     if (leftPointer || rightPointer) {
-      const Expr &offsetExpr = leftPointer ? expr.args[1] : expr.args[0];
+      const Expr &offsetExpr = leftPointer ? expr.args()[1] : expr.args()[0];
       LocalInfo::ValueKind offsetKind = inferExprKind(offsetExpr, localsIn);
       if (offsetKind != LocalInfo::ValueKind::Int32 && offsetKind != LocalInfo::ValueKind::Int64 &&
           (offsetKind != LocalInfo::ValueKind::UInt64 && offsetKind != LocalInfo::ValueKind::UInt8)) {
@@ -464,23 +466,21 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
       }
     }
   }
-  if ((leftPointer || rightPointer) ? !emitPointerOperand(expr.args[0], localsIn)
-                                    : !emitExpr(expr.args[0], localsIn)) {
+  if ((leftPointer || rightPointer) ? !emitPointerOperand(expr.args()[0], localsIn)
+                                    : !emitExpr(expr.args()[0], localsIn)) {
     if (error.empty()) {
-      error = "left operand failed to lower for " + builtin + ": " +
-              expr.args[0].name;
+      error = "left operand failed to lower for " + builtin + ": " + expr.args()[0].name();
     }
     return OperatorArithmeticEmitResult::Error;
   }
-  if (!emitExpr(expr.args[1], localsIn)) {
+  if (!emitExpr(expr.args()[1], localsIn)) {
     if (error.empty()) {
-      error = "right operand failed to lower for " + builtin + ": " +
-              expr.args[1].name;
+      error = "right operand failed to lower for " + builtin + ": " + expr.args()[1].name();
     }
     return OperatorArithmeticEmitResult::Error;
   }
-  LocalInfo::ValueKind numericKind =
-      combineNumericKinds(inferExprKind(expr.args[0], localsIn), inferExprKind(expr.args[1], localsIn));
+  LocalInfo::ValueKind numericKind = combineNumericKinds(inferExprKind(expr.args()[0], localsIn),
+                                                         inferExprKind(expr.args()[1], localsIn));
   if (numericKind == LocalInfo::ValueKind::Unknown && !(leftPointer || rightPointer)) {
     error = "unsupported operand types for " + builtin;
     return OperatorArithmeticEmitResult::Error;

@@ -1,39 +1,38 @@
-          if (((!resultInfo.isResult &&
-                !ir_lowerer::resolveResultExprInfoFromLocals(
-                   expr.args.front(),
-                   localsIn,
-                   [&](const Expr &callExpr, const LocalMap &callLocals) {
-                     return resolveMethodCallDefinition(callExpr, callLocals);
-                   },
-                   [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
-                   [&](const std::string &definitionPath, ReturnInfo &returnInfoOut) {
-                     return getReturnInfo && getReturnInfo(definitionPath, returnInfoOut);
-                   },
-                   [&](const Expr &valueExpr, const LocalMap &valueLocals) {
-                     return inferExprKind(valueExpr, valueLocals);
-                   },
-                   resultInfo,
-                   callResolutionAdapters.semanticProgram,
-                   &callResolutionAdapters.semanticProductTargets.semanticIndex,
-                   &error)) ||
-               !resultInfo.isResult) &&
-              !resolveResultFieldInfo(expr.args.front(), resultInfo)) {
-            if (error.empty()) {
-              error = !semanticTryFactError.empty() ? semanticTryFactError
-                                                    : "try requires Result argument";
-            }
-            return false;
-          }
+if (((!resultInfo.isResult &&
+      !ir_lowerer::resolveResultExprInfoFromLocals(
+          expr.args().front(),
+          localsIn,
+          [&](const Expr &callExpr, const LocalMap &callLocals) {
+            return resolveMethodCallDefinition(callExpr, callLocals);
+          },
+          [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
+          [&](const std::string &definitionPath, ReturnInfo &returnInfoOut) {
+            return getReturnInfo && getReturnInfo(definitionPath, returnInfoOut);
+          },
+          [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+            return inferExprKind(valueExpr, valueLocals);
+          },
+          resultInfo,
+          callResolutionAdapters.semanticProgram,
+          &callResolutionAdapters.semanticProductTargets.semanticIndex,
+          &error)) ||
+     !resultInfo.isResult) &&
+    !resolveResultFieldInfo(expr.args().front(), resultInfo)) {
+  if (error.empty()) {
+    error = !semanticTryFactError.empty() ? semanticTryFactError : "try requires Result argument";
+  }
+  return false;
+}
           if (resultInfo.isResult && resultInfo.hasValue &&
               resultInfo.valueCollectionKind == LocalInfo::Kind::Value &&
               resultInfo.valueMapKeyKind == LocalInfo::ValueKind::Unknown &&
               resultInfo.valueStructType.empty() &&
               !resultInfo.valueIsFileHandle) {
-            (void)applySemanticOperandResultType(expr.args.front(), resultInfo);
+            (void)applySemanticOperandResultType(expr.args().front(), resultInfo);
             if (resultInfo.valueStructType.empty()) {
-              (void)applyBuiltinCombinatorStructFallback(expr.args.front(), resultInfo);
+              (void)applyBuiltinCombinatorStructFallback(expr.args().front(), resultInfo);
             }
-            (void)applyBuiltinCombinatorValueKindFallback(expr.args.front(), resultInfo);
+            (void)applyBuiltinCombinatorValueKindFallback(expr.args().front(), resultInfo);
           }
           auto normalizeSpecializedMapResultInfo = [&](ResultExprInfo &valueResultInfo) {
             if (valueResultInfo.valueCollectionKind != LocalInfo::Kind::Value ||
@@ -52,17 +51,17 @@
                 return false;
               }
               Expr syntheticExpr;
-              syntheticExpr.kind = Expr::Kind::Call;
-              syntheticExpr.name = normalized;
+              syntheticExpr.setKind(Expr::Kind::Call);
+              syntheticExpr.setName(normalized);
               const Definition *structDef = resolveDefinitionCall(syntheticExpr);
               if (structDef == nullptr || !isStructDefinition(*structDef)) {
                 return false;
               }
               for (const auto &fieldExpr : structDef->statements) {
-                if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+                if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
                   continue;
                 }
-                for (const auto &transform : fieldExpr.transforms) {
+                for (const auto &transform : fieldExpr.transforms()) {
                   if (transform.name == "effects" || transform.name == "capabilities" ||
                       isLayoutQualifierName(transform.name) || !transform.arguments.empty()) {
                     continue;
@@ -96,8 +95,8 @@
                 return false;
               }
               Expr syntheticExpr;
-              syntheticExpr.kind = Expr::Kind::Call;
-              syntheticExpr.name = normalized;
+              syntheticExpr.setKind(Expr::Kind::Call);
+              syntheticExpr.setName(normalized);
               const Definition *structDef = resolveDefinitionCall(syntheticExpr);
               if (structDef == nullptr || !isStructDefinition(*structDef)) {
                 return false;
@@ -106,7 +105,7 @@
                 if (!fieldExpr.isBinding) {
                   continue;
                 }
-                for (const auto &transform : fieldExpr.transforms) {
+                for (const auto &transform : fieldExpr.transforms()) {
                   if (transform.name == "effects" || transform.name == "capabilities" ||
                       isLayoutQualifierName(transform.name) || !transform.arguments.empty()) {
                     continue;
@@ -124,9 +123,9 @@
                   if (fieldKind == LocalInfo::ValueKind::Unknown) {
                     break;
                   }
-                  if (fieldExpr.name == "keys") {
+                  if (fieldExpr.name() == "keys") {
                     keyKindOut = fieldKind;
-                  } else if (fieldExpr.name == "payloads") {
+                  } else if (fieldExpr.name() == "payloads") {
                     valueKindOut = fieldKind;
                   }
                   break;
@@ -199,7 +198,7 @@
             auto payloadMatchesError = [&](const LoweredSumPayloadStorageInfo &payload) {
               std::string errorStructPath;
               if (resolveStructTypeName(
-                      resultInfo.errorType, expr.namespacePrefix, errorStructPath)) {
+                      resultInfo.errorType, expr.namespacePrefix(), errorStructPath)) {
                 return payload.isAggregate && payload.structPath == errorStructPath;
               }
               const LocalInfo::ValueKind errorKind = valueKindFromTypeName(resultInfo.errorType);
@@ -230,14 +229,13 @@
             return candidates.size() == 1;
           };
           auto tryEmitDereferencedStdlibResultPointerOperand = [&]() -> bool {
-            const Expr &operandExpr = expr.args.front();
-            if (!(operandExpr.kind == Expr::Kind::Call &&
-                  isSimpleCallName(operandExpr, "dereference") &&
-                  operandExpr.args.size() == 1 &&
-                  operandExpr.args.front().kind == Expr::Kind::Name)) {
+            const Expr &operandExpr = expr.args().front();
+            if (!(operandExpr.kind() == Expr::Kind::Call &&
+                  isSimpleCallName(operandExpr, "dereference") && operandExpr.args().size() == 1 &&
+                  operandExpr.args().front().kind() == Expr::Kind::Name)) {
               return false;
             }
-            auto localIt = localsIn.find(operandExpr.args.front().name);
+            auto localIt = localsIn.find(operandExpr.args().front().name());
             if (localIt == localsIn.end() ||
                 (localIt->second.kind != LocalInfo::Kind::Reference &&
                  localIt->second.kind != LocalInfo::Kind::Pointer) ||
@@ -258,7 +256,7 @@
             if (!error.empty()) {
               return false;
             }
-            if (!emitExpr(expr.args.front(), localsIn)) {
+            if (!emitExpr(expr.args().front(), localsIn)) {
               return false;
             }
           }
@@ -282,13 +280,13 @@
             handlerLocals.emplace(errorName, errorInfo);
 
             Expr errorExpr;
-            errorExpr.kind = Expr::Kind::Name;
-            errorExpr.name = errorName;
-            errorExpr.namespacePrefix = expr.namespacePrefix;
+            errorExpr.setKind(Expr::Kind::Name);
+            errorExpr.setName(errorName);
+            errorExpr.setNamespacePrefix(expr.namespacePrefix());
 
             Expr handlerErrorExpr = errorExpr;
             std::string errorStructPath;
-            if (resolveStructTypeName(handler.errorType, expr.namespacePrefix, errorStructPath)) {
+            if (resolveStructTypeName(handler.errorType, expr.namespacePrefix(), errorStructPath)) {
               StructSlotLayoutInfo layout;
               if (!resolveStructSlotLayout(errorStructPath, layout)) {
                 return false;
@@ -300,27 +298,27 @@
                 return false;
               }
               Expr ctorExpr;
-              ctorExpr.kind = Expr::Kind::Call;
-              ctorExpr.name = errorStructPath;
-              ctorExpr.namespacePrefix = expr.namespacePrefix;
+              ctorExpr.setKind(Expr::Kind::Call);
+              ctorExpr.setName(errorStructPath);
+              ctorExpr.setNamespacePrefix(expr.namespacePrefix());
               ctorExpr.isMethodCall = false;
               ctorExpr.isBinding = false;
               ctorExpr.isBraceConstructor = true;
-              ctorExpr.args.push_back(errorExpr);
-              ctorExpr.argNames.push_back(std::nullopt);
+              ctorExpr.mutableArgs().push_back(errorExpr);
+              ctorExpr.mutableArgNames().push_back(std::nullopt);
               handlerErrorExpr = std::move(ctorExpr);
             }
 
             Expr callExpr;
-            callExpr.kind = Expr::Kind::Call;
-            callExpr.name = handler.handlerPath;
-            callExpr.namespacePrefix = expr.namespacePrefix;
+            callExpr.setKind(Expr::Kind::Call);
+            callExpr.setName(handler.handlerPath);
+            callExpr.setNamespacePrefix(expr.namespacePrefix());
             callExpr.isMethodCall = false;
             callExpr.isBinding = false;
-            callExpr.args.reserve(handler.boundArgs.size() + 1);
-            callExpr.args.push_back(handlerErrorExpr);
+            callExpr.mutableArgs().reserve(handler.boundArgs.size() + 1);
+            callExpr.mutableArgs().push_back(handlerErrorExpr);
             for (const auto &argExpr : handler.boundArgs) {
-              callExpr.args.push_back(argExpr);
+              callExpr.mutableArgs().push_back(argExpr);
             }
             ReturnInfo handlerReturn;
             if (!getReturnInfo(defIt->second->fullPath, handlerReturn)) {
@@ -405,7 +403,7 @@
                 [&](const LoweredSumPayloadStorageInfo &payload) -> bool {
               std::string errorStructPath;
               if (resolveStructTypeName(
-                      resultInfo.errorType, expr.namespacePrefix, errorStructPath)) {
+                      resultInfo.errorType, expr.namespacePrefix(), errorStructPath)) {
                 return payload.isAggregate && payload.structPath == errorStructPath;
               }
               const LocalInfo::ValueKind errorKind = valueKindFromTypeName(resultInfo.errorType);
@@ -461,8 +459,8 @@
                     LocalInfo::ValueKind::Unknown;
                 return valueUsesPackedScalar && errorUsesPackedScalar;
               };
-              if (operandExpr.kind == Expr::Kind::Name) {
-                auto operandIt = localsIn.find(operandExpr.name);
+              if (operandExpr.kind() == Expr::Kind::Name) {
+                auto operandIt = localsIn.find(operandExpr.name());
                 if (operandIt != localsIn.end()) {
                   const Definition *localSumDef = sumHelpers.resolveSumDefinitionForLocalInfo(operandIt->second);
                   if (localSumDef != nullptr && stdlibResultSumMatchesResultInfo(*localSumDef)) {
@@ -475,7 +473,7 @@
                 return nullptr;
               }
 
-              if (operandExpr.kind == Expr::Kind::Call) {
+              if (operandExpr.kind() == Expr::Kind::Call) {
                 if (const Definition *calleeDef = resolveDefinitionCall(operandExpr);
                     calleeDef != nullptr) {
                   // A definition declared to return the stdlib Result sum returns its storage.
@@ -497,8 +495,8 @@
 
               std::string operandStructPath = inferStructExprPath(operandExpr, localsIn);
               if (!operandStructPath.empty()) {
-                const Definition *operandSumDef =
-                    sumHelpers.resolveSumDefinitionForTypeText(operandStructPath, operandExpr.namespacePrefix);
+                const Definition *operandSumDef = sumHelpers.resolveSumDefinitionForTypeText(
+                    operandStructPath, operandExpr.namespacePrefix());
                 if (operandSumDef != nullptr && stdlibResultSumMatchesResultInfo(*operandSumDef)) {
                   return operandSumDef;
                 }
@@ -506,7 +504,7 @@
                   return nullptr;
                 }
               }
-              if (operandExpr.kind != Expr::Kind::Call) {
+              if (operandExpr.kind() != Expr::Kind::Call) {
                 return nullptr;
               }
 
@@ -607,7 +605,7 @@
               return nullptr;
             };
 
-            sumDef = resolveStdlibResultSumDefinitionForOperand(expr.args.front());
+            sumDef = resolveStdlibResultSumDefinitionForOperand(expr.args().front());
             if (sumDef == nullptr) {
               return error.empty();
             }

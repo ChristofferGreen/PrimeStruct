@@ -177,33 +177,33 @@ struct DirectCallStatementFixtures {
 inline DirectCallStatementFixtures loadDirectCallStatementFixtures() {
   DirectCallStatementFixtures result;
   primec::Expr methodStmt;
-  methodStmt.kind = primec::Expr::Kind::Call;
-  methodStmt.name = "write";
+  methodStmt.setKind(primec::Expr::Kind::Call);
+  methodStmt.setName("write");
   methodStmt.isMethodCall = true;
   primec::Definition methodDef;
   methodDef.fullPath = "/main/Writer.write";
   primec::Expr defStmt;
-  defStmt.kind = primec::Expr::Kind::Call;
-  defStmt.name = "/main/f";
+  defStmt.setKind(primec::Expr::Kind::Call);
+  defStmt.setName("/main/f");
   primec::Definition def;
   def.fullPath = "/main/f";
   primec::Expr valuesFactoryCall;
-  valuesFactoryCall.kind = primec::Expr::Kind::Call;
-  valuesFactoryCall.name = "/main/makeValues";
+  valuesFactoryCall.setKind(primec::Expr::Kind::Call);
+  valuesFactoryCall.setName("/main/makeValues");
   primec::Expr keyArg;
-  keyArg.kind = primec::Expr::Kind::Literal;
-  keyArg.literalValue = 1;
+  keyArg.setKind(primec::Expr::Kind::Literal);
+  keyArg.setLiteralValue(1);
   keyArg.intWidth = 32;
   primec::Expr valueArg;
-  valueArg.kind = primec::Expr::Kind::Literal;
-  valueArg.literalValue = 4;
+  valueArg.setKind(primec::Expr::Kind::Literal);
+  valueArg.setLiteralValue(4);
   valueArg.intWidth = 32;
   primec::Expr mapInsertStmt;
-  mapInsertStmt.kind = primec::Expr::Kind::Call;
-  mapInsertStmt.name = "/std/collections/map/insert";
-  mapInsertStmt.args = {valuesFactoryCall, keyArg, valueArg};
-  mapInsertStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertStmt.templateArgs = {"i32", "i32"};
+  mapInsertStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertStmt.setName("/std/collections/map/insert");
+  mapInsertStmt.mutableArgs() = {valuesFactoryCall, keyArg, valueArg};
+  mapInsertStmt.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertStmt.mutableTemplateArgs() = {"i32", "i32"};
   primec::Definition mapValuesFactoryDef;
   mapValuesFactoryDef.fullPath = "/main/makeValues";
   primec::Transform mapValuesFactoryReturn;
@@ -247,14 +247,15 @@ inline DirectCallStatementFixtures loadDirectCallStatementFixtures() {
   primec::Definition mapAtUnsafeRefAliasArgsPackDef;
   mapAtUnsafeRefAliasArgsPackDef.fullPath = "/std/collections/mapAtUnsafeRef";
   primec::Expr mapInsertMethodValuesParam;
-  mapInsertMethodValuesParam.kind = primec::Expr::Kind::Name;
-  mapInsertMethodValuesParam.name = "values";
+  mapInsertMethodValuesParam.setKind(primec::Expr::Kind::Name);
+  mapInsertMethodValuesParam.setName("values");
   primec::Transform mapInsertMethodMutTransform;
   mapInsertMethodMutTransform.name = "mut";
   primec::Transform mapInsertMethodTypeTransform;
   mapInsertMethodTypeTransform.name = "map";
   mapInsertMethodTypeTransform.templateArgs = {"i32", "i32"};
-  mapInsertMethodValuesParam.transforms = {mapInsertMethodMutTransform, mapInsertMethodTypeTransform};
+  mapInsertMethodValuesParam.mutableTransforms() = {mapInsertMethodMutTransform,
+                                                    mapInsertMethodTypeTransform};
   mapInsertMethodDef.parameters = {mapInsertMethodValuesParam};
   mapInsertAliasDef.parameters = {mapInsertMethodValuesParam};
   mapInsertGeneratedBareDef.parameters = {mapInsertMethodValuesParam};
@@ -262,12 +263,12 @@ inline DirectCallStatementFixtures loadDirectCallStatementFixtures() {
   mapInsertGeneratedPascalAliasBareDef.parameters = {mapInsertMethodValuesParam};
   mapInsertGeneratedPascalRefAliasBareDef.parameters = {mapInsertMethodValuesParam};
   primec::Expr mapAtArgsPackValuesParam;
-  mapAtArgsPackValuesParam.kind = primec::Expr::Kind::Name;
-  mapAtArgsPackValuesParam.name = "values";
+  mapAtArgsPackValuesParam.setKind(primec::Expr::Kind::Name);
+  mapAtArgsPackValuesParam.setName("values");
   primec::Transform mapAtArgsPackValuesTypeTransform;
   mapAtArgsPackValuesTypeTransform.name = "args";
   mapAtArgsPackValuesTypeTransform.templateArgs = {"Reference<map<i32, i32>>"};
-  mapAtArgsPackValuesParam.transforms = {mapAtArgsPackValuesTypeTransform};
+  mapAtArgsPackValuesParam.mutableTransforms() = {mapAtArgsPackValuesTypeTransform};
   mapAtArgsPackDef.parameters = {mapAtArgsPackValuesParam};
   mapAtArgsPackRefDef.parameters = {mapAtArgsPackValuesParam};
   mapAtArgsPackUnsafeDef.parameters = {mapAtArgsPackValuesParam};
@@ -277,72 +278,74 @@ inline DirectCallStatementFixtures loadDirectCallStatementFixtures() {
   mapAtRefAliasArgsPackDef.parameters = {mapAtArgsPackValuesParam};
   mapAtUnsafeRefAliasArgsPackDef.parameters = {mapAtArgsPackValuesParam};
   primec::Expr namespacedMapInsertStmt = mapInsertStmt;
-  namespacedMapInsertStmt.name = "insert";
-  namespacedMapInsertStmt.namespacePrefix = "/std/collections/map";
+  namespacedMapInsertStmt.setName("insert");
+  namespacedMapInsertStmt.setNamespacePrefix("/std/collections/map");
   primec::Expr mapInsertMethodStmt = mapInsertStmt;
-  mapInsertMethodStmt.name = "insert";
+  mapInsertMethodStmt.setName("insert");
   mapInsertMethodStmt.isMethodCall = true;
-  mapInsertMethodStmt.templateArgs.clear();
+  mapInsertMethodStmt.mutableTemplateArgs().clear();
   primec::Expr holderName;
-  holderName.kind = primec::Expr::Kind::Name;
-  holderName.name = "holder";
+  holderName.setKind(primec::Expr::Kind::Name);
+  holderName.setName("holder");
   primec::Expr holderValuesFieldExpr;
-  holderValuesFieldExpr.kind = primec::Expr::Kind::Call;
-  holderValuesFieldExpr.name = "values";
+  holderValuesFieldExpr.setKind(primec::Expr::Kind::Call);
+  holderValuesFieldExpr.setName("values");
   holderValuesFieldExpr.isFieldAccess = true;
-  holderValuesFieldExpr.args = {holderName};
-  holderValuesFieldExpr.argNames = {std::nullopt};
+  holderValuesFieldExpr.mutableArgs() = {holderName};
+  holderValuesFieldExpr.mutableArgNames() = {std::nullopt};
   primec::Expr mapInsertFieldAccessStmt = mapInsertStmt;
-  mapInsertFieldAccessStmt.args = {holderValuesFieldExpr, keyArg, valueArg};
-  mapInsertFieldAccessStmt.templateArgs = {"i32", "i32"};
-  mapInsertFieldAccessStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertFieldAccessStmt.mutableArgs() = {holderValuesFieldExpr, keyArg, valueArg};
+  mapInsertFieldAccessStmt.mutableTemplateArgs() = {"i32", "i32"};
+  mapInsertFieldAccessStmt.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapInsertFieldAccessInferredStmt = mapInsertFieldAccessStmt;
-  mapInsertFieldAccessInferredStmt.templateArgs.clear();
+  mapInsertFieldAccessInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertFieldAccessAliasInferredStmt = mapInsertFieldAccessStmt;
-  mapInsertFieldAccessAliasInferredStmt.name = "/std/collections/mapInsert";
-  mapInsertFieldAccessAliasInferredStmt.templateArgs.clear();
+  mapInsertFieldAccessAliasInferredStmt.setName("/std/collections/mapInsert");
+  mapInsertFieldAccessAliasInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertFieldAccessGeneratedPascalAliasPathInferredStmt = mapInsertFieldAccessStmt;
-  mapInsertFieldAccessGeneratedPascalAliasPathInferredStmt.name = "/std/collections/MapInsert__generated";
-  mapInsertFieldAccessGeneratedPascalAliasPathInferredStmt.templateArgs.clear();
+  mapInsertFieldAccessGeneratedPascalAliasPathInferredStmt.setName(
+      "/std/collections/MapInsert__generated");
+  mapInsertFieldAccessGeneratedPascalAliasPathInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertFieldAccessGeneratedPascalRefAliasPathInferredStmt = mapInsertFieldAccessStmt;
-  mapInsertFieldAccessGeneratedPascalRefAliasPathInferredStmt.name =
-      "/std/collections/MapInsertRef__generated";
-  mapInsertFieldAccessGeneratedPascalRefAliasPathInferredStmt.templateArgs.clear();
+  mapInsertFieldAccessGeneratedPascalRefAliasPathInferredStmt.setName(
+      "/std/collections/MapInsertRef__generated");
+  mapInsertFieldAccessGeneratedPascalRefAliasPathInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertFieldAccessGeneratedBareInferredStmt = mapInsertFieldAccessStmt;
-  mapInsertFieldAccessGeneratedBareInferredStmt.name = "insert__generated";
-  mapInsertFieldAccessGeneratedBareInferredStmt.templateArgs.clear();
+  mapInsertFieldAccessGeneratedBareInferredStmt.setName("insert__generated");
+  mapInsertFieldAccessGeneratedBareInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertFieldAccessGeneratedAliasBareInferredStmt = mapInsertFieldAccessStmt;
-  mapInsertFieldAccessGeneratedAliasBareInferredStmt.name = "mapInsert__generated";
-  mapInsertFieldAccessGeneratedAliasBareInferredStmt.templateArgs.clear();
+  mapInsertFieldAccessGeneratedAliasBareInferredStmt.setName("mapInsert__generated");
+  mapInsertFieldAccessGeneratedAliasBareInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertFieldAccessGeneratedPascalAliasBareInferredStmt = mapInsertFieldAccessStmt;
-  mapInsertFieldAccessGeneratedPascalAliasBareInferredStmt.name = "MapInsert__generated";
-  mapInsertFieldAccessGeneratedPascalAliasBareInferredStmt.templateArgs.clear();
+  mapInsertFieldAccessGeneratedPascalAliasBareInferredStmt.setName("MapInsert__generated");
+  mapInsertFieldAccessGeneratedPascalAliasBareInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertFieldAccessGeneratedPascalRefAliasBareInferredStmt = mapInsertFieldAccessStmt;
-  mapInsertFieldAccessGeneratedPascalRefAliasBareInferredStmt.name = "MapInsertRef__generated";
-  mapInsertFieldAccessGeneratedPascalRefAliasBareInferredStmt.templateArgs.clear();
+  mapInsertFieldAccessGeneratedPascalRefAliasBareInferredStmt.setName("MapInsertRef__generated");
+  mapInsertFieldAccessGeneratedPascalRefAliasBareInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertFieldAccessMethodStmt;
-  mapInsertFieldAccessMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertFieldAccessMethodStmt.name = "insert";
+  mapInsertFieldAccessMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertFieldAccessMethodStmt.setName("insert");
   mapInsertFieldAccessMethodStmt.isMethodCall = true;
-  mapInsertFieldAccessMethodStmt.args = {holderValuesFieldExpr, keyArg, valueArg};
-  mapInsertFieldAccessMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertFieldAccessMethodStmt.mutableArgs() = {holderValuesFieldExpr, keyArg, valueArg};
+  mapInsertFieldAccessMethodStmt.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapInsertFieldAccessGeneratedAliasMethodStmt = mapInsertFieldAccessMethodStmt;
-  mapInsertFieldAccessGeneratedAliasMethodStmt.name = "mapInsert__generated";
+  mapInsertFieldAccessGeneratedAliasMethodStmt.setName("mapInsert__generated");
   primec::Expr mapInsertFieldAccessGeneratedPascalRefAliasMethodStmt = mapInsertFieldAccessMethodStmt;
-  mapInsertFieldAccessGeneratedPascalRefAliasMethodStmt.name = "MapInsertRef__generated";
+  mapInsertFieldAccessGeneratedPascalRefAliasMethodStmt.setName("MapInsertRef__generated");
   primec::Expr mapInsertFieldAccessGeneratedAliasSlashMethodStmt = mapInsertFieldAccessMethodStmt;
-  mapInsertFieldAccessGeneratedAliasSlashMethodStmt.name = "/std/collections/mapInsert__generated";
+  mapInsertFieldAccessGeneratedAliasSlashMethodStmt.setName(
+      "/std/collections/mapInsert__generated");
   primec::Expr mapInsertFieldAccessGeneratedPascalRefAliasSlashMethodStmt = mapInsertFieldAccessMethodStmt;
-  mapInsertFieldAccessGeneratedPascalRefAliasSlashMethodStmt.name =
-      "/std/collections/MapInsertRef__generated";
+  mapInsertFieldAccessGeneratedPascalRefAliasSlashMethodStmt.setName(
+      "/std/collections/MapInsertRef__generated");
   primec::Expr localMapValuesName;
-  localMapValuesName.kind = primec::Expr::Kind::Name;
-  localMapValuesName.name = "valuesLocal";
+  localMapValuesName.setKind(primec::Expr::Kind::Name);
+  localMapValuesName.setName("valuesLocal");
   primec::Expr localMapValuesLocationExpr;
-  localMapValuesLocationExpr.kind = primec::Expr::Kind::Call;
-  localMapValuesLocationExpr.name = "location";
-  localMapValuesLocationExpr.args = {localMapValuesName};
-  localMapValuesLocationExpr.argNames = {std::nullopt};
+  localMapValuesLocationExpr.setKind(primec::Expr::Kind::Call);
+  localMapValuesLocationExpr.setName("location");
+  localMapValuesLocationExpr.mutableArgs() = {localMapValuesName};
+  localMapValuesLocationExpr.mutableArgNames() = {std::nullopt};
   primec::ir_lowerer::LocalMap localMapLocals;
   primec::ir_lowerer::LocalInfo localMapInfo;
   localMapInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
@@ -351,42 +354,46 @@ inline DirectCallStatementFixtures loadDirectCallStatementFixtures() {
   localMapInfo.index = 4;
   localMapLocals.emplace("valuesLocal", localMapInfo);
   primec::Expr mapInsertLocationLocalMapInferredStmt = mapInsertStmt;
-  mapInsertLocationLocalMapInferredStmt.args = {localMapValuesLocationExpr, keyArg, valueArg};
-  mapInsertLocationLocalMapInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertLocationLocalMapInferredStmt.templateArgs.clear();
+  mapInsertLocationLocalMapInferredStmt.mutableArgs() = {
+      localMapValuesLocationExpr, keyArg, valueArg};
+  mapInsertLocationLocalMapInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertLocationLocalMapInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertLocationLocalMapMethodStmt;
-  mapInsertLocationLocalMapMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertLocationLocalMapMethodStmt.name = "insert";
+  mapInsertLocationLocalMapMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertLocationLocalMapMethodStmt.setName("insert");
   mapInsertLocationLocalMapMethodStmt.isMethodCall = true;
-  mapInsertLocationLocalMapMethodStmt.args = {localMapValuesLocationExpr, keyArg, valueArg};
-  mapInsertLocationLocalMapMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertLocationLocalMapMethodStmt.mutableArgs() = {
+      localMapValuesLocationExpr, keyArg, valueArg};
+  mapInsertLocationLocalMapMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapsPackName;
-  mapsPackName.kind = primec::Expr::Kind::Name;
-  mapsPackName.name = "mapsPack";
+  mapsPackName.setKind(primec::Expr::Kind::Name);
+  mapsPackName.setName("mapsPack");
   primec::Expr mapsPackSlotIndex;
-  mapsPackSlotIndex.kind = primec::Expr::Kind::Literal;
-  mapsPackSlotIndex.literalValue = 0;
+  mapsPackSlotIndex.setKind(primec::Expr::Kind::Literal);
+  mapsPackSlotIndex.setLiteralValue(0);
   mapsPackSlotIndex.intWidth = 32;
   primec::Expr mapsPackAtExpr;
-  mapsPackAtExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtExpr.name = "/map/at";
-  mapsPackAtExpr.args = {mapsPackName, mapsPackSlotIndex};
-  mapsPackAtExpr.argNames = {std::nullopt, std::nullopt};
+  mapsPackAtExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtExpr.setName("/map/at");
+  mapsPackAtExpr.mutableArgs() = {mapsPackName, mapsPackSlotIndex};
+  mapsPackAtExpr.mutableArgNames() = {std::nullopt, std::nullopt};
   primec::Expr mapsPackAtLocationExpr;
-  mapsPackAtLocationExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtLocationExpr.name = "location";
-  mapsPackAtLocationExpr.args = {mapsPackAtExpr};
-  mapsPackAtLocationExpr.argNames = {std::nullopt};
+  mapsPackAtLocationExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtLocationExpr.setName("location");
+  mapsPackAtLocationExpr.mutableArgs() = {mapsPackAtExpr};
+  mapsPackAtLocationExpr.mutableArgNames() = {std::nullopt};
   primec::Expr mapsPackAtLocationDerefExpr;
-  mapsPackAtLocationDerefExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtLocationDerefExpr.name = "dereference";
-  mapsPackAtLocationDerefExpr.args = {mapsPackAtLocationExpr};
-  mapsPackAtLocationDerefExpr.argNames = {std::nullopt};
+  mapsPackAtLocationDerefExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtLocationDerefExpr.setName("dereference");
+  mapsPackAtLocationDerefExpr.mutableArgs() = {mapsPackAtLocationExpr};
+  mapsPackAtLocationDerefExpr.mutableArgNames() = {std::nullopt};
   primec::Expr mapsPackAtNestedLocationDerefExpr;
-  mapsPackAtNestedLocationDerefExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtNestedLocationDerefExpr.name = "location";
-  mapsPackAtNestedLocationDerefExpr.args = {mapsPackAtLocationDerefExpr};
-  mapsPackAtNestedLocationDerefExpr.argNames = {std::nullopt};
+  mapsPackAtNestedLocationDerefExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtNestedLocationDerefExpr.setName("location");
+  mapsPackAtNestedLocationDerefExpr.mutableArgs() = {mapsPackAtLocationDerefExpr};
+  mapsPackAtNestedLocationDerefExpr.mutableArgNames() = {std::nullopt};
   primec::ir_lowerer::LocalMap mapsPackLocals;
   primec::ir_lowerer::LocalInfo mapsPackInfo;
   mapsPackInfo.isArgsPack = true;
@@ -395,647 +402,731 @@ inline DirectCallStatementFixtures loadDirectCallStatementFixtures() {
   mapsPackInfo.keyValueValueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
   mapsPackLocals.emplace("mapsPack", mapsPackInfo);
   primec::Expr mapInsertArgsPackWrappedInferredStmt = mapInsertStmt;
-  mapInsertArgsPackWrappedInferredStmt.args = {mapsPackAtNestedLocationDerefExpr, keyArg, valueArg};
-  mapInsertArgsPackWrappedInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertArgsPackWrappedInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackWrappedMethodStmt;
-  mapInsertArgsPackWrappedMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackWrappedMethodStmt.name = "insert";
-  mapInsertArgsPackWrappedMethodStmt.isMethodCall = true;
-  mapInsertArgsPackWrappedMethodStmt.args = {mapsPackAtNestedLocationDerefExpr, keyArg, valueArg};
-  mapInsertArgsPackWrappedMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  primec::Expr mapsPackReceiverLocationExpr;
-  mapsPackReceiverLocationExpr.kind = primec::Expr::Kind::Call;
-  mapsPackReceiverLocationExpr.name = "location";
-  mapsPackReceiverLocationExpr.args = {mapsPackName};
-  mapsPackReceiverLocationExpr.argNames = {std::nullopt};
-  primec::Expr mapsPackAtWrappedReceiverExpr;
-  mapsPackAtWrappedReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtWrappedReceiverExpr.name = "/map/at";
-  mapsPackAtWrappedReceiverExpr.args = {mapsPackReceiverLocationExpr, mapsPackSlotIndex};
-  mapsPackAtWrappedReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackReceiverLocationInferredStmt = mapInsertStmt;
-  mapInsertArgsPackReceiverLocationInferredStmt.args = {mapsPackAtWrappedReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackReceiverLocationInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertArgsPackReceiverLocationInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackReceiverLocationMethodStmt;
-  mapInsertArgsPackReceiverLocationMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackReceiverLocationMethodStmt.name = "insert";
-  mapInsertArgsPackReceiverLocationMethodStmt.isMethodCall = true;
-  mapInsertArgsPackReceiverLocationMethodStmt.args = {mapsPackAtWrappedReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackReceiverLocationMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  primec::Expr holderMapsPackFieldExpr;
-  holderMapsPackFieldExpr.kind = primec::Expr::Kind::Call;
-  holderMapsPackFieldExpr.name = "mapsPack";
-  holderMapsPackFieldExpr.isFieldAccess = true;
-  holderMapsPackFieldExpr.args = {holderName};
-  holderMapsPackFieldExpr.argNames = {std::nullopt};
-  primec::Expr holderMapsPackFieldLocationExpr;
-  holderMapsPackFieldLocationExpr.kind = primec::Expr::Kind::Call;
-  holderMapsPackFieldLocationExpr.name = "location";
-  holderMapsPackFieldLocationExpr.args = {holderMapsPackFieldExpr};
-  holderMapsPackFieldLocationExpr.argNames = {std::nullopt};
-  primec::Expr mapsPackAtNonLocalReceiverExpr;
-  mapsPackAtNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtNonLocalReceiverExpr.name = "/map/at";
-  mapsPackAtNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackNonLocalReceiverInferredStmt.args = {mapsPackAtNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertArgsPackNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackNonLocalReceiverMethodStmt;
-  mapInsertArgsPackNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackNonLocalReceiverMethodStmt.args = {mapsPackAtNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  primec::Expr mapsPackAtUnsafeNonLocalReceiverExpr;
-  mapsPackAtUnsafeNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtUnsafeNonLocalReceiverExpr.name = "/map/at_unsafe";
-  mapsPackAtUnsafeNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtUnsafeNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackUnsafeNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackUnsafeNonLocalReceiverInferredStmt.args = {mapsPackAtUnsafeNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackUnsafeNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertArgsPackUnsafeNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt;
-  mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt.args = {mapsPackAtUnsafeNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  primec::Expr mapsPackAtRefDirectNonLocalReceiverExpr;
-  mapsPackAtRefDirectNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtRefDirectNonLocalReceiverExpr.name = "/map/at_ref";
-  mapsPackAtRefDirectNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtRefDirectNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackAtRefDirectNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAtRefDirectNonLocalReceiverInferredStmt.args = {mapsPackAtRefDirectNonLocalReceiverExpr,
-                                                                   keyArg,
-                                                                   valueArg};
-  mapInsertArgsPackAtRefDirectNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertArgsPackAtRefDirectNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt.args = {mapsPackAtRefDirectNonLocalReceiverExpr,
-                                                                  keyArg,
-                                                                  valueArg};
-  mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  primec::Expr mapsPackAtUnsafeRefDirectNonLocalReceiverExpr;
-  mapsPackAtUnsafeRefDirectNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtUnsafeRefDirectNonLocalReceiverExpr.name = "/map/at_unsafe_ref";
-  mapsPackAtUnsafeRefDirectNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtUnsafeRefDirectNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverInferredStmt.args = {
-      mapsPackAtUnsafeRefDirectNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
-                                                                              std::nullopt};
-  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt.args = {
-      mapsPackAtUnsafeRefDirectNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt.argNames = {std::nullopt,
-                                                                            std::nullopt,
-                                                                            std::nullopt};
-  primec::Expr mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr;
-  mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr.name = "/std/collections/mapAtUnsafeRef__generated";
-  mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverInferredStmt.args = {
-      mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
-                                                                                      std::nullopt};
-  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt.args = {
-      mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt,
-                                                                                    std::nullopt,
-                                                                                    std::nullopt};
-  primec::Expr mapsPackAtRefBareNonLocalReceiverExpr;
-  mapsPackAtRefBareNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtRefBareNonLocalReceiverExpr.name = "at_ref";
-  mapsPackAtRefBareNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtRefBareNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackAtRefBareNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAtRefBareNonLocalReceiverInferredStmt.args = {mapsPackAtRefBareNonLocalReceiverExpr,
-                                                                 keyArg,
-                                                                 valueArg};
-  mapInsertArgsPackAtRefBareNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertArgsPackAtRefBareNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt.args = {mapsPackAtRefBareNonLocalReceiverExpr,
-                                                               keyArg,
-                                                               valueArg};
-  mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  primec::Expr mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr;
-  mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr.name = "mapAtUnsafeRef__generated";
-  mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverInferredStmt.args = {
-      mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverInferredStmt.argNames = {
+  mapInsertArgsPackWrappedInferredStmt.mutableArgs() = {
+      mapsPackAtNestedLocationDerefExpr, keyArg, valueArg};
+  mapInsertArgsPackWrappedInferredStmt.mutableArgNames() = {
       std::nullopt, std::nullopt, std::nullopt};
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt;
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt.args = {
+  mapInsertArgsPackWrappedInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackWrappedMethodStmt;
+  mapInsertArgsPackWrappedMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackWrappedMethodStmt.setName("insert");
+  mapInsertArgsPackWrappedMethodStmt.isMethodCall = true;
+  mapInsertArgsPackWrappedMethodStmt.mutableArgs() = {
+      mapsPackAtNestedLocationDerefExpr, keyArg, valueArg};
+  mapInsertArgsPackWrappedMethodStmt.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackReceiverLocationExpr;
+  mapsPackReceiverLocationExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackReceiverLocationExpr.setName("location");
+  mapsPackReceiverLocationExpr.mutableArgs() = {mapsPackName};
+  mapsPackReceiverLocationExpr.mutableArgNames() = {std::nullopt};
+  primec::Expr mapsPackAtWrappedReceiverExpr;
+  mapsPackAtWrappedReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtWrappedReceiverExpr.setName("/map/at");
+  mapsPackAtWrappedReceiverExpr.mutableArgs() = {mapsPackReceiverLocationExpr, mapsPackSlotIndex};
+  mapsPackAtWrappedReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
+  primec::Expr mapInsertArgsPackReceiverLocationInferredStmt = mapInsertStmt;
+  mapInsertArgsPackReceiverLocationInferredStmt.mutableArgs() = {
+      mapsPackAtWrappedReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackReceiverLocationInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackReceiverLocationInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackReceiverLocationMethodStmt;
+  mapInsertArgsPackReceiverLocationMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackReceiverLocationMethodStmt.setName("insert");
+  mapInsertArgsPackReceiverLocationMethodStmt.isMethodCall = true;
+  mapInsertArgsPackReceiverLocationMethodStmt.mutableArgs() = {
+      mapsPackAtWrappedReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackReceiverLocationMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr holderMapsPackFieldExpr;
+  holderMapsPackFieldExpr.setKind(primec::Expr::Kind::Call);
+  holderMapsPackFieldExpr.setName("mapsPack");
+  holderMapsPackFieldExpr.isFieldAccess = true;
+  holderMapsPackFieldExpr.mutableArgs() = {holderName};
+  holderMapsPackFieldExpr.mutableArgNames() = {std::nullopt};
+  primec::Expr holderMapsPackFieldLocationExpr;
+  holderMapsPackFieldLocationExpr.setKind(primec::Expr::Kind::Call);
+  holderMapsPackFieldLocationExpr.setName("location");
+  holderMapsPackFieldLocationExpr.mutableArgs() = {holderMapsPackFieldExpr};
+  holderMapsPackFieldLocationExpr.mutableArgNames() = {std::nullopt};
+  primec::Expr mapsPackAtNonLocalReceiverExpr;
+  mapsPackAtNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtNonLocalReceiverExpr.setName("/map/at");
+  mapsPackAtNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                  mapsPackSlotIndex};
+  mapsPackAtNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
+  primec::Expr mapInsertArgsPackNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackNonLocalReceiverMethodStmt;
+  mapInsertArgsPackNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackAtUnsafeNonLocalReceiverExpr;
+  mapsPackAtUnsafeNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtUnsafeNonLocalReceiverExpr.setName("/map/at_unsafe");
+  mapsPackAtUnsafeNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                        mapsPackSlotIndex};
+  mapsPackAtUnsafeNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
+  primec::Expr mapInsertArgsPackUnsafeNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackUnsafeNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtUnsafeNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackUnsafeNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackUnsafeNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt;
+  mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtUnsafeNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackUnsafeNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackAtRefDirectNonLocalReceiverExpr;
+  mapsPackAtRefDirectNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtRefDirectNonLocalReceiverExpr.setName("/map/at_ref");
+  mapsPackAtRefDirectNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                           mapsPackSlotIndex};
+  mapsPackAtRefDirectNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
+  primec::Expr mapInsertArgsPackAtRefDirectNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackAtRefDirectNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtRefDirectNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtRefDirectNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAtRefDirectNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt;
+  mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtRefDirectNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtRefDirectNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackAtUnsafeRefDirectNonLocalReceiverExpr;
+  mapsPackAtUnsafeRefDirectNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtUnsafeRefDirectNonLocalReceiverExpr.setName("/map/at_unsafe_ref");
+  mapsPackAtUnsafeRefDirectNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                                 mapsPackSlotIndex};
+  mapsPackAtUnsafeRefDirectNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
+  primec::Expr mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtUnsafeRefDirectNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt;
+  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtUnsafeRefDirectNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr;
+  mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr.setName(
+      "/std/collections/mapAtUnsafeRef__generated");
+  mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr.mutableArgs() = {
+      holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
+  mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt,
+                                                                             std::nullopt};
+  primec::Expr mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverInferredStmt.mutableTemplateArgs()
+      .clear();
+  primec::Expr mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt;
+  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtUnsafeRefGeneratedAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackAtRefBareNonLocalReceiverExpr;
+  mapsPackAtRefBareNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtRefBareNonLocalReceiverExpr.setName("at_ref");
+  mapsPackAtRefBareNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                         mapsPackSlotIndex};
+  mapsPackAtRefBareNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
+  primec::Expr mapInsertArgsPackAtRefBareNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackAtRefBareNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtRefBareNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtRefBareNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAtRefBareNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt;
+  mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtRefBareNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtRefBareNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr;
+  mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr.setName("mapAtUnsafeRef__generated");
+  mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr.mutableArgs() = {
+      holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
+  mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr.mutableArgNames() = {std::nullopt,
+                                                                               std::nullopt};
+  primec::Expr mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverInferredStmt.mutableArgs() = {
       mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt.argNames = {
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverInferredStmt.mutableTemplateArgs()
+      .clear();
+  primec::Expr mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt;
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverMethodStmt.mutableArgNames() = {
       std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedInsertStmt;
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedInsertStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedInsertStmt.name = "insert__generated";
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedInsertStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedInsertStmt.setName(
+      "insert__generated");
   mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedInsertStmt.isMethodCall = false;
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedInsertStmt.args = {
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedInsertStmt.mutableArgs() = {
       mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedInsertStmt.argNames = {
-      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedInsertStmt
+      .mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedMapInsertStmt;
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedMapInsertStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedMapInsertStmt.name = "mapInsert__generated";
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedMapInsertStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedMapInsertStmt.setName(
+      "mapInsert__generated");
   mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedMapInsertStmt.isMethodCall = false;
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedMapInsertStmt.args = {
-      mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedMapInsertStmt.argNames = {
-      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedMapInsertStmt
+      .mutableArgs() = {mapsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedMapInsertStmt
+      .mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapsPackAtAliasNonLocalReceiverExpr;
-  mapsPackAtAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtAliasNonLocalReceiverExpr.name = "/std/collections/mapAt";
-  mapsPackAtAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
+  mapsPackAtAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtAliasNonLocalReceiverExpr.setName("/std/collections/mapAt");
+  mapsPackAtAliasNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                       mapsPackSlotIndex};
+  mapsPackAtAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
   primec::Expr mapInsertArgsPackAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAliasNonLocalReceiverInferredStmt.args = {mapsPackAtAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertArgsPackAliasNonLocalReceiverInferredStmt.templateArgs.clear();
+  mapInsertArgsPackAliasNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAliasNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertArgsPackAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAliasNonLocalReceiverMethodStmt.name = "insert";
+  mapInsertArgsPackAliasNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackAliasNonLocalReceiverMethodStmt.setName("insert");
   mapInsertArgsPackAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAliasNonLocalReceiverMethodStmt.args = {mapsPackAtAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapsPackAtUnsafeAliasNonLocalReceiverExpr;
-  mapsPackAtUnsafeAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtUnsafeAliasNonLocalReceiverExpr.name = "/std/collections/mapAtUnsafe";
-  mapsPackAtUnsafeAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtUnsafeAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
+  mapsPackAtUnsafeAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtUnsafeAliasNonLocalReceiverExpr.setName("/std/collections/mapAtUnsafe");
+  mapsPackAtUnsafeAliasNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                             mapsPackSlotIndex};
+  mapsPackAtUnsafeAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
   primec::Expr mapInsertArgsPackUnsafeAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackUnsafeAliasNonLocalReceiverInferredStmt.args = {mapsPackAtUnsafeAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackUnsafeAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertArgsPackUnsafeAliasNonLocalReceiverInferredStmt.templateArgs.clear();
+  mapInsertArgsPackUnsafeAliasNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtUnsafeAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackUnsafeAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackUnsafeAliasNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertArgsPackUnsafeAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackUnsafeAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackUnsafeAliasNonLocalReceiverMethodStmt.name = "insert";
+  mapInsertArgsPackUnsafeAliasNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackUnsafeAliasNonLocalReceiverMethodStmt.setName("insert");
   mapInsertArgsPackUnsafeAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackUnsafeAliasNonLocalReceiverMethodStmt.args = {mapsPackAtUnsafeAliasNonLocalReceiverExpr, keyArg,
-                                                                 valueArg};
-  mapInsertArgsPackUnsafeAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackUnsafeAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtUnsafeAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackUnsafeAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapsPackAtMethodAliasNonLocalReceiverExpr;
-  mapsPackAtMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtMethodAliasNonLocalReceiverExpr.name = "at";
+  mapsPackAtMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtMethodAliasNonLocalReceiverExpr.setName("at");
   mapsPackAtMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackAtMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
+  mapsPackAtMethodAliasNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                             mapsPackSlotIndex};
+  mapsPackAtMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
   primec::Expr mapInsertArgsPackMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackMethodAliasNonLocalReceiverInferredStmt.args = {mapsPackAtMethodAliasNonLocalReceiverExpr, keyArg,
-                                                                   valueArg};
-  mapInsertArgsPackMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertArgsPackMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
+  mapInsertArgsPackMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertArgsPackMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackMethodAliasNonLocalReceiverMethodStmt.name = "insert";
+  mapInsertArgsPackMethodAliasNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackMethodAliasNonLocalReceiverMethodStmt.setName("insert");
   mapInsertArgsPackMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackMethodAliasNonLocalReceiverMethodStmt.args = {mapsPackAtMethodAliasNonLocalReceiverExpr, keyArg,
-                                                                 valueArg};
-  mapInsertArgsPackMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr;
-  mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr.name = "at_unsafe";
+  mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr.setName("at_unsafe");
   mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
+  mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                                   mapsPackSlotIndex};
+  mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
   primec::Expr mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverInferredStmt.args = {mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr,
-                                                                         keyArg,
-                                                                         valueArg};
-  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
-                                                                              std::nullopt};
-  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt.args = {
+  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
       mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt;
+  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtUnsafeMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapsPackAtPascalMethodAliasNonLocalReceiverExpr;
-  mapsPackAtPascalMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtPascalMethodAliasNonLocalReceiverExpr.name = "At";
+  mapsPackAtPascalMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtPascalMethodAliasNonLocalReceiverExpr.setName("At");
   mapsPackAtPascalMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackAtPascalMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtPascalMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
+  mapsPackAtPascalMethodAliasNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                                   mapsPackSlotIndex};
+  mapsPackAtPascalMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
   primec::Expr mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverInferredStmt.args = {mapsPackAtPascalMethodAliasNonLocalReceiverExpr,
-                                                                           keyArg,
-                                                                           valueArg};
-  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
-                                                                                std::nullopt};
-  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt.args = {
+  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
       mapsPackAtPascalMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt,
-                                                                              std::nullopt,
-                                                                              std::nullopt};
+  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt;
+  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtPascalMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr;
-  mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr.name = "AtUnsafe";
+  mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr.setName("AtUnsafe");
   mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
+  mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr.mutableArgs() = {
+      holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
+  mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt,
+                                                                             std::nullopt};
   primec::Expr mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverInferredStmt.args = {
+  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
       mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt,
-                                                                                      std::nullopt,
-                                                                                      std::nullopt};
-  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
+  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs()
+      .clear();
   primec::Expr mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverMethodStmt.name = "insert";
+  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverMethodStmt.setName("insert");
   mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverMethodStmt.args = {
+  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
       mapsPackAtUnsafePascalMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt,
-                                                                                    std::nullopt,
-                                                                                    std::nullopt};
+  mapInsertArgsPackAtUnsafePascalMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr;
-  mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr.name = "AtRef";
+  mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr.setName("AtRef");
   mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
+  mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr.mutableArgs() = {
+      holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
+  mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt,
+                                                                          std::nullopt};
   primec::Expr mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverInferredStmt.args = {
+  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
       mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
-                                                                                   std::nullopt};
-  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
+  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverMethodStmt.name = "insert";
+  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverMethodStmt.setName("insert");
   mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverMethodStmt.args = {
+  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
       mapsPackAtRefPascalMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt,
-                                                                                 std::nullopt,
-                                                                                 std::nullopt};
+  mapInsertArgsPackAtRefPascalMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr;
-  mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr.name = "AtUnsafeRef";
+  mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr.setName("AtUnsafeRef");
   mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverInferredStmt.args = {
-      mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt,
-                                                                                         std::nullopt,
-                                                                                         std::nullopt};
-  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt.args = {
-      mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt,
-                                                                                       std::nullopt,
-                                                                                       std::nullopt};
-  primec::Expr mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr;
-  mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr.name = "mapAt__generated";
-  mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverInferredStmt.args = {
-      mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
-                                                                                      std::nullopt};
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt.args = {
-      mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt,
-                                                                                    std::nullopt,
-                                                                                    std::nullopt};
-  primec::Expr mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt;
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.name = "insert__generated";
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.isMethodCall = true;
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.args = {
-      mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.argNames = {
-      std::nullopt, std::nullopt, std::nullopt};
-  primec::Expr mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr;
-  mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr.name = "AtUnsafeRef__generated";
-  mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr,
-                                                                      mapsPackSlotIndex};
-  mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverInferredStmt.args = {
-      mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt,
-                                                                                            std::nullopt,
-                                                                                            std::nullopt};
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt.args = {
-      mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt,
-                                                                                          std::nullopt,
-                                                                                          std::nullopt};
-  primec::Expr mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt;
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.kind =
-      primec::Expr::Kind::Call;
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.name = "insert__generated";
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.args = {
-      mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.argNames = {
-      std::nullopt, std::nullopt, std::nullopt};
-  primec::Expr mapsPackMapAtMethodAliasNonLocalReceiverExpr;
-  mapsPackMapAtMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackMapAtMethodAliasNonLocalReceiverExpr.name = "mapAt";
-  mapsPackMapAtMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackMapAtMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackMapAtMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackMapAtMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverInferredStmt.args = {mapsPackMapAtMethodAliasNonLocalReceiverExpr,
-                                                                        keyArg,
-                                                                        valueArg};
-  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
-                                                                             std::nullopt};
-  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt.args = {
-      mapsPackMapAtMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  primec::Expr mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr;
-  mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr.name = "mapAtUnsafe";
-  mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverInferredStmt.args = {
-      mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
-                                                                                   std::nullopt};
-  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt.args = {
-      mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt,
-                                                                                 std::nullopt};
-  primec::Expr mapsPackAtRefMethodAliasNonLocalReceiverExpr;
-  mapsPackAtRefMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtRefMethodAliasNonLocalReceiverExpr.name = "at_ref";
-  mapsPackAtRefMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackAtRefMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtRefMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackAtRefMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverInferredStmt.args = {mapsPackAtRefMethodAliasNonLocalReceiverExpr,
-                                                                        keyArg,
-                                                                        valueArg};
-  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
-                                                                             std::nullopt};
-  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt.args = {
-      mapsPackAtRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  primec::Expr mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr;
-  mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr.name = "at_unsafe_ref";
-  mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.args = {
-      mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
-                                                                                   std::nullopt};
-  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.args = {
-      mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt,
-                                                                                 std::nullopt,
-                                                                                 std::nullopt};
-  primec::Expr mapsPackMapAtRefMethodAliasNonLocalReceiverExpr;
-  mapsPackMapAtRefMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackMapAtRefMethodAliasNonLocalReceiverExpr.name = "mapAtRef";
-  mapsPackMapAtRefMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackMapAtRefMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackMapAtRefMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
-  primec::Expr mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverInferredStmt.args = {
-      mapsPackMapAtRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
+  mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr.mutableArgs() = {
+      holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
+  mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt,
                                                                                 std::nullopt};
-  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
-  primec::Expr mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt.name = "insert";
-  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt.args = {
+  primec::Expr mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs()
+      .clear();
+  primec::Expr mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt;
+  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtUnsafeRefPascalMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr;
+  mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr.setName("mapAt__generated");
+  mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr.isMethodCall = true;
+  mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr.mutableArgs() = {
+      holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
+  mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt,
+                                                                             std::nullopt};
+  primec::Expr mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs()
+      .clear();
+  primec::Expr mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt;
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt;
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.setName(
+      "insert__generated");
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.isMethodCall = true;
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt
+      .mutableArgs() = {mapsPackMapAtGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMapAtGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt
+      .mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr;
+  mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr.setName("AtUnsafeRef__generated");
+  mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr.isMethodCall = true;
+  mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr.mutableArgs() = {
+      holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
+  mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt,
+                                                                                   std::nullopt};
+  primec::Expr mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs()
+      .clear();
+  primec::Expr mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt;
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt;
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.setName(
+      "insert__generated");
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt.isMethodCall = true;
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt
+      .mutableArgs() = {
+      mapsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtUnsafeRefGeneratedMethodAliasNonLocalReceiverGeneratedInsertMethodStmt
+      .mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackMapAtMethodAliasNonLocalReceiverExpr;
+  mapsPackMapAtMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackMapAtMethodAliasNonLocalReceiverExpr.setName("mapAt");
+  mapsPackMapAtMethodAliasNonLocalReceiverExpr.isMethodCall = true;
+  mapsPackMapAtMethodAliasNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                                mapsPackSlotIndex};
+  mapsPackMapAtMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
+  primec::Expr mapInsertArgsPackMapAtMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackMapAtMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt;
+  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackMapAtMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMapAtMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr;
+  mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr.setName("mapAtUnsafe");
+  mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr.isMethodCall = true;
+  mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr.mutableArgs() = {
+      holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
+  mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt,
+                                                                          std::nullopt};
+  primec::Expr mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt;
+  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackMapAtUnsafeMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMapAtUnsafeMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackAtRefMethodAliasNonLocalReceiverExpr;
+  mapsPackAtRefMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtRefMethodAliasNonLocalReceiverExpr.setName("at_ref");
+  mapsPackAtRefMethodAliasNonLocalReceiverExpr.isMethodCall = true;
+  mapsPackAtRefMethodAliasNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                                mapsPackSlotIndex};
+  mapsPackAtRefMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
+  primec::Expr mapInsertArgsPackAtRefMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt;
+  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtRefMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr;
+  mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr.setName("at_unsafe_ref");
+  mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr.isMethodCall = true;
+  mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr.mutableArgs() = {
+      holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
+  mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt,
+                                                                          std::nullopt};
+  primec::Expr mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
+      mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt;
+  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackAtUnsafeRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  primec::Expr mapsPackMapAtRefMethodAliasNonLocalReceiverExpr;
+  mapsPackMapAtRefMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackMapAtRefMethodAliasNonLocalReceiverExpr.setName("mapAtRef");
+  mapsPackMapAtRefMethodAliasNonLocalReceiverExpr.isMethodCall = true;
+  mapsPackMapAtRefMethodAliasNonLocalReceiverExpr.mutableArgs() = {holderMapsPackFieldLocationExpr,
+                                                                   mapsPackSlotIndex};
+  mapsPackMapAtRefMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt, std::nullopt};
+  primec::Expr mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
+  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
       mapsPackMapAtRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt, std::nullopt,
-                                                                              std::nullopt};
+  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs().clear();
+  primec::Expr mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt;
+  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt.setName("insert");
+  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
+  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
+      mapsPackMapAtRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
+  mapInsertArgsPackMapAtRefMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr;
-  mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr.kind = primec::Expr::Kind::Call;
-  mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr.name = "mapAtUnsafeRef";
+  mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr.setKind(primec::Expr::Kind::Call);
+  mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr.setName("mapAtUnsafeRef");
   mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr.isMethodCall = true;
-  mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr.args = {holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
-  mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr.argNames = {std::nullopt, std::nullopt};
+  mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr.mutableArgs() = {
+      holderMapsPackFieldLocationExpr, mapsPackSlotIndex};
+  mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr.mutableArgNames() = {std::nullopt,
+                                                                             std::nullopt};
   primec::Expr mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt = mapInsertStmt;
-  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.args = {
+  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.mutableArgs() = {
       mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.argNames = {std::nullopt, std::nullopt,
-                                                                                      std::nullopt};
-  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.templateArgs.clear();
+  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverInferredStmt.mutableTemplateArgs()
+      .clear();
   primec::Expr mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt;
-  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.name = "insert";
+  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.setKind(
+      primec::Expr::Kind::Call);
+  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.setName("insert");
   mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.isMethodCall = true;
-  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.args = {
+  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.mutableArgs() = {
       mapsPackMapAtUnsafeRefMethodAliasNonLocalReceiverExpr, keyArg, valueArg};
-  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.argNames = {std::nullopt,
-                                                                                    std::nullopt,
-                                                                                    std::nullopt};
+  mapInsertArgsPackMapAtUnsafeRefMethodAliasNonLocalReceiverMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr valuesFactoryLocationExpr;
-  valuesFactoryLocationExpr.kind = primec::Expr::Kind::Call;
-  valuesFactoryLocationExpr.name = "location";
-  valuesFactoryLocationExpr.args = {valuesFactoryCall};
-  valuesFactoryLocationExpr.argNames = {std::nullopt};
+  valuesFactoryLocationExpr.setKind(primec::Expr::Kind::Call);
+  valuesFactoryLocationExpr.setName("location");
+  valuesFactoryLocationExpr.mutableArgs() = {valuesFactoryCall};
+  valuesFactoryLocationExpr.mutableArgNames() = {std::nullopt};
   primec::Expr mapInsertLocationHelperInferredStmt = mapInsertStmt;
-  mapInsertLocationHelperInferredStmt.args = {valuesFactoryLocationExpr, keyArg, valueArg};
-  mapInsertLocationHelperInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertLocationHelperInferredStmt.templateArgs.clear();
+  mapInsertLocationHelperInferredStmt.mutableArgs() = {valuesFactoryLocationExpr, keyArg, valueArg};
+  mapInsertLocationHelperInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertLocationHelperInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertLocationHelperMethodStmt;
-  mapInsertLocationHelperMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertLocationHelperMethodStmt.name = "insert";
+  mapInsertLocationHelperMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertLocationHelperMethodStmt.setName("insert");
   mapInsertLocationHelperMethodStmt.isMethodCall = true;
-  mapInsertLocationHelperMethodStmt.args = {valuesFactoryLocationExpr, keyArg, valueArg};
-  mapInsertLocationHelperMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertLocationHelperMethodStmt.mutableArgs() = {valuesFactoryLocationExpr, keyArg, valueArg};
+  mapInsertLocationHelperMethodStmt.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
   primec::Expr holderValuesLocationExpr;
-  holderValuesLocationExpr.kind = primec::Expr::Kind::Call;
-  holderValuesLocationExpr.name = "location";
-  holderValuesLocationExpr.args = {holderValuesFieldExpr};
-  holderValuesLocationExpr.argNames = {std::nullopt};
+  holderValuesLocationExpr.setKind(primec::Expr::Kind::Call);
+  holderValuesLocationExpr.setName("location");
+  holderValuesLocationExpr.mutableArgs() = {holderValuesFieldExpr};
+  holderValuesLocationExpr.mutableArgNames() = {std::nullopt};
   primec::Expr mapInsertLocationFieldAccessInferredStmt = mapInsertStmt;
-  mapInsertLocationFieldAccessInferredStmt.args = {holderValuesLocationExpr, keyArg, valueArg};
-  mapInsertLocationFieldAccessInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertLocationFieldAccessInferredStmt.templateArgs.clear();
+  mapInsertLocationFieldAccessInferredStmt.mutableArgs() = {
+      holderValuesLocationExpr, keyArg, valueArg};
+  mapInsertLocationFieldAccessInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertLocationFieldAccessInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertLocationFieldAccessMethodStmt;
-  mapInsertLocationFieldAccessMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertLocationFieldAccessMethodStmt.name = "insert";
+  mapInsertLocationFieldAccessMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertLocationFieldAccessMethodStmt.setName("insert");
   mapInsertLocationFieldAccessMethodStmt.isMethodCall = true;
-  mapInsertLocationFieldAccessMethodStmt.args = {holderValuesLocationExpr, keyArg, valueArg};
-  mapInsertLocationFieldAccessMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertLocationFieldAccessMethodStmt.mutableArgs() = {
+      holderValuesLocationExpr, keyArg, valueArg};
+  mapInsertLocationFieldAccessMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr valuesRefFactoryCall;
-  valuesRefFactoryCall.kind = primec::Expr::Kind::Call;
-  valuesRefFactoryCall.name = "/main/makeValuesRef";
+  valuesRefFactoryCall.setKind(primec::Expr::Kind::Call);
+  valuesRefFactoryCall.setName("/main/makeValuesRef");
   primec::Expr valuesRefDerefExpr;
-  valuesRefDerefExpr.kind = primec::Expr::Kind::Call;
-  valuesRefDerefExpr.name = "dereference";
-  valuesRefDerefExpr.args = {valuesRefFactoryCall};
-  valuesRefDerefExpr.argNames = {std::nullopt};
+  valuesRefDerefExpr.setKind(primec::Expr::Kind::Call);
+  valuesRefDerefExpr.setName("dereference");
+  valuesRefDerefExpr.mutableArgs() = {valuesRefFactoryCall};
+  valuesRefDerefExpr.mutableArgNames() = {std::nullopt};
   primec::Expr valuesRefLocationExpr;
-  valuesRefLocationExpr.kind = primec::Expr::Kind::Call;
-  valuesRefLocationExpr.name = "location";
-  valuesRefLocationExpr.args = {valuesRefFactoryCall};
-  valuesRefLocationExpr.argNames = {std::nullopt};
+  valuesRefLocationExpr.setKind(primec::Expr::Kind::Call);
+  valuesRefLocationExpr.setName("location");
+  valuesRefLocationExpr.mutableArgs() = {valuesRefFactoryCall};
+  valuesRefLocationExpr.mutableArgNames() = {std::nullopt};
   primec::Expr valuesRefLocationDerefExpr;
-  valuesRefLocationDerefExpr.kind = primec::Expr::Kind::Call;
-  valuesRefLocationDerefExpr.name = "dereference";
-  valuesRefLocationDerefExpr.args = {valuesRefLocationExpr};
-  valuesRefLocationDerefExpr.argNames = {std::nullopt};
+  valuesRefLocationDerefExpr.setKind(primec::Expr::Kind::Call);
+  valuesRefLocationDerefExpr.setName("dereference");
+  valuesRefLocationDerefExpr.mutableArgs() = {valuesRefLocationExpr};
+  valuesRefLocationDerefExpr.mutableArgNames() = {std::nullopt};
   primec::Expr valuesRefNestedLocationDerefExpr;
-  valuesRefNestedLocationDerefExpr.kind = primec::Expr::Kind::Call;
-  valuesRefNestedLocationDerefExpr.name = "location";
-  valuesRefNestedLocationDerefExpr.args = {valuesRefLocationDerefExpr};
-  valuesRefNestedLocationDerefExpr.argNames = {std::nullopt};
+  valuesRefNestedLocationDerefExpr.setKind(primec::Expr::Kind::Call);
+  valuesRefNestedLocationDerefExpr.setName("location");
+  valuesRefNestedLocationDerefExpr.mutableArgs() = {valuesRefLocationDerefExpr};
+  valuesRefNestedLocationDerefExpr.mutableArgNames() = {std::nullopt};
   primec::Expr mapInsertNestedLocationDerefHelperStmt = mapInsertStmt;
-  mapInsertNestedLocationDerefHelperStmt.args = {valuesRefNestedLocationDerefExpr, keyArg, valueArg};
-  mapInsertNestedLocationDerefHelperStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertNestedLocationDerefHelperStmt.templateArgs.clear();
+  mapInsertNestedLocationDerefHelperStmt.mutableArgs() = {
+      valuesRefNestedLocationDerefExpr, keyArg, valueArg};
+  mapInsertNestedLocationDerefHelperStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertNestedLocationDerefHelperStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertNestedLocationDerefHelperMethodStmt;
-  mapInsertNestedLocationDerefHelperMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertNestedLocationDerefHelperMethodStmt.name = "insert";
+  mapInsertNestedLocationDerefHelperMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertNestedLocationDerefHelperMethodStmt.setName("insert");
   mapInsertNestedLocationDerefHelperMethodStmt.isMethodCall = true;
-  mapInsertNestedLocationDerefHelperMethodStmt.args = {valuesRefNestedLocationDerefExpr, keyArg, valueArg};
-  mapInsertNestedLocationDerefHelperMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertNestedLocationDerefHelperMethodStmt.mutableArgs() = {
+      valuesRefNestedLocationDerefExpr, keyArg, valueArg};
+  mapInsertNestedLocationDerefHelperMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapInsertDerefHelperStmt = mapInsertStmt;
-  mapInsertDerefHelperStmt.args = {valuesRefDerefExpr, keyArg, valueArg};
-  mapInsertDerefHelperStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertDerefHelperStmt.templateArgs.clear();
+  mapInsertDerefHelperStmt.mutableArgs() = {valuesRefDerefExpr, keyArg, valueArg};
+  mapInsertDerefHelperStmt.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertDerefHelperStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertDerefHelperMethodStmt;
-  mapInsertDerefHelperMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertDerefHelperMethodStmt.name = "insert";
+  mapInsertDerefHelperMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertDerefHelperMethodStmt.setName("insert");
   mapInsertDerefHelperMethodStmt.isMethodCall = true;
-  mapInsertDerefHelperMethodStmt.args = {valuesRefDerefExpr, keyArg, valueArg};
-  mapInsertDerefHelperMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertDerefHelperMethodStmt.mutableArgs() = {valuesRefDerefExpr, keyArg, valueArg};
+  mapInsertDerefHelperMethodStmt.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
   primec::Expr holderValuesRefFieldExpr;
-  holderValuesRefFieldExpr.kind = primec::Expr::Kind::Call;
-  holderValuesRefFieldExpr.name = "valuesRef";
+  holderValuesRefFieldExpr.setKind(primec::Expr::Kind::Call);
+  holderValuesRefFieldExpr.setName("valuesRef");
   holderValuesRefFieldExpr.isFieldAccess = true;
-  holderValuesRefFieldExpr.args = {holderName};
-  holderValuesRefFieldExpr.argNames = {std::nullopt};
+  holderValuesRefFieldExpr.mutableArgs() = {holderName};
+  holderValuesRefFieldExpr.mutableArgNames() = {std::nullopt};
   primec::Expr holderValuesRefDerefExpr;
-  holderValuesRefDerefExpr.kind = primec::Expr::Kind::Call;
-  holderValuesRefDerefExpr.name = "dereference";
-  holderValuesRefDerefExpr.args = {holderValuesRefFieldExpr};
-  holderValuesRefDerefExpr.argNames = {std::nullopt};
+  holderValuesRefDerefExpr.setKind(primec::Expr::Kind::Call);
+  holderValuesRefDerefExpr.setName("dereference");
+  holderValuesRefDerefExpr.mutableArgs() = {holderValuesRefFieldExpr};
+  holderValuesRefDerefExpr.mutableArgNames() = {std::nullopt};
   primec::Expr holderValuesRefLocationExpr;
-  holderValuesRefLocationExpr.kind = primec::Expr::Kind::Call;
-  holderValuesRefLocationExpr.name = "location";
-  holderValuesRefLocationExpr.args = {holderValuesRefFieldExpr};
-  holderValuesRefLocationExpr.argNames = {std::nullopt};
+  holderValuesRefLocationExpr.setKind(primec::Expr::Kind::Call);
+  holderValuesRefLocationExpr.setName("location");
+  holderValuesRefLocationExpr.mutableArgs() = {holderValuesRefFieldExpr};
+  holderValuesRefLocationExpr.mutableArgNames() = {std::nullopt};
   primec::Expr holderValuesRefLocationDerefExpr;
-  holderValuesRefLocationDerefExpr.kind = primec::Expr::Kind::Call;
-  holderValuesRefLocationDerefExpr.name = "dereference";
-  holderValuesRefLocationDerefExpr.args = {holderValuesRefLocationExpr};
-  holderValuesRefLocationDerefExpr.argNames = {std::nullopt};
+  holderValuesRefLocationDerefExpr.setKind(primec::Expr::Kind::Call);
+  holderValuesRefLocationDerefExpr.setName("dereference");
+  holderValuesRefLocationDerefExpr.mutableArgs() = {holderValuesRefLocationExpr};
+  holderValuesRefLocationDerefExpr.mutableArgNames() = {std::nullopt};
   primec::Expr holderValuesRefNestedLocationDerefExpr;
-  holderValuesRefNestedLocationDerefExpr.kind = primec::Expr::Kind::Call;
-  holderValuesRefNestedLocationDerefExpr.name = "location";
-  holderValuesRefNestedLocationDerefExpr.args = {holderValuesRefLocationDerefExpr};
-  holderValuesRefNestedLocationDerefExpr.argNames = {std::nullopt};
+  holderValuesRefNestedLocationDerefExpr.setKind(primec::Expr::Kind::Call);
+  holderValuesRefNestedLocationDerefExpr.setName("location");
+  holderValuesRefNestedLocationDerefExpr.mutableArgs() = {holderValuesRefLocationDerefExpr};
+  holderValuesRefNestedLocationDerefExpr.mutableArgNames() = {std::nullopt};
   primec::Expr mapInsertNestedLocationDerefFieldAccessStmt = mapInsertStmt;
-  mapInsertNestedLocationDerefFieldAccessStmt.args = {holderValuesRefNestedLocationDerefExpr, keyArg, valueArg};
-  mapInsertNestedLocationDerefFieldAccessStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertNestedLocationDerefFieldAccessStmt.templateArgs.clear();
+  mapInsertNestedLocationDerefFieldAccessStmt.mutableArgs() = {
+      holderValuesRefNestedLocationDerefExpr, keyArg, valueArg};
+  mapInsertNestedLocationDerefFieldAccessStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertNestedLocationDerefFieldAccessStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertNestedLocationDerefFieldAccessMethodStmt;
-  mapInsertNestedLocationDerefFieldAccessMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertNestedLocationDerefFieldAccessMethodStmt.name = "insert";
+  mapInsertNestedLocationDerefFieldAccessMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertNestedLocationDerefFieldAccessMethodStmt.setName("insert");
   mapInsertNestedLocationDerefFieldAccessMethodStmt.isMethodCall = true;
-  mapInsertNestedLocationDerefFieldAccessMethodStmt.args = {holderValuesRefNestedLocationDerefExpr, keyArg, valueArg};
-  mapInsertNestedLocationDerefFieldAccessMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertNestedLocationDerefFieldAccessMethodStmt.mutableArgs() = {
+      holderValuesRefNestedLocationDerefExpr, keyArg, valueArg};
+  mapInsertNestedLocationDerefFieldAccessMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
   primec::Expr mapInsertDerefFieldAccessInferredStmt = mapInsertStmt;
-  mapInsertDerefFieldAccessInferredStmt.args = {holderValuesRefDerefExpr, keyArg, valueArg};
-  mapInsertDerefFieldAccessInferredStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
-  mapInsertDerefFieldAccessInferredStmt.templateArgs.clear();
+  mapInsertDerefFieldAccessInferredStmt.mutableArgs() = {
+      holderValuesRefDerefExpr, keyArg, valueArg};
+  mapInsertDerefFieldAccessInferredStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
+  mapInsertDerefFieldAccessInferredStmt.mutableTemplateArgs().clear();
   primec::Expr mapInsertDerefFieldAccessMethodStmt;
-  mapInsertDerefFieldAccessMethodStmt.kind = primec::Expr::Kind::Call;
-  mapInsertDerefFieldAccessMethodStmt.name = "insert";
+  mapInsertDerefFieldAccessMethodStmt.setKind(primec::Expr::Kind::Call);
+  mapInsertDerefFieldAccessMethodStmt.setName("insert");
   mapInsertDerefFieldAccessMethodStmt.isMethodCall = true;
-  mapInsertDerefFieldAccessMethodStmt.args = {holderValuesRefDerefExpr, keyArg, valueArg};
-  mapInsertDerefFieldAccessMethodStmt.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  mapInsertDerefFieldAccessMethodStmt.mutableArgs() = {holderValuesRefDerefExpr, keyArg, valueArg};
+  mapInsertDerefFieldAccessMethodStmt.mutableArgNames() = {
+      std::nullopt, std::nullopt, std::nullopt};
 
   result.methodStmt = methodStmt;
   result.methodDef = methodDef;
@@ -1265,11 +1356,11 @@ makeInlineCallChecker(int &inlineCalls,
                                                                     const primec::ir_lowerer::LocalMap &,
                                                                     bool expectValue) {
     ++inlineCalls;
-    CHECK(callExpr.name == expectedName);
+    CHECK(callExpr.name() == expectedName);
     CHECK(callExpr.isMethodCall == expectMethodCall);
     CHECK(callee.fullPath == expectedCalleePath);
     CHECK_FALSE(expectValue);
-    CHECK(callExpr.templateArgs == expectedTemplateArgs);
+    CHECK(callExpr.templateArgs() == expectedTemplateArgs);
     return true;
   };
 }

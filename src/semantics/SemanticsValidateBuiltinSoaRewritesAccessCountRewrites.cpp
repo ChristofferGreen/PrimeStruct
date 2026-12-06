@@ -41,21 +41,19 @@ void rewriteBuiltinSoaAccessExpr(Expr &expr,
     return primec::findBuiltinSoaReceiverValueBinding(candidate, bindings, scope);
   };
 
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     rewriteBuiltinSoaAccessExpr(arg, bindings, scope, flags);
   }
-  if (expr.kind != Expr::Kind::Call || expr.args.size() != 2 ||
-      !expr.templateArgs.empty() ||
-      semantics::hasNamedArguments(expr.argNames) ||
-      expr.hasBodyArguments ||
-      !expr.bodyArguments.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.args().size() != 2 || !expr.templateArgs().empty() ||
+      semantics::hasNamedArguments(expr.argNames()) || expr.hasBodyArguments ||
+      !expr.bodyArguments().empty()) {
     return;
   }
-  const std::string helperName = builtinSoaAccessHelperName(expr.name);
+  const std::string helperName = builtinSoaAccessHelperName(expr.name());
   if (helperName.empty()) {
     return;
   }
-  const auto receiverBinding = findBuiltinSoaValueBinding(expr.args.front());
+  const auto receiverBinding = findBuiltinSoaValueBinding(expr.args().front());
   const std::string resolvedHelperName =
       receiverBinding.has_value() && receiverBinding->borrowed
           ? borrowedBuiltinSoaAccessHelperName(helperName)
@@ -73,26 +71,26 @@ void rewriteBuiltinSoaAccessExpr(Expr &expr,
   const bool hasBuiltinSoaReceiver = receiverBinding.has_value();
   const bool hasBuiltinVectorReceiver =
       !receiverBinding.has_value() &&
-      findBuiltinVectorValueBinding(expr.args.front()).has_value();
+      findBuiltinVectorValueBinding(expr.args().front()).has_value();
   if (!hasBuiltinSoaReceiver && !hasBuiltinVectorReceiver) {
     return;
   }
 
   const auto fallbackVectorBinding = receiverBinding.has_value()
                                          ? std::optional<semantics::BindingInfo>{}
-                                         : findBuiltinVectorValueBinding(expr.args.front());
+                                         : findBuiltinVectorValueBinding(expr.args().front());
 
   expr.isMethodCall = false;
   expr.isFieldAccess = false;
-  expr.name = visiblePublicSoaHelpers.count(resolvedHelperName) > 0
-                  ? semantics::publicSoaHelperTargetPath(resolvedHelperName)
-                  : semantics::compatibilitySoaHelperTargetPath(resolvedHelperName);
-  expr.namespacePrefix.clear();
-  expr.templateArgs.clear();
+  expr.setName(visiblePublicSoaHelpers.count(resolvedHelperName) > 0
+                   ? semantics::publicSoaHelperTargetPath(resolvedHelperName)
+                   : semantics::compatibilitySoaHelperTargetPath(resolvedHelperName));
+  expr.mutableNamespacePrefix().clear();
+  expr.mutableTemplateArgs().clear();
   if (receiverBinding.has_value() && !receiverBinding->binding.typeTemplateArg.empty()) {
-    expr.templateArgs.push_back(receiverBinding->binding.typeTemplateArg);
+    expr.mutableTemplateArgs().push_back(receiverBinding->binding.typeTemplateArg);
   } else if (fallbackVectorBinding.has_value() && !fallbackVectorBinding->typeTemplateArg.empty()) {
-    expr.templateArgs.push_back(fallbackVectorBinding->typeTemplateArg);
+    expr.mutableTemplateArgs().push_back(fallbackVectorBinding->typeTemplateArg);
   }
 }
 
@@ -137,21 +135,19 @@ void rewriteBuiltinSoaCountExpr(Expr &expr,
     return primec::findBuiltinSoaReceiverValueBinding(candidate, bindings, scope);
   };
 
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     rewriteBuiltinSoaCountExpr(arg, bindings, scope, flags);
   }
-  if (expr.kind != Expr::Kind::Call || expr.args.size() != 1 ||
-      !expr.templateArgs.empty() ||
-      semantics::hasNamedArguments(expr.argNames) ||
-      expr.hasBodyArguments ||
-      !expr.bodyArguments.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.args().size() != 1 || !expr.templateArgs().empty() ||
+      semantics::hasNamedArguments(expr.argNames()) || expr.hasBodyArguments ||
+      !expr.bodyArguments().empty()) {
     return;
   }
-  const std::string helperName = builtinSoaCountHelperName(expr.name);
+  const std::string helperName = builtinSoaCountHelperName(expr.name());
   if (helperName.empty()) {
     return;
   }
-  const auto receiverBinding = findBuiltinSoaValueBinding(expr.args.front());
+  const auto receiverBinding = findBuiltinSoaValueBinding(expr.args().front());
   const std::string resolvedHelperName =
       receiverBinding.has_value() && receiverBinding->borrowed
           ? borrowedBuiltinSoaCountHelperName(helperName)
@@ -164,26 +160,25 @@ void rewriteBuiltinSoaCountExpr(Expr &expr,
        (resolvedHelperName == collection_helpers::kCountRef && preserveCountRefHelper))) {
     return;
   }
-  const bool explicitOldSoaCount = isOldExplicitSoaCountHelperName(expr.name);
-  const auto fallbackVectorBinding =
-      receiverBinding.has_value() || !explicitOldSoaCount
-          ? std::optional<semantics::BindingInfo>{}
-          : findBuiltinVectorValueBinding(expr.args.front());
+  const bool explicitOldSoaCount = isOldExplicitSoaCountHelperName(expr.name());
+  const auto fallbackVectorBinding = receiverBinding.has_value() || !explicitOldSoaCount
+                                         ? std::optional<semantics::BindingInfo>{}
+                                         : findBuiltinVectorValueBinding(expr.args().front());
   if (!receiverBinding.has_value() && !fallbackVectorBinding.has_value()) {
     return;
   }
 
   expr.isMethodCall = false;
   expr.isFieldAccess = false;
-  expr.name = visiblePublicSoaHelpers.count(resolvedHelperName) > 0
-                  ? semantics::publicSoaHelperTargetPath(resolvedHelperName)
-                  : semantics::compatibilitySoaHelperTargetPath(resolvedHelperName);
-  expr.namespacePrefix.clear();
-  expr.templateArgs.clear();
+  expr.setName(visiblePublicSoaHelpers.count(resolvedHelperName) > 0
+                   ? semantics::publicSoaHelperTargetPath(resolvedHelperName)
+                   : semantics::compatibilitySoaHelperTargetPath(resolvedHelperName));
+  expr.mutableNamespacePrefix().clear();
+  expr.mutableTemplateArgs().clear();
   if (receiverBinding.has_value() && !receiverBinding->binding.typeTemplateArg.empty()) {
-    expr.templateArgs.push_back(receiverBinding->binding.typeTemplateArg);
+    expr.mutableTemplateArgs().push_back(receiverBinding->binding.typeTemplateArg);
   } else if (fallbackVectorBinding.has_value() && !fallbackVectorBinding->typeTemplateArg.empty()) {
-    expr.templateArgs.push_back(fallbackVectorBinding->typeTemplateArg);
+    expr.mutableTemplateArgs().push_back(fallbackVectorBinding->typeTemplateArg);
   }
 }
 

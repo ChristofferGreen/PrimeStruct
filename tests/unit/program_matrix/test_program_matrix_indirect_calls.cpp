@@ -97,14 +97,15 @@ main() {
 }
 
 TEST_CASE("an indirect call passes a struct and returns one") {
-  runIndirectProgram("indirect_call_struct_value", R"(
+  runIndirectProgram("indirect_call_struct_value",
+                     R"(
 [struct]
 Point {
   [i32] x{0i32}
   [i32] y{0i32}
 }
 
-[return<Point>]
+[return<Point> effects(none)]
 shift([Point] point) { return(Point{[x] point.x + 1i32, [y] point.y + 10i32}) }
 
 [function_address("/shift") return<u64>]
@@ -401,7 +402,7 @@ Event() {
   [i32] y{0i32}
 }
 
-[return<void>]
+[return<void> effects(none)]
 bump([Reference<State> mut] state, [Event] event) {
   assign(state.total, state.total + event.x + event.y)
 }
@@ -428,7 +429,7 @@ Point() {
   [i32] y{0i32}
 }
 
-[return<Point>]
+[return<Point> effects(none)]
 shift([Point] point) {
   return(Point{[x] point.x + 1i32, [y] point.y + 10i32})
 }

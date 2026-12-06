@@ -43,45 +43,49 @@ bool inferBlockBodyBindingTypeForMonomorph(const Expr &initializer,
                                            bool allowMathBare,
                                            Context &ctx,
                                            semantics::BindingInfo &infoOut) {
-  if (initializer.kind != Expr::Kind::Call || (!initializer.hasBodyArguments && initializer.bodyArguments.empty())) {
+  if (initializer.kind() != Expr::Kind::Call ||
+      (!initializer.hasBodyArguments && initializer.bodyArguments().empty())) {
     return false;
   }
-  const std::string resolved = resolveCalleePath(initializer, initializer.namespacePrefix, ctx);
+  const std::string resolved = resolveCalleePath(initializer, initializer.namespacePrefix(), ctx);
   if (ctx.sourceDefs.count(resolved) > 0) {
     return false;
   }
-  if (!initializer.args.empty() || !initializer.templateArgs.empty() || semantics::hasNamedArguments(initializer.argNames)) {
+  if (!initializer.args().empty() || !initializer.templateArgs().empty() ||
+      semantics::hasNamedArguments(initializer.argNames())) {
     return false;
   }
-  if (initializer.bodyArguments.empty()) {
+  if (initializer.bodyArguments().empty()) {
     return false;
   }
 
   LocalTypeMap blockLocals = locals;
   const Expr *valueExpr = nullptr;
   bool sawReturn = false;
-  for (const auto &bodyExpr : initializer.bodyArguments) {
+  for (const auto &bodyExpr : initializer.bodyArguments()) {
     if (bodyExpr.isBinding) {
       semantics::BindingInfo binding;
       if (extractExplicitBindingType(bodyExpr, binding)) {
-        if (binding.typeName == "auto" && bodyExpr.args.size() == 1 &&
-            inferBindingTypeForMonomorph(bodyExpr.args.front(), params, blockLocals, allowMathBare, ctx, binding)) {
-          blockLocals[bodyExpr.name] = binding;
+        if (binding.typeName == "auto" && bodyExpr.args().size() == 1 &&
+            inferBindingTypeForMonomorph(
+                bodyExpr.args().front(), params, blockLocals, allowMathBare, ctx, binding)) {
+          blockLocals[bodyExpr.name()] = binding;
         } else {
-          blockLocals[bodyExpr.name] = binding;
+          blockLocals[bodyExpr.name()] = binding;
         }
-      } else if (bodyExpr.args.size() == 1) {
-        if (inferBindingTypeForMonomorph(bodyExpr.args.front(), params, blockLocals, allowMathBare, ctx, binding)) {
-          blockLocals[bodyExpr.name] = binding;
+      } else if (bodyExpr.args().size() == 1) {
+        if (inferBindingTypeForMonomorph(
+                bodyExpr.args().front(), params, blockLocals, allowMathBare, ctx, binding)) {
+          blockLocals[bodyExpr.name()] = binding;
         }
       }
       continue;
     }
     if (semantics::isReturnCall(bodyExpr)) {
-      if (bodyExpr.args.size() != 1) {
+      if (bodyExpr.args().size() != 1) {
         return false;
       }
-      valueExpr = &bodyExpr.args.front();
+      valueExpr = &bodyExpr.args().front();
       sawReturn = true;
       continue;
     }

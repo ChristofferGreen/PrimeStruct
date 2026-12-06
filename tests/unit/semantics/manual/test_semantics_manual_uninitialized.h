@@ -3,7 +3,7 @@
 TEST_CASE("uninitialized binding accepts constructor") {
   primec::Program program;
   primec::Expr init = makeCall("uninitialized");
-  init.templateArgs = {"i32"};
+  init.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {init});
   program.definitions.push_back(makeDefinition("/main",
                                                {makeTransform("return", std::string("void"))},
@@ -27,7 +27,7 @@ TEST_CASE("uninitialized parameters are rejected") {
 TEST_CASE("uninitialized initializer type mismatch fails") {
   primec::Program program;
   primec::Expr init = makeCall("uninitialized");
-  init.templateArgs = {"i64"};
+  init.mutableTemplateArgs() = {"i64"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {init});
   program.definitions.push_back(makeDefinition("/main",
                                                {makeTransform("return", std::string("void"))},
@@ -40,7 +40,7 @@ TEST_CASE("uninitialized initializer type mismatch fails") {
 TEST_CASE("uninitialized helpers are statement-only") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   primec::Expr badBinding = makeBinding("value", {makeTransform("i32")}, {initCall});
@@ -55,7 +55,7 @@ TEST_CASE("uninitialized helpers are statement-only") {
 TEST_CASE("uninitialized init/drop allowed as statements") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   primec::Expr dropCall = makeCall("drop", {makeName("storage")});
@@ -69,7 +69,7 @@ TEST_CASE("uninitialized init/drop allowed as statements") {
 TEST_CASE("uninitialized take infers return kind") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   primec::Expr takeCall = makeCall("take", {makeName("storage")});
@@ -83,7 +83,7 @@ TEST_CASE("uninitialized take infers return kind") {
 TEST_CASE("uninitialized borrow infers return kind") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   primec::Expr borrowCall = makeCall("borrow", {makeName("storage")});
@@ -109,7 +109,7 @@ TEST_CASE("uninitialized init rejects non-storage binding") {
 TEST_CASE("uninitialized init rejects value type mismatch") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeBool(true)});
   program.definitions.push_back(makeDefinition("/main",
@@ -123,10 +123,10 @@ TEST_CASE("uninitialized init rejects value type mismatch") {
 TEST_CASE("uninitialized init validates array element types") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"array<i32>"};
+  initStorage.mutableTemplateArgs() = {"array<i32>"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("array<i32>"))}, {initStorage});
   primec::Expr arrayValue = makeCall("array", {makeBool(true)});
-  arrayValue.templateArgs = {"bool"};
+  arrayValue.mutableTemplateArgs() = {"bool"};
   primec::Expr initCall = makeCall("init", {makeName("storage"), arrayValue});
   program.definitions.push_back(makeDefinition("/main",
                                                {makeTransform("return", std::string("void"))},
@@ -139,11 +139,11 @@ TEST_CASE("uninitialized init validates array element types") {
 TEST_CASE("uninitialized init validates map key/value types") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"map<i32, string>"};
+  initStorage.mutableTemplateArgs() = {"map<i32, string>"};
   primec::Expr binding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("map<i32, string>"))}, {initStorage});
   primec::Expr mapValue = makeCall("map");
-  mapValue.templateArgs = {"i32", "bool"};
+  mapValue.mutableTemplateArgs() = {"i32", "bool"};
   primec::Expr initCall = makeCall("init", {makeName("storage"), mapValue});
   program.definitions.push_back(makeDefinition("/main",
                                                {makeTransform("return", std::string("void"))},
@@ -156,7 +156,7 @@ TEST_CASE("uninitialized init validates map key/value types") {
 TEST_CASE("uninitialized init requires uninitialized storage") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   primec::Expr initAgain = makeCall("init", {makeName("storage"), makeLiteral(2)});
@@ -171,7 +171,7 @@ TEST_CASE("uninitialized init requires uninitialized storage") {
 TEST_CASE("uninitialized drop requires initialized storage") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr dropCall = makeCall("drop", {makeName("storage")});
   program.definitions.push_back(makeDefinition("/main",
@@ -185,7 +185,7 @@ TEST_CASE("uninitialized drop requires initialized storage") {
 TEST_CASE("uninitialized storage must be dropped before end of scope") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   program.definitions.push_back(makeDefinition("/main",
@@ -199,7 +199,7 @@ TEST_CASE("uninitialized storage must be dropped before end of scope") {
 TEST_CASE("uninitialized return requires drop") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   program.definitions.push_back(makeDefinition("/main",
@@ -213,7 +213,7 @@ TEST_CASE("uninitialized return requires drop") {
 TEST_CASE("uninitialized non-void return requires drop") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   program.definitions.push_back(makeDefinition("/main",
@@ -227,7 +227,7 @@ TEST_CASE("uninitialized non-void return requires drop") {
 TEST_CASE("uninitialized drop before non-void return passes") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   primec::Expr dropCall = makeCall("drop", {makeName("storage")});
@@ -241,7 +241,7 @@ TEST_CASE("uninitialized drop before non-void return passes") {
 TEST_CASE("uninitialized if expression requires drop on all branches") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   primec::Expr thenBlock = makeCall("then", {}, {}, {makeCall("take", {makeName("storage")})});
@@ -260,7 +260,7 @@ TEST_CASE("uninitialized if expression requires drop on all branches") {
 TEST_CASE("uninitialized if expression drops on both branches") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   primec::Expr thenBlock = makeCall("then", {}, {}, {makeCall("take", {makeName("storage")})});
@@ -278,7 +278,7 @@ TEST_CASE("uninitialized if expression drops on both branches") {
 TEST_CASE("uninitialized block expression propagates take") {
   primec::Program program;
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr binding = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
   primec::Expr blockExpr = makeCall("block", {}, {}, {makeCall("take", {makeName("storage")})});
@@ -296,7 +296,7 @@ TEST_CASE("uninitialized for condition take with reinit step passes") {
       makeDefinition("/noop", {makeTransform("return", std::string("void"))}, {makeCall("/return")}));
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -319,7 +319,7 @@ TEST_CASE("uninitialized for condition take requires reinit before next check") 
       makeDefinition("/noop", {makeTransform("return", std::string("void"))}, {makeCall("/return")}));
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -342,7 +342,7 @@ TEST_CASE("uninitialized while condition take with reinit body passes") {
       makeDefinition("/noop", {makeTransform("return", std::string("void"))}, {makeCall("/return")}));
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -365,7 +365,7 @@ TEST_CASE("uninitialized while condition take requires reinit before next check"
       makeDefinition("/noop", {makeTransform("return", std::string("void"))}, {makeCall("/return")}));
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -388,7 +388,7 @@ TEST_CASE("uninitialized loop body take with reinit passes") {
       makeDefinition("/noop", {makeTransform("return", std::string("void"))}, {makeCall("/return")}));
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -411,7 +411,7 @@ TEST_CASE("uninitialized loop body take requires reinit before next iteration") 
       makeDefinition("/noop", {makeTransform("return", std::string("void"))}, {makeCall("/return")}));
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -431,7 +431,7 @@ TEST_CASE("uninitialized repeat body take with reinit passes") {
   primec::Program program;
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -452,7 +452,7 @@ TEST_CASE("uninitialized repeat body take requires reinit before next iteration"
   primec::Program program;
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -473,7 +473,7 @@ TEST_CASE("uninitialized repeat count expression effects are tracked") {
       makeDefinition("/noop", {makeTransform("return", std::string("void"))}, {makeCall("/return")}));
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -493,7 +493,7 @@ TEST_CASE("uninitialized loop literal one executes body exactly once") {
   primec::Program program;
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -512,7 +512,7 @@ TEST_CASE("uninitialized loop literal zero preserves initialized state") {
   primec::Program program;
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -532,7 +532,7 @@ TEST_CASE("uninitialized repeat literal one executes body exactly once") {
   primec::Program program;
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -550,7 +550,7 @@ TEST_CASE("uninitialized repeat false executes zero iterations") {
   primec::Program program;
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -569,7 +569,7 @@ TEST_CASE("uninitialized repeat true executes body once") {
   primec::Program program;
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});
@@ -587,7 +587,7 @@ TEST_CASE("uninitialized loop literal one leaves storage uninitialized") {
   primec::Program program;
 
   primec::Expr initStorage = makeCall("uninitialized");
-  initStorage.templateArgs = {"i32"};
+  initStorage.mutableTemplateArgs() = {"i32"};
   primec::Expr storageBinding =
       makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {initStorage});
   primec::Expr initCall = makeCall("init", {makeName("storage"), makeLiteral(1)});

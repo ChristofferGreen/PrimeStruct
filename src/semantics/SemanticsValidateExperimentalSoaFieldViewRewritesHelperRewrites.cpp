@@ -34,24 +34,23 @@ void rewriteExperimentalSoaFieldViewHelperExpr(
   const std::unordered_set<std::string> &visibleSoaFieldHelpers =
       scope.program.visibleSoaFieldHelpers;
   const std::string &definitionNamespace = scope.definitionNamespace;
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     rewriteExperimentalSoaFieldViewHelperExpr(arg, bindings, scope, structFieldInfo);
   }
-  if (expr.kind != Expr::Kind::Call || expr.isBinding ||
-      expr.hasBodyArguments || !expr.bodyArguments.empty() ||
-      semantics::hasNamedArguments(expr.argNames) ||
-      !expr.templateArgs.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.hasBodyArguments ||
+      !expr.bodyArguments().empty() || semantics::hasNamedArguments(expr.argNames()) ||
+      !expr.templateArgs().empty()) {
     return;
   }
 
   std::string fieldName;
-  if (!expr.name.empty() && expr.name.front() == '/' &&
-      semantics::splitSoaFieldViewHelperPath(expr.name, &fieldName)) {
+  if (!expr.name().empty() && expr.name().front() == '/' &&
+      semantics::splitSoaFieldViewHelperPath(expr.name(), &fieldName)) {
   } else {
-    if (!expr.namespacePrefix.empty()) {
+    if (!expr.namespacePrefix().empty()) {
       return;
     }
-    fieldName = expr.name;
+    fieldName = expr.name();
     if (!fieldName.empty() && fieldName.front() == '/') {
       fieldName.erase(fieldName.begin());
     }
@@ -67,14 +66,14 @@ void rewriteExperimentalSoaFieldViewHelperExpr(
   if (visibleSoaFieldHelpers.count(collection_helpers::kRootedSoaPrefix + fieldName) > 0) {
     return;
   }
-  if (expr.args.size() != 1) {
+  if (expr.args().size() != 1) {
     return;
   }
 
   std::string receiverElemType;
   bool receiverNeedsDereference = false;
   bool receiverUsesCanonicalSoaVector = false;
-  const Expr &receiver = expr.args.front();
+  const Expr &receiver = expr.args().front();
   std::optional<Expr> canonicalReceiverExpr;
   const Expr *getReceiverExpr = &receiver;
   auto tryReceiverBinding = [&](const semantics::BindingInfo &binding) {
@@ -116,24 +115,23 @@ void rewriteExperimentalSoaFieldViewHelperExpr(
     return candidatePathsForExprCall(callExpr, definitionNamespace, &allBindings, &structPaths);
   };
   auto tryLocationReceiverBinding = [&](const Expr &locationExpr) -> bool {
-    if (!semantics::isSimpleCallName(locationExpr, "location") ||
-        locationExpr.args.size() != 1) {
+    if (!semantics::isSimpleCallName(locationExpr, "location") || locationExpr.args().size() != 1) {
       return false;
     }
-    const Expr &locationTarget = locationExpr.args.front();
-    if (locationTarget.kind == Expr::Kind::Name) {
-      auto bindingIt = bindings.find(locationTarget.name);
+    const Expr &locationTarget = locationExpr.args().front();
+    if (locationTarget.kind() == Expr::Kind::Name) {
+      auto bindingIt = bindings.find(locationTarget.name());
       if (bindingIt != bindings.end() && tryReceiverBinding(bindingIt->second)) {
         getReceiverExpr = &locationTarget;
         return true;
       }
-      auto allBindingIt = allBindings.find(locationTarget.name);
+      auto allBindingIt = allBindings.find(locationTarget.name());
       if (allBindingIt != allBindings.end() &&
           tryReceiverBinding(allBindingIt->second)) {
         getReceiverExpr = &locationTarget;
         return true;
       }
-    } else if (locationTarget.kind == Expr::Kind::Call && !locationTarget.isBinding) {
+    } else if (locationTarget.kind() == Expr::Kind::Call && !locationTarget.isBinding) {
       for (const std::string &candidatePath : candidatePathsForCall(locationTarget)) {
         auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
         if (returnIt != soaCollectionReturnDefinitions.end() &&
@@ -152,23 +150,23 @@ void rewriteExperimentalSoaFieldViewHelperExpr(
     canonicalReceiverExpr = *normalizedReceiver;
     getReceiverExpr = &*canonicalReceiverExpr;
     const Expr *normalizedBindingSource = getReceiverExpr;
-    if (getReceiverExpr->kind == Expr::Kind::Call &&
+    if (getReceiverExpr->kind() == Expr::Kind::Call &&
         semantics::isSimpleCallName(*getReceiverExpr, "dereference") &&
-        getReceiverExpr->args.size() == 1) {
+        getReceiverExpr->args().size() == 1) {
       receiverNeedsDereference = true;
-      normalizedBindingSource = &getReceiverExpr->args.front();
+      normalizedBindingSource = &getReceiverExpr->args().front();
     }
-    if (normalizedBindingSource->kind == Expr::Kind::Name) {
-      auto bindingIt = bindings.find(normalizedBindingSource->name);
+    if (normalizedBindingSource->kind() == Expr::Kind::Name) {
+      auto bindingIt = bindings.find(normalizedBindingSource->name());
       if (bindingIt != bindings.end() && tryReceiverBinding(bindingIt->second)) {
         // handled
       } else {
-        auto allBindingIt = allBindings.find(normalizedBindingSource->name);
+        auto allBindingIt = allBindings.find(normalizedBindingSource->name());
         if (allBindingIt != allBindings.end()) {
           tryReceiverBinding(allBindingIt->second);
         }
       }
-    } else if (normalizedBindingSource->kind == Expr::Kind::Call &&
+    } else if (normalizedBindingSource->kind() == Expr::Kind::Call &&
                !normalizedBindingSource->isBinding) {
       for (const std::string &candidatePath : candidatePathsForCall(*normalizedBindingSource)) {
         auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
@@ -178,25 +176,24 @@ void rewriteExperimentalSoaFieldViewHelperExpr(
         }
       }
     }
-  } else if (receiver.kind == Expr::Kind::Name) {
-    auto bindingIt = bindings.find(receiver.name);
+  } else if (receiver.kind() == Expr::Kind::Name) {
+    auto bindingIt = bindings.find(receiver.name());
     if (bindingIt != bindings.end() && tryReceiverBinding(bindingIt->second)) {
       // handled
     } else {
-      auto allBindingIt = allBindings.find(receiver.name);
+      auto allBindingIt = allBindings.find(receiver.name());
       if (allBindingIt != allBindings.end()) {
         tryReceiverBinding(allBindingIt->second);
       }
     }
-  } else if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
+  } else if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
     if (!tryLocationReceiverBinding(receiver) &&
-        semantics::isSimpleCallName(receiver, "dereference") &&
-        receiver.args.size() == 1) {
-      const Expr &borrowedSource = receiver.args.front();
+        semantics::isSimpleCallName(receiver, "dereference") && receiver.args().size() == 1) {
+      const Expr &borrowedSource = receiver.args().front();
       if (tryLocationReceiverBinding(borrowedSource)) {
         // handled
-      } else if (borrowedSource.kind == Expr::Kind::Name) {
-        const std::string &sourceName = borrowedSource.name;
+      } else if (borrowedSource.kind() == Expr::Kind::Name) {
+        const std::string &sourceName = borrowedSource.name();
         auto bindingIt = bindings.find(sourceName);
         if (bindingIt != bindings.end()) {
           tryReceiverBinding(bindingIt->second);
@@ -207,7 +204,7 @@ void rewriteExperimentalSoaFieldViewHelperExpr(
             tryReceiverBinding(allBindingIt->second);
           }
         }
-      } else if (borrowedSource.kind == Expr::Kind::Call && !borrowedSource.isBinding) {
+      } else if (borrowedSource.kind() == Expr::Kind::Call && !borrowedSource.isBinding) {
         for (const std::string &candidatePath : candidatePathsForCall(borrowedSource)) {
           auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
           if (returnIt != soaCollectionReturnDefinitions.end() &&
@@ -240,8 +237,9 @@ void rewriteExperimentalSoaFieldViewHelperExpr(
   if (normalizedElemType.empty()) {
     return;
   }
-  const std::string lookupNamespace =
-      !getReceiverExpr->namespacePrefix.empty() ? getReceiverExpr->namespacePrefix : definitionNamespace;
+  const std::string lookupNamespace = !getReceiverExpr->namespacePrefix().empty()
+                                          ? getReceiverExpr->namespacePrefix()
+                                          : definitionNamespace;
   const std::string elementStructPath =
       semantics::resolveStructTypePath(normalizedElemType, lookupNamespace, structPaths);
   auto structIt = structFieldInfo.find(elementStructPath);
@@ -254,44 +252,44 @@ void rewriteExperimentalSoaFieldViewHelperExpr(
   }
 
   Expr fieldViewCall;
-  fieldViewCall.kind = Expr::Kind::Call;
-  fieldViewCall.name = receiverUsesCanonicalSoaVector
-                           ? collection_helpers::kCanonicalSoaFieldView
-                           : collection_paths::memberPath(collection_paths::kExperimentalSoaVectorFolder, "soaVectorFieldView");
-  fieldViewCall.templateArgs = {receiverElemType, fieldIt->second.typeText};
+  fieldViewCall.setKind(Expr::Kind::Call);
+  fieldViewCall.setName(
+      receiverUsesCanonicalSoaVector
+          ? collection_helpers::kCanonicalSoaFieldView
+          : collection_paths::memberPath(collection_paths::kExperimentalSoaVectorFolder,
+                                         "soaVectorFieldView"));
+  fieldViewCall.mutableTemplateArgs() = {receiverElemType, fieldIt->second.typeText};
   auto appendReceiverValueExpr = [&](Expr &callExpr) {
     if (!receiverNeedsDereference) {
-      callExpr.args.push_back(*getReceiverExpr);
+      callExpr.mutableArgs().push_back(*getReceiverExpr);
       return;
     }
-    if (getReceiverExpr->kind == Expr::Kind::Call &&
+    if (getReceiverExpr->kind() == Expr::Kind::Call &&
         semantics::isSimpleCallName(*getReceiverExpr, "dereference") &&
-        getReceiverExpr->args.size() == 1) {
-      callExpr.args.push_back(*getReceiverExpr);
+        getReceiverExpr->args().size() == 1) {
+      callExpr.mutableArgs().push_back(*getReceiverExpr);
       return;
     }
     Expr dereferenceCall;
-    dereferenceCall.kind = Expr::Kind::Call;
-    dereferenceCall.name = "dereference";
-    dereferenceCall.args.push_back(*getReceiverExpr);
-    dereferenceCall.argNames.resize(dereferenceCall.args.size());
+    dereferenceCall.setKind(Expr::Kind::Call);
+    dereferenceCall.setName("dereference");
+    dereferenceCall.mutableArgs().push_back(*getReceiverExpr);
+    dereferenceCall.mutableArgNames().resize(dereferenceCall.args().size());
     dereferenceCall.sourceLine = getReceiverExpr->sourceLine;
     dereferenceCall.sourceColumn = getReceiverExpr->sourceColumn;
-    callExpr.args.push_back(std::move(dereferenceCall));
+    callExpr.mutableArgs().push_back(std::move(dereferenceCall));
   };
   appendReceiverValueExpr(fieldViewCall);
-  fieldViewCall.args.push_back(makeI32LiteralExpr(
-      static_cast<uint64_t>(fieldIt->second.index),
-      expr.sourceLine,
-      expr.sourceColumn));
-  fieldViewCall.argNames.resize(fieldViewCall.args.size());
+  fieldViewCall.mutableArgs().push_back(makeI32LiteralExpr(
+      static_cast<uint64_t>(fieldIt->second.index), expr.sourceLine, expr.sourceColumn));
+  fieldViewCall.mutableArgNames().resize(fieldViewCall.args().size());
   fieldViewCall.sourceLine = expr.sourceLine;
   fieldViewCall.sourceColumn = expr.sourceColumn;
 
   expr = std::move(fieldViewCall);
   expr.isMethodCall = false;
   expr.isFieldAccess = false;
-  expr.namespacePrefix.clear();
+  expr.mutableNamespacePrefix().clear();
 }
 
 bool rewriteExperimentalSoaFieldViewHelpers(Program &program, std::string &error) {
@@ -306,7 +304,7 @@ bool rewriteExperimentalSoaFieldViewHelpers(Program &program, std::string &error
       continue;
     }
     auto isStaticField = [](const Expr &stmt) {
-      for (const auto &transform : stmt.transforms) {
+      for (const auto &transform : stmt.transforms()) {
         if (transform.name == "static") {
           return true;
         }
@@ -333,12 +331,10 @@ bool rewriteExperimentalSoaFieldViewHelpers(Program &program, std::string &error
         if (!binding.typeTemplateArg.empty()) {
           typeText += "<" + binding.typeTemplateArg + ">";
         }
-        fields.emplace(stmt.name,
-                       SoaFieldViewFieldInfo{
-                           fieldIndex,
-                           qualifySoaFieldViewTypeText(typeText,
-                                                       def.namespacePrefix,
-                                                       structPaths)});
+        fields.emplace(stmt.name(),
+                       SoaFieldViewFieldInfo{fieldIndex,
+                                             qualifySoaFieldViewTypeText(
+                                                 typeText, def.namespacePrefix, structPaths)});
       }
       ++fieldIndex;
     }

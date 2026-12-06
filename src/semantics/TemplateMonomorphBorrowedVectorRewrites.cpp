@@ -48,25 +48,25 @@ void unwrapDereferencedBorrowedVectorReceiver(Expr &expr,
                                               const LocalTypeMap &locals,
                                               bool allowMathBare,
                                               Context &ctx) {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess || expr.args.empty() ||
-      hasNamedCallArguments(expr) || !expr.templateArgs.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
+      expr.args().empty() || hasNamedCallArguments(expr) || !expr.templateArgs().empty()) {
     return;
   }
-  std::string helperName = expr.name;
+  std::string helperName = expr.name();
   if (!helperName.empty() && helperName.front() == '/') {
     helperName.erase(helperName.begin());
   }
   if (collection_helpers::borrowedVectorHelperLeaf(helperName).empty()) {
     return;
   }
-  const Expr &receiver = expr.args.front();
-  if (receiver.kind != Expr::Kind::Call || receiver.isMethodCall || receiver.isBinding ||
-      receiver.args.size() != 1 || !semantics::isSimpleCallName(receiver, "dereference")) {
+  const Expr &receiver = expr.args().front();
+  if (receiver.kind() != Expr::Kind::Call || receiver.isMethodCall || receiver.isBinding ||
+      receiver.args().size() != 1 || !semantics::isSimpleCallName(receiver, "dereference")) {
     return;
   }
   semantics::BindingInfo pointerInfo;
-  if (!inferBindingTypeForMonomorph(receiver.args.front(), params, locals, allowMathBare, ctx,
-                                    pointerInfo) ||
+  if (!inferBindingTypeForMonomorph(
+          receiver.args().front(), params, locals, allowMathBare, ctx, pointerInfo) ||
       semantics::normalizeBindingTypeName(pointerInfo.typeName) != "Reference") {
     return;
   }
@@ -77,8 +77,8 @@ void unwrapDereferencedBorrowedVectorReceiver(Expr &expr,
       semantics::normalizeBindingTypeName(vectorBase) != "vector") {
     return;
   }
-  Expr unwrapped = receiver.args.front();
-  expr.args.front() = std::move(unwrapped);
+  Expr unwrapped = receiver.args().front();
+  expr.mutableArgs().front() = std::move(unwrapped);
 }
 
 // TODO-5375: bare `count(r)` / `push(r, x)` / ... where `r` is a
@@ -90,20 +90,20 @@ bool rewriteBorrowedVectorBareHelperCall(Expr &expr,
                                          const LocalTypeMap &locals,
                                          bool allowMathBare,
                                          Context &ctx) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isBinding || expr.isFieldAccess ||
-      expr.args.empty() || !expr.templateArgs.empty() ||
-      expr.hasBodyArguments || !expr.bodyArguments.empty() || hasNamedCallArguments(expr)) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isBinding ||
+      expr.isFieldAccess || expr.args().empty() || !expr.templateArgs().empty() ||
+      expr.hasBodyArguments || !expr.bodyArguments().empty() || hasNamedCallArguments(expr)) {
     return false;
   }
-  const std::string_view leaf = collection_helpers::borrowedVectorHelperLeaf(expr.name);
-  if (leaf.empty() || ctx.sourceDefs.count("/" + expr.name) > 0 ||
-      ctx.helperOverloads.count("/" + expr.name) > 0) {
+  const std::string_view leaf = collection_helpers::borrowedVectorHelperLeaf(expr.name());
+  if (leaf.empty() || ctx.sourceDefs.count("/" + expr.name()) > 0 ||
+      ctx.helperOverloads.count("/" + expr.name()) > 0) {
     return false;
   }
   // A bare call inside a namespace or a struct method (`vs[i]` in `/Holder/get`) carries that scope as
   // its prefix; it is still the builtin helper unless the scope defines its own.
-  if (!expr.namespacePrefix.empty()) {
-    const std::string scoped = expr.namespacePrefix + "/" + expr.name;
+  if (!expr.namespacePrefix().empty()) {
+    const std::string scoped = expr.namespacePrefix() + "/" + expr.name();
     if (ctx.sourceDefs.count(scoped) > 0 || ctx.helperOverloads.count(scoped) > 0) {
       return false;
     }
@@ -114,7 +114,8 @@ bool rewriteBorrowedVectorBareHelperCall(Expr &expr,
     return false;
   }
   semantics::BindingInfo receiverInfo;
-  if (!inferBindingTypeForMonomorph(expr.args.front(), params, locals, allowMathBare, ctx, receiverInfo) ||
+  if (!inferBindingTypeForMonomorph(
+          expr.args().front(), params, locals, allowMathBare, ctx, receiverInfo) ||
       semantics::normalizeBindingTypeName(receiverInfo.typeName) != "Reference") {
     return false;
   }
@@ -125,11 +126,11 @@ bool rewriteBorrowedVectorBareHelperCall(Expr &expr,
       semantics::normalizeBindingTypeName(vectorBase) != "vector" || elementType.empty()) {
     return false;
   }
-  if (expr.sourceName.empty()) {
-    expr.sourceName = expr.name;
+  if (expr.sourceName().empty()) {
+    expr.setSourceName(expr.name());
   }
-  expr.name = borrowedPath;
-  expr.templateArgs = {elementType};
+  expr.setName(borrowedPath);
+  expr.mutableTemplateArgs() = {elementType};
   return true;
 }
 
@@ -142,24 +143,25 @@ bool rewriteReferencedStdlibVectorElementRead(Expr &expr,
                                               const LocalTypeMap &locals,
                                               bool allowMathBare,
                                               Context &ctx) {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
-      expr.args.size() != 2 || !expr.templateArgs.empty() || expr.hasBodyArguments ||
-      !expr.bodyArguments.empty() || hasNamedCallArguments(expr) ||
-      (expr.name != "at" && expr.name != "at_unsafe")) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
+      expr.args().size() != 2 || !expr.templateArgs().empty() || expr.hasBodyArguments ||
+      !expr.bodyArguments().empty() || hasNamedCallArguments(expr) ||
+      (expr.name() != "at" && expr.name() != "at_unsafe")) {
     return false;
   }
-  if (ctx.sourceDefs.count("/" + expr.name) > 0 || ctx.helperOverloads.count("/" + expr.name) > 0) {
+  if (ctx.sourceDefs.count("/" + expr.name()) > 0 ||
+      ctx.helperOverloads.count("/" + expr.name()) > 0) {
     return false;
   }
-  if (!expr.namespacePrefix.empty()) {
-    const std::string scoped = expr.namespacePrefix + "/" + expr.name;
+  if (!expr.namespacePrefix().empty()) {
+    const std::string scoped = expr.namespacePrefix() + "/" + expr.name();
     if (ctx.sourceDefs.count(scoped) > 0 || ctx.helperOverloads.count(scoped) > 0) {
       return false;
     }
   }
   semantics::BindingInfo receiverInfo;
   if (!inferBindingTypeForMonomorph(
-          expr.args.front(), params, locals, allowMathBare, ctx, receiverInfo) ||
+          expr.args().front(), params, locals, allowMathBare, ctx, receiverInfo) ||
       semantics::normalizeBindingTypeName(receiverInfo.typeName) != "Reference") {
     return false;
   }
@@ -169,14 +171,14 @@ bool rewriteReferencedStdlibVectorElementRead(Expr &expr,
     return false;
   }
   Expr dereference;
-  dereference.kind = Expr::Kind::Call;
-  dereference.name = "dereference";
-  dereference.namespacePrefix = expr.namespacePrefix;
-  dereference.sourceLine = expr.args.front().sourceLine;
-  dereference.sourceColumn = expr.args.front().sourceColumn;
-  dereference.args.push_back(std::move(expr.args.front()));
-  dereference.argNames.assign(1, std::nullopt);
-  expr.args.front() = std::move(dereference);
+  dereference.setKind(Expr::Kind::Call);
+  dereference.setName("dereference");
+  dereference.setNamespacePrefix(expr.namespacePrefix());
+  dereference.sourceLine = expr.args().front().sourceLine;
+  dereference.sourceColumn = expr.args().front().sourceColumn;
+  dereference.mutableArgs().push_back(std::move(expr.mutableArgs().front()));
+  dereference.mutableArgNames().assign(1, std::nullopt);
+  expr.mutableArgs().front() = std::move(dereference);
   // The method form `r.at(i)` is the same read.
   expr.isMethodCall = false;
   return true;

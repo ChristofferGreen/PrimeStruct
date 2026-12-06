@@ -9,17 +9,17 @@ TEST_CASE("ir lowerer count access helpers classify canonical counts and defer v
   vectorLocals.emplace("values", vectorInfo);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.args.resize(1);
-  callExpr.args.front().kind = primec::Expr::Kind::Name;
-  callExpr.args.front().name = "argv";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.mutableArgs().resize(1);
+  callExpr.mutableArgs().front().setKind(primec::Expr::Kind::Name);
+  callExpr.mutableArgs().front().setName("argv");
 
-  callExpr.name = "count";
+  callExpr.setName("count");
   CHECK(primec::ir_lowerer::isArrayCountCall(callExpr, vectorLocals, true, "argv"));
 
-  callExpr.name = "/std/collections/vector/count";
+  callExpr.setName("/std/collections/vector/count");
   CHECK_FALSE(primec::ir_lowerer::isArrayCountCall(callExpr, vectorLocals, true, "argv"));
-  callExpr.name = "/std/collections/vector/count__ti32";
+  callExpr.setName("/std/collections/vector/count__ti32");
   CHECK_FALSE(primec::ir_lowerer::isArrayCountCall(callExpr, vectorLocals, true, "argv"));
 
   // TODO-5247: a bare `count(argv)` call's namespacePrefix reflects the
@@ -29,49 +29,49 @@ TEST_CASE("ir lowerer count access helpers classify canonical counts and defer v
   // case above. Only field-access/method receivers keep the stricter,
   // namespace-gated classification (see isUnqualifiedCollectionBuiltinName
   // in IrLowererCountAccessClassifiers.cpp).
-  callExpr.name = "count";
-  callExpr.namespacePrefix = "/std/collections/vector";
+  callExpr.setName("count");
+  callExpr.setNamespacePrefix("/std/collections/vector");
   CHECK(primec::ir_lowerer::isArrayCountCall(callExpr, vectorLocals, true, "argv"));
   callExpr.isMethodCall = true;
   CHECK_FALSE(primec::ir_lowerer::isArrayCountCall(callExpr, vectorLocals, true, "argv"));
   callExpr.isMethodCall = false;
 
   primec::Expr vectorTemporary;
-  vectorTemporary.kind = primec::Expr::Kind::Call;
-  vectorTemporary.name = "/std/collections/vector/vector";
-  vectorTemporary.templateArgs = {"i32"};
-  callExpr.args = {vectorTemporary};
-  callExpr.name = "/std/collections/vector/capacity";
-  callExpr.namespacePrefix.clear();
+  vectorTemporary.setKind(primec::Expr::Kind::Call);
+  vectorTemporary.setName("/std/collections/vector/vector");
+  vectorTemporary.mutableTemplateArgs() = {"i32"};
+  callExpr.mutableArgs() = {vectorTemporary};
+  callExpr.setName("/std/collections/vector/capacity");
+  callExpr.mutableNamespacePrefix().clear();
   CHECK_FALSE(primec::ir_lowerer::isVectorCapacityCall(callExpr, vectorLocals));
-  callExpr.name = "/std/collections/vector/capacity__ti32";
+  callExpr.setName("/std/collections/vector/capacity__ti32");
   CHECK_FALSE(primec::ir_lowerer::isVectorCapacityCall(callExpr, vectorLocals));
 
   std::string accessName;
-  callExpr.args.resize(2);
-  callExpr.args.back().kind = primec::Expr::Kind::Literal;
-  callExpr.args.back().literalValue = 0;
+  callExpr.mutableArgs().resize(2);
+  callExpr.mutableArgs().back().setKind(primec::Expr::Kind::Literal);
+  callExpr.mutableArgs().back().setLiteralValue(0);
 
-  callExpr.name = "/std/collections/vector/at";
+  callExpr.setName("/std/collections/vector/at");
   CHECK_FALSE(primec::ir_lowerer::getBuiltinArrayAccessName(callExpr, accessName));
-  callExpr.name = "/std/collections/vector/at__ti32";
+  callExpr.setName("/std/collections/vector/at__ti32");
   CHECK_FALSE(primec::ir_lowerer::getBuiltinArrayAccessName(callExpr, accessName));
 
-  callExpr.name = "at_unsafe";
-  callExpr.namespacePrefix = "/std/collections/vector";
+  callExpr.setName("at_unsafe");
+  callExpr.setNamespacePrefix("/std/collections/vector");
   CHECK_FALSE(primec::ir_lowerer::getBuiltinArrayAccessName(callExpr, accessName));
   callExpr.isMethodCall = true;
   CHECK_FALSE(primec::ir_lowerer::getBuiltinArrayAccessName(callExpr, accessName));
   callExpr.isMethodCall = false;
-  callExpr.name = "/std/collections/vector/at_unsafe__ti32";
-  callExpr.namespacePrefix.clear();
+  callExpr.setName("/std/collections/vector/at_unsafe__ti32");
+  callExpr.mutableNamespacePrefix().clear();
   CHECK_FALSE(primec::ir_lowerer::getBuiltinArrayAccessName(callExpr, accessName));
 
-  callExpr.namespacePrefix.clear();
-  callExpr.name = "/std/collections/vector/at";
+  callExpr.mutableNamespacePrefix().clear();
+  callExpr.setName("/std/collections/vector/at");
   CHECK_FALSE(primec::ir_lowerer::getBuiltinArrayAccessName(callExpr, accessName));
 
-  callExpr.name = "/std/collections/experimental_vector/vectorAtUnsafe";
+  callExpr.setName("/std/collections/experimental_vector/vectorAtUnsafe");
   CHECK(primec::ir_lowerer::getBuiltinArrayAccessName(callExpr, accessName));
   CHECK(accessName == "at_unsafe");
 }
@@ -81,23 +81,23 @@ TEST_CASE("ir lowerer count access helpers normalize parser-shaped canonical map
   using Result = primec::ir_lowerer::CountAccessCallEmitResult;
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Literal;
-  keyExpr.literalValue = 1;
+  keyExpr.setKind(primec::Expr::Kind::Literal);
+  keyExpr.setLiteralValue(1);
 
   primec::Expr targetExpr;
-  targetExpr.kind = primec::Expr::Kind::Call;
-  targetExpr.name = "at";
-  targetExpr.namespacePrefix = "/std/collections/map";
-  targetExpr.args = {valuesName, keyExpr};
+  targetExpr.setKind(primec::Expr::Kind::Call);
+  targetExpr.setName("at");
+  targetExpr.setNamespacePrefix("/std/collections/map");
+  targetExpr.mutableArgs() = {valuesName, keyExpr};
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "/std/collections/map/count";
-  callExpr.args = {targetExpr};
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("/std/collections/map/count");
+  callExpr.mutableArgs() = {targetExpr};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -230,13 +230,13 @@ TEST_CASE("ir lowerer count access helpers prefer graph facts for runtime string
   using Result = primec::ir_lowerer::CountAccessCallEmitResult;
 
   primec::Expr valueName;
-  valueName.kind = primec::Expr::Kind::Name;
-  valueName.name = "value";
+  valueName.setKind(primec::Expr::Kind::Name);
+  valueName.setName("value");
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "/std/collections/map/count";
-  callExpr.args = {valueName};
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("/std/collections/map/count");
+  callExpr.mutableArgs() = {valueName};
 
   primec::ir_lowerer::LocalMap staleStringLocals;
   primec::ir_lowerer::LocalInfo staleStringInfo;
@@ -368,25 +368,25 @@ TEST_CASE("ir lowerer count access helpers resolve string map access emission by
 
   auto makeCountAtExpr = [](uint64_t accessNodeId, uint64_t targetNodeId) {
     primec::Expr valuesName;
-    valuesName.kind = primec::Expr::Kind::Name;
-    valuesName.name = "values";
+    valuesName.setKind(primec::Expr::Kind::Name);
+    valuesName.setName("values");
     valuesName.semanticNodeId = targetNodeId;
 
     primec::Expr keyExpr;
-    keyExpr.kind = primec::Expr::Kind::Literal;
+    keyExpr.setKind(primec::Expr::Kind::Literal);
     keyExpr.intWidth = 32;
-    keyExpr.literalValue = 1;
+    keyExpr.setLiteralValue(1);
 
     primec::Expr accessExpr;
-    accessExpr.kind = primec::Expr::Kind::Call;
-    accessExpr.name = "at";
+    accessExpr.setKind(primec::Expr::Kind::Call);
+    accessExpr.setName("at");
     accessExpr.semanticNodeId = accessNodeId;
-    accessExpr.args = {valuesName, keyExpr};
+    accessExpr.mutableArgs() = {valuesName, keyExpr};
 
     primec::Expr countExpr;
-    countExpr.kind = primec::Expr::Kind::Call;
-    countExpr.name = "count";
-    countExpr.args = {accessExpr};
+    countExpr.setKind(primec::Expr::Kind::Call);
+    countExpr.setName("count");
+    countExpr.mutableArgs() = {accessExpr};
     return countExpr;
   };
 
@@ -555,8 +555,8 @@ TEST_CASE("ir lowerer string literal helper resolves string table targets") {
   };
 
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::StringLiteral;
-  literalExpr.stringValue = "\"hello\"utf8";
+  literalExpr.setKind(primec::Expr::Kind::StringLiteral);
+  literalExpr.setStringValue("\"hello\"utf8");
 
   int32_t stringIndex = -1;
   size_t length = 0;
@@ -575,8 +575,8 @@ TEST_CASE("ir lowerer string literal helper resolves string table targets") {
   locals.emplace("name", local);
 
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "name";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("name");
   REQUIRE(primec::ir_lowerer::resolveStringTableTarget(
       nameExpr, locals, stringTable, internString, stringIndex, length, error));
   CHECK(stringIndex == 0);
@@ -635,8 +635,8 @@ TEST_CASE("ir lowerer string literal helper builds string table target resolver"
       primec::ir_lowerer::makeResolveStringTableTarget(stringTable, internString, error);
 
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::StringLiteral;
-  literalExpr.stringValue = "\"hello\"utf8";
+  literalExpr.setKind(primec::Expr::Kind::StringLiteral);
+  literalExpr.setStringValue("\"hello\"utf8");
   int32_t stringIndex = -1;
   size_t length = 0;
   REQUIRE(resolveStringTableTarget(literalExpr, primec::ir_lowerer::LocalMap{}, stringIndex, length));
@@ -650,8 +650,8 @@ TEST_CASE("ir lowerer string literal helper builds string table target resolver"
   local.stringIndex = 0;
   locals.emplace("name", local);
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "name";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("name");
   REQUIRE(resolveStringTableTarget(nameExpr, locals, stringIndex, length));
   CHECK(stringIndex == 0);
   CHECK(length == 5);
@@ -666,8 +666,8 @@ TEST_CASE("ir lowerer string literal helper builds bundled context") {
   CHECK(helpers.internString("hello") == 0);
 
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::StringLiteral;
-  literalExpr.stringValue = "\"hello\"utf8";
+  literalExpr.setKind(primec::Expr::Kind::StringLiteral);
+  literalExpr.setStringValue("\"hello\"utf8");
   int32_t stringIndex = -1;
   size_t length = 0;
   REQUIRE(helpers.resolveStringTableTarget(literalExpr, primec::ir_lowerer::LocalMap{}, stringIndex, length));
@@ -684,8 +684,8 @@ TEST_CASE("ir lowerer string literal helper builds bundled context") {
   locals.emplace("bad", local);
 
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "bad";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("bad");
   CHECK_FALSE(helpers.resolveStringTableTarget(nameExpr, locals, stringIndex, length));
   CHECK(error == "native backend missing string table data for: bad");
 }
@@ -705,8 +705,8 @@ TEST_CASE("ir lowerer string literal helper reports table-target diagnostics") {
   locals.emplace("bad", local);
 
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "bad";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("bad");
   int32_t stringIndex = -1;
   size_t length = 0;
   std::string error;

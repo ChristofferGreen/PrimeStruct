@@ -238,14 +238,14 @@ bool isDefaultExprAllowed(const Expr &expr, const std::function<bool(const Expr 
   if (expr.isBinding) {
     return false;
   }
-  if (expr.kind == Expr::Kind::Name) {
+  if (expr.kind() == Expr::Kind::Name) {
     return false;
   }
-  if (expr.kind == Expr::Kind::Call) {
-    if (hasNamedArguments(expr.argNames)) {
+  if (expr.kind() == Expr::Kind::Call) {
+    if (hasNamedArguments(expr.argNames())) {
       return false;
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return false;
     }
     if (resolvesToDefinition(expr)) {
@@ -261,7 +261,7 @@ bool isDefaultExprAllowed(const Expr &expr, const std::function<bool(const Expr 
           isIfCall(expr) || isMatchCall(expr))) {
       return false;
     }
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       if (!isDefaultExprAllowed(arg, resolvesToDefinition)) {
         return false;
       }
@@ -277,21 +277,22 @@ bool isDefaultExprAllowed(const Expr &expr) {
 }
 
 std::string inferPrimitiveBindingTypeFromInitializer(const Expr &expr) {
-  if (expr.kind == Expr::Kind::Literal) {
+  if (expr.kind() == Expr::Kind::Literal) {
     return expr.integerTypeName();
   }
-  if (expr.kind == Expr::Kind::BoolLiteral) {
+  if (expr.kind() == Expr::Kind::BoolLiteral) {
     return "bool";
   }
-  if (expr.kind == Expr::Kind::FloatLiteral) {
+  if (expr.kind() == Expr::Kind::FloatLiteral) {
     return expr.floatWidth == 64 ? "f64" : "f32";
   }
-  if (expr.kind == Expr::Kind::StringLiteral) {
+  if (expr.kind() == Expr::Kind::StringLiteral) {
     return "string";
   }
   std::string builtinName;
-  if (expr.kind == Expr::Kind::Call && getBuiltinConvertName(expr, builtinName) && expr.templateArgs.size() == 1) {
-    const std::string &typeName = expr.templateArgs.front();
+  if (expr.kind() == Expr::Kind::Call && getBuiltinConvertName(expr, builtinName) &&
+      expr.templateArgs().size() == 1) {
+    const std::string &typeName = expr.templateArgs().front();
     if (isPrimitiveBindingTypeName(typeName)) {
       return typeName;
     }
@@ -319,32 +320,35 @@ bool tryInferBindingTypeFromInitializer(const Expr &initializer,
     bindingOut.typeTemplateArg.clear();
     return true;
   }
-  if (initializer.kind == Expr::Kind::Call && initializer.isMethodCall && initializer.args.size() >= 1) {
-    if (!initializer.templateArgs.empty() || initializer.hasBodyArguments || !initializer.bodyArguments.empty()) {
+  if (initializer.kind() == Expr::Kind::Call && initializer.isMethodCall &&
+      initializer.args().size() >= 1) {
+    if (!initializer.templateArgs().empty() || initializer.hasBodyArguments ||
+        !initializer.bodyArguments().empty()) {
       return false;
     }
-    const Expr &receiver = initializer.args.front();
-    if (receiver.kind == Expr::Kind::Name && receiver.name == "Result" && initializer.name == "error" &&
-        initializer.args.size() == 2) {
+    const Expr &receiver = initializer.args().front();
+    if (receiver.kind() == Expr::Kind::Name && receiver.name() == "Result" &&
+        initializer.name() == "error" && initializer.args().size() == 2) {
       bindingOut.typeName = "bool";
       bindingOut.typeTemplateArg.clear();
       return true;
     }
-    if (receiver.kind == Expr::Kind::Name && receiver.name == "Result" && initializer.name == "why" &&
-        initializer.args.size() == 2) {
+    if (receiver.kind() == Expr::Kind::Name && receiver.name() == "Result" &&
+        initializer.name() == "why" && initializer.args().size() == 2) {
       bindingOut.typeName = "string";
       bindingOut.typeTemplateArg.clear();
       return true;
     }
-    if (initializer.name == "why" && initializer.args.size() == 1 && receiver.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(receiver.name)) {
+    if (initializer.name() == "why" && initializer.args().size() == 1 &&
+        receiver.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(receiver.name())) {
         if (paramBinding->typeName == "FileError") {
           bindingOut.typeName = "string";
           bindingOut.typeTemplateArg.clear();
           return true;
         }
       }
-      auto localIt = locals.find(receiver.name);
+      auto localIt = locals.find(receiver.name());
       if (localIt != locals.end() && localIt->second.typeName == "FileError") {
         bindingOut.typeName = "string";
         bindingOut.typeTemplateArg.clear();
@@ -352,8 +356,8 @@ bool tryInferBindingTypeFromInitializer(const Expr &initializer,
       }
     }
   }
-  if (initializer.kind == Expr::Kind::Name) {
-    const std::string &name = initializer.name;
+  if (initializer.kind() == Expr::Kind::Name) {
+    const std::string &name = initializer.name();
     if (const BindingInfo *paramBinding = findParamBinding(name)) {
       bindingOut.typeName = paramBinding->typeName;
       bindingOut.typeTemplateArg = paramBinding->typeTemplateArg;
@@ -367,37 +371,37 @@ bool tryInferBindingTypeFromInitializer(const Expr &initializer,
     }
     return false;
   }
-  if (initializer.kind == Expr::Kind::Call) {
+  if (initializer.kind() == Expr::Kind::Call) {
     if (!initializer.isMethodCall && !initializer.isBinding && !initializer.hasBodyArguments &&
-        initializer.bodyArguments.empty() && initializer.args.empty() &&
-        (initializer.name == "uninitialized" || initializer.name == "/uninitialized") &&
-        initializer.templateArgs.size() == 1) {
+        initializer.bodyArguments().empty() && initializer.args().empty() &&
+        (initializer.name() == "uninitialized" || initializer.name() == "/uninitialized") &&
+        initializer.templateArgs().size() == 1) {
       bindingOut.typeName = "uninitialized";
-      bindingOut.typeTemplateArg = initializer.templateArgs.front();
+      bindingOut.typeTemplateArg = initializer.templateArgs().front();
       return true;
     }
     std::string collection;
     if (getBuiltinCollectionName(initializer, collection)) {
-      if ((collection == "array" || collection == "vector") && initializer.templateArgs.size() == 1) {
+      if ((collection == "array" || collection == "vector") &&
+          initializer.templateArgs().size() == 1) {
         bindingOut.typeName = collection;
-        bindingOut.typeTemplateArg = initializer.templateArgs.front();
+        bindingOut.typeTemplateArg = initializer.templateArgs().front();
         return true;
       }
-      if (collection == "map" && initializer.templateArgs.size() == 2) {
+      if (collection == "map" && initializer.templateArgs().size() == 2) {
         bindingOut.typeName = "map";
-        bindingOut.typeTemplateArg = joinTemplateArgs(initializer.templateArgs);
+        bindingOut.typeTemplateArg = joinTemplateArgs(initializer.templateArgs());
         return true;
       }
     }
-    if (!initializer.isMethodCall && !initializer.isBinding &&
-        !initializer.hasBodyArguments && initializer.bodyArguments.empty() &&
-        !initializer.templateArgs.empty()) {
-      const std::string normalizedName = normalizeBindingTypeName(initializer.name);
+    if (!initializer.isMethodCall && !initializer.isBinding && !initializer.hasBodyArguments &&
+        initializer.bodyArguments().empty() && !initializer.templateArgs().empty()) {
+      const std::string normalizedName = normalizeBindingTypeName(initializer.name());
       if (normalizedName == "tuple" ||
           normalizedName == "std/tuple/tuple" ||
           normalizedName == "/std/tuple/tuple") {
-        bindingOut.typeName = initializer.name;
-        bindingOut.typeTemplateArg = joinTemplateArgs(initializer.templateArgs);
+        bindingOut.typeName = initializer.name();
+        bindingOut.typeTemplateArg = joinTemplateArgs(initializer.templateArgs());
         return true;
       }
     }
@@ -481,13 +485,13 @@ bool tryInferBindingTypeFromInitializer(const Expr &initializer,
     if (!inferred.empty()) {
       return returnKindForTypeName(normalizeBindingTypeName(inferred));
     }
-    if (expr.kind == Expr::Kind::Name) {
-      if (isBuiltinMathConstant(expr.name, allowMathBare)) {
+    if (expr.kind() == Expr::Kind::Name) {
+      if (isBuiltinMathConstant(expr.name(), allowMathBare)) {
         return ReturnKind::Float64;
       }
-      const BindingInfo *binding = findParamBinding(expr.name);
+      const BindingInfo *binding = findParamBinding(expr.name());
       if (!binding) {
-        auto it = locals.find(expr.name);
+        auto it = locals.find(expr.name());
         if (it != locals.end()) {
           binding = &it->second;
         }
@@ -502,18 +506,18 @@ bool tryInferBindingTypeFromInitializer(const Expr &initializer,
       ReturnKind kind = returnKindForTypeName(normalizeBindingTypeName(binding->typeName));
       return kind == ReturnKind::Unknown ? ReturnKind::Unknown : kind;
     }
-    if (expr.kind == Expr::Kind::Call) {
+    if (expr.kind() == Expr::Kind::Call) {
       if (expr.isMethodCall) {
-        if (expr.args.size() == 1 &&
+        if (expr.args().size() == 1 &&
             (isSimpleCallName(expr, "count") || isSimpleCallName(expr, "capacity"))) {
           return ReturnKind::Int;
         }
         return ReturnKind::Unknown;
       }
-      if (expr.hasBodyArguments && expr.args.empty()) {
+      if (expr.hasBodyArguments && expr.args().empty()) {
         ReturnKind last = ReturnKind::Unknown;
         bool sawValue = false;
-        for (const auto &bodyExpr : expr.bodyArguments) {
+        for (const auto &bodyExpr : expr.bodyArguments()) {
           if (bodyExpr.isBinding) {
             continue;
           }
@@ -530,16 +534,16 @@ bool tryInferBindingTypeFromInitializer(const Expr &initializer,
         if (builtinName == "is_nan" || builtinName == "is_inf" || builtinName == "is_finite") {
           return ReturnKind::Bool;
         }
-        if (builtinName == "lerp" && expr.args.size() == 3) {
-          ReturnKind result = inferPrimitiveReturnKind(expr.args[0]);
-          result = combineNumeric(result, inferPrimitiveReturnKind(expr.args[1]));
-          result = combineNumeric(result, inferPrimitiveReturnKind(expr.args[2]));
+        if (builtinName == "lerp" && expr.args().size() == 3) {
+          ReturnKind result = inferPrimitiveReturnKind(expr.args()[0]);
+          result = combineNumeric(result, inferPrimitiveReturnKind(expr.args()[1]));
+          result = combineNumeric(result, inferPrimitiveReturnKind(expr.args()[2]));
           return result;
         }
-        if (expr.args.empty()) {
+        if (expr.args().empty()) {
           return ReturnKind::Unknown;
         }
-        ReturnKind argKind = inferPrimitiveReturnKind(expr.args.front());
+        ReturnKind argKind = inferPrimitiveReturnKind(expr.args().front());
         if (argKind == ReturnKind::Float64) {
           return ReturnKind::Float64;
         }
@@ -556,77 +560,78 @@ bool tryInferBindingTypeFromInitializer(const Expr &initializer,
       }
       if (getBuiltinOperatorName(expr, builtinName)) {
         if (builtinName == "negate") {
-          if (expr.args.size() != 1) {
+          if (expr.args().size() != 1) {
             return ReturnKind::Unknown;
           }
-          ReturnKind argKind = inferPrimitiveReturnKind(expr.args.front());
+          ReturnKind argKind = inferPrimitiveReturnKind(expr.args().front());
           if (argKind == ReturnKind::Bool || argKind == ReturnKind::Void) {
             return ReturnKind::Unknown;
           }
           return argKind;
         }
-        if (expr.args.size() != 2) {
+        if (expr.args().size() != 2) {
           return ReturnKind::Unknown;
         }
-        ReturnKind left = inferPrimitiveReturnKind(expr.args[0]);
-        ReturnKind right = inferPrimitiveReturnKind(expr.args[1]);
+        ReturnKind left = inferPrimitiveReturnKind(expr.args()[0]);
+        ReturnKind right = inferPrimitiveReturnKind(expr.args()[1]);
         return combineNumeric(left, right);
       }
       if (getBuiltinClampName(expr, builtinName, allowMathBare)) {
-        if (expr.args.size() != 3) {
+        if (expr.args().size() != 3) {
           return ReturnKind::Unknown;
         }
-        ReturnKind result = inferPrimitiveReturnKind(expr.args[0]);
-        result = combineNumeric(result, inferPrimitiveReturnKind(expr.args[1]));
-        result = combineNumeric(result, inferPrimitiveReturnKind(expr.args[2]));
+        ReturnKind result = inferPrimitiveReturnKind(expr.args()[0]);
+        result = combineNumeric(result, inferPrimitiveReturnKind(expr.args()[1]));
+        result = combineNumeric(result, inferPrimitiveReturnKind(expr.args()[2]));
         return result;
       }
       if (getBuiltinMinMaxName(expr, builtinName, allowMathBare)) {
-        if (expr.args.size() != 2) {
+        if (expr.args().size() != 2) {
           return ReturnKind::Unknown;
         }
-        ReturnKind result = inferPrimitiveReturnKind(expr.args[0]);
-        result = combineNumeric(result, inferPrimitiveReturnKind(expr.args[1]));
+        ReturnKind result = inferPrimitiveReturnKind(expr.args()[0]);
+        result = combineNumeric(result, inferPrimitiveReturnKind(expr.args()[1]));
         return result;
       }
       if (getBuiltinAbsSignName(expr, builtinName, allowMathBare)) {
-        if (expr.args.size() != 1) {
+        if (expr.args().size() != 1) {
           return ReturnKind::Unknown;
         }
-        ReturnKind argKind = inferPrimitiveReturnKind(expr.args.front());
+        ReturnKind argKind = inferPrimitiveReturnKind(expr.args().front());
         if (argKind == ReturnKind::Bool || argKind == ReturnKind::Void) {
           return ReturnKind::Unknown;
         }
         return argKind;
       }
       if (getBuiltinSaturateName(expr, builtinName, allowMathBare)) {
-        if (expr.args.size() != 1) {
+        if (expr.args().size() != 1) {
           return ReturnKind::Unknown;
         }
-        ReturnKind argKind = inferPrimitiveReturnKind(expr.args.front());
+        ReturnKind argKind = inferPrimitiveReturnKind(expr.args().front());
         if (argKind == ReturnKind::Bool || argKind == ReturnKind::Void) {
           return ReturnKind::Unknown;
         }
         return argKind;
       }
       if (getBuiltinConvertName(expr, builtinName)) {
-        if (expr.templateArgs.size() != 1) {
+        if (expr.templateArgs().size() != 1) {
           return ReturnKind::Unknown;
         }
-        ReturnKind kind = returnKindForTypeName(normalizeBindingTypeName(expr.templateArgs.front()));
+        ReturnKind kind =
+            returnKindForTypeName(normalizeBindingTypeName(expr.templateArgs().front()));
         return kind == ReturnKind::Unknown ? ReturnKind::Unknown : kind;
       }
       if (getBuiltinMutationName(expr, builtinName)) {
-        if (expr.args.size() != 1) {
+        if (expr.args().size() != 1) {
           return ReturnKind::Unknown;
         }
-        return inferPrimitiveReturnKind(expr.args.front());
+        return inferPrimitiveReturnKind(expr.args().front());
       }
       if (isAssignCall(expr)) {
-        if (expr.args.size() != 2) {
+        if (expr.args().size() != 2) {
           return ReturnKind::Unknown;
         }
-        return inferPrimitiveReturnKind(expr.args[1]);
+        return inferPrimitiveReturnKind(expr.args()[1]);
       }
       if (isMatchCall(expr)) {
         Expr expanded;
@@ -637,11 +642,11 @@ bool tryInferBindingTypeFromInitializer(const Expr &initializer,
         return inferPrimitiveReturnKind(expanded);
       }
       if (isIfCall(expr)) {
-        if (expr.args.size() != 3) {
+        if (expr.args().size() != 3) {
           return ReturnKind::Unknown;
         }
-        ReturnKind thenKind = inferPrimitiveReturnKind(expr.args[1]);
-        ReturnKind elseKind = inferPrimitiveReturnKind(expr.args[2]);
+        ReturnKind thenKind = inferPrimitiveReturnKind(expr.args()[1]);
+        ReturnKind elseKind = inferPrimitiveReturnKind(expr.args()[2]);
         if (thenKind == elseKind) {
           return thenKind;
         }

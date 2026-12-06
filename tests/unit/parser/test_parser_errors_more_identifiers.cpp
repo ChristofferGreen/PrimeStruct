@@ -109,9 +109,9 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &lambdaExpr = *program.definitions[0].returnExpr;
-  REQUIRE(lambdaExpr.kind == primec::Expr::Kind::Call);
+  REQUIRE(lambdaExpr.kind() == primec::Expr::Kind::Call);
   REQUIRE(lambdaExpr.isLambda);
-  CHECK(lambdaExpr.lambdaCaptures.empty());
+  CHECK(lambdaExpr.lambdaCaptures().empty());
 }
 
 TEST_CASE("lambda captures accept semicolon-only entry") {
@@ -130,9 +130,9 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &lambdaExpr = *program.definitions[0].returnExpr;
-  REQUIRE(lambdaExpr.kind == primec::Expr::Kind::Call);
+  REQUIRE(lambdaExpr.kind() == primec::Expr::Kind::Call);
   REQUIRE(lambdaExpr.isLambda);
-  CHECK(lambdaExpr.lambdaCaptures.empty());
+  CHECK(lambdaExpr.lambdaCaptures().empty());
 }
 
 TEST_CASE("lambda template requires parameter list") {

@@ -26,13 +26,13 @@ bool emitStringEqualityComparison(const Expr &expr,
                                   const EmitComparisonToZeroFn &emitCompareToZero,
                                   bool negate,
                                   std::vector<IrInstruction> &instructions) {
-  if (!emitExpr(expr.args[0], localsIn)) {
+  if (!emitExpr(expr.args()[0], localsIn)) {
     return false;
   }
   const int32_t selfLocal = allocTempLocal();
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(selfLocal)});
 
-  if (!emitExpr(expr.args[1], localsIn)) {
+  if (!emitExpr(expr.args()[1], localsIn)) {
     return false;
   }
   const int32_t otherLocal = allocTempLocal();
@@ -55,18 +55,18 @@ bool emitStringEqualityComparison(const Expr &expr,
   locals[otherName] = otherInfo;
 
   Expr selfNameExpr;
-  selfNameExpr.kind = Expr::Kind::Name;
-  selfNameExpr.name = selfName;
+  selfNameExpr.setKind(Expr::Kind::Name);
+  selfNameExpr.setName(selfName);
   Expr otherNameExpr;
-  otherNameExpr.kind = Expr::Kind::Name;
-  otherNameExpr.name = otherName;
+  otherNameExpr.setKind(Expr::Kind::Name);
+  otherNameExpr.setName(otherName);
 
   auto makeCountExpr = [](const Expr &receiver) {
     Expr countExpr;
-    countExpr.kind = Expr::Kind::Call;
-    countExpr.name = "count";
-    countExpr.args.push_back(receiver);
-    countExpr.argNames.resize(1);
+    countExpr.setKind(Expr::Kind::Call);
+    countExpr.setName("count");
+    countExpr.mutableArgs().push_back(receiver);
+    countExpr.mutableArgNames().resize(1);
     return countExpr;
   };
 
@@ -93,12 +93,12 @@ bool emitStringEqualityComparison(const Expr &expr,
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
 
   Expr indexNameExpr;
-  indexNameExpr.kind = Expr::Kind::Name;
-  indexNameExpr.name = "__ir_string_eq_index";
+  indexNameExpr.setKind(Expr::Kind::Name);
+  indexNameExpr.setName("__ir_string_eq_index");
   LocalInfo indexInfo;
   indexInfo.index = indexLocal;
   indexInfo.valueKind = LocalInfo::ValueKind::Int32;
-  locals[indexNameExpr.name] = indexInfo;
+  locals[indexNameExpr.name()] = indexInfo;
 
   const size_t loopStart = instructions.size();
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
@@ -109,20 +109,20 @@ bool emitStringEqualityComparison(const Expr &expr,
 
   auto makeAtExpr = [](const Expr &receiver, const Expr &index) {
     Expr atExpr;
-    atExpr.kind = Expr::Kind::Call;
-    atExpr.name = "at";
-    atExpr.args.push_back(receiver);
-    atExpr.args.push_back(index);
-    atExpr.argNames.resize(2);
+    atExpr.setKind(Expr::Kind::Call);
+    atExpr.setName("at");
+    atExpr.mutableArgs().push_back(receiver);
+    atExpr.mutableArgs().push_back(index);
+    atExpr.mutableArgNames().resize(2);
     return atExpr;
   };
 
   Expr byteNotEqualExpr;
-  byteNotEqualExpr.kind = Expr::Kind::Call;
-  byteNotEqualExpr.name = "not_equal";
-  byteNotEqualExpr.args.push_back(makeAtExpr(selfNameExpr, indexNameExpr));
-  byteNotEqualExpr.args.push_back(makeAtExpr(otherNameExpr, indexNameExpr));
-  byteNotEqualExpr.argNames.resize(2);
+  byteNotEqualExpr.setKind(Expr::Kind::Call);
+  byteNotEqualExpr.setName("not_equal");
+  byteNotEqualExpr.mutableArgs().push_back(makeAtExpr(selfNameExpr, indexNameExpr));
+  byteNotEqualExpr.mutableArgs().push_back(makeAtExpr(otherNameExpr, indexNameExpr));
+  byteNotEqualExpr.mutableArgNames().resize(2);
   if (!emitExpr(byteNotEqualExpr, locals)) {
     return false;
   }
@@ -187,14 +187,14 @@ OperatorComparisonEmitResult emitComparisonOperatorExpr(const Expr &expr,
   }
 
   if (builtin == "not") {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       error = "not requires exactly one argument";
       return OperatorComparisonEmitResult::Error;
     }
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return OperatorComparisonEmitResult::Error;
     }
-    LocalInfo::ValueKind kind = inferConditionKind(expr.args.front());
+    LocalInfo::ValueKind kind = inferConditionKind(expr.args().front());
     if (!emitCompareToZero(kind, true)) {
       return OperatorComparisonEmitResult::Error;
     }
@@ -202,23 +202,23 @@ OperatorComparisonEmitResult emitComparisonOperatorExpr(const Expr &expr,
   }
 
   if (builtin == "and") {
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       error = "and requires exactly two arguments";
       return OperatorComparisonEmitResult::Error;
     }
-    if (!emitExpr(expr.args[0], localsIn)) {
+    if (!emitExpr(expr.args()[0], localsIn)) {
       return OperatorComparisonEmitResult::Error;
     }
-    LocalInfo::ValueKind leftKind = inferConditionKind(expr.args[0]);
+    LocalInfo::ValueKind leftKind = inferConditionKind(expr.args()[0]);
     if (!emitCompareToZero(leftKind, false)) {
       return OperatorComparisonEmitResult::Error;
     }
     size_t jumpFalse = instructions.size();
     instructions.push_back({IrOpcode::JumpIfZero, 0});
-    if (!emitExpr(expr.args[1], localsIn)) {
+    if (!emitExpr(expr.args()[1], localsIn)) {
       return OperatorComparisonEmitResult::Error;
     }
-    LocalInfo::ValueKind rightKind = inferConditionKind(expr.args[1]);
+    LocalInfo::ValueKind rightKind = inferConditionKind(expr.args()[1]);
     if (!emitCompareToZero(rightKind, false)) {
       return OperatorComparisonEmitResult::Error;
     }
@@ -233,14 +233,14 @@ OperatorComparisonEmitResult emitComparisonOperatorExpr(const Expr &expr,
   }
 
   if (builtin == "or") {
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       error = "or requires exactly two arguments";
       return OperatorComparisonEmitResult::Error;
     }
-    if (!emitExpr(expr.args[0], localsIn)) {
+    if (!emitExpr(expr.args()[0], localsIn)) {
       return OperatorComparisonEmitResult::Error;
     }
-    LocalInfo::ValueKind leftKind = inferConditionKind(expr.args[0]);
+    LocalInfo::ValueKind leftKind = inferConditionKind(expr.args()[0]);
     if (!emitCompareToZero(leftKind, false)) {
       return OperatorComparisonEmitResult::Error;
     }
@@ -251,10 +251,10 @@ OperatorComparisonEmitResult emitComparisonOperatorExpr(const Expr &expr,
     instructions.push_back({IrOpcode::Jump, 0});
     size_t evalIndex = instructions.size();
     instructions[jumpEval].imm = static_cast<int32_t>(evalIndex);
-    if (!emitExpr(expr.args[1], localsIn)) {
+    if (!emitExpr(expr.args()[1], localsIn)) {
       return OperatorComparisonEmitResult::Error;
     }
-    LocalInfo::ValueKind rightKind = inferConditionKind(expr.args[1]);
+    LocalInfo::ValueKind rightKind = inferConditionKind(expr.args()[1]);
     if (!emitCompareToZero(rightKind, false)) {
       return OperatorComparisonEmitResult::Error;
     }
@@ -263,12 +263,12 @@ OperatorComparisonEmitResult emitComparisonOperatorExpr(const Expr &expr,
     return OperatorComparisonEmitResult::Handled;
   }
 
-  if (expr.args.size() != 2) {
+  if (expr.args().size() != 2) {
     error = builtin + " requires exactly two arguments";
     return OperatorComparisonEmitResult::Error;
   }
-  LocalInfo::ValueKind leftKind = inferExprKind(expr.args[0], localsIn);
-  LocalInfo::ValueKind rightKind = inferExprKind(expr.args[1], localsIn);
+  LocalInfo::ValueKind leftKind = inferExprKind(expr.args()[0], localsIn);
+  LocalInfo::ValueKind rightKind = inferExprKind(expr.args()[1], localsIn);
   if (leftKind == LocalInfo::ValueKind::String || rightKind == LocalInfo::ValueKind::String) {
     if ((builtin == "equal" || builtin == "not_equal") && leftKind == LocalInfo::ValueKind::String &&
         rightKind == LocalInfo::ValueKind::String) {
@@ -281,10 +281,10 @@ OperatorComparisonEmitResult emitComparisonOperatorExpr(const Expr &expr,
     error = "native backend does not support string comparisons";
     return OperatorComparisonEmitResult::Error;
   }
-  if (!emitExpr(expr.args[0], localsIn)) {
+  if (!emitExpr(expr.args()[0], localsIn)) {
     return OperatorComparisonEmitResult::Error;
   }
-  if (!emitExpr(expr.args[1], localsIn)) {
+  if (!emitExpr(expr.args()[1], localsIn)) {
     return OperatorComparisonEmitResult::Error;
   }
   LocalInfo::ValueKind numericKind = comparisonKind(leftKind, rightKind);

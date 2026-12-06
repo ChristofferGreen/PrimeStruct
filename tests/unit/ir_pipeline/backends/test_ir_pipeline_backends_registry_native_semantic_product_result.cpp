@@ -741,17 +741,17 @@ TEST_CASE("published target lookups ignore raw routing facts without maps") {
                   .has_value());
 
   primec::Expr directExpr;
-  directExpr.kind = primec::Expr::Kind::Call;
-  directExpr.name = "helper";
+  directExpr.setKind(primec::Expr::Kind::Call);
+  directExpr.setName("helper");
   directExpr.semanticNodeId = 11;
   primec::Expr methodExpr;
-  methodExpr.kind = primec::Expr::Kind::Call;
+  methodExpr.setKind(primec::Expr::Kind::Call);
   methodExpr.isMethodCall = true;
-  methodExpr.name = "count";
+  methodExpr.setName("count");
   methodExpr.semanticNodeId = 12;
   primec::Expr bridgeExpr;
-  bridgeExpr.kind = primec::Expr::Kind::Call;
-  bridgeExpr.name = "count";
+  bridgeExpr.setKind(primec::Expr::Kind::Call);
+  bridgeExpr.setName("count");
   bridgeExpr.semanticNodeId = 13;
 
   const auto rawFactOnlyAdapter =
@@ -838,8 +838,8 @@ TEST_CASE("semantic-product coverage validators ignore raw routing facts without
     mainDef.fullPath = "/main";
     mainDef.semanticNodeId = 6101;
     primec::Expr callExpr;
-    callExpr.kind = primec::Expr::Kind::Call;
-    callExpr.name = "callee";
+    callExpr.setKind(primec::Expr::Kind::Call);
+    callExpr.setName("callee");
     callExpr.semanticNodeId = 6102;
     mainDef.statements.push_back(callExpr);
     program.definitions.push_back(mainDef);
@@ -881,14 +881,14 @@ TEST_CASE("semantic-product coverage validators ignore raw routing facts without
     mainDef.fullPath = "/main";
     mainDef.semanticNodeId = 6200;
     primec::Expr receiverExpr;
-    receiverExpr.kind = primec::Expr::Kind::Name;
-    receiverExpr.name = "values";
+    receiverExpr.setKind(primec::Expr::Kind::Name);
+    receiverExpr.setName("values");
     primec::Expr methodCallExpr;
-    methodCallExpr.kind = primec::Expr::Kind::Call;
-    methodCallExpr.name = "count";
+    methodCallExpr.setKind(primec::Expr::Kind::Call);
+    methodCallExpr.setName("count");
     methodCallExpr.isMethodCall = true;
     methodCallExpr.semanticNodeId = 6201;
-    methodCallExpr.args.push_back(receiverExpr);
+    methodCallExpr.mutableArgs().push_back(receiverExpr);
     mainDef.statements.push_back(methodCallExpr);
     program.definitions.push_back(mainDef);
 
@@ -918,13 +918,13 @@ TEST_CASE("semantic-product coverage validators ignore raw routing facts without
     mainDef.fullPath = "/main";
     mainDef.semanticNodeId = 6300;
     primec::Expr valuesExpr;
-    valuesExpr.kind = primec::Expr::Kind::Name;
-    valuesExpr.name = "values";
+    valuesExpr.setKind(primec::Expr::Kind::Name);
+    valuesExpr.setName("values");
     primec::Expr callExpr;
-    callExpr.kind = primec::Expr::Kind::Call;
-    callExpr.name = "count";
+    callExpr.setKind(primec::Expr::Kind::Call);
+    callExpr.setName("count");
     callExpr.semanticNodeId = 6301;
-    callExpr.args.push_back(valuesExpr);
+    callExpr.mutableArgs().push_back(valuesExpr);
     mainDef.statements.push_back(callExpr);
     program.definitions.push_back(mainDef);
 
@@ -1007,12 +1007,12 @@ main() {
       });
   REQUIRE(mainDefinition != nullptr);
   REQUIRE(mainDefinition->returnExpr.has_value());
-  REQUIRE(mainDefinition->returnExpr->kind == primec::Expr::Kind::Call);
-  REQUIRE(mainDefinition->returnExpr->name == "pick");
-  REQUIRE(!mainDefinition->returnExpr->args.empty());
-  const primec::Expr &choiceTarget = mainDefinition->returnExpr->args.front();
-  REQUIRE(choiceTarget.kind == primec::Expr::Kind::Name);
-  REQUIRE(choiceTarget.name == "choice");
+  REQUIRE(mainDefinition->returnExpr->kind() == primec::Expr::Kind::Call);
+  REQUIRE(mainDefinition->returnExpr->name() == "pick");
+  REQUIRE(!mainDefinition->returnExpr->args().empty());
+  const primec::Expr &choiceTarget = mainDefinition->returnExpr->args().front();
+  REQUIRE(choiceTarget.kind() == primec::Expr::Kind::Name);
+  REQUIRE(choiceTarget.name() == "choice");
   REQUIRE(choiceTarget.semanticNodeId != 0);
   const auto *choiceFact =
       primec::ir_lowerer::findSemanticProductBindingFact(

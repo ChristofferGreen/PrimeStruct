@@ -40,13 +40,13 @@ bool isFlowEffectDiagnosticMessage(const std::string &message) {
 }
 
 bool isLoopBlockEnvelope(const Expr &candidate) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
     return false;
   }
-  if (!candidate.args.empty() || !candidate.templateArgs.empty()) {
+  if (!candidate.args().empty() || !candidate.templateArgs().empty()) {
     return false;
   }
-  if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
+  if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
     return false;
   }
   return true;
@@ -113,7 +113,7 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
     if (expr.isMethodCall) {
       return false;
     }
-    if (isRootBuiltinName(expr.name)) {
+    if (isRootBuiltinName(expr.name())) {
       return true;
     }
     if (isIfCall(expr) || isMatchCall(expr) || isPickCall(expr) || isLoopCall(expr) || isWhileCall(expr) || isForCall(expr) ||
@@ -176,16 +176,17 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
     std::string soaHelperName;
     const bool isSoaSurfaceReadHelper =
         !expr.isMethodCall && !nameResolver_.hasDefinitionPath(resolved) &&
-        splitSoaSurfaceHelperPath(expr.name, &soaHelperName, nullptr) &&
+        splitSoaSurfaceHelperPath(expr.name(), &soaHelperName, nullptr) &&
         isSoaReadRefHelperName(soaHelperName);
     return getBuiltinOperatorName(expr, builtinName) ||
            getBuiltinComparisonName(expr, builtinName) ||
            getBuiltinMutationName(expr, builtinName) ||
-           getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
-           getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
-           getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
-           getBuiltinSaturateName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
-           getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
+           getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name())) ||
+           getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name())) ||
+           getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name())) ||
+           getBuiltinSaturateName(
+               expr, builtinName, nameResolver_.allowMathBareName(expr.name())) ||
+           getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name())) ||
            getBuiltinGpuName(expr, builtinName) || getBuiltinConvertName(expr, builtinName) ||
            getBuiltinArrayAccessName(expr, builtinName) ||
            getBuiltinPointerName(expr, builtinName) ||
@@ -198,26 +199,28 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
   auto describeReflectionCallDiagnostic = [&](const Expr &expr, std::string &messageOut) -> bool {
     messageOut.clear();
     auto isUnboundMetaReceiver = [&](const Expr &receiver) {
-      if (receiver.kind != Expr::Kind::Name || receiver.name != "meta") {
+      if (receiver.kind() != Expr::Kind::Name || receiver.name() != "meta") {
         return false;
       }
-      if (findParamBinding(ownerParams, receiver.name) != nullptr) {
+      if (findParamBinding(ownerParams, receiver.name()) != nullptr) {
         return false;
       }
-      return ownerLocals.find(receiver.name) == ownerLocals.end();
+      return ownerLocals.find(receiver.name()) == ownerLocals.end();
     };
-    if (expr.isMethodCall && !expr.args.empty()) {
-      const Expr &receiver = expr.args.front();
+    if (expr.isMethodCall && !expr.args().empty()) {
+      const Expr &receiver = expr.args().front();
       if (isUnboundMetaReceiver(receiver)) {
-        if (isReflectionMetadataQueryName(expr.name)) {
-          messageOut = "reflection metadata queries are compile-time only and not yet implemented: meta." + expr.name;
+        if (isReflectionMetadataQueryName(expr.name())) {
+          messageOut =
+              "reflection metadata queries are compile-time only and not yet implemented: meta." +
+              expr.name();
           return true;
         }
-        if (expr.name == "object" || expr.name == "table") {
-          messageOut = "runtime reflection objects/tables are unsupported: meta." + expr.name;
+        if (expr.name() == "object" || expr.name() == "table") {
+          messageOut = "runtime reflection objects/tables are unsupported: meta." + expr.name();
           return true;
         }
-        messageOut = "unsupported reflection metadata query: meta." + expr.name;
+        messageOut = "unsupported reflection metadata query: meta." + expr.name();
         return true;
       }
     }
@@ -318,7 +321,7 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
       return false;
     }
     std::string message;
-    if (!validateNamedArguments(expr.args, expr.argNames, diagnosticResolved, message)) {
+    if (!validateNamedArguments(expr.args(), expr.argNames(), diagnosticResolved, message)) {
       appendOwnerRecord(expr, std::move(message));
       return true;
     }
@@ -330,7 +333,7 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
       return false;
     }
     const auto &calleeParams = paramsIt->second;
-    if (!validateNamedArgumentsAgainstParams(calleeParams, expr.argNames, message)) {
+    if (!validateNamedArgumentsAgainstParams(calleeParams, expr.argNames(), message)) {
       appendOwnerRecord(expr, std::move(message));
       return true;
     }
@@ -338,7 +341,12 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
     std::vector<const Expr *> packedArgs;
     size_t packedParamIndex = calleeParams.size();
     std::string orderError;
-    if (!buildOrderedArguments(calleeParams, expr.args, expr.argNames, orderedArgs, packedArgs, packedParamIndex,
+    if (!buildOrderedArguments(calleeParams,
+                               expr.args(),
+                               expr.argNames(),
+                               orderedArgs,
+                               packedArgs,
+                               packedParamIndex,
                                orderError)) {
       if (orderError.find("argument count mismatch") != std::string::npos) {
         message = "argument count mismatch for " + diagnosticResolved;
@@ -349,8 +357,8 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
       return true;
     }
     std::unordered_set<const Expr *> explicitArgs;
-    explicitArgs.reserve(expr.args.size());
-    for (const auto &arg : expr.args) {
+    explicitArgs.reserve(expr.args().size());
+    for (const auto &arg : expr.args()) {
       explicitArgs.insert(&arg);
     }
 
@@ -375,7 +383,7 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
         return;
       }
       const std::string expectedStructPath =
-          resolveStructTypePath(expectedTypeName, expr.namespacePrefix, state_.structNames);
+          resolveStructTypePath(expectedTypeName, expr.namespacePrefix(), state_.structNames);
       if (expectedStructPath.empty()) {
         return;
       }
@@ -445,7 +453,7 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
         return;
       }
       const std::string expectedStructPath =
-          resolveStructTypePath(expectedTypeName, expr.namespacePrefix, state_.structNames);
+          resolveStructTypePath(expectedTypeName, expr.namespacePrefix(), state_.structNames);
       if (expectedStructPath.empty()) {
         if (normalizeBindingTypeName(actualElementType) != normalizeBindingTypeName(expectedTypeName)) {
           appendArgumentTypeMismatch(param.name, expectedTypeName, normalizeBindingTypeName(actualElementType));
@@ -453,7 +461,7 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
         return;
       }
       const std::string actualStructPath =
-          resolveStructTypePath(actualElementType, expr.namespacePrefix, state_.structNames);
+          resolveStructTypePath(actualElementType, expr.namespacePrefix(), state_.structNames);
       if (!actualStructPath.empty()) {
         if (actualStructPath != expectedStructPath) {
           appendArgumentTypeMismatch(param.name, expectedStructPath, actualStructPath);
@@ -498,9 +506,9 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
 
   std::function<void(const Expr &)> scanExpr;
   scanExpr = [&](const Expr &expr) {
-    if (expr.kind == Expr::Kind::Call) {
+    if (expr.kind() == Expr::Kind::Call) {
       std::optional<EffectScope> effectScope;
-      if (!expr.isBinding && !expr.transforms.empty()) {
+      if (!expr.isBinding && !expr.transforms().empty()) {
         std::unordered_set<std::string> executionEffects;
         if (!effectChecker_.resolveExecutionEffects(
                 expr, state_.currentValidationState.context.activeEffects, executionEffects)) {
@@ -514,8 +522,8 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
         effectScope.emplace(state_.currentValidationState.context.activeEffects,
                             std::move(executionEffects));
       }
-      if (!expr.isBinding && !expr.isLambda && !expr.name.empty() && !expr.isMethodCall && !expr.isFieldAccess &&
-          !isBuiltinCall(expr)) {
+      if (!expr.isBinding && !expr.isLambda && !expr.name().empty() && !expr.isMethodCall &&
+          !expr.isFieldAccess && !isBuiltinCall(expr)) {
         std::string reflectionDiagnostic;
         if (describeReflectionCallDiagnostic(expr, reflectionDiagnostic)) {
           appendOwnerRecord(expr, std::move(reflectionDiagnostic));
@@ -524,17 +532,17 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
         const std::string resolved = nameResolver_.resolveCalleePath(expr);
         if (!nameResolver_.hasDefinitionPath(resolved)) {
           if (isStdNamespacedVectorCompatibilityHelperPath(resolved, "count") &&
-              expr.args.size() != 1) {
+              expr.args().size() != 1) {
             appendOwnerRecord(expr,
-                              hasNamedArguments(expr.argNames)
+                              hasNamedArguments(expr.argNames())
                                   ? "named arguments not supported for builtin calls"
                                   : "argument count mismatch for builtin count");
             return;
           }
           if (isStdNamespacedVectorCompatibilityHelperPath(resolved, "capacity") &&
-              expr.args.size() != 1) {
+              expr.args().size() != 1) {
             appendOwnerRecord(expr,
-                              hasNamedArguments(expr.argNames)
+                              hasNamedArguments(expr.argNames())
                                   ? "named arguments not supported for builtin calls"
                                   : "argument count mismatch for builtin capacity");
             return;
@@ -546,20 +554,20 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
         }
       }
     }
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       scanExpr(arg);
     }
     if (isPickCall(expr)) {
       // A pick arm is a variant name (with an optional payload binder), not a
       // call: scan only the arm bodies.
-      for (const auto &arm : expr.bodyArguments) {
-        for (const auto &armBody : arm.bodyArguments) {
+      for (const auto &arm : expr.bodyArguments()) {
+        for (const auto &armBody : arm.bodyArguments()) {
           scanExpr(armBody);
         }
       }
       return;
     }
-    for (const auto &arg : expr.bodyArguments) {
+    for (const auto &arg : expr.bodyArguments()) {
       scanExpr(arg);
     }
   };

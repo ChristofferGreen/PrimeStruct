@@ -108,6 +108,14 @@ add_test(
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_contract
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.widgets"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_widgets
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_widgets
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
 primestructWatchedCommand(testCommand 1500 $<TARGET_FILE:PrimeStruct_native_ui_tests>
           "--test-suite=primestruct.ui.markdown"
           "--order-by=file")

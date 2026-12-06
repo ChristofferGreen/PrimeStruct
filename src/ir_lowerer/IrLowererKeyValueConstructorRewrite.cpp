@@ -8,7 +8,7 @@
 namespace primec::ir_lowerer {
 
 std::string extractParameterTypeName(const Expr &paramExpr) {
-  for (const auto &transform : paramExpr.transforms) {
+  for (const auto &transform : paramExpr.transforms()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
         transform.name == "placement" || transform.name == "align" || transform.name == "packed" ||
@@ -36,7 +36,7 @@ std::string extractParameterTypeName(const Expr &paramExpr) {
 }
 
 bool isPublishedKeyValueConstructorExpr(const Expr &callExpr, bool acceptBuiltinMap) {
-  if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall) {
+  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
     return false;
   }
   std::string collectionName;
@@ -54,7 +54,7 @@ bool rewritePublishedKeyValueConstructorExpr(const Expr &callExpr,
                                              const ResolveCallDefinitionFn &resolveDefinitionCall,
                                              Expr &rewrittenExpr,
                                              const KeyValueConstructorRewriteOptions &options) {
-  if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall) {
+  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
     return false;
   }
   const Definition *callee = resolveDefinitionCall ? resolveDefinitionCall(callExpr) : nullptr;
@@ -74,24 +74,24 @@ bool rewritePublishedKeyValueConstructorExpr(const Expr &callExpr,
   // overload disambiguation; the shared family name would let whichever
   // overload is registered at that key win for every element of an args pack
   // (see docs/ReceiverTargetResolutionConsolidation.md).
-  rewrittenExpr.name = options.useResolvedCalleePath && callee != nullptr
-                           ? callee->fullPath
-                           : canonicalKeyValueConstructorPath();
-  rewrittenExpr.namespacePrefix.clear();
+  rewrittenExpr.setName(options.useResolvedCalleePath && callee != nullptr
+                            ? callee->fullPath
+                            : canonicalKeyValueConstructorPath());
+  rewrittenExpr.mutableNamespacePrefix().clear();
   rewrittenExpr.isMethodCall = false;
   rewrittenExpr.semanticNodeId = 0;
-  if (rewrittenExpr.templateArgs.empty() && fallbackKeyKind != LocalInfo::ValueKind::Unknown &&
+  if (rewrittenExpr.templateArgs().empty() && fallbackKeyKind != LocalInfo::ValueKind::Unknown &&
       fallbackValueKind != LocalInfo::ValueKind::Unknown) {
-    rewrittenExpr.templateArgs = {
+    rewrittenExpr.mutableTemplateArgs() = {
         typeNameForValueKind(fallbackKeyKind),
         typeNameForValueKind(fallbackValueKind),
     };
-  } else if (rewrittenExpr.templateArgs.empty() && callee != nullptr &&
+  } else if (rewrittenExpr.templateArgs().empty() && callee != nullptr &&
              callee->parameters.size() >= 2) {
     const std::string keyTypeName = extractParameterTypeName(callee->parameters[0]);
     const std::string valueTypeName = extractParameterTypeName(callee->parameters[1]);
     if (!keyTypeName.empty() && !valueTypeName.empty()) {
-      rewrittenExpr.templateArgs = {keyTypeName, valueTypeName};
+      rewrittenExpr.mutableTemplateArgs() = {keyTypeName, valueTypeName};
     }
   }
   return true;

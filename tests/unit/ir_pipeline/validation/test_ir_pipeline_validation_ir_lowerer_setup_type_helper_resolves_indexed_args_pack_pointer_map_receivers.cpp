@@ -17,15 +17,15 @@ TEST_CASE("ir lowerer setup type helper resolves indexed args-pack pointer map r
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr callReceiver;
-  callReceiver.kind = primec::Expr::Kind::Call;
-  callReceiver.name = "at";
-  callReceiver.args = {receiverName, indexExpr};
+  callReceiver.setKind(primec::Expr::Kind::Call);
+  callReceiver.setName("at");
+  callReceiver.mutableArgs() = {receiverName, indexExpr};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -61,15 +61,15 @@ TEST_CASE("ir lowerer setup type helper resolves indexed args-pack pointer vecto
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr callReceiver;
-  callReceiver.kind = primec::Expr::Kind::Call;
-  callReceiver.name = "at";
-  callReceiver.args = {receiverName, indexExpr};
+  callReceiver.setKind(primec::Expr::Kind::Call);
+  callReceiver.setName("at");
+  callReceiver.mutableArgs() = {receiverName, indexExpr};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -105,19 +105,19 @@ TEST_CASE("ir lowerer setup type helper resolves dereferenced indexed args-pack 
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessReceiver;
-  accessReceiver.kind = primec::Expr::Kind::Call;
-  accessReceiver.name = "at";
-  accessReceiver.args = {receiverName, indexExpr};
+  accessReceiver.setKind(primec::Expr::Kind::Call);
+  accessReceiver.setName("at");
+  accessReceiver.mutableArgs() = {receiverName, indexExpr};
   primec::Expr dereferenceReceiver;
-  dereferenceReceiver.kind = primec::Expr::Kind::Call;
-  dereferenceReceiver.name = "dereference";
-  dereferenceReceiver.args = {accessReceiver};
+  dereferenceReceiver.setKind(primec::Expr::Kind::Call);
+  dereferenceReceiver.setName("dereference");
+  dereferenceReceiver.mutableArgs() = {accessReceiver};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -153,19 +153,19 @@ TEST_CASE("ir lowerer setup type helper resolves dereferenced indexed args-pack 
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessReceiver;
-  accessReceiver.kind = primec::Expr::Kind::Call;
-  accessReceiver.name = "at";
-  accessReceiver.args = {receiverName, indexExpr};
+  accessReceiver.setKind(primec::Expr::Kind::Call);
+  accessReceiver.setName("at");
+  accessReceiver.mutableArgs() = {receiverName, indexExpr};
   primec::Expr dereferenceReceiver;
-  dereferenceReceiver.kind = primec::Expr::Kind::Call;
-  dereferenceReceiver.name = "dereference";
-  dereferenceReceiver.args = {accessReceiver};
+  dereferenceReceiver.setKind(primec::Expr::Kind::Call);
+  dereferenceReceiver.setName("dereference");
+  dereferenceReceiver.mutableArgs() = {accessReceiver};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -201,19 +201,19 @@ TEST_CASE("ir lowerer setup type helper resolves dereferenced indexed args-pack 
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessReceiver;
-  accessReceiver.kind = primec::Expr::Kind::Call;
-  accessReceiver.name = "at";
-  accessReceiver.args = {receiverName, indexExpr};
+  accessReceiver.setKind(primec::Expr::Kind::Call);
+  accessReceiver.setName("at");
+  accessReceiver.mutableArgs() = {receiverName, indexExpr};
   primec::Expr dereferenceReceiver;
-  dereferenceReceiver.kind = primec::Expr::Kind::Call;
-  dereferenceReceiver.name = "dereference";
-  dereferenceReceiver.args = {accessReceiver};
+  dereferenceReceiver.setKind(primec::Expr::Kind::Call);
+  dereferenceReceiver.setName("dereference");
+  dereferenceReceiver.mutableArgs() = {accessReceiver};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -249,19 +249,19 @@ TEST_CASE("ir lowerer setup type helper resolves dereferenced indexed args-pack 
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessReceiver;
-  accessReceiver.kind = primec::Expr::Kind::Call;
-  accessReceiver.name = "at";
-  accessReceiver.args = {receiverName, indexExpr};
+  accessReceiver.setKind(primec::Expr::Kind::Call);
+  accessReceiver.setName("at");
+  accessReceiver.mutableArgs() = {receiverName, indexExpr};
   primec::Expr dereferenceReceiver;
-  dereferenceReceiver.kind = primec::Expr::Kind::Call;
-  dereferenceReceiver.name = "dereference";
-  dereferenceReceiver.args = {accessReceiver};
+  dereferenceReceiver.setKind(primec::Expr::Kind::Call);
+  dereferenceReceiver.setName("dereference");
+  dereferenceReceiver.mutableArgs() = {accessReceiver};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -298,15 +298,15 @@ TEST_CASE("ir lowerer setup type helper resolves indexed args-pack pointer soa r
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr callReceiver;
-  callReceiver.kind = primec::Expr::Kind::Call;
-  callReceiver.name = "at";
-  callReceiver.args = {receiverName, indexExpr};
+  callReceiver.setKind(primec::Expr::Kind::Call);
+  callReceiver.setName("at");
+  callReceiver.mutableArgs() = {receiverName, indexExpr};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -343,15 +343,15 @@ TEST_CASE("ir lowerer setup type helper resolves indexed args-pack file receiver
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr callReceiver;
-  callReceiver.kind = primec::Expr::Kind::Call;
-  callReceiver.name = "at";
-  callReceiver.args = {receiverName, indexExpr};
+  callReceiver.setKind(primec::Expr::Kind::Call);
+  callReceiver.setName("at");
+  callReceiver.mutableArgs() = {receiverName, indexExpr};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -391,19 +391,19 @@ TEST_CASE("ir lowerer setup type helper resolves dereferenced indexed args-pack 
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessReceiver;
-  accessReceiver.kind = primec::Expr::Kind::Call;
-  accessReceiver.name = "at";
-  accessReceiver.args = {receiverName, indexExpr};
+  accessReceiver.setKind(primec::Expr::Kind::Call);
+  accessReceiver.setName("at");
+  accessReceiver.mutableArgs() = {receiverName, indexExpr};
   primec::Expr dereferenceReceiver;
-  dereferenceReceiver.kind = primec::Expr::Kind::Call;
-  dereferenceReceiver.name = "dereference";
-  dereferenceReceiver.args = {accessReceiver};
+  dereferenceReceiver.setKind(primec::Expr::Kind::Call);
+  dereferenceReceiver.setName("dereference");
+  dereferenceReceiver.mutableArgs() = {accessReceiver};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -443,19 +443,19 @@ TEST_CASE("ir lowerer setup type helper resolves dereferenced indexed args-pack 
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessReceiver;
-  accessReceiver.kind = primec::Expr::Kind::Call;
-  accessReceiver.name = "at";
-  accessReceiver.args = {receiverName, indexExpr};
+  accessReceiver.setKind(primec::Expr::Kind::Call);
+  accessReceiver.setName("at");
+  accessReceiver.mutableArgs() = {receiverName, indexExpr};
   primec::Expr dereferenceReceiver;
-  dereferenceReceiver.kind = primec::Expr::Kind::Call;
-  dereferenceReceiver.name = "dereference";
-  dereferenceReceiver.args = {accessReceiver};
+  dereferenceReceiver.setKind(primec::Expr::Kind::Call);
+  dereferenceReceiver.setName("dereference");
+  dereferenceReceiver.mutableArgs() = {accessReceiver};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -498,12 +498,12 @@ TEST_CASE("ir lowerer setup type helper keeps borrowed local soa receivers disti
   locals.emplace("pointerValues", pointerLocal);
 
   primec::Expr borrowedName;
-  borrowedName.kind = primec::Expr::Kind::Name;
-  borrowedName.name = "borrowed";
+  borrowedName.setKind(primec::Expr::Kind::Name);
+  borrowedName.setName("borrowed");
 
   primec::Expr pointerName;
-  pointerName.kind = primec::Expr::Kind::Name;
-  pointerName.name = "pointerValues";
+  pointerName.setKind(primec::Expr::Kind::Name);
+  pointerName.setName("pointerValues");
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -561,15 +561,15 @@ TEST_CASE("ir lowerer setup type helper resolves indexed args-pack map receivers
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr callReceiver;
-  callReceiver.kind = primec::Expr::Kind::Call;
-  callReceiver.name = "at";
-  callReceiver.args = {receiverName, indexExpr};
+  callReceiver.setKind(primec::Expr::Kind::Call);
+  callReceiver.setName("at");
+  callReceiver.mutableArgs() = {receiverName, indexExpr};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -604,15 +604,15 @@ TEST_CASE("ir lowerer setup type helper resolves indexed args-pack Buffer receiv
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr callReceiver;
-  callReceiver.kind = primec::Expr::Kind::Call;
-  callReceiver.name = "at";
-  callReceiver.args = {receiverName, indexExpr};
+  callReceiver.setKind(primec::Expr::Kind::Call);
+  callReceiver.setName("at");
+  callReceiver.mutableArgs() = {receiverName, indexExpr};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -648,19 +648,19 @@ TEST_CASE("ir lowerer setup type helper resolves dereferenced indexed args-pack 
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessReceiver;
-  accessReceiver.kind = primec::Expr::Kind::Call;
-  accessReceiver.name = "at";
-  accessReceiver.args = {receiverName, indexExpr};
+  accessReceiver.setKind(primec::Expr::Kind::Call);
+  accessReceiver.setName("at");
+  accessReceiver.mutableArgs() = {receiverName, indexExpr};
   primec::Expr dereferenceReceiver;
-  dereferenceReceiver.kind = primec::Expr::Kind::Call;
-  dereferenceReceiver.name = "dereference";
-  dereferenceReceiver.args = {accessReceiver};
+  dereferenceReceiver.setKind(primec::Expr::Kind::Call);
+  dereferenceReceiver.setName("dereference");
+  dereferenceReceiver.mutableArgs() = {accessReceiver};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -696,19 +696,19 @@ TEST_CASE("ir lowerer setup type helper resolves dereferenced indexed args-pack 
   locals.emplace("values", valuesLocal);
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "values";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessReceiver;
-  accessReceiver.kind = primec::Expr::Kind::Call;
-  accessReceiver.name = "at";
-  accessReceiver.args = {receiverName, indexExpr};
+  accessReceiver.setKind(primec::Expr::Kind::Call);
+  accessReceiver.setName("at");
+  accessReceiver.mutableArgs() = {receiverName, indexExpr};
   primec::Expr dereferenceReceiver;
-  dereferenceReceiver.kind = primec::Expr::Kind::Call;
-  dereferenceReceiver.name = "dereference";
-  dereferenceReceiver.args = {accessReceiver};
+  dereferenceReceiver.setKind(primec::Expr::Kind::Call);
+  dereferenceReceiver.setName("dereference");
+  dereferenceReceiver.mutableArgs() = {accessReceiver};
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -732,8 +732,8 @@ TEST_CASE("ir lowerer setup type helper resolves dereferenced indexed args-pack 
 
 TEST_CASE("ir lowerer setup type helper dispatch reports missing name receiver diagnostics") {
   primec::Expr nameReceiver;
-  nameReceiver.kind = primec::Expr::Kind::Name;
-  nameReceiver.name = "missing";
+  nameReceiver.setKind(primec::Expr::Kind::Name);
+  nameReceiver.setName("missing");
 
   std::string typeName;
   std::string resolvedTypePath;
@@ -755,14 +755,14 @@ TEST_CASE("ir lowerer setup type helper dispatch reports missing name receiver d
 
 TEST_CASE("ir lowerer setup type helper selects method call receiver expression") {
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "count";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("count");
   methodCall.isMethodCall = true;
-  methodCall.args.push_back(receiverExpr);
+  methodCall.mutableArgs().push_back(receiverExpr);
 
   const primec::Expr *receiverOut = nullptr;
   std::string error;
@@ -775,15 +775,15 @@ TEST_CASE("ir lowerer setup type helper selects method call receiver expression"
       receiverOut,
       error));
   REQUIRE(receiverOut != nullptr);
-  CHECK(receiverOut->kind == primec::Expr::Kind::Name);
-  CHECK(receiverOut->name == "items");
+  CHECK(receiverOut->kind() == primec::Expr::Kind::Name);
+  CHECK(receiverOut->name() == "items");
   CHECK(error.empty());
 }
 
 TEST_CASE("ir lowerer setup type helper skips non-method call receiver selection") {
   primec::Expr nonMethodCall;
-  nonMethodCall.kind = primec::Expr::Kind::Call;
-  nonMethodCall.name = "count";
+  nonMethodCall.setKind(primec::Expr::Kind::Call);
+  nonMethodCall.setName("count");
   nonMethodCall.isMethodCall = false;
 
   const primec::Expr *receiverOut = &nonMethodCall;
@@ -802,8 +802,8 @@ TEST_CASE("ir lowerer setup type helper skips non-method call receiver selection
 
 TEST_CASE("ir lowerer setup type helper reports method receiver selection diagnostics") {
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
-  methodCall.name = "count";
+  methodCall.setKind(primec::Expr::Kind::Call);
+  methodCall.setName("count");
   methodCall.isMethodCall = true;
 
   const primec::Expr *receiverOut = &methodCall;
@@ -820,9 +820,9 @@ TEST_CASE("ir lowerer setup type helper reports method receiver selection diagno
   CHECK(error == "method call missing receiver");
 
   primec::Expr entryArgsReceiver;
-  entryArgsReceiver.kind = primec::Expr::Kind::Name;
-  entryArgsReceiver.name = "argv";
-  methodCall.args.push_back(entryArgsReceiver);
+  entryArgsReceiver.setKind(primec::Expr::Kind::Name);
+  entryArgsReceiver.setName("argv");
+  methodCall.mutableArgs().push_back(entryArgsReceiver);
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::resolveMethodCallReceiverExpr(
       methodCall,
@@ -830,7 +830,7 @@ TEST_CASE("ir lowerer setup type helper reports method receiver selection diagno
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        return expr.kind == primec::Expr::Kind::Name && expr.name == "argv";
+        return expr.kind() == primec::Expr::Kind::Name && expr.name() == "argv";
       },
       receiverOut,
       error));

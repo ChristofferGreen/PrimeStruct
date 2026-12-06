@@ -19,17 +19,17 @@ TEST_CASE("ir lowerer count access helpers build bundled entry count setup") {
   CHECK(setup.entryArgsName.empty());
 
   primec::Expr entryName;
-  entryName.kind = primec::Expr::Kind::Name;
-  entryName.name = "argv";
+  entryName.setKind(primec::Expr::Kind::Name);
+  entryName.setName("argv");
   primec::ir_lowerer::LocalMap locals;
   CHECK_FALSE(setup.classifiers.isEntryArgsName(entryName, locals));
 
   primec::Expr entryParam;
-  entryParam.name = "argv";
+  entryParam.setName("argv");
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"string"};
-  entryParam.transforms.push_back(arrayTransform);
+  entryParam.mutableTransforms().push_back(arrayTransform);
   entryDef.parameters = {entryParam};
 
   error.clear();
@@ -39,9 +39,9 @@ TEST_CASE("ir lowerer count access helpers build bundled entry count setup") {
   CHECK(setup.classifiers.isEntryArgsName(entryName, locals));
 
   primec::Expr countEntry;
-  countEntry.kind = primec::Expr::Kind::Call;
-  countEntry.name = "count";
-  countEntry.args = {entryName};
+  countEntry.setKind(primec::Expr::Kind::Call);
+  countEntry.setName("count");
+  countEntry.mutableArgs() = {entryName};
   CHECK(setup.classifiers.isArrayCountCall(countEntry, locals));
 
   primec::ir_lowerer::LocalInfo soaInfo;
@@ -49,20 +49,20 @@ TEST_CASE("ir lowerer count access helpers build bundled entry count setup") {
   soaInfo.isSoaVector = true;
   locals.emplace("soaValues", soaInfo);
   primec::Expr soaName;
-  soaName.kind = primec::Expr::Kind::Name;
-  soaName.name = "soaValues";
-  countEntry.args = {soaName};
-  countEntry.name = "count";
+  soaName.setKind(primec::Expr::Kind::Name);
+  soaName.setName("soaValues");
+  countEntry.mutableArgs() = {soaName};
+  countEntry.setName("count");
   CHECK(setup.classifiers.isArrayCountCall(countEntry, locals));
-  countEntry.name = "/vector/count";
+  countEntry.setName("/vector/count");
   CHECK_FALSE(setup.classifiers.isArrayCountCall(countEntry, locals));
-  countEntry.name = "/std/collections/vector/count";
+  countEntry.setName("/std/collections/vector/count");
   CHECK_FALSE(setup.classifiers.isArrayCountCall(countEntry, locals));
-  countEntry.name = "/array/count";
+  countEntry.setName("/array/count");
   CHECK_FALSE(setup.classifiers.isArrayCountCall(countEntry, locals));
 
   primec::Expr extraParam = entryParam;
-  extraParam.name = "extra";
+  extraParam.setName("extra");
   entryDef.parameters = {entryParam, extraParam};
   CHECK_FALSE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, setup, error));
   CHECK(error == "native backend only supports a single array<string> entry parameter");
@@ -73,12 +73,12 @@ TEST_CASE("ir lowerer count access helpers prefer semantic product entry args fa
   entryDef.fullPath = "/main";
 
   primec::Expr staleParam;
-  staleParam.name = "stale";
+  staleParam.setName("stale");
   staleParam.semanticNodeId = 6201;
   primec::Transform staleTransform;
   staleTransform.name = "array";
   staleTransform.templateArgs = {"i64"};
-  staleParam.transforms.push_back(staleTransform);
+  staleParam.mutableTransforms().push_back(staleTransform);
   entryDef.parameters = {staleParam};
 
   primec::SemanticProgram semanticProgram;
@@ -112,12 +112,12 @@ TEST_CASE("ir lowerer count access helpers require published entry args binding 
   entryDef.fullPath = "/main";
 
   primec::Expr entryParam;
-  entryParam.name = "stale";
+  entryParam.setName("stale");
   entryParam.semanticNodeId = 6301;
   primec::Transform staleTransform;
   staleTransform.name = "array";
   staleTransform.templateArgs = {"i64"};
-  entryParam.transforms.push_back(staleTransform);
+  entryParam.mutableTransforms().push_back(staleTransform);
   entryDef.parameters = {entryParam};
 
   primec::SemanticProgram semanticProgram;
@@ -250,16 +250,16 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic direct-name facts
 
   auto makeSemanticName = [](const char *name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
   auto makeCountCall = [](const primec::Expr &target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "count";
-    expr.args = {target};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("count");
+    expr.mutableArgs() = {target};
     return expr;
   };
 
@@ -282,7 +282,7 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic direct-name facts
 
   primec::Expr semanticVectorBridgeCount =
       makeCountCall(makeSemanticName("semanticArray", 7004));
-  semanticVectorBridgeCount.name = "/std/collections/vector/count";
+  semanticVectorBridgeCount.setName("/std/collections/vector/count");
   semanticVectorBridgeCount.semanticNodeId = 7005;
   CHECK(setup.classifiers.isArrayCountCall(semanticVectorBridgeCount, locals));
   CHECK_FALSE(setup.classifiers.isStringCountCall(semanticVectorBridgeCount, locals));
@@ -369,34 +369,34 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic dereferenced targ
 
   auto makeSemanticName = [](const char *name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
   auto makeAt = [&](const char *name, uint64_t semanticNodeId) {
     primec::Expr zeroIndex;
-    zeroIndex.kind = primec::Expr::Kind::Literal;
-    zeroIndex.literalValue = 0;
+    zeroIndex.setKind(primec::Expr::Kind::Literal);
+    zeroIndex.setLiteralValue(0);
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "at";
-    expr.args = {makeSemanticName(name, 0), zeroIndex};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("at");
+    expr.mutableArgs() = {makeSemanticName(name, 0), zeroIndex};
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
   auto makeDeref = [](const primec::Expr &target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "dereference";
-    expr.args = {target};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("dereference");
+    expr.mutableArgs() = {target};
     return expr;
   };
   auto makeCountCall = [](const primec::Expr &target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "count";
-    expr.args = {target};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("count");
+    expr.mutableArgs() = {target};
     return expr;
   };
 
@@ -473,26 +473,26 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic indexed target fa
 
   auto makeName = [](const char *name) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     return expr;
   };
   auto makeAt = [&](const char *name, uint64_t semanticNodeId) {
     primec::Expr zeroIndex;
-    zeroIndex.kind = primec::Expr::Kind::Literal;
-    zeroIndex.literalValue = 0;
+    zeroIndex.setKind(primec::Expr::Kind::Literal);
+    zeroIndex.setLiteralValue(0);
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "at";
-    expr.args = {makeName(name), zeroIndex};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("at");
+    expr.mutableArgs() = {makeName(name), zeroIndex};
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
   auto makeCountCall = [](const primec::Expr &target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "count";
-    expr.args = {target};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("count");
+    expr.mutableArgs() = {target};
     return expr;
   };
 
@@ -580,34 +580,34 @@ TEST_CASE("ir lowerer capacity classifiers prefer semantic target facts") {
 
   auto makeSemanticName = [](const char *name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
   auto makeDeref = [](const primec::Expr &target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "dereference";
-    expr.args = {target};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("dereference");
+    expr.mutableArgs() = {target};
     return expr;
   };
   auto makeAt = [](const primec::Expr &target, uint64_t semanticNodeId) {
     primec::Expr zeroIndex;
-    zeroIndex.kind = primec::Expr::Kind::Literal;
-    zeroIndex.literalValue = 0;
+    zeroIndex.setKind(primec::Expr::Kind::Literal);
+    zeroIndex.setLiteralValue(0);
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "at";
-    expr.args = {target, zeroIndex};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("at");
+    expr.mutableArgs() = {target, zeroIndex};
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
   auto makeCapacityCall = [](const primec::Expr &target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "capacity";
-    expr.args = {target};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("capacity");
+    expr.mutableArgs() = {target};
     return expr;
   };
 
@@ -631,19 +631,19 @@ TEST_CASE("ir lowerer count access helpers reject removed /array/capacity alias"
   locals.emplace("values", vecInfo);
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr capacityCall;
-  capacityCall.kind = primec::Expr::Kind::Call;
-  capacityCall.name = "capacity";
-  capacityCall.args = {valuesName};
+  capacityCall.setKind(primec::Expr::Kind::Call);
+  capacityCall.setName("capacity");
+  capacityCall.mutableArgs() = {valuesName};
   CHECK(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 
-  capacityCall.name = "/std/collections/vector/capacity";
+  capacityCall.setName("/std/collections/vector/capacity");
   CHECK_FALSE(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 
-  capacityCall.name = "/array/capacity";
+  capacityCall.setName("/array/capacity");
   CHECK_FALSE(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 }
 
@@ -705,115 +705,115 @@ TEST_CASE("ir lowerer count access helpers classify capacity and string count") 
   locals.emplace("soaValues", soaInfo);
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr capacityCall;
-  capacityCall.kind = primec::Expr::Kind::Call;
-  capacityCall.name = "capacity";
-  capacityCall.args = {valuesName};
+  capacityCall.setKind(primec::Expr::Kind::Call);
+  capacityCall.setName("capacity");
+  capacityCall.mutableArgs() = {valuesName};
   CHECK(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
-  capacityCall.name = "/std/collections/vector/capacity";
+  capacityCall.setName("/std/collections/vector/capacity");
   CHECK_FALSE(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 
   primec::Expr refVecName;
-  refVecName.kind = primec::Expr::Kind::Name;
-  refVecName.name = "refVec";
-  capacityCall.name = "capacity";
-  capacityCall.args = {refVecName};
+  refVecName.setKind(primec::Expr::Kind::Name);
+  refVecName.setName("refVec");
+  capacityCall.setName("capacity");
+  capacityCall.mutableArgs() = {refVecName};
   CHECK(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 
   primec::Expr ptrVecName;
-  ptrVecName.kind = primec::Expr::Kind::Name;
-  ptrVecName.name = "ptrVec";
-  capacityCall.args = {ptrVecName};
+  ptrVecName.setKind(primec::Expr::Kind::Name);
+  ptrVecName.setName("ptrVec");
+  capacityCall.mutableArgs() = {ptrVecName};
   CHECK(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 
   primec::Expr vectorArgsName;
-  vectorArgsName.kind = primec::Expr::Kind::Name;
-  vectorArgsName.name = "vectorArgs";
+  vectorArgsName.setKind(primec::Expr::Kind::Name);
+  vectorArgsName.setName("vectorArgs");
   primec::Expr primitiveArgsName;
-  primitiveArgsName.kind = primec::Expr::Kind::Name;
-  primitiveArgsName.name = "primitiveArgs";
+  primitiveArgsName.setKind(primec::Expr::Kind::Name);
+  primitiveArgsName.setName("primitiveArgs");
   primec::Expr primitiveArgsCount;
-  primitiveArgsCount.kind = primec::Expr::Kind::Call;
-  primitiveArgsCount.name = "count";
-  primitiveArgsCount.args = {primitiveArgsName};
+  primitiveArgsCount.setKind(primec::Expr::Kind::Call);
+  primitiveArgsCount.setName("count");
+  primitiveArgsCount.mutableArgs() = {primitiveArgsName};
   CHECK(primec::ir_lowerer::isArrayCountCall(primitiveArgsCount, locals, false, "argv"));
-  primitiveArgsCount.name = "/std/collections/vector/count";
+  primitiveArgsCount.setName("/std/collections/vector/count");
   CHECK_FALSE(primec::ir_lowerer::isArrayCountCall(primitiveArgsCount, locals, false, "argv"));
-  primitiveArgsCount.name = "/vector/count";
+  primitiveArgsCount.setName("/vector/count");
   CHECK_FALSE(primec::ir_lowerer::isArrayCountCall(primitiveArgsCount, locals, false, "argv"));
 
   primec::Expr zeroIndex;
-  zeroIndex.kind = primec::Expr::Kind::Literal;
-  zeroIndex.literalValue = 0;
+  zeroIndex.setKind(primec::Expr::Kind::Literal);
+  zeroIndex.setLiteralValue(0);
   primec::Expr indexedVector;
-  indexedVector.kind = primec::Expr::Kind::Call;
-  indexedVector.name = "at";
-  indexedVector.args = {vectorArgsName, zeroIndex};
-  capacityCall.args = {indexedVector};
+  indexedVector.setKind(primec::Expr::Kind::Call);
+  indexedVector.setName("at");
+  indexedVector.mutableArgs() = {vectorArgsName, zeroIndex};
+  capacityCall.mutableArgs() = {indexedVector};
   CHECK(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 
   primec::Expr refVectorArgsName;
-  refVectorArgsName.kind = primec::Expr::Kind::Name;
-  refVectorArgsName.name = "refVectorArgs";
+  refVectorArgsName.setKind(primec::Expr::Kind::Name);
+  refVectorArgsName.setName("refVectorArgs");
   primec::Expr indexedRefVector;
-  indexedRefVector.kind = primec::Expr::Kind::Call;
-  indexedRefVector.name = "at";
-  indexedRefVector.args = {refVectorArgsName, zeroIndex};
+  indexedRefVector.setKind(primec::Expr::Kind::Call);
+  indexedRefVector.setName("at");
+  indexedRefVector.mutableArgs() = {refVectorArgsName, zeroIndex};
   primec::Expr derefRefVector;
-  derefRefVector.kind = primec::Expr::Kind::Call;
-  derefRefVector.name = "dereference";
-  derefRefVector.args = {indexedRefVector};
-  capacityCall.args = {derefRefVector};
+  derefRefVector.setKind(primec::Expr::Kind::Call);
+  derefRefVector.setName("dereference");
+  derefRefVector.mutableArgs() = {indexedRefVector};
+  capacityCall.mutableArgs() = {derefRefVector};
   CHECK(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 
   primec::Expr ptrVectorArgsName;
-  ptrVectorArgsName.kind = primec::Expr::Kind::Name;
-  ptrVectorArgsName.name = "ptrVectorArgs";
+  ptrVectorArgsName.setKind(primec::Expr::Kind::Name);
+  ptrVectorArgsName.setName("ptrVectorArgs");
   primec::Expr indexedPtrVector;
-  indexedPtrVector.kind = primec::Expr::Kind::Call;
-  indexedPtrVector.name = "at";
-  indexedPtrVector.args = {ptrVectorArgsName, zeroIndex};
+  indexedPtrVector.setKind(primec::Expr::Kind::Call);
+  indexedPtrVector.setName("at");
+  indexedPtrVector.mutableArgs() = {ptrVectorArgsName, zeroIndex};
   primec::Expr derefPtrVector;
-  derefPtrVector.kind = primec::Expr::Kind::Call;
-  derefPtrVector.name = "dereference";
-  derefPtrVector.args = {indexedPtrVector};
-  capacityCall.args = {derefPtrVector};
+  derefPtrVector.setKind(primec::Expr::Kind::Call);
+  derefPtrVector.setName("dereference");
+  derefPtrVector.mutableArgs() = {indexedPtrVector};
+  capacityCall.mutableArgs() = {derefPtrVector};
   CHECK(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 
   primec::Expr soaValuesName;
-  soaValuesName.kind = primec::Expr::Kind::Name;
-  soaValuesName.name = "soaValues";
+  soaValuesName.setKind(primec::Expr::Kind::Name);
+  soaValuesName.setName("soaValues");
   primec::Expr toAosCall;
-  toAosCall.kind = primec::Expr::Kind::Call;
-  toAosCall.name = "/std/collections/soa/to_aos";
-  toAosCall.args = {soaValuesName};
-  capacityCall.args = {toAosCall};
+  toAosCall.setKind(primec::Expr::Kind::Call);
+  toAosCall.setName("/std/collections/soa/to_aos");
+  toAosCall.mutableArgs() = {soaValuesName};
+  capacityCall.mutableArgs() = {toAosCall};
   CHECK_FALSE(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 
   primec::Expr soaVectorArgsName;
-  soaVectorArgsName.kind = primec::Expr::Kind::Name;
-  soaVectorArgsName.name = "soaVectorArgs";
+  soaVectorArgsName.setKind(primec::Expr::Kind::Name);
+  soaVectorArgsName.setName("soaVectorArgs");
   primec::Expr indexedSoaVector;
-  indexedSoaVector.kind = primec::Expr::Kind::Call;
-  indexedSoaVector.name = "at";
-  indexedSoaVector.args = {soaVectorArgsName, zeroIndex};
+  indexedSoaVector.setKind(primec::Expr::Kind::Call);
+  indexedSoaVector.setName("at");
+  indexedSoaVector.mutableArgs() = {soaVectorArgsName, zeroIndex};
   primec::Expr derefSoaVector;
-  derefSoaVector.kind = primec::Expr::Kind::Call;
-  derefSoaVector.name = "dereference";
-  derefSoaVector.args = {indexedSoaVector};
-  capacityCall.args = {derefSoaVector};
+  derefSoaVector.setKind(primec::Expr::Kind::Call);
+  derefSoaVector.setName("dereference");
+  derefSoaVector.mutableArgs() = {indexedSoaVector};
+  capacityCall.mutableArgs() = {derefSoaVector};
   CHECK_FALSE(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 
   primec::Expr stringCount;
-  stringCount.kind = primec::Expr::Kind::Call;
-  stringCount.name = "count";
+  stringCount.setKind(primec::Expr::Kind::Call);
+  stringCount.setName("count");
   primec::Expr literal;
-  literal.kind = primec::Expr::Kind::StringLiteral;
-  literal.stringValue = "\"ok\"utf8";
-  stringCount.args = {literal};
+  literal.setKind(primec::Expr::Kind::StringLiteral);
+  literal.setStringValue("\"ok\"utf8");
+  stringCount.mutableArgs() = {literal};
   CHECK(primec::ir_lowerer::isStringCountCall(stringCount, locals));
 
   primec::ir_lowerer::LocalInfo stringInfo;
@@ -821,14 +821,14 @@ TEST_CASE("ir lowerer count access helpers classify capacity and string count") 
   stringInfo.stringSource = primec::ir_lowerer::LocalInfo::StringSource::TableIndex;
   locals.emplace("text", stringInfo);
   primec::Expr textName;
-  textName.kind = primec::Expr::Kind::Name;
-  textName.name = "text";
-  stringCount.args = {textName};
+  textName.setKind(primec::Expr::Kind::Name);
+  textName.setName("text");
+  stringCount.mutableArgs() = {textName};
   CHECK(primec::ir_lowerer::isStringCountCall(stringCount, locals));
-  stringCount.name = "/vector/count";
+  stringCount.setName("/vector/count");
   CHECK_FALSE(primec::ir_lowerer::isStringCountCall(stringCount, locals));
 
-  capacityCall.name = "count";
+  capacityCall.setName("count");
   CHECK_FALSE(primec::ir_lowerer::isVectorCapacityCall(capacityCall, locals));
 }
 
@@ -836,12 +836,12 @@ TEST_CASE("ir lowerer count access helpers emit string count calls") {
   using Result = primec::ir_lowerer::StringCountCallEmitResult;
 
   primec::Expr countCall;
-  countCall.kind = primec::Expr::Kind::Call;
-  countCall.name = "count";
+  countCall.setKind(primec::Expr::Kind::Call);
+  countCall.setName("count");
   primec::Expr target;
-  target.kind = primec::Expr::Kind::Name;
-  target.name = "text";
-  countCall.args = {target};
+  target.setKind(primec::Expr::Kind::Name);
+  target.setName("text");
+  countCall.mutableArgs() = {target};
 
   primec::ir_lowerer::LocalMap locals;
   std::string error;
@@ -858,7 +858,7 @@ TEST_CASE("ir lowerer count access helpers emit string count calls") {
             [&](int32_t) {},
             error) == Result::NotHandled);
 
-  countCall.args.clear();
+  countCall.mutableArgs().clear();
   CHECK(primec::ir_lowerer::tryEmitStringCountCall(
             countCall,
             locals,
@@ -871,7 +871,7 @@ TEST_CASE("ir lowerer count access helpers emit string count calls") {
             error) == Result::Error);
   CHECK(error == "count requires exactly one argument");
 
-  countCall.args = {target};
+  countCall.mutableArgs() = {target};
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitStringCountCall(
             countCall,
@@ -942,13 +942,13 @@ TEST_CASE("ir lowerer count access helpers emit dynamic string count calls") {
   using Result = primec::ir_lowerer::CountAccessCallEmitResult;
 
   primec::Expr targetExpr;
-  targetExpr.kind = primec::Expr::Kind::Call;
-  targetExpr.name = "at";
+  targetExpr.setKind(primec::Expr::Kind::Call);
+  targetExpr.setName("at");
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "count";
-  callExpr.args = {targetExpr};
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("count");
+  callExpr.mutableArgs() = {targetExpr};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -991,13 +991,13 @@ TEST_CASE("ir lowerer count access helpers defer canonical runtime string count 
   locals.emplace("text", textInfo);
 
   primec::Expr targetExpr;
-  targetExpr.kind = primec::Expr::Kind::Name;
-  targetExpr.name = "text";
+  targetExpr.setKind(primec::Expr::Kind::Name);
+  targetExpr.setName("text");
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "/std/collections/vector/count";
-  callExpr.args = {targetExpr};
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("/std/collections/vector/count");
+  callExpr.mutableArgs() = {targetExpr};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -1014,15 +1014,17 @@ TEST_CASE("ir lowerer count access helpers defer canonical runtime string count 
             },
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &valueLocals) {
-              if (valueExpr.kind == primec::Expr::Kind::Name) {
-                auto it = valueLocals.find(valueExpr.name);
+              if (valueExpr.kind() == primec::Expr::Kind::Name) {
+                auto it = valueLocals.find(valueExpr.name());
                 if (it != valueLocals.end()) {
                   return it->second.valueKind;
                 }
               }
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+              return false;
+            },
             [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               instructions.push_back({primec::IrOpcode::LoadLocal, 11});
@@ -1074,22 +1076,23 @@ TEST_CASE("ir lowerer count access helpers defer canonical runtime string facts"
 
   auto makeTarget = [](const char *name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
   auto makeCountCall = [](const primec::Expr &target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "/std/collections/vector/count";
-    expr.args = {target};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("/std/collections/vector/count");
+    expr.mutableArgs() = {target};
     return expr;
   };
 
-  auto inferLocalKind = [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &valueLocals) {
-    if (valueExpr.kind == primec::Expr::Kind::Name) {
-      auto it = valueLocals.find(valueExpr.name);
+  auto inferLocalKind = [](const primec::Expr &valueExpr,
+                           const primec::ir_lowerer::LocalMap &valueLocals) {
+    if (valueExpr.kind() == primec::Expr::Kind::Name) {
+      auto it = valueLocals.find(valueExpr.name());
       if (it != valueLocals.end()) {
         return it->second.valueKind;
       }
@@ -1150,13 +1153,13 @@ TEST_CASE("ir lowerer call helpers lower soa count calls") {
   locals.emplace("soaValues", soaInfo);
 
   primec::Expr soaName;
-  soaName.kind = primec::Expr::Kind::Name;
-  soaName.name = "soaValues";
+  soaName.setKind(primec::Expr::Kind::Name);
+  soaName.setName("soaValues");
 
   primec::Expr countCall;
-  countCall.kind = primec::Expr::Kind::Call;
-  countCall.name = "count";
-  countCall.args = {soaName};
+  countCall.setKind(primec::Expr::Kind::Call);
+  countCall.setName("count");
+  countCall.mutableArgs() = {soaName};
 
   std::vector<primec::IrInstruction> instructions;
   auto emitInstruction = [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); };
@@ -1165,40 +1168,58 @@ TEST_CASE("ir lowerer call helpers lower soa count calls") {
   int nextLocal = 32;
   std::string error;
 
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(countCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-          .isArrayCountCall = [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
-              return primec::ir_lowerer::isArrayCountCall(callExpr, callLocals, false, "argv");
-            },
-          .isVectorCapacityCall = [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
-              return primec::ir_lowerer::isVectorCapacityCall(callExpr, callLocals);
-            },
-          .isStringCountCall = [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
-              return primec::ir_lowerer::isStringCountCall(callExpr, callLocals);
-            },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-          .emitExpr = [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &emitLocals) {
-              if (expr.kind != primec::Expr::Kind::Name) {
-                return false;
-              }
-              auto it = emitLocals.find(expr.name);
-              if (it == emitLocals.end()) {
-                return false;
-              }
-              emitInstruction(primec::IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
-              return true;
-            },
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
-          .allocTempLocal = [&]() { return nextLocal++; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, error) == Result::Emitted);
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          countCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall =
+                  [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
+                    return primec::ir_lowerer::isArrayCountCall(
+                        callExpr, callLocals, false, "argv");
+                  },
+              .isVectorCapacityCall =
+                  [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
+                    return primec::ir_lowerer::isVectorCapacityCall(callExpr, callLocals);
+                  },
+              .isStringCountCall =
+                  [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
+                    return primec::ir_lowerer::isStringCountCall(callExpr, callLocals);
+                  },
+              .isEntryArgsName = [](const primec::Expr &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::Expr &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr =
+                  [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &emitLocals) {
+                    if (expr.kind() != primec::Expr::Kind::Name) {
+                      return false;
+                    }
+                    auto it = emitLocals.find(expr.name());
+                    if (it == emitLocals.end()) {
+                      return false;
+                    }
+                    emitInstruction(primec::IrOpcode::LoadLocal,
+                                    static_cast<uint64_t>(it->second.index));
+                    return true;
+                  },
+              .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                    return LocalInfo::ValueKind::Int32;
+                  },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::Emitted);
   CHECK(error.empty());
   REQUIRE(instructions.size() >= 2);
   CHECK(instructions[0].op == primec::IrOpcode::LoadLocal);

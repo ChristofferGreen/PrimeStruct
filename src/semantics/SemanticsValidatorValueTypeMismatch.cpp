@@ -4,6 +4,7 @@
 
 #include "AssignScalarTypeCheck.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "primec/ir/SoaPathHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <algorithm>
@@ -165,7 +166,7 @@ TypeCheckerExprs::valueTypeMismatch(const std::vector<ParameterInfo> &params,
     return {};
   }
   const std::string expectedStruct =
-      resolveStructTypePath(expectedType, value.namespacePrefix, state_.structNames);
+      resolveStructTypePath(expectedType, value.namespacePrefix(), state_.structNames);
   if (expectedStruct.empty() || state_.structNames.count(expectedStruct) == 0) {
     return {};
   }
@@ -191,7 +192,7 @@ bool TypeCheckerExprs::checkIndexedAssignmentTarget(
     const Expr &expr) {
   (void)params;
   (void)locals;
-  const Expr &target = expr.args.front();
+  const Expr &target = expr.args().front();
   const std::string &definitionPath = state_.currentValidationState.context.definitionPath;
   noteVectorElementPlaces(definitionPath, target, false, state_.vectorElementPlaceSites);
   if (!isStdlibVectorElementRead(target)) {
@@ -209,9 +210,9 @@ bool TypeCheckerExprs::validateAssignmentValueType(
     ReturnKind referenceFieldKind,
     const Expr *soaFieldViewReceiver,
     const std::string &soaFieldViewName) {
-  const Expr &target = expr.args[0];
-  const Expr &rhs = expr.args[1];
-  const std::string &namespacePrefix = expr.namespacePrefix;
+  const Expr &target = expr.args()[0];
+  const Expr &rhs = expr.args()[1];
+  const std::string &namespacePrefix = expr.namespacePrefix();
 
   auto findNamedBinding = [&](const std::string &name) -> const BindingInfo * {
     if (const BindingInfo *paramBinding = findParamBinding(params, name)) {
@@ -282,24 +283,24 @@ bool TypeCheckerExprs::validateAssignmentValueType(
       if (normBase == "Pointer" || normBase == "Reference") {
         return false;
       }
-      if (normBase == "vector") {
+      if (normBase == collection_paths::kVectorFolder) {
         if (splitTopLevelTemplateArgs(argText, argsOut) && argsOut.size() == 1) {
           familyOut = AssignCollectionFamily::Vector;
           return true;
         }
-      } else if (normBase == "soa") {
+      } else if (normBase == collection_paths::kSoaFolder) {
         if (splitTopLevelTemplateArgs(argText, argsOut) && argsOut.size() == 1) {
           familyOut = AssignCollectionFamily::Soa;
           return true;
         }
-      } else if (normBase == "Vector" ||
+      } else if (normBase == collection_paths::kVectorTypeName ||
                  isLegacyExperimentalVectorCompatibilityPath("/" + normBase) ||
                  isLegacyExperimentalVectorCompatibilityPath(normBase)) {
         if (splitTopLevelTemplateArgs(argText, argsOut) && argsOut.size() == 1) {
           familyOut = AssignCollectionFamily::Vector;
           return true;
         }
-      } else if (normBase == "SoaVector" || normBase == "/std/collections/soa/SoaVector") {
+      } else if (soa_paths::isExperimentalColumnarVectorTypePath(normBase)) {
         if (splitTopLevelTemplateArgs(argText, argsOut) && argsOut.size() == 1) {
           familyOut = AssignCollectionFamily::Soa;
           return true;
@@ -323,20 +324,22 @@ bool TypeCheckerExprs::validateAssignmentValueType(
         !defIt->second->instanceOfTemplate.empty()) {
       const std::string &tmpl = defIt->second->instanceOfTemplate;
       const auto &tArgs = defIt->second->instanceTemplateArgs;
-      if ((tmpl == "/std/collections/vector/Vector" ||
+      if ((tmpl == collection_paths::memberPath(collection_paths::kVectorFolder,
+                                                collection_paths::kVectorTypeName) ||
            isLegacyExperimentalVectorCompatibilityPath(tmpl)) &&
           tArgs.size() == 1) {
         familyOut = AssignCollectionFamily::Vector;
         argsOut = tArgs;
         return true;
       }
-      if ((tmpl == "/std/collections/map/Map" || isKeyValueCollectionTypeName(tmpl)) &&
+      if ((tmpl == collection_helpers::kCanonicalMapMapType ||
+           isKeyValueCollectionTypeName(tmpl)) &&
           tArgs.size() == 2) {
         familyOut = AssignCollectionFamily::Map;
         argsOut = tArgs;
         return true;
       }
-      if ((tmpl == "/std/collections/soa/SoaVector" ||
+      if ((soa_paths::isExperimentalColumnarVectorTypePath(tmpl) ||
            isExperimentalSoaVectorSpecializedTypePath(structPath)) &&
           tArgs.size() == 1) {
         familyOut = AssignCollectionFamily::Soa;
@@ -422,7 +425,7 @@ bool TypeCheckerExprs::validateAssignmentValueType(
       return true;
     }
 
-    // 1. Collection family compatibility (vector<T> <-> Vector<T>, map<K, V> <-> Map<K, V>, soa<T> <-> SoaVector<T>).
+    // 1. Collection family compatibility (vector, map, and soa shims and backing structs).
     AssignCollectionFamily expectedColl = AssignCollectionFamily::None;
     AssignCollectionFamily actualColl = AssignCollectionFamily::None;
     std::vector<std::string> expectedCollArgs;
@@ -541,19 +544,19 @@ bool TypeCheckerExprs::validateAssignmentValueType(
         !ptrBinding.typeTemplateArg.empty()) {
       return ptrBinding.typeTemplateArg;
     }
-    if (pointerExpr.kind == Expr::Kind::Name) {
-      if (const BindingInfo *b = findNamedBinding(pointerExpr.name)) {
+    if (pointerExpr.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *b = findNamedBinding(pointerExpr.name())) {
         const std::string norm = normalizeBindingTypeName(b->typeName);
         if ((norm == "Pointer" || norm == "Reference") && !b->typeTemplateArg.empty()) {
           return b->typeTemplateArg;
         }
       }
     }
-    if (pointerExpr.kind == Expr::Kind::Call && pointerExpr.isFieldAccess &&
-        pointerExpr.args.size() == 1) {
+    if (pointerExpr.kind() == Expr::Kind::Call && pointerExpr.isFieldAccess &&
+        pointerExpr.args().size() == 1) {
       BindingInfo fieldBinding;
       if (nameResolver_.resolveStructFieldBinding(
-              params, locals, pointerExpr.args.front(), pointerExpr.name, fieldBinding)) {
+              params, locals, pointerExpr.args().front(), pointerExpr.name(), fieldBinding)) {
         const std::string norm = normalizeBindingTypeName(fieldBinding.typeName);
         if ((norm == "Pointer" || norm == "Reference") && !fieldBinding.typeTemplateArg.empty()) {
           return fieldBinding.typeTemplateArg;
@@ -583,10 +586,10 @@ bool TypeCheckerExprs::validateAssignmentValueType(
         !(elemInfo.typeName == "array" && elemInfo.typeTemplateArg.empty())) {
       return formatBindingType(elemInfo);
     }
-    if (indexedExpr.args.empty()) {
+    if (indexedExpr.args().empty()) {
       return {};
     }
-    const Expr &receiver = indexedExpr.args.front();
+    const Expr &receiver = indexedExpr.args().front();
     const BuiltinCollectionDispatchResolverAdapters adapters;
     const BuiltinCollectionDispatchResolvers resolvers =
         nameResolver_.makeBuiltinCollectionDispatchResolvers(params, locals, adapters);
@@ -605,25 +608,27 @@ bool TypeCheckerExprs::validateAssignmentValueType(
       if (splitTemplateTypeName(normalizeBindingTypeName(unwrapped), base, argText)) {
         const std::string normBase = normalizeBindingTypeName(base);
         std::vector<std::string> args;
-        if ((normBase == "array" || normBase == "vector" || normBase == "Vector" ||
-             normBase == "soa" || normBase == "SoaVector") &&
+        if ((normBase == "array" || normBase == collection_paths::kVectorFolder ||
+             normBase == collection_paths::kVectorTypeName ||
+             normBase == collection_paths::kSoaFolder ||
+             soa_paths::isExperimentalColumnarVectorTypePath(normBase)) &&
             splitTopLevelTemplateArgs(argText, args) && args.size() == 1) {
           return args.front();
         }
       }
       return {};
     };
-    if (receiver.kind == Expr::Kind::Name) {
-      if (const BindingInfo *b = findNamedBinding(receiver.name)) {
+    if (receiver.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *b = findNamedBinding(receiver.name())) {
         if (std::string elem = extractFromContainerTypeText(formatBindingType(*b)); !elem.empty()) {
           return elem;
         }
       }
-    } else if (receiver.kind == Expr::Kind::Call && receiver.isFieldAccess &&
-               receiver.args.size() == 1) {
+    } else if (receiver.kind() == Expr::Kind::Call && receiver.isFieldAccess &&
+               receiver.args().size() == 1) {
       BindingInfo fieldBinding;
       if (nameResolver_.resolveStructFieldBinding(
-              params, locals, receiver.args.front(), receiver.name, fieldBinding)) {
+              params, locals, receiver.args().front(), receiver.name(), fieldBinding)) {
         if (std::string elem = extractFromContainerTypeText(formatBindingType(fieldBinding));
             !elem.empty()) {
           return elem;
@@ -641,11 +646,11 @@ bool TypeCheckerExprs::validateAssignmentValueType(
     std::string soaElemType;
     if (resolvers.resolveSoaVectorTarget(*soaFieldViewReceiver, soaElemType)) {
       const std::string soaStruct = resolveStructTypePath(
-          normalizeBindingTypeName(soaElemType), expr.namespacePrefix, state_.structNames);
+          normalizeBindingTypeName(soaElemType), expr.namespacePrefix(), state_.structNames);
       if (auto it = state_.defMap.find(soaStruct);
           !soaStruct.empty() && it != state_.defMap.end() && it->second != nullptr) {
         for (const auto &stmt : it->second->statements) {
-          if (stmt.isBinding && stmt.name == soaFieldViewName) {
+          if (stmt.isBinding && stmt.name() == soaFieldViewName) {
             BindingInfo fieldInfo;
             if (inference_.resolveStructFieldBinding(*it->second, stmt, fieldInfo)) {
               expectedTypeText = formatBindingType(fieldInfo);
@@ -657,22 +662,22 @@ bool TypeCheckerExprs::validateAssignmentValueType(
     }
   }
   if (expectedTypeText.empty()) {
-    if (target.kind == Expr::Kind::Name) {
-      if (const BindingInfo *b = findNamedBinding(target.name)) {
+    if (target.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *b = findNamedBinding(target.name())) {
         if (normalizeBindingTypeName(b->typeName) == "Reference" && !b->typeTemplateArg.empty()) {
           expectedTypeText = b->typeTemplateArg;
         } else {
           expectedTypeText = formatBindingType(*b);
         }
       }
-    } else if (target.kind == Expr::Kind::Call) {
+    } else if (target.kind() == Expr::Kind::Call) {
       std::string accessName;
       std::string pointerName;
-      if (getBuiltinArrayAccessName(target, accessName) && target.args.size() == 2) {
+      if (getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2) {
         expectedTypeText = resolveIndexedElementTypeText(target);
       } else if (getBuiltinPointerName(target, pointerName) && pointerName == "dereference" &&
-                 target.args.size() == 1) {
-        expectedTypeText = resolveDereferenceTargetTypeText(target.args.front());
+                 target.args().size() == 1) {
+        expectedTypeText = resolveDereferenceTargetTypeText(target.args().front());
       }
     }
   }
@@ -770,11 +775,11 @@ bool TypeCheckerExprs::validateAssignedMapConstructorValue(
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
     const BindingInfo *targetBinding) {
-  if (expr.args[1].kind != Expr::Kind::Call || expr.args[1].args.empty() ||
-      expr.args[1].args.size() % 2 != 0) {
+  if (expr.args()[1].kind() != Expr::Kind::Call || expr.args()[1].args().empty() ||
+      expr.args()[1].args().size() % 2 != 0) {
     return true;
   }
-  const std::string rhsPath = nameResolver_.resolveCalleePath(expr.args[1]);
+  const std::string rhsPath = nameResolver_.resolveCalleePath(expr.args()[1]);
   std::string constructorPath = rhsPath;
   if (constructorPath.empty() || !isResolvedKeyValueConstructorPath(constructorPath)) {
     return true;
@@ -784,11 +789,12 @@ bool TypeCheckerExprs::validateAssignedMapConstructorValue(
     // alternating key/value scalars; skip the pairwise check.
     const StdlibSurfaceMetadata *entryMetadata = keyValueHelperSurfaceMetadataLocal();
     const auto isEntryConstructorArg = [&](const Expr &argExpr) {
-      return entryMetadata != nullptr && argExpr.kind == Expr::Kind::Call &&
-             !argExpr.isMethodCall && !argExpr.name.empty() &&
-             resolveStdlibSurfaceMemberName(*entryMetadata, argExpr.name) == "entry";
+      return entryMetadata != nullptr && argExpr.kind() == Expr::Kind::Call &&
+             !argExpr.isMethodCall && !argExpr.name().empty() &&
+             resolveStdlibSurfaceMemberName(*entryMetadata, argExpr.name()) == "entry";
     };
-    if (std::all_of(expr.args[1].args.begin(), expr.args[1].args.end(), isEntryConstructorArg)) {
+    if (std::all_of(
+            expr.args()[1].args().begin(), expr.args()[1].args().end(), isEntryConstructorArg)) {
       return true;
     }
   }
@@ -831,7 +837,7 @@ bool TypeCheckerExprs::validateAssignedMapConstructorValue(
         if (!actualStructPath.empty()) {
           actualTypeOut = actualStructPath;
           const std::string expectedStructPath =
-              resolveStructTypePath(expectedType, expr.namespacePrefix, state_.structNames);
+              resolveStructTypePath(expectedType, expr.namespacePrefix(), state_.structNames);
           if (!expectedStructPath.empty()) {
             return actualStructPath == expectedStructPath;
           }
@@ -839,10 +845,10 @@ bool TypeCheckerExprs::validateAssignedMapConstructorValue(
         }
         return true;
       };
-  for (size_t argIndex = 0; argIndex < expr.args[1].args.size(); ++argIndex) {
+  for (size_t argIndex = 0; argIndex < expr.args()[1].args().size(); ++argIndex) {
     const std::string &expectedType = expectedTypes[argIndex % 2];
     std::string actualType;
-    if (argumentMatchesExpectedType(expr.args[1].args[argIndex], expectedType, actualType)) {
+    if (argumentMatchesExpectedType(expr.args()[1].args()[argIndex], expectedType, actualType)) {
       continue;
     }
     std::string message = "argument type mismatch for " + constructorPath + " parameter " +

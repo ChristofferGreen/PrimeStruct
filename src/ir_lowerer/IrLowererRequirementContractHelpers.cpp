@@ -236,7 +236,7 @@ bool extractContractComparison(const std::string &sourceText,
 const Expr *findDefinitionParameter(const Definition &definition,
                                     std::string_view name) {
   for (const Expr &param : definition.parameters) {
-    if (param.name == name) {
+    if (param.name() == name) {
       return &param;
     }
   }
@@ -282,8 +282,8 @@ bool parseContractIntegerLiteral(std::string_view text, Expr &exprOut) {
     value = value * 10 + digit;
   }
   exprOut = Expr{};
-  exprOut.kind = Expr::Kind::Literal;
-  exprOut.literalValue = value;
+  exprOut.setKind(Expr::Kind::Literal);
+  exprOut.setLiteralValue(value);
   exprOut.intWidth = intWidth;
   exprOut.isUnsigned = isUnsigned;
   return true;
@@ -317,13 +317,13 @@ bool classifyContractOperand(const Definition &definition,
     if (isContractSymbolText(inner) &&
         findDefinitionParameter(definition, inner) != nullptr) {
       Expr argExpr;
-      argExpr.kind = Expr::Kind::Name;
-      argExpr.name = inner;
+      argExpr.setKind(Expr::Kind::Name);
+      argExpr.setName(inner);
       exprOut = Expr{};
-      exprOut.kind = Expr::Kind::Call;
-      exprOut.name = "count";
-      exprOut.args.push_back(std::move(argExpr));
-      exprOut.argNames.push_back(std::nullopt);
+      exprOut.setKind(Expr::Kind::Call);
+      exprOut.setName("count");
+      exprOut.mutableArgs().push_back(std::move(argExpr));
+      exprOut.mutableArgNames().push_back(std::nullopt);
       kindOut = ContractOperandKind::RuntimeValue;
       return true;
     }
@@ -332,8 +332,8 @@ bool classifyContractOperand(const Definition &definition,
   if (isContractSymbolText(text)) {
     if (findDefinitionParameter(definition, text) != nullptr) {
       exprOut = Expr{};
-      exprOut.kind = Expr::Kind::Name;
-      exprOut.name = text;
+      exprOut.setKind(Expr::Kind::Name);
+      exprOut.setName(text);
       kindOut = ContractOperandKind::RuntimeValue;
       return true;
     }
@@ -389,13 +389,13 @@ bool collectRequirementContractChecks(const Definition &definition,
         continue;
       }
       RequirementContractCheck check;
-      check.predicate.kind = Expr::Kind::Call;
-      check.predicate.name = comparisonName;
+      check.predicate.setKind(Expr::Kind::Call);
+      check.predicate.setName(comparisonName);
       check.predicate.sourceLine = transform.sourceLine;
       check.predicate.sourceColumn = transform.sourceColumn;
-      check.predicate.args.push_back(std::move(lhs));
-      check.predicate.args.push_back(std::move(rhs));
-      check.predicate.argNames = {std::nullopt, std::nullopt};
+      check.predicate.mutableArgs().push_back(std::move(lhs));
+      check.predicate.mutableArgs().push_back(std::move(rhs));
+      check.predicate.mutableArgNames() = {std::nullopt, std::nullopt};
       check.sourceText = sourceText;
       checksOut.push_back(std::move(check));
     }

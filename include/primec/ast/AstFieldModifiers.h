@@ -9,7 +9,7 @@ namespace primec {
 // metadata, no implicit destroy or copy, and no field access (docs/spec/type-system.md, construction-only
 // fields). The one predicate every struct-field walk asks, in semantics and in the lowerer alike.
 inline bool isUnstoredConstructionField(const Expr &field) {
-  for (const auto &transform : field.transforms) {
+  for (const auto &transform : field.transforms()) {
     if (transform.name == "ctor_only") {
       return true;
     }

@@ -118,7 +118,7 @@ bool assignBindingFromTypeText(const std::string &typeText, semantics::BindingIn
 }
 
 std::string unsupportedBuiltinSoaPendingDiagnostic(const Expr &candidate, const LocalTypeMap &locals, const std::vector<semantics::ParameterInfo> &params, const std::string &namespacePrefix, Context &ctx, bool allowMathBare) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.name().empty()) {
     return {};
   }
   const auto normalizeCallName = [](std::string name) {
@@ -136,14 +136,14 @@ std::string unsupportedBuiltinSoaPendingDiagnostic(const Expr &candidate, const 
       resolvedPath.clear();
     }
   }
-  if (candidate.args.empty()) {
+  if (candidate.args().empty()) {
     return {};
   }
-  std::string normalizedPrefix = candidate.namespacePrefix;
+  std::string normalizedPrefix = candidate.namespacePrefix();
   if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
     normalizedPrefix.erase(normalizedPrefix.begin());
   }
-  const std::string normalizedName = normalizeCallName(candidate.name);
+  const std::string normalizedName = normalizeCallName(candidate.name());
   if (normalizedName.empty()) {
     return {};
   }
@@ -221,11 +221,10 @@ std::string unsupportedBuiltinSoaPendingDiagnostic(const Expr &candidate, const 
         inferExprTypeTextForTemplatedVectorFallback(
             receiverExpr, locals, namespacePrefix, ctx, allowMathBare));
   };
-  if (!resolvesBuiltinSoaReceiver(candidate.args.front())) {
+  if (!resolvesBuiltinSoaReceiver(candidate.args().front())) {
     return {};
   }
-  const bool receiverIsExperimentalSoa =
-      resolvesExperimentalSoaReceiver(candidate.args.front());
+  const bool receiverIsExperimentalSoa = resolvesExperimentalSoaReceiver(candidate.args().front());
   auto hasVisibleSoaBorrowedHelper = [&](std::string_view helperName) {
     const std::string samePath =
         templateMonomorphSamePathSoaHelperPrefix() + std::string(helperName);
@@ -323,9 +322,8 @@ std::string unsupportedBuiltinSoaPendingDiagnostic(const Expr &candidate, const 
     if (receiverIsExperimentalSoa) {
       return {};
     }
-    if (isAnyCanonicalBuiltinSoaRefCall &&
-        !candidate.args.empty() &&
-        candidate.args.front().kind == Expr::Kind::Call) {
+    if (isAnyCanonicalBuiltinSoaRefCall && !candidate.args().empty() &&
+        candidate.args().front().kind() == Expr::Kind::Call) {
       return semantics::soaUnavailableMethodDiagnostic(missingSoaRefHelperPath);
     }
     const bool isAnyExplicitOrBuiltinSoaRefCall =

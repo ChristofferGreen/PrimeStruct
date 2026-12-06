@@ -420,7 +420,7 @@ void TypeChecker::invalidatePostMutationAstCaches() {
     rebuilt.reserve(def.parameters.size() + 1);
     const bool hasExplicitThisParam =
         std::any_of(def.parameters.begin(), def.parameters.end(), [](const Expr &param) {
-          return param.name == "this";
+          return param.name() == "this";
         });
     if (!hasExplicitThisParam && !oldParams.empty() && oldParams.front().name == "this") {
       rebuilt.push_back(oldParams.front());
@@ -429,16 +429,16 @@ void TypeChecker::invalidatePostMutationAstCaches() {
     for (const Expr &param : def.parameters) {
       const auto matchIt =
           std::find_if(oldParams.begin(), oldParams.end(), [&](const ParameterInfo &info) {
-            return info.name == param.name;
+            return info.name == param.name();
           });
       if (matchIt != oldParams.end()) {
         ParameterInfo info = *matchIt;
-        info.defaultExpr = param.args.size() == 1 ? &param.args.front() : nullptr;
+        info.defaultExpr = param.args().size() == 1 ? &param.args().front() : nullptr;
         rebuilt.push_back(std::move(info));
       } else {
         ParameterInfo info;
-        info.name = param.name;
-        info.defaultExpr = param.args.size() == 1 ? &param.args.front() : nullptr;
+        info.name = param.name();
+        info.defaultExpr = param.args().size() == 1 ? &param.args().front() : nullptr;
         rebuilt.push_back(std::move(info));
       }
     }

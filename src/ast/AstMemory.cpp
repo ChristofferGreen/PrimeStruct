@@ -13,17 +13,16 @@ void releaseVectorStorage(std::vector<T> &values) {
 }
 
 void releaseExprBodies(Expr &expr) {
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     releaseExprBodies(arg);
   }
-  for (Expr &bodyArg : expr.bodyArguments) {
+  for (Expr &bodyArg : expr.mutableBodyArgumentsSpan()) {
     releaseExprBodies(bodyArg);
   }
-  releaseVectorStorage(expr.args);
-  releaseVectorStorage(expr.argNames);
-  releaseVectorStorage(expr.bodyArguments);
-  releaseVectorStorage(expr.templateArgDetails);
-  expr.hasBodyArguments = false;
+  for (Expr &initCapture : expr.mutableLambdaInitCapturesSpan()) {
+    releaseExprBodies(initCapture);
+  }
+  expr.releasePayloadStorage();
 }
 
 void releaseDefinitionBody(Definition &definition) {
@@ -65,20 +64,43 @@ void addVectorStorageEstimate(const std::vector<T> &values, ProgramHeapEstimateS
   stats.dynamicBytes += static_cast<uint64_t>(values.capacity()) * static_cast<uint64_t>(sizeof(T));
 }
 
+void addStringVectorEstimate(const std::vector<std::string> &values,
+                             ProgramHeapEstimateStats &stats) {
+  addVectorStorageEstimate(values, stats);
+  for (const std::string &value : values) {
+    addStringEstimate(value, stats);
+  }
+}
+
 void accumulateTransformEstimate(const Transform &transform, ProgramHeapEstimateStats &stats) {
   stats.transforms += 1;
   addStringEstimate(transform.name, stats);
-  addVectorStorageEstimate(transform.templateArgs, stats);
-  for (const std::string &arg : transform.templateArgs) {
-    addStringEstimate(arg, stats);
-  }
+  addStringVectorEstimate(transform.templateArgs, stats);
   addVectorStorageEstimate(transform.templateArgDetails, stats);
   for (const TemplateArgument &arg : transform.templateArgDetails) {
     addStringEstimate(arg.text, stats);
   }
-  addVectorStorageEstimate(transform.arguments, stats);
-  for (const std::string &arg : transform.arguments) {
-    addStringEstimate(arg, stats);
+  addStringVectorEstimate(transform.arguments, stats);
+  addVectorStorageEstimate(transform.requirementPredicates, stats);
+  for (const Transform::RequirementPredicate &predicate : transform.requirementPredicates) {
+    addStringEstimate(predicate.predicateName, stats);
+    addStringEstimate(predicate.relationOperator, stats);
+    addStringEstimate(predicate.sourceText, stats);
+    addStringEstimate(predicate.evaluationDiagnostic, stats);
+    addVectorStorageEstimate(predicate.operands, stats);
+    for (const Transform::RequirementPredicateOperand &operand : predicate.operands) {
+      addStringEstimate(operand.text, stats);
+      addStringEstimate(operand.stableHandle, stats);
+    }
+  }
+  addStringEstimate(transform.resolvedPath, stats);
+}
+
+void accumulateTransformVectorEstimate(const std::vector<Transform> &transforms,
+                                       ProgramHeapEstimateStats &stats) {
+  addVectorStorageEstimate(transforms, stats);
+  for (const Transform &transform : transforms) {
+    accumulateTransformEstimate(transform, stats);
   }
 }
 
@@ -93,78 +115,93 @@ void accumulateExprVectorEstimate(const std::vector<Expr> &exprs, ProgramHeapEst
 
 void accumulateExprEstimate(const Expr &expr, ProgramHeapEstimateStats &stats) {
   stats.exprs += 1;
-  addStringEstimate(expr.floatValue, stats);
-  addStringEstimate(expr.stringValue, stats);
-  addStringEstimate(expr.name, stats);
-  accumulateExprVectorEstimate(expr.args, stats);
-  addVectorStorageEstimate(expr.argNames, stats);
-  for (const std::optional<std::string> &argName : expr.argNames) {
-    if (argName.has_value()) {
-      addStringEstimate(*argName, stats);
+  switch (expr.kind()) {
+  case Expr::Kind::Literal:
+  case Expr::Kind::BoolLiteral:
+    break;
+  case Expr::Kind::FloatLiteral:
+    addStringEstimate(expr.floatValue(), stats);
+    break;
+  case Expr::Kind::StringLiteral:
+    addStringEstimate(expr.stringValue(), stats);
+    break;
+  case Expr::Kind::Name:
+    if (const Expr::NamePayload *nameData = expr.namePayloadPtr(); nameData != nullptr) {
+      addStringEstimate(nameData->name, stats);
+      addStringEstimate(nameData->namespacePrefix, stats);
+      if (nameData->cold) {
+        stats.dynamicBytes += sizeof(ExprNameColdPayload);
+        addStringEstimate(nameData->cold->sourceName, stats);
+        accumulateTransformVectorEstimate(nameData->cold->transforms, stats);
+      }
     }
+    break;
+  case Expr::Kind::Call:
+    if (const Expr::CallPayload *callData = expr.callPayloadPtr(); callData != nullptr) {
+      stats.dynamicBytes += sizeof(ExprCallPayload);
+      addStringEstimate(callData->name, stats);
+      addStringEstimate(callData->namespacePrefix, stats);
+      addStringEstimate(callData->resolvedCallPath, stats);
+      accumulateExprVectorEstimate(callData->args, stats);
+      addVectorStorageEstimate(callData->argNames, stats);
+      for (const std::optional<std::string> &argName : callData->argNames) {
+        if (argName.has_value()) {
+          addStringEstimate(*argName, stats);
+        }
+      }
+      accumulateTransformVectorEstimate(callData->transforms, stats);
+      if (callData->cold) {
+        stats.dynamicBytes += sizeof(ExprCallColdPayload);
+        addStringEstimate(callData->cold->sourceName, stats);
+        accumulateExprVectorEstimate(callData->cold->bodyArguments, stats);
+        addStringVectorEstimate(callData->cold->templateArgs, stats);
+        addVectorStorageEstimate(callData->cold->templateArgDetails, stats);
+        for (const TemplateArgument &templateArg : callData->cold->templateArgDetails) {
+          addStringEstimate(templateArg.text, stats);
+        }
+        addStringVectorEstimate(callData->cold->lambdaCaptures, stats);
+        accumulateExprVectorEstimate(callData->cold->lambdaInitCaptures, stats);
+      }
+    }
+    break;
   }
-  accumulateExprVectorEstimate(expr.bodyArguments, stats);
-  addVectorStorageEstimate(expr.templateArgs, stats);
-  for (const std::string &templateArg : expr.templateArgs) {
-    addStringEstimate(templateArg, stats);
-  }
-  addVectorStorageEstimate(expr.templateArgDetails, stats);
-  for (const TemplateArgument &templateArg : expr.templateArgDetails) {
-    addStringEstimate(templateArg.text, stats);
-  }
-  addStringEstimate(expr.namespacePrefix, stats);
-  addVectorStorageEstimate(expr.transforms, stats);
-  for (const Transform &transform : expr.transforms) {
-    accumulateTransformEstimate(transform, stats);
-  }
-  addVectorStorageEstimate(expr.lambdaCaptures, stats);
-  for (const std::string &capture : expr.lambdaCaptures) {
-    addStringEstimate(capture, stats);
-  }
-  accumulateExprVectorEstimate(expr.lambdaInitCaptures, stats);
 }
 
 } // namespace
 
 ProgramHeapEstimateStats estimateProgramHeap(const Program &program) {
   ProgramHeapEstimateStats stats;
-  addVectorStorageEstimate(program.sourceImports, stats);
-  for (const std::string &importPath : program.sourceImports) {
-    addStringEstimate(importPath, stats);
-  }
-  addVectorStorageEstimate(program.imports, stats);
-  for (const std::string &importPath : program.imports) {
-    addStringEstimate(importPath, stats);
-  }
+  addStringVectorEstimate(program.sourceImports, stats);
+  addStringVectorEstimate(program.imports, stats);
   addVectorStorageEstimate(program.definitions, stats);
   for (const Definition &definition : program.definitions) {
     stats.definitions += 1;
     addStringEstimate(definition.name, stats);
     addStringEstimate(definition.fullPath, stats);
     addStringEstimate(definition.namespacePrefix, stats);
-    addVectorStorageEstimate(definition.transforms, stats);
-    for (const Transform &transform : definition.transforms) {
-      accumulateTransformEstimate(transform, stats);
-    }
-    addVectorStorageEstimate(definition.templateArgs, stats);
-    for (const std::string &templateArg : definition.templateArgs) {
-      addStringEstimate(templateArg, stats);
-    }
+    accumulateTransformVectorEstimate(definition.transforms, stats);
+    addStringVectorEstimate(definition.templateArgs, stats);
     addVectorStorageEstimate(definition.templateArgIsPack, stats);
     addVectorStorageEstimate(definition.templatePackBindings, stats);
     for (const TemplatePackBinding &binding : definition.templatePackBindings) {
       addStringEstimate(binding.parameterName, stats);
-      addVectorStorageEstimate(binding.arguments, stats);
-      for (const std::string &argument : binding.arguments) {
-        addStringEstimate(argument, stats);
-      }
+      addStringVectorEstimate(binding.arguments, stats);
     }
     accumulateExprVectorEstimate(definition.parameters, stats);
     accumulateExprVectorEstimate(definition.statements, stats);
+    addVectorStorageEstimate(definition.sumVariants, stats);
+    for (const SumVariant &variant : definition.sumVariants) {
+      addStringEstimate(variant.name, stats);
+      addStringEstimate(variant.payloadType, stats);
+      addStringVectorEstimate(variant.payloadTemplateArgs, stats);
+      addStringEstimate(variant.payloadTypeText, stats);
+    }
     if (definition.returnExpr.has_value()) {
-      stats.dynamicBytes += sizeof(Expr);
       accumulateExprEstimate(*definition.returnExpr, stats);
     }
+    addStringEstimate(definition.instanceOfTemplate, stats);
+    addStringVectorEstimate(definition.instanceTemplateArgs, stats);
+    addStringEstimate(definition.instanceRequestedBy, stats);
   }
   addVectorStorageEstimate(program.executions, stats);
   for (const Execution &execution : program.executions) {
@@ -172,14 +209,8 @@ ProgramHeapEstimateStats estimateProgramHeap(const Program &program) {
     addStringEstimate(execution.name, stats);
     addStringEstimate(execution.fullPath, stats);
     addStringEstimate(execution.namespacePrefix, stats);
-    addVectorStorageEstimate(execution.transforms, stats);
-    for (const Transform &transform : execution.transforms) {
-      accumulateTransformEstimate(transform, stats);
-    }
-    addVectorStorageEstimate(execution.templateArgs, stats);
-    for (const std::string &templateArg : execution.templateArgs) {
-      addStringEstimate(templateArg, stats);
-    }
+    accumulateTransformVectorEstimate(execution.transforms, stats);
+    addStringVectorEstimate(execution.templateArgs, stats);
     addVectorStorageEstimate(execution.templateArgDetails, stats);
     for (const TemplateArgument &templateArg : execution.templateArgDetails) {
       addStringEstimate(templateArg.text, stats);
@@ -193,6 +224,14 @@ ProgramHeapEstimateStats estimateProgramHeap(const Program &program) {
       }
     }
     accumulateExprVectorEstimate(execution.bodyArguments, stats);
+  }
+  addStringVectorEstimate(program.templateDefinitionPaths, stats);
+  addStringVectorEstimate(program.operatorRewriteDemand, stats);
+  for (const auto &[defPath, effects] : program.inferredEffects) {
+    // Account for std::map node pointer overhead (3 pointers + color/padding = ~32 bytes).
+    stats.dynamicBytes += 32u;
+    addStringEstimate(defPath, stats);
+    addStringVectorEstimate(effects, stats);
   }
   return stats;
 }

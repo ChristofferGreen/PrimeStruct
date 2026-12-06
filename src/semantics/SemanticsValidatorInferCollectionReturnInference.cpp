@@ -241,7 +241,7 @@ bool TypeCheckerInference::inferDefinitionReturnBindingUncached(const Definition
   defParams.reserve(def.parameters.size());
   for (const auto &paramExpr : def.parameters) {
     ParameterInfo paramInfo;
-    paramInfo.name = paramExpr.name;
+    paramInfo.name = paramExpr.name();
     std::optional<std::string> restrictType;
     std::string parseError;
     (void)parseBindingInfo(paramExpr,
@@ -252,8 +252,8 @@ bool TypeCheckerInference::inferDefinitionReturnBindingUncached(const Definition
                            restrictType,
                            parseError,
                            &state_.sumNames);
-    if (paramExpr.args.size() == 1) {
-      paramInfo.defaultExpr = &paramExpr.args.front();
+    if (paramExpr.args().size() == 1) {
+      paramInfo.defaultExpr = &paramExpr.args().front();
     }
     defParams.push_back(std::move(paramInfo));
   }
@@ -279,22 +279,23 @@ bool TypeCheckerInference::inferDefinitionReturnBindingUncached(const Definition
                            &state_.sumNames)) {
         const bool hasExplicitType = hasExplicitBindingTypeTransform(stmt);
         const bool explicitAutoType = hasExplicitType && normalizeBindingTypeName(binding.typeName) == "auto";
-        if (stmt.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
-          (void)inferBindingTypeFromInitializer(stmt.args.front(), defParams, defLocals, binding, &stmt);
+        if (stmt.args().size() == 1 && (!hasExplicitType || explicitAutoType)) {
+          (void)inferBindingTypeFromInitializer(
+              stmt.args().front(), defParams, defLocals, binding, &stmt);
         }
-        defLocals[stmt.name] = binding;
-      } else if (stmt.args.size() == 1 &&
+        defLocals[stmt.name()] = binding;
+      } else if (stmt.args().size() == 1 &&
                  inferBindingTypeFromInitializer(
-                     stmt.args.front(), defParams, defLocals, binding, &stmt)) {
-        defLocals[stmt.name] = binding;
+                     stmt.args().front(), defParams, defLocals, binding, &stmt)) {
+        defLocals[stmt.name()] = binding;
       }
       continue;
     }
     if (isReturnCall(stmt)) {
-      if (stmt.args.size() != 1) {
+      if (stmt.args().size() != 1) {
         return false;
       }
-      valueExpr = &stmt.args.front();
+      valueExpr = &stmt.args().front();
       sawReturn = true;
       continue;
     }
@@ -308,12 +309,12 @@ bool TypeCheckerInference::inferDefinitionReturnBindingUncached(const Definition
   if (valueExpr == nullptr) {
     return false;
   }
-  if (valueExpr->kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findDefParamBinding(defParams, valueExpr->name)) {
+  if (valueExpr->kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findDefParamBinding(defParams, valueExpr->name())) {
       bindingOut = *paramBinding;
       return true;
     }
-    auto localIt = defLocals.find(valueExpr->name);
+    auto localIt = defLocals.find(valueExpr->name());
     if (localIt != defLocals.end()) {
       bindingOut = localIt->second;
       return true;

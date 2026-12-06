@@ -260,13 +260,15 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
                                        const std::string &preferredErrorType,
                                        ResultTypeInfo &resultOut) -> bool {
     resultOut = ResultTypeInfo{};
-    if (candidate.kind != Expr::Kind::Call || !candidate.isMethodCall || candidate.name != "ok" ||
-        !candidate.templateArgs.empty() || candidate.hasBodyArguments || !candidate.bodyArguments.empty() ||
-        candidate.args.empty()) {
+    if (candidate.kind() != Expr::Kind::Call || !candidate.isMethodCall ||
+        candidate.name() != "ok" || !candidate.templateArgs().empty() ||
+        candidate.hasBodyArguments || !candidate.bodyArguments().empty() ||
+        candidate.args().empty()) {
       return false;
     }
-    const Expr &receiver = candidate.args.front();
-    if (receiver.kind != Expr::Kind::Name || normalizeBindingTypeName(receiver.name) != "Result") {
+    const Expr &receiver = candidate.args().front();
+    if (receiver.kind() != Expr::Kind::Name ||
+        normalizeBindingTypeName(receiver.name()) != "Result") {
       return false;
     }
     std::string errorType = preferredErrorType;
@@ -284,15 +286,16 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
     }
     resultOut.isResult = true;
     resultOut.errorType = std::move(errorType);
-    if (candidate.args.size() == 1) {
+    if (candidate.args().size() == 1) {
       resultOut.hasValue = false;
       return true;
     }
-    if (candidate.args.size() != 2) {
+    if (candidate.args().size() != 2) {
       return false;
     }
     BindingInfo payloadBinding;
-    if (!inferBindingTypeFromInitializer(candidate.args.back(), currentParams, currentLocals, payloadBinding)) {
+    if (!inferBindingTypeFromInitializer(
+            candidate.args().back(), currentParams, currentLocals, payloadBinding)) {
       return false;
     }
     resultOut.hasValue = true;
@@ -347,7 +350,7 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
     }
     std::string valueType;
     for (const auto &fieldExpr : defIt->second->statements) {
-      if (!fieldExpr.isBinding || fieldExpr.name != "payloads") {
+      if (!fieldExpr.isBinding || fieldExpr.name() != "payloads") {
         continue;
       }
       BindingInfo fieldBinding;
@@ -386,15 +389,16 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
   resolveKeyValueReceiverTypeText = [&](const Expr &receiverExpr, std::string &typeTextOut) -> bool {
     typeTextOut.clear();
     std::string accessName;
-    if (receiverExpr.kind == Expr::Kind::Call && getBuiltinArrayAccessName(receiverExpr, accessName) &&
-        receiverExpr.args.size() == 2 && !receiverExpr.args.empty()) {
-      const Expr &accessReceiver = receiverExpr.args.front();
-      if (accessReceiver.kind != Expr::Kind::Name) {
+    if (receiverExpr.kind() == Expr::Kind::Call &&
+        getBuiltinArrayAccessName(receiverExpr, accessName) && receiverExpr.args().size() == 2 &&
+        !receiverExpr.args().empty()) {
+      const Expr &accessReceiver = receiverExpr.args().front();
+      if (accessReceiver.kind() != Expr::Kind::Name) {
         return false;
       }
-      const BindingInfo *binding = findParamBinding(params, accessReceiver.name);
+      const BindingInfo *binding = findParamBinding(params, accessReceiver.name());
       if (!binding) {
-        auto it = locals.find(accessReceiver.name);
+        auto it = locals.find(accessReceiver.name());
         if (it != locals.end()) {
           binding = &it->second;
         }
@@ -413,8 +417,8 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
     lambdaLocals.clear();
     bool captureAll = false;
     std::vector<std::string> captureNames;
-    captureNames.reserve(lambdaExpr.lambdaCaptures.size());
-    for (const auto &capture : lambdaExpr.lambdaCaptures) {
+    captureNames.reserve(lambdaExpr.lambdaCaptures().size());
+    for (const auto &capture : lambdaExpr.lambdaCaptures()) {
       const std::vector<std::string> tokens = runSemanticsValidatorExprCaptureSplitStep(capture);
       if (tokens.empty()) {
         return false;
@@ -453,14 +457,14 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
         (void)addCapturedBinding(name);
       }
     }
-    for (const auto &param : lambdaExpr.args) {
+    for (const auto &param : lambdaExpr.args()) {
       if (!param.isBinding) {
         return false;
       }
       BindingInfo binding;
       std::optional<std::string> restrictType;
       if (!parseBindingInfo(param,
-                            lambdaExpr.namespacePrefix,
+                            lambdaExpr.namespacePrefix(),
                             state_.structNames,
                             nameResolver_.importAliases(),
                             binding,
@@ -469,17 +473,18 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
                             &state_.sumNames)) {
         return false;
       }
-      if (!hasExplicitBindingTypeTransform(param) && param.args.size() == 1) {
+      if (!hasExplicitBindingTypeTransform(param) && param.args().size() == 1) {
         (void)tryInferBindingTypeFromInitializer(
-            param.args.front(), {}, {}, binding, nameResolver_.hasAnyMathImport());
+            param.args().front(), {}, {}, binding, nameResolver_.hasAnyMathImport());
       }
-      lambdaLocals[param.name] = std::move(binding);
+      lambdaLocals[param.name()] = std::move(binding);
     }
     return true;
   };
   auto inferLambdaBodyTypeText = [&](const Expr &lambdaExpr, std::string &typeTextOut) -> bool {
     typeTextOut.clear();
-    if (!lambdaExpr.isLambda || (!lambdaExpr.hasBodyArguments && lambdaExpr.bodyArguments.empty())) {
+    if (!lambdaExpr.isLambda ||
+        (!lambdaExpr.hasBodyArguments && lambdaExpr.bodyArguments().empty())) {
       return false;
     }
     std::unordered_map<std::string, BindingInfo> lambdaLocals;
@@ -487,12 +492,12 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
       return false;
     }
     const Expr *valueExpr = nullptr;
-    for (const auto &bodyExpr : lambdaExpr.bodyArguments) {
+    for (const auto &bodyExpr : lambdaExpr.bodyArguments()) {
       if (bodyExpr.isBinding) {
         BindingInfo binding;
         std::optional<std::string> restrictType;
         if (!parseBindingInfo(bodyExpr,
-                              bodyExpr.namespacePrefix,
+                              bodyExpr.namespacePrefix(),
                               state_.structNames,
                               nameResolver_.importAliases(),
                               binding,
@@ -501,24 +506,28 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
                               &state_.sumNames)) {
           return false;
         }
-        if (!hasExplicitBindingTypeTransform(bodyExpr) && bodyExpr.args.size() == 1) {
-          (void)inferBindingTypeFromInitializer(bodyExpr.args.front(), {}, lambdaLocals, binding, &bodyExpr);
+        if (!hasExplicitBindingTypeTransform(bodyExpr) && bodyExpr.args().size() == 1) {
+          (void)inferBindingTypeFromInitializer(
+              bodyExpr.args().front(), {}, lambdaLocals, binding, &bodyExpr);
         }
         if (restrictType.has_value()) {
           const bool hasTemplate = !binding.typeTemplateArg.empty();
-          if (!restrictMatchesBinding(
-                  *restrictType, binding.typeName, binding.typeTemplateArg, hasTemplate, bodyExpr.namespacePrefix)) {
+          if (!restrictMatchesBinding(*restrictType,
+                                      binding.typeName,
+                                      binding.typeTemplateArg,
+                                      hasTemplate,
+                                      bodyExpr.namespacePrefix())) {
             return false;
           }
         }
-        lambdaLocals[bodyExpr.name] = std::move(binding);
+        lambdaLocals[bodyExpr.name()] = std::move(binding);
         continue;
       }
       if (isReturnCall(bodyExpr)) {
-        if (bodyExpr.args.size() != 1) {
+        if (bodyExpr.args().size() != 1) {
           return false;
         }
-        valueExpr = &bodyExpr.args.front();
+        valueExpr = &bodyExpr.args().front();
         break;
       }
       valueExpr = &bodyExpr;
@@ -539,7 +548,8 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
                                        const std::string &preferredErrorType,
                                        ResultTypeInfo &resultOut) -> bool {
     resultOut = ResultTypeInfo{};
-    if (!lambdaExpr.isLambda || (!lambdaExpr.hasBodyArguments && lambdaExpr.bodyArguments.empty())) {
+    if (!lambdaExpr.isLambda ||
+        (!lambdaExpr.hasBodyArguments && lambdaExpr.bodyArguments().empty())) {
       return false;
     }
     std::unordered_map<std::string, BindingInfo> lambdaLocals;
@@ -547,12 +557,12 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
       return false;
     }
     const Expr *valueExpr = nullptr;
-    for (const auto &bodyExpr : lambdaExpr.bodyArguments) {
+    for (const auto &bodyExpr : lambdaExpr.bodyArguments()) {
       if (bodyExpr.isBinding) {
         BindingInfo binding;
         std::optional<std::string> restrictType;
         if (!parseBindingInfo(bodyExpr,
-                              bodyExpr.namespacePrefix,
+                              bodyExpr.namespacePrefix(),
                               state_.structNames,
                               nameResolver_.importAliases(),
                               binding,
@@ -561,24 +571,28 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
                               &state_.sumNames)) {
           return false;
         }
-        if (!hasExplicitBindingTypeTransform(bodyExpr) && bodyExpr.args.size() == 1) {
-          (void)inferBindingTypeFromInitializer(bodyExpr.args.front(), {}, lambdaLocals, binding, &bodyExpr);
+        if (!hasExplicitBindingTypeTransform(bodyExpr) && bodyExpr.args().size() == 1) {
+          (void)inferBindingTypeFromInitializer(
+              bodyExpr.args().front(), {}, lambdaLocals, binding, &bodyExpr);
         }
         if (restrictType.has_value()) {
           const bool hasTemplate = !binding.typeTemplateArg.empty();
-          if (!restrictMatchesBinding(
-                  *restrictType, binding.typeName, binding.typeTemplateArg, hasTemplate, bodyExpr.namespacePrefix)) {
+          if (!restrictMatchesBinding(*restrictType,
+                                      binding.typeName,
+                                      binding.typeTemplateArg,
+                                      hasTemplate,
+                                      bodyExpr.namespacePrefix())) {
             return false;
           }
         }
-        lambdaLocals[bodyExpr.name] = std::move(binding);
+        lambdaLocals[bodyExpr.name()] = std::move(binding);
         continue;
       }
       if (isReturnCall(bodyExpr)) {
-        if (bodyExpr.args.size() != 1) {
+        if (bodyExpr.args().size() != 1) {
           return false;
         }
-        valueExpr = &bodyExpr.args.front();
+        valueExpr = &bodyExpr.args().front();
         break;
       }
       valueExpr = &bodyExpr;
@@ -634,32 +648,32 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
     return "";
   };
   auto resolveMethodResultPath = [&]() -> std::string {
-    if (!expr.isMethodCall || expr.args.empty()) {
+    if (!expr.isMethodCall || expr.args().empty()) {
       return "";
     }
     const BuiltinCollectionDispatchResolvers dispatchResolvers =
         nameResolver_.makeBuiltinCollectionDispatchResolvers(params, locals);
     std::string resolvedPath;
     if (nameResolver_.resolveLeadingNonCollectionAccessReceiverPath(
-            params, locals, expr.args.front(), expr.name, dispatchResolvers, resolvedPath)) {
+            params, locals, expr.args().front(), expr.name(), dispatchResolvers, resolvedPath)) {
       return resolvedPath;
     }
-    const Expr &receiver = expr.args.front();
+    const Expr &receiver = expr.args().front();
     auto resolveReceiverCallPath = [&](const Expr &receiverExpr) -> std::string {
       std::string resolvedReceiverPath = nameResolver_.resolveCalleePath(receiverExpr);
-      if (receiverExpr.kind != Expr::Kind::Call) {
+      if (receiverExpr.kind() != Expr::Kind::Call) {
         return resolvedReceiverPath;
       }
       if (receiverExpr.isMethodCall) {
-        if (receiverExpr.args.empty()) {
+        if (receiverExpr.args().empty()) {
           return resolvedReceiverPath;
         }
         bool isBuiltin = false;
         if (!nameResolver_.resolveMethodTarget(params,
                                                locals,
-                                               receiverExpr.namespacePrefix,
-                                               receiverExpr.args.front(),
-                                               receiverExpr.name,
+                                               receiverExpr.namespacePrefix(),
+                                               receiverExpr.args().front(),
+                                               receiverExpr.name(),
                                                resolvedReceiverPath,
                                                isBuiltin)) {
           return resolvedReceiverPath;
@@ -680,33 +694,33 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
       return binding.typeName;
     };
     const std::string receiverTypeName = [&]() -> std::string {
-      if (receiver.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name)) {
+      if (receiver.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name())) {
           return receiverBindingTypeName(*paramBinding);
         }
-        auto localIt = locals.find(receiver.name);
+        auto localIt = locals.find(receiver.name());
         if (localIt != locals.end()) {
           return receiverBindingTypeName(localIt->second);
         }
-        if (isPrimitiveBindingTypeName(receiver.name)) {
-          return receiver.name;
+        if (isPrimitiveBindingTypeName(receiver.name())) {
+          return receiver.name();
         }
-        const std::string rootReceiverPath = "/" + receiver.name;
+        const std::string rootReceiverPath = "/" + receiver.name();
         if (state_.defMap.find(rootReceiverPath) != state_.defMap.end() ||
             state_.structNames.count(rootReceiverPath) > 0) {
           return rootReceiverPath;
         }
-        auto importIt = nameResolver_.importAliases().find(receiver.name);
+        auto importIt = nameResolver_.importAliases().find(receiver.name());
         if (importIt != nameResolver_.importAliases().end()) {
           return importIt->second;
         }
         const std::string resolvedType =
-            resolveStructTypePath(receiver.name, receiver.namespacePrefix, state_.structNames);
+            resolveStructTypePath(receiver.name(), receiver.namespacePrefix(), state_.structNames);
         if (!resolvedType.empty()) {
           return resolvedType;
         }
       }
-      if (receiver.kind == Expr::Kind::Call) {
+      if (receiver.kind() == Expr::Kind::Call) {
         std::string inferredReceiverType;
         if (inferQueryExprTypeText(receiver, params, locals, inferredReceiverType) &&
             !inferredReceiverType.empty()) {
@@ -749,10 +763,10 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
              methodName == "push" || methodName == "reserve";
     };
     const std::string normalizedMethodName =
-        std::string(normalizeFileResultMethodName(expr.name));
+        std::string(normalizeFileResultMethodName(expr.name()));
     const std::string normalizedFileErrorMethodName =
-        std::string(normalizeFileErrorResultMethodName(expr.name));
-    if (receiver.kind == Expr::Kind::Name && receiver.name == "FileError" &&
+        std::string(normalizeFileErrorResultMethodName(expr.name()));
+    if (receiver.kind() == Expr::Kind::Name && receiver.name() == "FileError" &&
         (normalizedFileErrorMethodName == "why" || normalizedFileErrorMethodName == "is_eof" ||
          normalizedFileErrorMethodName == "eof" || normalizedFileErrorMethodName == "status" ||
          normalizedFileErrorMethodName == "result")) {
@@ -764,31 +778,31 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
       return nameResolver_.preferredFileErrorHelperTarget(normalizedFileErrorMethodName);
     }
     if (typeMatches(receiverTypeName, "ImageError") &&
-        (expr.name == "why" || expr.name == "status" || expr.name == "result")) {
-      return preferredImageErrorHelperTarget(expr.name);
+        (expr.name() == "why" || expr.name() == "status" || expr.name() == "result")) {
+      return preferredImageErrorHelperTarget(expr.name());
     }
     if (typeMatches(receiverTypeName, "ContainerError") &&
-        (expr.name == "why" || expr.name == "status" || expr.name == "result")) {
-      return nameResolver_.preferredContainerErrorHelperTarget(expr.name);
+        (expr.name() == "why" || expr.name() == "status" || expr.name() == "result")) {
+      return nameResolver_.preferredContainerErrorHelperTarget(expr.name());
     }
     if (typeMatches(receiverTypeName, "GfxError") &&
-        (expr.name == "why" || expr.name == "status" || expr.name == "result")) {
+        (expr.name() == "why" || expr.name() == "status" || expr.name() == "result")) {
       return nameResolver_.preferredGfxErrorHelperTarget(
-          expr.name,
-          resolveStructTypePath(receiverTypeName, receiver.namespacePrefix, state_.structNames));
+          expr.name(),
+          resolveStructTypePath(receiverTypeName, receiver.namespacePrefix(), state_.structNames));
     }
     if (receiverTypeName.empty() || typeMatches(receiverTypeName, "File")) {
       return "";
     }
     if (isPrimitiveBindingTypeName(receiverTypeName)) {
-      return "/" + normalizeBindingTypeName(receiverTypeName) + "/" + expr.name;
+      return "/" + normalizeBindingTypeName(receiverTypeName) + "/" + expr.name();
     }
     std::string resolvedType;
     if (!receiverTypeName.empty() && receiverTypeName.front() == '/') {
       resolvedType = receiverTypeName;
     } else {
       resolvedType =
-          resolveStructTypePath(receiverTypeName, receiver.namespacePrefix, state_.structNames);
+          resolveStructTypePath(receiverTypeName, receiver.namespacePrefix(), state_.structNames);
       if (resolvedType.empty()) {
         auto importIt = nameResolver_.importAliases().find(receiverTypeName);
         if (importIt != nameResolver_.importAliases().end()) {
@@ -796,7 +810,7 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
         }
       }
       if (resolvedType.empty()) {
-        resolvedType = resolveTypePath(receiverTypeName, receiver.namespacePrefix);
+        resolvedType = resolveTypePath(receiverTypeName, receiver.namespacePrefix());
       }
     }
     if (resolvedType.empty()) {
@@ -807,61 +821,63 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
       return nameResolver_.preferredSoaHelperTargetForCollectionType(
           normalizedMethodName, collection_helpers::kRootedSoa);
     }
-    return resolvedType + "/" + expr.name;
+    return resolvedType + "/" + expr.name();
   };
-  if (expr.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, expr.name)) {
+  if (expr.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, expr.name())) {
       if (resolveResultTypeFromTypeName(bindingTypeText(*paramBinding), out)) {
         return true;
       }
     }
-    auto it = locals.find(expr.name);
+    auto it = locals.find(expr.name());
     if (it != locals.end() && resolveResultTypeFromTypeName(bindingTypeText(it->second), out)) {
       return true;
     }
     return false;
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
-  if (expr.isFieldAccess && expr.args.size() == 1) {
+  if (expr.isFieldAccess && expr.args().size() == 1) {
     BindingInfo fieldBinding;
     if (nameResolver_.resolveStructFieldBinding(
-            params, locals, expr.args.front(), expr.name, fieldBinding)) {
+            params, locals, expr.args().front(), expr.name(), fieldBinding)) {
       return resolveResultTypeFromTypeName(bindingTypeText(fieldBinding), out);
     }
   }
   if (resolveDirectResultOkType(expr, params, locals, "", out)) {
     return true;
   }
-  if (!expr.isMethodCall && isSimpleCallName(expr, "File") && expr.templateArgs.size() == 1) {
+  if (!expr.isMethodCall && isSimpleCallName(expr, "File") && expr.templateArgs().size() == 1) {
     out.isResult = true;
     out.hasValue = true;
-    out.valueType = "File<" + expr.templateArgs.front() + ">";
+    out.valueType = "File<" + expr.templateArgs().front() + ">";
     out.errorType = "FileError";
     return true;
   }
-  if (isSimpleCallName(expr, "dereference") && expr.args.size() == 1) {
+  if (isSimpleCallName(expr, "dereference") && expr.args().size() == 1) {
     std::string pointeeType;
-    const Expr &target = expr.args.front();
-    if (target.kind == Expr::Kind::Name) {
-      if (resolveBindingTypeText(target.name, pointeeType)) {
+    const Expr &target = expr.args().front();
+    if (target.kind() == Expr::Kind::Name) {
+      if (resolveBindingTypeText(target.name(), pointeeType)) {
         return resolveResultTypeFromTypeName(unwrapReferencePointerTypeText(pointeeType), out);
       }
     }
     std::string accessName;
-    if (getBuiltinArrayAccessName(target, accessName) && target.args.size() == 2 && !target.args.empty()) {
-      const Expr &receiver = target.args.front();
-      if (receiver.kind == Expr::Kind::Name && resolveBindingTypeText(receiver.name, pointeeType)) {
+    if (getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2 &&
+        !target.args().empty()) {
+      const Expr &receiver = target.args().front();
+      if (receiver.kind() == Expr::Kind::Name &&
+          resolveBindingTypeText(receiver.name(), pointeeType)) {
         std::string elemType;
         if (resolveResultTypeFromTypeName(unwrapReferencePointerTypeText(pointeeType), out)) {
           return true;
         }
-        if (const BindingInfo *binding = findParamBinding(params, receiver.name)) {
+        if (const BindingInfo *binding = findParamBinding(params, receiver.name())) {
           if (getArgsPackElementType(*binding, elemType)) {
             return resolveResultTypeFromTypeName(unwrapReferencePointerTypeText(elemType), out);
           }
-        } else if (auto it = locals.find(receiver.name); it != locals.end()) {
+        } else if (auto it = locals.find(receiver.name()); it != locals.end()) {
           if (getArgsPackElementType(it->second, elemType)) {
             return resolveResultTypeFromTypeName(unwrapReferencePointerTypeText(elemType), out);
           }
@@ -870,12 +886,13 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
     }
   }
   std::string accessName;
-  if (getBuiltinArrayAccessName(expr, accessName) && expr.args.size() == 2 && !expr.args.empty()) {
-    const Expr &receiver = expr.args.front();
-    if (receiver.kind == Expr::Kind::Name) {
-      const BindingInfo *binding = findParamBinding(params, receiver.name);
+  if (getBuiltinArrayAccessName(expr, accessName) && expr.args().size() == 2 &&
+      !expr.args().empty()) {
+    const Expr &receiver = expr.args().front();
+    if (receiver.kind() == Expr::Kind::Name) {
+      const BindingInfo *binding = findParamBinding(params, receiver.name());
       if (!binding) {
-        auto it = locals.find(receiver.name);
+        auto it = locals.find(receiver.name());
         if (it != locals.end()) {
           binding = &it->second;
         }
@@ -891,9 +908,9 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
       isSimpleCallName(expr, "Result.and_then") ||
       isSimpleCallName(expr, "Result.map2")) {
     const bool resultReceiverMethod =
-        expr.isMethodCall && !expr.args.empty() &&
-        expr.args.front().kind == Expr::Kind::Name &&
-        normalizeBindingTypeName(expr.args.front().name) == "Result";
+        expr.isMethodCall && !expr.args().empty() &&
+        expr.args().front().kind() == Expr::Kind::Name &&
+        normalizeBindingTypeName(expr.args().front().name()) == "Result";
     const auto isStaticResultCall = [&](std::string_view methodName) {
       const std::string qualifiedName = "Result." + std::string(methodName);
       return !expr.isMethodCall &&
@@ -903,21 +920,23 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
     };
     if (resultReceiverMethod || isStaticResultCall("map") ||
         isStaticResultCall("and_then") || isStaticResultCall("map2")) {
-      if (((resultReceiverMethod && (expr.name == "map" || expr.name == "and_then") &&
-            expr.args.size() == 3) ||
-           ((!resultReceiverMethod && (isStaticResultCall("map") || isStaticResultCall("and_then"))) &&
-            expr.args.size() == 2))) {
-        const bool isMap = resultReceiverMethod ? expr.name == "map" : isStaticResultCall("map");
+      if (((resultReceiverMethod && (expr.name() == "map" || expr.name() == "and_then") &&
+            expr.args().size() == 3) ||
+           ((!resultReceiverMethod &&
+             (isStaticResultCall("map") || isStaticResultCall("and_then"))) &&
+            expr.args().size() == 2))) {
+        const bool isMap = resultReceiverMethod ? expr.name() == "map" : isStaticResultCall("map");
         const size_t sourceIndex = resultReceiverMethod ? 1u : 0u;
         const size_t lambdaIndex = resultReceiverMethod ? 2u : 1u;
         ResultTypeInfo argResult;
-        if (!resolveResultTypeForExpr(expr.args[sourceIndex], params, locals, argResult) || !argResult.isResult ||
-            !argResult.hasValue) {
+        if (!resolveResultTypeForExpr(expr.args()[sourceIndex], params, locals, argResult) ||
+            !argResult.isResult || !argResult.hasValue) {
           return false;
         }
         if (isMap) {
           std::string mappedType;
-          if (!inferLambdaBodyTypeText(expr.args[lambdaIndex], mappedType) || mappedType.empty()) {
+          if (!inferLambdaBodyTypeText(expr.args()[lambdaIndex], mappedType) ||
+              mappedType.empty()) {
             return false;
           }
           out.isResult = true;
@@ -927,35 +946,37 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
           return true;
         }
         ResultTypeInfo chainedResult;
-        if (!inferLambdaBodyResultType(expr.args[lambdaIndex], argResult.errorType, chainedResult) ||
+        if (!inferLambdaBodyResultType(
+                expr.args()[lambdaIndex], argResult.errorType, chainedResult) ||
             !chainedResult.isResult) {
           return false;
         }
         if (!chainedResult.errorType.empty() && !argResult.errorType.empty() &&
-            !errorTypesMatch(chainedResult.errorType, argResult.errorType, expr.namespacePrefix)) {
+            !errorTypesMatch(
+                chainedResult.errorType, argResult.errorType, expr.namespacePrefix())) {
           return false;
         }
         out = std::move(chainedResult);
         return true;
       }
-      if (((resultReceiverMethod && expr.name == "map2" && expr.args.size() == 4) ||
-           (!resultReceiverMethod && isStaticResultCall("map2") && expr.args.size() == 3))) {
+      if (((resultReceiverMethod && expr.name() == "map2" && expr.args().size() == 4) ||
+           (!resultReceiverMethod && isStaticResultCall("map2") && expr.args().size() == 3))) {
         const size_t leftIndex = resultReceiverMethod ? 1u : 0u;
         const size_t rightIndex = resultReceiverMethod ? 2u : 1u;
         const size_t lambdaIndex = resultReceiverMethod ? 3u : 2u;
         ResultTypeInfo leftResult;
         ResultTypeInfo rightResult;
-        if (!resolveResultTypeForExpr(expr.args[leftIndex], params, locals, leftResult) || !leftResult.isResult ||
-            !leftResult.hasValue ||
-            !resolveResultTypeForExpr(expr.args[rightIndex], params, locals, rightResult) || !rightResult.isResult ||
-            !rightResult.hasValue) {
+        if (!resolveResultTypeForExpr(expr.args()[leftIndex], params, locals, leftResult) ||
+            !leftResult.isResult || !leftResult.hasValue ||
+            !resolveResultTypeForExpr(expr.args()[rightIndex], params, locals, rightResult) ||
+            !rightResult.isResult || !rightResult.hasValue) {
           return false;
         }
-        if (!errorTypesMatch(leftResult.errorType, rightResult.errorType, expr.namespacePrefix)) {
+        if (!errorTypesMatch(leftResult.errorType, rightResult.errorType, expr.namespacePrefix())) {
           return false;
         }
         std::string mappedType;
-        if (!inferLambdaBodyTypeText(expr.args[lambdaIndex], mappedType) || mappedType.empty()) {
+        if (!inferLambdaBodyTypeText(expr.args()[lambdaIndex], mappedType) || mappedType.empty()) {
           return false;
         }
         out.isResult = true;
@@ -966,7 +987,7 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
       }
     }
     const std::string normalizedMethodName =
-        std::string(normalizeFileResultMethodName(expr.name));
+        std::string(normalizeFileResultMethodName(expr.name()));
     if (normalizedMethodName == "write" || normalizedMethodName == "write_line" ||
         normalizedMethodName == "write_byte" || normalizedMethodName == "read_byte" ||
         normalizedMethodName == "write_bytes" || normalizedMethodName == "flush" ||
@@ -984,9 +1005,9 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
         return resolveDefinitionResultType(*it->second, out);
       }
     }
-    if (expr.name == "tryAt" && !expr.args.empty()) {
+    if (expr.name() == "tryAt" && !expr.args().empty()) {
       std::string receiverTypeText;
-      if (resolveKeyValueReceiverTypeText(expr.args.front(), receiverTypeText) &&
+      if (resolveKeyValueReceiverTypeText(expr.args().front(), receiverTypeText) &&
           resolveBuiltinKeyValueResultType(receiverTypeText)) {
         return true;
       }
@@ -998,13 +1019,13 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
     if (it != state_.defMap.end() && it->second != nullptr) {
       return resolveDefinitionResultType(*it->second, out);
     }
-    if (isMapTryAtResultHelperCall(resolved, expr) && !expr.args.empty()) {
-      const Expr *receiverExpr = &expr.args.front();
-      if (hasNamedArguments(expr.argNames)) {
-        for (size_t i = 0; i < expr.args.size(); ++i) {
-          if (i < expr.argNames.size() && expr.argNames[i].has_value() &&
-              *expr.argNames[i] == "values") {
-            receiverExpr = &expr.args[i];
+    if (isMapTryAtResultHelperCall(resolved, expr) && !expr.args().empty()) {
+      const Expr *receiverExpr = &expr.args().front();
+      if (hasNamedArguments(expr.argNames())) {
+        for (size_t i = 0; i < expr.args().size(); ++i) {
+          if (i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+              *expr.argNames()[i] == "values") {
+            receiverExpr = &expr.args()[i];
             break;
           }
         }
@@ -1109,8 +1130,7 @@ bool TypeCheckerInference::parseOnErrorTransform(const std::vector<Transform> &t
     if (transform.name != "on_error") {
       continue;
     }
-    // A handler whose shape is wrong is reported at the `on_error` transform that names it, with the handler's
-    // definition as a related span.
+    // A handler whose shape is wrong is reported at the `on_error` transform that names it.
     auto failOnErrorHandlerShape = [&](const Definition &handlerDef, std::string message) -> bool {
       if (diagnostics_.error().empty()) {
         diagnostics_.clearStructuredDiagnosticContext();
@@ -1121,23 +1141,21 @@ bool TypeCheckerInference::parseOnErrorTransform(const std::vector<Transform> &t
       return diagnostics_.failDiagnosticMessage(std::move(message));
     };
     if (out.has_value()) {
-      return failOnErrorTransformDiagnostic("duplicate on_error transform on " +
-                                            context);
+      return failOnErrorTransformDiagnostic("duplicate on_error transform on " + context);
     }
     if (transform.templateArgs.size() != 2) {
-      return failOnErrorTransformDiagnostic(
-          "on_error requires exactly two template arguments on " + context);
+      return failOnErrorTransformDiagnostic("on_error requires exactly two template arguments on " +
+                                            context);
     }
     OnErrorHandler handler;
     handler.errorType = transform.templateArgs.front();
     Expr handlerExpr;
-    handlerExpr.kind = Expr::Kind::Name;
-    handlerExpr.name = transform.templateArgs[1];
-    handlerExpr.namespacePrefix = namespacePrefix;
+    handlerExpr.setKind(Expr::Kind::Name);
+    handlerExpr.setName(transform.templateArgs[1]);
+    handlerExpr.setNamespacePrefix(namespacePrefix);
     handler.handlerPath = nameResolver_.resolveCalleePath(handlerExpr);
     if (state_.defMap.count(handler.handlerPath) == 0) {
-      return failOnErrorTransformDiagnostic("unknown on_error handler: " +
-                                            handler.handlerPath);
+      return failOnErrorTransformDiagnostic("unknown on_error handler: " + handler.handlerPath);
     }
     auto paramIt = state_.paramsByDef.find(handler.handlerPath);
     if (paramIt == state_.paramsByDef.end() || paramIt->second.empty()) {

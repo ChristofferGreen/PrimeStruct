@@ -12,15 +12,15 @@ namespace {
 
 // Whether the block ends control flow with `return`, so control does not fall out of it.
 bool branchEndsWithReturn(const Expr &block) {
-  for (const Expr &stmt : block.bodyArguments) {
-    if (stmt.kind != Expr::Kind::Call || stmt.isBinding) {
+  for (const Expr &stmt : block.bodyArguments()) {
+    if (stmt.kind() != Expr::Kind::Call || stmt.isBinding) {
       continue;
     }
-    if (stmt.name == "return" || stmt.name == "/return") {
+    if (stmt.name() == "return" || stmt.name() == "/return") {
       return true;
     }
-    if ((stmt.name == "if" || stmt.name == "/if") && stmt.args.size() == 3 &&
-        branchEndsWithReturn(stmt.args[1]) && branchEndsWithReturn(stmt.args[2])) {
+    if ((stmt.name() == "if" || stmt.name() == "/if") && stmt.args().size() == 3 &&
+        branchEndsWithReturn(stmt.args()[1]) && branchEndsWithReturn(stmt.args()[2])) {
       return true;
     }
   }
@@ -43,20 +43,20 @@ ReturnKind returnKindForStatementControlFlowBinding(const BindingInfo &binding) 
 }
 
 bool isLoopBlockEnvelope(const Expr &candidate) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
     return false;
   }
-  if (!candidate.args.empty() || !candidate.templateArgs.empty()) {
+  if (!candidate.args().empty() || !candidate.templateArgs().empty()) {
     return false;
   }
-  if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
+  if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
     return false;
   }
   return true;
 }
 
 bool isBoolLiteralFalse(const Expr &expr) {
-  return expr.kind == Expr::Kind::BoolLiteral && !expr.boolValue;
+  return expr.kind() == Expr::Kind::BoolLiteral && !expr.boolValue;
 }
 
 } // namespace
@@ -117,18 +117,18 @@ bool TypeCheckerStatements::validateControlFlowStatement(
 
   if (isIfCall(stmt)) {
     handled = true;
-    if (hasNamedArguments(stmt.argNames)) {
+    if (hasNamedArguments(stmt.argNames())) {
       return failStatementDiagnostic("named arguments not supported for builtin calls");
     }
-    if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
       return failStatementDiagnostic("if does not accept trailing block arguments");
     }
-    if (stmt.args.size() != 3) {
+    if (stmt.args().size() != 3) {
       return failStatementDiagnostic("if requires condition, then, else");
     }
-    const Expr &cond = stmt.args[0];
-    const Expr &thenArg = stmt.args[1];
-    const Expr &elseArg = stmt.args[2];
+    const Expr &cond = stmt.args()[0];
+    const Expr &thenArg = stmt.args()[1];
+    const Expr &elseArg = stmt.args()[2];
     if (!exprs_.validateExpr(params, locals, cond)) {
       return false;
     }
@@ -147,11 +147,11 @@ bool TypeCheckerStatements::validateControlFlowStatement(
       LocalBindingScope branchScope(state_, locals);
       BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
                                  state_.currentValidationState.borrowState.endedReferenceBorrows);
-      for (size_t bodyIndex = 0; bodyIndex < branch.bodyArguments.size(); ++bodyIndex) {
-        const Expr &bodyExpr = branch.bodyArguments[bodyIndex];
+      for (size_t bodyIndex = 0; bodyIndex < branch.bodyArguments().size(); ++bodyIndex) {
+        const Expr &bodyExpr = branch.bodyArguments()[bodyIndex];
         BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState,
                                                   &bodyExpr);
-        continuationScope.push(&branch.bodyArguments, bodyIndex + 1);
+        continuationScope.push(&branch.bodyArguments(), bodyIndex + 1);
         continuationScope.push(postMergeStatements, postMergeStartIndex);
         if (!validateStatement(params,
                                locals,
@@ -161,7 +161,7 @@ bool TypeCheckerStatements::validateControlFlowStatement(
                                allowBindings,
                                sawReturn,
                                namespacePrefix,
-                               &branch.bodyArguments,
+                               &branch.bodyArguments(),
                                bodyIndex)) {
           return false;
         }
@@ -240,15 +240,15 @@ bool TypeCheckerStatements::validateControlFlowStatement(
                                        : std::min(statementIndex + 1, enclosingStatements->size());
     BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
                                state_.currentValidationState.borrowState.endedReferenceBorrows);
-    for (size_t bodyIndex = 0; bodyIndex < body.bodyArguments.size(); ++bodyIndex) {
-      const Expr &bodyExpr = body.bodyArguments[bodyIndex];
+    for (size_t bodyIndex = 0; bodyIndex < body.bodyArguments().size(); ++bodyIndex) {
+      const Expr &bodyExpr = body.bodyArguments()[bodyIndex];
       BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState,
                                                 &bodyExpr);
-      continuationScope.push(&body.bodyArguments, bodyIndex + 1);
+      continuationScope.push(&body.bodyArguments(), bodyIndex + 1);
       continuationScope.push(&boundaryStatements, 0);
       continuationScope.push(postLoopStatements, postLoopStartIndex);
       if (includeNextIterationBody) {
-        continuationScope.push(&body.bodyArguments, 0);
+        continuationScope.push(&body.bodyArguments(), 0);
       }
       if (!validateStatement(params,
                              activeLocals,
@@ -258,7 +258,7 @@ bool TypeCheckerStatements::validateControlFlowStatement(
                              allowBindings,
                              sawReturn,
                              namespacePrefix,
-                             &body.bodyArguments,
+                             &body.bodyArguments(),
                              bodyIndex)) {
         return false;
       }
@@ -297,19 +297,19 @@ bool TypeCheckerStatements::validateControlFlowStatement(
 
   if (isLoopCall(stmt)) {
     handled = true;
-    if (hasNamedArguments(stmt.argNames)) {
+    if (hasNamedArguments(stmt.argNames())) {
       return failStatementDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!stmt.templateArgs.empty()) {
+    if (!stmt.templateArgs().empty()) {
       return failStatementDiagnostic("loop does not accept template arguments");
     }
-    if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
       return failStatementDiagnostic("loop does not accept trailing block arguments");
     }
-    if (stmt.args.size() != 2) {
+    if (stmt.args().size() != 2) {
       return failStatementDiagnostic("loop requires count and body");
     }
-    const Expr &count = stmt.args[0];
+    const Expr &count = stmt.args()[0];
     if (!exprs_.validateExpr(params, locals, count)) {
       return false;
     }
@@ -321,24 +321,24 @@ bool TypeCheckerStatements::validateControlFlowStatement(
       return failStatementDiagnostic("loop count must be non-negative");
     }
     const bool includeNextIterationBody = canIterateMoreThanOnce(count, false);
-    return validateLoopBody(stmt.args[1], locals, {}, includeNextIterationBody);
+    return validateLoopBody(stmt.args()[1], locals, {}, includeNextIterationBody);
   }
 
   if (isWhileCall(stmt)) {
     handled = true;
-    if (hasNamedArguments(stmt.argNames)) {
+    if (hasNamedArguments(stmt.argNames())) {
       return failStatementDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!stmt.templateArgs.empty()) {
+    if (!stmt.templateArgs().empty()) {
       return failStatementDiagnostic("while does not accept template arguments");
     }
-    if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
       return failStatementDiagnostic("while does not accept trailing block arguments");
     }
-    if (stmt.args.size() != 2) {
+    if (stmt.args().size() != 2) {
       return failStatementDiagnostic("while requires condition and body");
     }
-    const Expr &cond = stmt.args[0];
+    const Expr &cond = stmt.args()[0];
     if (!exprs_.validateExpr(params, locals, cond)) {
       return false;
     }
@@ -351,35 +351,41 @@ bool TypeCheckerStatements::validateControlFlowStatement(
     if (!conditionAlwaysFalse) {
       boundaryStatements.push_back(cond);
     }
-    return validateLoopBody(stmt.args[1], locals, boundaryStatements, !conditionAlwaysFalse);
+    return validateLoopBody(stmt.args()[1], locals, boundaryStatements, !conditionAlwaysFalse);
   }
 
   if (isForCall(stmt)) {
     handled = true;
-    if (hasNamedArguments(stmt.argNames)) {
+    if (hasNamedArguments(stmt.argNames())) {
       return failStatementDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!stmt.templateArgs.empty()) {
+    if (!stmt.templateArgs().empty()) {
       return failStatementDiagnostic("for does not accept template arguments");
     }
-    if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
       return failStatementDiagnostic("for does not accept trailing block arguments");
     }
-    if (stmt.args.size() != 4) {
+    if (stmt.args().size() != 4) {
       return failStatementDiagnostic("for requires init, condition, step, and body");
     }
     LocalBindingScope forScope(state_, locals);
-    if (!validateStatement(
-            params, locals, stmt.args[0], returnKind, false, allowBindings, nullptr, namespacePrefix)) {
+    if (!validateStatement(params,
+                           locals,
+                           stmt.args()[0],
+                           returnKind,
+                           false,
+                           allowBindings,
+                           nullptr,
+                           namespacePrefix)) {
       return false;
     }
-    const Expr &cond = stmt.args[1];
+    const Expr &cond = stmt.args()[1];
     if (cond.isBinding) {
       if (!validateStatement(
               params, locals, cond, returnKind, false, allowBindings, nullptr, namespacePrefix)) {
         return false;
       }
-      auto it = locals.find(cond.name);
+      auto it = locals.find(cond.name());
       ReturnKind condKind = it == locals.end() ? ReturnKind::Unknown
                                                : returnKindForStatementControlFlowBinding(it->second);
       if (condKind != ReturnKind::Bool) {
@@ -394,17 +400,23 @@ bool TypeCheckerStatements::validateControlFlowStatement(
         return failStatementDiagnostic("for condition requires bool");
       }
     }
-    if (!validateStatement(
-            params, locals, stmt.args[2], returnKind, false, allowBindings, nullptr, namespacePrefix)) {
+    if (!validateStatement(params,
+                           locals,
+                           stmt.args()[2],
+                           returnKind,
+                           false,
+                           allowBindings,
+                           nullptr,
+                           namespacePrefix)) {
       return false;
     }
     std::vector<Expr> boundaryStatements;
     const bool conditionAlwaysFalse = !cond.isBinding && isBoolLiteralFalse(cond);
     if (!conditionAlwaysFalse) {
-      boundaryStatements.push_back(stmt.args[2]);
+      boundaryStatements.push_back(stmt.args()[2]);
       boundaryStatements.push_back(cond);
     }
-    return validateLoopBody(stmt.args[3], locals, boundaryStatements, !conditionAlwaysFalse);
+    return validateLoopBody(stmt.args()[3], locals, boundaryStatements, !conditionAlwaysFalse);
   }
 
   if (isRepeatCall(stmt)) {
@@ -412,16 +424,16 @@ bool TypeCheckerStatements::validateControlFlowStatement(
     if (!stmt.hasBodyArguments) {
       return failStatementDiagnostic("repeat requires block arguments");
     }
-    if (hasNamedArguments(stmt.argNames)) {
+    if (hasNamedArguments(stmt.argNames())) {
       return failStatementDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!stmt.templateArgs.empty()) {
+    if (!stmt.templateArgs().empty()) {
       return failStatementDiagnostic("repeat does not accept template arguments");
     }
-    if (stmt.args.size() != 1) {
+    if (stmt.args().size() != 1) {
       return failStatementDiagnostic("repeat requires exactly one argument");
     }
-    const Expr &count = stmt.args.front();
+    const Expr &count = stmt.args().front();
     if (!exprs_.validateExpr(params, locals, count)) {
       return false;
     }
@@ -432,9 +444,9 @@ bool TypeCheckerStatements::validateControlFlowStatement(
     }
     const bool includeNextIterationBody = canIterateMoreThanOnce(count, true);
     Expr repeatBody;
-    repeatBody.kind = Expr::Kind::Call;
-    repeatBody.name = "repeat_body";
-    repeatBody.bodyArguments = stmt.bodyArguments;
+    repeatBody.setKind(Expr::Kind::Call);
+    repeatBody.setName("repeat_body");
+    repeatBody.mutableBodyArguments() = stmt.bodyArguments();
     repeatBody.hasBodyArguments = stmt.hasBodyArguments;
     return validateLoopBody(repeatBody, locals, {}, includeNextIterationBody);
   }

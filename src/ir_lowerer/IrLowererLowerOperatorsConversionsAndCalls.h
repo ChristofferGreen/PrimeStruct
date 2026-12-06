@@ -105,9 +105,9 @@
                     // `move(other)` of a local that owns its vector hands the record over (the move released
                     // the local's drop flag): nothing is copied. Moving the target into itself keeps it.
                     bool takesOverMovedLocal = false;
-                    if (isSimpleCallName(rhsExpr, "move") && rhsExpr.args.size() == 1 &&
-                        rhsExpr.args.front().kind == Expr::Kind::Name) {
-                      const auto movedIt = localsIn.find(rhsExpr.args.front().name);
+                    if (isSimpleCallName(rhsExpr, "move") && rhsExpr.args().size() == 1 &&
+                        rhsExpr.args().front().kind() == Expr::Kind::Name) {
+                      const auto movedIt = localsIn.find(rhsExpr.args().front().name());
                       if (movedIt != localsIn.end() &&
                           movedIt->second.kind == LocalInfo::Kind::Vector &&
                           movedIt->second.dropFlagLocal >= 0) {

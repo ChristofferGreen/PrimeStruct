@@ -55,9 +55,9 @@ inline LocalInfo::ValueKind inferDispatchSetupNameValueKindFromTypeText(
 }
 
 inline bool isDispatchSetupResultTypeMethodCall(const Expr &expr) {
-  return expr.kind == Expr::Kind::Call && expr.isMethodCall && !expr.args.empty() &&
-         expr.args.front().kind == Expr::Kind::Name && expr.args.front().name == "Result" &&
-         (expr.name == "ok" || expr.name == "error" || expr.name == "why");
+  return expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.args().empty() &&
+         expr.args().front().kind() == Expr::Kind::Name && expr.args().front().name() == "Result" &&
+         (expr.name() == "ok" || expr.name() == "error" || expr.name() == "why");
 }
 
 inline bool hasSemanticProductDispatchResultMethodFactContext(const Expr &expr,
@@ -66,8 +66,8 @@ inline bool hasSemanticProductDispatchResultMethodFactContext(const Expr &expr,
   if (semanticProgram != nullptr && semanticIndex != nullptr && expr.semanticNodeId != 0) {
     return true;
   }
-  return semanticProgram != nullptr && semanticIndex != nullptr && expr.name == "ok" &&
-         expr.args.size() > 1 && expr.args[1].semanticNodeId != 0;
+  return semanticProgram != nullptr && semanticIndex != nullptr && expr.name() == "ok" &&
+         expr.args().size() > 1 && expr.args()[1].semanticNodeId != 0;
 }
 
 
@@ -182,7 +182,7 @@ inline bool inferDispatchSetupSemanticNameKind(const Expr &expr,
                                         const SemanticProductIndex *semanticIndex,
                                         LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind != Expr::Kind::Name) {
+  if (expr.kind() != Expr::Kind::Name) {
     return false;
   }
   std::string typeText;

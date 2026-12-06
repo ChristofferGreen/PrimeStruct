@@ -50,14 +50,14 @@ bool populateMetadataBindingInfo(const Expr &bindingExpr,
                                  const SemanticProgram *semanticProgram,
                                  const SemanticProductIndex *semanticIndex,
                                  std::string *errorOut) {
-  if (bindingExpr.name.empty() || bindingExpr.args.empty()) {
+  if (bindingExpr.name().empty() || bindingExpr.args().empty()) {
     return false;
   }
 
   LocalInfo bindingInfo;
   bindingInfo.kind = LocalInfo::Kind::Value;
   if (inferExprKind) {
-    bindingInfo.valueKind = inferExprKind(bindingExpr.args.front(), localsIn);
+    bindingInfo.valueKind = inferExprKind(bindingExpr.args().front(), localsIn);
     if (bindingInfo.valueKind == LocalInfo::ValueKind::String) {
       bindingInfo.stringSource = LocalInfo::StringSource::RuntimeIndex;
     }
@@ -72,23 +72,24 @@ bool populateMetadataBindingInfo(const Expr &bindingExpr,
     bindingInfo.isFileHandle = true;
     bindingInfo.valueKind = LocalInfo::ValueKind::Int64;
   }
-  if (!bindingInfo.isFileHandle && bindingExpr.args.front().kind == Expr::Kind::Name) {
-    auto existing = localsIn.find(bindingExpr.args.front().name);
+  if (!bindingInfo.isFileHandle && bindingExpr.args().front().kind() == Expr::Kind::Name) {
+    auto existing = localsIn.find(bindingExpr.args().front().name());
     if (existing != localsIn.end() && existing->second.isFileHandle) {
       bindingInfo.isFileHandle = true;
       bindingInfo.valueKind = LocalInfo::ValueKind::Int64;
     }
   }
-  if (!bindingInfo.isFileHandle && isFileHandleCall(bindingExpr.args.front()) &&
-      bindingExpr.args.front().templateArgs.size() == 1) {
+  if (!bindingInfo.isFileHandle && isFileHandleCall(bindingExpr.args().front()) &&
+      bindingExpr.args().front().templateArgs().size() == 1) {
     bindingInfo.isFileHandle = true;
     bindingInfo.valueKind = LocalInfo::ValueKind::Int64;
   }
-  if (!bindingInfo.isFileHandle && bindingExpr.args.front().kind == Expr::Kind::Call &&
-      !bindingExpr.args.front().isMethodCall && isSimpleCallName(bindingExpr.args.front(), "try") &&
-      bindingExpr.args.front().args.size() == 1) {
+  if (!bindingInfo.isFileHandle && bindingExpr.args().front().kind() == Expr::Kind::Call &&
+      !bindingExpr.args().front().isMethodCall &&
+      isSimpleCallName(bindingExpr.args().front(), "try") &&
+      bindingExpr.args().front().args().size() == 1) {
     ResultExprInfo tryResultInfo;
-    if (resolveResultExprInfoFromLocals(bindingExpr.args.front().args.front(),
+    if (resolveResultExprInfoFromLocals(bindingExpr.args().front().args().front(),
                                         localsIn,
                                         resolveMethodCall,
                                         resolveDefinitionCall,
@@ -107,7 +108,7 @@ bool populateMetadataBindingInfo(const Expr &bindingExpr,
   }
 
   ResultExprInfo bindingResultInfo;
-  if (resolveResultExprInfoFromLocals(bindingExpr.args.front(),
+  if (resolveResultExprInfoFromLocals(bindingExpr.args().front(),
                                       localsIn,
                                       resolveMethodCall,
                                       resolveDefinitionCall,
@@ -133,31 +134,34 @@ bool populateMetadataBindingInfo(const Expr &bindingExpr,
     return false;
   }
 
-  localsIn[bindingExpr.name] = bindingInfo;
+  localsIn[bindingExpr.name()] = bindingInfo;
   return true;
 }
 
 bool isInlineBodyBlockEnvelope(const Expr &candidate, const ResolveCallDefinitionFn &resolveDefinitionCall) {
-  if (!isBlockCall(candidate) || candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+  if (!isBlockCall(candidate) || candidate.kind() != Expr::Kind::Call || candidate.isBinding ||
+      candidate.isMethodCall) {
     return false;
   }
-  if (!candidate.args.empty() || !candidate.templateArgs.empty() || hasNamedArguments(candidate.argNames)) {
+  if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
+      hasNamedArguments(candidate.argNames())) {
     return false;
   }
-  if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
+  if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
     return false;
   }
   return !resolveDefinitionCall || resolveDefinitionCall(candidate) == nullptr;
 }
 
 bool isInlineBodyValueEnvelope(const Expr &candidate, const ResolveCallDefinitionFn &resolveDefinitionCall) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
     return false;
   }
-  if (!candidate.args.empty() || !candidate.templateArgs.empty() || hasNamedArguments(candidate.argNames)) {
+  if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
+      hasNamedArguments(candidate.argNames())) {
     return false;
   }
-  if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
+  if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
     return false;
   }
   return !resolveDefinitionCall || resolveDefinitionCall(candidate) == nullptr;
@@ -253,16 +257,16 @@ bool inferPackedErrorStructPathText(const std::string &callNameText, std::string
 
 bool inferPackedErrorStructPath(const Expr &expr, std::string &pathOut) {
   pathOut.clear();
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
 
-  if (inferPackedErrorStructPathText(expr.name, pathOut)) {
+  if (inferPackedErrorStructPathText(expr.name(), pathOut)) {
     return true;
   }
 
   const std::string scopedName = resolveScopedCallPath(expr);
-  if (scopedName != expr.name && inferPackedErrorStructPathText(scopedName, pathOut)) {
+  if (scopedName != expr.name() && inferPackedErrorStructPathText(scopedName, pathOut)) {
     return true;
   }
 
@@ -387,8 +391,8 @@ bool inferDirectResultValueStructType(const Expr &expr,
                                       std::string &structTypeOut,
                                       bool suppressCallDefinitionFallback) {
   structTypeOut.clear();
-  if (expr.kind == Expr::Kind::Name) {
-    auto localIt = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto localIt = localsIn.find(expr.name());
     if (localIt != localsIn.end()) {
       if (localIt->second.isFileHandle) {
         return false;
@@ -401,7 +405,7 @@ bool inferDirectResultValueStructType(const Expr &expr,
     return false;
   }
 
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
 
@@ -418,7 +422,7 @@ bool inferDirectResultValueStructType(const Expr &expr,
     structTypeOut = callee->fullPath;
     return true;
   }
-  return inferPackedErrorStructPathText(expr.name, structTypeOut);
+  return inferPackedErrorStructPathText(expr.name(), structTypeOut);
 }
 
 bool inferDirectResultValueCollectionInfo(const Expr &expr,
@@ -431,8 +435,8 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
   collectionKindOut = LocalInfo::Kind::Value;
   valueKindOut = LocalInfo::ValueKind::Unknown;
   keyValueKeyKindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind == Expr::Kind::Name) {
-    auto localIt = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto localIt = localsIn.find(expr.name());
     if (localIt == localsIn.end()) {
       return false;
     }
@@ -451,7 +455,7 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
     return valueKindOut != LocalInfo::ValueKind::Unknown;
   }
 
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
 
@@ -468,21 +472,21 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
 
   std::string collectionName;
   if (!expr.isMethodCall && getBuiltinCollectionName(expr, collectionName)) {
-    if (collectionName == "array" && expr.templateArgs.size() == 1) {
-      return assignCollection(LocalInfo::Kind::Array, expr.templateArgs.front());
+    if (collectionName == "array" && expr.templateArgs().size() == 1) {
+      return assignCollection(LocalInfo::Kind::Array, expr.templateArgs().front());
     }
-    if (collectionName == "vector" && expr.templateArgs.size() == 1) {
-      return assignCollection(LocalInfo::Kind::Vector, expr.templateArgs.front());
+    if (collectionName == "vector" && expr.templateArgs().size() == 1) {
+      return assignCollection(LocalInfo::Kind::Vector, expr.templateArgs().front());
     }
-    if (collectionName == "map" && expr.templateArgs.size() == 2) {
+    if (collectionName == "map" && expr.templateArgs().size() == 2) {
       return assignCollection(
           LocalInfo::Kind::Value,
-          expr.templateArgs.back(),
-          valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs.front())));
+          expr.templateArgs().back(),
+          valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs().front())));
     }
   }
-  if (!expr.isMethodCall && isBufferHandleCall(expr) && expr.templateArgs.size() == 1) {
-    return assignCollection(LocalInfo::Kind::Buffer, expr.templateArgs.front());
+  if (!expr.isMethodCall && isBufferHandleCall(expr) && expr.templateArgs().size() == 1) {
+    return assignCollection(LocalInfo::Kind::Buffer, expr.templateArgs().front());
   }
   if (!expr.isMethodCall) {
     auto matchesDirectKeyValueConstructor = [&](const Expr &candidate) {
@@ -502,28 +506,28 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
              scopedPath == unrootedKeyValueConstructor ||
              scopedPath.rfind(unrootedKeyValueConstructor + "__", 0) == 0;
     };
-    if (matchesDirectKeyValueConstructor(expr) && expr.templateArgs.size() == 2) {
+    if (matchesDirectKeyValueConstructor(expr) && expr.templateArgs().size() == 2) {
       return assignCollection(
           LocalInfo::Kind::Value,
-          expr.templateArgs.back(),
-          valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs.front())));
+          expr.templateArgs().back(),
+          valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs().front())));
     }
-    if (matchesDirectKeyValueConstructor(expr) && expr.args.size() % 2 == 0) {
+    if (matchesDirectKeyValueConstructor(expr) && expr.args().size() % 2 == 0) {
       auto inferLiteralType = [&](const Expr &value, std::string &typeOut) {
         typeOut.clear();
-        if (value.kind == Expr::Kind::Literal) {
+        if (value.kind() == Expr::Kind::Literal) {
           typeOut = value.integerTypeName();
           return true;
         }
-        if (value.kind == Expr::Kind::BoolLiteral) {
+        if (value.kind() == Expr::Kind::BoolLiteral) {
           typeOut = "bool";
           return true;
         }
-        if (value.kind == Expr::Kind::FloatLiteral) {
+        if (value.kind() == Expr::Kind::FloatLiteral) {
           typeOut = value.floatWidth == 64 ? "f64" : "f32";
           return true;
         }
-        if (value.kind == Expr::Kind::StringLiteral) {
+        if (value.kind() == Expr::Kind::StringLiteral) {
           typeOut = "string";
           return true;
         }
@@ -531,11 +535,11 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
       };
       std::string keyType;
       std::string mappedValueType;
-      for (size_t i = 0; i < expr.args.size(); i += 2) {
+      for (size_t i = 0; i < expr.args().size(); i += 2) {
         std::string currentKeyType;
         std::string currentValueType;
-        if (!inferLiteralType(expr.args[i], currentKeyType) ||
-            !inferLiteralType(expr.args[i + 1], currentValueType)) {
+        if (!inferLiteralType(expr.args()[i], currentKeyType) ||
+            !inferLiteralType(expr.args()[i + 1], currentValueType)) {
           keyType.clear();
           mappedValueType.clear();
           break;
@@ -562,7 +566,7 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
             valueKindFromTypeName(trimTemplateTypeText(keyType)));
       }
     }
-    std::string normalized = expr.name;
+    std::string normalized = expr.name();
     if (!normalized.empty() && normalized.front() == '/') {
       normalized.erase(normalized.begin());
     }
@@ -573,8 +577,8 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
         normalized == "std/gfx/experimental/Buffer/allocate" ||
         normalized.rfind("std/gfx/Buffer/allocate__t", 0) == 0 ||
         normalized.rfind("std/gfx/experimental/Buffer/allocate__t", 0) == 0;
-    if (isBufferAllocateCall && expr.templateArgs.size() == 1) {
-      return assignCollection(LocalInfo::Kind::Buffer, expr.templateArgs.front());
+    if (isBufferAllocateCall && expr.templateArgs().size() == 1) {
+      return assignCollection(LocalInfo::Kind::Buffer, expr.templateArgs().front());
     }
     const bool isBufferUploadCall =
         normalized == "upload" ||
@@ -584,14 +588,14 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
         normalized.rfind("std/gfx/Buffer/upload__t", 0) == 0 ||
         normalized.rfind("std/gfx/experimental/Buffer/upload__t", 0) == 0;
     if (isBufferUploadCall) {
-      if (expr.templateArgs.size() == 1) {
-        return assignCollection(LocalInfo::Kind::Buffer, expr.templateArgs.front());
+      if (expr.templateArgs().size() == 1) {
+        return assignCollection(LocalInfo::Kind::Buffer, expr.templateArgs().front());
       }
-      if (expr.args.size() == 1) {
+      if (expr.args().size() == 1) {
         LocalInfo::Kind sourceCollectionKind = LocalInfo::Kind::Value;
         LocalInfo::ValueKind sourceValueKind = LocalInfo::ValueKind::Unknown;
         LocalInfo::ValueKind sourceKeyValueKeyKind = LocalInfo::ValueKind::Unknown;
-        if (inferDirectResultValueCollectionInfo(expr.args.front(),
+        if (inferDirectResultValueCollectionInfo(expr.args().front(),
                                                  localsIn,
                                                  resolveDefinitionCall,
                                                  sourceCollectionKind,
@@ -660,20 +664,19 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
     valueKindOut = valueKindFromTypeName(trimTemplateTypeText(declaredCollectionArgs.back()));
     if ((keyValueKeyKindOut == LocalInfo::ValueKind::Unknown ||
          valueKindOut == LocalInfo::ValueKind::Unknown) &&
-        expr.templateArgs.size() == 2) {
-      keyValueKeyKindOut = valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs.front()));
-      valueKindOut = valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs.back()));
+        expr.templateArgs().size() == 2) {
+      keyValueKeyKindOut = valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs().front()));
+      valueKindOut = valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs().back()));
     }
-  } else if (valueKindOut == LocalInfo::ValueKind::Unknown && expr.templateArgs.size() == 1) {
-    valueKindOut = valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs.front()));
+  } else if (valueKindOut == LocalInfo::ValueKind::Unknown && expr.templateArgs().size() == 1) {
+    valueKindOut = valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs().front()));
   }
   if (collectionKindOut == LocalInfo::Kind::Buffer &&
-      valueKindOut == LocalInfo::ValueKind::Unknown &&
-      expr.args.size() == 1) {
+      valueKindOut == LocalInfo::ValueKind::Unknown && expr.args().size() == 1) {
     LocalInfo::Kind sourceCollectionKind = LocalInfo::Kind::Value;
     LocalInfo::ValueKind sourceValueKind = LocalInfo::ValueKind::Unknown;
     LocalInfo::ValueKind sourceKeyValueKeyKind = LocalInfo::ValueKind::Unknown;
-    if (inferDirectResultValueCollectionInfo(expr.args.front(),
+    if (inferDirectResultValueCollectionInfo(expr.args().front(),
                                              localsIn,
                                              resolveDefinitionCall,
                                              sourceCollectionKind,
@@ -725,7 +728,7 @@ void applyDirectResultValueMetadata(const Expr &valueExpr,
       valueExpr.semanticNodeId != 0;
   if (hasSemanticProductValueFactContext) {
     if (applySemanticDirectValueMetadataFact(valueExpr, semanticProgram, semanticIndex, out)) {
-      if (valueExpr.kind == Expr::Kind::Call && out.valueStructType.empty()) {
+      if (valueExpr.kind() == Expr::Kind::Call && out.valueStructType.empty()) {
         std::string semanticCallStructType;
         if (inferDirectResultValueStructType(
                 valueExpr,
@@ -741,16 +744,15 @@ void applyDirectResultValueMetadata(const Expr &valueExpr,
       return;
     }
   }
-  if (hasSemanticProductValueFactContext && valueExpr.kind == Expr::Kind::Name) {
-    if (auto localIt = localsIn.find(valueExpr.name);
+  if (hasSemanticProductValueFactContext && valueExpr.kind() == Expr::Kind::Name) {
+    if (auto localIt = localsIn.find(valueExpr.name());
         localIt != localsIn.end() && localIt->second.isFileHandle) {
       out.valueKind = LocalInfo::ValueKind::Int64;
       out.valueIsFileHandle = true;
       out.valueStructType.clear();
       return;
     }
-    if (auto localIt = localsIn.find(valueExpr.name);
-        localIt != localsIn.end()) {
+    if (auto localIt = localsIn.find(valueExpr.name()); localIt != localsIn.end()) {
       const LocalInfo &localInfo = localIt->second;
       if (isSupportedPackedResultCollectionKind(localInfo.kind)) {
         out.valueCollectionKind = localInfo.kind;
@@ -787,8 +789,8 @@ void applyDirectResultValueMetadata(const Expr &valueExpr,
     }
     return;
   }
-  if (valueExpr.kind == Expr::Kind::Name) {
-    auto localIt = localsIn.find(valueExpr.name);
+  if (valueExpr.kind() == Expr::Kind::Name) {
+    auto localIt = localsIn.find(valueExpr.name());
     if (localIt != localsIn.end() && localIt->second.isFileHandle) {
       out.valueKind = LocalInfo::ValueKind::Int64;
       out.valueIsFileHandle = true;
@@ -806,7 +808,7 @@ void applyDirectResultValueMetadata(const Expr &valueExpr,
   LocalInfo::ValueKind collectionValueKind = LocalInfo::ValueKind::Unknown;
   LocalInfo::ValueKind collectionKeyValueKeyKind = LocalInfo::ValueKind::Unknown;
   const bool suppressSemanticCallDefinitionFallback =
-      hasSemanticProductValueFactContext && valueExpr.kind == Expr::Kind::Call;
+      hasSemanticProductValueFactContext && valueExpr.kind() == Expr::Kind::Call;
   if (inferDirectResultValueCollectionInfo(
           valueExpr,
           localsIn,
@@ -834,7 +836,8 @@ void applyDirectResultValueMetadata(const Expr &valueExpr,
     return;
   }
   if (valueExpr.semanticNodeId != 0) {
-    if (semanticProgram != nullptr && semanticIndex != nullptr && valueExpr.kind == Expr::Kind::Call) {
+    if (semanticProgram != nullptr && semanticIndex != nullptr &&
+        valueExpr.kind() == Expr::Kind::Call) {
       std::string builtinOperator;
       std::string builtinComparison;
       if (!getBuiltinOperatorName(valueExpr, builtinOperator) &&
@@ -888,10 +891,10 @@ bool resolveBodyResultExprInfo(const std::vector<Expr> &bodyExprs,
 
     const Expr *valueExpr = nullptr;
     if (isSimpleCallName(bodyExpr, "return")) {
-      if (bodyExpr.args.size() != 1 || !isLast) {
+      if (bodyExpr.args().size() != 1 || !isLast) {
         return false;
       }
-      valueExpr = &bodyExpr.args.front();
+      valueExpr = &bodyExpr.args().front();
     } else if (isLast) {
       valueExpr = &bodyExpr;
     } else {
@@ -925,13 +928,14 @@ bool resolveResultLambdaValueExprForMetadata(const Expr &lambdaExpr,
                                              const SemanticProductIndex *semanticIndex,
                                              std::string *errorOut) {
   valueExprOut = nullptr;
-  if (!lambdaExpr.isLambda || (!lambdaExpr.hasBodyArguments && lambdaExpr.bodyArguments.empty())) {
+  if (!lambdaExpr.isLambda ||
+      (!lambdaExpr.hasBodyArguments && lambdaExpr.bodyArguments().empty())) {
     return false;
   }
 
-  for (size_t i = 0; i < lambdaExpr.bodyArguments.size(); ++i) {
-    const Expr &bodyExpr = lambdaExpr.bodyArguments[i];
-    const bool isLast = (i + 1 == lambdaExpr.bodyArguments.size());
+  for (size_t i = 0; i < lambdaExpr.bodyArguments().size(); ++i) {
+    const Expr &bodyExpr = lambdaExpr.bodyArguments()[i];
+    const bool isLast = (i + 1 == lambdaExpr.bodyArguments().size());
     if (bodyExpr.isBinding) {
       if (!populateMetadataBindingInfo(
               bodyExpr,
@@ -949,10 +953,10 @@ bool resolveResultLambdaValueExprForMetadata(const Expr &lambdaExpr,
     }
 
     if (isSimpleCallName(bodyExpr, "return")) {
-      if (bodyExpr.args.size() != 1 || !isLast) {
+      if (bodyExpr.args().size() != 1 || !isLast) {
         return false;
       }
-      valueExprOut = &bodyExpr.args.front();
+      valueExprOut = &bodyExpr.args().front();
       break;
     }
 

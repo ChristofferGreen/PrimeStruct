@@ -23,7 +23,8 @@ bool TypeChecker::validateRequirementPredicates() {
     return false;
   };
   auto isStaticField = [&](const Expr &stmt) {
-    return hasTransform(stmt.transforms, "static") || hasTransform(stmt.transforms, "ctor_only");
+    return hasTransform(stmt.transforms(), "static") ||
+           hasTransform(stmt.transforms(), "ctor_only");
   };
   auto appendStructCategoryTraits =
       [&](RequirementPredicateDefinitionContext &context, const Definition &definition) {
@@ -171,7 +172,7 @@ bool TypeChecker::validateRequirementPredicates() {
         }
         callable.hasReturnExpr = candidate.returnExpr.has_value();
         if (candidate.returnExpr.has_value() &&
-            candidate.returnExpr->kind == Expr::Kind::BoolLiteral) {
+            candidate.returnExpr->kind() == Expr::Kind::BoolLiteral) {
           callable.returnExprIsBoolLiteral = true;
           callable.returnBoolValue = candidate.returnExpr->boolValue;
         }
@@ -199,9 +200,9 @@ bool TypeChecker::validateRequirementPredicates() {
         }
         RequirementPredicateDefinitionContext::StructFieldFact field;
         field.structPath = candidate.fullPath;
-        field.fieldName = stmt.name;
+        field.fieldName = stmt.name();
         field.typeText = bindingTypeText(binding);
-        field.isPrivate = hasTransform(stmt.transforms, "private");
+        field.isPrivate = hasTransform(stmt.transforms(), "private");
         context.structFields.push_back(std::move(field));
       }
     }

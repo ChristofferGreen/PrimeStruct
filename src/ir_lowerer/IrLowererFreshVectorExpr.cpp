@@ -48,7 +48,7 @@ bool isStdlibVectorValueReaderPath(const std::string &path, size_t argCount) {
 
 bool isFreshBuiltinVectorExpr(
     const Expr &expr, const std::function<const Definition *(const Expr &)> &resolveCallee) {
-  if (expr.kind != Expr::Kind::Call || expr.isFieldAccess) {
+  if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess) {
     return false;
   }
   if (!expr.isMethodCall) {
@@ -58,7 +58,8 @@ bool isFreshBuiltinVectorExpr(
       return collectionName == "vector";
     }
     // A `pick` expression that yields a vector builds a record of its own (`tryEmitPickExpr`).
-    if (isSimpleCallName(expr, "pick") && expr.args.size() == 1 && !expr.bodyArguments.empty()) {
+    if (isSimpleCallName(expr, "pick") && expr.args().size() == 1 &&
+        !expr.bodyArguments().empty()) {
       return true;
     }
   }

@@ -6,8 +6,8 @@ TEST_CASE("ir lowerer statement call helper validates direct-call diagnostics") 
   using EmitResult = primec::ir_lowerer::DirectCallStatementEmitResult;
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
-  stmt.name = "write";
+  stmt.setKind(primec::Expr::Kind::Call);
+  stmt.setName("write");
   stmt.isMethodCall = true;
   stmt.hasBodyArguments = true;
 
@@ -60,8 +60,8 @@ TEST_CASE("ir lowerer statement call helper validates direct-call diagnostics") 
   CHECK(error == "missing semantic-product method-call target: write");
 
   primec::Expr defStmt;
-  defStmt.kind = primec::Expr::Kind::Call;
-  defStmt.name = "/main/g";
+  defStmt.setKind(primec::Expr::Kind::Call);
+  defStmt.setName("/main/g");
   primec::Definition def;
   def.fullPath = "/main/g";
   error.clear();
@@ -83,8 +83,8 @@ TEST_CASE("ir lowerer statement call helper validates direct-call diagnostics") 
             error) == EmitResult::Error);
 
   primec::Expr otherStmt;
-  otherStmt.kind = primec::Expr::Kind::Call;
-  otherStmt.name = "notify";
+  otherStmt.setKind(primec::Expr::Kind::Call);
+  otherStmt.setName("notify");
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitDirectCallStatement(
             otherStmt,
@@ -105,13 +105,13 @@ TEST_CASE("ir lowerer statement call helper validates direct-call diagnostics") 
   CHECK(error.empty());
 
   primec::Expr soaFieldStmt;
-  soaFieldStmt.kind = primec::Expr::Kind::Call;
-  soaFieldStmt.name = "x";
+  soaFieldStmt.setKind(primec::Expr::Kind::Call);
+  soaFieldStmt.setName("x");
   primec::Expr soaValuesName;
-  soaValuesName.kind = primec::Expr::Kind::Name;
-  soaValuesName.name = "values";
-  soaFieldStmt.args.push_back(soaValuesName);
-  soaFieldStmt.argNames.push_back(std::nullopt);
+  soaValuesName.setKind(primec::Expr::Kind::Name);
+  soaValuesName.setName("values");
+  soaFieldStmt.mutableArgs().push_back(soaValuesName);
+  soaFieldStmt.mutableArgNames().push_back(std::nullopt);
 
   primec::ir_lowerer::LocalMap soaLocals;
   primec::ir_lowerer::LocalInfo soaValuesInfo;
@@ -150,8 +150,8 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
   using EmitResult = primec::ir_lowerer::DirectCallStatementEmitResult;
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
-  stmt.name = "/pkg/do_work";
+  stmt.setKind(primec::Expr::Kind::Call);
+  stmt.setName("/pkg/do_work");
   stmt.semanticNodeId = 42;
 
   primec::Definition def;
@@ -172,18 +172,19 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-              return nullptr;
-            },
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &)
+                -> const primec::Definition * { return nullptr; },
             [&](const primec::Expr &candidate) -> const primec::Definition * {
-              return candidate.name == def.fullPath ? &def : nullptr;
+              return candidate.name() == def.fullPath ? &def : nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &info) {
               info.returnsVoid = true;
               return true;
             },
-            [&](const primec::Expr &, const primec::Definition &callee,
-                const primec::ir_lowerer::LocalMap &, bool expectValue) {
+            [&](const primec::Expr &,
+                const primec::Definition &callee,
+                const primec::ir_lowerer::LocalMap &,
+                bool expectValue) {
               emittedInlineCall = callee.fullPath == def.fullPath;
               requiredValue = expectValue;
               return true;
@@ -197,8 +198,8 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
   CHECK(instructions.empty());
 
   primec::Expr methodStmt;
-  methodStmt.kind = primec::Expr::Kind::Call;
-  methodStmt.name = "doWork";
+  methodStmt.setKind(primec::Expr::Kind::Call);
+  methodStmt.setName("doWork");
   methodStmt.isMethodCall = true;
   methodStmt.semanticNodeId = 43;
   const primec::SymbolId methodTargetId =
@@ -216,18 +217,19 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-              return nullptr;
-            },
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &)
+                -> const primec::Definition * { return nullptr; },
             [&](const primec::Expr &candidate) -> const primec::Definition * {
-              return candidate.name == def.fullPath ? &def : nullptr;
+              return candidate.name() == def.fullPath ? &def : nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &info) {
               info.returnsVoid = true;
               return true;
             },
-            [&](const primec::Expr &, const primec::Definition &callee,
-                const primec::ir_lowerer::LocalMap &, bool expectValue) {
+            [&](const primec::Expr &,
+                const primec::Definition &callee,
+                const primec::ir_lowerer::LocalMap &,
+                bool expectValue) {
               emittedInlineCall = callee.fullPath == def.fullPath;
               requiredValue = expectValue;
               return true;
@@ -245,8 +247,8 @@ TEST_CASE("ir lowerer statement call helper does not pop direct struct statement
   using EmitResult = primec::ir_lowerer::DirectCallStatementEmitResult;
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
-  stmt.name = "/pkg/Owned";
+  stmt.setKind(primec::Expr::Kind::Call);
+  stmt.setName("/pkg/Owned");
 
   primec::Definition def;
   def.fullPath = "/pkg/Owned";
@@ -262,18 +264,19 @@ TEST_CASE("ir lowerer statement call helper does not pop direct struct statement
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-              return nullptr;
-            },
+            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &)
+                -> const primec::Definition * { return nullptr; },
             [&](const primec::Expr &candidate) -> const primec::Definition * {
-              return candidate.name == def.fullPath ? &def : nullptr;
+              return candidate.name() == def.fullPath ? &def : nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &info) {
               info.returnsVoid = false;
               return true;
             },
-            [&](const primec::Expr &, const primec::Definition &callee,
-                const primec::ir_lowerer::LocalMap &, bool expectValue) {
+            [&](const primec::Expr &,
+                const primec::Definition &callee,
+                const primec::ir_lowerer::LocalMap &,
+                bool expectValue) {
               emittedInlineCall = callee.fullPath == def.fullPath;
               requiredValue = expectValue;
               instructions.push_back({primec::IrOpcode::PushI32, 7});
@@ -294,17 +297,17 @@ TEST_CASE("ir lowerer statement call helper updates referenced soa metadata rece
   using EmitResult = primec::ir_lowerer::DirectCallStatementEmitResult;
 
   primec::Expr receiver;
-  receiver.kind = primec::Expr::Kind::Name;
-  receiver.name = "values";
+  receiver.setKind(primec::Expr::Kind::Name);
+  receiver.setName("values");
   primec::Expr value;
-  value.kind = primec::Expr::Kind::Literal;
-  value.literalValue = 1;
+  value.setKind(primec::Expr::Kind::Literal);
+  value.setLiteralValue(1);
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
-  stmt.name = "set_field_count";
+  stmt.setKind(primec::Expr::Kind::Call);
+  stmt.setName("set_field_count");
   stmt.isMethodCall = true;
-  stmt.args = {receiver, value};
+  stmt.mutableArgs() = {receiver, value};
 
   primec::ir_lowerer::LocalInfo valuesInfo;
   valuesInfo.index = 4;
@@ -327,20 +330,21 @@ TEST_CASE("ir lowerer statement call helper updates referenced soa metadata rece
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
             [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-              if (expr.kind == primec::Expr::Kind::Name) {
+              if (expr.kind() == primec::Expr::Kind::Name) {
                 instructions.push_back({primec::IrOpcode::PushI64, 9999});
                 return true;
               }
-              instructions.push_back({primec::IrOpcode::PushI32, expr.literalValue});
+              instructions.push_back({primec::IrOpcode::PushI32, expr.literalValue()});
               return true;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-              return &callee;
-            },
+            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &)
+                -> const primec::Definition * { return &callee; },
             [](const primec::Expr &) -> const primec::Definition * { return nullptr; },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return true; },
-            [&](const primec::Expr &, const primec::Definition &,
-                const primec::ir_lowerer::LocalMap &, bool) { return true; },
+            [&](const primec::Expr &,
+                const primec::Definition &,
+                const primec::ir_lowerer::LocalMap &,
+                bool) { return true; },
             instructions,
             error) == EmitResult::Emitted);
   CHECK(error.empty());
@@ -361,8 +365,8 @@ TEST_CASE("ir lowerer statement call helper emits assign and expression pops") {
   using EmitResult = primec::ir_lowerer::AssignOrExprStatementEmitResult;
 
   primec::Expr assignStmt;
-  assignStmt.kind = primec::Expr::Kind::Call;
-  assignStmt.name = "assign";
+  assignStmt.setKind(primec::Expr::Kind::Call);
+  assignStmt.setName("assign");
 
   std::vector<primec::IrInstruction> instructions;
   CHECK(primec::ir_lowerer::emitAssignOrExprStatementWithPop(
@@ -378,8 +382,8 @@ TEST_CASE("ir lowerer statement call helper emits assign and expression pops") {
   CHECK(instructions[1].op == primec::IrOpcode::Pop);
 
   primec::Expr exprStmt;
-  exprStmt.kind = primec::Expr::Kind::Call;
-  exprStmt.name = "notify";
+  exprStmt.setKind(primec::Expr::Kind::Call);
+  exprStmt.setName("notify");
   instructions.clear();
   CHECK(primec::ir_lowerer::emitAssignOrExprStatementWithPop(
             exprStmt,
@@ -398,8 +402,8 @@ TEST_CASE("ir lowerer statement call helper validates assign and expression pop 
   using EmitResult = primec::ir_lowerer::AssignOrExprStatementEmitResult;
 
   primec::Expr assignStmt;
-  assignStmt.kind = primec::Expr::Kind::Call;
-  assignStmt.name = "assign";
+  assignStmt.setKind(primec::Expr::Kind::Call);
+  assignStmt.setName("assign");
 
   std::vector<primec::IrInstruction> instructions;
   CHECK(primec::ir_lowerer::emitAssignOrExprStatementWithPop(
@@ -410,8 +414,8 @@ TEST_CASE("ir lowerer statement call helper validates assign and expression pop 
   CHECK(instructions.empty());
 
   primec::Expr exprStmt;
-  exprStmt.kind = primec::Expr::Kind::Call;
-  exprStmt.name = "notify";
+  exprStmt.setKind(primec::Expr::Kind::Call);
+  exprStmt.setName("notify");
   CHECK(primec::ir_lowerer::emitAssignOrExprStatementWithPop(
             exprStmt,
             {},
@@ -426,11 +430,11 @@ TEST_CASE("ir lowerer statement call helper builds callable definition contexts"
   def.namespacePrefix = "/main";
   def.transforms.push_back(primec::Transform{.name = "compute"});
   primec::Expr p0;
-  p0.kind = primec::Expr::Kind::Name;
-  p0.name = "x";
+  p0.setKind(primec::Expr::Kind::Name);
+  p0.setName("x");
   primec::Expr p1;
-  p1.kind = primec::Expr::Kind::Name;
-  p1.name = "y";
+  p1.setKind(primec::Expr::Kind::Name);
+  p1.setName("y");
   def.parameters = {p0, p1};
 
   int32_t nextLocal = 0;
@@ -458,10 +462,10 @@ TEST_CASE("ir lowerer statement call helper builds callable definition contexts"
   CHECK(locals.count("__gpu_global_id_z") == 1);
   CHECK(locals.count("x") == 1);
   CHECK(locals.count("y") == 1);
-  CHECK(callExpr.name == "/main/Kernel");
-  REQUIRE(callExpr.args.size() == 2);
-  CHECK(callExpr.args[0].name == "x");
-  CHECK(callExpr.args[1].name == "y");
+  CHECK(callExpr.name() == "/main/Kernel");
+  REQUIRE(callExpr.args().size() == 2);
+  CHECK(callExpr.args()[0].name() == "x");
+  CHECK(callExpr.args()[1].name() == "y");
 
   nextLocal = 0;
   locals.clear();
@@ -520,7 +524,7 @@ TEST_CASE("ir lowerer statement call helper builds callable context for struct h
          std::string &) {
         info.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
         info.structTypeName = "/pkg/Widget";
-        if (param.name != "this") {
+        if (param.name() != "this") {
           info.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
           info.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
           info.structTypeName.clear();
@@ -532,8 +536,8 @@ TEST_CASE("ir lowerer statement call helper builds callable context for struct h
   CHECK(locals.count("this") == 1u);
   CHECK(locals.at("this").kind == primec::ir_lowerer::LocalInfo::Kind::Reference);
   CHECK(locals.at("this").structTypeName == "/pkg/Widget");
-  REQUIRE(callExpr.args.size() == 1u);
-  CHECK(callExpr.args.front().name == "this");
+  REQUIRE(callExpr.args().size() == 1u);
+  CHECK(callExpr.args().front().name() == "this");
 }
 
 TEST_CASE("ir lowerer statement call helper skips struct layouts for file-handle this locals") {
@@ -563,7 +567,7 @@ TEST_CASE("ir lowerer statement call helper skips struct layouts for file-handle
          const primec::ir_lowerer::LocalMap &,
          primec::ir_lowerer::LocalInfo &info,
          std::string &) {
-        if (param.name == "this") {
+        if (param.name() == "this") {
           info.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
           info.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
           info.isFileHandle = true;
@@ -578,8 +582,8 @@ TEST_CASE("ir lowerer statement call helper skips struct layouts for file-handle
   REQUIRE(locals.count("this") == 1u);
   CHECK(locals.at("this").isFileHandle);
   CHECK(locals.at("this").structTypeName.empty());
-  REQUIRE(callExpr.args.size() == 1u);
-  CHECK(callExpr.args.front().name == "this");
+  REQUIRE(callExpr.args().size() == 1u);
+  CHECK(callExpr.args().front().name() == "this");
 }
 
 TEST_CASE("ir lowerer statement call helper preserves struct slot counts for variadic callable locals") {
@@ -590,7 +594,7 @@ TEST_CASE("ir lowerer statement call helper preserves struct slot counts for var
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs = {"/pkg/MapLike"};
-  valuesParam.transforms.push_back(std::move(argsTransform));
+  valuesParam.mutableTransforms().push_back(std::move(argsTransform));
   def.parameters = {valuesParam};
 
   int32_t nextLocal = 0;
@@ -625,8 +629,8 @@ TEST_CASE("ir lowerer statement call helper preserves struct slot counts for var
   CHECK(locals.at("values").structTypeName == "/pkg/MapLike");
   CHECK(locals.at("values").structSlotCount == 2);
   CHECK(locals.at("values").argsPackElementCount == 0);
-  REQUIRE(callExpr.args.size() == 1u);
-  CHECK(callExpr.args.front().name == "values");
+  REQUIRE(callExpr.args().size() == 1u);
+  CHECK(callExpr.args().front().name() == "values");
 }
 
 TEST_CASE("ir lowerer statement call helper orchestrates entry execution cleanup") {
@@ -635,11 +639,11 @@ TEST_CASE("ir lowerer statement call helper orchestrates entry execution cleanup
   primec::Definition entry;
   entry.fullPath = "/main/entry";
   primec::Expr stmtA;
-  stmtA.kind = primec::Expr::Kind::Call;
-  stmtA.name = "first";
+  stmtA.setKind(primec::Expr::Kind::Call);
+  stmtA.setName("first");
   primec::Expr stmtB;
-  stmtB.kind = primec::Expr::Kind::Call;
-  stmtB.name = "second";
+  stmtB.setKind(primec::Expr::Kind::Call);
+  stmtB.setName("second");
   entry.statements = {stmtA, stmtB};
 
   bool sawReturn = false;
@@ -695,8 +699,8 @@ TEST_CASE("ir lowerer statement call helper validates entry execution diagnostic
   primec::Definition entry;
   entry.fullPath = "/main/entry";
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
-  stmt.name = "body";
+  stmt.setKind(primec::Expr::Kind::Call);
+  stmt.setName("body");
   entry.statements = {stmt};
 
   bool sawReturn = false;

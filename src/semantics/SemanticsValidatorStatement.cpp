@@ -112,7 +112,7 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
     return true;
   }
   std::optional<EffectScope> effectScope;
-  if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.transforms.empty() &&
+  if (stmt.kind() == Expr::Kind::Call && !stmt.isBinding && !stmt.transforms().empty() &&
       !nameResolver_.isBuiltinBlockCall(stmt)) {
     std::unordered_set<std::string> executionEffects;
     if (!effectChecker_.resolveExecutionEffects(
@@ -122,24 +122,24 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
     effectScope.emplace(state_.currentValidationState.context.activeEffects,
                         std::move(executionEffects));
   }
-  if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
+  if (stmt.kind() == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
       (isSimpleCallName(stmt, "init") || isSimpleCallName(stmt, "drop"))) {
-    const std::string name = stmt.name;
-    if (hasNamedArguments(stmt.argNames)) {
+    const std::string name = stmt.name();
+    if (hasNamedArguments(stmt.argNames())) {
       return failStatementDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!stmt.templateArgs.empty()) {
+    if (!stmt.templateArgs().empty()) {
       return failStatementDiagnostic(name + " does not accept template arguments");
     }
-    if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
       return failStatementDiagnostic(name + " does not accept block arguments");
     }
     const size_t expectedArgs = (name == "init") ? 2 : 1;
-    if (stmt.args.size() != expectedArgs) {
+    if (stmt.args().size() != expectedArgs) {
       return failStatementDiagnostic(name + " requires exactly " + std::to_string(expectedArgs) + " argument" +
                                     (expectedArgs == 1 ? "" : "s"));
     }
-    const Expr &storageArg = stmt.args.front();
+    const Expr &storageArg = stmt.args().front();
     if (!exprs_.validateExpr(params, locals, storageArg)) {
       return false;
     }
@@ -153,10 +153,10 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
       return failStatementDiagnostic(name + " requires uninitialized<T> storage");
     }
     if (name == "init") {
-      if (!exprs_.validateExpr(params, locals, stmt.args[1])) {
+      if (!exprs_.validateExpr(params, locals, stmt.args()[1])) {
         return false;
       }
-      ReturnKind valueKind = inference_.inferExprReturnKind(stmt.args[1], params, locals);
+      ReturnKind valueKind = inference_.inferExprReturnKind(stmt.args()[1], params, locals);
       if (valueKind == ReturnKind::Void) {
         return failStatementDiagnostic("init requires a value");
       }
@@ -304,7 +304,7 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
       };
       const std::string expectedType = storageBinding.typeTemplateArg;
       std::string actualType;
-      if (inferValueTypeString(stmt.args[1], actualType)) {
+      if (inferValueTypeString(stmt.args()[1], actualType)) {
         if (!typesMatch(expectedType, actualType)) {
           const std::string expectedStruct =
               resolveStructTypePath(expectedType, namespacePrefix, state_.structNames);
@@ -332,7 +332,7 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
           }
           if (valueKind == ReturnKind::Array) {
             std::string actualStruct =
-                inference_.inferStructReturnPath(stmt.args[1], params, locals);
+                inference_.inferStructReturnPath(stmt.args()[1], params, locals);
             if (!actualStruct.empty() && actualStruct != expectedStruct) {
               return failStatementDiagnostic(initValueTypeMismatchDiagnostic(expectedStruct, actualStruct));
             }
@@ -342,41 +342,41 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
     }
     return true;
   }
-  if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
+  if (stmt.kind() == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
       (isSimpleCallName(stmt, "take") || isSimpleCallName(stmt, "borrow"))) {
-    const std::string name = stmt.name;
+    const std::string name = stmt.name();
     auto isUninitializedStorage = [&](const Expr &arg) -> bool {
-      if (arg.kind != Expr::Kind::Name) {
+      if (arg.kind() != Expr::Kind::Name) {
         return false;
       }
-      const BindingInfo *binding = findBinding(params, locals, arg.name);
+      const BindingInfo *binding = findBinding(params, locals, arg.name());
       return binding && binding->typeName == "uninitialized" && !binding->typeTemplateArg.empty();
     };
     const bool treatAsUninitializedHelper =
-        (name != "take") || (!stmt.args.empty() && isUninitializedStorage(stmt.args.front()));
+        (name != "take") || (!stmt.args().empty() && isUninitializedStorage(stmt.args().front()));
     if (treatAsUninitializedHelper) {
-      if (hasNamedArguments(stmt.argNames)) {
+      if (hasNamedArguments(stmt.argNames())) {
         return failStatementDiagnostic("named arguments not supported for builtin calls");
       }
-      if (!stmt.templateArgs.empty()) {
+      if (!stmt.templateArgs().empty()) {
         return failStatementDiagnostic(name + " does not accept template arguments");
       }
-      if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+      if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
         return failStatementDiagnostic(name + " does not accept block arguments");
       }
-      if (stmt.args.size() != 1) {
+      if (stmt.args().size() != 1) {
         return failStatementDiagnostic(name + " requires exactly 1 argument");
       }
-      if (!exprs_.validateExpr(params, locals, stmt.args.front())) {
+      if (!exprs_.validateExpr(params, locals, stmt.args().front())) {
         return false;
       }
-      if (!isUninitializedStorage(stmt.args.front())) {
+      if (!isUninitializedStorage(stmt.args().front())) {
         return failStatementDiagnostic(name + " requires uninitialized<T> storage");
       }
       return true;
     }
   }
-  if (stmt.kind != Expr::Kind::Call) {
+  if (stmt.kind() != Expr::Kind::Call) {
     if (!allowBindings) {
       return failStatementDiagnostic("execution body arguments must be calls");
     }
@@ -406,12 +406,13 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
     return failStatementDiagnostic("block requires block arguments");
   }
   if (nameResolver_.isBuiltinBlockCall(stmt) && stmt.hasBodyArguments) {
-    if (hasNamedArguments(stmt.argNames) || !stmt.args.empty() || !stmt.templateArgs.empty()) {
+    if (hasNamedArguments(stmt.argNames()) || !stmt.args().empty() ||
+        !stmt.templateArgs().empty()) {
       return failStatementDiagnostic("block does not accept arguments");
     }
     std::optional<OnErrorHandler> blockOnError;
     if (!inference_.parseOnErrorTransform(
-            stmt.transforms, stmt.namespacePrefix, "block", blockOnError)) {
+            stmt.transforms(), stmt.namespacePrefix(), "block", blockOnError)) {
       return false;
     }
     if (blockOnError.has_value()) {
@@ -430,11 +431,11 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
                                   : state_.currentValidationState.context.onError);
     BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
                                state_.currentValidationState.borrowState.endedReferenceBorrows);
-    for (size_t bodyIndex = 0; bodyIndex < stmt.bodyArguments.size(); ++bodyIndex) {
-      const Expr &bodyExpr = stmt.bodyArguments[bodyIndex];
+    for (size_t bodyIndex = 0; bodyIndex < stmt.bodyArguments().size(); ++bodyIndex) {
+      const Expr &bodyExpr = stmt.bodyArguments()[bodyIndex];
       BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState,
                                                 &bodyExpr);
-      continuationScope.push(&stmt.bodyArguments, bodyIndex + 1);
+      continuationScope.push(&stmt.bodyArguments(), bodyIndex + 1);
       if (!validateStatement(params,
                              locals,
                              bodyExpr,
@@ -443,7 +444,7 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
                              allowBindings,
                              sawReturn,
                              namespacePrefix,
-                             &stmt.bodyArguments,
+                             &stmt.bodyArguments(),
                              bodyIndex)) {
         return false;
       }
@@ -479,13 +480,13 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
   }
   PrintBuiltin printBuiltin;
   if (getPrintBuiltin(stmt, printBuiltin)) {
-    if (hasNamedArguments(stmt.argNames)) {
+    if (hasNamedArguments(stmt.argNames())) {
       return failStatementDiagnostic("named arguments not supported for builtin calls");
     }
-    if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
       return failStatementDiagnostic(printBuiltin.name + " does not accept block arguments");
     }
-    if (stmt.args.size() != 1) {
+    if (stmt.args().size() != 1) {
       return failStatementDiagnostic(printBuiltin.name + " requires exactly one argument");
     }
     const std::string effectName = (printBuiltin.target == PrintTarget::Err) ? "io_err" : "io_out";
@@ -494,11 +495,11 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
     }
     {
       EntryArgStringScope entryArgScope(state_, true);
-      if (!exprs_.validateExpr(params, locals, stmt.args.front())) {
+      if (!exprs_.validateExpr(params, locals, stmt.args().front())) {
         return false;
       }
     }
-    if (!isPrintableStatementExpr(stmt.args.front(), params, locals)) {
+    if (!isPrintableStatementExpr(stmt.args().front(), params, locals)) {
       return failStatementDiagnostic(printBuiltin.name +
                                     " requires an integer/bool or string literal/binding argument");
     }
@@ -525,19 +526,19 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
   if (handledBodyArgumentStatement) {
     return true;
   }
-  if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
+  if (stmt.kind() == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
       isExperimentalSoaFieldViewHelperPath(nameResolver_.resolveCalleePath(stmt)) &&
       nameResolver_.resolveCalleePath(stmt).rfind(
           collection_helpers::kCanonicalSoaSoaVectorFieldView, 0) == 0) {
-    if (hasNamedArguments(stmt.argNames)) {
+    if (hasNamedArguments(stmt.argNames())) {
       return failStatementDiagnostic("named arguments not supported for builtin calls");
     }
-    if (stmt.args.size() != 2) {
+    if (stmt.args().size() != 2) {
       return failStatementDiagnostic(
           "argument count mismatch for builtin soaVectorFieldView");
     }
-    return exprs_.validateExpr(params, locals, stmt.args.front()) &&
-           exprs_.validateExpr(params, locals, stmt.args[1]);
+    return exprs_.validateExpr(params, locals, stmt.args().front()) &&
+           exprs_.validateExpr(params, locals, stmt.args()[1]);
   }
   return exprs_.validateExpr(params, locals, stmt, enclosingStatements, statementIndex, true);
 }
@@ -557,17 +558,17 @@ bool TypeCheckerStatements::isEntryArgsAccess(const Expr &expr) const {
       state_.entryArgsName.empty()) {
     return false;
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
   std::string accessName;
-  if (!getBuiltinArrayAccessName(expr, accessName) || expr.args.size() != 2) {
+  if (!getBuiltinArrayAccessName(expr, accessName) || expr.args().size() != 2) {
     return false;
   }
-  if (expr.args.front().kind != Expr::Kind::Name) {
+  if (expr.args().front().kind() != Expr::Kind::Name) {
     return false;
   }
-  return expr.args.front().name == state_.entryArgsName;
+  return expr.args().front().name() == state_.entryArgsName;
 }
 
 bool TypeCheckerStatements::isEntryArgStringBinding(
@@ -575,10 +576,10 @@ bool TypeCheckerStatements::isEntryArgStringBinding(
   if (state_.currentValidationState.context.definitionPath != state_.entryPath) {
     return false;
   }
-  if (expr.kind != Expr::Kind::Name) {
+  if (expr.kind() != Expr::Kind::Name) {
     return false;
   }
-  auto it = locals.find(expr.name);
+  auto it = locals.find(expr.name());
   return it != locals.end() && it->second.isEntryArgString;
 }
 

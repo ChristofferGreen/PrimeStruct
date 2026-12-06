@@ -9,10 +9,10 @@
             resolveExprPath(expr), experimentalVectorElementType);
           if (isCollectionVectorConstructorAlias) {
             Expr rewrittenVectorCtor = expr;
-            rewrittenVectorCtor.name =
-            statementsExprHelpers.experimentalCollectionMemberPath("vector", "vector");
-            rewrittenVectorCtor.namespacePrefix.clear();
-            rewrittenVectorCtor.templateArgs = {experimentalVectorElementType};
+            rewrittenVectorCtor.setName(
+                statementsExprHelpers.experimentalCollectionMemberPath("vector", "vector"));
+            rewrittenVectorCtor.mutableNamespacePrefix().clear();
+            rewrittenVectorCtor.mutableTemplateArgs() = {experimentalVectorElementType};
             if (const Definition *vectorCtor =
               statementsExprHelpers.resolveDirectHelperDefinition(rewrittenVectorCtor)) {
               if (!emitInlineDefinitionCall(
@@ -80,18 +80,16 @@
               return true;
             }
           }
-          auto findExperimentalVectorMetadataMethodDefinition =
-          [&]() -> const Definition * {
-            if (expr.args.empty() ||
-              (!isSimpleCallName(expr, "set_field_count") &&
-                !isSimpleCallName(expr, "set_field_capacity"))) {
+          auto findExperimentalVectorMetadataMethodDefinition = [&]() -> const Definition * {
+            if (expr.args().empty() || (!isSimpleCallName(expr, "set_field_count") &&
+                                        !isSimpleCallName(expr, "set_field_capacity"))) {
               return nullptr;
             }
-            const Expr &receiver = expr.args.front();
-            if (receiver.kind != Expr::Kind::Name) {
+            const Expr &receiver = expr.args().front();
+            if (receiver.kind() != Expr::Kind::Name) {
               return nullptr;
             }
-            auto localIt = localsIn.find(receiver.name);
+            auto localIt = localsIn.find(receiver.name());
             if (localIt == localsIn.end()) {
               return nullptr;
             }
@@ -101,18 +99,16 @@
             }
             std::vector<std::string> candidates;
             if (statementsExprHelpers.isCollectionVectorRecordTypePath(receiverStructPath)) {
-              candidates.push_back(receiverStructPath + "/" + expr.name);
+              candidates.push_back(receiverStructPath + "/" + expr.name());
             }
-            candidates.push_back(
-              vectorBackingTypePath() + "/" +
-              expr.name);
+            candidates.push_back(vectorBackingTypePath() + "/" + expr.name());
             for (const auto &candidate : candidates) {
               auto defIt = defMap.find(candidate);
               if (defIt != defMap.end() && defIt->second != nullptr) {
                 return defIt->second;
               }
             }
-            const std::string methodSuffix = "/" + expr.name;
+            const std::string methodSuffix = "/" + expr.name();
             for (const auto &[candidatePath, candidateDef] : defMap) {
               if (candidateDef == nullptr ||
                 !statementsExprHelpers.matchesGeneratedSpecializedType(
@@ -155,9 +151,8 @@
             return structPath == "SoaColumn" || structPath == "SoaFieldView";
           };
           const bool isInternalSoaMetadataMethod =
-          expr.isMethodCall && expr.args.size() == 1 &&
-          (isSimpleCallName(expr, "field_count") ||
-            isSimpleCallName(expr, "field_capacity"));
+              expr.isMethodCall && expr.args().size() == 1 &&
+              (isSimpleCallName(expr, "field_count") || isSimpleCallName(expr, "field_capacity"));
           const bool hasInternalSoaMetadataCallee =
           directCallee != nullptr &&
           (directCallee->fullPath.rfind(
@@ -186,12 +181,11 @@
             }
             return {};
           };
-          if (directCallee != nullptr && expr.args.size() == 1) {
+          if (directCallee != nullptr && expr.args().size() == 1) {
             const std::string metadataLeaf =
             internalSoaMetadataHelperLeaf(*directCallee);
-            if (!metadataLeaf.empty() &&
-              isInternalSoaMetadataReceiver(expr.args.front())) {
-              if (!emitExpr(expr.args.front(), localsIn)) {
+            if (!metadataLeaf.empty() && isInternalSoaMetadataReceiver(expr.args().front())) {
+              if (!emitExpr(expr.args().front(), localsIn)) {
                 return false;
               }
               const uint64_t slotOffset =
@@ -202,10 +196,9 @@
               return true;
             }
           }
-          if (isInternalSoaMetadataMethod &&
-            (isInternalSoaMetadataReceiver(expr.args.front()) ||
-              hasInternalSoaMetadataCallee)) {
-            if (!emitExpr(expr.args.front(), localsIn)) {
+          if (isInternalSoaMetadataMethod && (isInternalSoaMetadataReceiver(expr.args().front()) ||
+                                              hasInternalSoaMetadataCallee)) {
+            if (!emitExpr(expr.args().front(), localsIn)) {
               return false;
             }
             const uint64_t slotOffset =
@@ -237,9 +230,8 @@
                 typeName, directCallee->namespacePrefix, resolvedStructPath);
             };
             auto isWrapperReturnedKeyValueAccessCall = [&](const Expr &candidate) {
-              if (candidate.kind != Expr::Kind::Call ||
-                candidate.args.size() < 2 ||
-                candidate.args.front().kind != Expr::Kind::Call) {
+              if (candidate.kind() != Expr::Kind::Call || candidate.args().size() < 2 ||
+                  candidate.args().front().kind() != Expr::Kind::Call) {
                 return false;
               }
               std::string helperName;
@@ -257,13 +249,12 @@
                 path == primec::collection_helpers::kCanonicalMapAt ||
                 path == primec::collection_helpers::kCanonicalMapAtUnsafe;
               };
-              return isAccessHelperPath(candidate.name) ||
-              isAccessHelperPath(statementsExprHelpers.resolveDirectHelperPath(candidate)) ||
-              isAccessHelperPath(resolveExprPath(candidate));
+              return isAccessHelperPath(candidate.name()) ||
+                     isAccessHelperPath(statementsExprHelpers.resolveDirectHelperPath(candidate)) ||
+                     isAccessHelperPath(resolveExprPath(candidate));
             };
-            if (!expr.args.empty() &&
-              directCalleeFirstParameterIsStruct() &&
-              isWrapperReturnedKeyValueAccessCall(expr.args.front())) {
+            if (!expr.args().empty() && directCalleeFirstParameterIsStruct() &&
+                isWrapperReturnedKeyValueAccessCall(expr.args().front())) {
               error = "struct parameter type mismatch";
               return false;
             }
@@ -308,16 +299,15 @@
               statementsExprHelpers.isDirectHelperDefinitionFamily(expr, *directCallee)) {
               std::string vectorHelperName;
               const bool isMaterializableVectorMetadataReceiver =
-              resolveVectorHelperAliasName(expr, vectorHelperName) &&
-              expr.args.size() == 1 &&
-              expr.args.front().kind == Expr::Kind::Call &&
-              !expr.args.front().isFieldAccess &&
-              statementsExprHelpers.resolveDirectHelperDefinition(expr.args.front()) != nullptr &&
-              (vectorHelperName == "count" || vectorHelperName == "capacity");
+                  resolveVectorHelperAliasName(expr, vectorHelperName) && expr.args().size() == 1 &&
+                  expr.args().front().kind() == Expr::Kind::Call &&
+                  !expr.args().front().isFieldAccess &&
+                  statementsExprHelpers.resolveDirectHelperDefinition(expr.args().front()) !=
+                      nullptr &&
+                  (vectorHelperName == "count" || vectorHelperName == "capacity");
               const bool isExplicitVectorMetadataHelper =
-              resolveVectorHelperAliasName(expr, vectorHelperName) &&
-              expr.args.size() == 1 &&
-              (vectorHelperName == "count" || vectorHelperName == "capacity");
+                  resolveVectorHelperAliasName(expr, vectorHelperName) && expr.args().size() == 1 &&
+                  (vectorHelperName == "count" || vectorHelperName == "capacity");
               auto directCalleeFirstParameterCollectionName = [&]() {
                 if (directCallee->parameters.empty()) {
                   return std::string{};
@@ -340,11 +330,10 @@
                 return true;
               }
               const bool isDirectVectorBuiltin =
-              (statementsExprHelpers.resolveBuiltinAccessName(expr, vectorHelperName) &&
-                expr.args.size() == 2 &&
-                (vectorHelperName == "at" || vectorHelperName == "at_unsafe")) ||
-              isMaterializableVectorMetadataReceiver ||
-              isExplicitVectorMetadataHelper;
+                  (statementsExprHelpers.resolveBuiltinAccessName(expr, vectorHelperName) &&
+                   expr.args().size() == 2 &&
+                   (vectorHelperName == "at" || vectorHelperName == "at_unsafe")) ||
+                  isMaterializableVectorMetadataReceiver || isExplicitVectorMetadataHelper;
               if (!isDirectVectorBuiltin) {
                 if (!emitInlineDefinitionCall(expr, *directCallee, localsIn, true)) {
                   return false;
@@ -398,10 +387,10 @@
               } else if (primec::collection_helpers::isAtUnsafeHelperName(helperLeaf)) {
                 helperName = "at_unsafe";
               }
-              if (helperName.empty() && !expr.args.empty()) {
+              if (helperName.empty() && !expr.args().empty()) {
                 hasSameFamilyKeyValueHelperAlias =
-                statementsExprHelpers.resolveSameFamilyKeyValueHelperMemberName(
-                  expr, expr.args.front(), helperName, localsIn);
+                    statementsExprHelpers.resolveSameFamilyKeyValueHelperMemberName(
+                        expr, expr.args().front(), helperName, localsIn);
               }
             }
             const bool hasCanonicalKeyValueHelperFamily =
@@ -415,15 +404,15 @@
                 hasSameFamilyKeyValueHelperAlias) &&
               statementsExprHelpers.isDirectHelperDefinitionFamily(expr, *directCallee)) {
               const bool deferKeyValueCountToBuiltinEmitter =
-              helperName == "count" && expr.args.size() == 1 &&
-              expr.args.front().kind == Expr::Kind::Call &&
-              statementsExprHelpers.hasSemanticKeyValueHelperDefinition(helperName) &&
-              statementsExprHelpers.resolveKeyValueAccessReceiverInfo(expr, expr.args.front(), localsIn)
-              .isKeyValueTarget;
+                  helperName == "count" && expr.args().size() == 1 &&
+                  expr.args().front().kind() == Expr::Kind::Call &&
+                  statementsExprHelpers.hasSemanticKeyValueHelperDefinition(helperName) &&
+                  statementsExprHelpers
+                      .resolveKeyValueAccessReceiverInfo(expr, expr.args().front(), localsIn)
+                      .isKeyValueTarget;
               const bool deferWrapperReturnedKeyValueAccessDiagnostic =
-              (helperName == "at" || helperName == "at_unsafe") &&
-              expr.args.size() == 2 &&
-              expr.args.front().kind == Expr::Kind::Call;
+                  (helperName == "at" || helperName == "at_unsafe") && expr.args().size() == 2 &&
+                  expr.args().front().kind() == Expr::Kind::Call;
               if (deferWrapperReturnedKeyValueAccessDiagnostic) {
                 error = "struct parameter type mismatch";
                 return false;
@@ -450,27 +439,27 @@
               }
             }
             const bool isExplicitCanonicalKeyValueAccess =
-            (getBuiltinArrayAccessName(expr, accessName) &&
-              expr.args.size() == 2 &&
-              statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath)) ||
-            (resolveKeyValueHelperAliasName(expr, explicitKeyValueAccessHelperName) &&
-              (primec::collection_helpers::isAtHelperName(explicitKeyValueAccessHelperName) ||
-                primec::collection_helpers::isAtUnsafeHelperName(explicitKeyValueAccessHelperName)) &&
-              expr.args.size() == 2 &&
-              statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath)) ||
-            ((primec::collection_helpers::isAtHelperName(canonicalKeyValueAccessLeaf) ||
-                primec::collection_helpers::isAtUnsafeHelperName(canonicalKeyValueAccessLeaf)) &&
-              expr.args.size() == 2 &&
-              statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath));
+                (getBuiltinArrayAccessName(expr, accessName) && expr.args().size() == 2 &&
+                 statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath)) ||
+                (resolveKeyValueHelperAliasName(expr, explicitKeyValueAccessHelperName) &&
+                 (primec::collection_helpers::isAtHelperName(explicitKeyValueAccessHelperName) ||
+                  primec::collection_helpers::isAtUnsafeHelperName(
+                      explicitKeyValueAccessHelperName)) &&
+                 expr.args().size() == 2 &&
+                 statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath)) ||
+                ((primec::collection_helpers::isAtHelperName(canonicalKeyValueAccessLeaf) ||
+                  primec::collection_helpers::isAtUnsafeHelperName(canonicalKeyValueAccessLeaf)) &&
+                 expr.args().size() == 2 &&
+                 statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath));
             if (isExplicitCanonicalKeyValueAccess &&
               statementsExprHelpers.isDirectHelperDefinitionFamily(expr, *directCallee)) {
               if (ir_lowerer::resolveCollectionPairTypeInfo(
-                  expr.args.front(),
-                  localsIn,
-                  {},
-                  semanticProgram,
-                  &callResolutionAdapters.semanticProductTargets.semanticIndex)
-                .isKeyValueTarget) {
+                      expr.args().front(),
+                      localsIn,
+                      {},
+                      semanticProgram,
+                      &callResolutionAdapters.semanticProductTargets.semanticIndex)
+                      .isKeyValueTarget) {
                 std::string builtinAccessName = accessName;
                 if (builtinAccessName.empty()) {
                   builtinAccessName = explicitKeyValueAccessHelperName;
@@ -484,17 +473,18 @@
                   builtinAccessName = "at_unsafe";
                 }
                 Expr rewrittenExpr = expr;
-                rewrittenExpr.name = builtinAccessName;
-                rewrittenExpr.namespacePrefix.clear();
+                rewrittenExpr.setName(builtinAccessName);
+                rewrittenExpr.mutableNamespacePrefix().clear();
                 rewrittenExpr.semanticNodeId = 0;
-                rewrittenExpr.templateArgs.clear();
+                rewrittenExpr.mutableTemplateArgs().clear();
                 return emitExpr(rewrittenExpr, localsIn);
               }
-              error =
-              "native backend only supports arithmetic/comparison/clamp/min/max/abs/sign/saturate/convert/pointer/assign/increment/decrement calls in expressions (call=" +
-              resolveExprPath(expr) + ", name=" + expr.name +
-              ", args=" + std::to_string(expr.args.size()) +
-              ", method=" + std::string(expr.isMethodCall ? "true" : "false") + ")";
+              error = "native backend only supports "
+                      "arithmetic/comparison/clamp/min/max/abs/sign/saturate/convert/pointer/"
+                      "assign/increment/decrement calls in expressions (call=" +
+                      resolveExprPath(expr) + ", name=" + expr.name() +
+                      ", args=" + std::to_string(expr.args().size()) +
+                      ", method=" + std::string(expr.isMethodCall ? "true" : "false") + ")";
               return false;
             }
           }
@@ -512,11 +502,8 @@
           }
           return LocalInfo::ValueKind::Unknown;
         };
-        if (!expr.isMethodCall &&
-          expr.args.empty() &&
-          expr.templateArgs.empty() &&
-          !expr.hasBodyArguments &&
-          expr.bodyArguments.empty()) {
+        if (!expr.isMethodCall && expr.args().empty() && expr.templateArgs().empty() &&
+            !expr.hasBodyArguments && expr.bodyArguments().empty()) {
           switch (generatedPrimitiveDefaultKind()) {
             case LocalInfo::ValueKind::Int32:
             case LocalInfo::ValueKind::Bool:
@@ -540,17 +527,15 @@
 
         std::string accessName;
         if (statementsExprHelpers.resolveBuiltinAccessName(expr, accessName)) {
-          const bool isMethodCallTempReceiver =
-          expr.isMethodCall &&
-          !expr.args.empty() &&
-          expr.args.front().kind == Expr::Kind::Call &&
-          (accessName == "at" || accessName == "at_unsafe");
+          const bool isMethodCallTempReceiver = expr.isMethodCall && !expr.args().empty() &&
+                                                expr.args().front().kind() == Expr::Kind::Call &&
+                                                (accessName == "at" || accessName == "at_unsafe");
           bool tempReceiverSupportsBuiltinAccess = false;
           if (isMethodCallTempReceiver) {
             ir_lowerer::ArrayVectorAccessTargetInfo targetInfo;
             tempReceiverSupportsBuiltinAccess =
-            statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
-              expr.args.front(), targetInfo, localsIn);
+                statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
+                    expr.args().front(), targetInfo, localsIn);
           }
           // A bare/builtin `at`/`at_unsafe` whose receiver is a key-value map must
           // be lowered through the key-value access path below, not the raw
@@ -583,24 +568,21 @@
           // ad hoc, for the Name-receiver case. See TODO-5292 for the
           // concrete unification/fix this gap motivates.
           const bool isKeyValueAccessReceiverArgsPackOfMap =
-          expr.args.front().kind == Expr::Kind::Name &&
-          [&]() {
-            auto receiverLocalIt = localsIn.find(expr.args.front().name);
-            return receiverLocalIt != localsIn.end() &&
-            receiverLocalIt->second.isArgsPack &&
-            isMapArgsPackElement(receiverLocalIt->second);
-          }();
+              expr.args().front().kind() == Expr::Kind::Name && [&]() {
+                auto receiverLocalIt = localsIn.find(expr.args().front().name());
+                return receiverLocalIt != localsIn.end() && receiverLocalIt->second.isArgsPack &&
+                       isMapArgsPackElement(receiverLocalIt->second);
+              }();
           const bool isKeyValueAccessTarget =
-          (accessName == "at" || accessName == "at_unsafe") &&
-          !expr.args.empty() &&
-          !isKeyValueAccessReceiverArgsPackOfMap &&
-          ir_lowerer::resolveCollectionPairTypeInfo(
-            expr.args.front(),
-            localsIn,
-            {},
-            semanticProgram,
-            &callResolutionAdapters.semanticProductTargets.semanticIndex)
-          .isKeyValueTarget;
+              (accessName == "at" || accessName == "at_unsafe") && !expr.args().empty() &&
+              !isKeyValueAccessReceiverArgsPackOfMap &&
+              ir_lowerer::resolveCollectionPairTypeInfo(
+                  expr.args().front(),
+                  localsIn,
+                  {},
+                  semanticProgram,
+                  &callResolutionAdapters.semanticProductTargets.semanticIndex)
+                  .isKeyValueTarget;
           // A same-path user definition overriding the canonical
           // /std/collections/vector/at(_unsafe) (or bare at/at_unsafe alias)
           // helper must win over the builtin raw array/vector access below -
@@ -624,39 +606,40 @@
             // Let normal helper lowering handle method calls on constructor- or
             // helper-backed temporaries instead of forcing builtin raw access.
           } else {
-            if (expr.args.size() != 2) {
+            if (expr.args().size() != 2) {
               error = accessName + " requires exactly two arguments";
               return false;
             }
             if (!emitBuiltinArrayAccess(
-                accessName,
-                expr.args[0],
-                expr.args[1],
-                localsIn,
-                resolveStringTableTarget,
-                0,
-                [&](const Expr &targetCallExpr, ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
-                  return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
-                    targetCallExpr, targetInfoOut, localsIn);
-                },
-                inferExprKind,
-                isEntryArgsName,
-                allocTempLocal,
-                [&](const Expr &valueExpr, const LocalMap &valueLocals) {
-                  return emitExpr(valueExpr, valueLocals);
-                },
-                emitStringIndexOutOfBounds,
-                emitArrayIndexOutOfBounds,
-                [&]() { return function.instructions.size(); },
-                [&](IrOpcode opcode, uint64_t imm) {
-                  function.instructions.push_back({opcode, imm});
-                },
-                [&](size_t instructionIndex, uint64_t imm) {
-                  function.instructions[instructionIndex].imm = imm;
-                },
-                error,
-                semanticProgram,
-                &callResolutionAdapters.semanticProductTargets.semanticIndex)) {
+                    accessName,
+                    expr.args()[0],
+                    expr.args()[1],
+                    localsIn,
+                    resolveStringTableTarget,
+                    0,
+                    [&](const Expr &targetCallExpr,
+                        ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
+                      return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
+                          targetCallExpr, targetInfoOut, localsIn);
+                    },
+                    inferExprKind,
+                    isEntryArgsName,
+                    allocTempLocal,
+                    [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+                      return emitExpr(valueExpr, valueLocals);
+                    },
+                    emitStringIndexOutOfBounds,
+                    emitArrayIndexOutOfBounds,
+                    [&]() { return function.instructions.size(); },
+                    [&](IrOpcode opcode, uint64_t imm) {
+                      function.instructions.push_back({opcode, imm});
+                    },
+                    [&](size_t instructionIndex, uint64_t imm) {
+                      function.instructions[instructionIndex].imm = imm;
+                    },
+                    error,
+                    semanticProgram,
+                    &callResolutionAdapters.semanticProductTargets.semanticIndex)) {
               return false;
             }
             return true;
@@ -683,19 +666,19 @@
           return queryType == "string" || queryType == primec::collection_helpers::kRootedString ||
           bindingType == "string" || bindingType == primec::collection_helpers::kRootedString;
         };
-        if (expr.isMethodCall && expr.args.size() == 1 &&
-          (findSemanticProductMethodCallTarget(semanticProgram, expr) ==
-            primec::collection_helpers::kRootedStringCount ||
-            (isSimpleCallName(expr, "count") &&
-              semanticQueryExprReturnsString(expr.args.front())))) {
+        if (expr.isMethodCall && expr.args().size() == 1 &&
+            (findSemanticProductMethodCallTarget(semanticProgram, expr) ==
+                 primec::collection_helpers::kRootedStringCount ||
+             (isSimpleCallName(expr, "count") &&
+              semanticQueryExprReturnsString(expr.args().front())))) {
           if (const Definition *stringCountCallee =
             statementsExprHelpers.findDirectHelperDefinition(primec::collection_helpers::kRootedStringCount);
             stringCountCallee != nullptr) {
             Expr directStringCountExpr = expr;
             directStringCountExpr.isMethodCall = false;
             directStringCountExpr.isFieldAccess = false;
-            directStringCountExpr.namespacePrefix.clear();
-            directStringCountExpr.name = primec::collection_helpers::kRootedStringCount;
+            directStringCountExpr.mutableNamespacePrefix().clear();
+            directStringCountExpr.setName(primec::collection_helpers::kRootedStringCount);
             directStringCountExpr.semanticNodeId = 0;
             if (!emitInlineDefinitionCall(
                 directStringCountExpr, *stringCountCallee, localsIn, true)) {
@@ -705,36 +688,34 @@
           }
         }
 
-        if (expr.isMethodCall && expr.args.size() == 1 &&
-          (resolveExprPath(expr) == primec::collection_helpers::kRootedStringCount ||
-            isSimpleCallName(expr, "count"))) {
-          const Expr &stringCountTarget = expr.args.front();
+        if (expr.isMethodCall && expr.args().size() == 1 &&
+            (resolveExprPath(expr) == primec::collection_helpers::kRootedStringCount ||
+             isSimpleCallName(expr, "count"))) {
+          const Expr &stringCountTarget = expr.args().front();
           std::string stringAccessName;
           // `map.at(key)` returns the stored value (which may itself be a
           // string); a chained `.count()` on it must not be rewritten as a
           // string-character index of the map. Only treat the inner access as a
           // string index when its receiver is not a key/value map.
           const bool stringCountTargetIsKeyValueAccess =
-          stringCountTarget.kind == Expr::Kind::Call &&
-          stringCountTarget.args.size() == 2 &&
-          ir_lowerer::resolveCollectionPairTypeInfo(
-            stringCountTarget.args.front(),
-            localsIn,
-            {},
-            semanticProgram,
-            &callResolutionAdapters.semanticProductTargets.semanticIndex)
-          .isKeyValueTarget;
-          if (!stringCountTargetIsKeyValueAccess &&
-            stringCountTarget.kind == Expr::Kind::Call &&
-            stringCountTarget.args.size() == 2 &&
-            getBuiltinArrayAccessName(stringCountTarget, stringAccessName) &&
-            (stringAccessName == "at" || stringAccessName == "at_unsafe")) {
+              stringCountTarget.kind() == Expr::Kind::Call &&
+              stringCountTarget.args().size() == 2 &&
+              ir_lowerer::resolveCollectionPairTypeInfo(
+                  stringCountTarget.args().front(),
+                  localsIn,
+                  {},
+                  semanticProgram,
+                  &callResolutionAdapters.semanticProductTargets.semanticIndex)
+                  .isKeyValueTarget;
+          if (!stringCountTargetIsKeyValueAccess && stringCountTarget.kind() == Expr::Kind::Call &&
+              stringCountTarget.args().size() == 2 &&
+              getBuiltinArrayAccessName(stringCountTarget, stringAccessName) &&
+              (stringAccessName == "at" || stringAccessName == "at_unsafe")) {
             Expr rewrittenStringTarget = stringCountTarget;
             rewrittenStringTarget.isMethodCall = false;
             rewrittenStringTarget.isFieldAccess = false;
-            rewrittenStringTarget.namespacePrefix.clear();
-            rewrittenStringTarget.name =
-            canonicalKeyValueHelperPath(stringAccessName);
+            rewrittenStringTarget.mutableNamespacePrefix().clear();
+            rewrittenStringTarget.setName(canonicalKeyValueHelperPath(stringAccessName));
             if (!emitExpr(rewrittenStringTarget, localsIn)) {
               return false;
             }
@@ -772,12 +753,11 @@
             bindingType == "string" || bindingType == primec::collection_helpers::kRootedString;
           };
           const bool hasDirectStringCountTarget =
-          ((stringCountTarget.kind == Expr::Kind::Name ||
-              stringCountTarget.kind == Expr::Kind::StringLiteral ||
-              stringCountTarget.kind == Expr::Kind::Call) &&
-            inferExprKind(stringCountTarget, localsIn) ==
-            LocalInfo::ValueKind::String) ||
-          semanticQueryReturnsString();
+              ((stringCountTarget.kind() == Expr::Kind::Name ||
+                stringCountTarget.kind() == Expr::Kind::StringLiteral ||
+                stringCountTarget.kind() == Expr::Kind::Call) &&
+               inferExprKind(stringCountTarget, localsIn) == LocalInfo::ValueKind::String) ||
+              semanticQueryReturnsString();
           if (hasDirectStringCountTarget) {
             const Definition *stringCountCallee =
             resolveMethodCallDefinition(expr, localsIn);
@@ -788,8 +768,8 @@
               Expr directStringCountExpr = expr;
               directStringCountExpr.isMethodCall = false;
               directStringCountExpr.isFieldAccess = false;
-              directStringCountExpr.namespacePrefix.clear();
-              directStringCountExpr.name = primec::collection_helpers::kRootedStringCount;
+              directStringCountExpr.mutableNamespacePrefix().clear();
+              directStringCountExpr.setName(primec::collection_helpers::kRootedStringCount);
               directStringCountExpr.semanticNodeId = 0;
               if (!emitInlineDefinitionCall(
                   directStringCountExpr, *stringCountCallee, localsIn, true)) {
@@ -806,7 +786,7 @@
         }
 
         Expr countAccessExpr = expr;
-        if (!expr.isMethodCall && expr.args.size() == 1) {
+        if (!expr.isMethodCall && expr.args().size() == 1) {
           auto resolveSourceQueryPath = [&](const Expr &callExpr) {
             if (semanticProgram == nullptr) {
               return std::string{};
@@ -816,11 +796,10 @@
               sourcePositions.emplace_back(callExpr.sourceLine,
                 callExpr.sourceColumn);
             }
-            if (!callExpr.args.empty() &&
-              callExpr.args.front().sourceLine != 0 &&
-              callExpr.args.front().sourceColumn != 0) {
-              sourcePositions.emplace_back(callExpr.args.front().sourceLine,
-                callExpr.args.front().sourceColumn);
+            if (!callExpr.args().empty() && callExpr.args().front().sourceLine != 0 &&
+                callExpr.args().front().sourceColumn != 0) {
+              sourcePositions.emplace_back(callExpr.args().front().sourceLine,
+                                           callExpr.args().front().sourceColumn);
             }
             for (const auto &queryFact : semanticProgram->queryFacts) {
               const bool sameSourcePosition =
@@ -840,9 +819,8 @@
               ? semanticProgramResolveCallTargetString(
                 *semanticProgram, queryFact.callNameId)
               : std::string_view(queryFact.callName);
-              if (callName != callExpr.name &&
-                (callExpr.sourceName.empty() ||
-                  callName != callExpr.sourceName)) {
+              if (callName != callExpr.name() &&
+                  (callExpr.sourceName().empty() || callName != callExpr.sourceName())) {
                 continue;
               }
               if (queryFact.resolvedPathId == InvalidSymbolId) {
@@ -866,8 +844,8 @@
                 statementsExprHelpers.findDirectHelperDefinition(semanticResolvedPath);
                 semanticCountDef != nullptr) {
                 Expr directCountExpr = expr;
-                directCountExpr.name = semanticResolvedPath;
-                directCountExpr.namespacePrefix.clear();
+                directCountExpr.setName(semanticResolvedPath);
+                directCountExpr.mutableNamespacePrefix().clear();
                 directCountExpr.semanticNodeId = 0;
                 if (!emitInlineDefinitionCall(
                     directCountExpr, *semanticCountDef, localsIn, true)) {

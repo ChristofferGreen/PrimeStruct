@@ -6,19 +6,19 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   using Result = primec::ir_lowerer::FileErrorWhyCallEmitResult;
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
+  expr.setKind(primec::Expr::Kind::Call);
   expr.isMethodCall = true;
-  expr.name = "noop";
+  expr.setName("noop");
   primec::ir_lowerer::LocalMap locals;
   std::vector<primec::IrInstruction> instructions;
   std::string error = "stale";
   int32_t emittedWhyLocal = -1;
   primec::Expr fileErrorType;
-  fileErrorType.kind = primec::Expr::Kind::Name;
-  fileErrorType.name = "FileError";
+  fileErrorType.setKind(primec::Expr::Kind::Name);
+  fileErrorType.setName("FileError");
   primec::Expr errValue;
-  errValue.kind = primec::Expr::Kind::Name;
-  errValue.name = "err";
+  errValue.setKind(primec::Expr::Kind::Name);
+  errValue.setName("err");
   int emitExprCalls = 0;
 
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
@@ -37,9 +37,9 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   error.clear();
   emittedWhyLocal = -1;
   expr.isMethodCall = false;
-  expr.namespacePrefix = "/file_error";
-  expr.name = "why";
-  expr.args = {errValue};
+  expr.setNamespacePrefix("/file_error");
+  expr.setName("why");
+  expr.mutableArgs() = {errValue};
   emitExprCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
@@ -85,9 +85,9 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   error.clear();
   emittedWhyLocal = -1;
   expr.isMethodCall = true;
-  expr.namespacePrefix.clear();
-  expr.name = "why";
-  expr.args = {fileErrorType, errValue};
+  expr.mutableNamespacePrefix().clear();
+  expr.setName("why");
+  expr.mutableArgs() = {fileErrorType, errValue};
   emitExprCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
@@ -113,8 +113,8 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   error.clear();
   emittedWhyLocal = -1;
   primec::Expr scopedFileErrorType = fileErrorType;
-  scopedFileErrorType.namespacePrefix = "/std/file";
-  expr.args = {scopedFileErrorType, errValue};
+  scopedFileErrorType.setNamespacePrefix("/std/file");
+  expr.mutableArgs() = {scopedFileErrorType, errValue};
   emitExprCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
@@ -139,7 +139,7 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   instructions.clear();
   error.clear();
   emittedWhyLocal = -1;
-  expr.args = {fileErrorType};
+  expr.mutableArgs() = {fileErrorType};
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
@@ -155,7 +155,7 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   instructions.clear();
   error.clear();
   emittedWhyLocal = -1;
-  expr.args = {fileErrorType, errValue};
+  expr.mutableArgs() = {fileErrorType, errValue};
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
@@ -170,7 +170,7 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   instructions.clear();
   error.clear();
   emittedWhyLocal = -1;
-  expr.args = {errValue};
+  expr.mutableArgs() = {errValue};
   primec::ir_lowerer::LocalInfo fileErrorInfo;
   fileErrorInfo.index = 12;
   fileErrorInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
@@ -236,17 +236,17 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   emittedWhyLocal = -1;
   locals.clear();
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 1;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(1);
   primec::Expr indexedReceiver;
-  indexedReceiver.kind = primec::Expr::Kind::Call;
-  indexedReceiver.name = "at";
-  indexedReceiver.args = {valuesName, indexExpr};
-  indexedReceiver.argNames = {std::nullopt, std::nullopt};
-  expr.args = {indexedReceiver};
+  indexedReceiver.setKind(primec::Expr::Kind::Call);
+  indexedReceiver.setName("at");
+  indexedReceiver.mutableArgs() = {valuesName, indexExpr};
+  indexedReceiver.mutableArgNames() = {std::nullopt, std::nullopt};
+  expr.mutableArgs() = {indexedReceiver};
   primec::ir_lowerer::LocalInfo fileErrorPackInfo;
   fileErrorPackInfo.index = 21;
   fileErrorPackInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
@@ -261,7 +261,7 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
             locals,
             [&](const primec::Expr &emittedExpr, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
-              CHECK(emittedExpr.kind == primec::Expr::Kind::Call);
+              CHECK(emittedExpr.kind() == primec::Expr::Kind::Call);
               instructions.push_back({primec::IrOpcode::PushI64, 81});
               return true;
             },
@@ -283,11 +283,11 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   emittedWhyLocal = -1;
   locals.clear();
   primec::Expr dereferenceReceiver;
-  dereferenceReceiver.kind = primec::Expr::Kind::Call;
-  dereferenceReceiver.name = "dereference";
-  dereferenceReceiver.args = {indexedReceiver};
-  dereferenceReceiver.argNames = {std::nullopt};
-  expr.args = {dereferenceReceiver};
+  dereferenceReceiver.setKind(primec::Expr::Kind::Call);
+  dereferenceReceiver.setName("dereference");
+  dereferenceReceiver.mutableArgs() = {indexedReceiver};
+  dereferenceReceiver.mutableArgNames() = {std::nullopt};
+  expr.mutableArgs() = {dereferenceReceiver};
   fileErrorPackInfo.argsPackElementKind = primec::ir_lowerer::LocalInfo::Kind::Reference;
   locals.emplace("values", fileErrorPackInfo);
   emitExprCalls = 0;
@@ -296,7 +296,7 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
             locals,
             [&](const primec::Expr &emittedExpr, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
-              CHECK(emittedExpr.kind == primec::Expr::Kind::Call);
+              CHECK(emittedExpr.kind() == primec::Expr::Kind::Call);
               instructions.push_back({primec::IrOpcode::PushI64, 91});
               return true;
             },
@@ -325,7 +325,7 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
             locals,
             [&](const primec::Expr &emittedExpr, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
-              CHECK(emittedExpr.kind == primec::Expr::Kind::Call);
+              CHECK(emittedExpr.kind() == primec::Expr::Kind::Call);
               instructions.push_back({primec::IrOpcode::PushI64, 101});
               return true;
             },
@@ -420,8 +420,8 @@ TEST_CASE("ir lowerer runtime error helpers build bundled string-literal and emi
   CHECK(primec::decodePrintStringIndex(function.instructions[0].imm) == 1);
 
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::StringLiteral;
-  literalExpr.stringValue = "\"hello\"utf8";
+  literalExpr.setKind(primec::Expr::Kind::StringLiteral);
+  literalExpr.setStringValue("\"hello\"utf8");
   int32_t stringIndex = -1;
   size_t length = 0;
   REQUIRE(setup.stringLiteralHelpers.resolveStringTableTarget(
@@ -493,8 +493,8 @@ TEST_CASE("ir lowerer index kind helpers map index opcodes by kind") {
 
 TEST_CASE("ir lowerer setup math helper resolves namespaced builtins") {
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "/std/math/sin";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("/std/math/sin");
 
   std::string builtinName;
   CHECK(primec::ir_lowerer::getSetupMathBuiltinName(callExpr, false, builtinName));
@@ -503,8 +503,8 @@ TEST_CASE("ir lowerer setup math helper resolves namespaced builtins") {
 
 TEST_CASE("ir lowerer setup math helper resolves root builtin paths without imports") {
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "/round";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("/round");
 
   std::string builtinName;
   CHECK(primec::ir_lowerer::getSetupMathBuiltinName(callExpr, false, builtinName));
@@ -513,9 +513,9 @@ TEST_CASE("ir lowerer setup math helper resolves root builtin paths without impo
 
 TEST_CASE("ir lowerer setup math helper resolves root namespace builtin paths without imports") {
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "abs";
-  callExpr.namespacePrefix = "/";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("abs");
+  callExpr.setNamespacePrefix("/");
 
   std::string builtinName;
   CHECK(primec::ir_lowerer::getSetupMathBuiltinName(callExpr, false, builtinName));
@@ -524,8 +524,8 @@ TEST_CASE("ir lowerer setup math helper resolves root namespace builtin paths wi
 
 TEST_CASE("ir lowerer builtin root helper rejects rooted paths without imports") {
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "/sqrt";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("/sqrt");
 
   std::string builtinName;
   CHECK_FALSE(primec::ir_lowerer::getBuiltinRootName(callExpr, builtinName, false));
@@ -534,9 +534,9 @@ TEST_CASE("ir lowerer builtin root helper rejects rooted paths without imports")
 
 TEST_CASE("ir lowerer builtin root helper rejects root namespace paths without imports") {
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "cbrt";
-  callExpr.namespacePrefix = "/";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("cbrt");
+  callExpr.setNamespacePrefix("/");
 
   std::string builtinName;
   CHECK_FALSE(primec::ir_lowerer::getBuiltinRootName(callExpr, builtinName, false));
@@ -545,18 +545,18 @@ TEST_CASE("ir lowerer builtin root helper rejects root namespace paths without i
 
 TEST_CASE("ir lowerer pointer helper resolves parser-shaped soa builtins") {
   primec::Expr dereferenceCall;
-  dereferenceCall.kind = primec::Expr::Kind::Call;
-  dereferenceCall.name = "dereference";
-  dereferenceCall.namespacePrefix = "soa";
+  dereferenceCall.setKind(primec::Expr::Kind::Call);
+  dereferenceCall.setName("dereference");
+  dereferenceCall.setNamespacePrefix("soa");
 
   std::string builtinName;
   CHECK(primec::ir_lowerer::getBuiltinPointerName(dereferenceCall, builtinName));
   CHECK(builtinName == "dereference");
 
   primec::Expr locationCall;
-  locationCall.kind = primec::Expr::Kind::Call;
-  locationCall.name = "location";
-  locationCall.namespacePrefix = "soa";
+  locationCall.setKind(primec::Expr::Kind::Call);
+  locationCall.setName("location");
+  locationCall.setNamespacePrefix("soa");
 
   CHECK(primec::ir_lowerer::getBuiltinPointerName(locationCall, builtinName));
   CHECK(builtinName == "location");
@@ -571,8 +571,8 @@ TEST_CASE("ir lowerer setup math helper validates builtin support names") {
 
 TEST_CASE("ir lowerer setup math helper requires import for bare names") {
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "sin";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("sin");
 
   std::string builtinName;
   CHECK_FALSE(primec::ir_lowerer::getSetupMathBuiltinName(callExpr, false, builtinName));
@@ -594,8 +594,8 @@ TEST_CASE("ir lowerer setup math helper builds scoped name resolvers") {
   auto resolveConstantWithoutImport = primec::ir_lowerer::makeGetSetupMathConstantName(false);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "sin";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("sin");
   std::string builtinName;
   CHECK(resolveBuiltinWithImport(callExpr, builtinName));
   CHECK(builtinName == "sin");
@@ -612,8 +612,8 @@ TEST_CASE("ir lowerer setup math helper builds bundled name resolvers") {
   auto resolversWithoutImport = primec::ir_lowerer::makeSetupMathResolvers(false);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "sin";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("sin");
 
   std::string builtinName;
   CHECK(resolversWithImport.getMathBuiltinName(callExpr, builtinName));
@@ -630,8 +630,8 @@ TEST_CASE("ir lowerer setup math helper keeps current bundled binding adapter ro
   const auto adapters = primec::ir_lowerer::makeSetupMathAndBindingAdapters(true);
 
   primec::Expr mathCall;
-  mathCall.kind = primec::Expr::Kind::Call;
-  mathCall.name = "sin";
+  mathCall.setKind(primec::Expr::Kind::Call);
+  mathCall.setName("sin");
   std::string builtinName;
   CHECK(adapters.setupMathResolvers.getMathBuiltinName(mathCall, builtinName));
   CHECK(builtinName == "sin");
@@ -639,7 +639,7 @@ TEST_CASE("ir lowerer setup math helper keeps current bundled binding adapter ro
   primec::Expr stringExpr;
   primec::Transform stringTransform;
   stringTransform.name = "string";
-  stringExpr.transforms.push_back(stringTransform);
+  stringExpr.mutableTransforms().push_back(stringTransform);
   CHECK(adapters.bindingTypeAdapters.isStringBinding(stringExpr));
   CHECK_FALSE(adapters.bindingTypeAdapters.isFileErrorBinding(stringExpr));
 
@@ -647,7 +647,7 @@ TEST_CASE("ir lowerer setup math helper keeps current bundled binding adapter ro
   primec::Transform mapTransform;
   mapTransform.name = "map";
   mapTransform.templateArgs = {"bool", "f64"};
-  mapExpr.transforms.push_back(mapTransform);
+  mapExpr.mutableTransforms().push_back(mapTransform);
   CHECK(adapters.bindingTypeAdapters.bindingValueKind(mapExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Float64);
 }
@@ -674,8 +674,8 @@ TEST_CASE("ir lowerer setup math helpers keep semantic product FileError binding
   const auto adapters = primec::ir_lowerer::makeSetupMathAndBindingAdapters(true, &semanticProgram);
 
   primec::Expr helperResultCall;
-  helperResultCall.kind = primec::Expr::Kind::Call;
-  helperResultCall.name = "readFile";
+  helperResultCall.setKind(primec::Expr::Kind::Call);
+  helperResultCall.setName("readFile");
   helperResultCall.semanticNodeId = 33;
   helperResultCall.sourceLine = 21;
   helperResultCall.sourceColumn = 4;
@@ -698,8 +698,8 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
   locals.emplace("refValue", referenceInfo);
 
   primec::Expr ptrName;
-  ptrName.kind = primec::Expr::Kind::Name;
-  ptrName.name = "ptr";
+  ptrName.setKind(primec::Expr::Kind::Name);
+  ptrName.setName("ptr");
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             ptrName,
             locals,
@@ -708,8 +708,8 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr refName;
-  refName.kind = primec::Expr::Kind::Name;
-  refName.name = "refValue";
+  refName.setKind(primec::Expr::Kind::Name);
+  refName.setName("refValue");
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             refName,
             locals,
@@ -718,9 +718,9 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Float32);
 
   primec::Expr locationCall;
-  locationCall.kind = primec::Expr::Kind::Call;
-  locationCall.name = "location";
-  locationCall.args = {refName};
+  locationCall.setKind(primec::Expr::Kind::Call);
+  locationCall.setName("location");
+  locationCall.mutableArgs() = {refName};
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             locationCall,
             locals,
@@ -729,14 +729,14 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Float32);
 
   primec::Expr one;
-  one.kind = primec::Expr::Kind::Literal;
-  one.literalValue = 1;
+  one.setKind(primec::Expr::Kind::Literal);
+  one.setLiteralValue(1);
 
   primec::Expr allocCall;
-  allocCall.kind = primec::Expr::Kind::Call;
-  allocCall.name = "/std/intrinsics/memory/alloc";
-  allocCall.templateArgs = {"i32"};
-  allocCall.args = {one};
+  allocCall.setKind(primec::Expr::Kind::Call);
+  allocCall.setName("/std/intrinsics/memory/alloc");
+  allocCall.mutableTemplateArgs() = {"i32"};
+  allocCall.mutableArgs() = {one};
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             allocCall,
             locals,
@@ -745,9 +745,9 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
   primec::Expr plusCall;
-  plusCall.kind = primec::Expr::Kind::Call;
-  plusCall.name = "plus";
-  plusCall.args = {ptrName, one};
+  plusCall.setKind(primec::Expr::Kind::Call);
+  plusCall.setName("plus");
+  plusCall.mutableArgs() = {ptrName, one};
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             plusCall,
             locals,
@@ -756,9 +756,9 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr referencePlusCall;
-  referencePlusCall.kind = primec::Expr::Kind::Call;
-  referencePlusCall.name = "plus";
-  referencePlusCall.args = {refName, one};
+  referencePlusCall.setKind(primec::Expr::Kind::Call);
+  referencePlusCall.setName("plus");
+  referencePlusCall.mutableArgs() = {refName, one};
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             referencePlusCall,
             locals,
@@ -774,12 +774,12 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
   locals.emplace("values", argsPackReferenceInfo);
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
   primec::Expr atCall;
-  atCall.kind = primec::Expr::Kind::Call;
-  atCall.name = "at";
-  atCall.args = {valuesName, one};
+  atCall.setKind(primec::Expr::Kind::Call);
+  atCall.setName("at");
+  atCall.mutableArgs() = {valuesName, one};
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             atCall,
             locals,
@@ -795,12 +795,12 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
   locals.emplace("ptrValues", argsPackPointerInfo);
 
   primec::Expr ptrValuesName;
-  ptrValuesName.kind = primec::Expr::Kind::Name;
-  ptrValuesName.name = "ptrValues";
+  ptrValuesName.setKind(primec::Expr::Kind::Name);
+  ptrValuesName.setName("ptrValues");
   primec::Expr atPointerCall;
-  atPointerCall.kind = primec::Expr::Kind::Call;
-  atPointerCall.name = "at";
-  atPointerCall.args = {ptrValuesName, one};
+  atPointerCall.setKind(primec::Expr::Kind::Call);
+  atPointerCall.setName("at");
+  atPointerCall.mutableArgs() = {ptrValuesName, one};
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             atPointerCall,
             locals,

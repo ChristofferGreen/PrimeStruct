@@ -24,27 +24,27 @@ void collectVectorReturnForms(const Expr &expr,
   if (expr.isLambda) {
     return;
   }
-  if (expr.isBinding && expr.args.size() == 1) {
+  if (expr.isBinding && expr.args().size() == 1) {
     bool isMutVector = false;
     bool isVector = false;
-    for (const Transform &transform : expr.transforms) {
+    for (const Transform &transform : expr.transforms()) {
       isMutVector = isMutVector || transform.name == "mut";
       isVector = isVector || (transform.name == "vector" && transform.templateArgs.size() == 1);
     }
     if (isVector && isMutVector) {
-      ownedVectors.insert(expr.name);
+      ownedVectors.insert(expr.name());
     }
   }
-  if (expr.kind == Expr::Kind::Call && expr.name == "return") {
-    if (expr.args.size() != 1 || expr.args.front().kind != Expr::Kind::Name ||
-        ownedVectors.count(expr.args.front().name) == 0) {
+  if (expr.kind() == Expr::Kind::Call && expr.name() == "return") {
+    if (expr.args().size() != 1 || expr.args().front().kind() != Expr::Kind::Name ||
+        ownedVectors.count(expr.args().front().name()) == 0) {
       allReturnsOwned = false;
     }
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     collectVectorReturnForms(arg, ownedVectors, allReturnsOwned);
   }
-  for (const Expr &bodyArg : expr.bodyArguments) {
+  for (const Expr &bodyArg : expr.bodyArguments()) {
     collectVectorReturnForms(bodyArg, ownedVectors, allReturnsOwned);
   }
 }

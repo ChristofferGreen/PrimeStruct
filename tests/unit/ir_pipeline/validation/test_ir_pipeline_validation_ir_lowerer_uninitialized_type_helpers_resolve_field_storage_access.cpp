@@ -11,14 +11,14 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage access") 
   REQUIRE(receiverIt != locals.end());
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "self";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("self");
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Call;
+  storageExpr.setKind(primec::Expr::Kind::Call);
   storageExpr.isFieldAccess = true;
-  storageExpr.name = "slot";
-  storageExpr.args.push_back(receiverExpr);
+  storageExpr.setName("slot");
+  storageExpr.mutableArgs().push_back(receiverExpr);
 
   auto findField = [](const std::string &structPath,
                       const std::string &fieldName,
@@ -74,7 +74,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage access") 
   CHECK(out.fieldSlot.slotOffset == 4);
   CHECK(out.typeInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
-  storageExpr.name = "missing";
+  storageExpr.setName("missing");
   REQUIRE(primec::ir_lowerer::resolveUninitializedFieldStorageAccess(
       storageExpr,
       locals,
@@ -87,7 +87,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage access") 
       error));
   CHECK_FALSE(resolved);
 
-  storageExpr.name = "slot";
+  storageExpr.setName("slot");
   auto resolveMissingSlot = [](const std::string &, const std::string &, primec::ir_lowerer::StructSlotFieldInfo &) {
     return false;
   };
@@ -159,8 +159,8 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage access"
   std::string error;
 
   primec::Expr localExpr;
-  localExpr.kind = primec::Expr::Kind::Name;
-  localExpr.name = "slot";
+  localExpr.setKind(primec::Expr::Kind::Name);
+  localExpr.setName("slot");
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccess(
       localExpr, locals, findField, resolveNamespacePrefix, resolveTypeInfo, resolveSlot, out, resolved, error));
   CHECK(resolved);
@@ -169,13 +169,13 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage access"
   CHECK(out.typeInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "self";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("self");
   primec::Expr fieldExpr;
-  fieldExpr.kind = primec::Expr::Kind::Call;
+  fieldExpr.setKind(primec::Expr::Kind::Call);
   fieldExpr.isFieldAccess = true;
-  fieldExpr.name = "slot";
-  fieldExpr.args.push_back(receiverExpr);
+  fieldExpr.setName("slot");
+  fieldExpr.mutableArgs().push_back(receiverExpr);
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccess(
       fieldExpr, locals, findField, resolveNamespacePrefix, resolveTypeInfo, resolveSlot, out, resolved, error));
   CHECK(resolved);
@@ -183,7 +183,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage access"
   CHECK(out.receiver == &receiverIt->second);
   CHECK(out.fieldSlot.slotOffset == 4);
 
-  localExpr.name = "missing";
+  localExpr.setName("missing");
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccess(
       localExpr, locals, findField, resolveNamespacePrefix, resolveTypeInfo, resolveSlot, out, resolved, error));
   CHECK_FALSE(resolved);
@@ -241,12 +241,12 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve indirect storage access
   };
 
   primec::Expr pointerName;
-  pointerName.kind = primec::Expr::Kind::Name;
-  pointerName.name = "ptr";
+  pointerName.setKind(primec::Expr::Kind::Name);
+  pointerName.setName("ptr");
   primec::Expr derefPointer;
-  derefPointer.kind = primec::Expr::Kind::Call;
-  derefPointer.name = "dereference";
-  derefPointer.args = {pointerName};
+  derefPointer.setKind(primec::Expr::Kind::Call);
+  derefPointer.setName("dereference");
+  derefPointer.mutableArgs() = {pointerName};
 
   primec::ir_lowerer::UninitializedStorageAccessInfo out;
   bool resolved = false;
@@ -257,16 +257,16 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve indirect storage access
   CHECK(out.location == primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Indirect);
   CHECK(out.pointer == &pointerIt->second);
   REQUIRE(out.pointerExpr != nullptr);
-  CHECK(out.pointerExpr->kind == primec::Expr::Kind::Name);
+  CHECK(out.pointerExpr->kind() == primec::Expr::Kind::Name);
   CHECK(out.typeInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
   primec::Expr refName;
-  refName.kind = primec::Expr::Kind::Name;
-  refName.name = "ref";
+  refName.setKind(primec::Expr::Kind::Name);
+  refName.setName("ref");
   primec::Expr derefRef;
-  derefRef.kind = primec::Expr::Kind::Call;
-  derefRef.name = "dereference";
-  derefRef.args = {refName};
+  derefRef.setKind(primec::Expr::Kind::Call);
+  derefRef.setName("dereference");
+  derefRef.mutableArgs() = {refName};
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccess(
       derefRef, locals, findField, resolveNamespacePrefix, resolveTypeInfo, resolveSlot, out, resolved, error));
   CHECK(resolved);
@@ -275,24 +275,24 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve indirect storage access
   CHECK(out.typeInfo.structPath == "/pkg/Pair");
 
   primec::Expr slotName;
-  slotName.kind = primec::Expr::Kind::Name;
-  slotName.name = "slot";
+  slotName.setKind(primec::Expr::Kind::Name);
+  slotName.setName("slot");
   primec::Expr locationExpr;
-  locationExpr.kind = primec::Expr::Kind::Call;
-  locationExpr.name = "location";
-  locationExpr.args = {slotName};
+  locationExpr.setKind(primec::Expr::Kind::Call);
+  locationExpr.setName("location");
+  locationExpr.mutableArgs() = {slotName};
   primec::Expr derefLocation;
-  derefLocation.kind = primec::Expr::Kind::Call;
-  derefLocation.name = "dereference";
-  derefLocation.args = {locationExpr};
+  derefLocation.setKind(primec::Expr::Kind::Call);
+  derefLocation.setName("dereference");
+  derefLocation.mutableArgs() = {locationExpr};
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccess(
       derefLocation, locals, findField, resolveNamespacePrefix, resolveTypeInfo, resolveSlot, out, resolved, error));
   CHECK(resolved);
   CHECK(out.location == primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Local);
   CHECK(out.local == &slotIt->second);
 
-  locationExpr.namespacePrefix = "/std/collections/soa_storage";
-  derefLocation.namespacePrefix = "/std/collections/soa_storage";
+  locationExpr.setNamespacePrefix("/std/collections/soa_storage");
+  derefLocation.setNamespacePrefix("/std/collections/soa_storage");
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccess(
       derefLocation, locals, findField, resolveNamespacePrefix, resolveTypeInfo, resolveSlot, out, resolved, error));
   CHECK(resolved);
@@ -323,23 +323,23 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve indexed args-pack point
   };
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 0;
+  indexExpr.setLiteralValue(0);
 
   primec::Expr atExpr;
-  atExpr.kind = primec::Expr::Kind::Call;
-  atExpr.name = "at";
-  atExpr.args = {valuesName, indexExpr};
+  atExpr.setKind(primec::Expr::Kind::Call);
+  atExpr.setName("at");
+  atExpr.mutableArgs() = {valuesName, indexExpr};
 
   primec::Expr derefExpr;
-  derefExpr.kind = primec::Expr::Kind::Call;
-  derefExpr.name = "dereference";
-  derefExpr.args = {atExpr};
+  derefExpr.setKind(primec::Expr::Kind::Call);
+  derefExpr.setName("dereference");
+  derefExpr.mutableArgs() = {atExpr};
 
   primec::ir_lowerer::UninitializedStorageAccessInfo out;
   bool resolved = false;
@@ -350,11 +350,11 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve indexed args-pack point
   CHECK(out.location == primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Indirect);
   CHECK(out.pointer == &valuesIt->second);
   REQUIRE(out.pointerExpr != nullptr);
-  CHECK(out.pointerExpr->kind == primec::Expr::Kind::Call);
-  CHECK(out.pointerExpr->name == "at");
+  CHECK(out.pointerExpr->kind() == primec::Expr::Kind::Call);
+  CHECK(out.pointerExpr->name() == "at");
   CHECK(out.typeInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
-  derefExpr.args.front().name = "/array/at";
+  derefExpr.mutableArgs().front().setName("/array/at");
   out = {};
   resolved = false;
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccess(
@@ -363,8 +363,8 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve indexed args-pack point
   CHECK(out.location == primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Indirect);
   CHECK(out.pointer == &valuesIt->second);
   REQUIRE(out.pointerExpr != nullptr);
-  CHECK(out.pointerExpr->kind == primec::Expr::Kind::Call);
-  CHECK(out.pointerExpr->name == "/array/at");
+  CHECK(out.pointerExpr->kind() == primec::Expr::Kind::Call);
+  CHECK(out.pointerExpr->name() == "/array/at");
   CHECK(out.typeInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 }
 
@@ -396,21 +396,21 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve pointer helper storage 
   };
 
   primec::Expr ptrName;
-  ptrName.kind = primec::Expr::Kind::Name;
-  ptrName.name = "ptr";
+  ptrName.setKind(primec::Expr::Kind::Name);
+  ptrName.setName("ptr");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 0;
+  indexExpr.setLiteralValue(0);
 
   primec::Expr bufferOffset;
-  bufferOffset.kind = primec::Expr::Kind::Call;
-  bufferOffset.name = "/std/collections/buffer_unchecked/bufferOffsetUnsafe";
-  bufferOffset.args = {ptrName, indexExpr};
+  bufferOffset.setKind(primec::Expr::Kind::Call);
+  bufferOffset.setName("/std/collections/buffer_unchecked/bufferOffsetUnsafe");
+  bufferOffset.mutableArgs() = {ptrName, indexExpr};
   primec::Expr derefOffset;
-  derefOffset.kind = primec::Expr::Kind::Call;
-  derefOffset.name = "dereference";
-  derefOffset.args = {bufferOffset};
+  derefOffset.setKind(primec::Expr::Kind::Call);
+  derefOffset.setName("dereference");
+  derefOffset.mutableArgs() = {bufferOffset};
 
   std::unordered_map<std::string, const primec::Definition *> defMap;
   primec::ir_lowerer::UninitializedStorageAccessInfo out;
@@ -422,7 +422,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve pointer helper storage 
   CHECK(out.location == primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Indirect);
   CHECK(out.pointer == &ptrIt->second);
   REQUIRE(out.pointerExpr != nullptr);
-  CHECK(out.pointerExpr->kind == primec::Expr::Kind::Call);
+  CHECK(out.pointerExpr->kind() == primec::Expr::Kind::Call);
   CHECK(out.typeInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
   primec::Definition slotDef;
@@ -434,13 +434,13 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve pointer helper storage 
   defMap.emplace("/slot", &slotDef);
 
   primec::Expr slotCall;
-  slotCall.kind = primec::Expr::Kind::Call;
-  slotCall.name = "slot";
-  slotCall.args = {ptrName, indexExpr};
+  slotCall.setKind(primec::Expr::Kind::Call);
+  slotCall.setName("slot");
+  slotCall.mutableArgs() = {ptrName, indexExpr};
   primec::Expr derefSlot;
-  derefSlot.kind = primec::Expr::Kind::Call;
-  derefSlot.name = "dereference";
-  derefSlot.args = {slotCall};
+  derefSlot.setKind(primec::Expr::Kind::Call);
+  derefSlot.setName("dereference");
+  derefSlot.mutableArgs() = {slotCall};
 
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccessFromDefinitions(
       derefSlot, locals, collectFields, defMap, resolveTypeInfo, resolveSlot, out, resolved, error));
@@ -448,8 +448,8 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve pointer helper storage 
   CHECK(out.location == primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Indirect);
   CHECK(out.pointer == nullptr);
   REQUIRE(out.pointerExpr != nullptr);
-  CHECK(out.pointerExpr->kind == primec::Expr::Kind::Call);
-  CHECK(out.pointerExpr->name == "slot");
+  CHECK(out.pointerExpr->kind() == primec::Expr::Kind::Call);
+  CHECK(out.pointerExpr->name() == "slot");
   CHECK(out.typeInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 }
 
@@ -509,8 +509,8 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage with fi
   std::string error;
 
   primec::Expr localExpr;
-  localExpr.kind = primec::Expr::Kind::Name;
-  localExpr.name = "slot";
+  localExpr.setKind(primec::Expr::Kind::Name);
+  localExpr.setName("slot");
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccessWithFieldBindings(localExpr,
                                                                                   locals,
                                                                                   collectFields,
@@ -525,13 +525,13 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage with fi
   CHECK(out.local == &localIt->second);
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "self";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("self");
   primec::Expr fieldExpr;
-  fieldExpr.kind = primec::Expr::Kind::Call;
+  fieldExpr.setKind(primec::Expr::Kind::Call);
   fieldExpr.isFieldAccess = true;
-  fieldExpr.name = "slot";
-  fieldExpr.args.push_back(receiverExpr);
+  fieldExpr.setName("slot");
+  fieldExpr.mutableArgs().push_back(receiverExpr);
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccessWithFieldBindings(fieldExpr,
                                                                                   locals,
                                                                                   collectFields,
@@ -546,7 +546,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage with fi
   CHECK(out.receiver == &receiverIt->second);
   CHECK(out.fieldSlot.slotOffset == 4);
 
-  localExpr.name = "missing";
+  localExpr.setName("missing");
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccessWithFieldBindings(localExpr,
                                                                                   locals,
                                                                                   collectFields,
@@ -619,8 +619,8 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage from de
   std::string error;
 
   primec::Expr localExpr;
-  localExpr.kind = primec::Expr::Kind::Name;
-  localExpr.name = "slot";
+  localExpr.setKind(primec::Expr::Kind::Name);
+  localExpr.setName("slot");
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccessFromDefinitions(localExpr,
                                                                                 locals,
                                                                                 collectFields,
@@ -635,13 +635,13 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage from de
   CHECK(out.local == &localIt->second);
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "self";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("self");
   primec::Expr fieldExpr;
-  fieldExpr.kind = primec::Expr::Kind::Call;
+  fieldExpr.setKind(primec::Expr::Kind::Call);
   fieldExpr.isFieldAccess = true;
-  fieldExpr.name = "slot";
-  fieldExpr.args.push_back(receiverExpr);
+  fieldExpr.setName("slot");
+  fieldExpr.mutableArgs().push_back(receiverExpr);
   REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccessFromDefinitions(fieldExpr,
                                                                                 locals,
                                                                                 collectFields,
@@ -706,13 +706,13 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage from de
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "self";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("self");
   primec::Expr fieldExpr;
-  fieldExpr.kind = primec::Expr::Kind::Call;
+  fieldExpr.setKind(primec::Expr::Kind::Call);
   fieldExpr.isFieldAccess = true;
-  fieldExpr.name = "slot";
-  fieldExpr.args.push_back(receiverExpr);
+  fieldExpr.setName("slot");
+  fieldExpr.mutableArgs().push_back(receiverExpr);
 
   primec::ir_lowerer::UninitializedStorageAccessInfo out;
   bool resolved = false;

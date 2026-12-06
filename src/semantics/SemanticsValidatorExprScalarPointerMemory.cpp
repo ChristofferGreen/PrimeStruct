@@ -57,20 +57,20 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
       return false;
     }
     if (kind == ReturnKind::Unknown) {
-      if (arg.kind == Expr::Kind::FloatLiteral || arg.kind == Expr::Kind::StringLiteral ||
-          arg.kind == Expr::Kind::BoolLiteral) {
+      if (arg.kind() == Expr::Kind::FloatLiteral || arg.kind() == Expr::Kind::StringLiteral ||
+          arg.kind() == Expr::Kind::BoolLiteral) {
         return false;
       }
       if (isPointerExpr(arg, params, locals)) {
         return false;
       }
-      if (arg.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name)) {
+      if (arg.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
           ReturnKind paramKind = returnKindForBinding(*paramBinding);
           return paramKind == ReturnKind::Int || paramKind == ReturnKind::Int64 ||
                  (paramKind == ReturnKind::UInt64 || paramKind == ReturnKind::UInt8);
         }
-        auto it = locals.find(arg.name);
+        auto it = locals.find(arg.name());
         if (it != locals.end()) {
           ReturnKind localKind = returnKindForBinding(it->second);
           return localKind == ReturnKind::Int || localKind == ReturnKind::Int64 ||
@@ -91,21 +91,21 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
     if (kind == ReturnKind::Void || kind == ReturnKind::Array) {
       return false;
     }
-    if (arg.kind == Expr::Kind::StringLiteral) {
+    if (arg.kind() == Expr::Kind::StringLiteral) {
       return false;
     }
     if (isPointerExpr(arg, params, locals)) {
       return false;
     }
-    if (arg.kind == Expr::Kind::Call) {
+    if (arg.kind() == Expr::Kind::Call) {
       std::string collection;
       if (state_.defMap.find(nameResolver_.resolveCalleePath(arg)) == state_.defMap.end() &&
           getBuiltinCollectionName(arg, collection)) {
         return false;
       }
     }
-    if (arg.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, arg.name)) {
+    if (arg.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
         ReturnKind paramKind = returnKindForBinding(*paramBinding);
         return paramKind == ReturnKind::Int || paramKind == ReturnKind::Int64 ||
                (paramKind == ReturnKind::UInt64 || paramKind == ReturnKind::UInt8) || paramKind == ReturnKind::Float32 ||
@@ -113,7 +113,7 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
                paramKind == ReturnKind::Integer || paramKind == ReturnKind::Decimal ||
                paramKind == ReturnKind::Complex;
       }
-      auto it = locals.find(arg.name);
+      auto it = locals.find(arg.name());
       if (it != locals.end()) {
         ReturnKind localKind = returnKindForBinding(it->second);
         return localKind == ReturnKind::Int || localKind == ReturnKind::Int64 ||
@@ -126,7 +126,7 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
     return true;
   };
   auto isDeclaredPointerLikeCall = [&](const Expr &candidate) -> bool {
-    if (candidate.kind != Expr::Kind::Call) {
+    if (candidate.kind() != Expr::Kind::Call) {
       return false;
     }
     auto isPointerLikeBinding = [](const BindingInfo &binding) {
@@ -135,20 +135,18 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
     };
     auto isImplicitSoaRefMethod = [&]() {
       const std::string normalizedName =
-          !candidate.name.empty() && candidate.name.front() == '/'
-              ? candidate.name.substr(1)
-              : candidate.name;
-      if (!candidate.isMethodCall || normalizedName != "ref" ||
-          candidate.args.empty()) {
+          !candidate.name().empty() && candidate.name().front() == '/' ? candidate.name().substr(1)
+                                                                       : candidate.name();
+      if (!candidate.isMethodCall || normalizedName != "ref" || candidate.args().empty()) {
         return false;
       }
       std::string elemType;
-      const Expr &receiver = candidate.args.front();
-      if (receiver.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name)) {
+      const Expr &receiver = candidate.args().front();
+      if (receiver.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name())) {
           return nameResolver_.extractExperimentalSoaVectorElementType(*paramBinding, elemType);
         }
-        auto localIt = locals.find(receiver.name);
+        auto localIt = locals.find(receiver.name());
         return localIt != locals.end() &&
                nameResolver_.extractExperimentalSoaVectorElementType(localIt->second, elemType);
       }
@@ -174,15 +172,15 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
     }
     std::string resolvedPath = nameResolver_.resolveCalleePath(candidate);
     if (candidate.isMethodCall) {
-      if (candidate.args.empty()) {
+      if (candidate.args().empty()) {
         return false;
       }
       bool isBuiltin = false;
       if (!nameResolver_.resolveMethodTarget(params,
                                              locals,
-                                             candidate.namespacePrefix,
-                                             candidate.args.front(),
-                                             candidate.name,
+                                             candidate.namespacePrefix(),
+                                             candidate.args().front(),
+                                             candidate.name(),
                                              resolvedPath,
                                              isBuiltin)) {
         return false;
@@ -213,18 +211,18 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
       return failScalarPointerMemoryBuiltin("unsupported pointer target type: " + targetType);
     }
     Expr bindingExpr;
-    bindingExpr.kind = Expr::Kind::Call;
-    bindingExpr.name = "__memory_target";
-    bindingExpr.namespacePrefix = expr.namespacePrefix;
+    bindingExpr.setKind(Expr::Kind::Call);
+    bindingExpr.setName("__memory_target");
+    bindingExpr.setNamespacePrefix(expr.namespacePrefix());
     Transform pointerTransform;
     pointerTransform.name = "Pointer";
     pointerTransform.templateArgs.push_back(targetType);
-    bindingExpr.transforms.push_back(std::move(pointerTransform));
+    bindingExpr.mutableTransforms().push_back(std::move(pointerTransform));
     BindingInfo bindingInfo;
     std::optional<std::string> restrictType;
     std::string parseError;
     if (!parseBindingInfo(bindingExpr,
-                          expr.namespacePrefix,
+                          expr.namespacePrefix(),
                           state_.structNames,
                           nameResolver_.importAliases(),
                           bindingInfo,
@@ -240,21 +238,20 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
   auto isKeyValueLikeCollectionExpr = [&](const Expr &candidate) -> bool {
     std::string keyType;
     std::string valueType;
-    if (candidate.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name)) {
+    if (candidate.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name())) {
         return extractKeyValueCollectionTypes(*paramBinding, keyType, valueType);
       }
-      auto it = locals.find(candidate.name);
+      auto it = locals.find(candidate.name());
       return it != locals.end() &&
              extractKeyValueCollectionTypes(it->second, keyType, valueType);
     }
-    if (candidate.kind != Expr::Kind::Call) {
+    if (candidate.kind() != Expr::Kind::Call) {
       return false;
     }
     std::string collectionName;
     if (getBuiltinCollectionName(candidate, collectionName) &&
-        isKeyValueSurfaceTypeName(collectionName) &&
-        candidate.templateArgs.size() == 2) {
+        isKeyValueSurfaceTypeName(collectionName) && candidate.templateArgs().size() == 2) {
       return true;
     }
     auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(candidate));
@@ -271,22 +268,22 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
   };
   if (getBuiltinConvertName(expr, builtinName)) {
     handledOut = true;
-    if (expr.templateArgs.size() != 1) {
+    if (expr.templateArgs().size() != 1) {
       return failScalarPointerMemoryBuiltin("convert requires exactly one template argument");
     }
-    const std::string &typeName = expr.templateArgs[0];
+    const std::string &typeName = expr.templateArgs()[0];
     if (typeName != "int" && typeName != "i32" && typeName != "i64" &&
         typeName != "u64" && typeName != "u8" && typeName != "bool" && typeName != "float" &&
         typeName != "f32" && typeName != "f64") {
       return failScalarPointerMemoryBuiltin("unsupported convert target type: " + typeName);
     }
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return failScalarPointerMemoryBuiltin("argument count mismatch for builtin " + builtinName);
     }
-    if (!validateExpr(params, locals, expr.args.front())) {
+    if (!validateExpr(params, locals, expr.args().front())) {
       return false;
     }
-    if (!isConvertibleExpr(expr.args.front())) {
+    if (!isConvertibleExpr(expr.args().front())) {
       return failScalarPointerMemoryBuiltin("convert requires numeric or bool operand");
     }
     return true;
@@ -300,98 +297,95 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
 
   if (getBuiltinPointerName(expr, builtinName)) {
     handledOut = true;
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failScalarPointerMemoryBuiltin("named arguments not supported for builtin calls");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failScalarPointerMemoryBuiltin("pointer helpers do not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failScalarPointerMemoryBuiltin("pointer helpers do not accept block arguments");
     }
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return failScalarPointerMemoryBuiltin("argument count mismatch for builtin " + builtinName);
     }
     if (builtinName == "location") {
-      const Expr &target = expr.args.front();
-      if (target.kind != Expr::Kind::Name || host_.isEntryArgsName(target.name) ||
-          (locals.count(target.name) == 0 && !isParam(params, target.name))) {
+      const Expr &target = expr.args().front();
+      if (target.kind() != Expr::Kind::Name || host_.isEntryArgsName(target.name()) ||
+          (locals.count(target.name()) == 0 && !isParam(params, target.name()))) {
         return failScalarPointerMemoryBuiltin("location requires a local binding");
       }
     }
-    if (builtinName == "dereference" &&
-        !isPointerLikeExpr(expr.args.front(), params, locals) &&
-        !isDeclaredPointerLikeCall(expr.args.front())) {
+    if (builtinName == "dereference" && !isPointerLikeExpr(expr.args().front(), params, locals) &&
+        !isDeclaredPointerLikeCall(expr.args().front())) {
       return failScalarPointerMemoryBuiltin("dereference requires a pointer or reference");
     }
-    if (!validateExpr(params, locals, expr.args.front())) {
+    if (!validateExpr(params, locals, expr.args().front())) {
       return false;
     }
     return true;
   }
 
   if (getBuiltinMemoryName(expr, builtinName)) {
-    if ((builtinName == "at" || builtinName == "at_unsafe") &&
-        expr.args.size() == 2 &&
-        (expr.templateArgs.size() == 2 ||
-         isKeyValueLikeCollectionExpr(expr.args.front()) ||
-         isKeyValueLikeCollectionExpr(expr.args[1]))) {
+    if ((builtinName == "at" || builtinName == "at_unsafe") && expr.args().size() == 2 &&
+        (expr.templateArgs().size() == 2 || isKeyValueLikeCollectionExpr(expr.args().front()) ||
+         isKeyValueLikeCollectionExpr(expr.args()[1]))) {
       return true;
     }
     handledOut = true;
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failScalarPointerMemoryBuiltin(builtinName + " does not accept block arguments");
     }
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failScalarPointerMemoryBuiltin(builtinName + " does not accept named arguments");
     }
     if (builtinName == "alloc") {
-      if (expr.templateArgs.size() != 1) {
+      if (expr.templateArgs().size() != 1) {
         return failScalarPointerMemoryBuiltin("alloc requires exactly one template argument");
       }
-      if (expr.args.size() != 1) {
+      if (expr.args().size() != 1) {
         return failScalarPointerMemoryBuiltin("argument count mismatch for builtin alloc");
       }
-      if (!validateMemoryTargetType(expr.templateArgs.front())) {
+      if (!validateMemoryTargetType(expr.templateArgs().front())) {
         return false;
       }
       if (!effectChecker_.requireEffect("heap_alloc", effectCallerContext())) {
         return failScalarPointerMemoryBuiltin("alloc requires heap_alloc effect");
       }
-      if (!validateExpr(params, locals, expr.args.front())) {
+      if (!validateExpr(params, locals, expr.args().front())) {
         return false;
       }
-      if (!isIntegerExpr(expr.args.front())) {
+      if (!isIntegerExpr(expr.args().front())) {
         return failScalarPointerMemoryBuiltin("alloc requires integer element count");
       }
       return true;
     }
     if (builtinName == "at") {
-      if (!expr.templateArgs.empty()) {
+      if (!expr.templateArgs().empty()) {
         return failScalarPointerMemoryBuiltin("at does not accept template arguments");
       }
-      if (expr.args.size() != 3) {
+      if (expr.args().size() != 3) {
         return failScalarPointerMemoryBuiltin("argument count mismatch for builtin at");
       }
-      if (!validateExpr(params, locals, expr.args.front())) {
+      if (!validateExpr(params, locals, expr.args().front())) {
         return false;
       }
-      if (!isPointerExpr(expr.args.front(), params, locals)) {
+      if (!isPointerExpr(expr.args().front(), params, locals)) {
         return failScalarPointerMemoryBuiltin("at requires pointer target");
       }
-      if (!validateExpr(params, locals, expr.args[1])) {
+      if (!validateExpr(params, locals, expr.args()[1])) {
         return false;
       }
       ReturnKind indexKind =
-          normalizeMemoryIndexKind(inference_.inferExprReturnKind(expr.args[1], params, locals));
+          normalizeMemoryIndexKind(inference_.inferExprReturnKind(expr.args()[1], params, locals));
       if (!isSupportedMemoryIndexKind(indexKind)) {
         return failScalarPointerMemoryBuiltin("at requires integer index");
       }
-      if (!validateExpr(params, locals, expr.args[2])) {
+      if (!validateExpr(params, locals, expr.args()[2])) {
         return false;
       }
       ReturnKind countKind =
-          normalizeMemoryIndexKind(inference_.inferExprReturnKind(expr.args[2], params, locals));
+          normalizeMemoryIndexKind(inference_.inferExprReturnKind(expr.args()[2], params, locals));
       if (!isSupportedMemoryIndexKind(countKind)) {
         return failScalarPointerMemoryBuiltin("at requires integer element count");
       }
@@ -409,67 +403,67 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
       return failScalarPointerMemoryBuiltin(builtinName + " requires an unsafe definition");
     }
     if (builtinName == "at_unsafe") {
-      if (!expr.templateArgs.empty()) {
+      if (!expr.templateArgs().empty()) {
         return failScalarPointerMemoryBuiltin("at_unsafe does not accept template arguments");
       }
-      if (expr.args.size() != 2) {
+      if (expr.args().size() != 2) {
         return failScalarPointerMemoryBuiltin("argument count mismatch for builtin at_unsafe");
       }
-      if (!validateExpr(params, locals, expr.args.front())) {
+      if (!validateExpr(params, locals, expr.args().front())) {
         return false;
       }
-      if (!isPointerExpr(expr.args.front(), params, locals)) {
+      if (!isPointerExpr(expr.args().front(), params, locals)) {
         return failScalarPointerMemoryBuiltin("at_unsafe requires pointer target");
       }
-      if (!validateExpr(params, locals, expr.args[1])) {
+      if (!validateExpr(params, locals, expr.args()[1])) {
         return false;
       }
       ReturnKind indexKind =
-          normalizeMemoryIndexKind(inference_.inferExprReturnKind(expr.args[1], params, locals));
+          normalizeMemoryIndexKind(inference_.inferExprReturnKind(expr.args()[1], params, locals));
       if (!isSupportedMemoryIndexKind(indexKind)) {
         return failScalarPointerMemoryBuiltin("at_unsafe requires integer index");
       }
       return true;
     }
     if (builtinName == "reinterpret") {
-      if (expr.templateArgs.size() != 1) {
+      if (expr.templateArgs().size() != 1) {
         return failScalarPointerMemoryBuiltin("reinterpret requires exactly one template argument");
       }
-      if (expr.args.size() != 1) {
+      if (expr.args().size() != 1) {
         return failScalarPointerMemoryBuiltin("argument count mismatch for builtin reinterpret");
       }
-      if (!validateMemoryTargetType(expr.templateArgs.front())) {
+      if (!validateMemoryTargetType(expr.templateArgs().front())) {
         return false;
       }
-      if (!validateExpr(params, locals, expr.args.front())) {
+      if (!validateExpr(params, locals, expr.args().front())) {
         return false;
       }
-      if (!isPointerExpr(expr.args.front(), params, locals)) {
+      if (!isPointerExpr(expr.args().front(), params, locals)) {
         return failScalarPointerMemoryBuiltin("reinterpret requires pointer target");
       }
       return true;
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failScalarPointerMemoryBuiltin(builtinName + " does not accept template arguments");
     }
     const size_t expectedArgs = builtinName == "free" ? 1 : 2;
-    if (expr.args.size() != expectedArgs) {
+    if (expr.args().size() != expectedArgs) {
       return failScalarPointerMemoryBuiltin("argument count mismatch for builtin " + builtinName);
     }
-    if (!validateExpr(params, locals, expr.args.front())) {
+    if (!validateExpr(params, locals, expr.args().front())) {
       return false;
     }
-    if (!isPointerExpr(expr.args.front(), params, locals)) {
+    if (!isPointerExpr(expr.args().front(), params, locals)) {
       return failScalarPointerMemoryBuiltin(builtinName + " requires pointer target");
     }
     if (!effectChecker_.requireEffect("heap_alloc", effectCallerContext())) {
       return failScalarPointerMemoryBuiltin(builtinName + " requires heap_alloc effect");
     }
     if (builtinName == "realloc") {
-      if (!validateExpr(params, locals, expr.args[1])) {
+      if (!validateExpr(params, locals, expr.args()[1])) {
         return false;
       }
-      if (!isIntegerExpr(expr.args[1])) {
+      if (!isIntegerExpr(expr.args()[1])) {
         return failScalarPointerMemoryBuiltin("realloc requires integer element count");
       }
     }

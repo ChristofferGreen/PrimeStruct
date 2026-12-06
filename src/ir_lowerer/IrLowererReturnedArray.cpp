@@ -52,9 +52,9 @@ bool callReadsReturnedArrays(
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
     const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath) {
-  if (isSimpleCallName(expr, "assign") && expr.args.size() == 2 &&
-      expr.args.front().kind == Expr::Kind::Name) {
-    const auto targetIt = locals.find(expr.args.front().name);
+  if (isSimpleCallName(expr, "assign") && expr.args().size() == 2 &&
+      expr.args().front().kind() == Expr::Kind::Name) {
+    const auto targetIt = locals.find(expr.args().front().name());
     return targetIt != locals.end() && targetIt->second.kind == LocalInfo::Kind::Array &&
            targetIt->second.structTypeName.empty() && targetIt->second.dropFlagLocal >= 0;
   }

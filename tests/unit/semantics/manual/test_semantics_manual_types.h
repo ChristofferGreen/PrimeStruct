@@ -3,7 +3,7 @@
 TEST_CASE("uninitialized not allowed in array element types") {
   primec::Program program;
   primec::Expr init = makeCall("array");
-  init.templateArgs = {"uninitialized<i32>"};
+  init.mutableTemplateArgs() = {"uninitialized<i32>"};
   primec::Expr binding = makeBinding("values", {makeTransform("array", std::string("uninitialized<i32>"))}, {init});
   program.definitions.push_back(makeDefinition("/main",
                                                {makeTransform("return", std::string("void"))},
@@ -16,7 +16,7 @@ TEST_CASE("uninitialized not allowed in array element types") {
 TEST_CASE("uninitialized not allowed as user template arg") {
   primec::Program program;
   primec::Expr init = makeCall("Widget");
-  init.templateArgs = {"uninitialized<i32>"};
+  init.mutableTemplateArgs() = {"uninitialized<i32>"};
   primec::Expr binding = makeBinding("value", {makeTransform("Widget", std::string("uninitialized<i32>"))}, {init});
   program.definitions.push_back(makeDefinition("/main",
                                                {makeTransform("return", std::string("void"))},
@@ -34,7 +34,7 @@ TEST_CASE("uninitialized canonical map template arg validates as stdlib type") {
   canonicalMapTransform.templateArgs = {"i32", "uninitialized<i32>"};
 
   primec::Expr init = makeCall("map");
-  init.templateArgs = {"i32", "uninitialized<i32>"};
+  init.mutableTemplateArgs() = {"i32", "uninitialized<i32>"};
   primec::Expr binding = makeBinding("value", {canonicalMapTransform}, {init});
   program.definitions.push_back(makeDefinition("/main",
                                                {makeTransform("return", std::string("void"))},
@@ -51,7 +51,7 @@ TEST_CASE("canonical map template arg without uninitialized validates") {
   canonicalMapTransform.templateArgs = {"i32", "i32"};
 
   primec::Expr init = makeCall("map");
-  init.templateArgs = {"i32", "i32"};
+  init.mutableTemplateArgs() = {"i32", "i32"};
   primec::Expr binding = makeBinding("value", {canonicalMapTransform}, {init});
   program.definitions.push_back(makeDefinition("/main",
                                                {makeTransform("return", std::string("void"))},
@@ -63,7 +63,7 @@ TEST_CASE("canonical map template arg without uninitialized validates") {
 TEST_CASE("uninitialized struct fields are allowed") {
   primec::Program program;
   primec::Expr fieldInit = makeCall("uninitialized");
-  fieldInit.templateArgs = {"i32"};
+  fieldInit.mutableTemplateArgs() = {"i32"};
   primec::Expr field = makeBinding("storage", {makeTransform("uninitialized", std::string("i32"))}, {fieldInit});
   program.definitions.push_back(makeDefinition("/Box", {makeTransform("struct")}, {field}));
   program.definitions.push_back(makeDefinition("/main",
@@ -247,7 +247,7 @@ TEST_CASE("binding blocks are rejected") {
   primec::Program program;
   primec::Expr binding = makeBinding("value", {makeTransform("i32")}, {makeLiteral(1)});
   binding.hasBodyArguments = true;
-  binding.bodyArguments = {makeLiteral(2)};
+  binding.mutableBodyArguments() = {makeLiteral(2)};
   program.definitions.push_back(
       makeDefinition("/main", {makeTransform("return", std::string("int"))},
                      {binding, makeCall("/return", {makeLiteral(1)})}));

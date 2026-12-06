@@ -26,13 +26,13 @@ TEST_CASE("ir lowerer setup type helper resolves builtin-like count call methods
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr countCall;
-  countCall.kind = primec::Expr::Kind::Call;
-  countCall.name = "count";
-  countCall.args.push_back(receiverExpr);
+  countCall.setKind(primec::Expr::Kind::Call);
+  countCall.setName("count");
+  countCall.mutableArgs().push_back(receiverExpr);
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool methodResolved = false;
@@ -69,13 +69,13 @@ TEST_CASE("ir lowerer setup type helper resolves builtin-like count call methods
 
 TEST_CASE("ir lowerer setup type helper skips non-eligible count call method resolution") {
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr countCall;
-  countCall.kind = primec::Expr::Kind::Call;
-  countCall.name = "count";
-  countCall.args.push_back(receiverExpr);
+  countCall.setKind(primec::Expr::Kind::Call);
+  countCall.setName("count");
+  countCall.mutableArgs().push_back(receiverExpr);
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
   bool methodResolved = true;
@@ -145,13 +145,13 @@ TEST_CASE("ir lowerer setup type helper resolves capacity call method return kin
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr capacityCall;
-  capacityCall.kind = primec::Expr::Kind::Call;
-  capacityCall.name = "capacity";
-  capacityCall.args.push_back(receiverExpr);
+  capacityCall.setKind(primec::Expr::Kind::Call);
+  capacityCall.setName("capacity");
+  capacityCall.mutableArgs().push_back(receiverExpr);
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool methodResolved = false;
@@ -182,13 +182,13 @@ TEST_CASE("ir lowerer setup type helper resolves capacity call method return kin
 
 TEST_CASE("ir lowerer setup type helper skips non-eligible capacity call method resolution") {
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr capacityCall;
-  capacityCall.kind = primec::Expr::Kind::Call;
-  capacityCall.name = "capacity";
-  capacityCall.args.push_back(receiverExpr);
+  capacityCall.setKind(primec::Expr::Kind::Call);
+  capacityCall.setName("capacity");
+  capacityCall.mutableArgs().push_back(receiverExpr);
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
   bool methodResolved = true;
@@ -682,11 +682,11 @@ TEST_CASE("ir lowerer inline call context helper reports setup diagnostics") {
 
 TEST_CASE("ir lowerer inline struct arg helper emits struct constructor argument flow") {
   primec::Expr scalarArg;
-  scalarArg.kind = primec::Expr::Kind::Name;
-  scalarArg.name = "x";
+  scalarArg.setKind(primec::Expr::Kind::Name);
+  scalarArg.setName("x");
   primec::Expr nestedArg;
-  nestedArg.kind = primec::Expr::Kind::Name;
-  nestedArg.name = "nested";
+  nestedArg.setKind(primec::Expr::Kind::Name);
+  nestedArg.setName("nested");
 
   const std::vector<const primec::Expr *> orderedArgs = {&scalarArg, &nestedArg};
   primec::ir_lowerer::LocalMap callerLocals;
@@ -730,13 +730,13 @@ TEST_CASE("ir lowerer inline struct arg helper emits struct constructor argument
         return true;
       },
       [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.name == "x") {
+        if (expr.name() == "x") {
           return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         }
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
       [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.name == "nested") {
+        if (expr.name() == "nested") {
           return std::string("/pkg/Nested");
         }
         return std::string();

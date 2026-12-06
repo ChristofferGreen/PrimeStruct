@@ -79,11 +79,12 @@ bool TypeChecker::validateExecutions() {
       return false;
     }
     Expr execTarget;
+    execTarget.setKind(Expr::Kind::Call);
     if (!exec.name.empty()) {
-      execTarget.name = exec.name;
-      execTarget.namespacePrefix = exec.namespacePrefix;
+      execTarget.setName(exec.name);
+      execTarget.setNamespacePrefix(exec.namespacePrefix);
     } else {
-      execTarget.name = exec.fullPath;
+      execTarget.setName(exec.fullPath);
     }
     const std::string resolvedPath = nameResolver_.resolveCalleePath(execTarget);
     auto it = state_.defMap.find(resolvedPath);
@@ -108,17 +109,17 @@ bool TypeChecker::validateExecutions() {
       return diagnostics_.failExecutionDiagnostic(exec, diagnostics_.error());
     }
     Expr execCall;
-    execCall.kind = Expr::Kind::Call;
+    execCall.setKind(Expr::Kind::Call);
     if (!exec.name.empty()) {
-      execCall.name = exec.name;
-      execCall.namespacePrefix = exec.namespacePrefix;
+      execCall.setName(exec.name);
+      execCall.setNamespacePrefix(exec.namespacePrefix);
     } else {
-      execCall.name = resolvedPath;
-      execCall.namespacePrefix.clear();
+      execCall.setName(resolvedPath);
+      execCall.mutableNamespacePrefix().clear();
     }
-    execCall.templateArgs = exec.templateArgs;
-    execCall.args = exec.arguments;
-    execCall.argNames = exec.argumentNames;
+    execCall.mutableTemplateArgs() = exec.templateArgs;
+    execCall.mutableArgs() = exec.arguments;
+    execCall.mutableArgNames() = exec.argumentNames;
     execCall.sourceLine = exec.sourceLine;
     execCall.sourceColumn = exec.sourceColumn;
     if (!exprs_.validateExpr({}, std::unordered_map<std::string, BindingInfo>{}, execCall)) {

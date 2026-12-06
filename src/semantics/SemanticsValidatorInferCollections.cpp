@@ -135,9 +135,9 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
           } else if (!extractCollectionVectorElementType(fieldBinding, vectorElementType)) {
             continue;
           }
-          if (fieldExpr.name == "keys") {
+          if (fieldExpr.name() == "keys") {
             keysElementType = vectorElementType;
-          } else if (fieldExpr.name == "payloads") {
+          } else if (fieldExpr.name() == "payloads") {
             payloadsElementType = vectorElementType;
           }
         }
@@ -170,12 +170,12 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
   };
   auto resolveBindingTarget = [=, &params, &locals](const Expr &target,
                                                     BindingInfo &bindingOut) -> bool {
-    if (target.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+    if (target.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
         bindingOut = *paramBinding;
         return true;
       }
-      auto it = locals.find(target.name);
+      auto it = locals.find(target.name());
       if (it != locals.end()) {
         bindingOut = it->second;
         return true;
@@ -222,8 +222,9 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     }
     return resolvedType;
   };
-  auto inferCallBinding = [=, &params, &locals, this](const Expr &target, BindingInfo &bindingOut) -> bool {
-    if (target.kind != Expr::Kind::Call) {
+  auto inferCallBinding = [=, &params, &locals, this](const Expr &target,
+                                                      BindingInfo &bindingOut) -> bool {
+    if (target.kind() != Expr::Kind::Call) {
       return false;
     }
     if (sharedAdapters->inferCallBinding != nullptr &&
@@ -238,14 +239,14 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     if (inferResolvedDefinitionBinding(resolveCalleePath(target))) {
       return true;
     }
-    if (!target.isMethodCall || target.args.empty() || target.name.empty()) {
+    if (!target.isMethodCall || target.args().empty() || target.name().empty()) {
       return false;
     }
     BindingInfo receiverBinding;
-    if (!resolveBindingTarget(target.args.front(), receiverBinding)) {
+    if (!resolveBindingTarget(target.args().front(), receiverBinding)) {
       return false;
     }
-    std::string methodName = target.name;
+    std::string methodName = target.name();
     if (!methodName.empty() && methodName.front() == '/') {
       methodName.erase(methodName.begin());
     }
@@ -256,16 +257,16 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     bool isBuiltinMethod = false;
     if (resolveMethodTarget(params,
                             locals,
-                            target.namespacePrefix,
-                            target.args.front(),
-                            target.name,
+                            target.namespacePrefix(),
+                            target.args().front(),
+                            target.name(),
                             resolvedMethodTarget,
                             isBuiltinMethod) &&
         inferResolvedDefinitionBinding(resolvedMethodTarget)) {
       return true;
     }
-    const std::string ownerPath =
-        resolveMethodOwnerPath(bindingTypeText(receiverBinding), target.args.front().namespacePrefix);
+    const std::string ownerPath = resolveMethodOwnerPath(bindingTypeText(receiverBinding),
+                                                         target.args().front().namespacePrefix());
     return !ownerPath.empty() && inferResolvedDefinitionBinding(ownerPath + "/" + methodName);
   };
   auto resolveArrayLikeBinding = [](const BindingInfo &binding, std::string &elemTypeOut) -> bool {
@@ -327,7 +328,7 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     return extractAnyKeyValueTypes(binding, keyTypeOut, valueTypeOut);
   };
   auto isDirectKeyValueConstructorCall = [this](const Expr &candidate) {
-    if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
     return isResolvedPublishedKeyValueConstructorPath(resolveCalleePath(candidate));
@@ -340,11 +341,11 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
                                                              std::string &elemType) -> bool {
     elemType.clear();
     auto resolveBinding = [&](const BindingInfo &binding) { return getArgsPackElementType(binding, elemType); };
-    if (target.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+    if (target.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
         return resolveBinding(*paramBinding);
       }
-      auto it = locals.find(target.name);
+      auto it = locals.find(target.name());
       if (it != locals.end()) {
         return resolveBinding(it->second);
       }
@@ -354,18 +355,19 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
   state->resolveIndexedArgsPackElementType = [=, &params, &locals, this](const Expr &target, std::string &elemTypeOut) -> bool {
     elemTypeOut.clear();
     std::string accessName;
-    if (target.kind != Expr::Kind::Call || !getBuiltinArrayAccessName(target, accessName) || target.args.size() != 2) {
+    if (target.kind() != Expr::Kind::Call || !getBuiltinArrayAccessName(target, accessName) ||
+        target.args().size() != 2) {
       return false;
     }
     const Expr *accessReceiver = resolveBuiltinAccessReceiverExpr(target);
-    if (accessReceiver == nullptr || accessReceiver->kind != Expr::Kind::Name) {
+    if (accessReceiver == nullptr || accessReceiver->kind() != Expr::Kind::Name) {
       return false;
     }
     auto resolveBinding = [&](const BindingInfo &binding) { return getArgsPackElementType(binding, elemTypeOut); };
-    if (const BindingInfo *paramBinding = findParamBinding(params, accessReceiver->name)) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, accessReceiver->name())) {
       return resolveBinding(*paramBinding);
     }
-    auto it = locals.find(accessReceiver->name);
+    auto it = locals.find(accessReceiver->name());
     return it != locals.end() && resolveBinding(it->second);
   };
   state->resolveDereferencedIndexedArgsPackElementType = [=](const Expr &target, std::string &elemTypeOut) -> bool {
@@ -374,11 +376,11 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
       return false;
     }
     elemTypeOut.clear();
-    if (!isSimpleCallName(target, "dereference") || target.args.size() != 1) {
+    if (!isSimpleCallName(target, "dereference") || target.args().size() != 1) {
       return false;
     }
     std::string wrappedType;
-    if (!lockedState->resolveIndexedArgsPackElementType(target.args.front(), wrappedType)) {
+    if (!lockedState->resolveIndexedArgsPackElementType(target.args().front(), wrappedType)) {
       return false;
     }
     return extractWrappedPointeeType(wrappedType, elemTypeOut);
@@ -404,7 +406,7 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     if (resolveBindingTarget(target, binding)) {
       return resolveArrayLikeBinding(binding, elemType);
     }
-    if (target.kind == Expr::Kind::Call) {
+    if (target.kind() == Expr::Kind::Call) {
       std::string indexedElemType;
       if (lockedState->resolveIndexedArgsPackElementType(target, indexedElemType) &&
           (extractCollectionElementType(indexedElemType, "array", elemType) ||
@@ -433,8 +435,8 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
         std::string collectionName;
         if (getBuiltinCollectionName(target, collectionName) &&
             (collectionName == "array" || collectionName == "vector") &&
-            target.templateArgs.size() == 1) {
-          elemType = target.templateArgs.front();
+            target.templateArgs().size() == 1) {
+          elemType = target.templateArgs().front();
           return true;
         }
         return false;
@@ -463,7 +465,7 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     if (resolveBindingTarget(target, binding)) {
       return resolveVectorBinding(binding, elemType);
     }
-    if (target.kind == Expr::Kind::Call) {
+    if (target.kind() == Expr::Kind::Call) {
       std::string indexedElemType;
       if (lockedState->resolveIndexedArgsPackElementType(target, indexedElemType) &&
           extractCollectionElementType(indexedElemType, "vector", elemType)) {
@@ -486,26 +488,24 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
           return true;
         }
         std::string collectionName;
-        if (getBuiltinCollectionName(target, collectionName) &&
-            collectionName == "vector" &&
-            target.templateArgs.size() == 1) {
-          elemType = target.templateArgs.front();
+        if (getBuiltinCollectionName(target, collectionName) && collectionName == "vector" &&
+            target.templateArgs().size() == 1) {
+          elemType = target.templateArgs().front();
           return true;
         }
         return false;
       }
       const std::string resolvedTarget = resolveCalleePath(target);
       const bool matchesSoaToAosTarget =
-          ((target.isMethodCall && target.name == "to_aos") ||
+          ((target.isMethodCall && target.name() == "to_aos") ||
            (!target.isMethodCall && isSimpleCallName(target, "to_aos"))) ||
           isCanonicalStdlibSoaHelperPath(resolvedTarget, "to_aos");
       const bool matchesBorrowedSoaToAosTarget =
-          ((target.isMethodCall && target.name == collection_helpers::kToAosRef) ||
+          ((target.isMethodCall && target.name() == collection_helpers::kToAosRef) ||
            (!target.isMethodCall && isSimpleCallName(target, collection_helpers::kToAosRef))) ||
           isCanonicalStdlibSoaHelperPath(resolvedTarget, collection_helpers::kToAosRef);
-      if ((matchesSoaToAosTarget || matchesBorrowedSoaToAosTarget) &&
-          target.args.size() == 1) {
-        return lockedState->resolveSoaVectorTarget(target.args.front(), elemType);
+      if ((matchesSoaToAosTarget || matchesBorrowedSoaToAosTarget) && target.args().size() == 1) {
+        return lockedState->resolveSoaVectorTarget(target.args().front(), elemType);
       }
     }
     if (inferCallBinding(target, binding)) {
@@ -538,7 +538,7 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     if (resolveBindingTarget(target, binding)) {
       return extractCollectionVectorElementType(binding, elemTypeOut);
     }
-    if (target.kind != Expr::Kind::Call) {
+    if (target.kind() != Expr::Kind::Call) {
       return false;
     }
     if (inferCallBinding(target, binding) &&
@@ -579,7 +579,7 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     if (resolveBindingTarget(target, binding)) {
       return extractValueBinding(binding);
     }
-    if (target.kind != Expr::Kind::Call) {
+    if (target.kind() != Expr::Kind::Call) {
       return false;
     }
     if (inferCallBinding(target, binding) &&
@@ -621,7 +621,7 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
             target, params, locals, resolveDirectReceiver, elemType)) {
       return true;
     }
-    if (target.kind == Expr::Kind::Call) {
+    if (target.kind() == Expr::Kind::Call) {
       std::string indexedElemType;
       if (lockedState->resolveIndexedArgsPackElementType(target, indexedElemType) &&
           extractCollectionElementType(indexedElemType, "soa", elemType)) {
@@ -646,8 +646,8 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
       }
       if (((!target.isMethodCall && isSimpleCallName(target, "to_soa")) ||
            resolveCalleePath(target) == "/to_soa") &&
-          target.args.size() == 1) {
-        return lockedState->resolveVectorTarget(target.args.front(), elemType);
+          target.args().size() == 1) {
+        return lockedState->resolveVectorTarget(target.args().front(), elemType);
       }
     }
     std::string inferredTypeText;
@@ -674,10 +674,11 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
       return false;
     }
     receiverIndexOut = 0;
-    if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.name.empty()) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
+        candidate.name().empty()) {
       return false;
     }
-    std::string normalized = candidate.name;
+    std::string normalized = candidate.name();
     if (!normalized.empty() && normalized.front() == '/') {
       normalized.erase(normalized.begin());
     }
@@ -690,14 +691,14 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     if (normalized != atPath && normalized != atUnsafePath) {
       return false;
     }
-    if (candidate.args.empty()) {
+    if (candidate.args().empty()) {
       return false;
     }
-    if (hasNamedArguments(candidate.argNames)) {
+    if (hasNamedArguments(candidate.argNames())) {
       bool foundValues = false;
-      for (size_t i = 0; i < candidate.args.size(); ++i) {
-        if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
-            *candidate.argNames[i] == "values") {
+      for (size_t i = 0; i < candidate.args().size(); ++i) {
+        if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+            *candidate.argNames()[i] == "values") {
           receiverIndexOut = i;
           foundValues = true;
           break;
@@ -707,14 +708,14 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
         receiverIndexOut = 0;
       }
     }
-    if (receiverIndexOut >= candidate.args.size()) {
+    if (receiverIndexOut >= candidate.args().size()) {
       return false;
     }
     std::string elemType;
-    return lockedState->resolveArgsPackAccessTarget(candidate.args[receiverIndexOut], elemType) ||
-           lockedState->resolveVectorTarget(candidate.args[receiverIndexOut], elemType) ||
-           lockedState->resolveArrayTarget(candidate.args[receiverIndexOut], elemType) ||
-           lockedState->resolveStringTarget(candidate.args[receiverIndexOut]);
+    return lockedState->resolveArgsPackAccessTarget(candidate.args()[receiverIndexOut], elemType) ||
+           lockedState->resolveVectorTarget(candidate.args()[receiverIndexOut], elemType) ||
+           lockedState->resolveArrayTarget(candidate.args()[receiverIndexOut], elemType) ||
+           lockedState->resolveStringTarget(candidate.args()[receiverIndexOut]);
   };
   populateBuiltinCollectionDispatchStringResolver(
       params,

@@ -31,10 +31,10 @@ PhaseStatus TypeCheckerExprs::rewriteVectorAndFieldAccessCalls(ExprCallContext &
   [[maybe_unused]] auto failExprRootDiagnostic = [&](std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
-  if (!expr.isMethodCall && isSimpleCallName(expr, "slice") && expr.args.size() == 3) {
+  if (!expr.isMethodCall && isSimpleCallName(expr, "slice") && expr.args().size() == 3) {
     std::string receiverTypeText;
     const bool receiverIsArray =
-        inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) &&
+        inference_.inferQueryExprTypeText(expr.args().front(), params, locals, receiverTypeText) &&
         [&]() {
           const std::string typeText =
               normalizeBindingTypeName(unwrapReferencePointerTypeText(receiverTypeText));
@@ -52,8 +52,8 @@ PhaseStatus TypeCheckerExprs::rewriteVectorAndFieldAccessCalls(ExprCallContext &
     return cc.done(validateExprFieldAccess(params, locals, expr));
   }
   bool handledFastNumericBuiltin = false;
-  if (!expr.isMethodCall && !hasNamedArguments(expr.argNames) && expr.templateArgs.empty() &&
-      !expr.hasBodyArguments && expr.bodyArguments.empty()) {
+  if (!expr.isMethodCall && !hasNamedArguments(expr.argNames()) && expr.templateArgs().empty() &&
+      !expr.hasBodyArguments && expr.bodyArguments().empty()) {
     std::string builtinName;
     std::string reflectedStructEqualityHelperPath;
     const bool shouldBypassFastNumericBuiltin =
@@ -73,29 +73,29 @@ PhaseStatus TypeCheckerExprs::rewriteVectorAndFieldAccessCalls(ExprCallContext &
   cc.vectorHelperCallReceiverIndex = 0;
   const std::string rootedVectorHelperPathPrefix(nameResolver_.rootedVectorHelperPrefix());
   const std::string unrootedVectorHelperPathPrefix(nameResolver_.unrootedVectorHelperPrefix());
-  if (expr.isMethodCall && !expr.args.empty() &&
-      (nameResolver_.normalizeCollectionMethodName(expr.name) == "count" ||
-       nameResolver_.normalizeCollectionMethodName(expr.name) == "capacity" ||
-       nameResolver_.normalizeCollectionMethodName(expr.name) == "at" ||
-       nameResolver_.normalizeCollectionMethodName(expr.name) == "at_unsafe")) {
+  if (expr.isMethodCall && !expr.args().empty() &&
+      (nameResolver_.normalizeCollectionMethodName(expr.name()) == "count" ||
+       nameResolver_.normalizeCollectionMethodName(expr.name()) == "capacity" ||
+       nameResolver_.normalizeCollectionMethodName(expr.name()) == "at" ||
+       nameResolver_.normalizeCollectionMethodName(expr.name()) == "at_unsafe")) {
     std::string receiverTypeText;
     const bool receiverIsVector =
-        inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) &&
+        inference_.inferQueryExprTypeText(expr.args().front(), params, locals, receiverTypeText) &&
         collection_helpers::isCollectionFamilyRoot(
             nameResolver_.inferMethodCollectionTypePathFromTypeText(receiverTypeText),
             collection_helpers::CollectionFamily::Vector);
     if (receiverIsVector) {
-      const std::string helperName = nameResolver_.normalizeCollectionMethodName(expr.name);
+      const std::string helperName = nameResolver_.normalizeCollectionMethodName(expr.name());
       const bool explicitArrayNamespace =
-          expr.namespacePrefix == "array" ||
-          collection_helpers::isCollectionFamilyRoot(expr.namespacePrefix,
+          expr.namespacePrefix() == "array" ||
+          collection_helpers::isCollectionFamilyRoot(expr.namespacePrefix(),
                                                      collection_helpers::CollectionFamily::Array) ||
-          collection_helpers::isRootedArrayPath(expr.name);
+          collection_helpers::isRootedArrayPath(expr.name());
       const bool explicitVectorNamespace =
-          expr.namespacePrefix == "vector" ||
+          expr.namespacePrefix() == "vector" ||
           collection_helpers::isCollectionFamilyRoot(
-              expr.namespacePrefix, collection_helpers::CollectionFamily::Vector) ||
-          expr.name.rfind(rootedVectorHelperPathPrefix, 0) == 0;
+              expr.namespacePrefix(), collection_helpers::CollectionFamily::Vector) ||
+          expr.name().rfind(rootedVectorHelperPathPrefix, 0) == 0;
       if (explicitArrayNamespace) {
         return cc.done(failExprRootDiagnostic("unknown method: /array/" + helperName));
       }
@@ -106,7 +106,7 @@ PhaseStatus TypeCheckerExprs::rewriteVectorAndFieldAccessCalls(ExprCallContext &
           return cc.done(failExprRootDiagnostic("unknown method: " + samePath));
         }
       }
-      if ((helperName == "at" || helperName == "at_unsafe") && expr.args.size() == 2) {
+      if ((helperName == "at" || helperName == "at_unsafe") && expr.args().size() == 2) {
         // A same-path user definition with a different index parameter
         // type (e.g. [bool] index instead of an integer) shadows this
         // integer-only check, but only when the call spells out the
@@ -117,11 +117,12 @@ PhaseStatus TypeCheckerExprs::rewriteVectorAndFieldAccessCalls(ExprCallContext &
             canonicalVectorCompatibilityHelperPathOrFallback(helperName);
         const auto canonicalHelperParamsIt = state_.paramsByDef.find(canonicalVectorHelperPath);
         const bool hasMatchingRealDefinitionArity =
-            expr.name == canonicalVectorHelperPath &&
+            expr.name() == canonicalVectorHelperPath &&
             canonicalHelperParamsIt != state_.paramsByDef.end() &&
-            canonicalHelperParamsIt->second.size() == expr.args.size();
+            canonicalHelperParamsIt->second.size() == expr.args().size();
         if (!hasMatchingRealDefinitionArity) {
-          const ReturnKind indexKind = inference_.inferExprReturnKind(expr.args[1], params, locals);
+          const ReturnKind indexKind =
+              inference_.inferExprReturnKind(expr.args()[1], params, locals);
           if (indexKind != ReturnKind::Int && indexKind != ReturnKind::Int64 &&
               (indexKind != ReturnKind::UInt64 && indexKind != ReturnKind::UInt8)) {
             return cc.done(failExprRootDiagnostic(helperName + " requires integer index"));
@@ -130,16 +131,17 @@ PhaseStatus TypeCheckerExprs::rewriteVectorAndFieldAccessCalls(ExprCallContext &
       }
     }
   }
-  if (expr.isMethodCall && !expr.args.empty()) {
+  if (expr.isMethodCall && !expr.args().empty()) {
     auto isVectorMutatorMethodName = [](std::string_view helperName) {
       return helperName == "push" || helperName == "pop" || helperName == "reserve" ||
              helperName == "clear" || helperName == "remove_at" || helperName == "remove_swap";
     };
     const std::string normalizedMutatorMethodName =
-        nameResolver_.normalizeCollectionMethodName(expr.name);
+        nameResolver_.normalizeCollectionMethodName(expr.name());
     if (isVectorMutatorMethodName(normalizedMutatorMethodName)) {
       std::string receiverTypeText;
-      if (inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText)) {
+      if (inference_.inferQueryExprTypeText(
+              expr.args().front(), params, locals, receiverTypeText)) {
         const std::string receiverCollectionType =
             nameResolver_.inferMethodCollectionTypePathFromTypeText(receiverTypeText);
         if (collection_helpers::isCollectionFamilyRoot(
@@ -154,11 +156,11 @@ PhaseStatus TypeCheckerExprs::rewriteVectorAndFieldAccessCalls(ExprCallContext &
       }
     }
     auto explicitVectorMutatorMethodPath = [&]() -> std::string {
-      std::string normalizedPrefix = expr.namespacePrefix;
+      std::string normalizedPrefix = expr.namespacePrefix();
       if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
         normalizedPrefix.erase(normalizedPrefix.begin());
       }
-      std::string normalizedName = expr.name;
+      std::string normalizedName = expr.name();
       if (!normalizedName.empty() && normalizedName.front() == '/') {
         normalizedName.erase(normalizedName.begin());
       }
@@ -184,16 +186,17 @@ PhaseStatus TypeCheckerExprs::rewriteVectorAndFieldAccessCalls(ExprCallContext &
     }();
     if (!explicitVectorMutatorMethodPath.empty()) {
       std::string receiverTypeText;
-      if (const Expr &receiverExpr = expr.args.front(); receiverExpr.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name)) {
+      if (const Expr &receiverExpr = expr.args().front(); receiverExpr.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name())) {
           receiverTypeText = bindingTypeText(*paramBinding);
-        } else if (auto localIt = locals.find(receiverExpr.name); localIt != locals.end()) {
+        } else if (auto localIt = locals.find(receiverExpr.name()); localIt != locals.end()) {
           receiverTypeText = bindingTypeText(localIt->second);
         }
       }
       const bool receiverIsVector =
-          (!receiverTypeText.empty() || inference_.inferQueryExprTypeText(
-                                            expr.args.front(), params, locals, receiverTypeText)) &&
+          (!receiverTypeText.empty() ||
+           inference_.inferQueryExprTypeText(
+               expr.args().front(), params, locals, receiverTypeText)) &&
           ([&]() {
             if (collection_helpers::isCollectionFamilyRoot(
                     nameResolver_.inferMethodCollectionTypePathFromTypeText(receiverTypeText),
@@ -269,7 +272,7 @@ PhaseStatus TypeCheckerExprs::resolveVectorHelperCalls(ExprCallContext &cc) {
                                              : vectorHelperCallResolvedPath;
     if (isStdNamespacedVectorCompatibilityHelperPath(resolvedVectorMutatorTarget,
                                                      statementOnlyVectorMutatorName)) {
-      for (const Expr &arg : expr.args) {
+      for (const Expr &arg : expr.args()) {
         if (!validateExpr(params, locals, arg)) {
           return cc.done(false);
         }
@@ -281,12 +284,12 @@ PhaseStatus TypeCheckerExprs::resolveVectorHelperCalls(ExprCallContext &cc) {
     return cc.done(failExprRootDiagnostic("return not allowed in expression context"));
   }
   auto isNonCtorWrapperReturnedBareVectorMethodWithoutHelper = [&]() {
-    if (!expr.isMethodCall || expr.args.empty() ||
-        (expr.name != "count" && expr.name != "capacity")) {
+    if (!expr.isMethodCall || expr.args().empty() ||
+        (expr.name() != "count" && expr.name() != "capacity")) {
       return false;
     }
-    const Expr &receiver = expr.args.front();
-    if (receiver.kind != Expr::Kind::Call || receiver.isBinding || receiver.isMethodCall) {
+    const Expr &receiver = expr.args().front();
+    if (receiver.kind() != Expr::Kind::Call || receiver.isBinding || receiver.isMethodCall) {
       return false;
     }
     std::string receiverTypeText;
@@ -308,13 +311,13 @@ PhaseStatus TypeCheckerExprs::resolveVectorHelperCalls(ExprCallContext &cc) {
         builtinCollectionName == "vector") {
       return false;
     }
-    const std::string methodPath = nameResolver_.preferredBareVectorHelperTarget(expr.name);
+    const std::string methodPath = nameResolver_.preferredBareVectorHelperTarget(expr.name());
     return !nameResolver_.hasDeclaredDefinitionPath(methodPath) &&
            !nameResolver_.hasImportedDefinitionPath(methodPath);
   };
   if (isNonCtorWrapperReturnedBareVectorMethodWithoutHelper()) {
     return cc.done(failExprRootDiagnostic("unknown method: " +
-                                          nameResolver_.rootedVectorHelperPath(expr.name)));
+                                          nameResolver_.rootedVectorHelperPath(expr.name())));
   }
   if (std::string userStructAccessPath; nameResolver_.resolveUserStructOwnAccessHelperCallPath(
           params, locals, expr, userStructAccessPath)) {
@@ -322,22 +325,22 @@ PhaseStatus TypeCheckerExprs::resolveVectorHelperCalls(ExprCallContext &cc) {
     // `at`: validate exactly like the explicit `/<Struct>/at(values, k)`
     // direct call, which is also the published direct-call target.
     Expr structAccessCall = expr;
-    structAccessCall.name = std::move(userStructAccessPath);
-    structAccessCall.namespacePrefix.clear();
+    structAccessCall.setName(std::move(userStructAccessPath));
+    structAccessCall.mutableNamespacePrefix().clear();
     return cc.done(validateExpr(params, locals, structAccessCall));
   }
   prepareExprDispatchBootstrap(params, locals, dispatchBootstrap);
-  if (!expr.isMethodCall && expr.namespacePrefix.empty() && expr.name == "at_unsafe" &&
-      expr.args.size() >= 2 && dispatchBootstrap.dispatchResolvers.resolveMapTarget != nullptr) {
+  if (!expr.isMethodCall && expr.namespacePrefix().empty() && expr.name() == "at_unsafe" &&
+      expr.args().size() >= 2 && dispatchBootstrap.dispatchResolvers.resolveMapTarget != nullptr) {
     std::string keyType;
     std::string valueType;
-    const bool firstArgIsMap =
-        dispatchBootstrap.dispatchResolvers.resolveMapTarget(expr.args.front(), keyType, valueType);
+    const bool firstArgIsMap = dispatchBootstrap.dispatchResolvers.resolveMapTarget(
+        expr.args().front(), keyType, valueType);
     bool laterArgIsMap = false;
     if (!firstArgIsMap) {
-      for (size_t argIndex = 1; argIndex < expr.args.size(); ++argIndex) {
+      for (size_t argIndex = 1; argIndex < expr.args().size(); ++argIndex) {
         if (dispatchBootstrap.dispatchResolvers.resolveMapTarget(
-                expr.args[argIndex], keyType, valueType)) {
+                expr.args()[argIndex], keyType, valueType)) {
           laterArgIsMap = true;
           break;
         }
@@ -383,11 +386,11 @@ PhaseStatus TypeCheckerExprs::resolveVectorHelperCalls(ExprCallContext &cc) {
   if (rewrittenPreDispatchDirectCall.has_value()) {
     return cc.done(validateExpr(params, locals, *rewrittenPreDispatchDirectCall));
   }
-  if (!expr.isMethodCall && expr.args.size() == 2 && !expr.name.empty() &&
-      expr.name.front() == '/' &&
-      expr.name.rfind(primec::collection_paths::modulePrefix(primec::collection_paths::kMapFolder),
-                      0) == 0) {
-    auto calleeParamsIt = state_.paramsByDef.find(expr.name);
+  if (!expr.isMethodCall && expr.args().size() == 2 && !expr.name().empty() &&
+      expr.name().front() == '/' &&
+      expr.name().rfind(
+          primec::collection_paths::modulePrefix(primec::collection_paths::kMapFolder), 0) == 0) {
+    auto calleeParamsIt = state_.paramsByDef.find(expr.name());
     if (calleeParamsIt != state_.paramsByDef.end() && !calleeParamsIt->second.empty()) {
       const BindingInfo &entriesBinding = calleeParamsIt->second.front().binding;
       std::string expectedKeyType;
@@ -401,11 +404,11 @@ PhaseStatus TypeCheckerExprs::resolveVectorHelperCalls(ExprCallContext &cc) {
               /*includeCanonicalMapValue=*/true) &&
           dispatchBootstrap.dispatchResolvers.resolveMapTarget != nullptr &&
           dispatchBootstrap.dispatchResolvers.resolveMapTarget(
-              expr.args.front(), actualKeyType, actualValueType) &&
+              expr.args().front(), actualKeyType, actualValueType) &&
           (normalizeBindingTypeName(expectedKeyType) != normalizeBindingTypeName(actualKeyType) ||
            normalizeBindingTypeName(expectedValueType) !=
                normalizeBindingTypeName(actualValueType))) {
-        return cc.done(failExprRootDiagnostic("argument type mismatch for " + expr.name +
+        return cc.done(failExprRootDiagnostic("argument type mismatch for " + expr.name() +
                                               " parameter " + calleeParamsIt->second.front().name));
       }
     }

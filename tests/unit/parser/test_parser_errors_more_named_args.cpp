@@ -152,13 +152,13 @@ main() {
   primec::Program program;
   std::string error;
   REQUIRE(parser.parse(program, error));
-  const auto &call = program.definitions[0].statements[0].args[0];
-  REQUIRE(call.args.size() == 2);
-  CHECK(call.args[0].isLambda);
-  REQUIRE_FALSE(call.args[0].lambdaCaptures.empty());
-  CHECK_FALSE(call.argNames[0].has_value());
-  REQUIRE(call.argNames[1].has_value());
-  CHECK(*call.argNames[1] == "a");
+  const auto &call = program.definitions[0].statements[0].args()[0];
+  REQUIRE(call.args().size() == 2);
+  CHECK(call.args()[0].isLambda);
+  REQUIRE_FALSE(call.args()[0].lambdaCaptures().empty());
+  CHECK_FALSE(call.argNames()[0].has_value());
+  REQUIRE(call.argNames()[1].has_value());
+  CHECK(*call.argNames()[1] == "a");
 }
 
 TEST_CASE("a keyword label still fails to parse") {

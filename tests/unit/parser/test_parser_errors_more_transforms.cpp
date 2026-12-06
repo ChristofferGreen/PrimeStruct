@@ -222,12 +222,12 @@ main() {
   const auto &statements = program.definitions[0].statements;
   REQUIRE(statements.size() == 1);
   const auto &call = statements[0];
-  REQUIRE(call.kind == primec::Expr::Kind::Call);
-  REQUIRE(call.args.size() == 1);
-  const auto &arg = call.args[0];
-  REQUIRE(arg.kind == primec::Expr::Kind::Call);
+  REQUIRE(call.kind() == primec::Expr::Kind::Call);
+  REQUIRE(call.args().size() == 1);
+  const auto &arg = call.args()[0];
+  REQUIRE(arg.kind() == primec::Expr::Kind::Call);
   CHECK(arg.isBinding);
-  CHECK(arg.args.empty());
+  CHECK(arg.args().empty());
 }
 
 TEST_CASE("binding-like transforms allow paren call") {
@@ -248,9 +248,9 @@ main() {
   const auto &statements = program.definitions[0].statements;
   REQUIRE(statements.size() == 2);
   const auto &call = statements[0];
-  REQUIRE(call.kind == primec::Expr::Kind::Call);
-  REQUIRE(call.transforms.size() == 1);
-  CHECK(call.transforms[0].name == "i32");
+  REQUIRE(call.kind() == primec::Expr::Kind::Call);
+  REQUIRE(call.transforms().size() == 1);
+  CHECK(call.transforms()[0].name == "i32");
 }
 
 TEST_CASE("binding initializer rejects return without value") {

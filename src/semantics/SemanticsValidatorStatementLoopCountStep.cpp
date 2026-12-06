@@ -6,17 +6,18 @@ namespace primec::semantics {
 
 std::optional<uint64_t> runSemanticsValidatorStatementKnownIterationCountStep(const Expr &countExpr,
                                                                                bool allowBoolCount) {
-  if (allowBoolCount && countExpr.kind == Expr::Kind::BoolLiteral) {
+  if (allowBoolCount && countExpr.kind() == Expr::Kind::BoolLiteral) {
     return countExpr.boolValue ? 1u : 0u;
   }
-  if (countExpr.kind != Expr::Kind::Literal) {
+  if (countExpr.kind() != Expr::Kind::Literal) {
     return std::nullopt;
   }
   if (countExpr.isUnsigned) {
-    return countExpr.literalValue;
+    return countExpr.literalValue();
   }
-  const int64_t signedCount = countExpr.intWidth == 32 ? static_cast<int32_t>(countExpr.literalValue)
-                                                       : static_cast<int64_t>(countExpr.literalValue);
+  const int64_t signedCount = countExpr.intWidth == 32
+                                  ? static_cast<int32_t>(countExpr.literalValue())
+                                  : static_cast<int64_t>(countExpr.literalValue());
   if (signedCount <= 0) {
     return 0u;
   }
@@ -33,13 +34,13 @@ bool runSemanticsValidatorStatementCanIterateMoreThanOnceStep(const Expr &countE
 }
 
 bool runSemanticsValidatorStatementIsNegativeIntegerLiteralStep(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Literal || expr.isUnsigned) {
+  if (expr.kind() != Expr::Kind::Literal || expr.isUnsigned) {
     return false;
   }
   if (expr.intWidth == 32) {
-    return static_cast<int32_t>(expr.literalValue) < 0;
+    return static_cast<int32_t>(expr.literalValue()) < 0;
   }
-  return static_cast<int64_t>(expr.literalValue) < 0;
+  return static_cast<int64_t>(expr.literalValue()) < 0;
 }
 
 LoopCountProbeSnapshotForTesting probeLoopCountForTesting(const Expr &countExpr, bool allowBoolCount) {

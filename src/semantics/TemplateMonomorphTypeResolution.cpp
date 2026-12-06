@@ -854,7 +854,7 @@ std::string resolveCalleePath(const Expr &expr,
     if (!semantics::getBuiltinCollectionName(expr, builtinCollection)) {
       return resolvedPath;
     }
-    if (expr.name != builtinCollection) {
+    if (expr.name() != builtinCollection) {
       return resolvedPath;
     }
     if (std::string constructorPath =
@@ -906,8 +906,8 @@ std::string resolveCalleePath(const Expr &expr,
           const std::string_view spellingLeaf =
               slash == std::string_view::npos ? spelling : spelling.substr(slash + 1);
           if (spelling.empty() || spelling.front() != '/' ||
-              (spellingLeaf != expr.name &&
-               resolveStdlibSurfaceMemberName(metadata, spelling) != expr.name)) {
+              (spellingLeaf != expr.name() &&
+               resolveStdlibSurfaceMemberName(metadata, spelling) != expr.name())) {
             continue;
           }
           const std::string path(spelling);
@@ -962,7 +962,7 @@ std::string resolveCalleePath(const Expr &expr,
     }
     return {};
   };
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return "";
   }
   auto isExplicitRemovedKeyValueCompatibilityPath = [&](std::string_view path) -> bool {
@@ -1021,11 +1021,10 @@ std::string resolveCalleePath(const Expr &expr,
                : std::string{};
   };
   std::string builtinCollection;
-  if (!expr.isMethodCall &&
-      semantics::getBuiltinCollectionName(expr, builtinCollection) &&
-      expr.name == builtinCollection) {
+  if (!expr.isMethodCall && semantics::getBuiltinCollectionName(expr, builtinCollection) &&
+      expr.name() == builtinCollection) {
     if (const std::string *importAlias =
-            lookupScopedImportAliasForNamespace(expr.name, namespacePrefix, ctx);
+            lookupScopedImportAliasForNamespace(expr.name(), namespacePrefix, ctx);
         importAlias != nullptr) {
       const std::string constructorAlias =
           metadataBackedKeyValueConstructorAliasRewritePath(*importAlias);
@@ -1035,25 +1034,23 @@ std::string resolveCalleePath(const Expr &expr,
     }
     return finalizeResolvedPath("/" + builtinCollection);
   }
-  if (!expr.name.empty() && expr.name[0] == '/') {
+  if (!expr.name().empty() && expr.name()[0] == '/') {
     if (!usesStdlibScopedImportAliases(namespacePrefix, ctx) &&
-        isExplicitRemovedKeyValueCompatibilityPath(expr.name)) {
-      return finalizeResolvedPath(expr.name);
+        isExplicitRemovedKeyValueCompatibilityPath(expr.name())) {
+      return finalizeResolvedPath(expr.name());
     }
-    if (std::string stdlibSurfacePath =
-            resolveRootedStdlibSurfaceCompatibilityPath(expr.name);
+    if (std::string stdlibSurfacePath = resolveRootedStdlibSurfaceCompatibilityPath(expr.name());
         !stdlibSurfacePath.empty()) {
       return finalizeResolvedPath(stdlibSurfacePath);
     }
-    if (std::string classifierPath =
-            classifierCanonicalCollectionPath(expr.name);
+    if (std::string classifierPath = classifierCanonicalCollectionPath(expr.name());
         !classifierPath.empty()) {
       return finalizeResolvedPath(classifierPath);
     }
-    return finalizeResolvedPath(expr.name);
+    return finalizeResolvedPath(expr.name());
   }
-  if (expr.name.find('/') != std::string::npos) {
-    const std::string rootedPath = "/" + expr.name;
+  if (expr.name().find('/') != std::string::npos) {
+    const std::string rootedPath = "/" + expr.name();
     if (!usesStdlibScopedImportAliases(namespacePrefix, ctx) &&
         isExplicitRemovedKeyValueCompatibilityPath(rootedPath)) {
       return finalizeResolvedPath(rootedPath);
@@ -1071,7 +1068,7 @@ std::string resolveCalleePath(const Expr &expr,
     return finalizeResolvedPath(rootedPath);
   }
   if (namespacePrefix.empty() && !ctx.currentDefinitionPath.empty()) {
-    const std::string localDefinitionPath = ctx.currentDefinitionPath + "/" + expr.name;
+    const std::string localDefinitionPath = ctx.currentDefinitionPath + "/" + expr.name();
     if (ctx.sourceDefs.count(localDefinitionPath) > 0 ||
         ctx.helperOverloads.count(localDefinitionPath) > 0) {
       return finalizeResolvedPath(localDefinitionPath);
@@ -1082,12 +1079,12 @@ std::string resolveCalleePath(const Expr &expr,
     const std::string_view suffix = lastSlash == std::string::npos
                                         ? std::string_view(namespacePrefix)
                                         : std::string_view(namespacePrefix).substr(lastSlash + 1);
-    if (suffix == expr.name && ctx.sourceDefs.count(namespacePrefix) > 0) {
+    if (suffix == expr.name() && ctx.sourceDefs.count(namespacePrefix) > 0) {
       return finalizeResolvedPath(namespacePrefix);
     }
     std::string prefix = namespacePrefix;
     while (!prefix.empty()) {
-      std::string candidate = prefix + "/" + expr.name;
+      std::string candidate = prefix + "/" + expr.name();
       if (ctx.sourceDefs.count(candidate) > 0 || ctx.helperOverloads.count(candidate) > 0) {
         return finalizeResolvedPath(candidate);
       }
@@ -1099,12 +1096,12 @@ std::string resolveCalleePath(const Expr &expr,
     }
     // The walk above stops before the root scope: a struct method (`/Box/call`) or namespaced definition calling a
     // root-level template (`/ident`) must still find it.
-    if (const std::string rootCandidate = "/" + expr.name;
+    if (const std::string rootCandidate = "/" + expr.name();
         ctx.sourceDefs.count(rootCandidate) > 0 || ctx.helperOverloads.count(rootCandidate) > 0) {
       return finalizeResolvedPath(rootCandidate);
     }
     if (const std::string *importAlias =
-            lookupScopedImportAliasForNamespace(expr.name, namespacePrefix, ctx);
+            lookupScopedImportAliasForNamespace(expr.name(), namespacePrefix, ctx);
         importAlias != nullptr) {
       return finalizeResolvedPath(rewriteBuiltinCollectionImportAlias(*importAlias));
     }
@@ -1112,14 +1109,15 @@ std::string resolveCalleePath(const Expr &expr,
         !stdlibSurfaceAlias.empty()) {
       return finalizeResolvedPath(stdlibSurfaceAlias);
     }
-    return finalizeResolvedPath(rewriteBuiltinCollectionImportAlias(namespacePrefix + "/" + expr.name));
+    return finalizeResolvedPath(
+        rewriteBuiltinCollectionImportAlias(namespacePrefix + "/" + expr.name()));
   }
-  std::string root = "/" + expr.name;
+  std::string root = "/" + expr.name();
   if (ctx.sourceDefs.count(root) > 0) {
     return finalizeResolvedPath(root);
   }
   if (const std::string *importAlias =
-          lookupScopedImportAliasForNamespace(expr.name, namespacePrefix, ctx);
+          lookupScopedImportAliasForNamespace(expr.name(), namespacePrefix, ctx);
       importAlias != nullptr) {
     return finalizeResolvedPath(rewriteBuiltinCollectionImportAlias(*importAlias));
   }

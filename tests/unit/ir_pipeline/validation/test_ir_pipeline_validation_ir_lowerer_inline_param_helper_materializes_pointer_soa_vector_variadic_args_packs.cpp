@@ -6,11 +6,11 @@ TEST_CASE("ir lowerer inline param helper materializes pointer soa variadic args
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo leftInfo;
@@ -121,8 +121,8 @@ TEST_CASE("ir lowerer inline param helper materializes mixed pointer soa variadi
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "head";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("head");
   primec::Expr spreadArg = primec::validation_test_support::makeSpreadNameExpr("source");
 
   primec::ir_lowerer::LocalMap callerLocals;
@@ -186,7 +186,7 @@ TEST_CASE("ir lowerer inline param helper materializes mixed pointer soa variadi
               [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return true; },
           .emitExpr =
               [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
-                if (arg.name != "head") {
+                if (arg.name() != "head") {
                   return false;
                 }
                 instructions.push_back({primec::IrOpcode::LoadLocal, 21u});
@@ -556,11 +556,11 @@ TEST_CASE("ir lowerer inline param helper materializes direct pointer imported S
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo leftInfo;
@@ -603,7 +603,7 @@ TEST_CASE("ir lowerer inline param helper materializes direct pointer imported S
       instructions,
       error,
       [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
-        const auto it = callerLocals.find(arg.name);
+        const auto it = callerLocals.find(arg.name());
         instructions.push_back(
             {primec::IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
         return true;

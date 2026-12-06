@@ -26,9 +26,9 @@ void TypeCheckerExprs::prepareExprResolvedCallSetup(
 
   const bool isResolvedStructConstructorCall =
       calleeParams.empty() && state_.structNames.count(resolved) > 0;
-  if (isResolvedStructConstructorCall && expr.args.empty() &&
-      !hasNamedArguments(expr.argNames) && !expr.hasBodyArguments &&
-      expr.bodyArguments.empty()) {
+  if (isResolvedStructConstructorCall && expr.args().empty() &&
+      !hasNamedArguments(expr.argNames()) && !expr.hasBodyArguments &&
+      expr.bodyArguments().empty()) {
     contextOut.resolvedStructConstructorZeroArgDiagnostic.clear();
   }
 

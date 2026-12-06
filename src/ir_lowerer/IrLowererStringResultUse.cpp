@@ -19,7 +19,7 @@ bool isPrintCall(const Expr &call) {
   if (call.isMethodCall) {
     return false;
   }
-  const std::string_view leaf = callLeaf(call.name);
+  const std::string_view leaf = callLeaf(call.name());
   return leaf == "print" || leaf == "print_line" || leaf == "print_error" ||
          leaf == "print_line_error";
 }
@@ -30,33 +30,33 @@ bool callTakesStringIndex(
     const std::unordered_map<std::string, const Definition *> &definitionsByPath,
     const Expr &call,
     size_t index) {
-  if (call.isMethodCall || call.resolvedCallPath.empty()) {
+  if (call.isMethodCall || call.resolvedCallPath().empty()) {
     return false;
   }
-  const auto calleeIt = definitionsByPath.find(call.resolvedCallPath);
+  const auto calleeIt = definitionsByPath.find(call.resolvedCallPath());
   if (calleeIt == definitionsByPath.end() || calleeIt->second == nullptr ||
       index >= calleeIt->second->parameters.size()) {
     return false;
   }
   const Expr &param = calleeIt->second->parameters[index];
   return !paramHasMutTransform(param) &&
-         stringParameterUsedOnlyAsIndexReads(*calleeIt->second, param.name);
+         stringParameterUsedOnlyAsIndexReads(*calleeIt->second, param.name());
 }
 
 bool isIndexRead(const std::unordered_map<std::string, const Definition *> &definitionsByPath,
                  const Expr &call,
                  const Expr *parent) {
-  if (parent == nullptr || parent->kind != Expr::Kind::Call) {
+  if (parent == nullptr || parent->kind() != Expr::Kind::Call) {
     return false;
   }
   if (isPrintCall(*parent) || isFileOpenWithPath(*parent)) {
     return true;
   }
-  if (parent->args.size() == 1 && callLeaf(parent->name) == "count") {
+  if (parent->args().size() == 1 && callLeaf(parent->name()) == "count") {
     return true;
   }
-  for (size_t index = 0; index < parent->args.size(); ++index) {
-    if (&parent->args[index] == &call) {
+  for (size_t index = 0; index < parent->args().size(); ++index) {
+    if (&parent->args()[index] == &call) {
       return callTakesStringIndex(definitionsByPath, *parent, index);
     }
   }
@@ -70,20 +70,20 @@ struct StringResultSites {
 };
 
 bool isCallSite(const StringResultSites &sites, const Expr &expr) {
-  return expr.kind == Expr::Kind::Call &&
-         (expr.resolvedCallPath == sites.path || callLeaf(expr.name) == sites.leaf);
+  return expr.kind() == Expr::Kind::Call &&
+         (expr.resolvedCallPath() == sites.path || callLeaf(expr.name()) == sites.leaf);
 }
 
 bool sitesAreIndexReads(const StringResultSites &sites, const Expr &expr, const Expr *parent) {
   if (isCallSite(sites, expr) && !isIndexRead(sites.definitionsByPath, expr, parent)) {
     return false;
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     if (!sitesAreIndexReads(sites, arg, &expr)) {
       return false;
     }
   }
-  for (const Expr &bodyArg : expr.bodyArguments) {
+  for (const Expr &bodyArg : expr.bodyArguments()) {
     if (!sitesAreIndexReads(sites, bodyArg, &expr)) {
       return false;
     }

@@ -414,12 +414,12 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &blockCall = *program.definitions[0].returnExpr;
-  REQUIRE(blockCall.bodyArguments.size() == 2);
-  const auto &helperExpr = blockCall.bodyArguments[0];
-  REQUIRE(helperExpr.transforms.size() == 2);
-  CHECK(helperExpr.transforms[0].name == "operators");
-  CHECK(helperExpr.transforms[0].phase == primec::TransformPhase::Text);
-  CHECK(helperExpr.transforms[1].name == "return");
+  REQUIRE(blockCall.bodyArguments().size() == 2);
+  const auto &helperExpr = blockCall.bodyArguments()[0];
+  REQUIRE(helperExpr.transforms().size() == 2);
+  CHECK(helperExpr.transforms()[0].name == "operators");
+  CHECK(helperExpr.transforms()[0].phase == primec::TransformPhase::Text);
+  CHECK(helperExpr.transforms()[1].name == "return");
 }
 
 TEST_CASE("parses semantic transform with parenthesized second argument") {

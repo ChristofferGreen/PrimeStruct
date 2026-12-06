@@ -58,7 +58,7 @@ void appendNoEffects(Definition &helper) {
 }
 
 void appendPublicVisibility(Expr &binding) {
-  appendPublicTransform(binding.transforms);
+  appendPublicTransform(binding.mutableTransforms());
 }
 
 Expr makeTypeBinding(const std::string &bindingName,
@@ -66,38 +66,39 @@ Expr makeTypeBinding(const std::string &bindingName,
                      const std::string &namespacePrefix,
                      bool isMutable) {
   Expr binding;
+  binding.setKind(Expr::Kind::Call);
   binding.isBinding = true;
-  binding.name = bindingName;
-  binding.namespacePrefix = namespacePrefix;
+  binding.setName(bindingName);
+  binding.setNamespacePrefix(namespacePrefix);
   Transform typeTransform;
   splitTypeSpelling(typeName, typeTransform.name, typeTransform.templateArgs);
-  binding.transforms.push_back(std::move(typeTransform));
+  binding.mutableTransforms().push_back(std::move(typeTransform));
   if (isMutable) {
     Transform mutTransform;
     mutTransform.name = "mut";
-    binding.transforms.push_back(std::move(mutTransform));
+    binding.mutableTransforms().push_back(std::move(mutTransform));
   }
   return binding;
 }
 
 Expr makeNameExpr(const std::string &name) {
   Expr expr;
-  expr.kind = Expr::Kind::Name;
-  expr.name = name;
+  expr.setKind(Expr::Kind::Name);
+  expr.setName(name);
   return expr;
 }
 
 Expr makeBoolLiteralExpr(bool value) {
   Expr expr;
-  expr.kind = Expr::Kind::BoolLiteral;
+  expr.setKind(Expr::Kind::BoolLiteral);
   expr.boolValue = value;
   return expr;
 }
 
 Expr makeI32LiteralExpr(uint64_t value) {
   Expr expr;
-  expr.kind = Expr::Kind::Literal;
-  expr.literalValue = value;
+  expr.setKind(Expr::Kind::Literal);
+  expr.setLiteralValue(value);
   expr.intWidth = 32;
   expr.isUnsigned = false;
   return expr;
@@ -105,8 +106,8 @@ Expr makeI32LiteralExpr(uint64_t value) {
 
 Expr makeU64LiteralExpr(uint64_t value) {
   Expr expr;
-  expr.kind = Expr::Kind::Literal;
-  expr.literalValue = value;
+  expr.setKind(Expr::Kind::Literal);
+  expr.setLiteralValue(value);
   expr.intWidth = 64;
   expr.isUnsigned = true;
   return expr;
@@ -114,46 +115,46 @@ Expr makeU64LiteralExpr(uint64_t value) {
 
 Expr makeStringLiteralExpr(const std::string &value) {
   Expr expr;
-  expr.kind = Expr::Kind::StringLiteral;
-  expr.stringValue = escapeStringLiteral(value);
+  expr.setKind(Expr::Kind::StringLiteral);
+  expr.setStringValue(escapeStringLiteral(value));
   return expr;
 }
 
 Expr makeReturnStatementExpr(Expr valueExpr) {
   Expr returnCall;
-  returnCall.kind = Expr::Kind::Call;
-  returnCall.name = "return";
-  returnCall.args.push_back(std::move(valueExpr));
-  returnCall.argNames.push_back(std::nullopt);
+  returnCall.setKind(Expr::Kind::Call);
+  returnCall.setName("return");
+  returnCall.mutableArgs().push_back(std::move(valueExpr));
+  returnCall.mutableArgNames().push_back(std::nullopt);
   return returnCall;
 }
 
 Expr makeBinaryCallExpr(const std::string &name, Expr left, Expr right) {
   Expr call;
-  call.kind = Expr::Kind::Call;
-  call.name = name;
-  call.args.push_back(std::move(left));
-  call.argNames.push_back(std::nullopt);
-  call.args.push_back(std::move(right));
-  call.argNames.push_back(std::nullopt);
+  call.setKind(Expr::Kind::Call);
+  call.setName(name);
+  call.mutableArgs().push_back(std::move(left));
+  call.mutableArgNames().push_back(std::nullopt);
+  call.mutableArgs().push_back(std::move(right));
+  call.mutableArgNames().push_back(std::nullopt);
   return call;
 }
 
 Expr makeBraceConstructorCall(const std::string &typeName) {
   Expr call;
-  call.kind = Expr::Kind::Call;
+  call.setKind(Expr::Kind::Call);
   call.isBraceConstructor = true;
-  splitTypeSpelling(typeName, call.name, call.templateArgs);
+  splitTypeSpelling(typeName, call.mutableName(), call.mutableTemplateArgs());
   return call;
 }
 
 Expr makeFieldAccessExpr(const std::string &receiverName, const std::string &fieldName) {
   Expr fieldAccess;
-  fieldAccess.kind = Expr::Kind::Call;
+  fieldAccess.setKind(Expr::Kind::Call);
   fieldAccess.isFieldAccess = true;
-  fieldAccess.name = fieldName;
-  fieldAccess.args.push_back(makeNameExpr(receiverName));
-  fieldAccess.argNames.push_back(std::nullopt);
+  fieldAccess.setName(fieldName);
+  fieldAccess.mutableArgs().push_back(makeNameExpr(receiverName));
+  fieldAccess.mutableArgNames().push_back(std::nullopt);
   return fieldAccess;
 }
 
@@ -168,33 +169,33 @@ Expr makeFieldComparisonExpr(const std::string &comparisonName,
 
 Expr makeEnvelopeExpr(const std::string &name, std::vector<Expr> bodyArguments) {
   Expr envelope;
-  envelope.kind = Expr::Kind::Call;
-  envelope.name = name;
+  envelope.setKind(Expr::Kind::Call);
+  envelope.setName(name);
   envelope.hasBodyArguments = true;
-  envelope.bodyArguments = std::move(bodyArguments);
+  envelope.mutableBodyArguments() = std::move(bodyArguments);
   return envelope;
 }
 
 Expr makeIfStatementExpr(Expr conditionExpr, Expr thenEnvelopeExpr, Expr elseEnvelopeExpr) {
   Expr ifCall;
-  ifCall.kind = Expr::Kind::Call;
-  ifCall.name = "if";
-  ifCall.args.push_back(std::move(conditionExpr));
-  ifCall.argNames.push_back(std::nullopt);
-  ifCall.args.push_back(std::move(thenEnvelopeExpr));
-  ifCall.argNames.push_back(std::nullopt);
-  ifCall.args.push_back(std::move(elseEnvelopeExpr));
-  ifCall.argNames.push_back(std::nullopt);
+  ifCall.setKind(Expr::Kind::Call);
+  ifCall.setName("if");
+  ifCall.mutableArgs().push_back(std::move(conditionExpr));
+  ifCall.mutableArgNames().push_back(std::nullopt);
+  ifCall.mutableArgs().push_back(std::move(thenEnvelopeExpr));
+  ifCall.mutableArgNames().push_back(std::nullopt);
+  ifCall.mutableArgs().push_back(std::move(elseEnvelopeExpr));
+  ifCall.mutableArgNames().push_back(std::nullopt);
   return ifCall;
 }
 
 Expr makeOkResultExpr() {
   Expr okResultCall;
-  okResultCall.kind = Expr::Kind::Call;
+  okResultCall.setKind(Expr::Kind::Call);
   okResultCall.isMethodCall = true;
-  okResultCall.name = "ok";
-  okResultCall.args.push_back(makeNameExpr("Result"));
-  okResultCall.argNames.push_back(std::nullopt);
+  okResultCall.setName("ok");
+  okResultCall.mutableArgs().push_back(makeNameExpr("Result"));
+  okResultCall.mutableArgNames().push_back(std::nullopt);
   return okResultCall;
 }
 

@@ -46,10 +46,10 @@ struct BorrowTestHarness {
         sumNames,
         importAliases,
         [](const Expr &expr) {
-          if (expr.name.rfind('/', 0) == 0) {
-            return expr.name;
+          if (expr.name().rfind('/', 0) == 0) {
+            return expr.name();
           }
-          return "/" + expr.name;
+          return "/" + expr.name();
         },
         [](const std::vector<ParameterInfo> &,
            const std::unordered_map<std::string, BindingInfo> &,
@@ -138,8 +138,8 @@ struct BorrowTestHarness {
 
 Expr makeName(const std::string &name, int line = 0, int col = 0) {
   Expr expr;
-  expr.kind = Expr::Kind::Name;
-  expr.name = name;
+  expr.setKind(Expr::Kind::Name);
+  expr.setName(name);
   expr.sourceLine = line;
   expr.sourceColumn = col;
   return expr;
@@ -147,9 +147,9 @@ Expr makeName(const std::string &name, int line = 0, int col = 0) {
 
 Expr makeCall(const std::string &name, std::vector<Expr> args = {}, bool isFieldAccess = false) {
   Expr expr;
-  expr.kind = Expr::Kind::Call;
-  expr.name = name;
-  expr.args = std::move(args);
+  expr.setKind(Expr::Kind::Call);
+  expr.setName(name);
+  expr.mutableArgs() = std::move(args);
   expr.isFieldAccess = isFieldAccess;
   return expr;
 }
@@ -167,7 +167,7 @@ TEST_CASE("BorrowChecker respects write targets and expires dead reference borro
 
   Expr refBinding;
   refBinding.isBinding = true;
-  refBinding.name = "r";
+  refBinding.setName("r");
 
   std::unordered_map<std::string, BindingInfo> locals;
   BindingInfo ownerBinding;
@@ -250,8 +250,8 @@ TEST_CASE("BorrowChecker tracks active borrows, conflicts, container views, and 
                true);
   const Expr *root = BorrowChecker::containerPlaceRoot(nestedPlace);
   REQUIRE(root != nullptr);
-  CHECK(root->kind == Expr::Kind::Name);
-  CHECK(root->name == "ptr");
+  CHECK(root->kind() == Expr::Kind::Name);
+  CHECK(root->name() == "ptr");
 
   Expr site1 = makeName("nums", 10, 4);
   Expr site2 = makeName("nums", 12, 4);

@@ -28,9 +28,9 @@ run_countdown(start) {
   REQUIRE(program.definitions[0].parameters.size() == 1);
   const auto &parameter = program.definitions[0].parameters[0];
   CHECK(parameter.isBinding);
-  CHECK(parameter.name == "start");
-  CHECK(parameter.transforms.empty());
-  CHECK(parameter.args.empty());
+  CHECK(parameter.name() == "start");
+  CHECK(parameter.transforms().empty());
+  CHECK(parameter.args().empty());
 }
 
 TEST_CASE("parses definition without parameter list") {
@@ -150,8 +150,8 @@ main() {
   REQUIRE(helperDef != nullptr);
   CHECK(helperDef->namespacePrefix == "/main");
   REQUIRE(mainDef->statements.size() == 1);
-  CHECK(mainDef->statements[0].kind == primec::Expr::Kind::Call);
-  CHECK(mainDef->statements[0].name == "return");
+  CHECK(mainDef->statements[0].kind() == primec::Expr::Kind::Call);
+  CHECK(mainDef->statements[0].name() == "return");
 }
 
 TEST_CASE("parses lambda expressions in bodies") {
@@ -167,16 +167,16 @@ main() {
   const auto &mainDef = program.definitions[0];
   REQUIRE(mainDef.statements.size() == 1);
   const auto &returnCall = mainDef.statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.name == "return");
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &lambdaExpr = returnCall.args[0];
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.name() == "return");
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &lambdaExpr = returnCall.args()[0];
   CHECK(lambdaExpr.isLambda);
-  CHECK(lambdaExpr.lambdaCaptures.empty());
-  REQUIRE(lambdaExpr.args.size() == 1);
-  CHECK(lambdaExpr.args[0].isBinding);
+  CHECK(lambdaExpr.lambdaCaptures().empty());
+  REQUIRE(lambdaExpr.args().size() == 1);
+  CHECK(lambdaExpr.args()[0].isBinding);
   CHECK(lambdaExpr.hasBodyArguments);
-  REQUIRE(lambdaExpr.bodyArguments.size() == 1);
+  REQUIRE(lambdaExpr.bodyArguments().size() == 1);
 }
 
 TEST_CASE("parses lambda expressions after earlier call arguments") {
@@ -192,17 +192,17 @@ main() {
   const auto &mainDef = program.definitions[0];
   REQUIRE(mainDef.statements.size() == 1);
   const auto &fooCall = mainDef.statements[0];
-  REQUIRE(fooCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(fooCall.name == "foo");
-  REQUIRE(fooCall.args.size() == 2);
-  CHECK(fooCall.args[0].kind == primec::Expr::Kind::Literal);
-  const auto &lambdaExpr = fooCall.args[1];
+  REQUIRE(fooCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(fooCall.name() == "foo");
+  REQUIRE(fooCall.args().size() == 2);
+  CHECK(fooCall.args()[0].kind() == primec::Expr::Kind::Literal);
+  const auto &lambdaExpr = fooCall.args()[1];
   CHECK(lambdaExpr.isLambda);
-  CHECK(lambdaExpr.lambdaCaptures.empty());
-  REQUIRE(lambdaExpr.args.size() == 1);
-  CHECK(lambdaExpr.args[0].isBinding);
+  CHECK(lambdaExpr.lambdaCaptures().empty());
+  REQUIRE(lambdaExpr.args().size() == 1);
+  CHECK(lambdaExpr.args()[0].isBinding);
   CHECK(lambdaExpr.hasBodyArguments);
-  REQUIRE(lambdaExpr.bodyArguments.size() == 1);
+  REQUIRE(lambdaExpr.bodyArguments().size() == 1);
 }
 
 TEST_CASE("parses lambda return inside void definitions") {
@@ -219,11 +219,11 @@ main() {
   REQUIRE(mainDef.statements.size() == 1);
   const auto &lambdaExpr = mainDef.statements[0];
   REQUIRE(lambdaExpr.isLambda);
-  REQUIRE(lambdaExpr.bodyArguments.size() == 1);
-  const auto &returnCall = lambdaExpr.bodyArguments[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  CHECK(returnCall.name == "return");
-  REQUIRE(returnCall.args.size() == 1);
+  REQUIRE(lambdaExpr.bodyArguments().size() == 1);
+  const auto &returnCall = lambdaExpr.bodyArguments()[0];
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  CHECK(returnCall.name() == "return");
+  REQUIRE(returnCall.args().size() == 1);
 }
 
 TEST_CASE("parses lambda captures with separators") {
@@ -236,14 +236,14 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   const auto &returnCall = program.definitions[0].statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &lambdaExpr = returnCall.args[0];
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &lambdaExpr = returnCall.args()[0];
   REQUIRE(lambdaExpr.isLambda);
-  REQUIRE(lambdaExpr.lambdaCaptures.size() == 3);
-  CHECK(lambdaExpr.lambdaCaptures[0] == "value x");
-  CHECK(lambdaExpr.lambdaCaptures[1] == "ref y");
-  CHECK(lambdaExpr.lambdaCaptures[2] == "=");
+  REQUIRE(lambdaExpr.lambdaCaptures().size() == 3);
+  CHECK(lambdaExpr.lambdaCaptures()[0] == "value x");
+  CHECK(lambdaExpr.lambdaCaptures()[1] == "ref y");
+  CHECK(lambdaExpr.lambdaCaptures()[2] == "=");
 }
 
 TEST_CASE("parses lambda captures with comment-only separators") {
@@ -256,11 +256,11 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   const auto &returnCall = program.definitions[0].statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &lambdaExpr = returnCall.args[0];
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &lambdaExpr = returnCall.args()[0];
   REQUIRE(lambdaExpr.isLambda);
-  CHECK(lambdaExpr.lambdaCaptures.empty());
+  CHECK(lambdaExpr.lambdaCaptures().empty());
 }
 
 TEST_CASE("parses lambda capture ampersand") {
@@ -273,12 +273,12 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   const auto &returnCall = program.definitions[0].statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &lambdaExpr = returnCall.args[0];
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &lambdaExpr = returnCall.args()[0];
   REQUIRE(lambdaExpr.isLambda);
-  REQUIRE(lambdaExpr.lambdaCaptures.size() == 1);
-  CHECK(lambdaExpr.lambdaCaptures[0] == "&");
+  REQUIRE(lambdaExpr.lambdaCaptures().size() == 1);
+  CHECK(lambdaExpr.lambdaCaptures()[0] == "&");
 }
 
 TEST_CASE("parses lambda with semicolon-only parameter list") {
@@ -293,17 +293,17 @@ main() {
   const auto &mainDef = program.definitions[0];
   REQUIRE(mainDef.statements.size() == 1);
   const auto &returnCall = mainDef.statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.name == "return");
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &lambdaExpr = returnCall.args[0];
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.name() == "return");
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &lambdaExpr = returnCall.args()[0];
   REQUIRE(lambdaExpr.isLambda);
-  CHECK(lambdaExpr.lambdaCaptures.empty());
-  CHECK(lambdaExpr.args.empty());
-  CHECK(lambdaExpr.argNames.empty());
+  CHECK(lambdaExpr.lambdaCaptures().empty());
+  CHECK(lambdaExpr.args().empty());
+  CHECK(lambdaExpr.argNames().empty());
   CHECK(lambdaExpr.hasBodyArguments);
-  REQUIRE(lambdaExpr.bodyArguments.size() == 1);
-  CHECK(lambdaExpr.bodyArguments[0].kind == primec::Expr::Kind::Literal);
+  REQUIRE(lambdaExpr.bodyArguments().size() == 1);
+  CHECK(lambdaExpr.bodyArguments()[0].kind() == primec::Expr::Kind::Literal);
 }
 
 TEST_CASE("parses lambda template arguments") {
@@ -318,17 +318,17 @@ main() {
   const auto &mainDef = program.definitions[0];
   REQUIRE(mainDef.statements.size() == 1);
   const auto &returnCall = mainDef.statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.name == "return");
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &lambdaExpr = returnCall.args[0];
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.name() == "return");
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &lambdaExpr = returnCall.args()[0];
   REQUIRE(lambdaExpr.isLambda);
-  REQUIRE(lambdaExpr.templateArgs.size() == 1);
-  CHECK(lambdaExpr.templateArgs[0] == "T");
-  REQUIRE(lambdaExpr.args.size() == 1);
-  CHECK(lambdaExpr.args[0].isBinding);
+  REQUIRE(lambdaExpr.templateArgs().size() == 1);
+  CHECK(lambdaExpr.templateArgs()[0] == "T");
+  REQUIRE(lambdaExpr.args().size() == 1);
+  CHECK(lambdaExpr.args()[0].isBinding);
   CHECK(lambdaExpr.hasBodyArguments);
-  REQUIRE(lambdaExpr.bodyArguments.size() == 1);
+  REQUIRE(lambdaExpr.bodyArguments().size() == 1);
 }
 
 TEST_CASE("parses lambda captures with comments and operator chain") {
@@ -341,12 +341,12 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   const auto &returnCall = program.definitions[0].statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &lambdaExpr = returnCall.args[0];
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &lambdaExpr = returnCall.args()[0];
   REQUIRE(lambdaExpr.isLambda);
-  REQUIRE(lambdaExpr.lambdaCaptures.size() == 1);
-  CHECK(lambdaExpr.lambdaCaptures[0] == "value = & target");
+  REQUIRE(lambdaExpr.lambdaCaptures().size() == 1);
+  CHECK(lambdaExpr.lambdaCaptures()[0] == "value = & target");
 }
 
 TEST_CASE("parses lambda template arguments with comments and semicolons") {
@@ -359,18 +359,18 @@ main() {
   const auto program = parseProgram(source);
   REQUIRE(program.definitions.size() == 1);
   const auto &returnCall = program.definitions[0].statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &lambdaExpr = returnCall.args[0];
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &lambdaExpr = returnCall.args()[0];
   REQUIRE(lambdaExpr.isLambda);
-  REQUIRE(lambdaExpr.templateArgs.size() == 2);
-  CHECK(lambdaExpr.templateArgs[0] == "T");
-  CHECK(lambdaExpr.templateArgs[1] == "U");
-  REQUIRE(lambdaExpr.args.size() == 2);
-  CHECK(lambdaExpr.args[0].isBinding);
-  CHECK(lambdaExpr.args[1].isBinding);
+  REQUIRE(lambdaExpr.templateArgs().size() == 2);
+  CHECK(lambdaExpr.templateArgs()[0] == "T");
+  CHECK(lambdaExpr.templateArgs()[1] == "U");
+  REQUIRE(lambdaExpr.args().size() == 2);
+  CHECK(lambdaExpr.args()[0].isBinding);
+  CHECK(lambdaExpr.args()[1].isBinding);
   CHECK(lambdaExpr.hasBodyArguments);
-  REQUIRE(lambdaExpr.bodyArguments.size() == 1);
+  REQUIRE(lambdaExpr.bodyArguments().size() == 1);
 }
 
 TEST_CASE("parses brace constructor values") {
@@ -391,18 +391,18 @@ main() {
   const auto &mainDef = program.definitions[1];
   REQUIRE(mainDef.statements.size() == 1);
   const auto &returnCall = mainDef.statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &pickCall = returnCall.args[0];
-  REQUIRE(pickCall.kind == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &pickCall = returnCall.args()[0];
+  REQUIRE(pickCall.kind() == primec::Expr::Kind::Call);
   CHECK(pickCall.isBraceConstructor);
-  REQUIRE(pickCall.args.size() == 1);
-  const auto &blockArg = pickCall.args[0];
-  REQUIRE(blockArg.kind == primec::Expr::Kind::Call);
-  CHECK(blockArg.name == "block");
+  REQUIRE(pickCall.args().size() == 1);
+  const auto &blockArg = pickCall.args()[0];
+  REQUIRE(blockArg.kind() == primec::Expr::Kind::Call);
+  CHECK(blockArg.name() == "block");
   CHECK(blockArg.hasBodyArguments);
-  REQUIRE(blockArg.bodyArguments.size() == 1);
-  CHECK(blockArg.bodyArguments[0].kind == primec::Expr::Kind::Literal);
+  REQUIRE(blockArg.bodyArguments().size() == 1);
+  CHECK(blockArg.bodyArguments()[0].kind() == primec::Expr::Kind::Literal);
 }
 
 TEST_CASE("parses lower-case constructor in typed binding initializer") {
@@ -425,18 +425,18 @@ main() {
   REQUIRE(mainDef.statements.size() == 2);
   const auto &binding = mainDef.statements[0];
   REQUIRE(binding.isBinding);
-  REQUIRE(binding.args.size() == 1);
-  const auto &constructor = binding.args[0];
-  REQUIRE(constructor.kind == primec::Expr::Kind::Call);
-  CHECK(constructor.name == "thing");
+  REQUIRE(binding.args().size() == 1);
+  const auto &constructor = binding.args()[0];
+  REQUIRE(constructor.kind() == primec::Expr::Kind::Call);
+  CHECK(constructor.name() == "thing");
   CHECK(constructor.isBraceConstructor);
   CHECK_FALSE(constructor.isBinding);
-  REQUIRE(constructor.args.size() == 1);
-  const auto &blockArg = constructor.args[0];
-  REQUIRE(blockArg.kind == primec::Expr::Kind::Call);
-  CHECK(blockArg.name == "block");
+  REQUIRE(constructor.args().size() == 1);
+  const auto &blockArg = constructor.args()[0];
+  REQUIRE(blockArg.kind() == primec::Expr::Kind::Call);
+  CHECK(blockArg.name() == "block");
   CHECK(blockArg.hasBodyArguments);
-  CHECK(blockArg.bodyArguments.empty());
+  CHECK(blockArg.bodyArguments().empty());
 }
 
 TEST_CASE("parses brace constructor argument lists") {
@@ -452,20 +452,20 @@ main() {
   const auto &mainDef = program.definitions[0];
   REQUIRE(mainDef.statements.size() == 1);
   const auto &returnCall = mainDef.statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &pairCtor = returnCall.args[0];
-  REQUIRE(pairCtor.kind == primec::Expr::Kind::Call);
-  CHECK(pairCtor.name == "Pair");
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &pairCtor = returnCall.args()[0];
+  REQUIRE(pairCtor.kind() == primec::Expr::Kind::Call);
+  CHECK(pairCtor.name() == "Pair");
   CHECK(pairCtor.isBraceConstructor);
-  REQUIRE(pairCtor.args.size() == 2);
-  REQUIRE(pairCtor.argNames.size() == 2);
-  REQUIRE(pairCtor.argNames[0].has_value());
-  REQUIRE(pairCtor.argNames[1].has_value());
-  CHECK(*pairCtor.argNames[0] == "right");
-  CHECK(*pairCtor.argNames[1] == "left");
-  CHECK(pairCtor.args[0].kind == primec::Expr::Kind::Literal);
-  CHECK(pairCtor.args[1].kind == primec::Expr::Kind::Literal);
+  REQUIRE(pairCtor.args().size() == 2);
+  REQUIRE(pairCtor.argNames().size() == 2);
+  REQUIRE(pairCtor.argNames()[0].has_value());
+  REQUIRE(pairCtor.argNames()[1].has_value());
+  CHECK(*pairCtor.argNames()[0] == "right");
+  CHECK(*pairCtor.argNames()[1] == "left");
+  CHECK(pairCtor.args()[0].kind() == primec::Expr::Kind::Literal);
+  CHECK(pairCtor.args()[1].kind() == primec::Expr::Kind::Literal);
 }
 
 TEST_CASE("parses positional brace constructor argument lists") {
@@ -481,18 +481,18 @@ main() {
   const auto &mainDef = program.definitions[0];
   REQUIRE(mainDef.statements.size() == 1);
   const auto &returnCall = mainDef.statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &pairCtor = returnCall.args[0];
-  REQUIRE(pairCtor.kind == primec::Expr::Kind::Call);
-  CHECK(pairCtor.name == "Pair");
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &pairCtor = returnCall.args()[0];
+  REQUIRE(pairCtor.kind() == primec::Expr::Kind::Call);
+  CHECK(pairCtor.name() == "Pair");
   CHECK(pairCtor.isBraceConstructor);
-  REQUIRE(pairCtor.args.size() == 2);
-  REQUIRE(pairCtor.argNames.size() == 2);
-  CHECK_FALSE(pairCtor.argNames[0].has_value());
-  CHECK_FALSE(pairCtor.argNames[1].has_value());
-  CHECK(pairCtor.args[0].kind == primec::Expr::Kind::Literal);
-  CHECK(pairCtor.args[1].kind == primec::Expr::Kind::Literal);
+  REQUIRE(pairCtor.args().size() == 2);
+  REQUIRE(pairCtor.argNames().size() == 2);
+  CHECK_FALSE(pairCtor.argNames()[0].has_value());
+  CHECK_FALSE(pairCtor.argNames()[1].has_value());
+  CHECK(pairCtor.args()[0].kind() == primec::Expr::Kind::Literal);
+  CHECK(pairCtor.args()[1].kind() == primec::Expr::Kind::Literal);
 }
 
 TEST_CASE("parses primitive brace constructor as convert") {
@@ -508,20 +508,20 @@ main() {
   const auto &mainDef = program.definitions[0];
   REQUIRE(mainDef.statements.size() == 1);
   const auto &returnCall = mainDef.statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &convertCall = returnCall.args[0];
-  REQUIRE(convertCall.kind == primec::Expr::Kind::Call);
-  CHECK(convertCall.name == "convert");
-  REQUIRE(convertCall.templateArgs.size() == 1);
-  CHECK(convertCall.templateArgs[0] == "bool");
-  REQUIRE(convertCall.args.size() == 1);
-  const auto &blockArg = convertCall.args[0];
-  REQUIRE(blockArg.kind == primec::Expr::Kind::Call);
-  CHECK(blockArg.name == "block");
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &convertCall = returnCall.args()[0];
+  REQUIRE(convertCall.kind() == primec::Expr::Kind::Call);
+  CHECK(convertCall.name() == "convert");
+  REQUIRE(convertCall.templateArgs().size() == 1);
+  CHECK(convertCall.templateArgs()[0] == "bool");
+  REQUIRE(convertCall.args().size() == 1);
+  const auto &blockArg = convertCall.args()[0];
+  REQUIRE(blockArg.kind() == primec::Expr::Kind::Call);
+  CHECK(blockArg.name() == "block");
   CHECK(blockArg.hasBodyArguments);
-  REQUIRE(blockArg.bodyArguments.size() == 1);
-  CHECK(blockArg.bodyArguments[0].kind == primec::Expr::Kind::Literal);
+  REQUIRE(blockArg.bodyArguments().size() == 1);
+  CHECK(blockArg.bodyArguments()[0].kind() == primec::Expr::Kind::Literal);
 }
 
 TEST_CASE("parses block call with parens") {
@@ -536,14 +536,14 @@ main() {
   const auto &mainDef = program.definitions[0];
   REQUIRE(mainDef.statements.size() == 1);
   const auto &returnCall = mainDef.statements[0];
-  REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-  REQUIRE(returnCall.args.size() == 1);
-  const auto &blockCall = returnCall.args[0];
-  REQUIRE(blockCall.kind == primec::Expr::Kind::Call);
-  CHECK(blockCall.name == "block");
-  CHECK(blockCall.args.empty());
+  REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+  REQUIRE(returnCall.args().size() == 1);
+  const auto &blockCall = returnCall.args()[0];
+  REQUIRE(blockCall.kind() == primec::Expr::Kind::Call);
+  CHECK(blockCall.name() == "block");
+  CHECK(blockCall.args().empty());
   CHECK(blockCall.hasBodyArguments);
-  REQUIRE(blockCall.bodyArguments.size() == 1);
+  REQUIRE(blockCall.bodyArguments().size() == 1);
 }
 
 TEST_CASE("parses call with trailing body arguments") {
@@ -559,11 +559,11 @@ main() {
   const auto &mainDef = program.definitions[0];
   REQUIRE(mainDef.statements.size() == 2);
   const auto &useCall = mainDef.statements[0];
-  REQUIRE(useCall.kind == primec::Expr::Kind::Call);
-  CHECK(useCall.name == "use");
+  REQUIRE(useCall.kind() == primec::Expr::Kind::Call);
+  CHECK(useCall.name() == "use");
   CHECK(useCall.hasBodyArguments);
-  REQUIRE(useCall.bodyArguments.size() == 1);
-  CHECK(useCall.bodyArguments[0].kind == primec::Expr::Kind::Call);
+  REQUIRE(useCall.bodyArguments().size() == 1);
+  CHECK(useCall.bodyArguments()[0].kind() == primec::Expr::Kind::Call);
 }
 
 TEST_CASE("parses execution with arguments") {
@@ -671,12 +671,12 @@ fourth() { return(0i32) }
   REQUIRE(mainDef->statements.size() >= 3);
   const auto &binding = mainDef->statements[0];
   REQUIRE(binding.isBinding);
-  REQUIRE(binding.args.size() == 1);
-  const auto &block = binding.args[0];
-  REQUIRE(block.kind == primec::Expr::Kind::Call);
-  CHECK(block.name == "block");
+  REQUIRE(binding.args().size() == 1);
+  const auto &block = binding.args()[0];
+  REQUIRE(block.kind() == primec::Expr::Kind::Call);
+  CHECK(block.name() == "block");
   CHECK(block.hasBodyArguments);
-  REQUIRE(block.bodyArguments.size() == 2);
+  REQUIRE(block.bodyArguments().size() == 2);
 }
 
 TEST_CASE("parses trailing separators in lists") {
@@ -719,21 +719,21 @@ sum_pair() {
   REQUIRE(sumPairDef.statements.size() == 2);
   const auto &binding = sumPairDef.statements[0];
   REQUIRE(binding.isBinding);
-  REQUIRE(binding.args.size() == 1);
-  REQUIRE(binding.argNames.size() == 1);
-  CHECK_FALSE(binding.argNames[0].has_value());
+  REQUIRE(binding.args().size() == 1);
+  REQUIRE(binding.argNames().size() == 1);
+  CHECK_FALSE(binding.argNames()[0].has_value());
 
-  const auto &initializer = binding.args[0];
-  REQUIRE(initializer.kind == primec::Expr::Kind::Call);
-  CHECK(initializer.name == "Pair");
-  REQUIRE(initializer.args.size() == 2);
-  REQUIRE(initializer.argNames.size() == 2);
-  REQUIRE(initializer.argNames[0].has_value());
-  REQUIRE(initializer.argNames[1].has_value());
-  CHECK(*initializer.argNames[0] == "left");
-  CHECK(*initializer.argNames[1] == "right");
-  CHECK(initializer.args[0].kind == primec::Expr::Kind::Literal);
-  CHECK(initializer.args[1].kind == primec::Expr::Kind::Literal);
+  const auto &initializer = binding.args()[0];
+  REQUIRE(initializer.kind() == primec::Expr::Kind::Call);
+  CHECK(initializer.name() == "Pair");
+  REQUIRE(initializer.args().size() == 2);
+  REQUIRE(initializer.argNames().size() == 2);
+  REQUIRE(initializer.argNames()[0].has_value());
+  REQUIRE(initializer.argNames()[1].has_value());
+  CHECK(*initializer.argNames()[0] == "left");
+  CHECK(*initializer.argNames()[1] == "right");
+  CHECK(initializer.args()[0].kind() == primec::Expr::Kind::Literal);
+  CHECK(initializer.args()[1].kind() == primec::Expr::Kind::Literal);
 }
 
 TEST_CASE("parses leading separators in template lists") {
@@ -754,10 +754,10 @@ main() {
   CHECK(program.definitions[0].templateArgs.size() == 2);
   const auto &binding = program.definitions[1].statements[0];
   REQUIRE(binding.isBinding);
-  REQUIRE(binding.transforms.size() >= 1);
-  CHECK(binding.transforms[0].name == "array");
-  REQUIRE(binding.transforms[0].templateArgs.size() == 1);
-  CHECK(binding.transforms[0].templateArgs[0] == "i32");
+  REQUIRE(binding.transforms().size() >= 1);
+  CHECK(binding.transforms()[0].name == "array");
+  REQUIRE(binding.transforms()[0].templateArgs.size() == 1);
+  CHECK(binding.transforms()[0].templateArgs[0] == "i32");
 }
 
 TEST_CASE("parses comma-separated transform lists") {
@@ -784,16 +784,16 @@ main() {
 )";
 
   const auto program = parseProgram(source);
-  const auto &call = program.definitions[0].statements[0].args[0];
-  REQUIRE(call.args.size() == 1);
-  const auto &lambdaExpr = call.args[0];
+  const auto &call = program.definitions[0].statements[0].args()[0];
+  REQUIRE(call.args().size() == 1);
+  const auto &lambdaExpr = call.args()[0];
   CHECK(lambdaExpr.isLambda);
-  REQUIRE(lambdaExpr.lambdaCaptures.size() == 1);
-  CHECK(lambdaExpr.lambdaCaptures[0] == "base");
-  REQUIRE(lambdaExpr.transforms.size() == 1);
-  CHECK(lambdaExpr.transforms[0].name == "return");
-  REQUIRE(lambdaExpr.transforms[0].templateArgs.size() == 1);
-  CHECK(lambdaExpr.transforms[0].templateArgs[0] == "Result<i32, i32>");
+  REQUIRE(lambdaExpr.lambdaCaptures().size() == 1);
+  CHECK(lambdaExpr.lambdaCaptures()[0] == "base");
+  REQUIRE(lambdaExpr.transforms().size() == 1);
+  CHECK(lambdaExpr.transforms()[0].name == "return");
+  REQUIRE(lambdaExpr.transforms()[0].templateArgs.size() == 1);
+  CHECK(lambdaExpr.transforms()[0].templateArgs[0] == "Result<i32, i32>");
 }
 
 TEST_CASE("parses nested struct sum and namespace definitions in canonical mode") {
@@ -847,18 +847,18 @@ main() {
   REQUIRE(program.definitions.size() == 1);
   REQUIRE(program.definitions[0].returnExpr.has_value());
   const auto &invoke = *program.definitions[0].returnExpr;
-  CHECK(invoke.kind == primec::Expr::Kind::Call);
-  CHECK(invoke.name == "call");
+  CHECK(invoke.kind() == primec::Expr::Kind::Call);
+  CHECK(invoke.name() == "call");
   CHECK(invoke.isMethodCall);
-  REQUIRE(invoke.args.size() == 3);
-  CHECK(invoke.args[0].kind == primec::Expr::Kind::Call);
-  CHECK(invoke.args[0].name == "at");
-  REQUIRE(invoke.argNames.size() == 3);
-  CHECK_FALSE(invoke.argNames[0].has_value());
-  REQUIRE(invoke.argNames[1].has_value());
-  CHECK(*invoke.argNames[1] == "b");
-  REQUIRE(invoke.argNames[2].has_value());
-  CHECK(*invoke.argNames[2] == "a");
+  REQUIRE(invoke.args().size() == 3);
+  CHECK(invoke.args()[0].kind() == primec::Expr::Kind::Call);
+  CHECK(invoke.args()[0].name() == "at");
+  REQUIRE(invoke.argNames().size() == 3);
+  CHECK_FALSE(invoke.argNames()[0].has_value());
+  REQUIRE(invoke.argNames()[1].has_value());
+  CHECK(*invoke.argNames()[1] == "b");
+  REQUIRE(invoke.argNames()[2].has_value());
+  CHECK(*invoke.argNames()[2] == "a");
 }
 
 TEST_SUITE_END();

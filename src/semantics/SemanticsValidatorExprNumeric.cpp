@@ -88,17 +88,17 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
       return false;
     }
     if (kind == ReturnKind::Unknown) {
-      if (arg.kind == Expr::Kind::FloatLiteral || arg.kind == Expr::Kind::StringLiteral) {
+      if (arg.kind() == Expr::Kind::FloatLiteral || arg.kind() == Expr::Kind::StringLiteral) {
         return false;
       }
       if (isPointerExpr(arg, params, locals)) {
         return false;
       }
-      if (arg.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name)) {
+      if (arg.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
           return returnKindForBinding(*paramBinding) == ReturnKind::Bool;
         }
-        auto it = locals.find(arg.name);
+        auto it = locals.find(arg.name());
         if (it != locals.end()) {
           return returnKindForBinding(it->second) == ReturnKind::Bool;
         }
@@ -108,7 +108,7 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
     return false;
   };
   auto isStringExpr = [&](const Expr &arg) -> bool {
-    return arg.kind == Expr::Kind::StringLiteral ||
+    return arg.kind() == Expr::Kind::StringLiteral ||
            inference_.inferExprReturnKind(arg, params, locals) == ReturnKind::String;
   };
   auto isUnsignedExpr = [&](const Expr &arg) -> bool {
@@ -155,17 +155,17 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
       return info.category;
     }
     if (kind == ReturnKind::Unknown) {
-      if (arg.kind == Expr::Kind::FloatLiteral) {
+      if (arg.kind() == Expr::Kind::FloatLiteral) {
         return NumericCategory::Float;
       }
-      if (arg.kind == Expr::Kind::StringLiteral) {
+      if (arg.kind() == Expr::Kind::StringLiteral) {
         return NumericCategory::Unknown;
       }
       if (isPointerExpr(arg, params, locals)) {
         return NumericCategory::Unknown;
       }
-      if (arg.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name)) {
+      if (arg.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
           NumericInfo typeInfo = numericInfoForTypeName(paramBinding->typeName);
           if (typeInfo.category != NumericCategory::Unknown) {
             return typeInfo.category;
@@ -177,7 +177,7 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
             }
           }
         }
-        auto it = locals.find(arg.name);
+        auto it = locals.find(arg.name());
         if (it != locals.end()) {
           NumericInfo typeInfo = numericInfoForTypeName(it->second.typeName);
           if (typeInfo.category != NumericCategory::Unknown) {
@@ -201,14 +201,14 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
       return info.domain;
     }
     if (kind == ReturnKind::Unknown) {
-      if (arg.kind == Expr::Kind::StringLiteral) {
+      if (arg.kind() == Expr::Kind::StringLiteral) {
         return NumericDomain::Unknown;
       }
       if (isPointerExpr(arg, params, locals)) {
         return NumericDomain::Unknown;
       }
-      if (arg.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name)) {
+      if (arg.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
           NumericInfo typeInfo = numericInfoForTypeName(paramBinding->typeName);
           if (typeInfo.domain != NumericDomain::Unknown) {
             return typeInfo.domain;
@@ -220,7 +220,7 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
             }
           }
         }
-        auto it = locals.find(arg.name);
+        auto it = locals.find(arg.name());
         if (it != locals.end()) {
           NumericInfo typeInfo = numericInfoForTypeName(it->second.typeName);
           if (typeInfo.domain != NumericDomain::Unknown) {
@@ -354,13 +354,13 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
       return typePath.empty() ? inferVectorTypePath(arg, params, locals) : typePath;
     };
     std::string helperPath = primec::operatorRewriteTargetPath(
-        builtin, operandType(expr.args[0]), operandType(expr.args[1]));
+        builtin, operandType(expr.args()[0]), operandType(expr.args()[1]));
     if (!helperPath.empty()) {
       state_.operatorRewriteDemand.insert(std::move(helperPath));
     }
   };
   auto validateArgs = [&]() -> bool {
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       if (!validateExpr(params, locals, arg)) {
         return false;
       }
@@ -372,24 +372,24 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
   if (getBuiltinOperatorName(expr, builtinName)) {
     handled = true;
     size_t expectedArgs = builtinName == "negate" ? 1 : 2;
-    if (expr.args.size() != expectedArgs) {
+    if (expr.args().size() != expectedArgs) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
     }
     const bool isPlusMinus = builtinName == "plus" || builtinName == "minus";
     bool leftPointer = false;
     bool rightPointer = false;
-    if (expr.args.size() == 2) {
-      leftPointer = isPointerExpr(expr.args[0], params, locals);
-      rightPointer = isPointerExpr(expr.args[1], params, locals);
+    if (expr.args().size() == 2) {
+      leftPointer = isPointerExpr(expr.args()[0], params, locals);
+      rightPointer = isPointerExpr(expr.args()[1], params, locals);
     }
-    if (isPlusMinus && expr.args.size() == 2 && (leftPointer || rightPointer)) {
+    if (isPlusMinus && expr.args().size() == 2 && (leftPointer || rightPointer)) {
       if (leftPointer && rightPointer) {
         return failNumericDiagnostic("pointer arithmetic does not support pointer + pointer");
       }
       if (rightPointer) {
         return failNumericDiagnostic("pointer arithmetic requires pointer on the left");
       }
-      const Expr &offsetExpr = expr.args[1];
+      const Expr &offsetExpr = expr.args()[1];
       ReturnKind offsetKind = inference_.inferExprReturnKind(offsetExpr, params, locals);
       if (offsetKind != ReturnKind::Unknown && offsetKind != ReturnKind::Int && offsetKind != ReturnKind::Int64 &&
           (offsetKind != ReturnKind::UInt64 && offsetKind != ReturnKind::UInt8)) {
@@ -400,11 +400,11 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
                                    state_.currentValidationState.context.definitionPath);
     }
     if (builtinName == "negate") {
-      if (!isNumericExpr(params, locals, expr.args.front())) {
+      if (!isNumericExpr(params, locals, expr.args().front())) {
         return failNumericDiagnostic("arithmetic operators require numeric operands in " +
                                      state_.currentValidationState.context.definitionPath);
       }
-      if (isUnsignedExpr(expr.args.front())) {
+      if (isUnsignedExpr(expr.args().front())) {
         return failNumericDiagnostic("negate does not support unsigned operands");
       }
       return validateArgs();
@@ -412,8 +412,10 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
     if (!leftPointer && !rightPointer) {
       bool useMatrixQuaternionShapeRules = false;
       if (builtinName == "plus" || builtinName == "minus") {
-        const std::string leftMathType = inferMatrixQuaternionTypePath(expr.args[0], params, locals);
-        const std::string rightMathType = inferMatrixQuaternionTypePath(expr.args[1], params, locals);
+        const std::string leftMathType =
+            inferMatrixQuaternionTypePath(expr.args()[0], params, locals);
+        const std::string rightMathType =
+            inferMatrixQuaternionTypePath(expr.args()[1], params, locals);
         if (!leftMathType.empty() || !rightMathType.empty()) {
           if (leftMathType.empty() || rightMathType.empty() || leftMathType != rightMathType) {
             return failNumericDiagnostic(builtinName +
@@ -421,8 +423,8 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
           }
           useMatrixQuaternionShapeRules = true;
         } else {
-          const std::string leftVectorType = inferVectorTypePath(expr.args[0], params, locals);
-          const std::string rightVectorType = inferVectorTypePath(expr.args[1], params, locals);
+          const std::string leftVectorType = inferVectorTypePath(expr.args()[0], params, locals);
+          const std::string rightVectorType = inferVectorTypePath(expr.args()[1], params, locals);
           if (!leftVectorType.empty() || !rightVectorType.empty()) {
             if (leftVectorType != rightVectorType) {
               return failNumericDiagnostic(builtinName + " requires matching vector operand types");
@@ -436,7 +438,8 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
         return validateArgs();
       }
       if (builtinName == "multiply") {
-        MatrixQuaternionMultiplyInfo multiplyInfo = classifyMatrixQuaternionMultiply(expr.args[0], expr.args[1]);
+        MatrixQuaternionMultiplyInfo multiplyInfo =
+            classifyMatrixQuaternionMultiply(expr.args()[0], expr.args()[1]);
         if (multiplyInfo.handled) {
           if (!multiplyInfo.valid) {
             return failNumericDiagnostic(
@@ -445,17 +448,18 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
           recordOperatorSite(builtinName);
           return validateArgs();
         }
-        if (isVectorScalarOperation(expr.args[0], expr.args[1], true)) {
+        if (isVectorScalarOperation(expr.args()[0], expr.args()[1], true)) {
           recordOperatorSite(builtinName);
           return validateArgs();
         }
-        if (!inferVectorTypePath(expr.args[0], params, locals).empty() ||
-            !inferVectorTypePath(expr.args[1], params, locals).empty()) {
+        if (!inferVectorTypePath(expr.args()[0], params, locals).empty() ||
+            !inferVectorTypePath(expr.args()[1], params, locals).empty()) {
           return failNumericDiagnostic("multiply requires a vector and a scalar operand");
         }
       }
       if (builtinName == "divide") {
-        MatrixQuaternionDivideInfo divideInfo = classifyMatrixQuaternionDivide(expr.args[0], expr.args[1]);
+        MatrixQuaternionDivideInfo divideInfo =
+            classifyMatrixQuaternionDivide(expr.args()[0], expr.args()[1]);
         if (divideInfo.handled) {
           if (!divideInfo.valid) {
             return failNumericDiagnostic(
@@ -464,33 +468,34 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
           recordOperatorSite(builtinName);
           return validateArgs();
         }
-        if (isVectorScalarOperation(expr.args[0], expr.args[1], false)) {
+        if (isVectorScalarOperation(expr.args()[0], expr.args()[1], false)) {
           recordOperatorSite(builtinName);
           return validateArgs();
         }
-        if (!inferVectorTypePath(expr.args[0], params, locals).empty() ||
-            !inferVectorTypePath(expr.args[1], params, locals).empty()) {
+        if (!inferVectorTypePath(expr.args()[0], params, locals).empty() ||
+            !inferVectorTypePath(expr.args()[1], params, locals).empty()) {
           return failNumericDiagnostic("divide requires a vector divided by a scalar");
         }
       }
-      if (!isNumericExpr(params, locals, expr.args[0]) || !isNumericExpr(params, locals, expr.args[1])) {
+      if (!isNumericExpr(params, locals, expr.args()[0]) ||
+          !isNumericExpr(params, locals, expr.args()[1])) {
         return failNumericDiagnostic("arithmetic operators require numeric operands in " +
                                      state_.currentValidationState.context.definitionPath);
       }
-      if (hasMixedNumericDomain(expr.args)) {
+      if (hasMixedNumericDomain(expr.args())) {
         return failNumericDiagnostic(
             "arithmetic operators do not support mixed software/fixed numeric operands");
       }
-      if (hasMixedComplexNumeric(expr.args)) {
+      if (hasMixedComplexNumeric(expr.args())) {
         return failNumericDiagnostic("arithmetic operators do not support mixed complex/real operands");
       }
-      if (hasMixedSignedness(expr.args, false)) {
+      if (hasMixedSignedness(expr.args(), false)) {
         return failNumericDiagnostic(lastMixWasU8 ? std::string("u8 operands cannot be mixed with wider integers; use convert<u8> or convert<u64> to match types") : std::string("arithmetic operators do not support mixed signed/unsigned operands"));
       }
-      if (hasMixedNumericCategory(expr.args)) {
+      if (hasMixedNumericCategory(expr.args())) {
         return failNumericDiagnostic("arithmetic operators do not support mixed int/float operands");
       }
-    } else if (leftPointer && !isNumericExpr(params, locals, expr.args[1])) {
+    } else if (leftPointer && !isNumericExpr(params, locals, expr.args()[1])) {
       return failNumericDiagnostic("arithmetic operators require numeric operands in " +
                                    state_.currentValidationState.context.definitionPath);
     }
@@ -500,12 +505,12 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
   if (getBuiltinComparisonName(expr, builtinName)) {
     handled = true;
     size_t expectedArgs = builtinName == "not" ? 1 : 2;
-    if (expr.args.size() != expectedArgs) {
+    if (expr.args().size() != expectedArgs) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
     }
     const bool isBooleanOp = builtinName == "and" || builtinName == "or" || builtinName == "not";
     if (isBooleanOp) {
-      for (const auto &arg : expr.args) {
+      for (const auto &arg : expr.args()) {
         if (!isBoolExpr(arg)) {
           return failNumericDiagnostic("boolean operators require bool operands");
         }
@@ -513,7 +518,7 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
     } else {
       bool sawString = false;
       bool sawNonString = false;
-      for (const auto &arg : expr.args) {
+      for (const auto &arg : expr.args()) {
         if (isStringExpr(arg)) {
           sawString = true;
         } else {
@@ -525,25 +530,26 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
           return failNumericDiagnostic("comparisons do not support mixed string/numeric operands");
         }
       } else {
-        for (const auto &arg : expr.args) {
+        for (const auto &arg : expr.args()) {
           if (!isComparisonOperand(params, locals, arg)) {
             return failNumericDiagnostic("comparisons require numeric, bool, or string operands");
           }
         }
-        if (hasMixedNumericDomain(expr.args)) {
+        if (hasMixedNumericDomain(expr.args())) {
           return failNumericDiagnostic(
               "comparisons do not support mixed software/fixed numeric operands");
         }
-        if (hasMixedComplexNumeric(expr.args)) {
+        if (hasMixedComplexNumeric(expr.args())) {
           return failNumericDiagnostic("comparisons do not support mixed complex/real operands");
         }
-        if (builtinName != "equal" && builtinName != "not_equal" && hasComplexNumeric(expr.args)) {
+        if (builtinName != "equal" && builtinName != "not_equal" &&
+            hasComplexNumeric(expr.args())) {
           return failNumericDiagnostic("comparisons do not support ordered complex operands");
         }
-        if (hasMixedSignedness(expr.args, true)) {
+        if (hasMixedSignedness(expr.args(), true)) {
           return failNumericDiagnostic(lastMixWasU8 ? std::string("u8 operands cannot be mixed with wider integers; use convert<u8> or convert<u64> to match types") : std::string("comparisons do not support mixed signed/unsigned operands"));
         }
-        if (hasMixedNumericCategory(expr.args)) {
+        if (hasMixedNumericCategory(expr.args())) {
           return failNumericDiagnostic("comparisons do not support mixed int/float operands");
         }
       }
@@ -551,91 +557,91 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
     return validateArgs();
   }
 
-  if (getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
+  if (getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name()))) {
     handled = true;
-    if (expr.args.size() != 3) {
+    if (expr.args().size() != 3) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
     }
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       if (!isNumericExpr(params, locals, arg)) {
         return failNumericDiagnostic("clamp requires numeric operands");
       }
     }
-    if (hasMixedNumericDomain(expr.args)) {
+    if (hasMixedNumericDomain(expr.args())) {
       return failNumericDiagnostic("clamp does not support mixed software/fixed numeric operands");
     }
-    if (hasComplexNumeric(expr.args)) {
+    if (hasComplexNumeric(expr.args())) {
       return failNumericDiagnostic("clamp does not support complex operands");
     }
-    if (hasMixedSignedness(expr.args, false)) {
+    if (hasMixedSignedness(expr.args(), false)) {
       return failNumericDiagnostic(lastMixWasU8 ? std::string("u8 operands cannot be mixed with wider integers; use convert<u8> or convert<u64> to match types") : std::string("clamp does not support mixed signed/unsigned operands"));
     }
-    if (hasMixedNumericCategory(expr.args)) {
+    if (hasMixedNumericCategory(expr.args())) {
       return failNumericDiagnostic("clamp does not support mixed int/float operands");
     }
     return validateArgs();
   }
 
-  if (getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
+  if (getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name()))) {
     handled = true;
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
     }
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       if (!isNumericExpr(params, locals, arg)) {
         return failNumericDiagnostic(builtinName + " requires numeric operands");
       }
     }
-    if (hasMixedNumericDomain(expr.args)) {
+    if (hasMixedNumericDomain(expr.args())) {
       return failNumericDiagnostic(builtinName +
                                    " does not support mixed software/fixed numeric operands");
     }
-    if (hasComplexNumeric(expr.args)) {
+    if (hasComplexNumeric(expr.args())) {
       return failNumericDiagnostic(builtinName + " does not support complex operands");
     }
-    if (hasMixedSignedness(expr.args, false)) {
+    if (hasMixedSignedness(expr.args(), false)) {
       return failNumericDiagnostic(lastMixWasU8 ? std::string("u8 operands cannot be mixed with wider integers; use convert<u8> or convert<u64> to match types") : std::string(builtinName + " does not support mixed signed/unsigned operands"));
     }
-    if (hasMixedNumericCategory(expr.args)) {
+    if (hasMixedNumericCategory(expr.args())) {
       return failNumericDiagnostic(builtinName + " does not support mixed int/float operands");
     }
     return validateArgs();
   }
 
-  if (getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
+  if (getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name()))) {
     handled = true;
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
     }
-    if (!isNumericExpr(params, locals, expr.args.front())) {
+    if (!isNumericExpr(params, locals, expr.args().front())) {
       return failNumericDiagnostic(builtinName + " requires numeric operand");
     }
-    if (builtinName == "sign" && hasComplexNumeric(expr.args)) {
+    if (builtinName == "sign" && hasComplexNumeric(expr.args())) {
       return failNumericDiagnostic("sign does not support complex operands");
     }
-    return validateExpr(params, locals, expr.args.front());
+    return validateExpr(params, locals, expr.args().front());
   }
 
-  if (getBuiltinSaturateName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
+  if (getBuiltinSaturateName(expr, builtinName, nameResolver_.allowMathBareName(expr.name()))) {
     handled = true;
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
     }
-    if (!isNumericExpr(params, locals, expr.args.front())) {
+    if (!isNumericExpr(params, locals, expr.args().front())) {
       return failNumericDiagnostic(builtinName + " requires numeric operand");
     }
-    if (hasComplexNumeric(expr.args)) {
+    if (hasComplexNumeric(expr.args())) {
       return failNumericDiagnostic(builtinName + " does not support complex operands");
     }
-    return validateExpr(params, locals, expr.args.front());
+    return validateExpr(params, locals, expr.args().front());
   }
 
-  if (getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
+  if (getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name()))) {
     handled = true;
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failNumericDiagnostic(builtinName + " does not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failNumericDiagnostic(builtinName + " does not accept block arguments");
     }
     size_t expectedArgs = 1;
@@ -645,34 +651,34 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
                builtinName == "copysign") {
       expectedArgs = 2;
     }
-    if (expr.args.size() != expectedArgs) {
+    if (expr.args().size() != expectedArgs) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
     }
     auto validateFloatArgs = [&](size_t count) -> bool {
       for (size_t i = 0; i < count; ++i) {
-        if (!isFloatExpr(params, locals, expr.args[i])) {
+        if (!isFloatExpr(params, locals, expr.args()[i])) {
           return failNumericDiagnostic(builtinName + " requires float operands");
         }
       }
       return true;
     };
     if (builtinName == "lerp" || builtinName == "pow") {
-      for (const auto &arg : expr.args) {
+      for (const auto &arg : expr.args()) {
         if (!isNumericExpr(params, locals, arg)) {
           return failNumericDiagnostic(builtinName + " requires numeric operands");
         }
       }
-      if (hasMixedNumericDomain(expr.args)) {
+      if (hasMixedNumericDomain(expr.args())) {
         return failNumericDiagnostic(builtinName +
                                      " does not support mixed software/fixed numeric operands");
       }
-      if (hasMixedComplexNumeric(expr.args)) {
+      if (hasMixedComplexNumeric(expr.args())) {
         return failNumericDiagnostic(builtinName + " does not support mixed complex/real operands");
       }
-      if (hasMixedSignedness(expr.args, false)) {
+      if (hasMixedSignedness(expr.args(), false)) {
         return failNumericDiagnostic(lastMixWasU8 ? std::string("u8 operands cannot be mixed with wider integers; use convert<u8> or convert<u64> to match types") : std::string(builtinName + " does not support mixed signed/unsigned operands"));
       }
-      if (hasMixedNumericCategory(expr.args)) {
+      if (hasMixedNumericCategory(expr.args())) {
         return failNumericDiagnostic(builtinName + " does not support mixed int/float operands");
       }
     } else if (builtinName == "is_nan" || builtinName == "is_inf" || builtinName == "is_finite") {

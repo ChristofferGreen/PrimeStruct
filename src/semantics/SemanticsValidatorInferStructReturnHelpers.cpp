@@ -152,7 +152,7 @@ bool TypeCheckerInference::isInferStructReturnNumericScalarExpr(
     return false;
   }
   if (kind == ReturnKind::Unknown) {
-    if (expr.kind == Expr::Kind::StringLiteral || expr.kind == Expr::Kind::BoolLiteral) {
+    if (expr.kind() == Expr::Kind::StringLiteral || expr.kind() == Expr::Kind::BoolLiteral) {
       return false;
     }
     if (!inferStructReturnPath(expr, params, locals).empty()) {
@@ -168,20 +168,20 @@ std::string TypeCheckerInference::inferStructReturnPointerTargetTypeText(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) {
   auto resolveBindingTargetTypeText = [&](const Expr &target) -> std::string {
-    if (target.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+    if (target.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
         return bindingTypeText(*paramBinding);
       }
-      auto localIt = locals.find(target.name);
+      auto localIt = locals.find(target.name());
       if (localIt != locals.end()) {
         return bindingTypeText(localIt->second);
       }
       return {};
     }
-    if (!(target.kind == Expr::Kind::Call && target.isFieldAccess && target.args.size() == 1)) {
+    if (!(target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1)) {
       return {};
     }
-    const std::string receiverStruct = inferStructReturnPath(target.args.front(), params, locals);
+    const std::string receiverStruct = inferStructReturnPath(target.args().front(), params, locals);
     if (receiverStruct.empty() || state_.structNames.count(receiverStruct) == 0) {
       return {};
     }
@@ -190,8 +190,7 @@ std::string TypeCheckerInference::inferStructReturnPointerTargetTypeText(
       return {};
     }
     for (const auto &stmt : defIt->second->statements) {
-      if (!stmt.isBinding || isCompileTimeTypeBinding(stmt) ||
-          stmt.name != target.name) {
+      if (!stmt.isBinding || isCompileTimeTypeBinding(stmt) || stmt.name() != target.name()) {
         continue;
       }
       BindingInfo fieldBinding;
@@ -203,15 +202,15 @@ std::string TypeCheckerInference::inferStructReturnPointerTargetTypeText(
     return {};
   };
 
-  if (pointerExpr.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, pointerExpr.name)) {
+  if (pointerExpr.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, pointerExpr.name())) {
       if ((paramBinding->typeName == "Reference" || paramBinding->typeName == "Pointer") &&
           !paramBinding->typeTemplateArg.empty()) {
         return paramBinding->typeTemplateArg;
       }
       return {};
     }
-    auto localIt = locals.find(pointerExpr.name);
+    auto localIt = locals.find(pointerExpr.name());
     if (localIt != locals.end() &&
         (localIt->second.typeName == "Reference" || localIt->second.typeName == "Pointer") &&
         !localIt->second.typeTemplateArg.empty()) {
@@ -219,14 +218,14 @@ std::string TypeCheckerInference::inferStructReturnPointerTargetTypeText(
     }
     return {};
   }
-  if (pointerExpr.kind != Expr::Kind::Call) {
+  if (pointerExpr.kind() != Expr::Kind::Call) {
     return {};
   }
 
   std::string pointerBuiltin;
   if (getBuiltinPointerName(pointerExpr, pointerBuiltin) && pointerBuiltin == "location" &&
-      pointerExpr.args.size() == 1) {
-    return resolveBindingTargetTypeText(pointerExpr.args.front());
+      pointerExpr.args().size() == 1) {
+    return resolveBindingTargetTypeText(pointerExpr.args().front());
   }
 
   auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(pointerExpr));
@@ -308,16 +307,16 @@ void TypeCheckerInference::pruneInferStructReturnBuiltinVectorAccessCandidates(
   if (suffix != "at" && suffix != "at_unsafe") {
     return;
   }
-  if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.args.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.args().empty()) {
     return;
   }
 
   size_t receiverIndex = 0;
-  if (hasNamedArguments(candidate.argNames)) {
+  if (hasNamedArguments(candidate.argNames())) {
     bool foundValues = false;
-    for (size_t i = 0; i < candidate.args.size(); ++i) {
-      if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
-          *candidate.argNames[i] == "values") {
+    for (size_t i = 0; i < candidate.args().size(); ++i) {
+      if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+          *candidate.argNames()[i] == "values") {
         receiverIndex = i;
         foundValues = true;
         break;
@@ -327,14 +326,14 @@ void TypeCheckerInference::pruneInferStructReturnBuiltinVectorAccessCandidates(
       receiverIndex = 0;
     }
   }
-  if (receiverIndex >= candidate.args.size()) {
+  if (receiverIndex >= candidate.args().size()) {
     return;
   }
 
   std::string elemType;
-  if (!dispatchResolvers.resolveVectorTarget(candidate.args[receiverIndex], elemType) &&
-      !dispatchResolvers.resolveArrayTarget(candidate.args[receiverIndex], elemType) &&
-      !dispatchResolvers.resolveStringTarget(candidate.args[receiverIndex])) {
+  if (!dispatchResolvers.resolveVectorTarget(candidate.args()[receiverIndex], elemType) &&
+      !dispatchResolvers.resolveArrayTarget(candidate.args()[receiverIndex], elemType) &&
+      !dispatchResolvers.resolveStringTarget(candidate.args()[receiverIndex])) {
     return;
   }
   eraseStructReturnCandidate(

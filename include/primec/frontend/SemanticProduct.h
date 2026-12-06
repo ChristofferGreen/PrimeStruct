@@ -12,6 +12,7 @@
 #include "primec/ast/Ast.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/frontend/SymbolInterner.h"
+#include "primec/frontend/TypeTable.h"
 #include "primec/semantic_product/DirectCallFacts.h"
 #include "primec/semantic_product/MethodCallFacts.h"
 
@@ -123,6 +124,9 @@ struct SemanticProgramCallableSummary {
   SymbolId resultErrorTypeId = InvalidSymbolId;
   SymbolId onErrorHandlerPathId = InvalidSymbolId;
   SymbolId onErrorErrorTypeId = InvalidSymbolId;
+  TypeId returnTypeId = InvalidTypeId;
+  TypeId resultValueTypeIdTyped = InvalidTypeId;
+  TypeId resultErrorTypeIdTyped = InvalidTypeId;
 };
 
 struct SemanticProgramTypeMetadata {
@@ -150,6 +154,7 @@ struct SemanticProgramStructFieldMetadata {
   int sourceColumn = 0;
   uint64_t semanticNodeId = 0;
   uint64_t provenanceHandle = 0;
+  TypeId bindingTypeId = InvalidTypeId;
 };
 
 struct SemanticProgramSumTypeMetadata {
@@ -175,6 +180,7 @@ struct SemanticProgramSumVariantMetadata {
   int sourceColumn = 0;
   uint64_t semanticNodeId = 0;
   uint64_t provenanceHandle = 0;
+  TypeId payloadTypeId = InvalidTypeId;
 };
 
 struct SemanticProgramCollectionSpecialization {
@@ -204,6 +210,10 @@ struct SemanticProgramCollectionSpecialization {
   SymbolId structPathId = InvalidSymbolId;
   std::optional<StdlibSurfaceId> helperSurfaceId = std::nullopt;
   std::optional<StdlibSurfaceId> constructorSurfaceId = std::nullopt;
+  TypeId bindingTypeId = InvalidTypeId;
+  TypeId elementTypeId = InvalidTypeId;
+  TypeId keyTypeId = InvalidTypeId;
+  TypeId valueTypeId = InvalidTypeId;
 };
 
 struct SemanticProgramArrayExtentFact {
@@ -229,6 +239,8 @@ struct SemanticProgramArrayExtentFact {
   SymbolId bindingTypeTextId = InvalidSymbolId;
   SymbolId elementTypeTextId = InvalidSymbolId;
   SymbolId extentExpressionId = InvalidSymbolId;
+  TypeId bindingTypeId = InvalidTypeId;
+  TypeId elementTypeId = InvalidTypeId;
 };
 
 struct SemanticProgramBindingFact {
@@ -250,6 +262,7 @@ struct SemanticProgramBindingFact {
   SymbolId resolvedPathId = InvalidSymbolId;
   SymbolId bindingTypeTextId = InvalidSymbolId;
   SymbolId referenceRootId = InvalidSymbolId;
+  TypeId bindingTypeId = InvalidTypeId;
 };
 
 struct SemanticProgramReturnFact {
@@ -269,6 +282,8 @@ struct SemanticProgramReturnFact {
   SymbolId structPathId = InvalidSymbolId;
   SymbolId bindingTypeTextId = InvalidSymbolId;
   SymbolId referenceRootId = InvalidSymbolId;
+  TypeId returnTypeId = InvalidTypeId;
+  TypeId bindingTypeId = InvalidTypeId;
 };
 
 struct SemanticProgramLocalAutoFact {
@@ -325,6 +340,14 @@ struct SemanticProgramLocalAutoFact {
   SymbolId initializerDirectCallReturnKindId = InvalidSymbolId;
   SymbolId initializerMethodCallResolvedPathId = InvalidSymbolId;
   SymbolId initializerMethodCallReturnKindId = InvalidSymbolId;
+  TypeId bindingTypeId = InvalidTypeId;
+  TypeId initializerBindingTypeId = InvalidTypeId;
+  TypeId initializerReceiverBindingTypeId = InvalidTypeId;
+  TypeId initializerQueryTypeId = InvalidTypeId;
+  TypeId initializerResultValueTypeIdTyped = InvalidTypeId;
+  TypeId initializerResultErrorTypeIdTyped = InvalidTypeId;
+  TypeId initializerTryValueTypeIdTyped = InvalidTypeId;
+  TypeId initializerTryErrorTypeIdTyped = InvalidTypeId;
 };
 
 struct SemanticProgramQueryFact {
@@ -349,6 +372,11 @@ struct SemanticProgramQueryFact {
   SymbolId receiverBindingTypeTextId = InvalidSymbolId;
   SymbolId resultValueTypeId = InvalidSymbolId;
   SymbolId resultErrorTypeId = InvalidSymbolId;
+  TypeId queryTypeId = InvalidTypeId;
+  TypeId bindingTypeId = InvalidTypeId;
+  TypeId receiverBindingTypeId = InvalidTypeId;
+  TypeId resultValueTypeIdTyped = InvalidTypeId;
+  TypeId resultErrorTypeIdTyped = InvalidTypeId;
 };
 
 struct SemanticProgramTryFact {
@@ -376,6 +404,10 @@ struct SemanticProgramTryFact {
   SymbolId contextReturnKindId = InvalidSymbolId;
   SymbolId onErrorHandlerPathId = InvalidSymbolId;
   SymbolId onErrorErrorTypeId = InvalidSymbolId;
+  TypeId operandBindingTypeId = InvalidTypeId;
+  TypeId operandQueryTypeId = InvalidTypeId;
+  TypeId valueTypeIdTyped = InvalidTypeId;
+  TypeId errorTypeIdTyped = InvalidTypeId;
 };
 
 struct SemanticProgramOnErrorFact {
@@ -396,6 +428,9 @@ struct SemanticProgramOnErrorFact {
   std::vector<SymbolId> boundArgTextIds = {};
   SymbolId returnResultValueTypeId = InvalidSymbolId;
   SymbolId returnResultErrorTypeId = InvalidSymbolId;
+  TypeId errorTypeIdTyped = InvalidTypeId;
+  TypeId returnResultValueTypeIdTyped = InvalidTypeId;
+  TypeId returnResultErrorTypeIdTyped = InvalidTypeId;
 };
 
 struct SemanticProgramRequirementPredicateOperand {
@@ -501,6 +536,8 @@ struct SemanticProgram {
   std::vector<std::string> callTargetStringTable = {};
   std::unordered_map<std::string, SymbolId, SemanticProgramStringHash, SemanticProgramStringEqual>
       callTargetStringIdsByText;
+  SymbolInterner symbolInterner;
+  TypeTable typeTable;
   std::vector<SemanticProgramModuleResolvedArtifacts> moduleResolvedArtifacts = {};
   SemanticProgramPublishedRoutingLookups publishedRoutingLookups;
   SemanticProgramPublishedLowererPreflightFacts publishedLowererPreflightFacts;
@@ -569,6 +606,11 @@ std::optional<SymbolId> semanticProgramLookupCallTargetStringId(const SemanticPr
                                                                 std::string_view text);
 void releaseSemanticProgramLookupMap(SemanticProgram &semanticProgram);
 std::string_view semanticProgramResolveCallTargetString(const SemanticProgram &semanticProgram, SymbolId id);
+TypeId semanticProgramInternTypeText(SemanticProgram &semanticProgram, std::string_view typeText);
+std::optional<TypeId> semanticProgramLookupTypeId(const SemanticProgram &semanticProgram,
+                                                  std::string_view typeText);
+const CanonicalType *semanticProgramResolveType(const SemanticProgram &semanticProgram, TypeId id);
+std::string_view semanticProgramResolveTypeText(const SemanticProgram &semanticProgram, TypeId id);
 const SemanticProgramDefinition *semanticProgramLookupPublishedDefinitionByPathId(
     const SemanticProgram &semanticProgram,
     SymbolId fullPathId);

@@ -10,7 +10,7 @@ namespace primec::ir_lowerer {
 
 std::string scalarOnlyParameterBlocker(const Definition &def) {
   for (const Expr &param : def.parameters) {
-    const std::string subject = "parameter `" + param.name + "` ";
+    const std::string subject = "parameter `" + param.name() + "` ";
     if (isArgsPackBinding(param)) {
       return subject + "is an argument pack";
     }

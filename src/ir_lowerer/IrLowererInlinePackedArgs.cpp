@@ -16,7 +16,7 @@ namespace {
 
 bool extractArgsPackElementTypeName(const Expr &paramExpr, std::string &typeNameOut) {
   typeNameOut.clear();
-  for (const auto &transform : paramExpr.transforms) {
+  for (const auto &transform : paramExpr.transforms()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
         transform.name == "placement" || transform.name == "align" || transform.name == "packed" ||
@@ -95,12 +95,12 @@ bool emitInlinePackedCallParameter(
   auto inferDirectLocationTargetInfo = [&](const Expr &argExpr,
                                            LocalInfo &targetInfoOut) -> bool {
     targetInfoOut = LocalInfo{};
-    if (!isSimpleCallName(argExpr, "location") || argExpr.args.size() != 1) {
+    if (!isSimpleCallName(argExpr, "location") || argExpr.args().size() != 1) {
       return false;
     }
-    const Expr &targetExpr = argExpr.args.front();
-    if (targetExpr.kind == Expr::Kind::Name) {
-      auto it = callerLocals.find(targetExpr.name);
+    const Expr &targetExpr = argExpr.args().front();
+    if (targetExpr.kind() == Expr::Kind::Name) {
+      auto it = callerLocals.find(targetExpr.name());
       if (it == callerLocals.end()) {
         return false;
       }
@@ -248,7 +248,7 @@ bool emitInlinePackedCallParameter(
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Value &&
         paramInfo.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
         paramInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown &&
-        paramInfo.structTypeName.empty() && argExpr.kind == Expr::Kind::Call &&
+        paramInfo.structTypeName.empty() && argExpr.kind() == Expr::Kind::Call &&
         rewritePublishedKeyValueConstructorExpr(argExpr,
                                                 paramInfo.keyValueKeyKind,
                                                 paramInfo.keyValueValueKind,
@@ -275,8 +275,8 @@ bool emitInlinePackedCallParameter(
     }
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Reference &&
         !paramInfo.referenceToArray && !paramInfo.referenceToVector) {
-      if (argExpr.kind == Expr::Kind::Name) {
-        auto it = callerLocals.find(argExpr.name);
+      if (argExpr.kind() == Expr::Kind::Name) {
+        auto it = callerLocals.find(argExpr.name());
         if (it == callerLocals.end() || it->second.kind != LocalInfo::Kind::Reference ||
             it->second.referenceToArray || it->second.referenceToVector ||
             it->second.referenceToBuffer != paramInfo.referenceToBuffer ||
@@ -303,7 +303,7 @@ bool emitInlinePackedCallParameter(
         emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(destLocal));
         return true;
       }
-      if (isSimpleCallName(argExpr, "location") && argExpr.args.size() == 1) {
+      if (isSimpleCallName(argExpr, "location") && argExpr.args().size() == 1) {
         if (!emitExpr(argExpr, callerLocals)) {
           return false;
         }
@@ -314,8 +314,8 @@ bool emitInlinePackedCallParameter(
       return false;
     }
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Pointer) {
-      if (argExpr.kind == Expr::Kind::Name) {
-        auto it = callerLocals.find(argExpr.name);
+      if (argExpr.kind() == Expr::Kind::Name) {
+        auto it = callerLocals.find(argExpr.name());
         if (it == callerLocals.end() || it->second.kind != LocalInfo::Kind::Pointer ||
             it->second.pointerToArray != paramInfo.pointerToArray ||
             it->second.pointerToBuffer != paramInfo.pointerToBuffer ||
@@ -349,7 +349,7 @@ bool emitInlinePackedCallParameter(
         emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(destLocal));
         return true;
       }
-      if (isSimpleCallName(argExpr, "location") && argExpr.args.size() == 1) {
+      if (isSimpleCallName(argExpr, "location") && argExpr.args().size() == 1) {
         if (!emitExpr(argExpr, callerLocals)) {
           return false;
         }
@@ -396,8 +396,8 @@ bool emitInlinePackedCallParameter(
     }
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Reference &&
         !paramInfo.referenceToArray && !paramInfo.referenceToVector) {
-      if (argExpr.kind == Expr::Kind::Name) {
-        auto it = callerLocals.find(argExpr.name);
+      if (argExpr.kind() == Expr::Kind::Name) {
+        auto it = callerLocals.find(argExpr.name());
         if (it == callerLocals.end() || it->second.kind != LocalInfo::Kind::Reference ||
             it->second.referenceToArray || it->second.referenceToVector ||
             it->second.referenceToBuffer != paramInfo.referenceToBuffer ||
@@ -418,15 +418,15 @@ bool emitInlinePackedCallParameter(
           matchesWrappedLocationTarget(locationTargetInfo, LocalInfo::Kind::Reference)) {
         return true;
       }
-      if (isSimpleCallName(argExpr, "location") && argExpr.args.size() == 1) {
+      if (isSimpleCallName(argExpr, "location") && argExpr.args().size() == 1) {
         return true;
       }
       error = wrappedArgsForwardingError(LocalInfo::Kind::Reference);
       return false;
     }
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Pointer) {
-      if (argExpr.kind == Expr::Kind::Name) {
-        auto it = callerLocals.find(argExpr.name);
+      if (argExpr.kind() == Expr::Kind::Name) {
+        auto it = callerLocals.find(argExpr.name());
         if (it == callerLocals.end() || it->second.kind != LocalInfo::Kind::Pointer ||
             it->second.pointerToArray != paramInfo.pointerToArray ||
             it->second.pointerToBuffer != paramInfo.pointerToBuffer ||
@@ -452,7 +452,7 @@ bool emitInlinePackedCallParameter(
           matchesWrappedLocationTarget(locationTargetInfo, LocalInfo::Kind::Pointer)) {
         return true;
       }
-      if (isSimpleCallName(argExpr, "location") && argExpr.args.size() == 1) {
+      if (isSimpleCallName(argExpr, "location") && argExpr.args().size() == 1) {
         return true;
       }
       error = wrappedArgsForwardingError(LocalInfo::Kind::Pointer);
@@ -510,10 +510,10 @@ bool emitInlinePackedCallParameter(
   auto emitArgsPackAlias = [&](const Expr &argExpr,
                                bool emitAliasInstructions,
                                LocalInfo *sourceInfoOut = nullptr) -> bool {
-    if (argExpr.kind != Expr::Kind::Name) {
+    if (argExpr.kind() != Expr::Kind::Name) {
       return false;
     }
-    auto callerIt = callerLocals.find(argExpr.name);
+    auto callerIt = callerLocals.find(argExpr.name());
     if (callerIt == callerLocals.end() || !callerIt->second.isArgsPack) {
       return false;
     }
@@ -600,7 +600,7 @@ bool emitInlinePackedCallParameter(
     paramInfo.resultValueIsFileHandle = callerIt->second.resultValueIsFileHandle;
     paramInfo.resultErrorType = callerIt->second.resultErrorType;
     paramInfo.targetsUninitializedStorage = callerIt->second.targetsUninitializedStorage;
-    calleeLocals.emplace(param.name, paramInfo);
+    calleeLocals.emplace(param.name(), paramInfo);
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(callerIt->second.index));
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(paramInfo.index));
     return true;
@@ -640,10 +640,10 @@ bool emitInlinePackedCallParameter(
         continue;
       }
       if (packedArg->isSpread) {
-        if (packedArg->kind != Expr::Kind::Name) {
+        if (packedArg->kind() != Expr::Kind::Name) {
           continue;
         }
-        auto callerIt = callerLocals.find(packedArg->name);
+        auto callerIt = callerLocals.find(packedArg->name());
         if (callerIt == callerLocals.end() || !callerIt->second.isArgsPack) {
           continue;
         }
@@ -719,8 +719,8 @@ bool emitInlinePackedCallParameter(
       } else if (!validatePackedValueExpr(*packedArg)) {
         return false;
       }
-      if (packedArg->kind == Expr::Kind::Name) {
-        auto callerIt = callerLocals.find(packedArg->name);
+      if (packedArg->kind() == Expr::Kind::Name) {
+        auto callerIt = callerLocals.find(packedArg->name());
         if (callerIt != callerLocals.end()) {
           preserveBuiltinCollectionLayout(callerIt->second);
         }
@@ -805,7 +805,7 @@ bool emitInlinePackedCallParameter(
   }
 
   paramInfo.argsPackElementCount = totalPackedCount;
-  calleeLocals.emplace(param.name, paramInfo);
+  calleeLocals.emplace(param.name(), paramInfo);
   emitInstruction(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
   emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(paramInfo.index));
   return true;

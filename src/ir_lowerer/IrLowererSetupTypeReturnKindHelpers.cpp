@@ -62,12 +62,9 @@ bool resolveMethodCallReturnKind(const Expr &methodCallExpr,
   }
 
   const Definition *callee = resolveMethodCallDefinition(methodCallExpr, localsIn);
-  if (callee != nullptr &&
-      methodCallExpr.isMethodCall &&
-      !requireArrayReturn &&
-      methodCallExpr.args.size() == 2 &&
-      (isSimpleCallName(methodCallExpr, "at") ||
-       isSimpleCallName(methodCallExpr, "at_unsafe"))) {
+  if (callee != nullptr && methodCallExpr.isMethodCall && !requireArrayReturn &&
+      methodCallExpr.args().size() == 2 &&
+      (isSimpleCallName(methodCallExpr, "at") || isSimpleCallName(methodCallExpr, "at_unsafe"))) {
     auto definitionReturnsString = [](const Definition &definition) {
       for (const auto &transform : definition.transforms) {
         if (transform.name == "return" &&
@@ -96,7 +93,7 @@ bool resolveMethodCallReturnKind(const Expr &methodCallExpr,
       }
       return true;
     }
-    const Expr &receiverExpr = methodCallExpr.args.front();
+    const Expr &receiverExpr = methodCallExpr.args().front();
     SemanticReturnKindTargetInfo semanticInfo;
     const bool hasSemanticReceiverFact = resolveSemanticReturnKindTargetInfo(
         receiverExpr, semanticProgram, semanticIndex, semanticInfo);
@@ -118,8 +115,8 @@ bool resolveMethodCallReturnKind(const Expr &methodCallExpr,
         return true;
       }
     } else {
-      if (receiverExpr.kind == Expr::Kind::Name) {
-        auto localIt = localsIn.find(receiverExpr.name);
+      if (receiverExpr.kind() == Expr::Kind::Name) {
+        auto localIt = localsIn.find(receiverExpr.name());
         if (localIt != localsIn.end()) {
           const LocalInfo &receiverInfo = localIt->second;
           const bool isVectorLikeReceiver =
@@ -139,13 +136,13 @@ bool resolveMethodCallReturnKind(const Expr &methodCallExpr,
           }
         }
       }
-      if (receiverExpr.kind == Expr::Kind::Call) {
+      if (receiverExpr.kind() == Expr::Kind::Call) {
         std::string collectionName;
         if (getBuiltinCollectionName(receiverExpr, collectionName) &&
             (collectionName == "vector" || collectionName == "array") &&
-            receiverExpr.templateArgs.size() == 1) {
+            receiverExpr.templateArgs().size() == 1) {
           const LocalInfo::ValueKind elemKind =
-              valueKindFromTypeName(receiverExpr.templateArgs.front());
+              valueKindFromTypeName(receiverExpr.templateArgs().front());
           if (elemKind != LocalInfo::ValueKind::Unknown) {
             kindOut = elemKind;
             if (methodResolvedOut != nullptr) {
@@ -199,19 +196,19 @@ bool resolveMethodCallReturnKind(const Expr &methodCallExpr,
           return true;
         };
     auto isBareVectorAccessMethodExpr = [&](const Expr &expr) {
-      if (!expr.isMethodCall || expr.args.size() != 2 ||
+      if (!expr.isMethodCall || expr.args().size() != 2 ||
           !(isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe"))) {
         return false;
       }
 
-      const Expr &receiverExpr = expr.args.front();
+      const Expr &receiverExpr = expr.args().front();
       SemanticReturnKindTargetInfo semanticInfo;
       if (resolveSemanticReturnKindTargetInfo(
               receiverExpr, semanticProgram, semanticIndex, semanticInfo)) {
         return semanticInfo.arrayVectorInfo.isVectorTarget;
       }
-      if (receiverExpr.kind == Expr::Kind::Name) {
-        auto localIt = localsIn.find(receiverExpr.name);
+      if (receiverExpr.kind() == Expr::Kind::Name) {
+        auto localIt = localsIn.find(receiverExpr.name());
         if (localIt == localsIn.end()) {
           return false;
         }
@@ -221,10 +218,10 @@ bool resolveMethodCallReturnKind(const Expr &methodCallExpr,
                (receiverInfo.kind == LocalInfo::Kind::Pointer && receiverInfo.pointerToVector);
       }
 
-      if (receiverExpr.kind == Expr::Kind::Call) {
+      if (receiverExpr.kind() == Expr::Kind::Call) {
         std::string collectionName;
         if (getBuiltinCollectionName(receiverExpr, collectionName)) {
-          return collectionName == "vector" && receiverExpr.templateArgs.size() == 1;
+          return collectionName == "vector" && receiverExpr.templateArgs().size() == 1;
         }
 
         const Definition *receiverDef = receiverExpr.isMethodCall
@@ -249,7 +246,7 @@ bool resolveMethodCallReturnKind(const Expr &methodCallExpr,
       }
       auto inferDeclaredReceiverCallKind = [&](LocalInfo::ValueKind &declaredKindOut) {
         declaredKindOut = LocalInfo::ValueKind::Unknown;
-        if (receiverExpr.kind != Expr::Kind::Call) {
+        if (receiverExpr.kind() != Expr::Kind::Call) {
           return false;
         }
         const Definition *receiverDef = receiverExpr.isMethodCall
@@ -372,12 +369,12 @@ bool resolveMethodCallReturnKind(const Expr &methodCallExpr,
       return false;
     };
 
-    if (!isBareVectorAccessMethodExpr(methodCallExpr) && !methodCallExpr.args.empty() &&
+    if (!isBareVectorAccessMethodExpr(methodCallExpr) && !methodCallExpr.args().empty() &&
         resolveBuiltinMethodReceiverKind(
-            methodCallExpr.args.front(), normalizeMethodName(methodCallExpr.name), kindOut)) {
+            methodCallExpr.args().front(), normalizeMethodName(methodCallExpr.name()), kindOut)) {
       LocalInfo::ValueKind overrideKind = LocalInfo::ValueKind::Unknown;
-      if (resolveCanonicalMapAccessStringOverride(
-              normalizeMethodName(methodCallExpr.name), overrideKind)) {
+      if (resolveCanonicalMapAccessStringOverride(normalizeMethodName(methodCallExpr.name()),
+                                                  overrideKind)) {
         kindOut = overrideKind;
       }
       if (methodResolvedOut != nullptr) {
@@ -406,7 +403,7 @@ bool resolveDefinitionCallReturnKind(const Expr &callExpr,
     *definitionMatchedOut = false;
   }
 
-  if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall) {
+  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
     return false;
   }
 
@@ -490,7 +487,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     *methodResolvedOut = false;
   }
 
-  if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall) {
+  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
     return false;
   }
   const std::string scopedCallPath = resolveScopedCallPath(callExpr);
@@ -506,14 +503,13 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     }
   }
   const bool isCountCall =
-      isUnqualifiedCollectionBuiltinName(callExpr, "count") &&
-      callExpr.args.size() == 1;
-  const bool isContainsCall = isSimpleCallName(callExpr, "contains") && callExpr.args.size() == 2;
+      isUnqualifiedCollectionBuiltinName(callExpr, "count") && callExpr.args().size() == 1;
+  const bool isContainsCall = isSimpleCallName(callExpr, "contains") && callExpr.args().size() == 2;
   std::string accessName;
   const bool isCollectionAccessCall = getBuiltinArrayAccessName(callExpr, accessName);
   const bool isAccessCall = (isCollectionAccessCall || isSimpleCallName(callExpr, "get") ||
                              isSimpleCallName(callExpr, "ref")) &&
-                            callExpr.args.size() == 2;
+                            callExpr.args().size() == 2;
   const bool isVectorMutatorCall =
       isUnqualifiedCollectionBuiltinName(callExpr, "push") ||
       isUnqualifiedCollectionBuiltinName(callExpr, "pop") ||
@@ -534,10 +530,11 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
   } else if (isVectorMutatorCall) {
     expectedArgCount = expectedVectorMutatorArgCount();
   }
-  const bool isSoaFieldHelperCall =
-      callExpr.args.size() == 1 && !isCountCall && isSoaVectorReceiverExpr(callExpr.args.front(), localsIn);
-  if ((!isCountCall && !isContainsCall && !isAccessCall && !isSoaFieldHelperCall && !isVectorMutatorCall) ||
-      callExpr.args.size() != expectedArgCount) {
+  const bool isSoaFieldHelperCall = callExpr.args().size() == 1 && !isCountCall &&
+                                    isSoaVectorReceiverExpr(callExpr.args().front(), localsIn);
+  if ((!isCountCall && !isContainsCall && !isAccessCall && !isSoaFieldHelperCall &&
+       !isVectorMutatorCall) ||
+      callExpr.args().size() != expectedArgCount) {
     return false;
   }
   (void)isArrayCountCall;
@@ -555,9 +552,10 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
   // stale/disagreeing structural local elsewhere in this same file's test
   // suite (see "uses semantic count receiver facts before local metadata"),
   // so this narrower bail must not apply to them.
-  if (isAccessCall && !callExpr.args.empty() && callExpr.args.front().kind == Expr::Kind::Name) {
-    const Expr &frontCandidate = callExpr.args.front();
-    const auto frontLocalIt = localsIn.find(frontCandidate.name);
+  if (isAccessCall && !callExpr.args().empty() &&
+      callExpr.args().front().kind() == Expr::Kind::Name) {
+    const Expr &frontCandidate = callExpr.args().front();
+    const auto frontLocalIt = localsIn.find(frontCandidate.name());
     if (frontLocalIt != localsIn.end()) {
       SemanticReturnKindTargetInfo frontSemanticInfo;
       if (resolveSemanticReturnKindTargetInfo(
@@ -590,7 +588,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     if (!resolveSemanticReturnKindTargetInfo(candidate, semanticProgram, semanticIndex, infoOut)) {
       return false;
     }
-    if (candidate.kind != Expr::Kind::Name) {
+    if (candidate.kind() != Expr::Kind::Name) {
       return true;
     }
     const ReceiverShapeCategory semanticCategory =
@@ -598,7 +596,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     if (semanticCategory == ReceiverShapeCategory::Other) {
       return true;
     }
-    const auto localIt = localsIn.find(candidate.name);
+    const auto localIt = localsIn.find(candidate.name());
     if (localIt == localsIn.end()) {
       infoOut = {};
       return false;
@@ -613,7 +611,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
   };
 
   auto hasNamedArgs = [&]() {
-    for (const auto &argName : callExpr.argNames) {
+    for (const auto &argName : callExpr.argNames()) {
       if (argName.has_value()) {
         return true;
       }
@@ -648,7 +646,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
   };
 
   auto isKnownCollectionAccessReceiverExpr = [&](const Expr &candidate) -> bool {
-    if (candidate.kind == Expr::Kind::StringLiteral) {
+    if (candidate.kind() == Expr::Kind::StringLiteral) {
       return true;
     }
     if (keyValueTargetInfoFor(candidate).isKeyValueTarget) {
@@ -657,7 +655,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     if (arrayVectorTargetInfoFor(candidate).isArrayOrVectorTarget) {
       return true;
     }
-    if (candidate.kind != Expr::Kind::Name) {
+    if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
     SemanticReturnKindTargetInfo semanticInfo;
@@ -672,7 +670,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     if (inferredKind != LocalInfo::ValueKind::Unknown) {
       return false;
     }
-    auto it = localsIn.find(candidate.name);
+    auto it = localsIn.find(candidate.name());
     return it != localsIn.end() && it->second.kind == LocalInfo::Kind::Value &&
            it->second.valueKind == LocalInfo::ValueKind::String;
   };
@@ -687,7 +685,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
   // stale locals info, but it should not by itself foreclose checking
   // whether another positional argument is a better receiver candidate.
   auto isGraphFactOnlyCollectionAccessReceiverExpr = [&](const Expr &candidate) -> bool {
-    if (candidate.kind != Expr::Kind::Name) {
+    if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
     if (keyValueTargetInfoFor(candidate).isKeyValueTarget) {
@@ -709,7 +707,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
   // info) is genuinely ambiguous - it could just as well be an
   // unclassified collection receiver (e.g. a map local) as anything else.
   auto isUnclassifiedLocalNameExpr = [&](const Expr &candidate) -> bool {
-    if (candidate.kind != Expr::Kind::Name) {
+    if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
     if (keyValueTargetInfoFor(candidate).isKeyValueTarget) {
@@ -722,7 +720,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     if (resolveSemanticReturnKindTargetInfo(candidate, semanticProgram, semanticIndex, semanticInfo)) {
       return false;
     }
-    auto it = localsIn.find(candidate.name);
+    auto it = localsIn.find(candidate.name());
     return it != localsIn.end() && it->second.kind == LocalInfo::Kind::Value &&
            it->second.valueKind == LocalInfo::ValueKind::Unknown;
   };
@@ -748,10 +746,10 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
       return semanticInfo.arrayVectorInfo.isVectorTarget ||
              semanticInfo.arrayVectorInfo.isSoaVector;
     }
-    if (candidate.kind != Expr::Kind::Name) {
+    if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
-    auto it = localsIn.find(candidate.name);
+    auto it = localsIn.find(candidate.name());
     if (it == localsIn.end()) {
       return false;
     }
@@ -777,10 +775,10 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
            semanticInfo.valueKind != LocalInfo::ValueKind::String;
   };
   auto isKnownLocalName = [&](const Expr &candidate) -> bool {
-    if (candidate.kind != Expr::Kind::Name) {
+    if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
-    return localsIn.find(candidate.name) != localsIn.end();
+    return localsIn.find(candidate.name()) != localsIn.end();
   };
   auto isStringAccessReceiverExpr = [&](const Expr &candidate) {
     if (requireArrayReturn) {
@@ -810,25 +808,25 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     methodExpr.semanticNodeId = 0;
     std::string normalizedHelperName;
     if (resolveVectorHelperAliasName(methodExpr, normalizedHelperName)) {
-      methodExpr.name = normalizedHelperName;
+      methodExpr.setName(normalizedHelperName);
     } else if (resolveBorrowedKeyValueHelperAliasName(methodExpr, normalizedHelperName)) {
-      methodExpr.name = normalizedHelperName;
+      methodExpr.setName(normalizedHelperName);
     } else if (resolveKeyValueHelperAliasName(methodExpr, normalizedHelperName)) {
-      methodExpr.name = normalizedHelperName;
+      methodExpr.setName(normalizedHelperName);
     }
-    if (receiverIndex != 0 && receiverIndex < methodExpr.args.size()) {
-      std::swap(methodExpr.args[0], methodExpr.args[receiverIndex]);
-      if (methodExpr.argNames.size() < methodExpr.args.size()) {
-        methodExpr.argNames.resize(methodExpr.args.size());
+    if (receiverIndex != 0 && receiverIndex < methodExpr.args().size()) {
+      std::swap(methodExpr.mutableArgs()[0], methodExpr.mutableArgs()[receiverIndex]);
+      if (methodExpr.argNames().size() < methodExpr.args().size()) {
+        methodExpr.mutableArgNames().resize(methodExpr.args().size());
       }
-      std::swap(methodExpr.argNames[0], methodExpr.argNames[receiverIndex]);
+      std::swap(methodExpr.mutableArgNames()[0], methodExpr.mutableArgNames()[receiverIndex]);
     }
     return methodExpr;
   };
 
   std::vector<size_t> receiverIndices;
   auto appendReceiverIndex = [&](size_t index) {
-    if (index >= callExpr.args.size()) {
+    if (index >= callExpr.args().size()) {
       return;
     }
     for (size_t existing : receiverIndices) {
@@ -842,9 +840,9 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
   if (hasNamedArgsValue) {
     bool hasValuesNamedReceiver = false;
     if (isVectorMutatorCall || isAccessCall || isContainsCall) {
-      for (size_t i = 0; i < callExpr.args.size(); ++i) {
-        if (i < callExpr.argNames.size() && callExpr.argNames[i].has_value() &&
-            *callExpr.argNames[i] == "values") {
+      for (size_t i = 0; i < callExpr.args().size(); ++i) {
+        if (i < callExpr.argNames().size() && callExpr.argNames()[i].has_value() &&
+            *callExpr.argNames()[i] == "values") {
           appendReceiverIndex(i);
           hasValuesNamedReceiver = true;
         }
@@ -852,7 +850,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     }
     if (!hasValuesNamedReceiver) {
       appendReceiverIndex(0);
-      for (size_t i = 1; i < callExpr.args.size(); ++i) {
+      for (size_t i = 1; i < callExpr.args().size(); ++i) {
         appendReceiverIndex(i);
       }
     }
@@ -860,49 +858,51 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     appendReceiverIndex(0);
   }
   const bool probePositionalReorderedVectorMutatorReceiver =
-      isVectorMutatorCall && !hasNamedArgsValue && callExpr.args.size() > 1 &&
-      (callExpr.args.front().kind == Expr::Kind::Literal ||
-       callExpr.args.front().kind == Expr::Kind::BoolLiteral ||
-       callExpr.args.front().kind == Expr::Kind::FloatLiteral ||
-       callExpr.args.front().kind == Expr::Kind::StringLiteral ||
-       (callExpr.args.front().kind == Expr::Kind::Name &&
-        ((isKnownLocalName(callExpr.args.front()) &&
-          !isKnownVectorMutatorReceiverExpr(callExpr.args.front())) ||
-         hasNonVectorMutatorReceiverSemanticFact(callExpr.args.front()))));
+      isVectorMutatorCall && !hasNamedArgsValue && callExpr.args().size() > 1 &&
+      (callExpr.args().front().kind() == Expr::Kind::Literal ||
+       callExpr.args().front().kind() == Expr::Kind::BoolLiteral ||
+       callExpr.args().front().kind() == Expr::Kind::FloatLiteral ||
+       callExpr.args().front().kind() == Expr::Kind::StringLiteral ||
+       (callExpr.args().front().kind() == Expr::Kind::Name &&
+        ((isKnownLocalName(callExpr.args().front()) &&
+          !isKnownVectorMutatorReceiverExpr(callExpr.args().front())) ||
+         hasNonVectorMutatorReceiverSemanticFact(callExpr.args().front()))));
   if (probePositionalReorderedVectorMutatorReceiver) {
-    for (size_t i = 1; i < callExpr.args.size(); ++i) {
+    for (size_t i = 1; i < callExpr.args().size(); ++i) {
       appendReceiverIndex(i);
     }
   }
   const bool hasAlternativeVectorMutatorReceiver =
       probePositionalReorderedVectorMutatorReceiver &&
       std::any_of(receiverIndices.begin(), receiverIndices.end(), [&](size_t index) {
-        return index > 0 && index < callExpr.args.size() &&
-               isKnownVectorMutatorReceiverExpr(callExpr.args[index]);
+        return index > 0 && index < callExpr.args().size() &&
+               isKnownVectorMutatorReceiverExpr(callExpr.args()[index]);
       });
   const bool probePositionalReorderedAccessReceiver =
-      (isAccessCall || isContainsCall) && !hasNamedArgsValue && callExpr.args.size() > 1 &&
-      (callExpr.args.front().kind == Expr::Kind::Literal || callExpr.args.front().kind == Expr::Kind::BoolLiteral ||
-       callExpr.args.front().kind == Expr::Kind::FloatLiteral || callExpr.args.front().kind == Expr::Kind::StringLiteral ||
-       (callExpr.args.front().kind == Expr::Kind::Name &&
-        ((isKnownLocalName(callExpr.args.front()) &&
-          !isKnownCollectionAccessReceiverExpr(callExpr.args.front())) ||
-         hasNonCollectionAccessReceiverSemanticFact(callExpr.args.front()) ||
-         (isGraphFactOnlyCollectionAccessReceiverExpr(callExpr.args.front()) &&
-          std::any_of(callExpr.args.begin() + 1, callExpr.args.end(),
-                      [&](const Expr &candidate) {
-                        return isUnclassifiedLocalNameExpr(candidate);
-                      })))));
+      (isAccessCall || isContainsCall) && !hasNamedArgsValue && callExpr.args().size() > 1 &&
+      (callExpr.args().front().kind() == Expr::Kind::Literal ||
+       callExpr.args().front().kind() == Expr::Kind::BoolLiteral ||
+       callExpr.args().front().kind() == Expr::Kind::FloatLiteral ||
+       callExpr.args().front().kind() == Expr::Kind::StringLiteral ||
+       (callExpr.args().front().kind() == Expr::Kind::Name &&
+        ((isKnownLocalName(callExpr.args().front()) &&
+          !isKnownCollectionAccessReceiverExpr(callExpr.args().front())) ||
+         hasNonCollectionAccessReceiverSemanticFact(callExpr.args().front()) ||
+         (isGraphFactOnlyCollectionAccessReceiverExpr(callExpr.args().front()) &&
+          std::any_of(
+              callExpr.args().begin() + 1, callExpr.args().end(), [&](const Expr &candidate) {
+                return isUnclassifiedLocalNameExpr(candidate);
+              })))));
   if (probePositionalReorderedAccessReceiver) {
-    for (size_t i = 1; i < callExpr.args.size(); ++i) {
+    for (size_t i = 1; i < callExpr.args().size(); ++i) {
       appendReceiverIndex(i);
     }
   }
   const bool hasAlternativeCollectionReceiver =
       probePositionalReorderedAccessReceiver &&
       std::any_of(receiverIndices.begin(), receiverIndices.end(), [&](size_t index) {
-        return index > 0 && index < callExpr.args.size() &&
-               isKnownCollectionAccessReceiverExpr(callExpr.args[index]);
+        return index > 0 && index < callExpr.args().size() &&
+               isKnownCollectionAccessReceiverExpr(callExpr.args()[index]);
       });
   if (probePositionalReorderedAccessReceiver && !hasAlternativeCollectionReceiver) {
     // A reordered-positional-args access call whose first argument isn't a
@@ -943,7 +943,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     if (isVectorMutatorCall) {
       SemanticReturnKindTargetInfo semanticInfo;
       if (resolveSemanticReturnKindTargetInfo(
-              methodExpr.args.front(), semanticProgram, semanticIndex, semanticInfo) &&
+              methodExpr.args().front(), semanticProgram, semanticIndex, semanticInfo) &&
           !semanticInfo.arrayVectorInfo.isVectorTarget &&
           !semanticInfo.arrayVectorInfo.isSoaVector) {
         continue;
@@ -953,8 +953,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     // return value (requireArrayReturn) must not get the receiver's element kind: `return(values[2i32])` of an
     // `array<i32>` would be taken for a returned array and end in ReturnI64 in an i32 function.
     if (isAccessCall && !preferDeclaredAccessReturnKind && !requireArrayReturn) {
-      const auto arrayVectorTargetInfo =
-          arrayVectorTargetInfoFor(methodExpr.args.front());
+      const auto arrayVectorTargetInfo = arrayVectorTargetInfoFor(methodExpr.args().front());
       if (arrayVectorTargetInfo.isArrayOrVectorTarget &&
           arrayVectorTargetInfo.elemKind != LocalInfo::ValueKind::Unknown) {
         if (methodResolvedOut != nullptr) {
@@ -964,7 +963,7 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
         return true;
       }
 
-      const auto keyValueTargetInfo = keyValueTargetInfoFor(methodExpr.args.front());
+      const auto keyValueTargetInfo = keyValueTargetInfoFor(methodExpr.args().front());
       if (keyValueTargetInfo.isKeyValueTarget &&
           keyValueTargetInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
         if (methodResolvedOut != nullptr) {
@@ -973,32 +972,30 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
         kindOut = keyValueTargetInfo.keyValueValueKind;
         return true;
       }
-      if (isStringAccessReceiverExpr(methodExpr.args.front())) {
+      if (isStringAccessReceiverExpr(methodExpr.args().front())) {
         if (methodResolvedOut != nullptr) {
           *methodResolvedOut = true;
         }
         kindOut = LocalInfo::ValueKind::Int32;
         return true;
       }
-      if (hasNonCollectionAccessReceiverSemanticFact(methodExpr.args.front())) {
+      if (hasNonCollectionAccessReceiverSemanticFact(methodExpr.args().front())) {
         continue;
       }
     }
-    if (isContainsCall && isKnownKeyValueReceiverExpr(methodExpr.args.front())) {
+    if (isContainsCall && isKnownKeyValueReceiverExpr(methodExpr.args().front())) {
       if (methodResolvedOut != nullptr) {
         *methodResolvedOut = true;
       }
       kindOut = LocalInfo::ValueKind::Bool;
       return true;
     }
-    if (isContainsCall && hasNonKeyValueReceiverSemanticFact(methodExpr.args.front())) {
+    if (isContainsCall && hasNonKeyValueReceiverSemanticFact(methodExpr.args().front())) {
       continue;
     }
     if (isCountCall && !requireArrayReturn) {
-      const auto arrayVectorTargetInfo =
-          arrayVectorTargetInfoFor(methodExpr.args.front());
-      const auto keyValueTargetInfo =
-          keyValueTargetInfoFor(methodExpr.args.front());
+      const auto arrayVectorTargetInfo = arrayVectorTargetInfoFor(methodExpr.args().front());
+      const auto keyValueTargetInfo = keyValueTargetInfoFor(methodExpr.args().front());
       if (arrayVectorTargetInfo.isArrayOrVectorTarget || keyValueTargetInfo.isKeyValueTarget) {
         if (methodResolvedOut != nullptr) {
           *methodResolvedOut = true;
@@ -1006,14 +1003,14 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
         kindOut = LocalInfo::ValueKind::Int32;
         return true;
       }
-      if (isStringCountReceiverExpr(methodExpr.args.front())) {
+      if (isStringCountReceiverExpr(methodExpr.args().front())) {
         if (methodResolvedOut != nullptr) {
           *methodResolvedOut = true;
         }
         kindOut = LocalInfo::ValueKind::Int32;
         return true;
       }
-      if (hasNonCountReceiverSemanticFact(methodExpr.args.front())) {
+      if (hasNonCountReceiverSemanticFact(methodExpr.args().front())) {
         continue;
       }
     }
@@ -1049,14 +1046,14 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     if (methodResolvedOut != nullptr) {
       *methodResolvedOut = true;
     }
-    if (isAccessCall && isStringAccessReceiverExpr(methodExpr.args.front())) {
+    if (isAccessCall && isStringAccessReceiverExpr(methodExpr.args().front())) {
       if (methodResolvedOut != nullptr) {
         *methodResolvedOut = true;
       }
       kindOut = LocalInfo::ValueKind::Int32;
       return true;
     }
-    if (isCountCall && isStringCountReceiverExpr(methodExpr.args.front())) {
+    if (isCountCall && isStringCountReceiverExpr(methodExpr.args().front())) {
       if (methodResolvedOut != nullptr) {
         *methodResolvedOut = true;
       }
@@ -1066,15 +1063,15 @@ bool resolveCountMethodCallReturnKind(const Expr &callExpr,
     return false;
   }
 
-  if (isCountCall && isStringCountReceiverExpr(callExpr.args.front())) {
+  if (isCountCall && isStringCountReceiverExpr(callExpr.args().front())) {
     kindOut = LocalInfo::ValueKind::Int32;
     return true;
   }
-  if (isAccessCall && !requireArrayReturn && isStringAccessReceiverExpr(callExpr.args.front())) {
+  if (isAccessCall && !requireArrayReturn && isStringAccessReceiverExpr(callExpr.args().front())) {
     kindOut = LocalInfo::ValueKind::Int32;
     return true;
   }
-  if (isContainsCall && isKnownKeyValueReceiverExpr(callExpr.args.front())) {
+  if (isContainsCall && isKnownKeyValueReceiverExpr(callExpr.args().front())) {
     kindOut = LocalInfo::ValueKind::Bool;
     return true;
   }
@@ -1096,15 +1093,14 @@ bool resolveCapacityMethodCallReturnKind(const Expr &callExpr,
     *methodResolvedOut = false;
   }
 
-  if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall) {
+  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
     return false;
   }
   const std::string scopedCallPath = resolveScopedCallPath(callExpr);
   if (isExplicitRemovedVectorMethodAliasPath(scopedCallPath)) {
     return false;
   }
-  if (!isUnqualifiedCollectionBuiltinName(callExpr, "capacity") ||
-      callExpr.args.size() != 1) {
+  if (!isUnqualifiedCollectionBuiltinName(callExpr, "capacity") || callExpr.args().size() != 1) {
     return false;
   }
 
@@ -1112,7 +1108,7 @@ bool resolveCapacityMethodCallReturnKind(const Expr &callExpr,
   methodExpr.isMethodCall = true;
   std::string normalizedHelperName;
   if (resolveVectorHelperAliasName(methodExpr, normalizedHelperName)) {
-    methodExpr.name = normalizedHelperName;
+    methodExpr.setName(normalizedHelperName);
   }
   return resolveMethodCallReturnKind(methodExpr,
                                      localsIn,

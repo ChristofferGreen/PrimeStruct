@@ -53,13 +53,13 @@ bool TypeCheckerExprs::prepareExprCollectionDispatchSetup(
         dispatchResolvers.resolveKeyValueTarget(target, keyType, valueType)) {
       return true;
     }
-    if (target.kind != Expr::Kind::Call) {
+    if (target.kind() != Expr::Kind::Call) {
       return false;
     }
     auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(target));
-    if ((defIt == state_.defMap.end() || defIt->second == nullptr) && !target.name.empty() &&
-        target.name.find('/') == std::string::npos) {
-      defIt = state_.defMap.find("/" + target.name);
+    if ((defIt == state_.defMap.end() || defIt->second == nullptr) && !target.name().empty() &&
+        target.name().find('/') == std::string::npos) {
+      defIt = state_.defMap.find("/" + target.name());
     }
     if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return false;
@@ -116,8 +116,8 @@ bool TypeCheckerExprs::prepareExprCollectionDispatchSetup(
   setupOut.isNamespacedVectorCapacityCall =
       !expr.isMethodCall && !callsStdNamespacedVectorCapacityHelper &&
       setupOut.isNamespacedVectorHelperCall && setupOut.namespacedHelper == "capacity" &&
-      nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity") && expr.args.size() == 1 &&
-      !nameResolver_.hasDefinitionPath(resolved);
+      nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity") &&
+      expr.args().size() == 1 && !nameResolver_.hasDefinitionPath(resolved);
   const bool hasBuiltinAccessSpelling =
       !expr.isMethodCall && getBuiltinArrayAccessName(expr, accessHelperName);
   setupOut.isStdNamespacedVectorAccessCall =
@@ -140,19 +140,19 @@ bool TypeCheckerExprs::prepareExprCollectionDispatchSetup(
       (nameResolver_.hasImportedDefinitionPath(nameResolver_.resolveCalleePath(expr)) ||
        nameResolver_.hasDeclaredDefinitionPath(nameResolver_.resolveCalleePath(expr)));
   setupOut.shouldAllowStdAccessCompatibilityFallback = false;
-  if (setupOut.isStdNamespacedVectorAccessCall && expr.args.size() == 2) {
+  if (setupOut.isStdNamespacedVectorAccessCall && expr.args().size() == 2) {
     size_t receiverIndex = 0;
-    if (hasNamedArguments(expr.argNames)) {
-      for (size_t i = 0; i < expr.args.size(); ++i) {
-        if (i < expr.argNames.size() && expr.argNames[i].has_value() &&
-            *expr.argNames[i] == "values") {
+    if (hasNamedArguments(expr.argNames())) {
+      for (size_t i = 0; i < expr.args().size(); ++i) {
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+            *expr.argNames()[i] == "values") {
           receiverIndex = i;
           break;
         }
       }
     }
-    if (receiverIndex < expr.args.size()) {
-      const Expr &receiverExpr = expr.args[receiverIndex];
+    if (receiverIndex < expr.args().size()) {
+      const Expr &receiverExpr = expr.args()[receiverIndex];
       std::string elemType;
       const bool isNonVectorCompatibilityReceiver =
           (dispatchResolvers.resolveArgsPackAccessTarget != nullptr &&
@@ -176,13 +176,12 @@ bool TypeCheckerExprs::prepareExprCollectionDispatchSetup(
   setupOut.isDirectStdNamespacedVectorCountWrapperKeyValueTarget =
       isStdNamespacedVectorCompatibilityDirectCall(
           expr.isMethodCall, nameResolver_.resolveCalleePath(expr), "count") &&
-      expr.args.size() == 1 && expr.args.front().kind == Expr::Kind::Call &&
-      resolveKeyValueTarget(expr.args.front());
+      expr.args().size() == 1 && expr.args().front().kind() == Expr::Kind::Call &&
+      resolveKeyValueTarget(expr.args().front());
   const bool probesNamedStdNamespacedVectorUserReceiver =
-      !expr.isMethodCall && hasNamedArguments(expr.argNames) && expr.args.size() == 1 &&
+      !expr.isMethodCall && hasNamedArguments(expr.argNames()) && expr.args().size() == 1 &&
       setupOut.isNamespacedVectorHelperCall &&
-      (setupOut.namespacedHelper == "count" ||
-       setupOut.namespacedHelper == "capacity");
+      (setupOut.namespacedHelper == "count" || setupOut.namespacedHelper == "capacity");
 
   if (!probesNamedStdNamespacedVectorUserReceiver) {
     if (const std::string stdNamespacedVectorCountDiagnosticMessage =
@@ -207,19 +206,19 @@ bool TypeCheckerExprs::prepareExprCollectionDispatchSetup(
     return failCollectionDispatchDiagnostic(
         vectorCompatibilityUnknownCallTargetDiagnostic("capacity"));
   }
-  if (!expr.isMethodCall && expr.args.size() > 1 && !hasNamedArguments(expr.argNames) &&
+  if (!expr.isMethodCall && expr.args().size() > 1 && !hasNamedArguments(expr.argNames()) &&
       (isSimpleCallName(expr, "at") || isSimpleCallName(expr, collection_helpers::kAtRef) ||
        isSimpleCallName(expr, "at_unsafe") ||
        isSimpleCallName(expr, collection_helpers::kAtUnsafeRef)) &&
-      isCanonicalKeyValueAccessOrTryAtHelperName(expr.name) &&
-      state_.defMap.find("/" + expr.name) == state_.defMap.end()) {
+      isCanonicalKeyValueAccessOrTryAtHelperName(expr.name()) &&
+      state_.defMap.find("/" + expr.name()) == state_.defMap.end()) {
     std::string shadowedReceiverPath;
     if (nameResolver_.resolveDirectCallTemporaryAccessReceiverPath(
-            expr.args.front(), expr.name, shadowedReceiverPath) ||
+            expr.args().front(), expr.name(), shadowedReceiverPath) ||
         nameResolver_.resolveLeadingNonCollectionAccessReceiverPath(params,
                                                                     locals,
-                                                                    expr.args.front(),
-                                                                    expr.name,
+                                                                    expr.args().front(),
+                                                                    expr.name(),
                                                                     dispatchResolvers,
                                                                     shadowedReceiverPath)) {
       return failCollectionDispatchDiagnostic("unknown method: " +

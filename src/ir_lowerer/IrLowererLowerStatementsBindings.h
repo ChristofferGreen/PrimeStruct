@@ -1,17 +1,17 @@
   emitStatement = [&](const Expr &stmtInput, LocalMap &localsIn) -> bool {
     Expr normalizedStmt = stmtInput;
     auto resolveDirectKeyValueHelperPath = [&](const Expr &exprIn) {
-      if (!exprIn.name.empty() && exprIn.name.front() == '/') {
-        return exprIn.name;
+      if (!exprIn.name().empty() && exprIn.name().front() == '/') {
+        return exprIn.name();
       }
-      if (!exprIn.namespacePrefix.empty()) {
-        std::string scoped = exprIn.namespacePrefix;
+      if (!exprIn.namespacePrefix().empty()) {
+        std::string scoped = exprIn.namespacePrefix();
         if (!scoped.empty() && scoped.front() != '/') {
           scoped.insert(scoped.begin(), '/');
         }
-        return scoped + "/" + exprIn.name;
+        return scoped + "/" + exprIn.name();
       }
-      return exprIn.name;
+      return exprIn.name();
     };
     auto findDirectKeyValueHelperDefinition = [&](const std::string &rawPath) -> const Definition * {
       auto defIt = defMap.find(rawPath);
@@ -36,13 +36,13 @@
     };
     std::function<void(Expr &)> canonicalizeExplicitBuiltinKeyValueHelpers =
         [&](Expr &exprIn) {
-          for (auto &argExpr : exprIn.args) {
+          for (auto &argExpr : exprIn.mutableArgsSpan()) {
             canonicalizeExplicitBuiltinKeyValueHelpers(argExpr);
           }
-          for (auto &bodyExpr : exprIn.bodyArguments) {
+          for (auto &bodyExpr : exprIn.mutableBodyArgumentsSpan()) {
             canonicalizeExplicitBuiltinKeyValueHelpers(bodyExpr);
           }
-          if (exprIn.kind != Expr::Kind::Call || exprIn.isMethodCall || exprIn.args.empty()) {
+          if (exprIn.kind() != Expr::Kind::Call || exprIn.isMethodCall || exprIn.args().empty()) {
             return;
           }
           std::string helperName;
@@ -51,9 +51,8 @@
                helperName != "tryAt")) {
             return;
           }
-          if (exprIn.name.find('/') == std::string::npos &&
-              exprIn.namespacePrefix.empty() &&
-              exprIn.templateArgs.empty()) {
+          if (exprIn.name().find('/') == std::string::npos && exprIn.namespacePrefix().empty() &&
+              exprIn.templateArgs().empty()) {
             return;
           }
           const std::string rawPath = resolveDirectKeyValueHelperPath(exprIn);
@@ -68,9 +67,9 @@
               findDirectKeyValueHelperDefinition(rawPath) != nullptr) {
             return;
           }
-          exprIn.name = helperName;
-          exprIn.namespacePrefix.clear();
-          exprIn.templateArgs.clear();
+          exprIn.setName(helperName);
+          exprIn.mutableNamespacePrefix().clear();
+          exprIn.mutableTemplateArgs().clear();
         };
     canonicalizeExplicitBuiltinKeyValueHelpers(normalizedStmt);
     const Expr &stmt = normalizedStmt;
@@ -107,8 +106,9 @@
         return false;
       }
       // `take(storage)` moves the vector out of uninitialized storage: the binding owns it now.
-      const bool takesFromStorage = initExpr.kind == Expr::Kind::Call && !initExpr.isMethodCall &&
-                                    isSimpleCallName(initExpr, "take") && initExpr.args.size() == 1;
+      const bool takesFromStorage = initExpr.kind() == Expr::Kind::Call && !initExpr.isMethodCall &&
+                                    isSimpleCallName(initExpr, "take") &&
+                                    initExpr.args().size() == 1;
       return takesFromStorage || ir_lowerer::isTaskVectorWait(initExpr, localsIn) ||
              ir_lowerer::isFreshBuiltinVectorExpr(
                  initExpr,
@@ -168,30 +168,29 @@
     const bool declaredReturnIsPointerLikeHandle =
         declaredReturnBase == "Reference" || declaredReturnBase == "Pointer" ||
         (declaredReturnBase == "map" && !realCallStructResult);
-    if (!stmt.isBinding && stmt.kind == Expr::Kind::StringLiteral) {
+    if (!stmt.isBinding && stmt.kind() == Expr::Kind::StringLiteral) {
       error = "native backend does not support string literal statements";
       return false;
     }
     if (stmt.isBinding) {
-      if (stmt.args.size() != 1) {
+      if (stmt.args().size() != 1) {
         error = "binding requires exactly one argument";
         return false;
       }
-      if (localsIn.count(stmt.name) > 0) {
-        error = "binding redefines existing name: " + stmt.name;
+      if (localsIn.count(stmt.name()) > 0) {
+        error = "binding redefines existing name: " + stmt.name();
         return false;
       }
-      const Expr &init = stmt.args.front();
+      const Expr &init = stmt.args().front();
       std::string uninitializedType;
       if (!extractUninitializedTemplateArg(stmt, uninitializedType) &&
-          init.kind == Expr::Kind::Call &&
-          !init.isMethodCall &&
-          isSimpleCallName(init, "uninitialized") &&
-          init.templateArgs.size() == 1) {
-        uninitializedType = trimTemplateTypeText(init.templateArgs.front());
+          init.kind() == Expr::Kind::Call && !init.isMethodCall &&
+          isSimpleCallName(init, "uninitialized") && init.templateArgs().size() == 1) {
+        uninitializedType = trimTemplateTypeText(init.templateArgs().front());
       }
       if (!uninitializedType.empty()) {
-        if (const Definition *sumDef = sumHelpers.resolveSumDefinitionForTypeText(uninitializedType, stmt.namespacePrefix)) {
+        if (const Definition *sumDef = sumHelpers.resolveSumDefinitionForTypeText(
+                uninitializedType, stmt.namespacePrefix())) {
           int32_t totalSlots = 0;
           if (!sumHelpers.loweredSumSlotCount(*sumDef, totalSlots)) {
             if (!error.empty()) {
@@ -217,11 +216,11 @@
           sumHelpers.emitLoweredSumHeader(baseLocal, totalSlots);
           function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
           function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
-          localsIn.emplace(stmt.name, info);
+          localsIn.emplace(stmt.name(), info);
           return true;
         }
         UninitializedTypeInfo uninitInfo;
-        if (!resolveUninitializedTypeInfo(uninitializedType, stmt.namespacePrefix, uninitInfo)) {
+        if (!resolveUninitializedTypeInfo(uninitializedType, stmt.namespacePrefix(), uninitInfo)) {
           if (error.empty()) {
             error = "native backend does not support uninitialized storage for type: " + uninitializedType;
           }
@@ -248,19 +247,19 @@
           function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
           function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
           function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
-          localsIn.emplace(stmt.name, info);
+          localsIn.emplace(stmt.name(), info);
           return true;
         }
         info.index = nextLocal++;
         IrOpcode zeroOp = IrOpcode::PushI32;
         uint64_t zeroImm = 0;
         if (!selectUninitializedStorageZeroInstruction(
-                info.kind, info.valueKind, stmt.name, zeroOp, zeroImm, error)) {
+                info.kind, info.valueKind, stmt.name(), zeroOp, zeroImm, error)) {
           return false;
         }
         function.instructions.push_back({zeroOp, zeroImm});
         function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
-        localsIn.emplace(stmt.name, info);
+        localsIn.emplace(stmt.name(), info);
         return true;
       }
       auto isLocalAutoBindingCandidate = [&](const Expr &bindingExpr) {
@@ -296,12 +295,12 @@
           const std::string scopePath =
               activeInlineContext != nullptr ? activeInlineContext->defPath : function.name;
           error = "missing semantic-product local-auto fact: " + scopePath + " -> local " +
-                  (stmt.name.empty() ? std::string("<unnamed>") : stmt.name);
+                  (stmt.name().empty() ? std::string("<unnamed>") : stmt.name());
           return false;
         }
         semanticLocalAutoBindingExpr = stmt;
         semanticLocalAutoBindingExpr.semanticNodeId = 0;
-        semanticLocalAutoBindingExpr.transforms.clear();
+        semanticLocalAutoBindingExpr.mutableTransforms().clear();
         Transform semanticTypeTransform;
         std::string semanticTypeBase;
         std::string semanticTypeArgList;
@@ -315,7 +314,8 @@
         } else {
           semanticTypeTransform.name = bindingTypeText;
         }
-        semanticLocalAutoBindingExpr.transforms.push_back(std::move(semanticTypeTransform));
+        semanticLocalAutoBindingExpr.mutableTransforms().push_back(
+            std::move(semanticTypeTransform));
         bindingTypeExpr = &semanticLocalAutoBindingExpr;
       }
       auto isTaskTransformName = [](std::string name) {
@@ -333,7 +333,7 @@
       auto extractTaskResultType = [&](const Expr &bindingExpr,
                                        std::string &resultTypeOut) {
         resultTypeOut.clear();
-        for (const Transform &transform : bindingExpr.transforms) {
+        for (const Transform &transform : bindingExpr.transforms()) {
           if (!isTaskTransformName(transform.name) ||
               transform.templateArgs.size() != 1 ||
               !transform.arguments.empty()) {
@@ -345,40 +345,38 @@
         return false;
       };
       auto removeTaskSpawnTransform = [&](Expr expr) {
-        expr.transforms.erase(
-            std::remove_if(expr.transforms.begin(),
-                           expr.transforms.end(),
-                           [&](const Transform &transform) {
-                             return isTaskSpawnTransformName(transform.name);
-                           }),
-            expr.transforms.end());
+        expr.mutableTransforms().erase(std::remove_if(expr.mutableTransforms().begin(),
+                                                      expr.mutableTransforms().end(),
+                                                      [&](const Transform &transform) {
+                                                        return isTaskSpawnTransformName(
+                                                            transform.name);
+                                                      }),
+                                       expr.transforms().end());
         return expr;
       };
       auto hasTaskSpawnTransform = [&](const Expr &candidate) {
-        return std::any_of(candidate.transforms.begin(),
-                           candidate.transforms.end(),
-                           [&](const Transform &transform) {
-                             return isTaskSpawnTransformName(transform.name);
-                           });
+        return std::any_of(
+            candidate.transforms().begin(),
+            candidate.transforms().end(),
+            [&](const Transform &transform) { return isTaskSpawnTransformName(transform.name); });
       };
       auto extractTaskSpawnInitializer = [&](const Expr &candidate,
                                              Expr &spawnedCallOut) {
         spawnedCallOut = {};
-        if (candidate.kind != Expr::Kind::Call || candidate.isBinding) {
+        if (candidate.kind() != Expr::Kind::Call || candidate.isBinding) {
           return false;
         }
         if (hasTaskSpawnTransform(candidate)) {
           spawnedCallOut = removeTaskSpawnTransform(candidate);
-          return spawnedCallOut.kind == Expr::Kind::Call && !spawnedCallOut.isBinding;
+          return spawnedCallOut.kind() == Expr::Kind::Call && !spawnedCallOut.isBinding;
         }
         if (candidate.isMethodCall || candidate.isFieldAccess ||
-            !isTaskTransformName(candidate.name) ||
-            candidate.templateArgs.size() != 1) {
+            !isTaskTransformName(candidate.name()) || candidate.templateArgs().size() != 1) {
           return false;
         }
         bool hasNamedArg = false;
         bool hasSpawnLabel = false;
-        for (const auto &argName : candidate.argNames) {
+        for (const auto &argName : candidate.argNames()) {
           if (!argName.has_value()) {
             continue;
           }
@@ -389,31 +387,29 @@
           }
           return false;
         }
-        if (hasNamedArg && (!hasSpawnLabel || candidate.argNames.size() != 1 ||
-                            candidate.args.size() != 1 ||
-                            candidate.hasBodyArguments ||
-                            !candidate.bodyArguments.empty())) {
+        if (hasNamedArg &&
+            (!hasSpawnLabel || candidate.argNames().size() != 1 || candidate.args().size() != 1 ||
+             candidate.hasBodyArguments || !candidate.bodyArguments().empty())) {
           return false;
         }
         const Expr *initializer = nullptr;
-        if (candidate.args.size() == 1 && !candidate.hasBodyArguments &&
-            candidate.bodyArguments.empty()) {
-          initializer = &candidate.args.front();
-        } else if (candidate.args.empty() && candidate.hasBodyArguments &&
-                   candidate.bodyArguments.size() == 1) {
-          initializer = &candidate.bodyArguments.front();
+        if (candidate.args().size() == 1 && !candidate.hasBodyArguments &&
+            candidate.bodyArguments().empty()) {
+          initializer = &candidate.args().front();
+        } else if (candidate.args().empty() && candidate.hasBodyArguments &&
+                   candidate.bodyArguments().size() == 1) {
+          initializer = &candidate.bodyArguments().front();
         }
-        if (initializer == nullptr ||
-            (!hasSpawnLabel && !hasTaskSpawnTransform(*initializer)) ||
-            initializer->kind != Expr::Kind::Call || initializer->isBinding) {
+        if (initializer == nullptr || (!hasSpawnLabel && !hasTaskSpawnTransform(*initializer)) ||
+            initializer->kind() != Expr::Kind::Call || initializer->isBinding) {
           return false;
         }
         spawnedCallOut = removeTaskSpawnTransform(*initializer);
-        return spawnedCallOut.kind == Expr::Kind::Call && !spawnedCallOut.isBinding;
+        return spawnedCallOut.kind() == Expr::Kind::Call && !spawnedCallOut.isBinding;
       };
       auto replaceTaskTransformWithResultType = [&](Expr &bindingExpr,
                                                     const std::string &resultType) {
-        for (Transform &transform : bindingExpr.transforms) {
+        for (Transform &transform : bindingExpr.mutableTransformsSpan()) {
           if (!isTaskTransformName(transform.name) ||
               transform.templateArgs.size() != 1 ||
               !transform.arguments.empty()) {
@@ -478,16 +474,16 @@
               const Expr *vectorArg = taskArgs[argIndex];
               const bool copyable =
                   vectorArg != nullptr &&
-                  (vectorArg->kind == Expr::Kind::Name ||
-                   (vectorArg->kind == Expr::Kind::Call &&
+                  (vectorArg->kind() == Expr::Kind::Name ||
+                   (vectorArg->kind() == Expr::Kind::Call &&
                     (vectorArg->isFieldAccess ||
                      ir_lowerer::isElementAccessCopySourceExpr(*vectorArg) ||
                      ir_lowerer::isFreshBuiltinVectorExpr(
                          *vectorArg,
                          ir_lowerer::makeCallOrMethodResolver(
                              resolveDefinitionCall, resolveMethodCallDefinition, localsIn)) ||
-                     (isSimpleCallName(*vectorArg, "move") && vectorArg->args.size() == 1 &&
-                      vectorArg->args.front().kind == Expr::Kind::Name))));
+                     (isSimpleCallName(*vectorArg, "move") && vectorArg->args().size() == 1 &&
+                      vectorArg->args().front().kind() == Expr::Kind::Name))));
               if (!copyable) {
                 spawnAsTask = false;
                 inlineReason = "its vector argument is not a name, a place or a fresh vector";
@@ -508,10 +504,10 @@
                 continue;
               }
               const bool sumCopyable =
-                  sumArg->kind == Expr::Kind::Name ||
-                  (isSimpleCallName(*sumArg, "move") && sumArg->args.size() == 1 &&
-                   sumArg->args.front().kind == Expr::Kind::Name) ||
-                  (sumArg->kind == Expr::Kind::Call && !sumArg->isFieldAccess &&
+                  sumArg->kind() == Expr::Kind::Name ||
+                  (isSimpleCallName(*sumArg, "move") && sumArg->args().size() == 1 &&
+                   sumArg->args().front().kind() == Expr::Kind::Name) ||
+                  (sumArg->kind() == Expr::Kind::Call && !sumArg->isFieldAccess &&
                    isTemporaryStructCopySource(*sumArg, localsIn));
               if (!sumCopyable) {
                 spawnAsTask = false;
@@ -571,7 +567,7 @@
               handleInfo.index = nextLocal++;
               function.instructions.push_back(
                   {IrOpcode::StoreLocal, static_cast<uint64_t>(handleInfo.index)});
-              localsIn.emplace(stmt.name, handleInfo);
+              localsIn.emplace(stmt.name(), handleInfo);
               return true;
             }
             // Structs cross in a heap block (LowerSetupStageState::TaskSpawnSite): every argument is evaluated here
@@ -628,25 +624,25 @@
                   return false;
                 }
                 Expr argumentBinding = stmt;
-                argumentBinding.name =
-                    "__task_argument_" + std::to_string(siteIndex) + "_" + std::to_string(argIndex);
-                argumentBinding.transforms.clear();
-                argumentBinding.transforms.push_back(*vectorType);
+                argumentBinding.setName("__task_argument_" + std::to_string(siteIndex) + "_" +
+                                        std::to_string(argIndex));
+                argumentBinding.mutableTransforms().clear();
+                argumentBinding.mutableTransforms().push_back(*vectorType);
                 Transform argumentMut;
                 argumentMut.name = "mut";
-                argumentBinding.transforms.push_back(std::move(argumentMut));
+                argumentBinding.mutableTransforms().push_back(std::move(argumentMut));
                 // `move(name)` is copied like the name: the spawner's vector is destroyed with its scope, and
                 // the task owns the copy.
                 const Expr &vectorSource = isSimpleCallName(*taskArgs[argIndex], "move") &&
-                                                   taskArgs[argIndex]->args.size() == 1
-                                               ? taskArgs[argIndex]->args.front()
+                                                   taskArgs[argIndex]->args().size() == 1
+                                               ? taskArgs[argIndex]->args().front()
                                                : *taskArgs[argIndex];
-                argumentBinding.args.front() = vectorSource;
+                argumentBinding.mutableArgs().front() = vectorSource;
                 argumentBinding.semanticNodeId = 0;
                 if (!emitStatement(argumentBinding, localsIn)) {
                   return false;
                 }
-                const auto argumentIt = localsIn.find(argumentBinding.name);
+                const auto argumentIt = localsIn.find(argumentBinding.name());
                 if (argumentIt == localsIn.end() ||
                     argumentIt->second.kind != LocalInfo::Kind::Vector ||
                     argumentIt->second.dropFlagLocal < 0) {
@@ -677,30 +673,30 @@
                 return false;
               }
               Expr argumentBinding = stmt;
-              argumentBinding.name =
-                  "__task_argument_" + std::to_string(siteIndex) + "_" + std::to_string(argIndex);
-              argumentBinding.transforms.clear();
+              argumentBinding.setName("__task_argument_" + std::to_string(siteIndex) + "_" +
+                                      std::to_string(argIndex));
+              argumentBinding.mutableTransforms().clear();
               Transform argumentType;
               argumentType.name = parameter.structPath;
-              argumentBinding.transforms.push_back(std::move(argumentType));
+              argumentBinding.mutableTransforms().push_back(std::move(argumentType));
               Transform argumentMut;
               argumentMut.name = "mut";
-              argumentBinding.transforms.push_back(std::move(argumentMut));
-              argumentBinding.args.front() = *taskArgs[argIndex];
+              argumentBinding.mutableTransforms().push_back(std::move(argumentMut));
+              argumentBinding.mutableArgs().front() = *taskArgs[argIndex];
               argumentBinding.semanticNodeId = 0;
               if (!emitStatement(argumentBinding, localsIn)) {
                 return false;
               }
-              const auto argumentIt = localsIn.find(argumentBinding.name);
+              const auto argumentIt = localsIn.find(argumentBinding.name());
               if (argumentIt == localsIn.end() || argumentIt->second.structTypeName.empty()) {
                 error = "internal error: struct argument of spawned task " +
                         spawnedCallee->fullPath + " is not a struct local";
                 return false;
               }
-              if (taskArgs[argIndex]->kind == Expr::Kind::Name) {
+              if (taskArgs[argIndex]->kind() == Expr::Kind::Name) {
                 // A sum bound from a place shares the place's payload after the slot copy; the hidden local gets
                 // one of its own (a struct's `Copy` helpers ran in the binding).
-                const auto sourceIt = localsIn.find(taskArgs[argIndex]->name);
+                const auto sourceIt = localsIn.find(taskArgs[argIndex]->name());
                 if (const Definition *argumentSum =
                         sumHelpers.resolveSumDefinitionByPath(parameter.structPath);
                     argumentSum != nullptr && sourceIt != localsIn.end() &&
@@ -834,13 +830,13 @@
               }
             }
             setupStage.taskSpawnSites.push_back(std::move(site));
-            localsIn.emplace(stmt.name, taskInfo);
+            localsIn.emplace(stmt.name(), taskInfo);
             return true;
           }
           if (setupStage.loweringNotes != nullptr) {
             setupStage.loweringNotes->push_back(
                 "spawn of " +
-                (spawnedCallee != nullptr ? spawnedCallee->fullPath : spawnedTaskCall.name) +
+                (spawnedCallee != nullptr ? spawnedCallee->fullPath : spawnedTaskCall.name()) +
                 " runs inline: " + inlineReason);
           }
         }
@@ -856,16 +852,16 @@
           function.instructions.push_back({IrOpcode::PushI32, 0});
           function.instructions.push_back(
               {IrOpcode::StoreLocal, static_cast<uint64_t>(doneInfo.index)});
-          localsIn.emplace(stmt.name, doneInfo);
+          localsIn.emplace(stmt.name(), doneInfo);
           return true;
         }
         Expr loweredTaskResultStmt = stmt;
-        loweredTaskResultStmt.transforms = bindingTypeExpr->transforms;
-        loweredTaskResultStmt.args.front() = std::move(spawnedTaskCall);
+        loweredTaskResultStmt.mutableTransforms() = bindingTypeExpr->transforms();
+        loweredTaskResultStmt.mutableArgs().front() = std::move(spawnedTaskCall);
         loweredTaskResultStmt.semanticNodeId = 0;
         if (!replaceTaskTransformWithResultType(loweredTaskResultStmt,
                                                 taskResultType)) {
-          error = "task binding missing result type on " + stmt.name;
+          error = "task binding missing result type on " + stmt.name();
           return false;
         }
         return emitStatement(loweredTaskResultStmt, localsIn);
@@ -906,7 +902,7 @@
         }
         std::string structPath;
         const std::string normalizedTypeText = trimTemplateTypeText(typeText);
-        if (resolveStructTypeName(normalizedTypeText, stmt.namespacePrefix, structPath)) {
+        if (resolveStructTypeName(normalizedTypeText, stmt.namespacePrefix(), structPath)) {
           info.resultValueStructType = std::move(structPath);
           info.resultValueKind = LocalInfo::ValueKind::Unknown;
         } else if (normalizedTypeText == "ContainerError" ||
@@ -917,8 +913,7 @@
                    normalizedTypeText == "/std/image/ImageError") {
           info.resultValueStructType = "/std/image/ImageError";
           info.resultValueKind = LocalInfo::ValueKind::Unknown;
-        } else if (normalizedTypeText == "GfxError" ||
-                   normalizedTypeText == "/std/gfx/GfxError" ||
+        } else if (normalizedTypeText == "GfxError" || normalizedTypeText == "/std/gfx/GfxError" ||
                    normalizedTypeText == "/std/gfx/experimental/GfxError") {
           info.resultValueStructType = normalizedTypeText == "/std/gfx/experimental/GfxError"
                                            ? "/std/gfx/experimental/GfxError"
@@ -966,7 +961,7 @@
             info.kind != LocalInfo::Kind::Pointer) {
           return;
         }
-        for (const auto &transform : bindingTypeExprRef.transforms) {
+        for (const auto &transform : bindingTypeExprRef.transforms()) {
           if ((info.kind == LocalInfo::Kind::Reference &&
                transform.name != "Reference") ||
               (info.kind == LocalInfo::Kind::Pointer &&
@@ -977,8 +972,7 @@
           const std::string targetType =
               trimTemplateTypeText(transform.templateArgs.front());
           if (const Definition *sumDef =
-                  sumHelpers.resolveSumDefinitionForTypeText(targetType,
-                                                  stmt.namespacePrefix);
+                  sumHelpers.resolveSumDefinitionForTypeText(targetType, stmt.namespacePrefix());
               sumDef != nullptr && sumHelpers.isStdlibResultSumDefinition(*sumDef)) {
             sumHelpers.applyStdlibResultSumInfoToLocal(*sumDef, info);
           }
@@ -990,20 +984,18 @@
         if (info.kind != LocalInfo::Kind::Value) {
           return nullptr;
         }
-        if (const Definition *sumDef =
-                sumHelpers.resolveSumDefinitionForTypeText(info.structTypeName, stmt.namespacePrefix)) {
+        if (const Definition *sumDef = sumHelpers.resolveSumDefinitionForTypeText(
+                info.structTypeName, stmt.namespacePrefix())) {
           return sumDef;
         }
         auto resolveSemanticSumTypeText =
             [&](const std::string &typeText, SymbolId typeTextId) -> const Definition * {
           const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
           return sumHelpers.resolveSumDefinitionForTypeText(
-              resolveSemanticProductTypeText(semanticTargets.semanticProgram,
-                                             typeText,
-                                             typeTextId),
-              stmt.namespacePrefix);
+              resolveSemanticProductTypeText(semanticTargets.semanticProgram, typeText, typeTextId),
+              stmt.namespacePrefix());
         };
-        for (const auto &transform : bindingTypeExprRef.transforms) {
+        for (const auto &transform : bindingTypeExprRef.transforms()) {
           if (transform.name == "effects" || transform.name == "capabilities" ||
               isBindingQualifierName(transform.name) || !transform.arguments.empty()) {
             continue;
@@ -1013,7 +1005,7 @@
             typeText += "<" + joinTemplateArgsText(transform.templateArgs) + ">";
           }
           if (const Definition *sumDef =
-                  sumHelpers.resolveSumDefinitionForTypeText(typeText, stmt.namespacePrefix)) {
+                  sumHelpers.resolveSumDefinitionForTypeText(typeText, stmt.namespacePrefix())) {
             return sumDef;
           }
           break;
@@ -1099,13 +1091,13 @@
         }
         // A sum local built from a fresh value owns its payload and destroys it at scope end. A `mut` one
         // built from a place only stands for that place's value until an assignment gives it one of its own.
-        const bool ownsFreshSum = !emittedSumMove && init.kind == Expr::Kind::Call &&
+        const bool ownsFreshSum = !emittedSumMove && init.kind() == Expr::Kind::Call &&
                                   !init.isFieldAccess &&
                                   isTemporaryStructCopySource(init, localsIn);
         // `move(other)` hands over what `other` owned.
         int32_t movedFromDropFlagLocal = -1;
         if (emittedSumMove) {
-          if (const auto movedIt = localsIn.find(init.args.front().name);
+          if (const auto movedIt = localsIn.find(init.args().front().name());
               movedIt != localsIn.end()) {
             movedFromDropFlagLocal = movedIt->second.dropFlagLocal;
           }
@@ -1130,13 +1122,13 @@
           setupStage.dropEntries.push_back(std::move(entry));
           fileScopeStack.back().push_back(-static_cast<int32_t>(setupStage.dropEntries.size()));
         }
-        localsIn.emplace(stmt.name, info);
+        localsIn.emplace(stmt.name(), info);
         return true;
       }
       if (info.kind == LocalInfo::Kind::Value &&
           info.valueKind == LocalInfo::ValueKind::Unknown &&
           info.structTypeName.empty()) {
-        if (init.kind == Expr::Kind::Call) {
+        if (init.kind() == Expr::Kind::Call) {
           if (const Definition *initCallee = resolveDefinitionCall(init);
               initCallee != nullptr && ir_lowerer::isStructDefinition(*initCallee)) {
             info.structTypeName = initCallee->fullPath;
@@ -1144,21 +1136,21 @@
           }
         }
         if (info.structTypeName.empty()) {
-          for (const auto &transform : bindingTypeExprRef.transforms) {
+          for (const auto &transform : bindingTypeExprRef.transforms()) {
             if (transform.name == "effects" || transform.name == "capabilities" ||
                 isBindingQualifierName(transform.name) || !transform.arguments.empty()) {
               continue;
             }
             std::string resolvedStructPath;
-            if (resolveStructTypeName(transform.name, stmt.namespacePrefix, resolvedStructPath)) {
+            if (resolveStructTypeName(transform.name, stmt.namespacePrefix(), resolvedStructPath)) {
               info.structTypeName = std::move(resolvedStructPath);
-            } else if (transform.name == "ImageError" || transform.name == "/std/image/ImageError") {
+            } else if (transform.name == "ImageError" ||
+                       transform.name == "/std/image/ImageError") {
               info.structTypeName = "/std/image/ImageError";
             } else if (transform.name == "ContainerError" ||
                        transform.name == primec::collection_helpers::kCanonicalContainerErrorType) {
               info.structTypeName = primec::collection_helpers::kCanonicalContainerErrorType;
-            } else if (transform.name == "GfxError" ||
-                       transform.name == "/std/gfx/GfxError" ||
+            } else if (transform.name == "GfxError" || transform.name == "/std/gfx/GfxError" ||
                        transform.name == "/std/gfx/experimental/GfxError") {
               info.structTypeName =
                   transform.name == "/std/gfx/experimental/GfxError" ? "/std/gfx/experimental/GfxError"
@@ -1174,7 +1166,7 @@
       if (info.kind == LocalInfo::Kind::Value && !info.structTypeName.empty()) {
         std::string initStruct = inferStructExprPath(init, localsIn);
         const Definition *initCallee = nullptr;
-        if (init.kind == Expr::Kind::Call) {
+        if (init.kind() == Expr::Kind::Call) {
           initCallee = resolveDefinitionCall(init);
         }
         auto adoptStructInitializerCallee = [&](const Definition &callee) {

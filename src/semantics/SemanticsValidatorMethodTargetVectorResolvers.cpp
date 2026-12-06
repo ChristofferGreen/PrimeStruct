@@ -175,7 +175,7 @@ std::optional<bool> NameResolver::tryResolveExplicitCanonicalVectorCountMethodTa
   // "wrapper temporary canonical vector count slash-method rejects map
   // receiver"), which keeps the older "unknown method: <explicit path>"
   // diagnostic instead.
-  if (receiverFamily == "map" && receiverExpr.kind == Expr::Kind::Call) {
+  if (receiverFamily == "map" && receiverExpr.kind() == Expr::Kind::Call) {
     const std::string calleePath = resolveCalleePath(receiverExpr);
     auto calleeDefIt = state_.defMap.find(calleePath);
     bool hasExplicitMapReturnAnnotation = false;
@@ -258,21 +258,21 @@ bool NameResolver::resolveBorrowedVectorReceiver(
     elemTypeOut = pointeeArgText;
     return true;
   };
-  if (candidate.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name)) {
+  if (candidate.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name())) {
       return extractBorrowedVectorType(*paramBinding);
     }
-    if (auto localIt = locals.find(candidate.name); localIt != locals.end()) {
+    if (auto localIt = locals.find(candidate.name()); localIt != locals.end()) {
       return extractBorrowedVectorType(localIt->second);
     }
   }
-  if (candidate.kind == Expr::Kind::Call && !candidate.isBinding &&
-      isSimpleCallName(candidate, "location") && candidate.args.size() == 1) {
-    return resolveBorrowedVectorReceiver(candidate.args.front(), elemTypeOut, params, locals);
+  if (candidate.kind() == Expr::Kind::Call && !candidate.isBinding &&
+      isSimpleCallName(candidate, "location") && candidate.args().size() == 1) {
+    return resolveBorrowedVectorReceiver(candidate.args().front(), elemTypeOut, params, locals);
   }
-  if (candidate.kind == Expr::Kind::Call && !candidate.isBinding &&
-      isSimpleCallName(candidate, "dereference") && candidate.args.size() == 1) {
-    return resolveBorrowedVectorReceiver(candidate.args.front(), elemTypeOut, params, locals);
+  if (candidate.kind() == Expr::Kind::Call && !candidate.isBinding &&
+      isSimpleCallName(candidate, "dereference") && candidate.args().size() == 1) {
+    return resolveBorrowedVectorReceiver(candidate.args().front(), elemTypeOut, params, locals);
   }
   std::string inferredTypeText;
   if (!host_.inferQueryExprTypeText(candidate, params, locals, inferredTypeText) ||
@@ -308,15 +308,15 @@ bool NameResolver::resolveVectorTarget(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
-  if (target.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (target.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       if (paramBinding->typeName == "vector" && !paramBinding->typeTemplateArg.empty()) {
         elemType = paramBinding->typeTemplateArg;
         return true;
       }
       return false;
     }
-    auto it = locals.find(target.name);
+    auto it = locals.find(target.name());
     if (it != locals.end() && it->second.typeName == "vector" &&
         !it->second.typeTemplateArg.empty()) {
       elemType = it->second.typeTemplateArg;
@@ -330,7 +330,7 @@ bool NameResolver::resolveVectorTarget(
     elemType = fieldBinding.typeTemplateArg;
     return true;
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     std::string indexedElemType;
     if ((resolveIndexedArgsPackElementType(target, indexedElemType, resolveArgsPackAccessTarget) ||
          resolveWrappedIndexedArgsPackElementType(target, indexedElemType,
@@ -350,10 +350,9 @@ bool NameResolver::resolveVectorTarget(
         return true;
       }
       std::string collectionName;
-      if (getBuiltinCollectionName(target, collectionName) &&
-          collectionName == "vector" &&
-          target.templateArgs.size() == 1) {
-        elemType = target.templateArgs.front();
+      if (getBuiltinCollectionName(target, collectionName) && collectionName == "vector" &&
+          target.templateArgs().size() == 1) {
+        elemType = target.templateArgs().front();
         return true;
       }
       return false;
@@ -370,31 +369,30 @@ bool NameResolver::resolveVectorTarget(
     }
     const std::string resolvedTarget = resolveCalleePath(target);
     const bool matchesSoaToAosTarget =
-        ((target.isMethodCall && target.name == "to_aos") ||
+        ((target.isMethodCall && target.name() == "to_aos") ||
          (!target.isMethodCall && isSimpleCallName(target, "to_aos"))) ||
         isCanonicalStdlibSoaHelperPath(resolvedTarget, "to_aos");
     const bool matchesBorrowedSoaToAosTarget =
-        ((target.isMethodCall && target.name == collection_helpers::kToAosRef) ||
+        ((target.isMethodCall && target.name() == collection_helpers::kToAosRef) ||
          (!target.isMethodCall && isSimpleCallName(target, collection_helpers::kToAosRef))) ||
         isCanonicalStdlibSoaHelperPath(resolvedTarget, collection_helpers::kToAosRef);
-    if ((matchesSoaToAosTarget || matchesBorrowedSoaToAosTarget) &&
-        target.args.size() == 1) {
+    if ((matchesSoaToAosTarget || matchesBorrowedSoaToAosTarget) && target.args().size() == 1) {
       std::string sourceElemType;
-      const Expr &source = target.args.front();
+      const Expr &source = target.args().front();
       if (resolveSoaVectorTarget(source, sourceElemType, params, locals,
                                  resolveArgsPackAccessTarget)) {
         elemType = sourceElemType;
         return true;
       }
-      if (source.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, source.name)) {
+      if (source.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, source.name())) {
           if (!isInternalSoaCollectionTypeName(paramBinding->typeName) ||
               paramBinding->typeTemplateArg.empty()) {
             return false;
           }
           sourceElemType = paramBinding->typeTemplateArg;
         } else {
-          auto it = locals.find(source.name);
+          auto it = locals.find(source.name());
           if (it == locals.end() ||
               !isInternalSoaCollectionTypeName(it->second.typeName) ||
               it->second.typeTemplateArg.empty()) {
@@ -402,20 +400,22 @@ bool NameResolver::resolveVectorTarget(
           }
           sourceElemType = it->second.typeTemplateArg;
         }
-      } else if (source.kind == Expr::Kind::Call) {
+      } else if (source.kind() == Expr::Kind::Call) {
         std::string sourceCollectionTypePath;
         if (state_.defMap.find(resolveCalleePath(source)) == state_.defMap.end()) {
           std::string collection;
           if (getBuiltinCollectionName(source, collection) &&
-              isInternalSoaCollectionTypeName(collection) &&
-              source.templateArgs.size() == 1) {
-            sourceElemType = source.templateArgs.front();
+              isInternalSoaCollectionTypeName(collection) && source.templateArgs().size() == 1) {
+            sourceElemType = source.templateArgs().front();
           }
           if (sourceElemType.empty() &&
               (((!source.isMethodCall && isSimpleCallName(source, "to_soa")) ||
                 resolveCalleePath(source) == "/to_soa") &&
-               source.args.size() == 1)) {
-            if (!resolveVectorTarget(source.args.front(), sourceElemType, params, locals,
+               source.args().size() == 1)) {
+            if (!resolveVectorTarget(source.args().front(),
+                                     sourceElemType,
+                                     params,
+                                     locals,
                                      resolveArgsPackAccessTarget)) {
               return false;
             }
@@ -463,14 +463,14 @@ bool NameResolver::resolveSoaVectorTarget(
   };
   auto resolveInlineBorrowedValue = [&](const Expr &candidate) -> bool {
     auto resolveValueExpr = [&](const Expr &valueExpr) -> bool {
-      if (valueExpr.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, valueExpr.name)) {
+      if (valueExpr.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, valueExpr.name())) {
           return extractValueBinding(*paramBinding);
         }
-        auto it = locals.find(valueExpr.name);
+        auto it = locals.find(valueExpr.name());
         return it != locals.end() && extractValueBinding(it->second);
       }
-      if (valueExpr.kind != Expr::Kind::Call || valueExpr.isBinding) {
+      if (valueExpr.kind() != Expr::Kind::Call || valueExpr.isBinding) {
         return false;
       }
       BindingInfo inferredBinding;
@@ -492,28 +492,24 @@ bool NameResolver::resolveSoaVectorTarget(
       }
       return false;
     };
-    if (!candidate.isBinding &&
-        isSimpleCallName(candidate, "location") &&
-        candidate.args.size() == 1) {
-      return resolveValueExpr(candidate.args.front());
+    if (!candidate.isBinding && isSimpleCallName(candidate, "location") &&
+        candidate.args().size() == 1) {
+      return resolveValueExpr(candidate.args().front());
     }
-    if (!candidate.isBinding &&
-        isSimpleCallName(candidate, "dereference") &&
-        candidate.args.size() == 1) {
-      const Expr &borrowedExpr = candidate.args.front();
-      return borrowedExpr.kind == Expr::Kind::Call &&
-             !borrowedExpr.isBinding &&
-             isSimpleCallName(borrowedExpr, "location") &&
-             borrowedExpr.args.size() == 1 &&
-             resolveValueExpr(borrowedExpr.args.front());
+    if (!candidate.isBinding && isSimpleCallName(candidate, "dereference") &&
+        candidate.args().size() == 1) {
+      const Expr &borrowedExpr = candidate.args().front();
+      return borrowedExpr.kind() == Expr::Kind::Call && !borrowedExpr.isBinding &&
+             isSimpleCallName(borrowedExpr, "location") && borrowedExpr.args().size() == 1 &&
+             resolveValueExpr(borrowedExpr.args().front());
     }
     return false;
   };
-  if (target.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (target.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       return extractValueBinding(*paramBinding);
     }
-    auto it = locals.find(target.name);
+    auto it = locals.find(target.name());
     if (it != locals.end()) {
       return extractValueBinding(it->second);
     }
@@ -524,7 +520,7 @@ bool NameResolver::resolveSoaVectorTarget(
       extractValueBinding(fieldBinding)) {
     return true;
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     if (resolveInlineBorrowedValue(target)) {
       return true;
     }
@@ -555,9 +551,9 @@ bool NameResolver::resolveSoaVectorTarget(
     }
     if (((!target.isMethodCall && isSimpleCallName(target, "to_soa")) ||
          resolveCalleePath(target) == "/to_soa") &&
-        target.args.size() == 1) {
-      return resolveVectorTarget(target.args.front(), elemType, params, locals,
-                                 resolveArgsPackAccessTarget);
+        target.args().size() == 1) {
+      return resolveVectorTarget(
+          target.args().front(), elemType, params, locals, resolveArgsPackAccessTarget);
     }
     BindingInfo inferredBinding;
     std::string inferredTypeText;
@@ -586,7 +582,7 @@ bool NameResolver::resolveArrayTarget(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
-  if (target.kind == Expr::Kind::Name) {
+  if (target.kind() == Expr::Kind::Name) {
     auto resolveReference = [&](const BindingInfo &binding) -> bool {
       if (binding.typeName != "Reference" || binding.typeTemplateArg.empty()) {
         return false;
@@ -603,7 +599,7 @@ bool NameResolver::resolveArrayTarget(
       elemType = args.front();
       return true;
     };
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       if (resolveReference(*paramBinding)) {
         return true;
       }
@@ -614,7 +610,7 @@ bool NameResolver::resolveArrayTarget(
       }
       return false;
     }
-    auto it = locals.find(target.name);
+    auto it = locals.find(target.name());
     if (it == locals.end()) {
       return false;
     }
@@ -646,7 +642,7 @@ bool NameResolver::resolveArrayTarget(
       return true;
     }
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     std::string indexedElemType;
     if ((resolveIndexedArgsPackElementType(target, indexedElemType, resolveArgsPackAccessTarget) ||
          resolveWrappedIndexedArgsPackElementType(target, indexedElemType,
@@ -698,15 +694,15 @@ bool NameResolver::resolveCollectionVectorValueTarget(
     }
   };
   BindingInfo binding;
-  if (target.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (target.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       return extractValueBinding(*paramBinding);
     }
-    if (auto it = locals.find(target.name); it != locals.end()) {
+    if (auto it = locals.find(target.name()); it != locals.end()) {
       return extractValueBinding(it->second);
     }
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     auto defIt = state_.defMap.find(resolveCalleePath(target));
     if (defIt != state_.defMap.end() && defIt->second != nullptr &&
         host_.inferDefinitionReturnBinding(*defIt->second, binding) &&
@@ -823,10 +819,10 @@ bool NameResolver::resolveCollectionVectorMetadataMethodTarget(
     return {};
   };
   BindingInfo receiverBinding;
-  if (receiver.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name)) {
+  if (receiver.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name())) {
       receiverBinding = *paramBinding;
-    } else if (auto localIt = locals.find(receiver.name); localIt != locals.end()) {
+    } else if (auto localIt = locals.find(receiver.name()); localIt != locals.end()) {
       receiverBinding = localIt->second;
     }
   }

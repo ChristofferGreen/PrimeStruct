@@ -43,7 +43,7 @@ bool emitReflectionComparisonHelper(ReflectionGeneratedHelperContext &context,
 
   if (context.fieldNames.empty()) {
     Expr emptyLiteral;
-    emptyLiteral.kind = Expr::Kind::BoolLiteral;
+    emptyLiteral.setKind(Expr::Kind::BoolLiteral);
     emptyLiteral.boolValue = emptyValue;
     helper.returnExpr = std::move(emptyLiteral);
   } else {
@@ -90,60 +90,60 @@ bool emitReflectionCompareHelper(ReflectionGeneratedHelperContext &context) {
     Expr lessThanExpr = makeFieldComparisonExpr("less_than", "left", "right", fieldName);
     Expr lessThanResultExpr = makeBinaryCallExpr("minus", makeI32LiteralExpr(0), makeI32LiteralExpr(1));
     Expr lessThanReturn;
-    lessThanReturn.kind = Expr::Kind::Call;
-    lessThanReturn.name = "return";
-    lessThanReturn.args.push_back(std::move(lessThanResultExpr));
-    lessThanReturn.argNames.push_back(std::nullopt);
+    lessThanReturn.setKind(Expr::Kind::Call);
+    lessThanReturn.setName("return");
+    lessThanReturn.mutableArgs().push_back(std::move(lessThanResultExpr));
+    lessThanReturn.mutableArgNames().push_back(std::nullopt);
 
     Expr lessThanThen;
-    lessThanThen.kind = Expr::Kind::Call;
-    lessThanThen.name = "then";
+    lessThanThen.setKind(Expr::Kind::Call);
+    lessThanThen.setName("then");
     lessThanThen.hasBodyArguments = true;
-    lessThanThen.bodyArguments.push_back(std::move(lessThanReturn));
+    lessThanThen.mutableBodyArguments().push_back(std::move(lessThanReturn));
 
     Expr lessThanElse;
-    lessThanElse.kind = Expr::Kind::Call;
-    lessThanElse.name = "else";
+    lessThanElse.setKind(Expr::Kind::Call);
+    lessThanElse.setName("else");
     lessThanElse.hasBodyArguments = true;
 
     Expr lessThanIf;
-    lessThanIf.kind = Expr::Kind::Call;
-    lessThanIf.name = "if";
-    lessThanIf.args.push_back(std::move(lessThanExpr));
-    lessThanIf.argNames.push_back(std::nullopt);
-    lessThanIf.args.push_back(std::move(lessThanThen));
-    lessThanIf.argNames.push_back(std::nullopt);
-    lessThanIf.args.push_back(std::move(lessThanElse));
-    lessThanIf.argNames.push_back(std::nullopt);
+    lessThanIf.setKind(Expr::Kind::Call);
+    lessThanIf.setName("if");
+    lessThanIf.mutableArgs().push_back(std::move(lessThanExpr));
+    lessThanIf.mutableArgNames().push_back(std::nullopt);
+    lessThanIf.mutableArgs().push_back(std::move(lessThanThen));
+    lessThanIf.mutableArgNames().push_back(std::nullopt);
+    lessThanIf.mutableArgs().push_back(std::move(lessThanElse));
+    lessThanIf.mutableArgNames().push_back(std::nullopt);
     helper.statements.push_back(std::move(lessThanIf));
 
     Expr greaterThanExpr = makeFieldComparisonExpr("greater_than", "left", "right", fieldName);
     Expr greaterThanReturn;
-    greaterThanReturn.kind = Expr::Kind::Call;
-    greaterThanReturn.name = "return";
-    greaterThanReturn.args.push_back(makeI32LiteralExpr(1));
-    greaterThanReturn.argNames.push_back(std::nullopt);
+    greaterThanReturn.setKind(Expr::Kind::Call);
+    greaterThanReturn.setName("return");
+    greaterThanReturn.mutableArgs().push_back(makeI32LiteralExpr(1));
+    greaterThanReturn.mutableArgNames().push_back(std::nullopt);
 
     Expr greaterThanThen;
-    greaterThanThen.kind = Expr::Kind::Call;
-    greaterThanThen.name = "then";
+    greaterThanThen.setKind(Expr::Kind::Call);
+    greaterThanThen.setName("then");
     greaterThanThen.hasBodyArguments = true;
-    greaterThanThen.bodyArguments.push_back(std::move(greaterThanReturn));
+    greaterThanThen.mutableBodyArguments().push_back(std::move(greaterThanReturn));
 
     Expr greaterThanElse;
-    greaterThanElse.kind = Expr::Kind::Call;
-    greaterThanElse.name = "else";
+    greaterThanElse.setKind(Expr::Kind::Call);
+    greaterThanElse.setName("else");
     greaterThanElse.hasBodyArguments = true;
 
     Expr greaterThanIf;
-    greaterThanIf.kind = Expr::Kind::Call;
-    greaterThanIf.name = "if";
-    greaterThanIf.args.push_back(std::move(greaterThanExpr));
-    greaterThanIf.argNames.push_back(std::nullopt);
-    greaterThanIf.args.push_back(std::move(greaterThanThen));
-    greaterThanIf.argNames.push_back(std::nullopt);
-    greaterThanIf.args.push_back(std::move(greaterThanElse));
-    greaterThanIf.argNames.push_back(std::nullopt);
+    greaterThanIf.setKind(Expr::Kind::Call);
+    greaterThanIf.setName("if");
+    greaterThanIf.mutableArgs().push_back(std::move(greaterThanExpr));
+    greaterThanIf.mutableArgNames().push_back(std::nullopt);
+    greaterThanIf.mutableArgs().push_back(std::move(greaterThanThen));
+    greaterThanIf.mutableArgNames().push_back(std::nullopt);
+    greaterThanIf.mutableArgs().push_back(std::move(greaterThanElse));
+    greaterThanIf.mutableArgNames().push_back(std::nullopt);
     helper.statements.push_back(std::move(greaterThanIf));
   }
 
@@ -180,11 +180,11 @@ bool emitReflectionHash64Helper(ReflectionGeneratedHelperContext &context) {
   Expr combined = makeU64LiteralExpr(1469598103934665603ULL);
   for (const auto &fieldName : context.fieldNames) {
     Expr convertFieldExpr;
-    convertFieldExpr.kind = Expr::Kind::Call;
-    convertFieldExpr.name = "convert";
-    convertFieldExpr.templateArgs.push_back("u64");
-    convertFieldExpr.args.push_back(makeFieldAccessExpr("value", fieldName));
-    convertFieldExpr.argNames.push_back(std::nullopt);
+    convertFieldExpr.setKind(Expr::Kind::Call);
+    convertFieldExpr.setName("convert");
+    convertFieldExpr.mutableTemplateArgs().push_back("u64");
+    convertFieldExpr.mutableArgs().push_back(makeFieldAccessExpr("value", fieldName));
+    convertFieldExpr.mutableArgNames().push_back(std::nullopt);
 
     combined = makeBinaryCallExpr(
         "plus",

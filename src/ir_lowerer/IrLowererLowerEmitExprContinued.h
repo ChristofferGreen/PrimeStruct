@@ -5,9 +5,10 @@
                   normalized == "std/gfx/experimental/Buffer/allocate" ||
                   normalized.rfind("std/gfx/Buffer/allocate__t", 0) == 0 ||
                   normalized.rfind("std/gfx/experimental/Buffer/allocate__t", 0) == 0;
-              if (isBufferAllocateCall && valueExpr.templateArgs.size() == 1) {
+              if (isBufferAllocateCall && valueExpr.templateArgs().size() == 1) {
                 collectionKindOut = LocalInfo::Kind::Buffer;
-                collectionValueKindOut = valueKindFromTypeName(trimTemplateTypeText(valueExpr.templateArgs.front()));
+                collectionValueKindOut =
+                    valueKindFromTypeName(trimTemplateTypeText(valueExpr.templateArgs().front()));
                 return collectionValueKindOut != LocalInfo::ValueKind::Unknown;
               }
               const bool isBufferUploadCall =
@@ -18,15 +19,16 @@
                   normalized.rfind("std/gfx/Buffer/upload__t", 0) == 0 ||
                   normalized.rfind("std/gfx/experimental/Buffer/upload__t", 0) == 0;
               if (isBufferUploadCall) {
-                if (valueExpr.templateArgs.size() == 1) {
+                if (valueExpr.templateArgs().size() == 1) {
                   collectionKindOut = LocalInfo::Kind::Buffer;
-                  collectionValueKindOut = valueKindFromTypeName(trimTemplateTypeText(valueExpr.templateArgs.front()));
+                  collectionValueKindOut =
+                      valueKindFromTypeName(trimTemplateTypeText(valueExpr.templateArgs().front()));
                   return collectionValueKindOut != LocalInfo::ValueKind::Unknown;
                 }
-                if (valueExpr.args.size() == 1) {
-                  const Expr &sourceExpr = valueExpr.args.front();
-                  if (sourceExpr.kind == Expr::Kind::Name) {
-                    auto localIt = valueLocals.find(sourceExpr.name);
+                if (valueExpr.args().size() == 1) {
+                  const Expr &sourceExpr = valueExpr.args().front();
+                  if (sourceExpr.kind() == Expr::Kind::Name) {
+                    auto localIt = valueLocals.find(sourceExpr.name());
                     if (localIt != valueLocals.end() &&
                         ir_lowerer::isSupportedPackedResultCollectionKind(localIt->second.kind)) {
                       collectionKindOut = LocalInfo::Kind::Buffer;
@@ -34,17 +36,20 @@
                       return collectionValueKindOut != LocalInfo::ValueKind::Unknown;
                     }
                   }
-                  if (sourceExpr.kind == Expr::Kind::Call) {
+                  if (sourceExpr.kind() == Expr::Kind::Call) {
                     std::string sourceCollectionName;
-                    if (!sourceExpr.isMethodCall && getBuiltinCollectionName(sourceExpr, sourceCollectionName) &&
+                    if (!sourceExpr.isMethodCall &&
+                        getBuiltinCollectionName(sourceExpr, sourceCollectionName) &&
                         ((((sourceCollectionName == "array" || sourceCollectionName == "vector") &&
-                           sourceExpr.templateArgs.size() == 1) ||
-                          (sourceCollectionName == "Buffer" && sourceExpr.templateArgs.size() == 1) ||
-                          (sourceCollectionName == "map" && sourceExpr.templateArgs.size() == 2)))) {
+                           sourceExpr.templateArgs().size() == 1) ||
+                          (sourceCollectionName == "Buffer" &&
+                           sourceExpr.templateArgs().size() == 1) ||
+                          (sourceCollectionName == "map" &&
+                           sourceExpr.templateArgs().size() == 2)))) {
                       collectionKindOut = LocalInfo::Kind::Buffer;
-                      collectionValueKindOut = valueKindFromTypeName(
-                          trimTemplateTypeText(sourceCollectionName == "map" ? sourceExpr.templateArgs.back()
-                                                                             : sourceExpr.templateArgs.front()));
+                      collectionValueKindOut = valueKindFromTypeName(trimTemplateTypeText(
+                          sourceCollectionName == "map" ? sourceExpr.templateArgs().back()
+                                                        : sourceExpr.templateArgs().front()));
                       return collectionValueKindOut != LocalInfo::ValueKind::Unknown;
                     }
                   }
@@ -93,8 +98,8 @@
             return collectionValueKindOut != LocalInfo::ValueKind::Unknown;
           };
           auto describePackedResultPayload = [&](const Expr &payloadExpr) {
-            if (!payloadExpr.name.empty()) {
-              return function.name + " -> " + payloadExpr.name;
+            if (!payloadExpr.name().empty()) {
+              return function.name + " -> " + payloadExpr.name();
             }
             return function.name + " -> <expr>";
           };
@@ -158,12 +163,9 @@
               if (payloadKindOut != LocalInfo::ValueKind::Unknown) {
                 return true;
               }
-              if (resolveStructTypeName(normalizedTypeText,
-                                        valueExpr.namespacePrefix,
-                                        payloadStructTypeOut) ||
-                  resolveStructTypeName(normalizedTypeText,
-                                        function.name,
-                                        payloadStructTypeOut)) {
+              if (resolveStructTypeName(
+                      normalizedTypeText, valueExpr.namespacePrefix(), payloadStructTypeOut) ||
+                  resolveStructTypeName(normalizedTypeText, function.name, payloadStructTypeOut)) {
                 return true;
               }
             }
@@ -403,8 +405,9 @@
             expr,
             localsIn,
             [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
-              if (!callExpr.args.empty() && callExpr.args.front().kind == Expr::Kind::Name &&
-                  callExpr.args.front().name == "self" && localMap.find("self") != localMap.end()) {
+              if (!callExpr.args().empty() && callExpr.args().front().kind() == Expr::Kind::Name &&
+                  callExpr.args().front().name() == "self" &&
+                  localMap.find("self") != localMap.end()) {
                 return false;
               }
               const Definition *callee = resolveMethodCallDefinition(callExpr, localMap);
@@ -430,7 +433,9 @@
             [&]() { return allocTempLocal(); },
             [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
             [&]() { return function.instructions.size(); },
-            [&](size_t instructionIndex, int32_t imm) { function.instructions[instructionIndex].imm = imm; },
+            [&](size_t instructionIndex, int32_t imm) {
+              function.instructions[instructionIndex].imm = imm;
+            },
             error);
         if (fileHandleCallResult == ir_lowerer::FileHandleMethodCallEmitResult::Emitted) {
           return true;

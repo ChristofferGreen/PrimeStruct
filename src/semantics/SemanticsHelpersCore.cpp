@@ -33,37 +33,40 @@ const BindingInfo *findBinding(const std::vector<ParameterInfo> &params,
 bool isPointerExpr(const Expr &expr,
                    const std::vector<ParameterInfo> &params,
                    const std::unordered_map<std::string, BindingInfo> &locals) {
-  if (expr.kind == Expr::Kind::Name) {
-    const BindingInfo *binding = findBinding(params, locals, expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    const BindingInfo *binding = findBinding(params, locals, expr.name());
     return binding != nullptr && binding->typeName == "Pointer";
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
   std::string builtinName;
-  if (getBuiltinPointerName(expr, builtinName) && builtinName == "location" && expr.args.size() == 1) {
+  if (getBuiltinPointerName(expr, builtinName) && builtinName == "location" &&
+      expr.args().size() == 1) {
     return true;
   }
   if (getBuiltinMemoryName(expr, builtinName)) {
     if (builtinName == "alloc") {
-      return expr.templateArgs.size() == 1 && expr.args.size() == 1;
+      return expr.templateArgs().size() == 1 && expr.args().size() == 1;
     }
-    if (builtinName == "realloc" && expr.args.size() == 2) {
-      return isPointerExpr(expr.args.front(), params, locals);
+    if (builtinName == "realloc" && expr.args().size() == 2) {
+      return isPointerExpr(expr.args().front(), params, locals);
     }
-    if (builtinName == "at" && expr.templateArgs.empty() && expr.args.size() == 3) {
-      return isPointerExpr(expr.args.front(), params, locals);
+    if (builtinName == "at" && expr.templateArgs().empty() && expr.args().size() == 3) {
+      return isPointerExpr(expr.args().front(), params, locals);
     }
-    if (builtinName == "at_unsafe" && expr.templateArgs.empty() && expr.args.size() == 2) {
-      return isPointerExpr(expr.args.front(), params, locals);
+    if (builtinName == "at_unsafe" && expr.templateArgs().empty() && expr.args().size() == 2) {
+      return isPointerExpr(expr.args().front(), params, locals);
     }
-    if (builtinName == "reinterpret" && expr.templateArgs.size() == 1 && expr.args.size() == 1) {
-      return isPointerExpr(expr.args.front(), params, locals);
+    if (builtinName == "reinterpret" && expr.templateArgs().size() == 1 &&
+        expr.args().size() == 1) {
+      return isPointerExpr(expr.args().front(), params, locals);
     }
   }
-  if (getBuiltinOperatorName(expr, builtinName) && (builtinName == "plus" || builtinName == "minus") &&
-      expr.args.size() == 2) {
-    return isPointerExpr(expr.args[0], params, locals) && !isPointerExpr(expr.args[1], params, locals);
+  if (getBuiltinOperatorName(expr, builtinName) &&
+      (builtinName == "plus" || builtinName == "minus") && expr.args().size() == 2) {
+    return isPointerExpr(expr.args()[0], params, locals) &&
+           !isPointerExpr(expr.args()[1], params, locals);
   }
   return false;
 }
@@ -71,20 +74,21 @@ bool isPointerExpr(const Expr &expr,
 bool isPointerLikeExpr(const Expr &expr,
                        const std::vector<ParameterInfo> &params,
                        const std::unordered_map<std::string, BindingInfo> &locals) {
-  if (expr.kind == Expr::Kind::Name) {
-    const BindingInfo *binding = findBinding(params, locals, expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    const BindingInfo *binding = findBinding(params, locals, expr.name());
     return binding != nullptr && (binding->typeName == "Pointer" || binding->typeName == "Reference");
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
   std::string accessName;
-  if (getBuiltinArrayAccessName(expr, accessName) && expr.args.size() == 2) {
+  if (getBuiltinArrayAccessName(expr, accessName) && expr.args().size() == 2) {
     size_t receiverIndex = 0;
     if (!expr.isMethodCall) {
       bool foundValues = false;
-      for (size_t i = 0; i < expr.args.size(); ++i) {
-        if (i < expr.argNames.size() && expr.argNames[i].has_value() && *expr.argNames[i] == "values") {
+      for (size_t i = 0; i < expr.args().size(); ++i) {
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+            *expr.argNames()[i] == "values") {
           receiverIndex = i;
           foundValues = true;
           break;
@@ -94,8 +98,9 @@ bool isPointerLikeExpr(const Expr &expr,
         receiverIndex = 0;
       }
     }
-    if (receiverIndex < expr.args.size() && expr.args[receiverIndex].kind == Expr::Kind::Name) {
-      const BindingInfo *binding = findBinding(params, locals, expr.args[receiverIndex].name);
+    if (receiverIndex < expr.args().size() &&
+        expr.args()[receiverIndex].kind() == Expr::Kind::Name) {
+      const BindingInfo *binding = findBinding(params, locals, expr.args()[receiverIndex].name());
       std::string elementType;
       if (binding != nullptr && getArgsPackElementType(*binding, elementType)) {
         std::string base;
@@ -110,26 +115,28 @@ bool isPointerLikeExpr(const Expr &expr,
     }
   }
   std::string builtinName;
-  if (getBuiltinPointerName(expr, builtinName) && builtinName == "location" && expr.args.size() == 1) {
+  if (getBuiltinPointerName(expr, builtinName) && builtinName == "location" &&
+      expr.args().size() == 1) {
     return true;
   }
   if (getBuiltinMemoryName(expr, builtinName)) {
     if (builtinName == "alloc") {
-      return expr.templateArgs.size() == 1 && expr.args.size() == 1;
+      return expr.templateArgs().size() == 1 && expr.args().size() == 1;
     }
-    if (builtinName == "realloc" && expr.args.size() == 2) {
-      return isPointerExpr(expr.args.front(), params, locals);
+    if (builtinName == "realloc" && expr.args().size() == 2) {
+      return isPointerExpr(expr.args().front(), params, locals);
     }
-    if (builtinName == "at" && expr.templateArgs.empty() && expr.args.size() == 3) {
-      return isPointerExpr(expr.args.front(), params, locals);
+    if (builtinName == "at" && expr.templateArgs().empty() && expr.args().size() == 3) {
+      return isPointerExpr(expr.args().front(), params, locals);
     }
-    if (builtinName == "at_unsafe" && expr.templateArgs.empty() && expr.args.size() == 2) {
-      return isPointerExpr(expr.args.front(), params, locals);
+    if (builtinName == "at_unsafe" && expr.templateArgs().empty() && expr.args().size() == 2) {
+      return isPointerExpr(expr.args().front(), params, locals);
     }
   }
-  if (getBuiltinOperatorName(expr, builtinName) && (builtinName == "plus" || builtinName == "minus") &&
-      expr.args.size() == 2) {
-    return isPointerLikeExpr(expr.args[0], params, locals) && !isPointerLikeExpr(expr.args[1], params, locals);
+  if (getBuiltinOperatorName(expr, builtinName) &&
+      (builtinName == "plus" || builtinName == "minus") && expr.args().size() == 2) {
+    return isPointerLikeExpr(expr.args()[0], params, locals) &&
+           !isPointerLikeExpr(expr.args()[1], params, locals);
   }
   return false;
 }
@@ -197,7 +204,7 @@ bool parseBindingInfo(const Expr &expr,
     nameOut = normalizeBindingTypeName(base);
     return true;
   };
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       error = "binding does not accept " + transform.name + " transform";
       return false;
@@ -313,7 +320,7 @@ bool parseBindingInfo(const Expr &expr,
       continue;
     }
     if (transform.name == "align_bytes" || transform.name == "align_kbytes") {
-      if (!validateAlignTransform(transform, "binding " + expr.name, error)) {
+      if (!validateAlignTransform(transform, "binding " + expr.name(), error)) {
         return false;
       }
       continue;
@@ -952,17 +959,18 @@ ReturnKind combineInferredNumericKinds(ReturnKind left, ReturnKind right) {
 }
 
 bool isSyntheticBlockValueBinding(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || !expr.isBinding || expr.isMethodCall ||
-      expr.name != "block") {
+  if (expr.kind() != Expr::Kind::Call || !expr.isBinding || expr.isMethodCall ||
+      expr.name() != "block") {
     return false;
   }
-  if (expr.args.size() != 1 || !expr.templateArgs.empty() || hasNamedArguments(expr.argNames)) {
+  if (expr.args().size() != 1 || !expr.templateArgs().empty() ||
+      hasNamedArguments(expr.argNames())) {
     return false;
   }
-  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+  if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
     return false;
   }
-  return expr.transforms.empty();
+  return expr.transforms().empty();
 }
 
 bool isSumDefinition(const Definition &def) {
@@ -993,9 +1001,10 @@ const char *exprKindName(Expr::Kind kind) {
 }
 
 bool isIfBlockEnvelope(const Expr &expr) {
-  return expr.kind == Expr::Kind::Call && !expr.isBinding && !expr.isMethodCall &&
-         expr.args.empty() && expr.templateArgs.empty() && !hasNamedArguments(expr.argNames) &&
-         (expr.hasBodyArguments || !expr.bodyArguments.empty());
+  return expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.isMethodCall &&
+         expr.args().empty() && expr.templateArgs().empty() &&
+         !hasNamedArguments(expr.argNames()) &&
+         (expr.hasBodyArguments || !expr.bodyArguments().empty());
 }
 
 const Expr *getIfBlockEnvelopeValueExpr(const Expr &expr) {
@@ -1003,15 +1012,15 @@ const Expr *getIfBlockEnvelopeValueExpr(const Expr &expr) {
     return nullptr;
   }
   const Expr *valueExpr = nullptr;
-  for (const auto &bodyExpr : expr.bodyArguments) {
+  for (const auto &bodyExpr : expr.bodyArguments()) {
     if (bodyExpr.isBinding) {
       if (isSyntheticBlockValueBinding(bodyExpr)) {
-        valueExpr = &bodyExpr.args.front();
+        valueExpr = &bodyExpr.args().front();
       }
       continue;
     }
-    if (isReturnCall(bodyExpr) && bodyExpr.args.size() == 1) {
-      valueExpr = &bodyExpr.args.front();
+    if (isReturnCall(bodyExpr) && bodyExpr.args().size() == 1) {
+      valueExpr = &bodyExpr.args().front();
       break;
     }
     valueExpr = &bodyExpr;

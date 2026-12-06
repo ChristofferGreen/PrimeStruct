@@ -7,17 +7,17 @@ TEST_CASE("ir lowerer result helpers try emit Result.ok method calls") {
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
+  expr.setKind(primec::Expr::Kind::Call);
   expr.isMethodCall = true;
-  expr.name = "ok";
+  expr.setName("ok");
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Literal;
-  valueExpr.literalValue = 7;
+  valueExpr.setKind(primec::Expr::Kind::Literal);
+  valueExpr.setLiteralValue(7);
 
   primec::ir_lowerer::LocalMap locals;
   std::vector<primec::IrInstruction> instructions;
@@ -36,7 +36,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.ok method calls") {
     return false;
   };
 
-  expr.args = {resultType};
+  expr.mutableArgs() = {resultType};
   CHECK(primec::ir_lowerer::tryEmitResultOkCall(
             expr,
             locals,
@@ -58,7 +58,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.ok method calls") {
 
   instructions.clear();
   primec::Expr nonResultExpr = expr;
-  nonResultExpr.name = "map";
+  nonResultExpr.setName("map");
   CHECK(primec::ir_lowerer::tryEmitResultOkCall(
             nonResultExpr,
             locals,
@@ -78,7 +78,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.ok method calls") {
 
   bool inferCalled = false;
   bool emitCalled = false;
-  expr.args = {resultType, valueExpr};
+  expr.mutableArgs() = {resultType, valueExpr};
   CHECK(primec::ir_lowerer::tryEmitResultOkCall(
             expr,
             locals,
@@ -101,7 +101,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.ok method calls") {
   CHECK(inferCalled);
   CHECK(emitCalled);
 
-  expr.args = {resultType, valueExpr, valueExpr};
+  expr.mutableArgs() = {resultType, valueExpr, valueExpr};
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitResultOkCall(
             expr,
@@ -121,7 +121,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.ok method calls") {
   CHECK(error == "Result.ok accepts at most one argument");
 
   emitCalled = false;
-  expr.args = {resultType, valueExpr};
+  expr.mutableArgs() = {resultType, valueExpr};
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitResultOkCall(
             expr,
@@ -169,9 +169,9 @@ TEST_CASE("ir lowerer result helpers try emit Result.ok method calls") {
 
   emitCalled = false;
   primec::Expr fileValueExpr;
-  fileValueExpr.kind = primec::Expr::Kind::Name;
-  fileValueExpr.name = "file";
-  expr.args = {resultType, fileValueExpr};
+  fileValueExpr.setKind(primec::Expr::Kind::Name);
+  fileValueExpr.setName("file");
+  expr.mutableArgs() = {resultType, fileValueExpr};
   primec::ir_lowerer::LocalInfo fileInfo;
   fileInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
   fileInfo.valueKind = ValueKind::Int64;
@@ -188,10 +188,10 @@ TEST_CASE("ir lowerer result helpers try emit Result.ok method calls") {
             inferNoStruct,
             resolveNoDefinitionCall,
             [](const primec::Expr &value, const primec::ir_lowerer::LocalMap &valueLocals) {
-              if (value.kind != primec::Expr::Kind::Name) {
+              if (value.kind() != primec::Expr::Kind::Name) {
                 return false;
               }
-              auto it = valueLocals.find(value.name);
+              auto it = valueLocals.find(value.name());
               return it != valueLocals.end() && it->second.isFileHandle;
             },
             [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
@@ -201,13 +201,12 @@ TEST_CASE("ir lowerer result helpers try emit Result.ok method calls") {
             allocTempLocal,
             resolveNoStructLayout,
             [&](primec::IrOpcode, uint64_t) {},
-            error) ==
-        EmitResult::Emitted);
+            error) == EmitResult::Emitted);
   CHECK(error.empty());
   CHECK(emitCalled);
 
   error.clear();
-  expr.args = {resultType, valueExpr};
+  expr.mutableArgs() = {resultType, valueExpr};
   CHECK(primec::ir_lowerer::tryEmitResultOkCall(
             expr,
             locals,
@@ -231,18 +230,18 @@ TEST_CASE("ir lowerer result helpers emit Buffer Result.ok method calls") {
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
+  expr.setKind(primec::Expr::Kind::Call);
   expr.isMethodCall = true;
-  expr.name = "ok";
+  expr.setName("ok");
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Name;
-  valueExpr.name = "buffer";
-  expr.args = {resultType, valueExpr};
+  valueExpr.setKind(primec::Expr::Kind::Name);
+  valueExpr.setName("buffer");
+  expr.mutableArgs() = {resultType, valueExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo bufferInfo;
@@ -280,18 +279,18 @@ TEST_CASE("ir lowerer result helpers pack single-slot struct Result.ok values") 
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
+  expr.setKind(primec::Expr::Kind::Call);
   expr.isMethodCall = true;
-  expr.name = "ok";
+  expr.setName("ok");
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Name;
-  valueExpr.name = "label";
-  expr.args = {resultType, valueExpr};
+  valueExpr.setKind(primec::Expr::Kind::Name);
+  valueExpr.setName("label");
+  expr.mutableArgs() = {resultType, valueExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo labelInfo;
@@ -310,7 +309,9 @@ TEST_CASE("ir lowerer result helpers pack single-slot struct Result.ok values") 
               return ValueKind::Int64;
             },
             [](const primec::Expr &value, const primec::ir_lowerer::LocalMap &) {
-              return value.kind == primec::Expr::Kind::Name && value.name == "label" ? "/pkg/Label" : std::string{};
+              return value.kind() == primec::Expr::Kind::Name && value.name() == "label"
+                         ? "/pkg/Label"
+                         : std::string{};
             },
             [](const primec::Expr &) -> const primec::Definition * { return nullptr; },
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
@@ -334,8 +335,7 @@ TEST_CASE("ir lowerer result helpers pack single-slot struct Result.ok values") 
               return true;
             },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-            error) ==
-        EmitResult::Emitted);
+            error) == EmitResult::Emitted);
   CHECK(error.empty());
   REQUIRE(instructions.size() == 4);
   CHECK(instructions[0].op == primec::IrOpcode::LoadLocal);
@@ -349,18 +349,18 @@ TEST_CASE("ir lowerer result helpers preserve multi-slot struct Result.ok values
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
+  expr.setKind(primec::Expr::Kind::Call);
   expr.isMethodCall = true;
-  expr.name = "ok";
+  expr.setName("ok");
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Name;
-  valueExpr.name = "pair";
-  expr.args = {resultType, valueExpr};
+  valueExpr.setKind(primec::Expr::Kind::Name);
+  valueExpr.setName("pair");
+  expr.mutableArgs() = {resultType, valueExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo pairInfo;
@@ -379,7 +379,9 @@ TEST_CASE("ir lowerer result helpers preserve multi-slot struct Result.ok values
               return ValueKind::Int64;
             },
             [](const primec::Expr &value, const primec::ir_lowerer::LocalMap &) {
-              return value.kind == primec::Expr::Kind::Name && value.name == "pair" ? "/pkg/Pair" : std::string{};
+              return value.kind() == primec::Expr::Kind::Name && value.name() == "pair"
+                         ? "/pkg/Pair"
+                         : std::string{};
             },
             [](const primec::Expr &) -> const primec::Definition * { return nullptr; },
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
@@ -411,8 +413,7 @@ TEST_CASE("ir lowerer result helpers preserve multi-slot struct Result.ok values
               return true;
             },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-            error) ==
-        EmitResult::Emitted);
+            error) == EmitResult::Emitted);
   CHECK(error.empty());
   REQUIRE(instructions.size() == 1);
   CHECK(instructions[0].op == primec::IrOpcode::LoadLocal);
@@ -423,8 +424,8 @@ TEST_CASE("ir lowerer result helpers resolve definition result metadata") {
   callee.fullPath = "/make";
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "make";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("make");
 
   auto lookupLocal = [](const std::string &) { return primec::ir_lowerer::LocalResultInfo{}; };
   auto resolveNone = [](const primec::Expr &) -> const primec::Definition * { return nullptr; };
@@ -449,12 +450,12 @@ TEST_CASE("ir lowerer result helpers resolve definition result metadata") {
 
 TEST_CASE("ir lowerer result helpers tolerate missing direct result metadata callbacks") {
   primec::Expr localName;
-  localName.kind = primec::Expr::Kind::Name;
-  localName.name = "value";
+  localName.setKind(primec::Expr::Kind::Name);
+  localName.setName("value");
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "make";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("make");
 
   primec::ir_lowerer::ResultExprInfo out;
   CHECK_FALSE(primec::ir_lowerer::resolveResultExprInfo(
@@ -482,19 +483,19 @@ TEST_CASE("ir lowerer result helpers resolve from locals and return-info lookups
   locals.emplace("value", localResult);
 
   primec::Expr localNameExpr;
-  localNameExpr.kind = primec::Expr::Kind::Name;
-  localNameExpr.name = "value";
+  localNameExpr.setKind(primec::Expr::Kind::Name);
+  localNameExpr.setName("value");
 
   primec::Definition methodDef;
   methodDef.fullPath = "/method";
   primec::Expr methodReceiver;
-  methodReceiver.kind = primec::Expr::Kind::Name;
-  methodReceiver.name = "obj";
+  methodReceiver.setKind(primec::Expr::Kind::Name);
+  methodReceiver.setName("obj");
   primec::Expr methodCallExpr;
-  methodCallExpr.kind = primec::Expr::Kind::Call;
+  methodCallExpr.setKind(primec::Expr::Kind::Call);
   methodCallExpr.isMethodCall = true;
-  methodCallExpr.name = "do_it";
-  methodCallExpr.args = {methodReceiver};
+  methodCallExpr.setName("do_it");
+  methodCallExpr.mutableArgs() = {methodReceiver};
 
   auto resolveMethodCall = [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     return &methodDef;
@@ -528,16 +529,16 @@ TEST_CASE("ir lowerer result helpers resolve from locals and return-info lookups
   CHECK(out.errorType == "MethodError");
 
   primec::Expr unknownName;
-  unknownName.kind = primec::Expr::Kind::Name;
-  unknownName.name = "missing";
+  unknownName.setKind(primec::Expr::Kind::Name);
+  unknownName.setName("missing");
   CHECK_FALSE(primec::ir_lowerer::resolveResultExprInfoFromLocals(
       unknownName, locals, resolveMethodCall, resolveDefinitionCall, lookupReturnInfo, inferExprKind, out));
 }
 
 TEST_CASE("ir lowerer result helpers require semantic query facts for generic call result metadata") {
   primec::Expr queryExpr;
-  queryExpr.kind = primec::Expr::Kind::Call;
-  queryExpr.name = "lookup";
+  queryExpr.setKind(primec::Expr::Kind::Call);
+  queryExpr.setName("lookup");
   queryExpr.semanticNodeId = 63;
 
   const auto resolveMethodCall = [](const primec::Expr &,
@@ -614,19 +615,19 @@ TEST_CASE("ir lowerer result helpers use semantic query facts for direct Result 
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr queryExpr;
-  queryExpr.kind = primec::Expr::Kind::Call;
-  queryExpr.name = "lookup";
+  queryExpr.setKind(primec::Expr::Kind::Call);
+  queryExpr.setName("lookup");
   queryExpr.semanticNodeId = 263;
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultType, queryExpr};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultType, queryExpr};
 
   const auto resolveMethodCall = [](const primec::Expr &,
                                     const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
@@ -715,29 +716,29 @@ TEST_CASE("ir lowerer result helpers infer syntax-owned direct Result ok payload
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr left;
-  left.kind = primec::Expr::Kind::Name;
-  left.name = "value";
+  left.setKind(primec::Expr::Kind::Name);
+  left.setName("value");
 
   primec::Expr right;
-  right.kind = primec::Expr::Kind::Literal;
-  right.literalValue = 3;
+  right.setKind(primec::Expr::Kind::Literal);
+  right.setLiteralValue(3);
   right.intWidth = 32;
 
   primec::Expr plusExpr;
-  plusExpr.kind = primec::Expr::Kind::Call;
-  plusExpr.name = "plus";
-  plusExpr.args = {left, right};
+  plusExpr.setKind(primec::Expr::Kind::Call);
+  plusExpr.setName("plus");
+  plusExpr.mutableArgs() = {left, right};
   plusExpr.semanticNodeId = 464;
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultType, plusExpr};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultType, plusExpr};
 
   const auto resolveMethodCall = [](const primec::Expr &,
                                     const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
@@ -760,7 +761,7 @@ TEST_CASE("ir lowerer result helpers infer syntax-owned direct Result ok payload
   const primec::ir_lowerer::ExprLocalsValueKindFn inferExprKind =
       [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
         ++fallbackCalls;
-        CHECK(expr.name == "plus");
+        CHECK(expr.name() == "plus");
         return ValueKind::Int32;
       };
 
@@ -785,19 +786,19 @@ TEST_CASE("ir lowerer result helpers use semantic binding facts for direct Resul
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr payloadExpr;
-  payloadExpr.kind = primec::Expr::Kind::Name;
-  payloadExpr.name = "payload";
+  payloadExpr.setKind(primec::Expr::Kind::Name);
+  payloadExpr.setName("payload");
   payloadExpr.semanticNodeId = 364;
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultType, payloadExpr};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultType, payloadExpr};
 
   const auto resolveMethodCall = [](const primec::Expr &,
                                     const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
@@ -878,8 +879,8 @@ TEST_CASE("ir lowerer result helpers use semantic binding facts for direct Resul
 
 TEST_CASE("ir lowerer result helpers reject resolved-path semantic query fallback in production mode") {
   primec::Expr queryExpr;
-  queryExpr.kind = primec::Expr::Kind::Call;
-  queryExpr.name = "lookup";
+  queryExpr.setKind(primec::Expr::Kind::Call);
+  queryExpr.setName("lookup");
   queryExpr.semanticNodeId = 163;
 
   const auto resolveMethodCall = [](const primec::Expr &,
@@ -987,13 +988,13 @@ TEST_CASE("ir lowerer inference dispatch requires semantic try facts") {
   };
 
   primec::Expr operandExpr;
-  operandExpr.kind = primec::Expr::Kind::Name;
-  operandExpr.name = "source";
+  operandExpr.setKind(primec::Expr::Kind::Name);
+  operandExpr.setName("source");
 
   primec::Expr tryExpr;
-  tryExpr.kind = primec::Expr::Kind::Call;
-  tryExpr.name = "try";
-  tryExpr.args = {operandExpr};
+  tryExpr.setKind(primec::Expr::Kind::Call);
+  tryExpr.setName("try");
+  tryExpr.mutableArgs() = {operandExpr};
   tryExpr.semanticNodeId = 64;
 
   primec::SemanticProgram semanticProgram;
@@ -1187,14 +1188,14 @@ TEST_CASE("ir lowerer inference dispatch rejects operand-path semantic try fallb
   };
 
   primec::Expr operandExpr;
-  operandExpr.kind = primec::Expr::Kind::Call;
-  operandExpr.name = "lookup";
+  operandExpr.setKind(primec::Expr::Kind::Call);
+  operandExpr.setName("lookup");
   operandExpr.semanticNodeId = 164;
 
   primec::Expr tryExpr;
-  tryExpr.kind = primec::Expr::Kind::Call;
-  tryExpr.name = "try";
-  tryExpr.args = {operandExpr};
+  tryExpr.setKind(primec::Expr::Kind::Call);
+  tryExpr.setName("try");
+  tryExpr.mutableArgs() = {operandExpr};
   tryExpr.semanticNodeId = 165;
   tryExpr.sourceLine = 12;
   tryExpr.sourceColumn = 9;
@@ -1249,24 +1250,24 @@ TEST_CASE("ir lowerer result helpers resolve direct Result.ok struct payload met
   labelDef.transforms.push_back(primec::Transform{"struct"});
 
   primec::Expr resultName;
-  resultName.kind = primec::Expr::Kind::Name;
-  resultName.name = "Result";
+  resultName.setKind(primec::Expr::Kind::Name);
+  resultName.setName("Result");
 
   primec::Expr labelCall;
-  labelCall.kind = primec::Expr::Kind::Call;
-  labelCall.name = "Label";
+  labelCall.setKind(primec::Expr::Kind::Call);
+  labelCall.setName("Label");
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultName, labelCall};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultName, labelCall};
 
   auto resolveMethodCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     return nullptr;
   };
   auto resolveDefinitionCall = [&](const primec::Expr &expr) -> const primec::Definition * {
-    if (expr.kind == primec::Expr::Kind::Call && expr.name == "Label") {
+    if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "Label") {
       return &labelDef;
     }
     return nullptr;
@@ -1285,26 +1286,26 @@ TEST_CASE("ir lowerer result helpers resolve direct Result.ok struct payload met
 
 TEST_CASE("ir lowerer result helpers resolve direct Result.ok comparison payload metadata") {
   primec::Expr resultName;
-  resultName.kind = primec::Expr::Kind::Name;
-  resultName.name = "Result";
+  resultName.setKind(primec::Expr::Kind::Name);
+  resultName.setName("Result");
 
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Literal;
-  lhs.literalValue = 1;
+  lhs.setKind(primec::Expr::Kind::Literal);
+  lhs.setLiteralValue(1);
 
   primec::Expr rhs = lhs;
-  rhs.literalValue = 0;
+  rhs.setLiteralValue(0);
 
   primec::Expr comparisonExpr;
-  comparisonExpr.kind = primec::Expr::Kind::Call;
-  comparisonExpr.name = "greater_than";
-  comparisonExpr.args = {lhs, rhs};
+  comparisonExpr.setKind(primec::Expr::Kind::Call);
+  comparisonExpr.setName("greater_than");
+  comparisonExpr.mutableArgs() = {lhs, rhs};
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultName, comparisonExpr};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultName, comparisonExpr};
 
   auto resolveMethodCall = primec::validation_test_support::noMethodDefinition;
 
@@ -1329,26 +1330,26 @@ TEST_CASE("ir lowerer result helpers emit direct Result.ok comparison payloads")
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Literal;
-  lhs.literalValue = 1;
+  lhs.setKind(primec::Expr::Kind::Literal);
+  lhs.setLiteralValue(1);
 
   primec::Expr rhs = lhs;
-  rhs.literalValue = 0;
+  rhs.setLiteralValue(0);
 
   primec::Expr comparisonExpr;
-  comparisonExpr.kind = primec::Expr::Kind::Call;
-  comparisonExpr.name = "greater_than";
-  comparisonExpr.args = {lhs, rhs};
+  comparisonExpr.setKind(primec::Expr::Kind::Call);
+  comparisonExpr.setName("greater_than");
+  comparisonExpr.mutableArgs() = {lhs, rhs};
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultType, comparisonExpr};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultType, comparisonExpr};
 
   primec::ir_lowerer::LocalMap locals;
   bool emitCalled = false;
@@ -1390,27 +1391,27 @@ TEST_CASE("ir lowerer result helpers emit direct Result.ok arithmetic payloads")
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Literal;
-  lhs.literalValue = 2;
+  lhs.setKind(primec::Expr::Kind::Literal);
+  lhs.setLiteralValue(2);
 
   primec::Expr rhs = lhs;
-  rhs.literalValue = 3;
+  rhs.setLiteralValue(3);
 
   primec::Expr multiplyExpr;
-  multiplyExpr.kind = primec::Expr::Kind::Call;
-  multiplyExpr.name = "multiply";
+  multiplyExpr.setKind(primec::Expr::Kind::Call);
+  multiplyExpr.setName("multiply");
   multiplyExpr.semanticNodeId = 1377;
-  multiplyExpr.args = {lhs, rhs};
+  multiplyExpr.mutableArgs() = {lhs, rhs};
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultType, multiplyExpr};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultType, multiplyExpr};
 
   primec::SemanticProgram semanticProgram;
   const auto semanticTargets =
@@ -1455,19 +1456,19 @@ TEST_CASE("ir lowerer result helpers emit Result.ok payloads from semantic query
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr resultType;
-  resultType.kind = primec::Expr::Kind::Name;
-  resultType.name = "Result";
+  resultType.setKind(primec::Expr::Kind::Name);
+  resultType.setName("Result");
 
   primec::Expr payloadExpr;
-  payloadExpr.kind = primec::Expr::Kind::Call;
-  payloadExpr.name = "lookup";
+  payloadExpr.setKind(primec::Expr::Kind::Call);
+  payloadExpr.setName("lookup");
   payloadExpr.semanticNodeId = 913;
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultType, payloadExpr};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultType, payloadExpr};
 
   primec::SemanticProgram semanticProgram;
   semanticProgram.queryFacts.push_back(primec::SemanticProgramQueryFact{
@@ -1643,27 +1644,27 @@ TEST_CASE("ir lowerer result helpers resolve Result.map struct payload metadata"
   locals.emplace("source", localResult);
 
   primec::Expr resultName;
-  resultName.kind = primec::Expr::Kind::Name;
-  resultName.name = "Result";
+  resultName.setKind(primec::Expr::Kind::Name);
+  resultName.setName("Result");
 
   primec::Expr sourceExpr;
-  sourceExpr.kind = primec::Expr::Kind::Name;
-  sourceExpr.name = "source";
+  sourceExpr.setKind(primec::Expr::Kind::Name);
+  sourceExpr.setName("source");
 
   primec::Expr paramExpr;
-  paramExpr.kind = primec::Expr::Kind::Name;
-  paramExpr.name = "value";
+  paramExpr.setKind(primec::Expr::Kind::Name);
+  paramExpr.setName("value");
 
   primec::Expr lambdaExpr;
   lambdaExpr.isLambda = true;
-  lambdaExpr.args.push_back(paramExpr);
-  lambdaExpr.bodyArguments.push_back(paramExpr);
+  lambdaExpr.mutableArgs().push_back(paramExpr);
+  lambdaExpr.mutableBodyArguments().push_back(paramExpr);
 
   primec::Expr mapExpr;
-  mapExpr.kind = primec::Expr::Kind::Call;
+  mapExpr.setKind(primec::Expr::Kind::Call);
   mapExpr.isMethodCall = true;
-  mapExpr.name = "map";
-  mapExpr.args = {resultName, sourceExpr, lambdaExpr};
+  mapExpr.setName("map");
+  mapExpr.mutableArgs() = {resultName, sourceExpr, lambdaExpr};
 
   auto resolveMethodCall = primec::validation_test_support::noMethodDefinition;
 
@@ -1684,19 +1685,19 @@ TEST_CASE("ir lowerer result helpers resolve Result.map struct payload metadata"
 
 TEST_CASE("ir lowerer result metadata resolves Result.ok payload query type ids") {
   primec::Expr resultName;
-  resultName.kind = primec::Expr::Kind::Name;
-  resultName.name = "Result";
+  resultName.setKind(primec::Expr::Kind::Name);
+  resultName.setName("Result");
 
   primec::Expr payloadExpr;
-  payloadExpr.kind = primec::Expr::Kind::Call;
-  payloadExpr.name = "plus";
+  payloadExpr.setKind(primec::Expr::Kind::Call);
+  payloadExpr.setName("plus");
   payloadExpr.semanticNodeId = 971;
 
   primec::Expr okExpr;
-  okExpr.kind = primec::Expr::Kind::Call;
+  okExpr.setKind(primec::Expr::Kind::Call);
   okExpr.isMethodCall = true;
-  okExpr.name = "ok";
-  okExpr.args = {resultName, payloadExpr};
+  okExpr.setName("ok");
+  okExpr.mutableArgs() = {resultName, payloadExpr};
 
   primec::SemanticProgram semanticProgram;
   semanticProgram.queryFacts.push_back(primec::SemanticProgramQueryFact{

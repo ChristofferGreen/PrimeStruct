@@ -54,14 +54,14 @@ bool rewriteExecutionEntry(Execution &exec, Context &ctx, std::string &error) {
   }
 
   Expr execExpr;
-  execExpr.kind = Expr::Kind::Call;
-  execExpr.name = exec.name;
-  execExpr.namespacePrefix = exec.namespacePrefix;
-  execExpr.templateArgs = exec.templateArgs;
-  execExpr.templateArgDetails = exec.templateArgDetails;
-  execExpr.args = exec.arguments;
-  execExpr.argNames = exec.argumentNames;
-  execExpr.bodyArguments = exec.bodyArguments;
+  execExpr.setKind(Expr::Kind::Call);
+  execExpr.setName(exec.name);
+  execExpr.setNamespacePrefix(exec.namespacePrefix);
+  execExpr.mutableTemplateArgs() = exec.templateArgs;
+  execExpr.mutableTemplateArgDetails() = exec.templateArgDetails;
+  execExpr.mutableArgs() = exec.arguments;
+  execExpr.mutableArgNames() = exec.argumentNames;
+  execExpr.mutableBodyArguments() = exec.bodyArguments;
   execExpr.hasBodyArguments = exec.hasBodyArguments;
 
   LocalTypeMap emptyLocals;
@@ -70,13 +70,13 @@ bool rewriteExecutionEntry(Execution &exec, Context &ctx, std::string &error) {
     return false;
   }
 
-  exec.name = execExpr.name;
-  exec.namespacePrefix = execExpr.namespacePrefix;
-  exec.templateArgs = execExpr.templateArgs;
-  exec.templateArgDetails = execExpr.templateArgDetails;
-  exec.arguments = execExpr.args;
-  exec.argumentNames = execExpr.argNames;
-  exec.bodyArguments = execExpr.bodyArguments;
+  exec.name = execExpr.name();
+  exec.namespacePrefix = execExpr.namespacePrefix();
+  exec.templateArgs = execExpr.templateArgs();
+  exec.templateArgDetails = execExpr.templateArgDetails();
+  exec.arguments = execExpr.args();
+  exec.argumentNames = execExpr.argNames();
+  exec.bodyArguments = execExpr.bodyArguments();
   exec.hasBodyArguments = execExpr.hasBodyArguments;
 
   if (ctx.templateDefs.count(resolveCalleePath(execExpr, exec.namespacePrefix, ctx)) > 0 && exec.templateArgs.empty()) {

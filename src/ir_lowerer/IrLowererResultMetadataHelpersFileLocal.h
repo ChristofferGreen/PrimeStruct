@@ -32,7 +32,7 @@ inline bool isFileHandleTypeText(const std::string &typeText) {
 }
 
 inline bool isBufferHandleCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isBinding) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isBinding) {
     return false;
   }
   const std::string scopedName = resolveScopedCallPath(expr);
@@ -81,17 +81,17 @@ inline bool resolveSpecializedExperimentalVectorElementKind(const std::string &t
     return false;
   }
   Expr syntheticExpr;
-  syntheticExpr.kind = Expr::Kind::Call;
-  syntheticExpr.name = trimTemplateTypeText(typeText);
-  if (!syntheticExpr.name.empty() && syntheticExpr.name.front() != '/') {
-    syntheticExpr.name.insert(syntheticExpr.name.begin(), '/');
+  syntheticExpr.setKind(Expr::Kind::Call);
+  syntheticExpr.setName(trimTemplateTypeText(typeText));
+  if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
+    syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');
   }
   const Definition *structDef = resolveDefinitionCall(syntheticExpr);
   if (structDef == nullptr || !isStructDefinition(*structDef)) {
     return false;
   }
   for (const auto &fieldExpr : structDef->statements) {
-    if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+    if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
       continue;
     }
     std::string typeName;
@@ -135,9 +135,9 @@ inline bool resolveSpecializedExperimentalKeyValueFieldKinds(const Definition &s
     if (fieldKind == LocalInfo::ValueKind::Unknown) {
       continue;
     }
-    if (fieldExpr.name == "keys") {
+    if (fieldExpr.name() == "keys") {
       keyKindOut = fieldKind;
-    } else if (fieldExpr.name == "payloads") {
+    } else if (fieldExpr.name() == "payloads") {
       valueKindOut = fieldKind;
     }
   }
@@ -155,10 +155,10 @@ inline bool resolveSpecializedExperimentalKeyValueTypeKinds(const std::string &t
     return false;
   }
   Expr syntheticExpr;
-  syntheticExpr.kind = Expr::Kind::Call;
-  syntheticExpr.name = trimTemplateTypeText(typeText);
-  if (!syntheticExpr.name.empty() && syntheticExpr.name.front() != '/') {
-    syntheticExpr.name.insert(syntheticExpr.name.begin(), '/');
+  syntheticExpr.setKind(Expr::Kind::Call);
+  syntheticExpr.setName(trimTemplateTypeText(typeText));
+  if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
+    syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');
   }
   const Definition *structDef = resolveDefinitionCall(syntheticExpr);
   if (structDef == nullptr || !isStructDefinition(*structDef)) {
@@ -182,7 +182,7 @@ inline void assignDeclaredResultCollectionInfo(const std::string &typeText,
 }
 
 inline void applyDeclaredResultBindingMetadata(const Expr &bindingExpr, LocalInfo &bindingInfo) {
-  for (const auto &transform : bindingExpr.transforms) {
+  for (const auto &transform : bindingExpr.transforms()) {
     if (isResultTemplateTypeBaseName(transform.name)) {
       bindingInfo.isResult = true;
       bindingInfo.resultHasValue = (transform.templateArgs.size() == 2);

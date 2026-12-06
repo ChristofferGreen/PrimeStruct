@@ -138,8 +138,8 @@ TEST_CASE("NameResolver builds direct and ambiguous import aliases standalone") 
   CHECK(resolver.hasDefinitionFamilyPath("/alpha/helper"));
 
   Expr call;
-  call.kind = Expr::Kind::Call;
-  call.name = "helper";
+  call.setKind(Expr::Kind::Call);
+  call.setName("helper");
   CHECK(resolver.resolveCalleePath(call) == "/alpha/helper");
   CHECK(harness.error.empty());
 }

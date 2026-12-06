@@ -32,21 +32,22 @@ PhaseStatus TypeCheckerStatements::resolveBindingStorageRoots(BindingContext &ct
       return ctx.done(
           failBindingDiagnostic(ctx, "uninitialized requires exactly one template argument"));
     }
-    if (initializer.kind != Expr::Kind::Call || initializer.isMethodCall || initializer.isBinding) {
+    if (initializer.kind() != Expr::Kind::Call || initializer.isMethodCall ||
+        initializer.isBinding) {
       return ctx.done(failBindingDiagnostic(
           ctx, "uninitialized bindings require uninitialized<T>() initializer"));
     }
-    if (initializer.name != "uninitialized" && initializer.name != "/uninitialized") {
+    if (initializer.name() != "uninitialized" && initializer.name() != "/uninitialized") {
       return ctx.done(failBindingDiagnostic(
           ctx, "uninitialized bindings require uninitialized<T>() initializer"));
     }
-    if (initializer.hasBodyArguments || !initializer.bodyArguments.empty() ||
-        !initializer.args.empty()) {
+    if (initializer.hasBodyArguments || !initializer.bodyArguments().empty() ||
+        !initializer.args().empty()) {
       return ctx.done(failBindingDiagnostic(ctx, "uninitialized does not accept arguments"));
     }
-    if (initializer.templateArgs.size() != 1 ||
+    if (initializer.templateArgs().size() != 1 ||
         !inference_.errorTypesMatch(
-            info.typeTemplateArg, initializer.templateArgs.front(), namespacePrefix)) {
+            info.typeTemplateArg, initializer.templateArgs().front(), namespacePrefix)) {
       return ctx.done(failBindingDiagnostic(ctx, "uninitialized initializer type mismatch"));
     }
   }
@@ -77,7 +78,7 @@ PhaseStatus TypeCheckerStatements::resolveBindingStorageRoots(BindingContext &ct
     if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
       return ctx.done(false);
     }
-    inference_.insertLocalBinding(locals, stmt.name, std::move(info));
+    inference_.insertLocalBinding(locals, stmt.name(), std::move(info));
     return ctx.done(true);
   }
   return PhaseStatus::Continue;

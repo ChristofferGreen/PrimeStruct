@@ -22,11 +22,11 @@ bool NameResolver::resolveInferArgsPackCountTarget(
   auto resolveBinding = [&](const BindingInfo &binding) {
     return getArgsPackElementType(binding, elemType);
   };
-  if (target.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (target.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       return resolveBinding(*paramBinding);
     }
-    auto it = locals.find(target.name);
+    auto it = locals.find(target.name());
     if (it != locals.end()) {
       return resolveBinding(it->second);
     }
@@ -87,15 +87,15 @@ bool NameResolver::resolveInferExperimentalKeyValueTarget(
   keyTypeOut.clear();
   valueTypeOut.clear();
 
-  if (target.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (target.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       return extractInferExperimentalKeyValueFieldTypes(*paramBinding, keyTypeOut, valueTypeOut);
     }
-    auto it = locals.find(target.name);
+    auto it = locals.find(target.name());
     return it != locals.end() &&
            extractInferExperimentalKeyValueFieldTypes(it->second, keyTypeOut, valueTypeOut);
   }
-  if (target.kind != Expr::Kind::Call) {
+  if (target.kind() != Expr::Kind::Call) {
     return false;
   }
 
@@ -134,20 +134,21 @@ bool NameResolver::resolveInferExperimentalKeyValueValueTarget(
 
   keyTypeOut.clear();
   valueTypeOut.clear();
-  if (target.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (target.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       return extractValueBinding(*paramBinding);
     }
-    auto it = locals.find(target.name);
+    auto it = locals.find(target.name());
     return it != locals.end() && extractValueBinding(it->second);
   }
 
   BindingInfo fieldBinding;
-  if (target.kind == Expr::Kind::Call && target.isFieldAccess && target.args.size() == 1 &&
-      resolveStructFieldBinding(params, locals, target.args.front(), target.name, fieldBinding)) {
+  if (target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1 &&
+      resolveStructFieldBinding(
+          params, locals, target.args().front(), target.name(), fieldBinding)) {
     return extractValueBinding(fieldBinding);
   }
-  if (target.kind != Expr::Kind::Call) {
+  if (target.kind() != Expr::Kind::Call) {
     return false;
   }
 

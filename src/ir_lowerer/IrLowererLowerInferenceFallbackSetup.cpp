@@ -69,15 +69,17 @@ bool runLowerInferenceExprKindCallFallbackSetup(const LowerInferenceExprKindCall
                                                     LocalInfo::ValueKind &valueKindOut) {
         structPathOut.clear();
         valueKindOut = LocalInfo::ValueKind::Unknown;
-        if (candidate.kind != Expr::Kind::Call || !candidate.isFieldAccess || candidate.args.size() != 1) {
+        if (candidate.kind() != Expr::Kind::Call || !candidate.isFieldAccess ||
+            candidate.args().size() != 1) {
           return false;
         }
-        const std::string receiverStruct = inferStructExprPath(candidate.args.front(), candidateLocals);
+        const std::string receiverStruct =
+            inferStructExprPath(candidate.args().front(), candidateLocals);
         if (receiverStruct.empty()) {
           return false;
         }
         StructSlotFieldInfo fieldInfo;
-        if (!resolveStructFieldSlot(receiverStruct, candidate.name, fieldInfo)) {
+        if (!resolveStructFieldSlot(receiverStruct, candidate.name(), fieldInfo)) {
           return false;
         }
         structPathOut = fieldInfo.structPath;
@@ -89,13 +91,14 @@ bool runLowerInferenceExprKindCallFallbackSetup(const LowerInferenceExprKindCall
       [defMap, resolveExprPath, resolveFieldAccessCollectionInfo, &stateInOut](
           const Expr &candidate, const LocalMap &candidateLocals, LocalInfo::ValueKind &kindOut) {
         kindOut = LocalInfo::ValueKind::Unknown;
-        if (candidate.kind != Expr::Kind::Call) {
+        if (candidate.kind() != Expr::Kind::Call) {
           return false;
         }
 
         std::string builtinAccessName;
-        if (candidate.args.size() == 2 && getBuiltinArrayAccessName(candidate, builtinAccessName)) {
-          const Expr &receiver = candidate.args.front();
+        if (candidate.args().size() == 2 &&
+            getBuiltinArrayAccessName(candidate, builtinAccessName)) {
+          const Expr &receiver = candidate.args().front();
           auto assignReceiverCollectionValueKind = [&](const std::string &collectionName,
                                                       const std::vector<std::string> &collectionArgs) {
             if ((collectionName == "array" || collectionName == "vector" || collectionName == "soa") &&
@@ -145,27 +148,31 @@ bool runLowerInferenceExprKindCallFallbackSetup(const LowerInferenceExprKindCall
               return false;
             };
 
-            if (receiverExpr.kind == Expr::Kind::Name) {
-              auto it = candidateLocals.find(receiverExpr.name);
+            if (receiverExpr.kind() == Expr::Kind::Name) {
+              auto it = candidateLocals.find(receiverExpr.name());
               return it != candidateLocals.end() && assignFromLocal(it->second, false);
             }
 
-            if (receiverExpr.kind == Expr::Kind::Call && isSimpleCallName(receiverExpr, "dereference") &&
-                receiverExpr.args.size() == 1) {
-              const Expr &derefTarget = receiverExpr.args.front();
+            if (receiverExpr.kind() == Expr::Kind::Call &&
+                isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args().size() == 1) {
+              const Expr &derefTarget = receiverExpr.args().front();
               std::string accessName;
-              if (derefTarget.kind == Expr::Kind::Call && getBuiltinArrayAccessName(derefTarget, accessName) &&
-                  derefTarget.args.size() == 2 && derefTarget.args.front().kind == Expr::Kind::Name) {
-                auto it = candidateLocals.find(derefTarget.args.front().name);
+              if (derefTarget.kind() == Expr::Kind::Call &&
+                  getBuiltinArrayAccessName(derefTarget, accessName) &&
+                  derefTarget.args().size() == 2 &&
+                  derefTarget.args().front().kind() == Expr::Kind::Name) {
+                auto it = candidateLocals.find(derefTarget.args().front().name());
                 return it != candidateLocals.end() && assignFromLocal(it->second, true);
               }
               return false;
             }
 
             std::string accessName;
-            if (receiverExpr.kind == Expr::Kind::Call && getBuiltinArrayAccessName(receiverExpr, accessName) &&
-                receiverExpr.args.size() == 2 && receiverExpr.args.front().kind == Expr::Kind::Name) {
-              auto it = candidateLocals.find(receiverExpr.args.front().name);
+            if (receiverExpr.kind() == Expr::Kind::Call &&
+                getBuiltinArrayAccessName(receiverExpr, accessName) &&
+                receiverExpr.args().size() == 2 &&
+                receiverExpr.args().front().kind() == Expr::Kind::Name) {
+              auto it = candidateLocals.find(receiverExpr.args().front().name());
               return it != candidateLocals.end() && assignFromLocal(it->second, false);
             }
 
@@ -176,7 +183,7 @@ bool runLowerInferenceExprKindCallFallbackSetup(const LowerInferenceExprKindCall
             return true;
           }
 
-          if (receiver.kind == Expr::Kind::Call) {
+          if (receiver.kind() == Expr::Kind::Call) {
             const auto keyValueTargetInfo = resolveCollectionPairTypeInfo(receiver, candidateLocals);
             if (keyValueTargetInfo.isKeyValueTarget && keyValueTargetInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
               kindOut = keyValueTargetInfo.keyValueValueKind;
@@ -185,7 +192,7 @@ bool runLowerInferenceExprKindCallFallbackSetup(const LowerInferenceExprKindCall
 
             std::string collectionName;
             if (getBuiltinCollectionName(receiver, collectionName)) {
-              if (assignReceiverCollectionValueKind(collectionName, receiver.templateArgs)) {
+              if (assignReceiverCollectionValueKind(collectionName, receiver.templateArgs())) {
                 return true;
               }
             }
@@ -270,7 +277,7 @@ bool runLowerInferenceExprKindCallFallbackSetup(const LowerInferenceExprKindCall
         };
 
         auto isBuiltinCountLikeCall = [](const Expr &candidate) {
-          if (candidate.kind != Expr::Kind::Call) {
+          if (candidate.kind() != Expr::Kind::Call) {
             return false;
           }
           if (isSimpleCallName(candidate, "count")) {
@@ -281,16 +288,18 @@ bool runLowerInferenceExprKindCallFallbackSetup(const LowerInferenceExprKindCall
           return getNamespacedCollectionHelperName(candidate, collectionName, helperName) && helperName == "count";
         };
 
-        if (isBuiltinCountLikeCall(expr) && expr.args.size() == 1) {
+        if (isBuiltinCountLikeCall(expr) && expr.args().size() == 1) {
           LocalInfo::ValueKind accessElementKind = LocalInfo::ValueKind::Unknown;
           if (resolveArrayKeyValueAccessElementKind(
-                  expr.args.front(),
+                  expr.args().front(),
                   localsIn,
                   [&](const Expr &candidate, const LocalMap &candidateLocals) {
                     return isEntryArgsName(candidate, candidateLocals);
                   },
                   accessElementKind,
-                  [&](const Expr &candidate, const LocalMap &candidateLocals, LocalInfo::ValueKind &candidateKindOut) {
+                  [&](const Expr &candidate,
+                      const LocalMap &candidateLocals,
+                      LocalInfo::ValueKind &candidateKindOut) {
                     return resolveCallCollectionAccessValueKind(candidate, candidateLocals, candidateKindOut);
                   },
                   [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
@@ -300,7 +309,8 @@ bool runLowerInferenceExprKindCallFallbackSetup(const LowerInferenceExprKindCall
             kindOut = LocalInfo::ValueKind::Int32;
             return true;
           }
-          if (stateInOut.inferExprKind(expr.args.front(), localsIn) == LocalInfo::ValueKind::String) {
+          if (stateInOut.inferExprKind(expr.args().front(), localsIn) ==
+              LocalInfo::ValueKind::String) {
             kindOut = LocalInfo::ValueKind::Int32;
             return true;
           }
@@ -314,21 +324,27 @@ bool runLowerInferenceExprKindCallFallbackSetup(const LowerInferenceExprKindCall
                   std::string collectionName;
                   std::string helperName;
                   const bool isCountCall =
-                      candidateExpr.kind == Expr::Kind::Call && candidateExpr.args.size() == 1 &&
+                      candidateExpr.kind() == Expr::Kind::Call &&
+                      candidateExpr.args().size() == 1 &&
                       (isSimpleCallName(candidateExpr, "count") ||
-                       (getNamespacedCollectionHelperName(candidateExpr, collectionName, helperName) &&
-                        helperName == "count" && (collectionName == "vector" || collectionName == "map")));
+                       (getNamespacedCollectionHelperName(
+                            candidateExpr, collectionName, helperName) &&
+                        helperName == "count" &&
+                        (collectionName == "vector" || collectionName == "map")));
                   if (isCountCall) {
                     std::string fieldStructPath;
                     LocalInfo::ValueKind fieldValueKind = LocalInfo::ValueKind::Unknown;
-                    if (resolveFieldAccessCollectionInfo(
-                            candidateExpr.args.front(), candidateLocals, fieldStructPath, fieldValueKind)) {
+                    if (resolveFieldAccessCollectionInfo(candidateExpr.args().front(),
+                                                         candidateLocals,
+                                                         fieldStructPath,
+                                                         fieldValueKind)) {
                       return isVectorCollectionStructPath(fieldStructPath) ||
                              isMapCollectionStructPath(fieldStructPath);
                     }
                     LocalInfo::ValueKind receiverCollectionKind = LocalInfo::ValueKind::Unknown;
-                    if (resolveCallCollectionAccessValueKind(
-                            candidateExpr.args.front(), candidateLocals, receiverCollectionKind) &&
+                    if (resolveCallCollectionAccessValueKind(candidateExpr.args().front(),
+                                                             candidateLocals,
+                                                             receiverCollectionKind) &&
                         receiverCollectionKind != LocalInfo::ValueKind::Unknown) {
                       return true;
                     }
@@ -342,15 +358,19 @@ bool runLowerInferenceExprKindCallFallbackSetup(const LowerInferenceExprKindCall
                   std::string collectionName;
                   std::string helperName;
                   const bool isCapacityCall =
-                      candidateExpr.kind == Expr::Kind::Call && candidateExpr.args.size() == 1 &&
+                      candidateExpr.kind() == Expr::Kind::Call &&
+                      candidateExpr.args().size() == 1 &&
                       (isSimpleCallName(candidateExpr, "capacity") ||
-                       (getNamespacedCollectionHelperName(candidateExpr, collectionName, helperName) &&
+                       (getNamespacedCollectionHelperName(
+                            candidateExpr, collectionName, helperName) &&
                         collectionName == "vector" && helperName == "capacity"));
                   if (isCapacityCall) {
                     std::string fieldStructPath;
                     LocalInfo::ValueKind fieldValueKind = LocalInfo::ValueKind::Unknown;
-                    if (resolveFieldAccessCollectionInfo(
-                            candidateExpr.args.front(), candidateLocals, fieldStructPath, fieldValueKind)) {
+                    if (resolveFieldAccessCollectionInfo(candidateExpr.args().front(),
+                                                         candidateLocals,
+                                                         fieldStructPath,
+                                                         fieldValueKind)) {
                       return isVectorCollectionStructPath(fieldStructPath);
                     }
                   }

@@ -35,22 +35,23 @@ std::string resolveVectorSurfaceImplementationPath(std::string_view memberName) 
 }
 
 std::string resolveStatementCallPathWithoutFallbackProbes(const Expr &expr) {
-  if (!expr.name.empty() && expr.name.front() == '/') {
-    return expr.name;
+  if (!expr.name().empty() && expr.name().front() == '/') {
+    return expr.name();
   }
-  if (!expr.namespacePrefix.empty()) {
-    std::string scoped = expr.namespacePrefix;
+  if (!expr.namespacePrefix().empty()) {
+    std::string scoped = expr.namespacePrefix();
     if (!scoped.empty() && scoped.front() != '/') {
       scoped.insert(scoped.begin(), '/');
     }
-    return scoped + "/" + expr.name;
+    return scoped + "/" + expr.name();
   }
-  return expr.name;
+  return expr.name();
 }
 
 bool isFreeMemoryIntrinsicCall(const Expr &expr) {
   std::string builtinName;
-  return expr.kind == Expr::Kind::Call && getBuiltinMemoryName(expr, builtinName) && builtinName == "free";
+  return expr.kind() == Expr::Kind::Call && getBuiltinMemoryName(expr, builtinName) &&
+         builtinName == "free";
 }
 
 std::string resolveStatementCallSemanticTypeText(const SemanticProgram *semanticProgram,
@@ -141,14 +142,11 @@ static bool resolveStatementSoaVectorReceiverFromSemanticFacts(
     }
   }
 
-  if (receiverExpr.kind == Expr::Kind::Call && receiverExpr.args.size() == 1 &&
+  if (receiverExpr.kind() == Expr::Kind::Call && receiverExpr.args().size() == 1 &&
       (isSimpleCallName(receiverExpr, "location") ||
        isSimpleCallName(receiverExpr, "dereference"))) {
     return resolveStatementSoaVectorReceiverFromSemanticFacts(
-        receiverExpr.args.front(),
-        semanticProgram,
-        semanticIndex,
-        hasSemanticSoaVectorFactOut);
+        receiverExpr.args().front(), semanticProgram, semanticIndex, hasSemanticSoaVectorFactOut);
   }
 
   return false;
@@ -168,11 +166,11 @@ static bool isSoaVectorTargetExpr(const Expr &expr,
   if (hasSemanticSoaVectorFact) {
     return false;
   }
-  if (expr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.name());
     return it != localsIn.end() && it->second.isSoaVector;
   }
-  if (expr.kind == Expr::Kind::Call) {
+  if (expr.kind() == Expr::Kind::Call) {
     std::string collection;
     return getBuiltinCollectionName(expr, collection) && collection == "soa";
   }
@@ -277,10 +275,10 @@ static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKindFromSem
     }
   }
 
-  if (bufferExpr.kind == Expr::Kind::Call && bufferExpr.args.size() == 1 &&
+  if (bufferExpr.kind() == Expr::Kind::Call && bufferExpr.args().size() == 1 &&
       isSimpleCallName(bufferExpr, "dereference")) {
     return resolveBufferTargetElementKindFromSemanticFacts(
-        bufferExpr.args.front(), semanticProgram, semanticIndex, true, hasSemanticBufferFactOut);
+        bufferExpr.args().front(), semanticProgram, semanticIndex, true, hasSemanticBufferFactOut);
   }
 
   return std::nullopt;
@@ -298,23 +296,23 @@ static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKind(
     return semanticKind;
   }
 
-  if (bufferExpr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(bufferExpr.name);
+  if (bufferExpr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(bufferExpr.name());
     if (it != localsIn.end() && it->second.kind == LocalInfo::Kind::Buffer) {
       return it->second.valueKind;
     }
   }
 
-  if (bufferExpr.kind == Expr::Kind::Call && isSimpleCallName(bufferExpr, "buffer") &&
-      bufferExpr.templateArgs.size() == 1) {
-    return valueKindFromTypeName(bufferExpr.templateArgs.front());
+  if (bufferExpr.kind() == Expr::Kind::Call && isSimpleCallName(bufferExpr, "buffer") &&
+      bufferExpr.templateArgs().size() == 1) {
+    return valueKindFromTypeName(bufferExpr.templateArgs().front());
   }
 
-  if (bufferExpr.kind == Expr::Kind::Call && isSimpleCallName(bufferExpr, "dereference") &&
-      bufferExpr.args.size() == 1) {
-    const Expr &targetExpr = bufferExpr.args.front();
-    if (targetExpr.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(targetExpr.name);
+  if (bufferExpr.kind() == Expr::Kind::Call && isSimpleCallName(bufferExpr, "dereference") &&
+      bufferExpr.args().size() == 1) {
+    const Expr &targetExpr = bufferExpr.args().front();
+    if (targetExpr.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(targetExpr.name());
       if (it != localsIn.end() &&
           ((it->second.kind == LocalInfo::Kind::Reference && it->second.referenceToBuffer) ||
            (it->second.kind == LocalInfo::Kind::Pointer && it->second.pointerToBuffer))) {
@@ -323,9 +321,10 @@ static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKind(
     }
 
     std::string derefAccessName;
-    if (targetExpr.kind == Expr::Kind::Call && getBuiltinArrayAccessName(targetExpr, derefAccessName) &&
-        targetExpr.args.size() == 2 && targetExpr.args.front().kind == Expr::Kind::Name) {
-      auto it = localsIn.find(targetExpr.args.front().name);
+    if (targetExpr.kind() == Expr::Kind::Call &&
+        getBuiltinArrayAccessName(targetExpr, derefAccessName) && targetExpr.args().size() == 2 &&
+        targetExpr.args().front().kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(targetExpr.args().front().name());
       if (it != localsIn.end() && it->second.isArgsPack &&
           ((it->second.argsPackElementKind == LocalInfo::Kind::Reference && it->second.referenceToBuffer) ||
            (it->second.argsPackElementKind == LocalInfo::Kind::Pointer && it->second.pointerToBuffer))) {
@@ -335,9 +334,9 @@ static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKind(
   }
 
   std::string accessName;
-  if (bufferExpr.kind == Expr::Kind::Call && getBuiltinArrayAccessName(bufferExpr, accessName) &&
-      bufferExpr.args.size() == 2 && bufferExpr.args.front().kind == Expr::Kind::Name) {
-    auto it = localsIn.find(bufferExpr.args.front().name);
+  if (bufferExpr.kind() == Expr::Kind::Call && getBuiltinArrayAccessName(bufferExpr, accessName) &&
+      bufferExpr.args().size() == 2 && bufferExpr.args().front().kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(bufferExpr.args().front().name());
     if (it != localsIn.end() && it->second.isArgsPack && it->second.argsPackElementKind == LocalInfo::Kind::Buffer) {
       return it->second.valueKind;
     }
@@ -411,17 +410,17 @@ BufferStoreStatementEmitResult tryEmitBufferStoreStatement(
     std::string &error,
     const SemanticProgram *semanticProgram,
     const SemanticProductIndex *semanticIndex) {
-  if (stmt.kind != Expr::Kind::Call || !isSimpleCallName(stmt, "buffer_store")) {
+  if (stmt.kind() != Expr::Kind::Call || !isSimpleCallName(stmt, "buffer_store")) {
     return BufferStoreStatementEmitResult::NotMatched;
   }
-  if (stmt.args.size() != 3) {
+  if (stmt.args().size() != 3) {
     error = "buffer_store requires buffer, index, and value";
     return BufferStoreStatementEmitResult::Error;
   }
 
   LocalInfo::ValueKind elemKind = LocalInfo::ValueKind::Unknown;
   if (const auto resolvedKind =
-          resolveBufferTargetElementKind(stmt.args[0], localsIn, semanticProgram, semanticIndex);
+          resolveBufferTargetElementKind(stmt.args()[0], localsIn, semanticProgram, semanticIndex);
       resolvedKind.has_value()) {
     elemKind = *resolvedKind;
   }
@@ -431,31 +430,30 @@ BufferStoreStatementEmitResult tryEmitBufferStoreStatement(
   }
 
   LocalInfo::ValueKind indexKind = LocalInfo::ValueKind::Unknown;
-  if (!resolveValidatedAccessIndexKind(
-          stmt.args[1],
-          localsIn,
-          "buffer_store",
-          inferExprKind,
-          indexKind,
-          error,
-          semanticProgram,
-          semanticIndex)) {
+  if (!resolveValidatedAccessIndexKind(stmt.args()[1],
+                                       localsIn,
+                                       "buffer_store",
+                                       inferExprKind,
+                                       indexKind,
+                                       error,
+                                       semanticProgram,
+                                       semanticIndex)) {
     error = "buffer_store requires integer index";
     return BufferStoreStatementEmitResult::Error;
   }
 
   const int32_t ptrLocal = allocTempLocal();
-  if (!emitExpr(stmt.args[0], localsIn)) {
+  if (!emitExpr(stmt.args()[0], localsIn)) {
     return BufferStoreStatementEmitResult::Error;
   }
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
   const int32_t indexLocal = allocTempLocal();
-  if (!emitExpr(stmt.args[1], localsIn)) {
+  if (!emitExpr(stmt.args()[1], localsIn)) {
     return BufferStoreStatementEmitResult::Error;
   }
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
   const int32_t valueLocal = allocTempLocal();
-  if (!emitExpr(stmt.args[2], localsIn)) {
+  if (!emitExpr(stmt.args()[2], localsIn)) {
     return BufferStoreStatementEmitResult::Error;
   }
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal)});
@@ -485,19 +483,19 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
     std::string &error,
     const SemanticProgram *semanticProgram,
     const SemanticProductIndex *semanticIndex) {
-  if (stmt.kind != Expr::Kind::Call || !isSimpleCallName(stmt, "dispatch")) {
+  if (stmt.kind() != Expr::Kind::Call || !isSimpleCallName(stmt, "dispatch")) {
     return DispatchStatementEmitResult::NotMatched;
   }
-  if (stmt.args.size() < 4) {
+  if (stmt.args().size() < 4) {
     error = "dispatch requires kernel and three dimension arguments";
     return DispatchStatementEmitResult::Error;
   }
-  if (stmt.args.front().kind != Expr::Kind::Name) {
+  if (stmt.args().front().kind() != Expr::Kind::Name) {
     error = "dispatch requires kernel name as first argument";
     return DispatchStatementEmitResult::Error;
   }
 
-  const Expr &kernelExpr = stmt.args.front();
+  const Expr &kernelExpr = stmt.args().front();
   const std::string kernelPath = resolveExprPath(kernelExpr);
   const Definition *kernelDef = findDefinitionByPath(kernelPath);
   if (!kernelDef) {
@@ -521,12 +519,12 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
     bool hasSemanticDimensionFact = false;
     const std::optional<LocalInfo::ValueKind> semanticDimKind =
         resolveStatementValueKindFromSemanticFacts(
-            stmt.args[i], semanticProgram, semanticIndex, hasSemanticDimensionFact);
+            stmt.args()[i], semanticProgram, semanticIndex, hasSemanticDimensionFact);
     const LocalInfo::ValueKind dimKind =
         semanticDimKind.has_value()
             ? *semanticDimKind
             : (hasSemanticDimensionFact ? LocalInfo::ValueKind::Unknown
-                                        : inferExprKind(stmt.args[i], localsIn));
+                                        : inferExprKind(stmt.args()[i], localsIn));
     if (dimKind != LocalInfo::ValueKind::Int32) {
       error = "dispatch requires i32 dimensions";
       return DispatchStatementEmitResult::Error;
@@ -538,24 +536,24 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
   const size_t fixedKernelParamCount =
       hasTrailingArgsPack ? kernelDef->parameters.size() - 1 : kernelDef->parameters.size();
   const size_t minDispatchArgs = fixedKernelParamCount + 4;
-  if ((!hasTrailingArgsPack && stmt.args.size() != minDispatchArgs) ||
-      (hasTrailingArgsPack && stmt.args.size() < minDispatchArgs)) {
+  if ((!hasTrailingArgsPack && stmt.args().size() != minDispatchArgs) ||
+      (hasTrailingArgsPack && stmt.args().size() < minDispatchArgs)) {
     error = "dispatch argument count mismatch for " + kernelPath;
     return DispatchStatementEmitResult::Error;
   }
 
   const int32_t gxLocal = allocTempLocal();
-  if (!emitExpr(stmt.args[1], localsIn)) {
+  if (!emitExpr(stmt.args()[1], localsIn)) {
     return DispatchStatementEmitResult::Error;
   }
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(gxLocal)});
   const int32_t gyLocal = allocTempLocal();
-  if (!emitExpr(stmt.args[2], localsIn)) {
+  if (!emitExpr(stmt.args()[2], localsIn)) {
     return DispatchStatementEmitResult::Error;
   }
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(gyLocal)});
   const int32_t gzLocal = allocTempLocal();
-  if (!emitExpr(stmt.args[3], localsIn)) {
+  if (!emitExpr(stmt.args()[3], localsIn)) {
     return DispatchStatementEmitResult::Error;
   }
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(gzLocal)});
@@ -613,12 +611,12 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(gidZLocal)});
 
   Expr kernelCall;
-  kernelCall.kind = Expr::Kind::Call;
-  kernelCall.name = kernelPath;
-  kernelCall.namespacePrefix = kernelExpr.namespacePrefix;
-  for (size_t i = 4; i < stmt.args.size(); ++i) {
-    kernelCall.args.push_back(stmt.args[i]);
-    kernelCall.argNames.push_back(std::nullopt);
+  kernelCall.setKind(Expr::Kind::Call);
+  kernelCall.setName(kernelPath);
+  kernelCall.setNamespacePrefix(kernelExpr.namespacePrefix());
+  for (size_t i = 4; i < stmt.args().size(); ++i) {
+    kernelCall.mutableArgs().push_back(stmt.args()[i]);
+    kernelCall.mutableArgNames().push_back(std::nullopt);
   }
   if (!emitInlineDefinitionCall(kernelCall, *kernelDef, dispatchLocals, false)) {
     return DispatchStatementEmitResult::Error;
@@ -667,7 +665,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     std::string &error,
     const SemanticProgram *semanticProgram,
     const SemanticProductIndex *semanticIndex) {
-  if (stmt.kind != Expr::Kind::Call) {
+  if (stmt.kind() != Expr::Kind::Call) {
     return DirectCallStatementEmitResult::NotMatched;
   }
   // An inlined callee leaves its result on the stack even when no value is required (a real call
@@ -686,9 +684,9 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
       return nullptr;
     }
     Expr resolvedCall = callExpr;
-    resolvedCall.name = path;
-    resolvedCall.namespacePrefix.clear();
-    resolvedCall.templateArgs.clear();
+    resolvedCall.setName(path);
+    resolvedCall.mutableNamespacePrefix().clear();
+    resolvedCall.mutableTemplateArgs().clear();
     resolvedCall.isMethodCall = false;
     return resolveDefinitionCall(resolvedCall);
   };
@@ -782,8 +780,8 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   };
 
   auto emitVectorHeaderFieldAddress = [&](const Expr &receiver, int32_t slotOffset) {
-    if (receiver.kind == Expr::Kind::Name) {
-      auto localIt = localsIn.find(receiver.name);
+    if (receiver.kind() == Expr::Kind::Name) {
+      auto localIt = localsIn.find(receiver.name());
       if (localIt != localsIn.end() &&
           (localIt->second.kind == LocalInfo::Kind::Reference ||
            localIt->second.kind == LocalInfo::Kind::Pointer) &&
@@ -853,7 +851,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   Expr directStmt = stmt;
 
   std::optional<const Definition *> bareTwoArgCalleeProbe;
-  if (!directStmt.isMethodCall && directStmt.args.size() == 2) {
+  if (!directStmt.isMethodCall && directStmt.args().size() == 2) {
     bareTwoArgCalleeProbe = resolveDefinitionCall(directStmt);
 	if (const Definition *callee = *bareTwoArgCalleeProbe;
         callee != nullptr &&
@@ -861,13 +859,13 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
          isSimpleCallName(directStmt, "set_field_capacity")) &&
         (isInternalSoaMetadataSetterCallee(*callee) ||
          isInternalVectorMetadataSetterCallee(*callee))) {
-      const Expr &receiver = directStmt.args.front();
-      const Expr &value = directStmt.args[1];
-      const int32_t countSlotOffset = metadataCountSlotOffset(*callee);
-      const int32_t capacitySlotOffset = metadataCapacitySlotOffset(*callee);
-      if (!emitExpr(value, localsIn)) {
-        return DirectCallStatementEmitResult::Error;
-      }
+          const Expr &receiver = directStmt.args().front();
+          const Expr &value = directStmt.args()[1];
+          const int32_t countSlotOffset = metadataCountSlotOffset(*callee);
+          const int32_t capacitySlotOffset = metadataCapacitySlotOffset(*callee);
+          if (!emitExpr(value, localsIn)) {
+            return DirectCallStatementEmitResult::Error;
+          }
       instructions.push_back({IrOpcode::PushI32, 0});
       instructions.push_back({IrOpcode::CmpLtI32, 0});
       emitBoundsTrapIfStackTrue();
@@ -907,16 +905,14 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     }
   }
 
-  if (!directStmt.isMethodCall &&
-      directStmt.namespacePrefix.empty() &&
-      directStmt.name.find('/') == std::string::npos &&
-      directStmt.args.size() == 1 &&
-      isSoaVectorTargetExpr(directStmt.args.front(), localsIn, semanticProgram, semanticIndex)) {
+  if (!directStmt.isMethodCall && directStmt.namespacePrefix().empty() &&
+      directStmt.name().find('/') == std::string::npos && directStmt.args().size() == 1 &&
+      isSoaVectorTargetExpr(directStmt.args().front(), localsIn, semanticProgram, semanticIndex)) {
     Expr methodStmt = directStmt;
     methodStmt.isMethodCall = true;
     const std::string priorError = error;
     if (const Definition *callee = resolveMethodCallDefinition(methodStmt, localsIn)) {
-      if (methodStmt.hasBodyArguments || !methodStmt.bodyArguments.empty()) {
+      if (methodStmt.hasBodyArguments || !methodStmt.bodyArguments().empty()) {
         error = "native backend does not support block arguments on calls";
         return DirectCallStatementEmitResult::Error;
       }
@@ -934,9 +930,8 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
         isArrayCountCall(directStmt, localsIn) || isStringCountCall(directStmt, localsIn) ||
         isVectorCapacityCall(directStmt, localsIn);
     const bool isVectorMetadataSetterMethod =
-        directStmt.args.size() == 2 &&
-        (isSimpleCallName(directStmt, "set_field_count") ||
-         isSimpleCallName(directStmt, "set_field_capacity"));
+        directStmt.args().size() == 2 && (isSimpleCallName(directStmt, "set_field_count") ||
+                                          isSimpleCallName(directStmt, "set_field_capacity"));
     const std::string priorError = error;
     const Definition *callee = resolveMethodStatementDefinition(directStmt);
     if (callee != nullptr && isVectorMetadataSetterMethod &&
@@ -952,20 +947,19 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
         return DirectCallStatementEmitResult::NotMatched;
       }
       if (error.empty()) {
-        error = "missing semantic-product method-call target: " + directStmt.name;
+        error = "missing semantic-product method-call target: " + directStmt.name();
       }
       return DirectCallStatementEmitResult::Error;
     }
     if (callee) {
-      const bool isInternalMetadataSetter =
-          directStmt.args.size() == 2 &&
-          (isSimpleCallName(directStmt, "set_field_count") ||
-           isSimpleCallName(directStmt, "set_field_capacity")) &&
-          (isInternalSoaMetadataSetterCallee(*callee) ||
-           isInternalVectorMetadataSetterCallee(*callee));
+      const bool isInternalMetadataSetter = directStmt.args().size() == 2 &&
+                                            (isSimpleCallName(directStmt, "set_field_count") ||
+                                             isSimpleCallName(directStmt, "set_field_capacity")) &&
+                                            (isInternalSoaMetadataSetterCallee(*callee) ||
+                                             isInternalVectorMetadataSetterCallee(*callee));
       if (isInternalMetadataSetter) {
-        const Expr &receiver = directStmt.args.front();
-        const Expr &value = directStmt.args[1];
+        const Expr &receiver = directStmt.args().front();
+        const Expr &value = directStmt.args()[1];
         const int32_t countSlotOffset = metadataCountSlotOffset(*callee);
         const int32_t capacitySlotOffset = metadataCapacitySlotOffset(*callee);
         if (!emitExpr(value, localsIn)) {
@@ -1013,7 +1007,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
         error = priorError;
         return DirectCallStatementEmitResult::Emitted;
       }
-      if (directStmt.hasBodyArguments || !directStmt.bodyArguments.empty()) {
+      if (directStmt.hasBodyArguments || !directStmt.bodyArguments().empty()) {
         error = "native backend does not support block arguments on calls";
         return DirectCallStatementEmitResult::Error;
       }
@@ -1033,7 +1027,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   if (!callee) {
     return DirectCallStatementEmitResult::NotMatched;
   }
-  if (directStmt.hasBodyArguments || !directStmt.bodyArguments.empty()) {
+  if (directStmt.hasBodyArguments || !directStmt.bodyArguments().empty()) {
     error = "native backend does not support block arguments on calls";
     return DirectCallStatementEmitResult::Error;
   }
@@ -1043,7 +1037,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     return DirectCallStatementEmitResult::Error;
   }
   if (isNonEntryKeyValueConstructorCallee(*callee)) {
-    for (const Expr &arg : stmt.args) {
+    for (const Expr &arg : stmt.args()) {
       if (!emitExpr(arg, localsIn)) {
         return DirectCallStatementEmitResult::Error;
       }
@@ -1097,7 +1091,7 @@ AssignOrExprStatementEmitResult emitAssignOrExprStatementWithPop(
     const LocalMap &localsIn,
     const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
     std::vector<IrInstruction> &instructions) {
-  if (stmt.kind == Expr::Kind::Call && isSimpleCallName(stmt, "assign")) {
+  if (stmt.kind() == Expr::Kind::Call && isSimpleCallName(stmt, "assign")) {
     if (!emitExpr(stmt, localsIn)) {
       return AssignOrExprStatementEmitResult::Error;
     }

@@ -80,7 +80,7 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
   auto failStatementDiagnostic = [&](std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(stmt, std::move(message));
   };
-  if (!(stmt.hasBodyArguments || !stmt.bodyArguments.empty()) ||
+  if (!(stmt.hasBodyArguments || !stmt.bodyArguments().empty()) ||
       nameResolver_.isBuiltinBlockCall(stmt) || stmt.isLambda) {
     return true;
   }
@@ -141,14 +141,14 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
   };
 
   auto isKeyValueReceiverExpr = [&](const Expr &target) {
-    if (target.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+    if (target.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
         std::string keyType;
         std::string valueType;
         return extractKeyValueCollectionTypes(*paramBinding, keyType, valueType);
       }
 
-      auto it = locals.find(target.name);
+      auto it = locals.find(target.name());
       if (it == locals.end()) {
         return false;
       }
@@ -157,7 +157,7 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
       return extractKeyValueCollectionTypes(it->second, keyType, valueType);
     }
 
-    if (target.kind != Expr::Kind::Call) {
+    if (target.kind() != Expr::Kind::Call) {
       return false;
     }
 
@@ -174,17 +174,17 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
 
     std::string builtinCollectionName;
     return getBuiltinCollectionName(target, builtinCollectionName) &&
-           builtinCollectionName == "map" &&
-           target.templateArgs.size() == 2;
+           builtinCollectionName == "map" && target.templateArgs().size() == 2;
   };
 
   auto resolveBodyArgumentTarget = [&](const Expr &callExpr, std::string &resolvedOut) {
     auto resolveBareKeyValueCallBodyArgumentTarget = [&](const Expr &candidate) -> bool {
-      if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.name.empty()) {
+      if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
+          candidate.name().empty()) {
         return false;
       }
 
-      std::string normalized = candidate.name;
+      std::string normalized = candidate.name();
       if (!normalized.empty() && normalized.front() == '/') {
         normalized.erase(normalized.begin());
       }
@@ -209,17 +209,17 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
         }
       }
 
-      if (state_.defMap.count("/" + helperName) > 0 || candidate.args.empty()) {
+      if (state_.defMap.count("/" + helperName) > 0 || candidate.args().empty()) {
         return false;
       }
 
-      if (hasNamedArguments(candidate.argNames)) {
+      if (hasNamedArguments(candidate.argNames())) {
         bool foundValues = false;
-        for (size_t i = 0; i < candidate.args.size(); ++i) {
-          if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
-              *candidate.argNames[i] == "values") {
+        for (size_t i = 0; i < candidate.args().size(); ++i) {
+          if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+              *candidate.argNames()[i] == "values") {
             foundValues = true;
-            if (isKeyValueReceiverExpr(candidate.args[i])) {
+            if (isKeyValueReceiverExpr(candidate.args()[i])) {
               resolvedOut = preferredKeyValueBodyArgumentTarget(helperName);
               return true;
             }
@@ -227,16 +227,16 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
           }
         }
         if (!foundValues) {
-          for (size_t i = 0; i < candidate.args.size(); ++i) {
-            if (isKeyValueReceiverExpr(candidate.args[i])) {
+          for (size_t i = 0; i < candidate.args().size(); ++i) {
+            if (isKeyValueReceiverExpr(candidate.args()[i])) {
               resolvedOut = preferredKeyValueBodyArgumentTarget(helperName);
               return true;
             }
           }
         }
       } else {
-        for (size_t i = 0; i < candidate.args.size(); ++i) {
-          if (isKeyValueReceiverExpr(candidate.args[i])) {
+        for (size_t i = 0; i < candidate.args().size(); ++i) {
+          if (isKeyValueReceiverExpr(candidate.args()[i])) {
             resolvedOut = preferredKeyValueBodyArgumentTarget(helperName);
             return true;
           }
@@ -253,13 +253,13 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
       return;
     }
 
-    if (callExpr.args.empty()) {
+    if (callExpr.args().empty()) {
       resolvedOut = normalizeBodyArgumentTarget(nameResolver_.resolveCalleePath(callExpr));
       return;
     }
 
-    const Expr &receiver = callExpr.args.front();
-    std::string methodName = callExpr.name;
+    const Expr &receiver = callExpr.args().front();
+    std::string methodName = callExpr.name();
     const bool isExplicitMethodPath = !methodName.empty() && methodName.front() == '/';
     if (!methodName.empty() && methodName.front() == '/') {
       methodName.erase(methodName.begin());
@@ -272,7 +272,7 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
       methodName = namespacedHelper;
     }
 
-    if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
+    if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
       const std::string resolvedType = nameResolver_.resolveCalleePath(receiver);
       if (!resolvedType.empty() && state_.structNames.count(resolvedType) > 0) {
         resolvedOut = normalizeBodyArgumentTarget(resolvedType + "/" + methodName);
@@ -291,11 +291,11 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
     }
 
     std::string typeName;
-    if (receiver.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name)) {
+    if (receiver.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name())) {
         typeName = paramBinding->typeName;
       } else {
-        auto it = locals.find(receiver.name);
+        auto it = locals.find(receiver.name());
         if (it != locals.end()) {
           typeName = it->second.typeName;
         }
@@ -370,7 +370,7 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
       return;
     }
 
-    std::string resolvedType = resolveTypePath(typeName, receiver.namespacePrefix);
+    std::string resolvedType = resolveTypePath(typeName, receiver.namespacePrefix());
     if (state_.structNames.count(resolvedType) == 0 && state_.defMap.count(resolvedType) == 0) {
       auto importIt = nameResolver_.importAliases().find(typeName);
       if (importIt != nameResolver_.importAliases().end()) {
@@ -397,7 +397,7 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
   }
 
   Expr call = stmt;
-  call.bodyArguments.clear();
+  call.mutableBodyArguments().clear();
   call.hasBodyArguments = false;
   if (!exprs_.validateExpr(params, locals, call)) {
     return false;
@@ -410,10 +410,10 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
                                          : std::min(statementIndex + 1, enclosingStatements->size());
   BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
                              state_.currentValidationState.borrowState.endedReferenceBorrows);
-  for (size_t bodyIndex = 0; bodyIndex < stmt.bodyArguments.size(); ++bodyIndex) {
-    const Expr &bodyExpr = stmt.bodyArguments[bodyIndex];
+  for (size_t bodyIndex = 0; bodyIndex < stmt.bodyArguments().size(); ++bodyIndex) {
+    const Expr &bodyExpr = stmt.bodyArguments()[bodyIndex];
     BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState, &bodyExpr);
-    continuationScope.push(&stmt.bodyArguments, bodyIndex + 1);
+    continuationScope.push(&stmt.bodyArguments(), bodyIndex + 1);
     continuationScope.push(postMergeStatements, postMergeStartIndex);
     if (!validateStatement(params,
                            locals,
@@ -423,7 +423,7 @@ bool TypeCheckerStatements::validateStatementBodyArguments(
                            true,
                            nullptr,
                            namespacePrefix,
-                           &stmt.bodyArguments,
+                           &stmt.bodyArguments(),
                            bodyIndex)) {
       return false;
     }

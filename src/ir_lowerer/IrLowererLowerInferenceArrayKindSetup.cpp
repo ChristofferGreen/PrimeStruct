@@ -72,8 +72,8 @@ bool inferSemanticElementKindForName(
     bool bufferOnly,
     LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind != Expr::Kind::Name || semanticProgram == nullptr ||
-      semanticIndex == nullptr || expr.semanticNodeId == 0) {
+  if (expr.kind() != Expr::Kind::Name || semanticProgram == nullptr || semanticIndex == nullptr ||
+      expr.semanticNodeId == 0) {
     return false;
   }
   if (const SemanticProgramCollectionSpecialization *collectionFact =
@@ -169,7 +169,7 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
         return false;
       }
       bool isStaticField = false;
-      for (const auto &transform : stmt.transforms) {
+      for (const auto &transform : stmt.transforms()) {
         if (transform.name == "static") {
           isStaticField = true;
           break;

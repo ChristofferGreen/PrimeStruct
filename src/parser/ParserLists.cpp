@@ -247,13 +247,13 @@ bool Parser::parseValueBlock(std::vector<Expr> &out, const std::string &namespac
 bool Parser::normalizeValueBlock(std::vector<Expr> &body) {
   for (size_t i = 0; i < body.size(); ++i) {
     Expr &expr = body[i];
-    if (expr.kind != Expr::Kind::Call || expr.name != "return") {
+    if (expr.kind() != Expr::Kind::Call || expr.name() != "return") {
       continue;
     }
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return fail("return requires exactly one argument");
     }
-    Expr value = std::move(expr.args.front());
+    Expr value = std::move(expr.mutableArgs().front());
     body[i] = std::move(value);
     body.resize(i + 1);
     break;
@@ -407,18 +407,18 @@ bool Parser::parseBindingInitializerList(std::vector<Expr> &out,
   }
 
   Expr block;
-  block.kind = Expr::Kind::Call;
-  block.name = "block";
-  block.namespacePrefix = namespacePrefix;
+  block.setKind(Expr::Kind::Call);
+  block.setName("block");
+  block.setNamespacePrefix(namespacePrefix);
   block.hasBodyArguments = true;
   pickArmElement_ = pickArmUnitInitializer;
-  if (!parseValueBlock(block.bodyArguments, namespacePrefix)) {
+  if (!parseValueBlock(block.mutableBodyArguments(), namespacePrefix)) {
     return false;
   }
   out.clear();
   argNames.clear();
-  if (block.bodyArguments.size() == 1 && !block.bodyArguments.front().isBinding) {
-    out.push_back(std::move(block.bodyArguments.front()));
+  if (block.bodyArguments().size() == 1 && !block.bodyArguments().front().isBinding) {
+    out.push_back(std::move(block.mutableBodyArguments().front()));
     argNames.push_back(std::nullopt);
   } else {
     out.push_back(std::move(block));
@@ -539,9 +539,8 @@ bool Parser::tryParseBraceConstructorArgumentList(
         return false;
       }
     }
-    if (arg.isBinding ||
-        (arg.kind == Expr::Kind::Call && arg.name == "return" &&
-         !arg.isMethodCall && !arg.isFieldAccess)) {
+    if (arg.isBinding || (arg.kind() == Expr::Kind::Call && arg.name() == "return" &&
+                          !arg.isMethodCall && !arg.isFieldAccess)) {
       restoreState(true);
       return false;
     }
@@ -585,21 +584,20 @@ bool Parser::tryParseBraceConstructorArgumentList(
 
 bool Parser::finalizeBindingInitializer(Expr &binding) {
   bool hasNamed = false;
-  for (const auto &name : binding.argNames) {
+  for (const auto &name : binding.argNames()) {
     if (name.has_value()) {
       hasNamed = true;
       break;
     }
   }
-  const bool hasSingleInitializer = !hasNamed && binding.args.size() <= 1;
-  const bool hasBlockInitializer = binding.args.size() == 1 &&
-                                   binding.args.front().kind == Expr::Kind::Call &&
-                                   binding.args.front().name == "block" &&
-                                   binding.args.front().hasBodyArguments;
+  const bool hasSingleInitializer = !hasNamed && binding.args().size() <= 1;
+  const bool hasBlockInitializer =
+      binding.args().size() == 1 && binding.args().front().kind() == Expr::Kind::Call &&
+      binding.args().front().name() == "block" && binding.args().front().hasBodyArguments;
 
   std::string typeName;
   std::vector<std::string> templateArgs;
-  for (const auto &transform : binding.transforms) {
+  for (const auto &transform : binding.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities" || transform.name == "return") {
       continue;
     }
@@ -632,20 +630,19 @@ bool Parser::finalizeBindingInitializer(Expr &binding) {
         isVectorBindingTypeName(typeName)) {
       return false;
     }
-    Expr &block = binding.args.front();
-    if (block.bodyArguments.size() != 1) {
+    Expr &block = binding.mutableArgs().front();
+    if (block.bodyArguments().size() != 1) {
       return false;
     }
-    Expr &candidate = block.bodyArguments.front();
-    if (!candidate.isBinding || !candidate.transforms.empty() ||
-        !candidate.templateArgs.empty() ||
-        !matchesBindingTypeName(candidate.name, typeName)) {
+    Expr &candidate = block.mutableBodyArguments().front();
+    if (!candidate.isBinding || !candidate.transforms().empty() ||
+        !candidate.templateArgs().empty() || !matchesBindingTypeName(candidate.name(), typeName)) {
       return false;
     }
     candidate.isBinding = false;
     candidate.isBraceConstructor = true;
-    binding.args.front() = std::move(candidate);
-    binding.argNames.assign(1, std::nullopt);
+    binding.mutableArgs().front() = std::move(candidate);
+    binding.mutableArgNames().assign(1, std::nullopt);
     return true;
   };
   (void)reinterpretSingleBlockBindingAsConstructor();
@@ -655,16 +652,16 @@ bool Parser::finalizeBindingInitializer(Expr &binding) {
   // call target matches the type pin and carries the canonical empty-block
   // construction argument, mark it as a brace constructor so lowering treats
   // it as construction instead of execution.
-  if (!binding.args.empty()) {
-    Expr &front = binding.args.front();
+  if (!binding.args().empty()) {
+    Expr &front = binding.mutableArgs().front();
     const Expr *blockArg =
-        front.args.size() == 1 && front.args.front().kind == Expr::Kind::Call &&
-                front.args.front().name == "block" && front.args.front().hasBodyArguments
-            ? &front.args.front()
+        front.args().size() == 1 && front.args().front().kind() == Expr::Kind::Call &&
+                front.args().front().name() == "block" && front.args().front().hasBodyArguments
+            ? &front.mutableArgs().front()
             : nullptr;
     if (!typeName.empty() && !isVectorBindingTypeName(typeName) && !front.isBinding &&
         !front.isBraceConstructor && blockArg != nullptr &&
-        matchesBindingTypeName(front.name, typeName)) {
+        matchesBindingTypeName(front.name(), typeName)) {
       front.isBraceConstructor = true;
     }
   }
@@ -689,23 +686,23 @@ bool Parser::finalizeBindingInitializer(Expr &binding) {
   }
 
   Expr constructorCall;
-  constructorCall.kind = Expr::Kind::Call;
-  constructorCall.name = typeName;
-  constructorCall.namespacePrefix = binding.namespacePrefix;
-  constructorCall.templateArgs = std::move(templateArgs);
+  constructorCall.setKind(Expr::Kind::Call);
+  constructorCall.setName(typeName);
+  constructorCall.setNamespacePrefix(binding.namespacePrefix());
+  constructorCall.mutableTemplateArgs() = std::move(templateArgs);
   constructorCall.isBraceConstructor = true;
   if (conciseVectorInitializer) {
-    Expr block = std::move(binding.args.front());
-    constructorCall.args = std::move(block.bodyArguments);
-    constructorCall.argNames.assign(constructorCall.args.size(), std::nullopt);
+    Expr block = std::move(binding.mutableArgs().front());
+    constructorCall.mutableArgs() = std::move(block.mutableBodyArguments());
+    constructorCall.mutableArgNames().assign(constructorCall.args().size(), std::nullopt);
   } else {
-    constructorCall.args = std::move(binding.args);
-    constructorCall.argNames = std::move(binding.argNames);
+    constructorCall.mutableArgs() = std::move(binding.mutableArgs());
+    constructorCall.mutableArgNames() = std::move(binding.mutableArgNames());
   }
-  binding.args.clear();
-  binding.argNames.clear();
-  binding.args.push_back(std::move(constructorCall));
-  binding.argNames.push_back(std::nullopt);
+  binding.mutableArgs().clear();
+  binding.mutableArgNames().clear();
+  binding.mutableArgs().push_back(std::move(constructorCall));
+  binding.mutableArgNames().push_back(std::nullopt);
   return true;
 }
 
@@ -783,7 +780,7 @@ bool Parser::parseBraceExprList(std::vector<Expr> &out,
       }
     }
     if (!allowBraceBindings_) {
-      if (arg.kind != Expr::Kind::Call) {
+      if (arg.kind() != Expr::Kind::Call) {
         return fail("execution body arguments must be calls");
       }
       if (arg.isBinding) {

@@ -172,9 +172,9 @@ bool parseOnErrorTransform(const std::vector<Transform> &transforms,
       return false;
     }
     Expr handlerExpr;
-    handlerExpr.kind = Expr::Kind::Name;
-    handlerExpr.name = transform.templateArgs[1];
-    handlerExpr.namespacePrefix = namespacePrefix;
+    handlerExpr.setKind(Expr::Kind::Name);
+    handlerExpr.setName(transform.templateArgs[1]);
+    handlerExpr.setNamespacePrefix(namespacePrefix);
     std::string handlerPath = resolveExprPath(handlerExpr);
     if (!definitionExists(handlerPath)) {
       error = "unknown on_error handler: " + handlerPath;

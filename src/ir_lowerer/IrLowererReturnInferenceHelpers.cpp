@@ -358,11 +358,11 @@ bool inferReturnInferenceBindingIntoLocals(const Expr &bindingExpr,
   bindingInfo.kind = bindingKind(bindingExpr);
   if (hasExplicitBindingTypeTransform(bindingExpr)) {
     bindingInfo.valueKind = bindingValueKind(bindingExpr, bindingInfo.kind);
-  } else if (bindingExpr.args.size() == 1 && bindingInfo.kind == LocalInfo::Kind::Value) {
-    bindingInfo.valueKind = inferExprKindFromLocals(bindingExpr.args.front(), activeLocals);
+  } else if (bindingExpr.args().size() == 1 && bindingInfo.kind == LocalInfo::Kind::Value) {
+    bindingInfo.valueKind = inferExprKindFromLocals(bindingExpr.args().front(), activeLocals);
     if (bindingInfo.valueKind == LocalInfo::ValueKind::Unknown) {
       std::string builtinComparison;
-      if (getBuiltinComparisonName(bindingExpr.args.front(), builtinComparison)) {
+      if (getBuiltinComparisonName(bindingExpr.args().front(), builtinComparison)) {
         bindingInfo.valueKind = LocalInfo::ValueKind::Bool;
       }
     }
@@ -372,7 +372,7 @@ bool inferReturnInferenceBindingIntoLocals(const Expr &bindingExpr,
     bindingInfo.valueKind = LocalInfo::ValueKind::Unknown;
   }
   bindingInfo.isFileError = isFileErrorBinding(bindingExpr);
-  for (const auto &transform : bindingExpr.transforms) {
+  for (const auto &transform : bindingExpr.transforms()) {
     if (normalizeCollectionBindingTypeName(transform.name) == "File") {
       bindingInfo.isFileHandle = true;
       bindingInfo.valueKind = LocalInfo::ValueKind::Int64;
@@ -418,10 +418,10 @@ bool inferReturnInferenceBindingIntoLocals(const Expr &bindingExpr,
   setReferenceArrayInfo(bindingExpr, bindingInfo);
   applyStructArrayInfo(bindingExpr, bindingInfo);
   applyStructValueInfo(bindingExpr, bindingInfo);
-  if (!isParameter && !bindingInfo.isFileHandle &&
-      bindingInfo.structTypeName.empty() && bindingInfo.kind == LocalInfo::Kind::Value &&
-      bindingExpr.args.size() == 1) {
-    std::string inferredStruct = inferStructExprPathFromLocals(bindingExpr.args.front(), activeLocals);
+  if (!isParameter && !bindingInfo.isFileHandle && bindingInfo.structTypeName.empty() &&
+      bindingInfo.kind == LocalInfo::Kind::Value && bindingExpr.args().size() == 1) {
+    std::string inferredStruct =
+        inferStructExprPathFromLocals(bindingExpr.args().front(), activeLocals);
     if (!inferredStruct.empty()) {
       bindingInfo.structTypeName = inferredStruct;
     }
@@ -430,7 +430,7 @@ bool inferReturnInferenceBindingIntoLocals(const Expr &bindingExpr,
     bindingInfo.valueKind = LocalInfo::ValueKind::Int64;
   }
   const bool isUnsupportedStringPointerReferenceArgsPack = [&bindingExpr]() {
-    for (const auto &transform : bindingExpr.transforms) {
+    for (const auto &transform : bindingExpr.transforms()) {
       if (transform.name == "effects" || transform.name == "capabilities" ||
           isBindingQualifierName(transform.name)) {
         continue;
@@ -467,7 +467,7 @@ bool inferReturnInferenceBindingIntoLocals(const Expr &bindingExpr,
     }
     return false;
   }
-  activeLocals.emplace(bindingExpr.name, bindingInfo);
+  activeLocals.emplace(bindingExpr.name(), bindingInfo);
   return true;
 }
 
@@ -502,11 +502,11 @@ bool inferDefinitionReturnType(const Definition &def,
       return recordInferredReturn(expanded, activeLocals);
     }
 
-    if (isIfCall(valueExpr) && valueExpr.args.size() == 3) {
+    if (isIfCall(valueExpr) && valueExpr.args().size() == 3) {
       auto recordBlockValue = [&](const Expr &block) -> bool {
         LocalMap blockLocals = activeLocals;
         const Expr *lastValueExpr = nullptr;
-        for (const auto &bodyStmt : block.bodyArguments) {
+        for (const auto &bodyStmt : block.bodyArguments()) {
           if (bodyStmt.isBinding) {
             if (!inferBindingIntoLocals(bodyStmt, false, blockLocals, error)) {
               return false;
@@ -514,11 +514,11 @@ bool inferDefinitionReturnType(const Definition &def,
             continue;
           }
           if (isReturnCall(bodyStmt)) {
-            if (bodyStmt.args.empty()) {
+            if (bodyStmt.args().empty()) {
               inferredVoid = true;
               return true;
             }
-            return recordInferredReturn(bodyStmt.args.front(), blockLocals);
+            return recordInferredReturn(bodyStmt.args().front(), blockLocals);
           }
           lastValueExpr = &bodyStmt;
         }
@@ -528,7 +528,7 @@ bool inferDefinitionReturnType(const Definition &def,
         }
         return recordInferredReturn(*lastValueExpr, blockLocals);
       };
-      return recordBlockValue(valueExpr.args[1]) && recordBlockValue(valueExpr.args[2]);
+      return recordBlockValue(valueExpr.args()[1]) && recordBlockValue(valueExpr.args()[2]);
     }
 
     const LocalInfo::ValueKind arrayKind = inferArrayElementKindFromLocals(valueExpr, activeLocals);
@@ -593,11 +593,11 @@ bool inferDefinitionReturnType(const Definition &def,
 
     if (isReturnCall(stmt)) {
       sawReturn = true;
-      if (stmt.args.empty()) {
+      if (stmt.args().empty()) {
         inferredVoid = true;
         return true;
       }
-      return recordInferredReturn(stmt.args.front(), activeLocals);
+      return recordInferredReturn(stmt.args().front(), activeLocals);
     }
 
     if (isMatchCall(stmt)) {
@@ -608,12 +608,12 @@ bool inferDefinitionReturnType(const Definition &def,
       return inferStatement(expanded, activeLocals);
     }
 
-    if (isIfCall(stmt) && stmt.args.size() == 3) {
-      const Expr &thenBlock = stmt.args[1];
-      const Expr &elseBlock = stmt.args[2];
+    if (isIfCall(stmt) && stmt.args().size() == 3) {
+      const Expr &thenBlock = stmt.args()[1];
+      const Expr &elseBlock = stmt.args()[2];
       auto walkBlock = [&](const Expr &block) -> bool {
         LocalMap blockLocals = activeLocals;
-        for (const auto &bodyStmt : block.bodyArguments) {
+        for (const auto &bodyStmt : block.bodyArguments()) {
           if (!inferStatement(bodyStmt, blockLocals)) {
             return false;
           }
@@ -631,7 +631,7 @@ bool inferDefinitionReturnType(const Definition &def,
 
     if (isRepeatCall(stmt)) {
       LocalMap blockLocals = activeLocals;
-      for (const auto &bodyStmt : stmt.bodyArguments) {
+      for (const auto &bodyStmt : stmt.bodyArguments()) {
         if (!inferStatement(bodyStmt, blockLocals)) {
           return false;
         }

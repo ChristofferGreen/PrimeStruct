@@ -20,31 +20,31 @@ bool TypeCheckerExprs::validateExprPostAccessPrechecks(
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   auto isTypeQualifiedStaticHelperCall = [&]() -> bool {
-    if (!usedMethodTarget || expr.args.empty()) {
+    if (!usedMethodTarget || expr.args().empty()) {
       return false;
     }
-    const Expr &receiver = expr.args.front();
-    if (receiver.kind != Expr::Kind::Name) {
+    const Expr &receiver = expr.args().front();
+    if (receiver.kind() != Expr::Kind::Name) {
       return false;
     }
-    if (findParamBinding(params, receiver.name) != nullptr ||
-        locals.find(receiver.name) != locals.end()) {
+    if (findParamBinding(params, receiver.name()) != nullptr ||
+        locals.find(receiver.name()) != locals.end()) {
       return false;
     }
-    if (expr.name.empty()) {
+    if (expr.name().empty()) {
       return false;
     }
     const std::string resolvedReceiverType =
-        resolveTypePath(receiver.name, receiver.namespacePrefix);
+        resolveTypePath(receiver.name(), receiver.namespacePrefix());
     if (!resolvedReceiverType.empty() &&
-        resolved.rfind(resolvedReceiverType + "/" + expr.name, 0) == 0) {
+        resolved.rfind(resolvedReceiverType + "/" + expr.name(), 0) == 0) {
       return true;
     }
     // A bare type name brought in by `import` resolves to the imported struct's path.
-    const auto importIt = nameResolver_.importAliases().find(receiver.name);
+    const auto importIt = nameResolver_.importAliases().find(receiver.name());
     return importIt != nameResolver_.importAliases().end() &&
            state_.structNames.count(importIt->second) > 0 &&
-           resolved.rfind(importIt->second + "/" + expr.name, 0) == 0;
+           resolved.rfind(importIt->second + "/" + expr.name(), 0) == 0;
   };
 
   if (usedMethodTarget && !resolvedMethod) {
@@ -65,16 +65,16 @@ bool TypeCheckerExprs::validateExprPostAccessPrechecks(
   std::string gpuBuiltin;
   if (getBuiltinGpuName(expr, gpuBuiltin)) {
     handledOut = true;
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failPostAccessPrecheckDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failPostAccessPrecheckDiagnostic("gpu builtins do not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failPostAccessPrecheckDiagnostic("gpu builtins do not accept block arguments");
     }
-    if (!expr.args.empty()) {
+    if (!expr.args().empty()) {
       return failPostAccessPrecheckDiagnostic("gpu builtins do not accept arguments");
     }
     if (!state_.currentValidationState.context.definitionIsCompute) {

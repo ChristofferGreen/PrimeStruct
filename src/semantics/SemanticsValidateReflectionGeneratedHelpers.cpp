@@ -56,7 +56,7 @@ bool definitionHasPackExpandedField(const Definition &def) {
     if (!stmt.isBinding) {
       continue;
     }
-    for (const Transform &transform : stmt.transforms) {
+    for (const Transform &transform : stmt.transforms()) {
       if (transform.isPackExpansion) {
         return true;
       }
@@ -136,7 +136,7 @@ bool rewriteReflectionGeneratedHelpersImpl(Program &program,
   auto bindingTypeFromField = [](const Expr &fieldBindingExpr, bool &ambiguousOut) -> std::string {
     ambiguousOut = false;
     std::optional<std::string> typeName;
-    for (const auto &transform : fieldBindingExpr.transforms) {
+    for (const auto &transform : fieldBindingExpr.transforms()) {
       if (isNonTypeTransformName(transform.name)) {
         continue;
       }
@@ -224,18 +224,18 @@ bool rewriteReflectionGeneratedHelpersImpl(Program &program,
           continue;
         }
         const bool isStaticField =
-            std::any_of(stmt.transforms.begin(), stmt.transforms.end(), [](const Transform &transform) {
-              return transform.name == "static";
-            });
+            std::any_of(stmt.transforms().begin(),
+                        stmt.transforms().end(),
+                        [](const Transform &transform) { return transform.name == "static"; });
         if (!isStaticField) {
-          fieldNames.push_back(stmt.name);
+          fieldNames.push_back(stmt.name());
           bool ambiguousFieldType = false;
           const std::string fieldTypeName = bindingTypeFromField(stmt, ambiguousFieldType);
           if (!ambiguousFieldType && !fieldTypeName.empty()) {
-            fieldTypeNames.emplace(stmt.name, fieldTypeName);
+            fieldTypeNames.emplace(stmt.name(), fieldTypeName);
           }
           std::string visibilityName = "public";
-          for (const auto &transform : stmt.transforms) {
+          for (const auto &transform : stmt.transforms()) {
             if (transform.name == "private") {
               visibilityName = "private";
               break;
@@ -244,7 +244,7 @@ bool rewriteReflectionGeneratedHelpersImpl(Program &program,
               visibilityName = "public";
             }
           }
-          fieldVisibilityNames.emplace(stmt.name, std::move(visibilityName));
+          fieldVisibilityNames.emplace(stmt.name(), std::move(visibilityName));
         }
       }
     }

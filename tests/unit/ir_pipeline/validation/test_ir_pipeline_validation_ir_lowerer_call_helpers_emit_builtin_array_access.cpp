@@ -6,16 +6,16 @@ TEST_CASE("ir lowerer call helpers emit builtin array access") {
   using Kind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Name;
-  indexExpr.name = "idx";
+  indexExpr.setKind(primec::Expr::Kind::Name);
+  indexExpr.setName("idx");
 
   primec::ir_lowerer::LocalMap locals;
   std::vector<primec::IrInstruction> instructions;
   std::string error = "stale";
 
   primec::Expr stringLiteralTarget;
-  stringLiteralTarget.kind = primec::Expr::Kind::StringLiteral;
-  stringLiteralTarget.stringValue = "abc";
+  stringLiteralTarget.setKind(primec::Expr::Kind::StringLiteral);
+  stringLiteralTarget.setStringValue("abc");
 
   CHECK_FALSE(primec::ir_lowerer::emitBuiltinArrayAccess(
       "at",
@@ -74,8 +74,8 @@ TEST_CASE("ir lowerer call helpers emit builtin array access") {
   instructions.clear();
   error.clear();
   primec::Expr runtimeStringTarget;
-  runtimeStringTarget.kind = primec::Expr::Kind::Name;
-  runtimeStringTarget.name = "text";
+  runtimeStringTarget.setKind(primec::Expr::Kind::Name);
+  runtimeStringTarget.setName("text");
   primec::ir_lowerer::LocalInfo runtimeStringInfo;
   runtimeStringInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
   runtimeStringInfo.valueKind = Kind::String;
@@ -90,11 +90,13 @@ TEST_CASE("ir lowerer call helpers emit builtin array access") {
       runtimeStringTarget,
       indexExpr,
       locals,
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+        return false;
+      },
       3,
       {},
       [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.kind == primec::Expr::Kind::Name && expr.name == "idx") {
+        if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "idx") {
           return Kind::Int32;
         }
         return Kind::String;
@@ -103,7 +105,7 @@ TEST_CASE("ir lowerer call helpers emit builtin array access") {
       [&]() { return nextTempLocal++; },
       [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
         ++runtimeEmitExprCalls;
-        if (expr.kind == primec::Expr::Kind::Name && expr.name == "text") {
+        if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "text") {
           instructions.push_back({primec::IrOpcode::PushI64, 2});
           return true;
         }
@@ -138,8 +140,8 @@ TEST_CASE("ir lowerer call helpers emit builtin array access") {
   instructions.clear();
   error.clear();
   primec::Expr mapTarget;
-  mapTarget.kind = primec::Expr::Kind::Name;
-  mapTarget.name = "m";
+  mapTarget.setKind(primec::Expr::Kind::Name);
+  mapTarget.setName("m");
   primec::ir_lowerer::LocalInfo mapInfo;
   mapInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
   mapInfo.keyValueKeyKind = Kind::Unknown;
@@ -169,8 +171,8 @@ TEST_CASE("ir lowerer call helpers emit builtin array access") {
   instructions.clear();
   error.clear();
   primec::Expr vectorTarget;
-  vectorTarget.kind = primec::Expr::Kind::Name;
-  vectorTarget.name = "v";
+  vectorTarget.setKind(primec::Expr::Kind::Name);
+  vectorTarget.setName("v");
   primec::ir_lowerer::LocalInfo vectorInfo;
   vectorInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
   vectorInfo.valueKind = Kind::Int32;
@@ -187,7 +189,7 @@ TEST_CASE("ir lowerer call helpers emit builtin array access") {
   int arrayIndexOutOfBoundsCalls = 0;
   int nextLocal = 20;
   auto emitVectorAccessExpr = [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-    if (expr.kind == primec::Expr::Kind::Name && expr.name == "v") {
+    if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "v") {
       instructions.push_back({primec::IrOpcode::PushI64, 100});
       return true;
     }
@@ -372,8 +374,8 @@ TEST_CASE("ir lowerer call helpers emit builtin array access") {
   instructions.clear();
   error.clear();
   primec::Expr argsPackTarget;
-  argsPackTarget.kind = primec::Expr::Kind::Name;
-  argsPackTarget.name = "packs";
+  argsPackTarget.setKind(primec::Expr::Kind::Name);
+  argsPackTarget.setName("packs");
   primec::ir_lowerer::LocalInfo argsPackInfo;
   argsPackInfo.isArgsPack = true;
   argsPackInfo.argsPackElementKind = primec::ir_lowerer::LocalInfo::Kind::Reference;
@@ -394,7 +396,7 @@ TEST_CASE("ir lowerer call helpers emit builtin array access") {
       [&]() { return argsPackNextLocal++; },
       [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
         ++argsPackEmitExprCalls;
-        if (expr.kind == primec::Expr::Kind::Name && expr.name == "packs") {
+        if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "packs") {
           instructions.push_back({primec::IrOpcode::LoadLocal, 12});
           return true;
         }
@@ -437,8 +439,8 @@ TEST_CASE("ir lowerer builtin array access prefers semantic target facts") {
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Name;
-  indexExpr.name = "idx";
+  indexExpr.setKind(primec::Expr::Kind::Name);
+  indexExpr.setName("idx");
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo staleScalarInfo;
@@ -447,8 +449,8 @@ TEST_CASE("ir lowerer builtin array access prefers semantic target facts") {
   locals.emplace("values", staleScalarInfo);
 
   primec::Expr semanticVectorTarget;
-  semanticVectorTarget.kind = primec::Expr::Kind::Name;
-  semanticVectorTarget.name = "values";
+  semanticVectorTarget.setKind(primec::Expr::Kind::Name);
+  semanticVectorTarget.setName("values");
   semanticVectorTarget.semanticNodeId = 7201;
 
   std::vector<primec::IrInstruction> instructions;
@@ -472,7 +474,7 @@ TEST_CASE("ir lowerer builtin array access prefers semantic target facts") {
       [&]() { return nextLocal++; },
       [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
         ++emitExprCalls;
-        if (expr.kind == primec::Expr::Kind::Name && expr.name == "values") {
+        if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "values") {
           instructions.push_back({primec::IrOpcode::PushI64, 100});
           return true;
         }
@@ -500,8 +502,8 @@ TEST_CASE("ir lowerer builtin array access prefers semantic target facts") {
   locals.emplace("staleVector", staleVectorInfo);
 
   primec::Expr semanticScalarTarget;
-  semanticScalarTarget.kind = primec::Expr::Kind::Name;
-  semanticScalarTarget.name = "staleVector";
+  semanticScalarTarget.setKind(primec::Expr::Kind::Name);
+  semanticScalarTarget.setName("staleVector");
   semanticScalarTarget.semanticNodeId = 7202;
 
   instructions.clear();
@@ -581,8 +583,8 @@ TEST_CASE("ir lowerer builtin map access prefers semantic target facts") {
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Name;
-  indexExpr.name = "key";
+  indexExpr.setKind(primec::Expr::Kind::Name);
+  indexExpr.setName("key");
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo staleScalarInfo;
@@ -591,8 +593,8 @@ TEST_CASE("ir lowerer builtin map access prefers semantic target facts") {
   locals.emplace("items", staleScalarInfo);
 
   primec::Expr semanticMapTarget;
-  semanticMapTarget.kind = primec::Expr::Kind::Name;
-  semanticMapTarget.name = "items";
+  semanticMapTarget.setKind(primec::Expr::Kind::Name);
+  semanticMapTarget.setName("items");
   semanticMapTarget.semanticNodeId = 7301;
 
   std::vector<primec::IrInstruction> instructions;
@@ -616,7 +618,7 @@ TEST_CASE("ir lowerer builtin map access prefers semantic target facts") {
       [&]() { return nextLocal++; },
       [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
         ++emitExprCalls;
-        if (expr.kind == primec::Expr::Kind::Name && expr.name == "items") {
+        if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "items") {
           instructions.push_back({primec::IrOpcode::PushI64, 200});
           return true;
         }
@@ -644,8 +646,8 @@ TEST_CASE("ir lowerer builtin map access prefers semantic target facts") {
   locals.emplace("staleMap", staleMapInfo);
 
   primec::Expr semanticScalarTarget;
-  semanticScalarTarget.kind = primec::Expr::Kind::Name;
-  semanticScalarTarget.name = "staleMap";
+  semanticScalarTarget.setKind(primec::Expr::Kind::Name);
+  semanticScalarTarget.setName("staleMap");
   semanticScalarTarget.semanticNodeId = 7302;
 
   instructions.clear();
@@ -694,8 +696,8 @@ TEST_CASE("ir lowerer call helpers validate non literal string access target") {
   std::string error = "stale";
 
   primec::Expr stringLiteralTarget;
-  stringLiteralTarget.kind = primec::Expr::Kind::StringLiteral;
-  stringLiteralTarget.stringValue = "abc";
+  stringLiteralTarget.setKind(primec::Expr::Kind::StringLiteral);
+  stringLiteralTarget.setStringValue("abc");
   CHECK(primec::ir_lowerer::validateNonLiteralStringAccessTarget(
             stringLiteralTarget,
             locals,
@@ -708,8 +710,8 @@ TEST_CASE("ir lowerer call helpers validate non literal string access target") {
   stringLocalInfo.valueKind = Kind::String;
   locals.emplace("s", stringLocalInfo);
   primec::Expr stringNameTarget;
-  stringNameTarget.kind = primec::Expr::Kind::Name;
-  stringNameTarget.name = "s";
+  stringNameTarget.setKind(primec::Expr::Kind::Name);
+  stringNameTarget.setName("s");
   error.clear();
   CHECK(primec::ir_lowerer::validateNonLiteralStringAccessTarget(
             stringNameTarget,
@@ -790,20 +792,23 @@ TEST_CASE("ir lowerer call helpers validate non literal string access target") {
   CHECK(error == "native backend only supports indexing into string literals or string bindings");
 
   primec::Expr entryArgsTarget;
-  entryArgsTarget.kind = primec::Expr::Kind::Name;
-  entryArgsTarget.name = "argv";
+  entryArgsTarget.setKind(primec::Expr::Kind::Name);
+  entryArgsTarget.setName("argv");
   error.clear();
-  CHECK(primec::ir_lowerer::validateNonLiteralStringAccessTarget(
-            entryArgsTarget,
-            locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Unknown; },
-            [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) { return expr.name == "argv"; },
-            error) == Result::Error);
+  CHECK(
+      primec::ir_lowerer::validateNonLiteralStringAccessTarget(
+          entryArgsTarget,
+          locals,
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Unknown; },
+          [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            return expr.name() == "argv";
+          },
+          error) == Result::Error);
   CHECK(error == "native backend only supports entry argument indexing in print calls or string bindings");
 
   primec::Expr otherTarget;
-  otherTarget.kind = primec::Expr::Kind::Name;
-  otherTarget.name = "arr";
+  otherTarget.setKind(primec::Expr::Kind::Name);
+  otherTarget.setName("arr");
   error = "unchanged";
   CHECK(primec::ir_lowerer::validateNonLiteralStringAccessTarget(
             otherTarget,
@@ -831,8 +836,8 @@ TEST_CASE("ir lowerer call helpers resolve map lookup string keys") {
   using Result = primec::ir_lowerer::KeyValueLookupStringKeyResult;
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Name;
-  keyExpr.name = "k";
+  keyExpr.setKind(primec::Expr::Kind::Name);
+  keyExpr.setName("k");
   primec::ir_lowerer::LocalMap locals;
   std::string error;
   int32_t stringIndex = -1;
@@ -911,8 +916,8 @@ TEST_CASE("ir lowerer call helpers emit map lookup string key locals") {
   using Result = primec::ir_lowerer::KeyValueLookupKeyLocalEmitResult;
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Name;
-  keyExpr.name = "k";
+  keyExpr.setKind(primec::Expr::Kind::Name);
+  keyExpr.setName("k");
   primec::ir_lowerer::LocalMap locals;
   std::string error;
   int32_t pushed = -1;
@@ -964,8 +969,8 @@ TEST_CASE("ir lowerer call helpers emit map lookup non-string key locals") {
   using Kind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Name;
-  keyExpr.name = "k";
+  keyExpr.setKind(primec::Expr::Kind::Name);
+  keyExpr.setName("k");
   primec::ir_lowerer::LocalMap locals;
   std::string error;
   int32_t stored = -1;
@@ -1032,11 +1037,11 @@ TEST_CASE("ir lowerer call helpers emit map lookup non-string key locals") {
 
 TEST_CASE("ir lowerer call helpers emit map lookup target pointer local") {
   primec::Expr targetExpr;
-  targetExpr.kind = primec::Expr::Kind::Name;
-  targetExpr.name = "values";
+  targetExpr.setKind(primec::Expr::Kind::Name);
+  targetExpr.setName("values");
 
   primec::ir_lowerer::LocalMap locals;
-  locals[targetExpr.name] = primec::ir_lowerer::LocalInfo{};
+  locals[targetExpr.name()] = primec::ir_lowerer::LocalInfo{};
 
   int nextLocal = 40;
   int stored = -1;
@@ -1055,8 +1060,8 @@ TEST_CASE("ir lowerer call helpers emit map lookup target pointer local") {
       [&](int32_t localIndex) { stored = localIndex; },
       ptrLocal));
   CHECK(emitCalled);
-  CHECK(capturedExpr.kind == primec::Expr::Kind::Name);
-  CHECK(capturedExpr.name == "values");
+  CHECK(capturedExpr.kind() == primec::Expr::Kind::Name);
+  CHECK(capturedExpr.name() == "values");
   CHECK(ptrLocal == 40);
   CHECK(stored == 40);
 
@@ -1081,8 +1086,8 @@ TEST_CASE("ir lowerer call helpers emit map lookup key local") {
   using Kind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Name;
-  keyExpr.name = "k";
+  keyExpr.setKind(primec::Expr::Kind::Name);
+  keyExpr.setName("k");
   primec::ir_lowerer::LocalMap locals;
   locals["k"] = primec::ir_lowerer::LocalInfo{};
 

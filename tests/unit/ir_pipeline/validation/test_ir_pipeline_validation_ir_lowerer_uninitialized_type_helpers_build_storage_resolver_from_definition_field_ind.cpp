@@ -49,13 +49,13 @@ TEST_CASE("ir lowerer uninitialized type helpers build storage resolver from def
           fieldIndex, defMap, resolveTypeInfo, resolveSlot, error);
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "self";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("self");
   primec::Expr fieldExpr;
-  fieldExpr.kind = primec::Expr::Kind::Call;
+  fieldExpr.setKind(primec::Expr::Kind::Call);
   fieldExpr.isFieldAccess = true;
-  fieldExpr.name = "slot";
-  fieldExpr.args.push_back(receiverExpr);
+  fieldExpr.setName("slot");
+  fieldExpr.mutableArgs().push_back(receiverExpr);
 
   primec::ir_lowerer::UninitializedStorageAccessInfo out;
   bool resolved = false;
@@ -120,13 +120,13 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled uninitialized res
 
   error.clear();
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "self";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("self");
   primec::Expr fieldExpr;
-  fieldExpr.kind = primec::Expr::Kind::Call;
+  fieldExpr.setKind(primec::Expr::Kind::Call);
   fieldExpr.isFieldAccess = true;
-  fieldExpr.name = "slot";
-  fieldExpr.args.push_back(receiverExpr);
+  fieldExpr.setName("slot");
+  fieldExpr.mutableArgs().push_back(receiverExpr);
 
   primec::ir_lowerer::UninitializedStorageAccessInfo out;
   bool resolved = false;
@@ -138,13 +138,13 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled uninitialized res
   CHECK(out.typeInfo.structPath == "/pkg/MyStruct");
 
   primec::Expr selfExpr;
-  selfExpr.kind = primec::Expr::Kind::Name;
-  selfExpr.name = "self";
+  selfExpr.setKind(primec::Expr::Kind::Name);
+  selfExpr.setName("self");
   CHECK(adapters.inferStructExprPath(selfExpr, locals) == "/pkg/Container");
 
   primec::Expr missingExpr;
-  missingExpr.kind = primec::Expr::Kind::Name;
-  missingExpr.name = "missing";
+  missingExpr.setKind(primec::Expr::Kind::Name);
+  missingExpr.setName("missing");
   CHECK(adapters.inferStructExprPath(missingExpr, locals).empty());
 
   primec::ir_lowerer::LocalInfo filePack;
@@ -157,15 +157,15 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled uninitialized res
   locals.emplace("files", filePack);
 
   primec::Expr filesExpr;
-  filesExpr.kind = primec::Expr::Kind::Name;
-  filesExpr.name = "files";
+  filesExpr.setKind(primec::Expr::Kind::Name);
+  filesExpr.setName("files");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr accessExpr;
-  accessExpr.kind = primec::Expr::Kind::Call;
-  accessExpr.name = "at";
-  accessExpr.args = {filesExpr, indexExpr};
+  accessExpr.setKind(primec::Expr::Kind::Call);
+  accessExpr.setName("at");
+  accessExpr.mutableArgs() = {filesExpr, indexExpr};
   CHECK(adapters.inferStructExprPath(accessExpr, locals).empty());
 }
 
@@ -189,8 +189,8 @@ TEST_CASE("ir lowerer bundled uninitialized adapters specialize vector local str
   locals.emplace("values", vectorInfo);
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
 
   const std::string inferredStructPath =
       adapters.inferStructExprPath(valuesExpr, locals);
@@ -205,10 +205,10 @@ TEST_CASE("ir lowerer binding transform helpers classify qualifiers and mutabili
   primec::Expr bindingExpr;
   primec::Transform mutTransform;
   mutTransform.name = "mut";
-  bindingExpr.transforms.push_back(mutTransform);
+  bindingExpr.mutableTransforms().push_back(mutTransform);
   CHECK(primec::ir_lowerer::isBindingMutable(bindingExpr));
 
-  bindingExpr.transforms.clear();
+  bindingExpr.mutableTransforms().clear();
   CHECK_FALSE(primec::ir_lowerer::isBindingMutable(bindingExpr));
 }
 
@@ -218,18 +218,18 @@ TEST_CASE("ir lowerer binding transform helpers detect explicit binding types") 
   primec::Transform effects;
   effects.name = "effects";
   effects.arguments = {"io_out"};
-  expr.transforms.push_back(effects);
+  expr.mutableTransforms().push_back(effects);
 
   primec::Transform qualifier;
   qualifier.name = "public";
-  expr.transforms.push_back(qualifier);
+  expr.mutableTransforms().push_back(qualifier);
 
   CHECK_FALSE(primec::ir_lowerer::hasExplicitBindingTypeTransform(expr));
 
   primec::Transform typed;
   typed.name = "array";
   typed.templateArgs = {"i64"};
-  expr.transforms.push_back(typed);
+  expr.mutableTransforms().push_back(typed);
   CHECK(primec::ir_lowerer::hasExplicitBindingTypeTransform(expr));
 }
 
@@ -239,21 +239,21 @@ TEST_CASE("ir lowerer binding transform helpers extract first binding type trans
   primec::Transform effects;
   effects.name = "effects";
   effects.arguments = {"io_out"};
-  expr.transforms.push_back(effects);
+  expr.mutableTransforms().push_back(effects);
 
   primec::Transform qualifier;
   qualifier.name = "mut";
-  expr.transforms.push_back(qualifier);
+  expr.mutableTransforms().push_back(qualifier);
 
   primec::Transform withArgs;
   withArgs.name = "align_bytes";
   withArgs.arguments = {"16"};
-  expr.transforms.push_back(withArgs);
+  expr.mutableTransforms().push_back(withArgs);
 
   primec::Transform typed;
   typed.name = "Result";
   typed.templateArgs = {"i32", "FileError"};
-  expr.transforms.push_back(typed);
+  expr.mutableTransforms().push_back(typed);
 
   std::string typeName;
   std::vector<std::string> templateArgs;
@@ -263,9 +263,9 @@ TEST_CASE("ir lowerer binding transform helpers extract first binding type trans
   CHECK(templateArgs[0] == "i32");
   CHECK(templateArgs[1] == "FileError");
 
-  expr.transforms.clear();
-  expr.transforms.push_back(effects);
-  expr.transforms.push_back(qualifier);
+  expr.mutableTransforms().clear();
+  expr.mutableTransforms().push_back(effects);
+  expr.mutableTransforms().push_back(qualifier);
   CHECK_FALSE(primec::ir_lowerer::extractFirstBindingTypeTransform(expr, typeName, templateArgs));
   CHECK(typeName.empty());
   CHECK(templateArgs.empty());
@@ -276,15 +276,15 @@ TEST_CASE("ir lowerer binding transform helpers extract uninitialized template a
   primec::Transform uninitialized;
   uninitialized.name = "uninitialized";
   uninitialized.templateArgs = {"i64"};
-  expr.transforms.push_back(uninitialized);
+  expr.mutableTransforms().push_back(uninitialized);
 
   std::string typeText;
   CHECK(primec::ir_lowerer::extractUninitializedTemplateArg(expr, typeText));
   CHECK(typeText == "i64");
 
-  expr.transforms.clear();
+  expr.mutableTransforms().clear();
   uninitialized.templateArgs = {"i64", "i32"};
-  expr.transforms.push_back(uninitialized);
+  expr.mutableTransforms().push_back(uninitialized);
   CHECK_FALSE(primec::ir_lowerer::extractUninitializedTemplateArg(expr, typeText));
 }
 
@@ -292,16 +292,16 @@ TEST_CASE("ir lowerer binding transform helpers detect entry args params") {
   primec::Expr param;
   primec::Transform mutTransform;
   mutTransform.name = "mut";
-  param.transforms.push_back(mutTransform);
+  param.mutableTransforms().push_back(mutTransform);
 
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"string"};
-  param.transforms.push_back(arrayTransform);
+  param.mutableTransforms().push_back(arrayTransform);
   CHECK(primec::ir_lowerer::isEntryArgsParam(param));
 
   arrayTransform.templateArgs = {"i64"};
-  param.transforms.back() = arrayTransform;
+  param.mutableTransforms().back() = arrayTransform;
   CHECK_FALSE(primec::ir_lowerer::isEntryArgsParam(param));
 }
 
@@ -310,14 +310,14 @@ TEST_CASE("ir lowerer binding type helpers classify binding kind and string/file
   primec::Transform vectorTransform;
   vectorTransform.name = "vector";
   vectorTransform.templateArgs = {"i64"};
-  vectorExpr.transforms.push_back(vectorTransform);
+  vectorExpr.mutableTransforms().push_back(vectorTransform);
   CHECK(primec::ir_lowerer::bindingKindFromTransforms(vectorExpr) == primec::ir_lowerer::LocalInfo::Kind::Vector);
 
   primec::Expr soaVectorExpr;
   primec::Transform soaVectorTransform;
   soaVectorTransform.name = "SoaVector";
   soaVectorTransform.templateArgs = {"Particle"};
-  soaVectorExpr.transforms.push_back(soaVectorTransform);
+  soaVectorExpr.mutableTransforms().push_back(soaVectorTransform);
   CHECK(primec::ir_lowerer::bindingKindFromTransforms(soaVectorExpr) ==
         primec::ir_lowerer::LocalInfo::Kind::Vector);
 
@@ -325,7 +325,7 @@ TEST_CASE("ir lowerer binding type helpers classify binding kind and string/file
   primec::Transform canonicalMapTransform;
   canonicalMapTransform.name = "/std/collections/map";
   canonicalMapTransform.templateArgs = {"i32", "i64"};
-  canonicalMapExpr.transforms.push_back(canonicalMapTransform);
+  canonicalMapExpr.mutableTransforms().push_back(canonicalMapTransform);
   CHECK(primec::ir_lowerer::bindingKindFromTransforms(canonicalMapExpr) == primec::ir_lowerer::LocalInfo::Kind::Value);
 
   primec::Expr defaultExpr;
@@ -373,7 +373,7 @@ TEST_CASE("ir lowerer binding type helpers classify binding kind and string/file
                        std::istreambuf_iterator<char>());
   };
   const std::filesystem::path repoRoot =
-      std::filesystem::exists(std::filesystem::path("src"))
+      std::filesystem::exists(std::filesystem::path("src/semantics/SemanticsValidator.cpp"))
           ? std::filesystem::path(".")
           : std::filesystem::path("..");
   const std::filesystem::path bindingTypeHelpersPath =
@@ -394,31 +394,31 @@ TEST_CASE("ir lowerer binding type helpers classify binding kind and string/file
   primec::Expr stringExpr;
   primec::Transform qualifier;
   qualifier.name = "mut";
-  stringExpr.transforms.push_back(qualifier);
+  stringExpr.mutableTransforms().push_back(qualifier);
   primec::Transform stringTransform;
   stringTransform.name = "string";
-  stringExpr.transforms.push_back(stringTransform);
+  stringExpr.mutableTransforms().push_back(stringTransform);
   CHECK(primec::ir_lowerer::isStringBindingType(stringExpr));
 
   primec::Expr fileErrorExpr;
-  fileErrorExpr.transforms.push_back(qualifier);
+  fileErrorExpr.mutableTransforms().push_back(qualifier);
   primec::Transform fileErrorTransform;
   fileErrorTransform.name = "FileError";
-  fileErrorExpr.transforms.push_back(fileErrorTransform);
+  fileErrorExpr.mutableTransforms().push_back(fileErrorTransform);
   CHECK(primec::ir_lowerer::isFileErrorBindingType(fileErrorExpr));
 
   primec::Expr referenceFileErrorExpr;
   primec::Transform referenceFileErrorTransform;
   referenceFileErrorTransform.name = "Reference";
   referenceFileErrorTransform.templateArgs = {"FileError"};
-  referenceFileErrorExpr.transforms.push_back(referenceFileErrorTransform);
+  referenceFileErrorExpr.mutableTransforms().push_back(referenceFileErrorTransform);
   CHECK(primec::ir_lowerer::isFileErrorBindingType(referenceFileErrorExpr));
 
   primec::Expr pointerFileErrorExpr;
   primec::Transform pointerFileErrorTransform;
   pointerFileErrorTransform.name = "Pointer";
   pointerFileErrorTransform.templateArgs = {"FileError"};
-  pointerFileErrorExpr.transforms.push_back(pointerFileErrorTransform);
+  pointerFileErrorExpr.mutableTransforms().push_back(pointerFileErrorTransform);
   CHECK(primec::ir_lowerer::isFileErrorBindingType(pointerFileErrorExpr));
 
   CHECK_FALSE(primec::ir_lowerer::isFileErrorBindingType(stringExpr));
@@ -431,7 +431,7 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   primec::Transform pointerTransform;
   pointerTransform.name = "Pointer";
   pointerTransform.templateArgs = {"i64"};
-  pointerExpr.transforms.push_back(pointerTransform);
+  pointerExpr.mutableTransforms().push_back(pointerTransform);
   CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(pointerExpr, primec::ir_lowerer::LocalInfo::Kind::Pointer) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
@@ -439,7 +439,7 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   primec::Transform mapTransform;
   mapTransform.name = "map";
   mapTransform.templateArgs = {"bool", "f64"};
-  mapExpr.transforms.push_back(mapTransform);
+  mapExpr.mutableTransforms().push_back(mapTransform);
   CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(mapExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Float64);
 
@@ -447,7 +447,7 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   primec::Transform canonicalMapTransform;
   canonicalMapTransform.name = "/std/collections/map";
   canonicalMapTransform.templateArgs = {"i32", "f64"};
-  canonicalMapExpr.transforms.push_back(canonicalMapTransform);
+  canonicalMapExpr.mutableTransforms().push_back(canonicalMapTransform);
   CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(canonicalMapExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Float64);
 
@@ -455,7 +455,7 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   primec::Transform soaVectorValueTransform;
   soaVectorValueTransform.name = "SoaVector";
   soaVectorValueTransform.templateArgs = {"Particle"};
-  soaVectorValueExpr.transforms.push_back(soaVectorValueTransform);
+  soaVectorValueExpr.mutableTransforms().push_back(soaVectorValueTransform);
   CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(
             soaVectorValueExpr, primec::ir_lowerer::LocalInfo::Kind::Vector) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
@@ -464,7 +464,7 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   primec::Transform resultTransform;
   resultTransform.name = "Result";
   resultTransform.templateArgs = {"i64", "FileError"};
-  resultExpr.transforms.push_back(resultTransform);
+  resultExpr.mutableTransforms().push_back(resultTransform);
   CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(resultExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
@@ -472,7 +472,7 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   primec::Transform namespacedFileTransform;
   namespacedFileTransform.name = "/std/file/File";
   namespacedFileTransform.templateArgs = {"Read"};
-  namespacedFileExpr.transforms.push_back(namespacedFileTransform);
+  namespacedFileExpr.mutableTransforms().push_back(namespacedFileTransform);
   CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(
             namespacedFileExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int64);
@@ -482,7 +482,7 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   primec::Expr structExpr;
   primec::Transform structTransform;
   structTransform.name = "Holder";
-  structExpr.transforms.push_back(structTransform);
+  structExpr.mutableTransforms().push_back(structTransform);
   CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(structExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
   CHECK(primec::ir_lowerer::valueKindFromTypeName("Holder") ==
@@ -500,7 +500,7 @@ TEST_CASE("ir lowerer binding type helpers mark reference-to-array metadata") {
   primec::Transform referenceArrayTransform;
   referenceArrayTransform.name = "Reference";
   referenceArrayTransform.templateArgs = {"array<i64>"};
-  referenceArrayExpr.transforms.push_back(referenceArrayTransform);
+  referenceArrayExpr.mutableTransforms().push_back(referenceArrayTransform);
 
   primec::ir_lowerer::LocalInfo info;
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
@@ -513,7 +513,7 @@ TEST_CASE("ir lowerer binding type helpers mark reference-to-array metadata") {
   primec::Transform referenceScalarTransform;
   referenceScalarTransform.name = "Reference";
   referenceScalarTransform.templateArgs = {"i64"};
-  referenceScalarExpr.transforms.push_back(referenceScalarTransform);
+  referenceScalarExpr.mutableTransforms().push_back(referenceScalarTransform);
 
   primec::ir_lowerer::LocalInfo scalarInfo;
   scalarInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
@@ -537,13 +537,13 @@ TEST_CASE("ir lowerer binding type helpers build bundled setup adapters") {
   primec::Transform vectorTransform;
   vectorTransform.name = "vector";
   vectorTransform.templateArgs = {"i64"};
-  vectorExpr.transforms.push_back(vectorTransform);
+  vectorExpr.mutableTransforms().push_back(vectorTransform);
   CHECK(adapters.bindingKind(vectorExpr) == primec::ir_lowerer::LocalInfo::Kind::Vector);
 
   primec::Expr stringExpr;
   primec::Transform stringTransform;
   stringTransform.name = "string";
-  stringExpr.transforms.push_back(stringTransform);
+  stringExpr.mutableTransforms().push_back(stringTransform);
   CHECK(adapters.hasExplicitBindingTypeTransform(stringExpr));
   CHECK(adapters.isStringBinding(stringExpr));
   CHECK_FALSE(adapters.isFileErrorBinding(stringExpr));
@@ -552,7 +552,7 @@ TEST_CASE("ir lowerer binding type helpers build bundled setup adapters") {
   primec::Transform mapTransform;
   mapTransform.name = "map";
   mapTransform.templateArgs = {"bool", "f64"};
-  mapExpr.transforms.push_back(mapTransform);
+  mapExpr.mutableTransforms().push_back(mapTransform);
   CHECK(adapters.bindingValueKind(mapExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Float64);
 
@@ -563,7 +563,7 @@ TEST_CASE("ir lowerer binding type helpers build bundled setup adapters") {
   primec::Transform referenceArrayTransform;
   referenceArrayTransform.name = "Reference";
   referenceArrayTransform.templateArgs = {"array<i64>"};
-  referenceArrayExpr.transforms.push_back(referenceArrayTransform);
+  referenceArrayExpr.mutableTransforms().push_back(referenceArrayTransform);
   adapters.setReferenceArrayInfo(referenceArrayExpr, info);
   CHECK(info.referenceToArray);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
@@ -607,8 +607,8 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic product temporary fac
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
   primec::Expr tempVectorCall;
-  tempVectorCall.kind = primec::Expr::Kind::Call;
-  tempVectorCall.name = "makeVec";
+  tempVectorCall.setKind(primec::Expr::Kind::Call);
+  tempVectorCall.setName("makeVec");
   tempVectorCall.semanticNodeId = 17;
   tempVectorCall.sourceLine = 12;
   tempVectorCall.sourceColumn = 7;
@@ -618,8 +618,8 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic product temporary fac
         primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr tempRefCall;
-  tempRefCall.kind = primec::Expr::Kind::Call;
-  tempRefCall.name = "loadArrayRef";
+  tempRefCall.setKind(primec::Expr::Kind::Call);
+  tempRefCall.setName("loadArrayRef");
   tempRefCall.semanticNodeId = 23;
   tempRefCall.sourceLine = 13;
   tempRefCall.sourceColumn = 9;
@@ -710,8 +710,8 @@ TEST_CASE("ir lowerer binding type adapters resolve interned binding type ids be
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
   primec::Expr tempVectorCall;
-  tempVectorCall.kind = primec::Expr::Kind::Call;
-  tempVectorCall.name = "makeVec";
+  tempVectorCall.setKind(primec::Expr::Kind::Call);
+  tempVectorCall.setName("makeVec");
   tempVectorCall.semanticNodeId = 31;
   CHECK(adapters.hasExplicitBindingTypeTransform(tempVectorCall));
   CHECK(adapters.bindingKind(tempVectorCall) == primec::ir_lowerer::LocalInfo::Kind::Vector);
@@ -719,8 +719,8 @@ TEST_CASE("ir lowerer binding type adapters resolve interned binding type ids be
         primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr tempRefCall;
-  tempRefCall.kind = primec::Expr::Kind::Call;
-  tempRefCall.name = "loadArrayRef";
+  tempRefCall.setKind(primec::Expr::Kind::Call);
+  tempRefCall.setName("loadArrayRef");
   tempRefCall.semanticNodeId = 37;
   primec::ir_lowerer::LocalInfo info;
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
@@ -731,15 +731,15 @@ TEST_CASE("ir lowerer binding type adapters resolve interned binding type ids be
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr tempStringCall;
-  tempStringCall.kind = primec::Expr::Kind::Call;
-  tempStringCall.name = "loadString";
+  tempStringCall.setKind(primec::Expr::Kind::Call);
+  tempStringCall.setName("loadString");
   tempStringCall.semanticNodeId = 41;
   CHECK(adapters.isStringBinding(tempStringCall));
   CHECK_FALSE(adapters.isFileErrorBinding(tempStringCall));
 
   primec::Expr tempFileErrorCall;
-  tempFileErrorCall.kind = primec::Expr::Kind::Call;
-  tempFileErrorCall.name = "loadFileError";
+  tempFileErrorCall.setKind(primec::Expr::Kind::Call);
+  tempFileErrorCall.setName("loadFileError");
   tempFileErrorCall.semanticNodeId = 43;
   CHECK(adapters.isFileErrorBinding(tempFileErrorCall));
   CHECK_FALSE(adapters.isStringBinding(tempFileErrorCall));
@@ -784,8 +784,8 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic collection specializa
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
   primec::Expr tempMapCall;
-  tempMapCall.kind = primec::Expr::Kind::Call;
-  tempMapCall.name = "makePairs";
+  tempMapCall.setKind(primec::Expr::Kind::Call);
+  tempMapCall.setName("makePairs");
   tempMapCall.semanticNodeId = 119;
   tempMapCall.sourceLine = 18;
   tempMapCall.sourceColumn = 11;
@@ -843,8 +843,8 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic collection specializa
   adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
   primec::Expr tempSoaRefCall;
-  tempSoaRefCall.kind = primec::Expr::Kind::Call;
-  tempSoaRefCall.name = "borrowParticles";
+  tempSoaRefCall.setKind(primec::Expr::Kind::Call);
+  tempSoaRefCall.setName("borrowParticles");
   tempSoaRefCall.semanticNodeId = 120;
   tempSoaRefCall.sourceLine = 24;
   tempSoaRefCall.sourceColumn = 11;
@@ -869,26 +869,26 @@ TEST_CASE("ir lowerer binding type helpers stop using transform fallback for sem
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
   primec::Expr tempVectorCall;
-  tempVectorCall.kind = primec::Expr::Kind::Call;
-  tempVectorCall.name = "makeVec";
+  tempVectorCall.setKind(primec::Expr::Kind::Call);
+  tempVectorCall.setName("makeVec");
   tempVectorCall.semanticNodeId = 91;
   primec::Transform vectorTransform;
   vectorTransform.name = "vector";
   vectorTransform.templateArgs = {"i64"};
-  tempVectorCall.transforms.push_back(vectorTransform);
+  tempVectorCall.mutableTransforms().push_back(vectorTransform);
   CHECK_FALSE(adapters.hasExplicitBindingTypeTransform(tempVectorCall));
   CHECK(adapters.bindingKind(tempVectorCall) == primec::ir_lowerer::LocalInfo::Kind::Value);
   CHECK(adapters.bindingValueKind(tempVectorCall, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr tempRefCall;
-  tempRefCall.kind = primec::Expr::Kind::Call;
-  tempRefCall.name = "loadArrayRef";
+  tempRefCall.setKind(primec::Expr::Kind::Call);
+  tempRefCall.setName("loadArrayRef");
   tempRefCall.semanticNodeId = 92;
   primec::Transform referenceArrayTransform;
   referenceArrayTransform.name = "Reference";
   referenceArrayTransform.templateArgs = {"array<i64>"};
-  tempRefCall.transforms.push_back(referenceArrayTransform);
+  tempRefCall.mutableTransforms().push_back(referenceArrayTransform);
   primec::ir_lowerer::LocalInfo info;
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
   info.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -954,13 +954,13 @@ TEST_CASE("ir lowerer binding type helpers treat semantic local-auto facts as no
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
   primec::Expr localAutoBinding;
-  localAutoBinding.kind = primec::Expr::Kind::Call;
-  localAutoBinding.name = "selected";
+  localAutoBinding.setKind(primec::Expr::Kind::Call);
+  localAutoBinding.setName("selected");
   localAutoBinding.isBinding = true;
   localAutoBinding.semanticNodeId = 114;
   primec::Transform explicitTransform;
   explicitTransform.name = "i32";
-  localAutoBinding.transforms.push_back(explicitTransform);
+  localAutoBinding.mutableTransforms().push_back(explicitTransform);
   // TODO-4900: verified current behavior - hasExplicitBindingTypeTransform
   // now reports true here even though a matching localAutoFacts entry is
   // published for this semanticNodeId; not deeply root-caused given time
@@ -979,11 +979,11 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   CHECK(error.empty());
 
   primec::Expr entryParam;
-  entryParam.name = "argv";
+  entryParam.setName("argv");
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"string"};
-  entryParam.transforms.push_back(arrayTransform);
+  entryParam.mutableTransforms().push_back(arrayTransform);
   entryDef.parameters = {entryParam};
   REQUIRE(primec::ir_lowerer::resolveEntryArgsParameter(entryDef, hasEntryArgs, entryArgsName, error));
   CHECK(hasEntryArgs);
@@ -991,24 +991,24 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   CHECK(error.empty());
 
   primec::Expr extraParam = entryParam;
-  extraParam.name = "extra";
+  extraParam.setName("extra");
   entryDef.parameters = {entryParam, extraParam};
   CHECK_FALSE(primec::ir_lowerer::resolveEntryArgsParameter(entryDef, hasEntryArgs, entryArgsName, error));
   CHECK(error == "native backend only supports a single array<string> entry parameter");
 
   error.clear();
   primec::Expr badTypeParam;
-  badTypeParam.name = "argv";
+  badTypeParam.setName("argv");
   primec::Transform badTypeTransform;
   badTypeTransform.name = "array";
   badTypeTransform.templateArgs = {"i64"};
-  badTypeParam.transforms.push_back(badTypeTransform);
+  badTypeParam.mutableTransforms().push_back(badTypeTransform);
   entryDef.parameters = {badTypeParam};
   CHECK_FALSE(primec::ir_lowerer::resolveEntryArgsParameter(entryDef, hasEntryArgs, entryArgsName, error));
   CHECK(error == "native backend entry parameter must be array<string>");
 
   error.clear();
-  entryParam.args.push_back(primec::Expr{});
+  entryParam.mutableArgs().push_back(primec::Expr{});
   entryDef.parameters = {entryParam};
   CHECK_FALSE(primec::ir_lowerer::resolveEntryArgsParameter(entryDef, hasEntryArgs, entryArgsName, error));
   CHECK(error == "native backend does not allow entry parameter defaults");
@@ -1042,12 +1042,12 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   CHECK(error.empty());
 
   primec::Expr staleParam;
-  staleParam.name = "stale";
+  staleParam.setName("stale");
   staleParam.semanticNodeId = 6501;
   primec::Transform staleTransform;
   staleTransform.name = "array";
   staleTransform.templateArgs = {"i64"};
-  staleParam.transforms.push_back(staleTransform);
+  staleParam.mutableTransforms().push_back(staleTransform);
   entryDef.parameters = {staleParam};
   error.clear();
   hasEntryArgs = false;
@@ -1068,8 +1068,8 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
 
   primec::ir_lowerer::LocalMap locals;
   primec::Expr entryName;
-  entryName.kind = primec::Expr::Kind::Name;
-  entryName.name = "argv";
+  entryName.setKind(primec::Expr::Kind::Name);
+  entryName.setName("argv");
   CHECK(primec::ir_lowerer::isEntryArgsName(entryName, locals, true, "argv"));
 
   primec::ir_lowerer::LocalInfo shadowed;
@@ -1079,9 +1079,9 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   locals.erase("argv");
 
   primec::Expr countEntry;
-  countEntry.kind = primec::Expr::Kind::Call;
-  countEntry.name = "count";
-  countEntry.args = {entryName};
+  countEntry.setKind(primec::Expr::Kind::Call);
+  countEntry.setName("count");
+  countEntry.mutableArgs() = {entryName};
   CHECK(primec::ir_lowerer::isArrayCountCall(countEntry, locals, true, "argv"));
   // TODO-5210 (resolved): isUnqualifiedCollectionBuiltinName
   // (IrLowererCountAccessClassifiers.cpp) requires an exact slash-free
@@ -1105,9 +1105,9 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   arrayInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
   locals.emplace("arr", arrayInfo);
   primec::Expr arrayName;
-  arrayName.kind = primec::Expr::Kind::Name;
-  arrayName.name = "arr";
-  countEntry.args = {arrayName};
+  arrayName.setKind(primec::Expr::Kind::Name);
+  arrayName.setName("arr");
+  countEntry.mutableArgs() = {arrayName};
   CHECK(primec::ir_lowerer::isArrayCountCall(countEntry, locals, false, "argv"));
 
   primec::ir_lowerer::LocalInfo refInfo;
@@ -1115,16 +1115,16 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   refInfo.referenceToArray = true;
   locals.emplace("arrRef", refInfo);
   primec::Expr refName;
-  refName.kind = primec::Expr::Kind::Name;
-  refName.name = "arrRef";
-  countEntry.args = {refName};
+  refName.setKind(primec::Expr::Kind::Name);
+  refName.setName("arrRef");
+  countEntry.mutableArgs() = {refName};
   CHECK(primec::ir_lowerer::isArrayCountCall(countEntry, locals, false, "argv"));
 
   primec::Expr vectorCall;
-  vectorCall.kind = primec::Expr::Kind::Call;
-  vectorCall.name = "vector";
-  vectorCall.templateArgs = {"i64"};
-  countEntry.args = {vectorCall};
+  vectorCall.setKind(primec::Expr::Kind::Call);
+  vectorCall.setName("vector");
+  vectorCall.mutableTemplateArgs() = {"i64"};
+  countEntry.mutableArgs() = {vectorCall};
   // TODO-5210 (resolved): isArrayCountCall deliberately excludes a bare
   // count() call whose target is already unambiguously a vector (per
   // isVectorCountTarget/isVectorTargetImpl recognizing an inline
@@ -1145,21 +1145,21 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   locals.emplace("mapRefs", mapRefArgs);
 
   primec::Expr mapRefsName;
-  mapRefsName.kind = primec::Expr::Kind::Name;
-  mapRefsName.name = "mapRefs";
+  mapRefsName.setKind(primec::Expr::Kind::Name);
+  mapRefsName.setName("mapRefs");
   primec::Expr zeroIndex;
-  zeroIndex.kind = primec::Expr::Kind::Literal;
-  zeroIndex.literalValue = 0;
+  zeroIndex.setKind(primec::Expr::Kind::Literal);
+  zeroIndex.setLiteralValue(0);
   primec::Expr mapRefAccess;
-  mapRefAccess.kind = primec::Expr::Kind::Call;
-  mapRefAccess.name = "at";
-  mapRefAccess.args = {mapRefsName, zeroIndex};
+  mapRefAccess.setKind(primec::Expr::Kind::Call);
+  mapRefAccess.setName("at");
+  mapRefAccess.mutableArgs() = {mapRefsName, zeroIndex};
   primec::Expr mapRefDeref;
-  mapRefDeref.kind = primec::Expr::Kind::Call;
-  mapRefDeref.name = "dereference";
-  mapRefDeref.args = {mapRefAccess};
-  countEntry.name = "count";
-  countEntry.args = {mapRefDeref};
+  mapRefDeref.setKind(primec::Expr::Kind::Call);
+  mapRefDeref.setName("dereference");
+  mapRefDeref.mutableArgs() = {mapRefAccess};
+  countEntry.setName("count");
+  countEntry.mutableArgs() = {mapRefDeref};
   CHECK(primec::ir_lowerer::isArrayCountCall(countEntry, locals, false, "argv"));
 
   primec::ir_lowerer::LocalInfo mapPtrArgs;
@@ -1171,17 +1171,17 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   locals.emplace("mapPtrs", mapPtrArgs);
 
   primec::Expr mapPtrsName;
-  mapPtrsName.kind = primec::Expr::Kind::Name;
-  mapPtrsName.name = "mapPtrs";
+  mapPtrsName.setKind(primec::Expr::Kind::Name);
+  mapPtrsName.setName("mapPtrs");
   primec::Expr mapPtrAccess;
-  mapPtrAccess.kind = primec::Expr::Kind::Call;
-  mapPtrAccess.name = "at";
-  mapPtrAccess.args = {mapPtrsName, zeroIndex};
+  mapPtrAccess.setKind(primec::Expr::Kind::Call);
+  mapPtrAccess.setName("at");
+  mapPtrAccess.mutableArgs() = {mapPtrsName, zeroIndex};
   primec::Expr mapPtrDeref;
-  mapPtrDeref.kind = primec::Expr::Kind::Call;
-  mapPtrDeref.name = "dereference";
-  mapPtrDeref.args = {mapPtrAccess};
-  countEntry.args = {mapPtrDeref};
+  mapPtrDeref.setKind(primec::Expr::Kind::Call);
+  mapPtrDeref.setName("dereference");
+  mapPtrDeref.mutableArgs() = {mapPtrAccess};
+  countEntry.mutableArgs() = {mapPtrDeref};
   CHECK(primec::ir_lowerer::isArrayCountCall(countEntry, locals, false, "argv"));
 
   primec::ir_lowerer::LocalInfo bufferRefArgs;
@@ -1193,17 +1193,17 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   locals.emplace("bufferRefs", bufferRefArgs);
 
   primec::Expr bufferRefsName;
-  bufferRefsName.kind = primec::Expr::Kind::Name;
-  bufferRefsName.name = "bufferRefs";
+  bufferRefsName.setKind(primec::Expr::Kind::Name);
+  bufferRefsName.setName("bufferRefs");
   primec::Expr bufferRefAccess;
-  bufferRefAccess.kind = primec::Expr::Kind::Call;
-  bufferRefAccess.name = "at";
-  bufferRefAccess.args = {bufferRefsName, zeroIndex};
+  bufferRefAccess.setKind(primec::Expr::Kind::Call);
+  bufferRefAccess.setName("at");
+  bufferRefAccess.mutableArgs() = {bufferRefsName, zeroIndex};
   primec::Expr bufferRefDeref;
-  bufferRefDeref.kind = primec::Expr::Kind::Call;
-  bufferRefDeref.name = "dereference";
-  bufferRefDeref.args = {bufferRefAccess};
-  countEntry.args = {bufferRefDeref};
+  bufferRefDeref.setKind(primec::Expr::Kind::Call);
+  bufferRefDeref.setName("dereference");
+  bufferRefDeref.mutableArgs() = {bufferRefAccess};
+  countEntry.mutableArgs() = {bufferRefDeref};
   CHECK(primec::ir_lowerer::isArrayCountCall(countEntry, locals, false, "argv"));
 
   primec::ir_lowerer::LocalInfo bufferPtrArgs;
@@ -1215,17 +1215,17 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   locals.emplace("bufferPtrs", bufferPtrArgs);
 
   primec::Expr bufferPtrsName;
-  bufferPtrsName.kind = primec::Expr::Kind::Name;
-  bufferPtrsName.name = "bufferPtrs";
+  bufferPtrsName.setKind(primec::Expr::Kind::Name);
+  bufferPtrsName.setName("bufferPtrs");
   primec::Expr bufferPtrAccess;
-  bufferPtrAccess.kind = primec::Expr::Kind::Call;
-  bufferPtrAccess.name = "at";
-  bufferPtrAccess.args = {bufferPtrsName, zeroIndex};
+  bufferPtrAccess.setKind(primec::Expr::Kind::Call);
+  bufferPtrAccess.setName("at");
+  bufferPtrAccess.mutableArgs() = {bufferPtrsName, zeroIndex};
   primec::Expr bufferPtrDeref;
-  bufferPtrDeref.kind = primec::Expr::Kind::Call;
-  bufferPtrDeref.name = "dereference";
-  bufferPtrDeref.args = {bufferPtrAccess};
-  countEntry.args = {bufferPtrDeref};
+  bufferPtrDeref.setKind(primec::Expr::Kind::Call);
+  bufferPtrDeref.setName("dereference");
+  bufferPtrDeref.mutableArgs() = {bufferPtrAccess};
+  countEntry.mutableArgs() = {bufferPtrDeref};
   CHECK(primec::ir_lowerer::isArrayCountCall(countEntry, locals, false, "argv"));
 }
 

@@ -44,40 +44,40 @@ bool exprUsesNameImpl(const Expr &expr,
   if (name.empty() || &expr == excludedExpr) {
     return false;
   }
-  if (expr.kind == Expr::Kind::Name && expr.name == name) {
+  if (expr.kind() == Expr::Kind::Name && expr.name() == name) {
     return !respectWriteTargets || !inWriteTarget;
   }
   if (expr.isLambda) {
     if ((!respectWriteTargets || !inWriteTarget) &&
-        lambdaCaptureUsesName(expr.lambdaCaptures, name)) {
+        lambdaCaptureUsesName(expr.lambdaCaptures(), name)) {
       return true;
     }
-    for (const auto &param : expr.args) {
-      for (const auto &defaultArg : param.args) {
+    for (const auto &param : expr.args()) {
+      for (const auto &defaultArg : param.args()) {
         if (exprUsesNameImpl(defaultArg, name, respectWriteTargets, false, excludedExpr)) {
           return true;
         }
       }
     }
-    for (const auto &bodyExpr : expr.bodyArguments) {
+    for (const auto &bodyExpr : expr.bodyArguments()) {
       if (exprUsesNameImpl(bodyExpr, name, respectWriteTargets, false, excludedExpr)) {
         return true;
       }
     }
     return false;
   }
-  if (respectWriteTargets && !expr.args.empty()) {
+  if (respectWriteTargets && !expr.args().empty()) {
     std::string mutateName;
     if (isAssignCall(expr) || getBuiltinMutationName(expr, mutateName)) {
-      if (exprUsesNameImpl(expr.args.front(), name, true, true, excludedExpr)) {
+      if (exprUsesNameImpl(expr.args().front(), name, true, true, excludedExpr)) {
         return true;
       }
-      for (size_t i = 1; i < expr.args.size(); ++i) {
-        if (exprUsesNameImpl(expr.args[i], name, true, false, excludedExpr)) {
+      for (size_t i = 1; i < expr.args().size(); ++i) {
+        if (exprUsesNameImpl(expr.args()[i], name, true, false, excludedExpr)) {
           return true;
         }
       }
-      for (const auto &bodyExpr : expr.bodyArguments) {
+      for (const auto &bodyExpr : expr.bodyArguments()) {
         if (exprUsesNameImpl(bodyExpr, name, true, false, excludedExpr)) {
           return true;
         }
@@ -85,12 +85,12 @@ bool exprUsesNameImpl(const Expr &expr,
       return false;
     }
   }
-  for (const auto &arg : expr.args) {
+  for (const auto &arg : expr.args()) {
     if (exprUsesNameImpl(arg, name, respectWriteTargets, false, excludedExpr)) {
       return true;
     }
   }
-  for (const auto &bodyExpr : expr.bodyArguments) {
+  for (const auto &bodyExpr : expr.bodyArguments()) {
     if (exprUsesNameImpl(bodyExpr, name, respectWriteTargets, false, excludedExpr)) {
       return true;
     }
@@ -161,13 +161,13 @@ std::string BorrowChecker::referenceRootForBorrowBinding(const std::string &bind
 const Expr *BorrowChecker::containerPlaceRoot(const Expr &place) {
   // `dereference(r)` is the place `r` refers to, so a view or mutator of it is rooted at `r`.
   const Expr *root = &place;
-  while (
-      root->kind == Expr::Kind::Call &&
-      ((root->isFieldAccess && root->args.size() == 1) ||
-       (!root->isFieldAccess && root->args.size() == 1 && isSimpleCallName(*root, "dereference")) ||
-       (!root->isFieldAccess && root->args.size() == 2 &&
-        (isSimpleCallName(*root, "at") || isSimpleCallName(*root, "at_unsafe"))))) {
-    root = &root->args.front();
+  while (root->kind() == Expr::Kind::Call &&
+         ((root->isFieldAccess && root->args().size() == 1) ||
+          (!root->isFieldAccess && root->args().size() == 1 &&
+           isSimpleCallName(*root, "dereference")) ||
+          (!root->isFieldAccess && root->args().size() == 2 &&
+           (isSimpleCallName(*root, "at") || isSimpleCallName(*root, "at_unsafe"))))) {
+    root = &root->args().front();
   }
   return root;
 }
@@ -447,10 +447,10 @@ bool BorrowChecker::isOwningBorrowedParameter(const std::vector<ParameterInfo> &
                                               const Expr &expr,
                                               const std::string &namespacePrefix,
                                               const BorrowReadContext &ctx) const {
-  if (expr.kind != Expr::Kind::Name || expr.name == "this" || ctx.definitionIsUnsafe) {
+  if (expr.kind() != Expr::Kind::Name || expr.name() == "this" || ctx.definitionIsUnsafe) {
     return false;
   }
-  const BindingInfo *paramBinding = findParamBinding(params, expr.name);
+  const BindingInfo *paramBinding = findParamBinding(params, expr.name());
   if (paramBinding == nullptr || paramBinding->isCopy || paramBinding->isMove) {
     return false;
   }
@@ -470,15 +470,15 @@ BorrowChecker::pickPayloadOwner(const std::vector<ParameterInfo> &params,
   if (!bindingOwnsResources(payloadBinding, namespacePrefix, ctx.definitionPath)) {
     return PickPayloadOwner::Untracked;
   }
-  if (subject.kind == Expr::Kind::Name) {
-    if (subject.name == "this" || ctx.state.lentPickPayloadBinders.count(subject.name) > 0) {
+  if (subject.kind() == Expr::Kind::Name) {
+    if (subject.name() == "this" || ctx.state.lentPickPayloadBinders.count(subject.name()) > 0) {
       return PickPayloadOwner::Lent;
     }
-    if (const BindingInfo *paramBinding = findParamBinding(params, subject.name)) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, subject.name())) {
       return paramBinding->isCopy || paramBinding->isMove ? PickPayloadOwner::Binding
                                                           : PickPayloadOwner::Lent;
     }
-    const auto localIt = locals.find(subject.name);
+    const auto localIt = locals.find(subject.name());
     if (localIt == locals.end()) {
       return PickPayloadOwner::Untracked;
     }
@@ -486,7 +486,7 @@ BorrowChecker::pickPayloadOwner(const std::vector<ParameterInfo> &params,
                ? PickPayloadOwner::Lent
                : PickPayloadOwner::Binding;
   }
-  if (subject.kind == Expr::Kind::Call &&
+  if (subject.kind() == Expr::Kind::Call &&
       (subject.isFieldAccess || isSimpleCallName(subject, "at") ||
        isSimpleCallName(subject, "at_unsafe") || isSimpleCallName(subject, "dereference"))) {
     return PickPayloadOwner::Lent;
@@ -498,10 +498,10 @@ void BorrowChecker::markContainerViewBinding(const std::vector<ParameterInfo> &p
                                              std::unordered_map<std::string, BindingInfo> &locals,
                                              const Expr &bindingStmt,
                                              std::string_view definitionPath) const {
-  if (!bindingStmt.isBinding || bindingStmt.args.size() != 1) {
+  if (!bindingStmt.isBinding || bindingStmt.args().size() != 1) {
     return;
   }
-  auto bindingIt = locals.find(bindingStmt.name);
+  auto bindingIt = locals.find(bindingStmt.name());
   if (bindingIt == locals.end()) {
     return;
   }
@@ -536,13 +536,13 @@ void BorrowChecker::markContainerViewBinding(const std::vector<ParameterInfo> &p
   }
   // A view of a field or an element (`g.rows`, `a[i]`, `g.rows[i]`) borrows the root binding: an
   // element view reads the container's buffer, which a push may move.
-  const Expr *source = containerPlaceRoot(bindingStmt.args.front());
-  if (source->kind != Expr::Kind::Name) {
+  const Expr *source = containerPlaceRoot(bindingStmt.args().front());
+  if (source->kind() != Expr::Kind::Name) {
     return;
   }
-  const BindingInfo *sourceBinding = findParamBinding(params, source->name);
+  const BindingInfo *sourceBinding = findParamBinding(params, source->name());
   if (sourceBinding == nullptr) {
-    const auto sourceIt = locals.find(source->name);
+    const auto sourceIt = locals.find(source->name());
     if (sourceIt == locals.end()) {
       return;
     }
@@ -551,7 +551,7 @@ void BorrowChecker::markContainerViewBinding(const std::vector<ParameterInfo> &p
   binding.isContainerView = true;
   binding.referenceRoot = sourceBinding->isContainerView && !sourceBinding->referenceRoot.empty()
                               ? sourceBinding->referenceRoot
-                              : source->name;
+                              : source->name();
 }
 
 std::string
@@ -721,7 +721,7 @@ bool BorrowChecker::fieldChainOwnsContainer(const std::string &structTypeText,
     const Definition &structDef = *defIt->second;
     const Expr *fieldStmt = nullptr;
     for (const Expr &statement : structDef.statements) {
-      if (statement.isBinding && statement.name == fields[index] &&
+      if (statement.isBinding && statement.name() == fields[index] &&
           !isCompileTimeTypeBinding(statement)) {
         fieldStmt = &statement;
         break;
@@ -747,7 +747,7 @@ BorrowChecker::moveOnlyPlaceType(const Expr &value,
                                  const std::unordered_map<std::string, BindingInfo> &locals,
                                  const BorrowReadContext &ctx) const {
   const bool isPlace =
-      value.kind == Expr::Kind::Name || (value.kind == Expr::Kind::Call && value.isFieldAccess);
+      value.kind() == Expr::Kind::Name || (value.kind() == Expr::Kind::Call && value.isFieldAccess);
   if (!isPlace || ctx.definitionIsUnsafe) {
     return {};
   }
@@ -780,7 +780,7 @@ bool BorrowChecker::failIfMoveOnlyCopy(const Expr &diagnosticExpr,
   (void)host_.failExprDiagnostic(
       diagnosticExpr,
       "move-only type " + moveOnlyType + " cannot be copied: use move(" +
-          (value.kind == Expr::Kind::Name ? value.name : std::string("...")) + ")");
+          (value.kind() == Expr::Kind::Name ? value.name() : std::string("...")) + ")");
   return true;
 }
 
@@ -805,8 +805,8 @@ BorrowChecker::useAfterMoveMessage(const std::string &name,
     }
   }
   Expr place;
-  place.kind = Expr::Kind::Name;
-  place.name = name;
+  place.setKind(Expr::Kind::Name);
+  place.setName(name);
   if (binding != nullptr && moveOnlyPlaceType(place, params, locals, ctx).empty()) {
     const std::string typeText = binding->typeTemplateArg.empty()
                                      ? binding->typeName
@@ -844,7 +844,7 @@ std::string BorrowChecker::stdlibVectorElementTypeText(const std::string &vector
     BindingInfo binding;
     std::string wrapper;
     std::string element;
-    if (!field.isBinding || field.name != "data" || !host_.runWithPreservedDiagnostic([&]() {
+    if (!field.isBinding || field.name() != "data" || !host_.runWithPreservedDiagnostic([&]() {
           return host_.resolveStructFieldBinding(*defIt->second, field, binding);
         })) {
       continue;
@@ -862,28 +862,28 @@ bool BorrowChecker::checkBuiltinVectorMutation(
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
     const BorrowContext &ctx) const {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.args.empty() ||
-      expr.args.size() > 2) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.args().empty() ||
+      expr.args().size() > 2) {
     return true;
   }
-  for (const auto &argName : expr.argNames) {
+  for (const auto &argName : expr.argNames()) {
     if (argName.has_value()) {
       return true;
     }
   }
-  const size_t leafStart = expr.name.rfind('/');
+  const size_t leafStart = expr.name().rfind('/');
   const std::string leaf =
-      leafStart == std::string::npos ? expr.name : expr.name.substr(leafStart + 1);
-  const bool storesArgument = leaf == "push" && expr.args.size() == 2;
+      leafStart == std::string::npos ? expr.name() : expr.name().substr(leafStart + 1);
+  const bool storesArgument = leaf == "push" && expr.args().size() == 2;
   if (!storesArgument && leaf != "pop" && leaf != "clear" && leaf != "reserve" &&
       leaf != "remove_at" && leaf != "remove_swap") {
     return true;
   }
   // The vector that changes may be a field of an element of a stdlib `Vector` (`rows[i].tags.push(x)`): that
   // element is a place (SemanticsVectorElementPlaces.h).
-  host_.noteVectorElementPlaces(ctx.definitionPath, expr.args.front(), true);
+  host_.noteVectorElementPlaces(ctx.definitionPath, expr.args().front(), true);
   std::string receiverTypeText;
-  if (!host_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText)) {
+  if (!host_.inferQueryExprTypeText(expr.args().front(), params, locals, receiverTypeText)) {
     return true;
   }
   // The builtin `vector<T>` and a specialization of the stdlib vector struct change alike.
@@ -905,9 +905,9 @@ bool BorrowChecker::checkBuiltinVectorMutation(
     host_.runWithPreservedDiagnostic([&]() {
       return host_.resolveMethodTarget(params,
                                        locals,
-                                       expr.namespacePrefix,
-                                       expr.args.front(),
-                                       expr.name,
+                                       expr.namespacePrefix(),
+                                       expr.args().front(),
+                                       expr.name(),
                                        target,
                                        isBuiltinTarget);
     });
@@ -927,10 +927,10 @@ bool BorrowChecker::checkBuiltinVectorMutation(
     const std::string elementType =
         receiverIsStdlibVector ? stdlibVectorElementTypeText(receiverTypeText) : receiverArg;
     const std::string actualType =
-        host_.valueTypeMismatch(params, locals, expr.args[1], elementType);
+        host_.valueTypeMismatch(params, locals, expr.args()[1], elementType);
     if (!actualType.empty()) {
       return host_.failExprDiagnostic(
-          expr.args[1],
+          expr.args()[1],
           "argument type mismatch for " + std::string(collection_helpers::kCanonicalVectorPrefix) +
               leaf + " parameter value: expected " + elementType + " got " + actualType);
     }
@@ -940,59 +940,60 @@ bool BorrowChecker::checkBuiltinVectorMutation(
   }
   // Changing the vector can move or free the storage a view of it (or of one of its elements)
   // reads, so it waits until the view's last use (docs/spec/value-lifecycle.md, Copies).
-  if (const Expr *root = containerPlaceRoot(expr.args.front()); root->kind == Expr::Kind::Name) {
+  if (const Expr *root = containerPlaceRoot(expr.args().front());
+      root->kind() == Expr::Kind::Name) {
     // The vector, or the vector holding it, must be mutable: a read-only binding or a borrowed
     // parameter is a value its owner relies on staying unchanged (a `copy` or `move` parameter
     // owns its value).
-    const BindingInfo *rootBinding = findParamBinding(params, root->name);
+    const BindingInfo *rootBinding = findParamBinding(params, root->name());
     if (rootBinding == nullptr) {
-      if (const auto it = locals.find(root->name); it != locals.end()) {
+      if (const auto it = locals.find(root->name()); it != locals.end()) {
         rootBinding = &it->second;
       }
     }
     if (rootBinding != nullptr && !rootBinding->isMutable && !rootBinding->isCopy &&
-        !rootBinding->isMove && root->name != "this" && rootBinding->typeName != "args" &&
+        !rootBinding->isMove && root->name() != "this" && rootBinding->typeName != "args" &&
         rootBinding->typeName != "Reference" && rootBinding->typeName != "Pointer") {
       const std::string typeText =
           rootBinding->typeTemplateArg.empty()
               ? rootBinding->typeName
               : rootBinding->typeName + "<" + rootBinding->typeTemplateArg + ">";
       return host_.failExprDiagnostic(expr,
-                                      leaf + " changes " + root->name +
+                                      leaf + " changes " + root->name() +
                                           ", which is not mutable: declare it [" + typeText +
-                                          " mut] " + root->name);
+                                          " mut] " + root->name());
     }
-    const std::string view = liveContainerViewOf(params, locals, root->name, ctx);
+    const std::string view = liveContainerViewOf(params, locals, root->name(), ctx);
     if (!view.empty()) {
       return host_.failExprDiagnostic(
           expr,
-          "borrowed binding: " + root->name + " (root: " + root->name + ", sink: " + view + "); " +
-              root->name + " cannot change while " + view + " still reads it: declare " + view +
-              " `mut` to give it its own copy");
+          "borrowed binding: " + root->name() + " (root: " + root->name() + ", sink: " + view +
+              "); " + root->name() + " cannot change while " + view + " still reads it: declare " +
+              view + " `mut` to give it its own copy");
     }
   }
-  if (!storesArgument || expr.args[1].kind != Expr::Kind::Name) {
+  if (!storesArgument || expr.args()[1].kind() != Expr::Kind::Name) {
     return true;
   }
   // A named owner is moved into the vector, like a `move` argument; a borrowed parameter or a view
   // is copied (it owns nothing to hand over).
-  const Expr &value = expr.args[1];
-  const BindingInfo *binding = findParamBinding(params, value.name);
+  const Expr &value = expr.args()[1];
+  const BindingInfo *binding = findParamBinding(params, value.name());
   if (binding != nullptr) {
     if (!binding->isCopy && !binding->isMove) {
       return true;
     }
-  } else if (const auto it = locals.find(value.name); it != locals.end()) {
+  } else if (const auto it = locals.find(value.name()); it != locals.end()) {
     binding = &it->second;
   }
   if (binding == nullptr || binding->isContainerView || binding->typeName == "Reference" ||
-      !bindingOwnsResources(*binding, expr.namespacePrefix, ctx.definitionPath)) {
+      !bindingOwnsResources(*binding, expr.namespacePrefix(), ctx.definitionPath)) {
     return true;
   }
-  if (movedAtOtherSite(value.name, value, ctx.state)) {
-    return host_.failExprDiagnostic(value, useAfterMoveMessage(value.name, params, locals, ctx));
+  if (movedAtOtherSite(value.name(), value, ctx.state)) {
+    return host_.failExprDiagnostic(value, useAfterMoveMessage(value.name(), params, locals, ctx));
   }
-  return recordMovedBinding(value, value.name, ctx.state);
+  return recordMovedBinding(value, value.name(), ctx.state);
 }
 
 } // namespace primec::semantics

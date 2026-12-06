@@ -24,13 +24,13 @@ TEST_CASE("semantics validator expr capture split step tokenizes captures") {
 
 TEST_CASE("semantics validator statement loop-count step resolves iteration bounds") {
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "count";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("count");
   const auto nameProbe = primec::semantics::probeLoopCountForTesting(nameExpr, false);
   CHECK_FALSE(nameProbe.knownIterationCount.has_value());
 
   primec::Expr boolTrue;
-  boolTrue.kind = primec::Expr::Kind::BoolLiteral;
+  boolTrue.setKind(primec::Expr::Kind::BoolLiteral);
   boolTrue.boolValue = true;
   const auto boolTrueNoBoolProbe = primec::semantics::probeLoopCountForTesting(boolTrue, false);
   CHECK_FALSE(boolTrueNoBoolProbe.knownIterationCount.has_value());
@@ -39,46 +39,46 @@ TEST_CASE("semantics validator statement loop-count step resolves iteration boun
   CHECK(*boolTrueProbe.knownIterationCount == 1u);
 
   primec::Expr boolFalse;
-  boolFalse.kind = primec::Expr::Kind::BoolLiteral;
+  boolFalse.setKind(primec::Expr::Kind::BoolLiteral);
   boolFalse.boolValue = false;
   const auto boolFalseProbe = primec::semantics::probeLoopCountForTesting(boolFalse, true);
   REQUIRE(boolFalseProbe.knownIterationCount.has_value());
   CHECK(*boolFalseProbe.knownIterationCount == 0u);
 
   primec::Expr unsignedLiteral;
-  unsignedLiteral.kind = primec::Expr::Kind::Literal;
+  unsignedLiteral.setKind(primec::Expr::Kind::Literal);
   unsignedLiteral.isUnsigned = true;
-  unsignedLiteral.literalValue = 7;
+  unsignedLiteral.setLiteralValue(7);
   const auto unsignedProbe = primec::semantics::probeLoopCountForTesting(unsignedLiteral, false);
   REQUIRE(unsignedProbe.knownIterationCount.has_value());
   CHECK(*unsignedProbe.knownIterationCount == 7u);
 
   primec::Expr negativeLiteral;
-  negativeLiteral.kind = primec::Expr::Kind::Literal;
+  negativeLiteral.setKind(primec::Expr::Kind::Literal);
   negativeLiteral.isUnsigned = false;
   negativeLiteral.intWidth = 32;
-  negativeLiteral.literalValue = static_cast<uint64_t>(static_cast<int32_t>(-1));
+  negativeLiteral.setLiteralValue(static_cast<uint64_t>(static_cast<int32_t>(-1)));
   const auto negativeProbe = primec::semantics::probeLoopCountForTesting(negativeLiteral, false);
   CHECK(negativeProbe.isNegativeIntegerLiteral);
   REQUIRE(negativeProbe.knownIterationCount.has_value());
   CHECK(*negativeProbe.knownIterationCount == 0u);
 
   primec::Expr positiveLiteral = negativeLiteral;
-  positiveLiteral.literalValue = 1;
+  positiveLiteral.setLiteralValue(1);
   CHECK_FALSE(primec::semantics::probeLoopCountForTesting(positiveLiteral, false).isNegativeIntegerLiteral);
 
   primec::Expr unsignedLiteralForNegative = unsignedLiteral;
   CHECK_FALSE(primec::semantics::probeLoopCountForTesting(unsignedLiteralForNegative, false).isNegativeIntegerLiteral);
 
   primec::Expr oneLiteral;
-  oneLiteral.kind = primec::Expr::Kind::Literal;
+  oneLiteral.setKind(primec::Expr::Kind::Literal);
   oneLiteral.isUnsigned = false;
   oneLiteral.intWidth = 32;
-  oneLiteral.literalValue = 1;
+  oneLiteral.setLiteralValue(1);
   CHECK_FALSE(primec::semantics::probeLoopCountForTesting(oneLiteral, false).canIterateMoreThanOnce);
 
   primec::Expr twoLiteral = oneLiteral;
-  twoLiteral.literalValue = 2;
+  twoLiteral.setLiteralValue(2);
   CHECK(primec::semantics::probeLoopCountForTesting(twoLiteral, false).canIterateMoreThanOnce);
 
   CHECK(nameProbe.canIterateMoreThanOnce);

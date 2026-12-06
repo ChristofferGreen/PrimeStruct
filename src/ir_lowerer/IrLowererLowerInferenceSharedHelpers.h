@@ -27,7 +27,7 @@ findInferenceSemanticBindingFactForExpr(const Expr &expr,
     return nullptr;
   }
   for (const SemanticProgramBindingFact &candidate : semanticProgram->bindingFacts) {
-    if (candidate.name == expr.name && candidate.sourceLine == expr.sourceLine &&
+    if (candidate.name == expr.name() && candidate.sourceLine == expr.sourceLine &&
         candidate.sourceColumn == expr.sourceColumn) {
       return &candidate;
     }
@@ -276,13 +276,13 @@ inferInferenceSemanticDereferencedFileErrorWhyKind(const Expr &receiver,
                                                    bool &hasSemanticTargetOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticTargetOut = false;
-  if (!isSimpleCallName(receiver, "dereference") || receiver.args.size() != 1) {
+  if (!isSimpleCallName(receiver, "dereference") || receiver.args().size() != 1) {
     return false;
   }
 
   bool hasSemanticTarget = false;
   if (inferInferenceSemanticFileErrorWhyKind(
-          receiver.args.front(), semanticProgram, semanticIndex, kindOut, hasSemanticTarget)) {
+          receiver.args().front(), semanticProgram, semanticIndex, kindOut, hasSemanticTarget)) {
     hasSemanticTargetOut = true;
     return true;
   }
@@ -299,12 +299,12 @@ inferInferenceSemanticDereferencedFileHandleMethodKind(const Expr &receiver,
                                                        bool &hasSemanticTargetOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticTargetOut = false;
-  if (!isSimpleCallName(receiver, "dereference") || receiver.args.size() != 1) {
+  if (!isSimpleCallName(receiver, "dereference") || receiver.args().size() != 1) {
     return false;
   }
 
   bool hasSemanticTarget = false;
-  if (inferInferenceSemanticFileHandleMethodKind(receiver.args.front(),
+  if (inferInferenceSemanticFileHandleMethodKind(receiver.args().front(),
                                                  methodName,
                                                  semanticProgram,
                                                  semanticIndex,
@@ -325,13 +325,13 @@ inferInferenceSemanticDereferencedTryOperandResultKind(const Expr &operand,
                                                        bool &hasSemanticTargetOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticTargetOut = false;
-  if (!isSimpleCallName(operand, "dereference") || operand.args.size() != 1) {
+  if (!isSimpleCallName(operand, "dereference") || operand.args().size() != 1) {
     return false;
   }
 
   bool hasSemanticTarget = false;
   if (inferInferenceSemanticTryOperandResultKind(
-          operand.args.front(), semanticProgram, semanticIndex, kindOut, hasSemanticTarget)) {
+          operand.args().front(), semanticProgram, semanticIndex, kindOut, hasSemanticTarget)) {
     hasSemanticTargetOut = true;
     return true;
   }

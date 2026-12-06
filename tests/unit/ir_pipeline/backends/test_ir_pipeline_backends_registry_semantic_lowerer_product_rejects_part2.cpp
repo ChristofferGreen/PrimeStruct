@@ -11,13 +11,13 @@ TEST_CASE("bridge-path coverage rejects invalid helper name ids before lookup ga
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 5205;
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "count";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("count");
   callExpr.semanticNodeId = 5203;
-  callExpr.args.push_back(valuesExpr);
+  callExpr.mutableArgs().push_back(valuesExpr);
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
 
@@ -61,13 +61,13 @@ TEST_CASE("ir lowerer rejects stale semantic-product bridge-path metadata") {
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 5210;
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "count";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("count");
   callExpr.semanticNodeId = 5211;
-  callExpr.args.push_back(valuesExpr);
+  callExpr.mutableArgs().push_back(valuesExpr);
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
 
@@ -146,7 +146,7 @@ TEST_CASE("ir lowerer rejects missing semantic-product binding facts") {
   primec::Definition mainDef;
   mainDef.fullPath = "/main";
   primec::Expr param;
-  param.name = "value";
+  param.setName("value");
   param.semanticNodeId = 7;
   mainDef.parameters.push_back(param);
   program.definitions.push_back(mainDef);
@@ -171,7 +171,7 @@ TEST_CASE("ir lowerer rejects semantic-product binding facts missing resolved pa
   primec::Definition mainDef;
   mainDef.fullPath = "/main";
   primec::Expr param;
-  param.name = "value";
+  param.setName("value");
   param.semanticNodeId = 7;
   mainDef.parameters.push_back(param);
   program.definitions.push_back(mainDef);
@@ -219,12 +219,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product collection specialization
 
   primec::Expr bindingExpr;
   bindingExpr.isBinding = true;
-  bindingExpr.name = "values";
+  bindingExpr.setName("values");
   bindingExpr.semanticNodeId = 43;
   primec::Transform vectorTransform;
   vectorTransform.name = "vector";
   vectorTransform.templateArgs = {"i32"};
-  bindingExpr.transforms.push_back(vectorTransform);
+  bindingExpr.mutableTransforms().push_back(vectorTransform);
   mainDef.statements.push_back(bindingExpr);
   program.definitions.push_back(mainDef);
 
@@ -273,12 +273,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product array extent facts") {
 
   primec::Expr bindingExpr;
   bindingExpr.isBinding = true;
-  bindingExpr.name = "values";
+  bindingExpr.setName("values");
   bindingExpr.semanticNodeId = 43;
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"i32"};
-  bindingExpr.transforms.push_back(arrayTransform);
+  bindingExpr.mutableTransforms().push_back(arrayTransform);
   mainDef.statements.push_back(bindingExpr);
   program.definitions.push_back(mainDef);
 
@@ -327,12 +327,12 @@ TEST_CASE("ir lowerer rejects stale semantic-product collection metadata") {
 
   primec::Expr bindingExpr;
   bindingExpr.isBinding = true;
-  bindingExpr.name = "pairs";
+  bindingExpr.setName("pairs");
   bindingExpr.semanticNodeId = 43;
   primec::Transform mapTransform;
   mapTransform.name = "map";
   mapTransform.templateArgs = {"i32", "i64"};
-  bindingExpr.transforms.push_back(mapTransform);
+  bindingExpr.mutableTransforms().push_back(mapTransform);
   mainDef.statements.push_back(bindingExpr);
   program.definitions.push_back(mainDef);
 
@@ -482,15 +482,15 @@ TEST_CASE("ir lowerer rejects missing semantic-product local binding facts") {
   mainDef.semanticNodeId = 81;
 
   primec::Expr initializerExpr;
-  initializerExpr.kind = primec::Expr::Kind::Literal;
-  initializerExpr.literalValue = 1;
+  initializerExpr.setKind(primec::Expr::Kind::Literal);
+  initializerExpr.setLiteralValue(1);
   initializerExpr.intWidth = 32;
 
   primec::Expr bindingExpr;
   bindingExpr.isBinding = true;
-  bindingExpr.name = "selected";
+  bindingExpr.setName("selected");
   bindingExpr.semanticNodeId = 43;
-  bindingExpr.args.push_back(initializerExpr);
+  bindingExpr.mutableArgs().push_back(initializerExpr);
   mainDef.statements.push_back(bindingExpr);
   program.definitions.push_back(mainDef);
 
@@ -582,9 +582,9 @@ TEST_CASE("ir lowerer rejects missing semantic-product struct field metadata") {
   structTransform.name = "struct";
   structDef.transforms.push_back(structTransform);
   primec::Expr field;
-  field.kind = primec::Expr::Kind::Name;
+  field.setKind(primec::Expr::Kind::Name);
   field.isBinding = true;
-  field.name = "x";
+  field.setName("x");
   structDef.statements.push_back(field);
   program.definitions.push_back(structDef);
 
@@ -674,30 +674,30 @@ TEST_CASE("ir lowerer completeness checks keep deterministic first-failure order
   mainDef.semanticNodeId = 81;
 
   primec::Expr param;
-  param.name = "value";
+  param.setName("value");
   param.semanticNodeId = 45;
   primec::Transform paramArrayTransform;
   paramArrayTransform.name = "array";
   paramArrayTransform.templateArgs = {"string"};
-  param.transforms.push_back(paramArrayTransform);
+  param.mutableTransforms().push_back(paramArrayTransform);
   mainDef.parameters.push_back(param);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "callee";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("callee");
   callExpr.semanticNodeId = 46;
   mainDef.statements.push_back(callExpr);
 
   primec::Expr initializerExpr;
-  initializerExpr.kind = primec::Expr::Kind::Literal;
-  initializerExpr.literalValue = 1;
+  initializerExpr.setKind(primec::Expr::Kind::Literal);
+  initializerExpr.setLiteralValue(1);
   initializerExpr.intWidth = 32;
 
   primec::Expr bindingExpr;
   bindingExpr.isBinding = true;
-  bindingExpr.name = "selected";
+  bindingExpr.setName("selected");
   bindingExpr.semanticNodeId = 47;
-  bindingExpr.args.push_back(initializerExpr);
+  bindingExpr.mutableArgs().push_back(initializerExpr);
   mainDef.statements.push_back(bindingExpr);
   program.definitions.push_back(mainDef);
 
@@ -1019,12 +1019,12 @@ TEST_CASE("semantic-product local-auto call paths accept stdlib surface equivale
   mainDef.fullPath = "/main";
   primec::Expr selected;
   selected.isBinding = true;
-  selected.name = "selected";
+  selected.setName("selected");
   selected.semanticNodeId = 47;
   primec::Expr initializer;
-  initializer.kind = primec::Expr::Kind::Call;
-  initializer.name = "/std/collections/vectorAt__t25a78a513414c3bf";
-  selected.args.push_back(initializer);
+  initializer.setKind(primec::Expr::Kind::Call);
+  initializer.setName("/std/collections/vectorAt__t25a78a513414c3bf");
+  selected.mutableArgs().push_back(initializer);
   mainDef.statements.push_back(selected);
   program.definitions.push_back(mainDef);
 

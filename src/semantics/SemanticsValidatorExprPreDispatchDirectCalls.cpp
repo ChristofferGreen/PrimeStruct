@@ -49,11 +49,11 @@ bool isExperimentalKeyValueTypeText(const std::string &typeText) {
 
 bool isUnqualifiedCollectionAccessCall(const Expr &candidate,
                                        const std::string &helperName) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall ||
-      !candidate.namespacePrefix.empty() || candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
+      !candidate.namespacePrefix().empty() || candidate.name().empty()) {
     return false;
   }
-  std::string normalizedName = std::string(trimLeadingSlash(candidate.name));
+  std::string normalizedName = std::string(trimLeadingSlash(candidate.name()));
   if (normalizedName.find('/') != std::string::npos) {
     return false;
   }
@@ -135,21 +135,18 @@ bool isRemovedKeyValueCompatibilityPreDispatchHelperName(
 }
 
 bool isSourceSpelledCanonicalKeyValueAccessCall(const Expr &expr) {
-  const std::string &sourceName =
-      expr.sourceName.empty() ? expr.name : expr.sourceName;
+  const std::string &sourceName = expr.sourceName().empty() ? expr.name() : expr.sourceName();
   std::string helperName;
   return resolveKeyValueHelperNameWithGeneratedSuffix(sourceName, helperName);
 }
 
 bool isRootMapConstructorExpr(const Expr &candidate) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall ||
-      candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.name().empty()) {
     return false;
   }
-  std::string normalizedName = candidate.name;
-  if (!candidate.namespacePrefix.empty() &&
-      normalizedName.find('/') == std::string::npos) {
-    std::string normalizedPrefix = candidate.namespacePrefix;
+  std::string normalizedName = candidate.name();
+  if (!candidate.namespacePrefix().empty() && normalizedName.find('/') == std::string::npos) {
+    std::string normalizedPrefix = candidate.namespacePrefix();
     if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
       normalizedPrefix.erase(normalizedPrefix.begin());
     }
@@ -164,14 +161,12 @@ bool isRootMapConstructorExpr(const Expr &candidate) {
 }
 
 bool isPublishedMapConstructorExpr(const Expr &candidate) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall ||
-      candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.name().empty()) {
     return false;
   }
-  std::string normalizedName = candidate.name;
-  if (!candidate.namespacePrefix.empty() &&
-      normalizedName.find('/') == std::string::npos) {
-    std::string normalizedPrefix = candidate.namespacePrefix;
+  std::string normalizedName = candidate.name();
+  if (!candidate.namespacePrefix().empty() && normalizedName.find('/') == std::string::npos) {
+    std::string normalizedPrefix = candidate.namespacePrefix();
     if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
       normalizedPrefix.erase(normalizedPrefix.begin());
     }
@@ -189,8 +184,8 @@ bool isPublishedMapConstructorExpr(const Expr &candidate) {
 }
 
 std::vector<std::string> explicitMapConstructorTemplateArgs(const Expr &candidate) {
-  if (!candidate.templateArgs.empty()) {
-    return candidate.templateArgs;
+  if (!candidate.templateArgs().empty()) {
+    return candidate.templateArgs();
   }
   auto parseSpelledTemplateArgs = [](const std::string &name) {
     std::vector<std::string> parsed;
@@ -207,11 +202,11 @@ std::vector<std::string> explicitMapConstructorTemplateArgs(const Expr &candidat
     (void)splitTopLevelTemplateArgs(templateArgText, parsed);
     return parsed;
   };
-  std::vector<std::string> parsed = parseSpelledTemplateArgs(candidate.name);
+  std::vector<std::string> parsed = parseSpelledTemplateArgs(candidate.name());
   if (!parsed.empty()) {
     return parsed;
   }
-  return parseSpelledTemplateArgs(candidate.sourceName);
+  return parseSpelledTemplateArgs(candidate.sourceName());
 }
 
 std::string removedKeyValueCompatibilityHelperFromPath(std::string path) {
@@ -285,12 +280,11 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
   auto bareKeyValueWrapperHelperPath = [&](const Expr &candidate,
                                       std::string &helperNameOut) {
     helperNameOut.clear();
-    if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall ||
-        candidate.name.empty() || !candidate.namespacePrefix.empty()) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
+        candidate.name().empty() || !candidate.namespacePrefix().empty()) {
       return std::string();
     }
-    const std::string normalizedName =
-        std::string(trimLeadingSlash(candidate.name));
+    const std::string normalizedName = std::string(trimLeadingSlash(candidate.name()));
     if (!resolvePreDispatchKeyValueHelperMemberToken(
             normalizedName,
             helperNameOut) ||
@@ -329,8 +323,8 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
   auto failPreDispatchDirectCallDiagnostic = [&](std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
-  if (!expr.isMethodCall && expr.name.rfind("/file/", 0) == 0) {
-    resolvedOut = expr.name;
+  if (!expr.isMethodCall && expr.name().rfind("/file/", 0) == 0) {
+    resolvedOut = expr.name();
     return true;
   }
   if (!expr.isMethodCall && resolvedOut == "/file_error/why") {
@@ -340,17 +334,17 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
     return true;
   }
   const std::string explicitCallPath = [&]() {
-    if (expr.isMethodCall || expr.name.empty()) {
+    if (expr.isMethodCall || expr.name().empty()) {
       return std::string{};
     }
-    if (expr.name.front() == '/') {
-      return expr.name;
+    if (expr.name().front() == '/') {
+      return expr.name();
     }
-    std::string prefix = expr.namespacePrefix;
+    std::string prefix = expr.namespacePrefix();
     if (!prefix.empty() && prefix.front() != '/') {
       prefix.insert(prefix.begin(), '/');
     }
-    return prefix.empty() ? "/" + expr.name : prefix + "/" + expr.name;
+    return prefix.empty() ? "/" + expr.name() : prefix + "/" + expr.name();
   }();
   std::string removedKeyValueCompatibilityHelper =
       removedKeyValueCompatibilityHelperFromPath(resolvedOut);
@@ -409,7 +403,7 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
       handledOut = false;
       return true;
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failPreDispatchDirectCallDiagnostic(
           "block arguments require a definition target: " + removedPath);
     }
@@ -423,7 +417,7 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
                 collection_helpers::isTryAtHelperName(removedKeyValueCompatibilityHelper))
                    ? 2
                    : 3);
-    if (expr.args.size() != expectedArgCount) {
+    if (expr.args().size() != expectedArgCount) {
       return failPreDispatchDirectCallDiagnostic(
           "argument count mismatch for " + removedPath);
     }
@@ -473,7 +467,7 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
           : std::vector<std::string>{};
   if ((isExplicitRootMapConstructor || isExplicitPublishedMapConstructor) &&
       !mapConstructorTemplateArgs.empty()) {
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failPreDispatchDirectCallDiagnostic(
           "block arguments require a definition target: " + resolvedOut);
     }
@@ -481,7 +475,7 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
       return failPreDispatchDirectCallDiagnostic(
           "map requires exactly two template arguments");
     }
-    if (expr.args.size() % 2 != 0) {
+    if (expr.args().size() % 2 != 0) {
       return failPreDispatchDirectCallDiagnostic(
           "map constructor requires key/value argument pairs");
     }
@@ -490,12 +484,12 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
                                           nullptr, keyError)) {
       return failPreDispatchDirectCallDiagnostic(std::move(keyError));
     }
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       if (!validateExpr(params, locals, arg)) {
         return false;
       }
     }
-    if (!expr.args.empty()) {
+    if (!expr.args().empty()) {
       const Definition *currentDef = nullptr;
       if (!state_.currentValidationState.context.definitionPath.empty()) {
         auto currentDefIt =
@@ -506,7 +500,7 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
       }
       const std::vector<std::string> *definitionTemplateArgs =
           currentDef == nullptr ? nullptr : &currentDef->templateArgs;
-      std::string definitionNamespacePrefix = expr.namespacePrefix;
+      std::string definitionNamespacePrefix = expr.namespacePrefix();
       if (currentDef != nullptr && definitionNamespacePrefix.empty()) {
         definitionNamespacePrefix = currentDef->namespacePrefix;
       }
@@ -521,14 +515,14 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
             valueType);
       }
     }
-    for (std::size_t i = 0; i < expr.args.size(); i += 2) {
-      if (i + 1 >= expr.args.size()) {
-        if (!validateExpr(params, locals, expr.args[i])) {
+    for (std::size_t i = 0; i < expr.args().size(); i += 2) {
+      if (i + 1 >= expr.args().size()) {
+        if (!validateExpr(params, locals, expr.args()[i])) {
           return false;
         }
         break;
       }
-      if (!validateCollectionElementType(expr.args[i],
+      if (!validateCollectionElementType(expr.args()[i],
                                          mapConstructorTemplateArgs[0],
                                          "argument type mismatch for " +
                                              canonicalKeyValueHelperPathLocal("map") +
@@ -538,7 +532,7 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
                                          dispatchBootstrap.dispatchResolvers)) {
         return false;
       }
-      if (!validateCollectionElementType(expr.args[i + 1],
+      if (!validateCollectionElementType(expr.args()[i + 1],
                                          mapConstructorTemplateArgs[1],
                                          "argument type mismatch for " +
                                              canonicalKeyValueHelperPathLocal("map") +
@@ -553,27 +547,27 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
 
   {
     if (isResolvedKeyValueConstructorPath(resolvedOut)) {
-      if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+      if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
         return failPreDispatchDirectCallDiagnostic(
             "block arguments require a definition target: " + resolvedOut);
       }
-      if (expr.args.size() % 2 == 0) {
+      if (expr.args().size() % 2 == 0) {
         std::vector<std::string> mapTemplateArgs =
             explicitMapConstructorTemplateArgs(expr);
 
         if (mapTemplateArgs.size() == 2) {
-          for (const auto &arg : expr.args) {
+          for (const auto &arg : expr.args()) {
             if (!validateExpr(params, locals, arg)) {
               return false;
             }
           }
-          for (std::size_t i = 0; i < expr.args.size(); i += 2) {
-            if (i + 1 >= expr.args.size()) {
+          for (std::size_t i = 0; i < expr.args().size(); i += 2) {
+            if (i + 1 >= expr.args().size()) {
               break;
             }
-            ReturnKind keyArgKind = inference_.inferExprReturnKind(expr.args[i], params, locals);
+            ReturnKind keyArgKind = inference_.inferExprReturnKind(expr.args()[i], params, locals);
             ReturnKind valueArgKind =
-                inference_.inferExprReturnKind(expr.args[i + 1], params, locals);
+                inference_.inferExprReturnKind(expr.args()[i + 1], params, locals);
             ReturnKind expectedKeyKind =
                 returnKindForTypeName(normalizeBindingTypeName(mapTemplateArgs[0]));
             ReturnKind expectedValueKind =
@@ -599,12 +593,12 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
   }
 
   auto sourceMethodKeyValueHelperName = [](const Expr &candidate) -> std::string {
-    if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall ||
-        !candidate.sourceIsMethodCall || !candidate.namespacePrefix.empty() ||
-        candidate.name.empty()) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
+        !candidate.sourceIsMethodCall || !candidate.namespacePrefix().empty() ||
+        candidate.name().empty()) {
       return {};
     }
-    std::string helperName = candidate.name;
+    std::string helperName = candidate.name();
     if (!helperName.empty() && helperName.front() == '/') {
       helperName.erase(helperName.begin());
     }
@@ -620,22 +614,22 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
     return {};
   };
   if (const std::string helperName = sourceMethodKeyValueHelperName(expr);
-      !helperName.empty() && !expr.args.empty()) {
+      !helperName.empty() && !expr.args().empty()) {
     const size_t receiverIndex =
         nameResolver_.keyValueHelperReceiverIndex(expr, dispatchBootstrap.dispatchResolvers);
-    if (receiverIndex < expr.args.size()) {
+    if (receiverIndex < expr.args().size()) {
       std::string keyType;
       std::string valueType;
       const bool isKeyValueReceiver =
           dispatchBootstrap.dispatchResolvers.resolveMapTarget != nullptr &&
           dispatchBootstrap.dispatchResolvers.resolveMapTarget(
-              expr.args[receiverIndex], keyType, valueType);
+              expr.args()[receiverIndex], keyType, valueType);
       keyType.clear();
       valueType.clear();
       const bool isExperimentalKeyValueReceiver =
           dispatchBootstrap.dispatchResolvers.resolveKeyValueTarget != nullptr &&
           dispatchBootstrap.dispatchResolvers.resolveKeyValueTarget(
-              expr.args[receiverIndex], keyType, valueType);
+              expr.args()[receiverIndex], keyType, valueType);
       if (isKeyValueReceiver || isExperimentalKeyValueReceiver) {
         resolvedOut = nameResolver_.preferredBareKeyValueHelperTarget(helperName);
       }
@@ -647,7 +641,7 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
         isExperimentalKeyValueTypeText(receiverTypeText)) {
       return true;
     }
-    if (candidate.kind != Expr::Kind::Call) {
+    if (candidate.kind() != Expr::Kind::Call) {
       return false;
     }
     auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(candidate));
@@ -710,10 +704,9 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
       !nameResolver_.hasDeclaredDefinitionPath(resolvedOut)) {
     const size_t receiverIndex =
         nameResolver_.keyValueHelperReceiverIndex(expr, dispatchBootstrap.dispatchResolvers);
-    if (receiverIndex < expr.args.size()) {
-      const Expr &receiverExpr = expr.args[receiverIndex];
-      if (receiverExpr.kind == Expr::Kind::Call &&
-          !isRootMapConstructorExpr(receiverExpr) &&
+    if (receiverIndex < expr.args().size()) {
+      const Expr &receiverExpr = expr.args()[receiverIndex];
+      if (receiverExpr.kind() == Expr::Kind::Call && !isRootMapConstructorExpr(receiverExpr) &&
           !isPublishedMapConstructorExpr(receiverExpr) &&
           !validateExpr(params, locals, receiverExpr)) {
         return false;
@@ -735,7 +728,7 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
           !isPublishedMapConstructorExpr(receiverExpr)) {
         std::string receiverTypeText;
         bool isNamedReferenceReceiver = false;
-        if (receiverExpr.kind == Expr::Kind::Name &&
+        if (receiverExpr.kind() == Expr::Kind::Name &&
             inference_.inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText)) {
           std::string receiverBase;
           std::string receiverArg;
@@ -802,29 +795,28 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
     }
   }
 
-  if (expr.isMethodCall && expr.args.size() == 1 &&
-      (expr.name == "count" || expr.name == "capacity")) {
+  if (expr.isMethodCall && expr.args().size() == 1 &&
+      (expr.name() == "count" || expr.name() == "capacity")) {
     std::string receiverCollectionTypePath;
-    if (expr.args.front().kind == Expr::Kind::Call &&
+    if (expr.args().front().kind() == Expr::Kind::Call &&
         nameResolver_.resolveCallCollectionTypePath(
-            expr.args.front(), params, locals, receiverCollectionTypePath) &&
+            expr.args().front(), params, locals, receiverCollectionTypePath) &&
         collection_helpers::isCollectionFamilyRoot(receiverCollectionTypePath,
                                                    collection_helpers::CollectionFamily::Vector)) {
-      if ((expr.name == "count" || expr.name == "capacity") &&
-          expr.templateArgs.empty() && !expr.hasBodyArguments &&
-          expr.bodyArguments.empty()) {
-        rewrittenExprOut = expr.args.front();
+      if ((expr.name() == "count" || expr.name() == "capacity") && expr.templateArgs().empty() &&
+          !expr.hasBodyArguments && expr.bodyArguments().empty()) {
+        rewrittenExprOut = expr.args().front();
         return true;
       }
       rewrittenExprOut = expr;
       rewrittenExprOut->isMethodCall = false;
-      rewrittenExprOut->namespacePrefix.clear();
-      rewrittenExprOut->name = expr.name;
+      rewrittenExprOut->mutableNamespacePrefix().clear();
+      rewrittenExprOut->setName(expr.name());
       return true;
     }
   }
 
-  if (!expr.isMethodCall && expr.args.size() == 2) {
+  if (!expr.isMethodCall && expr.args().size() == 2) {
     std::string builtinAccessName;
     auto hasVisibleStdlibKeyValueAccessDefinition = [&](const std::string &helperName) {
       const std::string path = canonicalKeyValueHelperPathLocal(helperName);
@@ -844,14 +836,14 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
       std::string keyValueKeyType;
       std::string keyValueValueType;
       if (dispatchBootstrap.dispatchResolvers.resolveMapTarget(
-              expr.args.front(), keyValueKeyType, keyValueValueType)) {
-        const Expr &keyExpr = expr.args[1];
+              expr.args().front(), keyValueKeyType, keyValueValueType)) {
+        const Expr &keyExpr = expr.args()[1];
         if (!keyValueKeyType.empty()) {
           if (normalizeBindingTypeName(keyValueKeyType) == "string") {
             if (!nameResolver_.isStringExprForArgumentValidation(
                     keyExpr, dispatchBootstrap.dispatchResolvers)) {
               return failPreDispatchDirectCallKeyValueKeyMismatch(
-                  builtinAccessName, keyValueKeyType, expr.args.front());
+                  builtinAccessName, keyValueKeyType, expr.args().front());
             }
           } else {
             const ReturnKind keyKind =
@@ -860,18 +852,18 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
               if (dispatchBootstrap.dispatchResolvers.resolveStringTarget(
                       keyExpr)) {
                 return failPreDispatchDirectCallKeyValueKeyMismatch(
-                    builtinAccessName, keyValueKeyType, expr.args.front());
+                    builtinAccessName, keyValueKeyType, expr.args().front());
               }
               const ReturnKind indexKind = inference_.inferExprReturnKind(keyExpr, params, locals);
               if (indexKind != ReturnKind::Unknown && indexKind != keyKind) {
                 return failPreDispatchDirectCallKeyValueKeyMismatch(
-                    builtinAccessName, keyValueKeyType, expr.args.front());
+                    builtinAccessName, keyValueKeyType, expr.args().front());
               }
             }
           }
         }
-        if (!validateExpr(params, locals, expr.args.front()) ||
-            !validateExpr(params, locals, expr.args[1])) {
+        if (!validateExpr(params, locals, expr.args().front()) ||
+            !validateExpr(params, locals, expr.args()[1])) {
           return false;
         }
         handledOut = true;
@@ -887,9 +879,8 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
       const bool hasBareKeyValueOperands = nameResolver_.bareKeyValueHelperOperandIndices(
           expr, dispatchBootstrap.dispatchResolvers, receiverIndex, keyIndex);
       const Expr &receiverExpr =
-          hasBareKeyValueOperands ? expr.args[receiverIndex] : expr.args.front();
-      const Expr &keyExpr =
-          hasBareKeyValueOperands ? expr.args[keyIndex] : expr.args[1];
+          hasBareKeyValueOperands ? expr.args()[receiverIndex] : expr.args().front();
+      const Expr &keyExpr = hasBareKeyValueOperands ? expr.args()[keyIndex] : expr.args()[1];
       std::string receiverTypeText;
       std::string keyValueKeyType;
       std::string keyValueValueType;
@@ -925,8 +916,8 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
             }
           }
         }
-        if (!validateExpr(params, locals, expr.args.front()) ||
-            !validateExpr(params, locals, expr.args[1])) {
+        if (!validateExpr(params, locals, expr.args().front()) ||
+            !validateExpr(params, locals, expr.args()[1])) {
           return false;
         }
         handledOut = true;
@@ -950,14 +941,12 @@ bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
              isExperimentalKeyValueReceiverExpr(candidate);
     };
     if (getBuiltinArrayAccessName(expr, builtinAccessName) &&
-        isUnqualifiedCollectionAccessCall(expr, builtinAccessName) &&
-        expr.args.size() == 2 &&
-        ((dispatchBootstrap.dispatchResolvers.resolveDirectKeyValueTarget !=
-          nullptr &&
-          (resolvesNonRootExperimentalKeyValueTarget(expr.args.front()) ||
-           resolvesNonRootExperimentalKeyValueTarget(expr.args[1]))) ||
-         isNonRootExperimentalKeyValueReceiverExpr(expr.args.front()) ||
-         isNonRootExperimentalKeyValueReceiverExpr(expr.args[1]))) {
+        isUnqualifiedCollectionAccessCall(expr, builtinAccessName) && expr.args().size() == 2 &&
+        ((dispatchBootstrap.dispatchResolvers.resolveDirectKeyValueTarget != nullptr &&
+          (resolvesNonRootExperimentalKeyValueTarget(expr.args().front()) ||
+           resolvesNonRootExperimentalKeyValueTarget(expr.args()[1]))) ||
+         isNonRootExperimentalKeyValueReceiverExpr(expr.args().front()) ||
+         isNonRootExperimentalKeyValueReceiverExpr(expr.args()[1]))) {
       return failPreDispatchDirectCallDiagnostic(
           "unknown call target: " + canonicalKeyValueHelperPathLocal(builtinAccessName));
     }

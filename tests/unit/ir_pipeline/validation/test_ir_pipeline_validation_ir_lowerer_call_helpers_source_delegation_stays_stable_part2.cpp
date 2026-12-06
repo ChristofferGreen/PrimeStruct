@@ -111,13 +111,13 @@ TEST_CASE("ir lowerer semantic-product adapter uses on_error semantic-id matches
 
 TEST_CASE("ir lowerer semantic-product adapter ignores local-auto initializer-path fallback") {
   primec::Expr initCall;
-  initCall.kind = primec::Expr::Kind::Call;
-  initCall.name = "id";
+  initCall.setKind(primec::Expr::Kind::Call);
+  initCall.setName("id");
   initCall.semanticNodeId = 7101;
 
   primec::Expr localBinding = primec::validation_test_support::makeBindingNameExpr("value");
   localBinding.semanticNodeId = 0;
-  localBinding.args = {initCall};
+  localBinding.mutableArgs() = {initCall};
 
   primec::SemanticProgram semanticProgram;
   semanticProgram.directCallTargets.push_back(primec::SemanticProgramDirectCallTarget{
@@ -181,13 +181,13 @@ TEST_CASE("ir lowerer semantic-product adapter ignores local-auto initializer-pa
 
 TEST_CASE("ir lowerer semantic-product index does not expose local-auto path fallback") {
   primec::Expr initCall;
-  initCall.kind = primec::Expr::Kind::Call;
-  initCall.name = "id";
+  initCall.setKind(primec::Expr::Kind::Call);
+  initCall.setName("id");
   initCall.semanticNodeId = 7301;
 
   primec::Expr localBinding = primec::validation_test_support::makeBindingNameExpr("value");
   localBinding.semanticNodeId = 0;
-  localBinding.args = {initCall};
+  localBinding.mutableArgs() = {initCall};
 
   primec::SemanticProgram semanticProgram;
   semanticProgram.directCallTargets.push_back(primec::SemanticProgramDirectCallTarget{
@@ -250,13 +250,13 @@ TEST_CASE("ir lowerer semantic-product index does not expose local-auto path fal
 
 TEST_CASE("ir lowerer semantic-product adapter uses local-auto semantic-id matches without path fallback") {
   primec::Expr initCall;
-  initCall.kind = primec::Expr::Kind::Call;
-  initCall.name = "id";
+  initCall.setKind(primec::Expr::Kind::Call);
+  initCall.setName("id");
   initCall.semanticNodeId = 7201;
 
   primec::Expr localBinding = primec::validation_test_support::makeBindingNameExpr("value");
   localBinding.semanticNodeId = 7202;
-  localBinding.args = {initCall};
+  localBinding.mutableArgs() = {initCall};
 
   primec::SemanticProgram semanticProgram;
   semanticProgram.directCallTargets.push_back(primec::SemanticProgramDirectCallTarget{
@@ -418,8 +418,8 @@ TEST_CASE("ir lowerer semantic-product adapter ignores binding scope-name fallba
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(7401, 0);
 
   primec::Expr staleBindingExpr;
-  staleBindingExpr.kind = primec::Expr::Kind::Name;
-  staleBindingExpr.name = "selected";
+  staleBindingExpr.setKind(primec::Expr::Kind::Name);
+  staleBindingExpr.setName("selected");
   staleBindingExpr.semanticNodeId = 7402;
 
   const auto adapter = primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
@@ -455,8 +455,8 @@ TEST_CASE("ir lowerer statement binding helper consumes semantic-product index d
   bindingExpr.semanticNodeId = 7501;
 
   primec::Expr initExpr;
-  initExpr.kind = primec::Expr::Kind::Name;
-  initExpr.name = "selected";
+  initExpr.setKind(primec::Expr::Kind::Name);
+  initExpr.setName("selected");
 
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
@@ -507,8 +507,8 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic initializer bind
   primec::Expr bindingExpr = primec::validation_test_support::makeBindingNameExpr("selected");
 
   primec::Expr initExpr;
-  initExpr.kind = primec::Expr::Kind::Name;
-  initExpr.name = "source";
+  initExpr.setKind(primec::Expr::Kind::Name);
+  initExpr.setName("source");
   initExpr.semanticNodeId = 7601;
 
   primec::ir_lowerer::LocalInfo staleLocalInfo;
@@ -547,8 +547,8 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic initializer bind
 
 TEST_CASE("ir lowerer semantic-product adapter ignores query resolved-path fallback") {
   primec::Expr queryExpr;
-  queryExpr.kind = primec::Expr::Kind::Call;
-  queryExpr.name = "lookup";
+  queryExpr.setKind(primec::Expr::Kind::Call);
+  queryExpr.setName("lookup");
   queryExpr.semanticNodeId = 8101;
 
   primec::SemanticProgram semanticProgram;
@@ -594,8 +594,8 @@ TEST_CASE("ir lowerer semantic-product adapter ignores query resolved-path fallb
 
 TEST_CASE("ir lowerer semantic-product adapter uses query semantic-id matches without path fallback") {
   primec::Expr queryExpr;
-  queryExpr.kind = primec::Expr::Kind::Call;
-  queryExpr.name = "lookup";
+  queryExpr.setKind(primec::Expr::Kind::Call);
+  queryExpr.setName("lookup");
   queryExpr.semanticNodeId = 8202;
 
   primec::SemanticProgram semanticProgram;
@@ -661,8 +661,8 @@ TEST_CASE("ir lowerer semantic-product adapter uses query semantic-id matches wi
 
 TEST_CASE("ir lowerer semantic-product adapter uses published query semantic-id without path fallback") {
   primec::Expr queryExpr;
-  queryExpr.kind = primec::Expr::Kind::Call;
-  queryExpr.name = "lookup";
+  queryExpr.setKind(primec::Expr::Kind::Call);
+  queryExpr.setName("lookup");
   queryExpr.sourceLine = 19;
   queryExpr.sourceColumn = 5;
   queryExpr.semanticNodeId = 8303;
@@ -729,8 +729,8 @@ TEST_CASE("ir lowerer semantic-product adapter uses published query semantic-id 
 
 TEST_CASE("ir lowerer semantic-product index does not expose query path fallback") {
   primec::Expr queryExpr;
-  queryExpr.kind = primec::Expr::Kind::Call;
-  queryExpr.name = "lookup";
+  queryExpr.setKind(primec::Expr::Kind::Call);
+  queryExpr.setName("lookup");
   queryExpr.semanticNodeId = 8101;
 
   primec::SemanticProgram semanticProgram;
@@ -774,8 +774,8 @@ TEST_CASE("ir lowerer semantic-product index does not expose query path fallback
 
 TEST_CASE("ir lowerer semantic-product index ignores raw query facts without published lookup") {
   primec::Expr queryExpr;
-  queryExpr.kind = primec::Expr::Kind::Call;
-  queryExpr.name = "lookup";
+  queryExpr.setKind(primec::Expr::Kind::Call);
+  queryExpr.setName("lookup");
   queryExpr.semanticNodeId = 8102;
 
   primec::SemanticProgram semanticProgram;
@@ -805,14 +805,14 @@ TEST_CASE("ir lowerer semantic-product index ignores raw query facts without pub
 
 TEST_CASE("ir lowerer semantic-product adapter ignores try operand-path fallback") {
   primec::Expr operandExpr;
-  operandExpr.kind = primec::Expr::Kind::Call;
-  operandExpr.name = "lookup";
+  operandExpr.setKind(primec::Expr::Kind::Call);
+  operandExpr.setName("lookup");
   operandExpr.semanticNodeId = 9101;
 
   primec::Expr tryExpr;
-  tryExpr.kind = primec::Expr::Kind::Call;
-  tryExpr.name = "try";
-  tryExpr.args = {operandExpr};
+  tryExpr.setKind(primec::Expr::Kind::Call);
+  tryExpr.setName("try");
+  tryExpr.mutableArgs() = {operandExpr};
   tryExpr.semanticNodeId = 0;
   tryExpr.sourceLine = 33;
   tryExpr.sourceColumn = 9;
@@ -860,14 +860,14 @@ TEST_CASE("ir lowerer semantic-product adapter ignores try operand-path fallback
 
 TEST_CASE("ir lowerer semantic-product adapter uses try semantic-id matches without path fallback") {
   primec::Expr operandExpr;
-  operandExpr.kind = primec::Expr::Kind::Call;
-  operandExpr.name = "lookup";
+  operandExpr.setKind(primec::Expr::Kind::Call);
+  operandExpr.setName("lookup");
   operandExpr.semanticNodeId = 9201;
 
   primec::Expr tryExpr;
-  tryExpr.kind = primec::Expr::Kind::Call;
-  tryExpr.name = "try";
-  tryExpr.args = {operandExpr};
+  tryExpr.setKind(primec::Expr::Kind::Call);
+  tryExpr.setName("try");
+  tryExpr.mutableArgs() = {operandExpr};
   tryExpr.semanticNodeId = 9202;
   tryExpr.sourceLine = 41;
   tryExpr.sourceColumn = 11;
@@ -935,8 +935,8 @@ TEST_CASE("ir lowerer semantic-product adapter uses try semantic-id matches with
 
 TEST_CASE("ir lowerer semantic-product index ignores raw try facts without published lookup") {
   primec::Expr tryExpr;
-  tryExpr.kind = primec::Expr::Kind::Call;
-  tryExpr.name = "try";
+  tryExpr.setKind(primec::Expr::Kind::Call);
+  tryExpr.setName("try");
   tryExpr.semanticNodeId = 9203;
   tryExpr.sourceLine = 42;
   tryExpr.sourceColumn = 13;
@@ -969,14 +969,14 @@ TEST_CASE("ir lowerer semantic-product index ignores raw try facts without publi
 
 TEST_CASE("ir lowerer semantic-product index does not expose try operand-path fallback") {
   primec::Expr operandExpr;
-  operandExpr.kind = primec::Expr::Kind::Call;
-  operandExpr.name = "lookup";
+  operandExpr.setKind(primec::Expr::Kind::Call);
+  operandExpr.setName("lookup");
   operandExpr.semanticNodeId = 9101;
 
   primec::Expr tryExpr;
-  tryExpr.kind = primec::Expr::Kind::Call;
-  tryExpr.name = "try";
-  tryExpr.args = {operandExpr};
+  tryExpr.setKind(primec::Expr::Kind::Call);
+  tryExpr.setName("try");
+  tryExpr.mutableArgs() = {operandExpr};
   tryExpr.semanticNodeId = 0;
   tryExpr.sourceLine = 33;
   tryExpr.sourceColumn = 9;
@@ -1030,8 +1030,8 @@ TEST_CASE("ir lowerer call helpers keep slashless map import aliases raw") {
   const auto resolveExprPath = primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "count_alias";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("count_alias");
   CHECK(primec::ir_lowerer::resolveDefinitionCall(callExpr, defMap, resolveExprPath) == nullptr);
 }
 
@@ -1044,22 +1044,22 @@ TEST_CASE("ir lowerer call helpers keep explicit canonical map contains and tryA
       {canonicalMapContainsDef.fullPath, &canonicalMapContainsDef},
       {canonicalMapTryAtDef.fullPath, &canonicalMapTryAtDef},
   };
-  const auto resolveExprPath = [](const primec::Expr &expr) { return expr.name; };
+  const auto resolveExprPath = [](const primec::Expr &expr) { return expr.name(); };
 
   primec::Expr containsCall;
-  containsCall.kind = primec::Expr::Kind::Call;
-  containsCall.name = "/std/collections/map/contains";
+  containsCall.setKind(primec::Expr::Kind::Call);
+  containsCall.setName("/std/collections/map/contains");
   primec::Expr valuesArg;
-  valuesArg.kind = primec::Expr::Kind::Name;
-  valuesArg.name = "values";
+  valuesArg.setKind(primec::Expr::Kind::Name);
+  valuesArg.setName("values");
   primec::Expr keyArg;
-  keyArg.kind = primec::Expr::Kind::Literal;
+  keyArg.setKind(primec::Expr::Kind::Literal);
   keyArg.intWidth = 32;
-  keyArg.literalValue = 1;
-  containsCall.args = {valuesArg, keyArg};
+  keyArg.setLiteralValue(1);
+  containsCall.mutableArgs() = {valuesArg, keyArg};
 
   primec::Expr tryAtCall = containsCall;
-  tryAtCall.name = "/std/collections/map/tryAt";
+  tryAtCall.setName("/std/collections/map/tryAt");
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(containsCall, defMap, resolveExprPath) ==
         &canonicalMapContainsDef);
@@ -1094,53 +1094,52 @@ TEST_CASE("ir lowerer call helpers keep explicit map helper same-path defs") {
       {aliasMapAtDef.fullPath, &aliasMapAtDef},
       {aliasMapAtUnsafeDef.fullPath, &aliasMapAtUnsafeDef},
   };
-  const auto resolveExprPath = [](const primec::Expr &expr) { return expr.name; };
-  const auto resolveExprPathWithCanonicalAliasAccessFallback =
-      [](const primec::Expr &expr) {
-        if (expr.name == "/map/at") {
-          return std::string("/std/collections/map/at");
-        }
-        if (expr.name == "/map/at_unsafe") {
-          return std::string("/std/collections/map/at_unsafe");
-        }
-        return expr.name;
-      };
+  const auto resolveExprPath = [](const primec::Expr &expr) { return expr.name(); };
+  const auto resolveExprPathWithCanonicalAliasAccessFallback = [](const primec::Expr &expr) {
+    if (expr.name() == "/map/at") {
+      return std::string("/std/collections/map/at");
+    }
+    if (expr.name() == "/map/at_unsafe") {
+      return std::string("/std/collections/map/at_unsafe");
+    }
+    return expr.name();
+  };
 
   primec::Expr valuesArg;
-  valuesArg.kind = primec::Expr::Kind::Name;
-  valuesArg.name = "values";
+  valuesArg.setKind(primec::Expr::Kind::Name);
+  valuesArg.setName("values");
   primec::Expr keyArg;
-  keyArg.kind = primec::Expr::Kind::Literal;
+  keyArg.setKind(primec::Expr::Kind::Literal);
   keyArg.intWidth = 32;
-  keyArg.literalValue = 1;
+  keyArg.setLiteralValue(1);
 
   primec::Expr canonicalCountCall;
-  canonicalCountCall.kind = primec::Expr::Kind::Call;
-  canonicalCountCall.name = "/std/collections/map/count";
-  canonicalCountCall.args = {valuesArg};
+  canonicalCountCall.setKind(primec::Expr::Kind::Call);
+  canonicalCountCall.setName("/std/collections/map/count");
+  canonicalCountCall.mutableArgs() = {valuesArg};
 
   primec::Expr canonicalAtCall;
-  canonicalAtCall.kind = primec::Expr::Kind::Call;
-  canonicalAtCall.name = "/std/collections/map/at";
-  canonicalAtCall.args = {valuesArg, keyArg};
+  canonicalAtCall.setKind(primec::Expr::Kind::Call);
+  canonicalAtCall.setName("/std/collections/map/at");
+  canonicalAtCall.mutableArgs() = {valuesArg, keyArg};
 
   primec::Expr aliasCountCall = canonicalCountCall;
-  aliasCountCall.name = "/map/count";
+  aliasCountCall.setName("/map/count");
 
   primec::Expr aliasContainsCall = canonicalAtCall;
-  aliasContainsCall.name = "/map/contains";
+  aliasContainsCall.setName("/map/contains");
 
   primec::Expr aliasTryAtCall = canonicalAtCall;
-  aliasTryAtCall.name = "/map/tryAt";
+  aliasTryAtCall.setName("/map/tryAt");
 
   primec::Expr aliasAtCall = canonicalAtCall;
-  aliasAtCall.name = "/map/at";
+  aliasAtCall.setName("/map/at");
 
   primec::Expr canonicalAtUnsafeCall = canonicalAtCall;
-  canonicalAtUnsafeCall.name = "/std/collections/map/at_unsafe";
+  canonicalAtUnsafeCall.setName("/std/collections/map/at_unsafe");
 
   primec::Expr aliasAtUnsafeCall = canonicalAtUnsafeCall;
-  aliasAtUnsafeCall.name = "/map/at_unsafe";
+  aliasAtUnsafeCall.setName("/map/at_unsafe");
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(canonicalCountCall, defMap, resolveExprPath) ==
         &canonicalMapCountDef);
@@ -1185,56 +1184,56 @@ TEST_CASE("ir lowerer call helpers keep bare semantic map sugar on canonical def
       {canonicalMapAtUnsafeDef.fullPath, &canonicalMapAtUnsafeDef},
   };
   const auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.name == "count") {
+    if (expr.name() == "count") {
       return std::string("/std/collections/map/count");
     }
-    if (expr.name == "contains") {
+    if (expr.name() == "contains") {
       return std::string("/std/collections/map/contains");
     }
-    if (expr.name == "tryAt") {
+    if (expr.name() == "tryAt") {
       return std::string("/std/collections/map/tryAt");
     }
-    if (expr.name == "at") {
+    if (expr.name() == "at") {
       return std::string("/std/collections/map/at");
     }
-    if (expr.name == "at_unsafe") {
+    if (expr.name() == "at_unsafe") {
       return std::string("/std/collections/map/at_unsafe");
     }
-    return expr.name;
+    return expr.name();
   };
 
   primec::Expr valuesArg;
-  valuesArg.kind = primec::Expr::Kind::Name;
-  valuesArg.name = "values";
+  valuesArg.setKind(primec::Expr::Kind::Name);
+  valuesArg.setName("values");
   primec::Expr keyArg;
-  keyArg.kind = primec::Expr::Kind::Literal;
+  keyArg.setKind(primec::Expr::Kind::Literal);
   keyArg.intWidth = 32;
-  keyArg.literalValue = 1;
+  keyArg.setLiteralValue(1);
 
   primec::Expr countCall;
-  countCall.kind = primec::Expr::Kind::Call;
-  countCall.name = "count";
+  countCall.setKind(primec::Expr::Kind::Call);
+  countCall.setName("count");
   countCall.semanticNodeId = 91;
-  countCall.args = {valuesArg};
+  countCall.mutableArgs() = {valuesArg};
 
   primec::Expr containsCall;
-  containsCall.kind = primec::Expr::Kind::Call;
-  containsCall.name = "contains";
+  containsCall.setKind(primec::Expr::Kind::Call);
+  containsCall.setName("contains");
   containsCall.semanticNodeId = 92;
-  containsCall.args = {valuesArg, keyArg};
+  containsCall.mutableArgs() = {valuesArg, keyArg};
 
   primec::Expr tryAtCall = containsCall;
-  tryAtCall.name = "tryAt";
+  tryAtCall.setName("tryAt");
   tryAtCall.semanticNodeId = 93;
 
   primec::Expr atCall;
-  atCall.kind = primec::Expr::Kind::Call;
-  atCall.name = "at";
+  atCall.setKind(primec::Expr::Kind::Call);
+  atCall.setName("at");
   atCall.semanticNodeId = 94;
-  atCall.args = {valuesArg, keyArg};
+  atCall.mutableArgs() = {valuesArg, keyArg};
 
   primec::Expr atUnsafeCall = atCall;
-  atUnsafeCall.name = "at_unsafe";
+  atUnsafeCall.setName("at_unsafe");
   atUnsafeCall.semanticNodeId = 95;
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(countCall, defMap, resolveExprPath) ==
@@ -1259,30 +1258,30 @@ TEST_CASE("ir lowerer call helpers resolve bare non-semantic contains and tryAt 
       {canonicalMapTryAtDef.fullPath, &canonicalMapTryAtDef},
   };
   const auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.name == "contains") {
+    if (expr.name() == "contains") {
       return std::string("/std/collections/map/contains");
     }
-    if (expr.name == "tryAt") {
+    if (expr.name() == "tryAt") {
       return std::string("/std/collections/map/tryAt");
     }
-    return expr.name;
+    return expr.name();
   };
 
   primec::Expr valuesArg;
-  valuesArg.kind = primec::Expr::Kind::Name;
-  valuesArg.name = "values";
+  valuesArg.setKind(primec::Expr::Kind::Name);
+  valuesArg.setName("values");
   primec::Expr keyArg;
-  keyArg.kind = primec::Expr::Kind::Literal;
+  keyArg.setKind(primec::Expr::Kind::Literal);
   keyArg.intWidth = 32;
-  keyArg.literalValue = 1;
+  keyArg.setLiteralValue(1);
 
   primec::Expr containsCall;
-  containsCall.kind = primec::Expr::Kind::Call;
-  containsCall.name = "contains";
-  containsCall.args = {valuesArg, keyArg};
+  containsCall.setKind(primec::Expr::Kind::Call);
+  containsCall.setName("contains");
+  containsCall.mutableArgs() = {valuesArg, keyArg};
 
   primec::Expr tryAtCall = containsCall;
-  tryAtCall.name = "tryAt";
+  tryAtCall.setName("tryAt");
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(containsCall, defMap, resolveExprPath) ==
         &canonicalMapContainsDef);
@@ -1312,38 +1311,38 @@ TEST_CASE("ir lowerer call helpers prefer canonical remaps over rooted map alias
       {aliasMapTryAtDef.fullPath, &aliasMapTryAtDef},
   };
   const auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.name == "/map/count") {
+    if (expr.name() == "/map/count") {
       return std::string("/std/collections/map/count");
     }
-    if (expr.name == "/map/contains") {
+    if (expr.name() == "/map/contains") {
       return std::string("/std/collections/map/contains");
     }
-    if (expr.name == "/map/tryAt") {
+    if (expr.name() == "/map/tryAt") {
       return std::string("/std/collections/map/tryAt");
     }
-    return expr.name;
+    return expr.name();
   };
 
   primec::Expr valuesArg;
-  valuesArg.kind = primec::Expr::Kind::Name;
-  valuesArg.name = "values";
+  valuesArg.setKind(primec::Expr::Kind::Name);
+  valuesArg.setName("values");
   primec::Expr keyArg;
-  keyArg.kind = primec::Expr::Kind::Literal;
+  keyArg.setKind(primec::Expr::Kind::Literal);
   keyArg.intWidth = 32;
-  keyArg.literalValue = 1;
+  keyArg.setLiteralValue(1);
 
   primec::Expr aliasCountCall;
-  aliasCountCall.kind = primec::Expr::Kind::Call;
-  aliasCountCall.name = "/map/count";
-  aliasCountCall.args = {valuesArg};
+  aliasCountCall.setKind(primec::Expr::Kind::Call);
+  aliasCountCall.setName("/map/count");
+  aliasCountCall.mutableArgs() = {valuesArg};
 
   primec::Expr aliasContainsCall;
-  aliasContainsCall.kind = primec::Expr::Kind::Call;
-  aliasContainsCall.name = "/map/contains";
-  aliasContainsCall.args = {valuesArg, keyArg};
+  aliasContainsCall.setKind(primec::Expr::Kind::Call);
+  aliasContainsCall.setName("/map/contains");
+  aliasContainsCall.mutableArgs() = {valuesArg, keyArg};
 
   primec::Expr aliasTryAtCall = aliasContainsCall;
-  aliasTryAtCall.name = "/map/tryAt";
+  aliasTryAtCall.setName("/map/tryAt");
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(aliasCountCall, defMap, resolveExprPath) ==
         &canonicalMapCountDef);
@@ -1365,28 +1364,28 @@ TEST_CASE("ir lowerer call helpers reject rooted map alias def families") {
       {aliasMapContainsDef.fullPath, &aliasMapContainsDef},
       {aliasMapTryAtDef.fullPath, &aliasMapTryAtDef},
   };
-  const auto resolveExprPath = [](const primec::Expr &expr) { return expr.name; };
+  const auto resolveExprPath = [](const primec::Expr &expr) { return expr.name(); };
 
   primec::Expr valuesArg;
-  valuesArg.kind = primec::Expr::Kind::Name;
-  valuesArg.name = "values";
+  valuesArg.setKind(primec::Expr::Kind::Name);
+  valuesArg.setName("values");
   primec::Expr keyArg;
-  keyArg.kind = primec::Expr::Kind::Literal;
+  keyArg.setKind(primec::Expr::Kind::Literal);
   keyArg.intWidth = 32;
-  keyArg.literalValue = 1;
+  keyArg.setLiteralValue(1);
 
   primec::Expr aliasCountCall;
-  aliasCountCall.kind = primec::Expr::Kind::Call;
-  aliasCountCall.name = "/map/count";
-  aliasCountCall.args = {valuesArg};
+  aliasCountCall.setKind(primec::Expr::Kind::Call);
+  aliasCountCall.setName("/map/count");
+  aliasCountCall.mutableArgs() = {valuesArg};
 
   primec::Expr aliasContainsCall;
-  aliasContainsCall.kind = primec::Expr::Kind::Call;
-  aliasContainsCall.name = "/map/contains";
-  aliasContainsCall.args = {valuesArg, keyArg};
+  aliasContainsCall.setKind(primec::Expr::Kind::Call);
+  aliasContainsCall.setName("/map/contains");
+  aliasContainsCall.mutableArgs() = {valuesArg, keyArg};
 
   primec::Expr aliasTryAtCall = aliasContainsCall;
-  aliasTryAtCall.name = "/map/tryAt";
+  aliasTryAtCall.setName("/map/tryAt");
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(aliasCountCall, defMap, resolveExprPath) ==
         nullptr);
@@ -1427,8 +1426,8 @@ TEST_CASE("ir lowerer call helpers keep lowered collection helper paths reachabl
           &semanticProgram);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "/std/collections/map/contains";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("/std/collections/map/contains");
   callExpr.semanticNodeId = 81;
 
   CHECK(resolveExprPath(callExpr) == "/std/collections/map/contains");
@@ -1464,17 +1463,17 @@ TEST_CASE("ir lowerer call helpers classify lowered map helper overloads through
   };
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "contains";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("contains");
   callExpr.semanticNodeId = 83;
   primec::Expr mapArg;
-  mapArg.kind = primec::Expr::Kind::Name;
-  mapArg.name = "values";
+  mapArg.setKind(primec::Expr::Kind::Name);
+  mapArg.setName("values");
   primec::Expr keyArg;
-  keyArg.kind = primec::Expr::Kind::Name;
-  keyArg.name = "key";
-  callExpr.args.push_back(mapArg);
-  callExpr.args.push_back(keyArg);
+  keyArg.setKind(primec::Expr::Kind::Name);
+  keyArg.setName("key");
+  callExpr.mutableArgs().push_back(mapArg);
+  callExpr.mutableArgs().push_back(keyArg);
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(
             callExpr, defMap, resolveExprPath, &semanticProgram) ==
@@ -1496,18 +1495,18 @@ TEST_CASE("ir lowerer call helpers leave experimental map helper calls ordinary"
   };
 
   primec::Expr countCall;
-  countCall.kind = primec::Expr::Kind::Call;
-  countCall.name = "/std/collections/experimental_map/mapCount";
+  countCall.setKind(primec::Expr::Kind::Call);
+  countCall.setName("/std/collections/experimental_map/mapCount");
   primec::Expr valuesArg;
-  valuesArg.kind = primec::Expr::Kind::Name;
-  valuesArg.name = "values";
-  countCall.args.push_back(valuesArg);
+  valuesArg.setKind(primec::Expr::Kind::Name);
+  valuesArg.setName("values");
+  countCall.mutableArgs().push_back(valuesArg);
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(countCall, defMap, resolveExprPath) ==
         &specializedMapMethodDef);
 
   primec::Expr bareCountCall = countCall;
-  bareCountCall.name = "mapCount";
+  bareCountCall.setName("mapCount");
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(bareCountCall, defMap, resolveExprPath) ==
         &specializedMapMethodDef);
@@ -1522,18 +1521,18 @@ TEST_CASE("ir lowerer call helpers leave experimental map helper calls ordinary"
   };
 
   primec::Expr explicitSpecializedHelperCall;
-  explicitSpecializedHelperCall.kind = primec::Expr::Kind::Call;
-  explicitSpecializedHelperCall.name = specializedHelperDef.fullPath;
-  explicitSpecializedHelperCall.args.push_back(valuesArg);
+  explicitSpecializedHelperCall.setKind(primec::Expr::Kind::Call);
+  explicitSpecializedHelperCall.setName(specializedHelperDef.fullPath);
+  explicitSpecializedHelperCall.mutableArgs().push_back(valuesArg);
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(
             explicitSpecializedHelperCall, specializedDefMap, specializedResolveExprPath) ==
         &specializedHelperDef);
 
   primec::Expr explicitUnspecializedHelperCall;
-  explicitUnspecializedHelperCall.kind = primec::Expr::Kind::Call;
-  explicitUnspecializedHelperCall.name = "/std/collections/experimental_map/mapCount";
-  explicitUnspecializedHelperCall.args.push_back(valuesArg);
+  explicitUnspecializedHelperCall.setKind(primec::Expr::Kind::Call);
+  explicitUnspecializedHelperCall.setName("/std/collections/experimental_map/mapCount");
+  explicitUnspecializedHelperCall.mutableArgs().push_back(valuesArg);
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(
             explicitUnspecializedHelperCall, specializedDefMap, specializedResolveExprPath) ==
@@ -1565,13 +1564,13 @@ TEST_CASE("ir lowerer call helpers prefer specialized rooted raw defs when seman
   };
 
   primec::Expr allocCall;
-  allocCall.kind = primec::Expr::Kind::Call;
-  allocCall.name = specializedHelperDef.fullPath;
+  allocCall.setKind(primec::Expr::Kind::Call);
+  allocCall.setName(specializedHelperDef.fullPath);
   allocCall.semanticNodeId = 41;
   primec::Expr countArg;
-  countArg.kind = primec::Expr::Kind::Literal;
-  countArg.literalValue = 1;
-  allocCall.args.push_back(countArg);
+  countArg.setKind(primec::Expr::Kind::Literal);
+  countArg.setLiteralValue(1);
+  allocCall.mutableArgs().push_back(countArg);
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(allocCall, defMap, resolveExprPath) ==
         &specializedHelperDef);
@@ -1582,8 +1581,8 @@ TEST_CASE("ir lowerer bridge coverage uses published collection surface ids for 
   primec::Definition mainDef;
   mainDef.fullPath = "/main";
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "/std/collections/map/contains";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("/std/collections/map/contains");
   callExpr.semanticNodeId = 82;
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
@@ -1622,8 +1621,8 @@ TEST_CASE("ir lowerer direct-call coverage uses published definition and import-
   primec::Definition mainDef;
   mainDef.fullPath = "/main";
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "foo";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("foo");
   callExpr.semanticNodeId = 17;
   mainDef.statements.push_back(callExpr);
 
@@ -1691,8 +1690,8 @@ TEST_CASE("ir lowerer call helpers keep semantic direct-call targets authoritati
           &semanticProgram);
 
   primec::Expr rewrittenExpr;
-  rewrittenExpr.kind = primec::Expr::Kind::Call;
-  rewrittenExpr.name = "/std/math/quat_multiply_internal";
+  rewrittenExpr.setKind(primec::Expr::Kind::Call);
+  rewrittenExpr.setName("/std/math/quat_multiply_internal");
   rewrittenExpr.semanticNodeId = 42;
 
   CHECK(resolveExprPath(rewrittenExpr) == "/multiply");
@@ -1723,8 +1722,8 @@ TEST_CASE("ir lowerer call helpers classify tail call candidates") {
   };
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "callee";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("callee");
   CHECK(primec::ir_lowerer::isTailCallCandidate(callExpr, defMap, resolveExprPath));
 
   primec::Expr methodCall = callExpr;
@@ -1732,12 +1731,12 @@ TEST_CASE("ir lowerer call helpers classify tail call candidates") {
   CHECK_FALSE(primec::ir_lowerer::isTailCallCandidate(methodCall, defMap, resolveExprPath));
 
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "callee";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("callee");
   CHECK_FALSE(primec::ir_lowerer::isTailCallCandidate(nameExpr, defMap, resolveExprPath));
 
   primec::Expr unknownCall = callExpr;
-  unknownCall.name = "missing";
+  unknownCall.setName("missing");
   CHECK_FALSE(primec::ir_lowerer::isTailCallCandidate(unknownCall, defMap, resolveExprPath));
 }
 
@@ -1747,8 +1746,8 @@ TEST_CASE("ir lowerer call helpers reject missing tail-call resolver") {
   const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/callee", &callee}};
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "callee";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("callee");
 
   CHECK_FALSE(primec::ir_lowerer::isTailCallCandidate(
       callExpr, defMap, primec::ExprStringFn{}));
@@ -1768,12 +1767,12 @@ TEST_CASE("ir lowerer call helpers build tail-call and definition-exists adapter
   auto definitionExists = primec::ir_lowerer::makeDefinitionExistsByPath(defMap);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "callee";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("callee");
   CHECK(isTailCallCandidate(callExpr));
 
   primec::Expr unknownCall = callExpr;
-  unknownCall.name = "missing";
+  unknownCall.setName("missing");
   CHECK_FALSE(isTailCallCandidate(unknownCall));
 
   CHECK(definitionExists("/callee"));
@@ -1793,13 +1792,13 @@ TEST_CASE("ir lowerer call helpers build bundled call-resolution adapters") {
   auto adapters = primec::ir_lowerer::makeCallResolutionAdapters(defMap, importAliases);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "callee";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("callee");
   CHECK(adapters.resolveExprPath(callExpr) == "/callee");
   CHECK(adapters.isTailCallCandidate(callExpr));
 
   primec::Expr unknownCall = callExpr;
-  unknownCall.name = "missing";
+  unknownCall.setName("missing");
   CHECK_FALSE(adapters.isTailCallCandidate(unknownCall));
 
   CHECK(adapters.definitionExists("/callee"));
@@ -1809,15 +1808,15 @@ TEST_CASE("ir lowerer call helpers build bundled call-resolution adapters") {
 
 TEST_CASE("ir lowerer call helpers detect tail execution candidates from statements") {
   auto isTailCandidate = [](const primec::Expr &expr) {
-    return expr.kind == primec::Expr::Kind::Call && expr.name == "callee";
+    return expr.kind() == primec::Expr::Kind::Call && expr.name() == "callee";
   };
 
   std::vector<primec::Expr> statements;
   CHECK_FALSE(primec::ir_lowerer::hasTailExecutionCandidate(statements, true, isTailCandidate));
 
   primec::Expr directTail;
-  directTail.kind = primec::Expr::Kind::Call;
-  directTail.name = "callee";
+  directTail.setKind(primec::Expr::Kind::Call);
+  directTail.setName("callee");
   statements = {directTail};
   CHECK(primec::ir_lowerer::hasTailExecutionCandidate(statements, true, isTailCandidate));
   CHECK_FALSE(primec::ir_lowerer::hasTailExecutionCandidate(statements, false, isTailCandidate));
@@ -1825,15 +1824,15 @@ TEST_CASE("ir lowerer call helpers detect tail execution candidates from stateme
       statements, true, primec::ExprPredicateFn{}));
 
   primec::Expr returnCall;
-  returnCall.kind = primec::Expr::Kind::Call;
-  returnCall.name = "return";
-  returnCall.args = {directTail};
+  returnCall.setKind(primec::Expr::Kind::Call);
+  returnCall.setName("return");
+  returnCall.mutableArgs() = {directTail};
   statements = {returnCall};
   CHECK(primec::ir_lowerer::hasTailExecutionCandidate(statements, false, isTailCandidate));
 
   primec::Expr nonTail;
-  nonTail.kind = primec::Expr::Kind::Name;
-  nonTail.name = "value";
+  nonTail.setKind(primec::Expr::Kind::Name);
+  nonTail.setName("value");
   statements = {nonTail};
   CHECK_FALSE(primec::ir_lowerer::hasTailExecutionCandidate(statements, true, isTailCandidate));
 }

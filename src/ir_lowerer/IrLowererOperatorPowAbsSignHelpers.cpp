@@ -19,16 +19,16 @@ emitPowAbsSignOperatorExpr(const Expr &expr,
   MathEmitter fe(instructions);
   std::string powName;
   if (getBuiltinPowName(expr, powName, hasMathImport)) {
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       error = powName + " requires exactly two arguments";
       return OperatorPowAbsSignEmitResult::Error;
     }
-    if (argsMixSignedAndUnsigned(expr.args, inferExprKind, localsIn)) {
+    if (argsMixSignedAndUnsigned(expr.args(), inferExprKind, localsIn)) {
       error = powName + " requires numeric arguments of the same type";
       return OperatorPowAbsSignEmitResult::Error;
     }
-    LocalInfo::ValueKind powKind = combineNumericKinds(inferExprKind(expr.args[0], localsIn),
-                                                       inferExprKind(expr.args[1], localsIn));
+    LocalInfo::ValueKind powKind = combineNumericKinds(inferExprKind(expr.args()[0], localsIn),
+                                                       inferExprKind(expr.args()[1], localsIn));
     if (powKind == LocalInfo::ValueKind::Unknown || powKind == LocalInfo::ValueKind::Bool ||
         powKind == LocalInfo::ValueKind::String) {
       error = powName + " requires numeric arguments of the same type";
@@ -43,11 +43,11 @@ emitPowAbsSignOperatorExpr(const Expr &expr,
       int32_t tempLog = allocTempLocal();
       int32_t tempMul = allocTempLocal();
 
-      if (!emitExpr(expr.args[0], localsIn)) {
+      if (!emitExpr(expr.args()[0], localsIn)) {
         return OperatorPowAbsSignEmitResult::Error;
       }
       fe.store(tempBase);
-      if (!emitExpr(expr.args[1], localsIn)) {
+      if (!emitExpr(expr.args()[1], localsIn)) {
         return OperatorPowAbsSignEmitResult::Error;
       }
       fe.store(tempExponent);
@@ -115,11 +115,11 @@ emitPowAbsSignOperatorExpr(const Expr &expr,
     int32_t tempBase = allocTempLocal();
     int32_t tempExp = allocTempLocal();
     int32_t tempOut = allocTempLocal();
-    if (!emitExpr(expr.args[0], localsIn)) {
+    if (!emitExpr(expr.args()[0], localsIn)) {
       return OperatorPowAbsSignEmitResult::Error;
     }
     fe.store(tempBase);
-    if (!emitExpr(expr.args[1], localsIn)) {
+    if (!emitExpr(expr.args()[1], localsIn)) {
       return OperatorPowAbsSignEmitResult::Error;
     }
     fe.store(tempExp);
@@ -162,11 +162,11 @@ emitPowAbsSignOperatorExpr(const Expr &expr,
   }
   std::string absSignName;
   if (getBuiltinAbsSignName(expr, absSignName, hasMathImport)) {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       error = absSignName + " requires exactly one argument";
       return OperatorPowAbsSignEmitResult::Error;
     }
-    LocalInfo::ValueKind argKind = inferExprKind(expr.args.front(), localsIn);
+    LocalInfo::ValueKind argKind = inferExprKind(expr.args().front(), localsIn);
     if (argKind == LocalInfo::ValueKind::Unknown || argKind == LocalInfo::ValueKind::Bool ||
         argKind == LocalInfo::ValueKind::String) {
       error = absSignName + " requires numeric argument";
@@ -174,7 +174,7 @@ emitPowAbsSignOperatorExpr(const Expr &expr,
     }
     int32_t tempValue = allocTempLocal();
     int32_t tempOut = allocTempLocal();
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return OperatorPowAbsSignEmitResult::Error;
     }
     fe.store(tempValue);

@@ -37,7 +37,7 @@ bool TypeCheckerExprs::validateExprNamedArguments(
   auto failNamedArgumentDiagnostic = [&](std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
-  if (hasNamedArguments(expr.argNames)) {
+  if (hasNamedArguments(expr.argNames())) {
     auto resolveVectorMutatorName = [&](const std::string &name,
                                         std::string &helperOut) -> bool {
       std::string normalized = name;
@@ -71,7 +71,7 @@ bool TypeCheckerExprs::validateExprNamedArguments(
     };
 
     std::string vectorHelperName;
-    if (resolveVectorMutatorName(expr.name, vectorHelperName) &&
+    if (resolveVectorMutatorName(expr.name(), vectorHelperName) &&
         (resolvedMethod || !context.hasVectorHelperCallResolution) &&
         !nameResolver_.hasDeclaredDefinitionPath(resolved) &&
         !nameResolver_.hasImportedDefinitionPath(resolved)) {
@@ -79,7 +79,7 @@ bool TypeCheckerExprs::validateExprNamedArguments(
     }
   }
 
-  if (!validateNamedArguments(expr.args, expr.argNames, resolved, diagnostics_.error())) {
+  if (!validateNamedArguments(expr.args(), expr.argNames(), resolved, diagnostics_.error())) {
     return false;
   }
   std::string resolvedWithoutSpecialization = resolved;
@@ -137,15 +137,14 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
        context.isNamedArgsPackMethodAccessCall(expr)) ||
       (context.isNamedArgsPackWrappedFileBuiltinAccessCall != nullptr &&
        context.isNamedArgsPackWrappedFileBuiltinAccessCall(expr));
-  if (hasNamedArguments(expr.argNames) && resolvedMethod &&
-      !allowsNamedArgsPackBuiltinLabels) {
+  if (hasNamedArguments(expr.argNames()) && resolvedMethod && !allowsNamedArgsPackBuiltinLabels) {
     std::string vectorHelperName;
     if (nameResolver_.getVectorMutatorHelperName(expr, vectorHelperName)) {
       return failNamedArgumentDiagnostic(vectorHelperName + " is only supported as a statement");
     }
     return failNamedArgumentDiagnostic("named arguments not supported for builtin calls");
   }
-  if (!hasNamedArguments(expr.argNames) || allowsNamedArgsPackBuiltinLabels) {
+  if (!hasNamedArguments(expr.argNames()) || allowsNamedArgsPackBuiltinLabels) {
     return true;
   }
 
@@ -183,15 +182,15 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
         isCanonicalKeyValueAccessHelperResolvedPath(resolvedPath)) {
       return false;
     }
-    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args.empty()) {
-      for (const auto &receiverCandidate : expr.args) {
+    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args().empty()) {
+      for (const auto &receiverCandidate : expr.args()) {
         bool isBuiltinMethod = false;
         std::string methodResolved;
         if (nameResolver_.resolveMethodTarget(params,
                                               locals,
-                                              expr.namespacePrefix,
+                                              expr.namespacePrefix(),
                                               receiverCandidate,
-                                              expr.name,
+                                              expr.name(),
                                               methodResolved,
                                               isBuiltinMethod) &&
             !isBuiltinMethod && state_.defMap.find(methodResolved) != state_.defMap.end()) {
@@ -217,13 +216,13 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
         context.isArrayNamespacedVectorCountCompatibilityCall(expr)) {
       return false;
     }
-    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args.empty()) {
-      for (const auto &receiverCandidate : expr.args) {
+    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args().empty()) {
+      for (const auto &receiverCandidate : expr.args()) {
         bool isBuiltinMethod = false;
         std::string methodResolved;
         if (nameResolver_.resolveMethodTarget(params,
                                               locals,
-                                              expr.namespacePrefix,
+                                              expr.namespacePrefix(),
                                               receiverCandidate,
                                               helperName,
                                               methodResolved,
@@ -245,33 +244,33 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
     return isLegacyCountLikeBuiltinCall("capacity");
   };
   auto isLegacySoaAccessBuiltinCall = [&]() {
-    if (!(collection_helpers::isGetHelperName(expr.name) ||
-          collection_helpers::isRefHelperName(expr.name))) {
+    if (!(collection_helpers::isGetHelperName(expr.name()) ||
+          collection_helpers::isRefHelperName(expr.name()))) {
       return false;
     }
-    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args.empty()) {
+    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args().empty()) {
       auto tryResolveReceiverIndex = [&](size_t index) {
-        if (index >= expr.args.size()) {
+        if (index >= expr.args().size()) {
           return false;
         }
-        const Expr &receiverCandidate = expr.args[index];
+        const Expr &receiverCandidate = expr.args()[index];
         bool isBuiltinMethod = false;
         std::string methodResolved;
         return nameResolver_.resolveMethodTarget(params,
                                                  locals,
-                                                 expr.namespacePrefix,
+                                                 expr.namespacePrefix(),
                                                  receiverCandidate,
-                                                 expr.name,
+                                                 expr.name(),
                                                  methodResolved,
                                                  isBuiltinMethod) &&
                !isBuiltinMethod && state_.defMap.find(methodResolved) != state_.defMap.end();
       };
-      const bool hasNamedArgs = hasNamedArguments(expr.argNames);
+      const bool hasNamedArgs = hasNamedArguments(expr.argNames());
       if (hasNamedArgs) {
         bool hasValuesNamedReceiver = false;
-        for (size_t i = 0; i < expr.args.size(); ++i) {
-          if (i < expr.argNames.size() && expr.argNames[i].has_value() &&
-              *expr.argNames[i] == "values") {
+        for (size_t i = 0; i < expr.args().size(); ++i) {
+          if (i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+              *expr.argNames()[i] == "values") {
             hasValuesNamedReceiver = true;
             if (tryResolveReceiverIndex(i)) {
               return false;
@@ -279,22 +278,22 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
           }
         }
         if (!hasValuesNamedReceiver) {
-          for (size_t i = 0; i < expr.args.size(); ++i) {
+          for (size_t i = 0; i < expr.args().size(); ++i) {
             if (tryResolveReceiverIndex(i)) {
               return false;
             }
           }
         }
       } else {
-        for (size_t i = 0; i < expr.args.size(); ++i) {
+        for (size_t i = 0; i < expr.args().size(); ++i) {
           if (tryResolveReceiverIndex(i)) {
             return false;
           }
         }
       }
     }
-    return ((collection_helpers::isGetHelperName(expr.name) ||
-             collection_helpers::isRefHelperName(expr.name)) &&
+    return ((collection_helpers::isGetHelperName(expr.name()) ||
+             collection_helpers::isRefHelperName(expr.name())) &&
             resolvedIsSoaAccess) ||
            state_.defMap.find(resolved) == state_.defMap.end();
   };
@@ -323,10 +322,10 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
       nameOut = "remove_swap";
       return true;
     }
-    if (expr.name.empty()) {
+    if (expr.name().empty()) {
       return false;
     }
-    std::string normalized = expr.name;
+    std::string normalized = expr.name();
     if (!normalized.empty() && normalized.front() == '/') {
       normalized.erase(normalized.begin());
     }
@@ -353,15 +352,15 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
     if (!resolveLegacyVectorHelperName(helperName)) {
       return false;
     }
-    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args.empty()) {
-      for (const auto &receiverCandidate : expr.args) {
+    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args().empty()) {
+      for (const auto &receiverCandidate : expr.args()) {
         bool isBuiltinMethod = false;
         std::string methodResolved;
         if (nameResolver_.resolveMethodTarget(params,
                                               locals,
-                                              expr.namespacePrefix,
+                                              expr.namespacePrefix(),
                                               receiverCandidate,
-                                              expr.name,
+                                              expr.name(),
                                               methodResolved,
                                               isBuiltinMethod) &&
             !isBuiltinMethod && state_.defMap.find(methodResolved) != state_.defMap.end()) {
@@ -381,23 +380,23 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
   bool isBuiltin = false;
   if (getBuiltinOperatorName(expr, builtinName) || getBuiltinComparisonName(expr, builtinName) ||
       getBuiltinMutationName(expr, builtinName) ||
-      getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
-      getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
-      getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
-      getBuiltinSaturateName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
-      getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
+      getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name())) ||
+      getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name())) ||
+      getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name())) ||
+      getBuiltinSaturateName(expr, builtinName, nameResolver_.allowMathBareName(expr.name())) ||
+      getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name())) ||
       getBuiltinGpuName(expr, builtinName) || getBuiltinPointerName(expr, builtinName) ||
       getBuiltinMemoryName(expr, builtinName) || getBuiltinConvertName(expr, builtinName) ||
       isLegacyCollectionBuiltinCall() || isLegacyArrayAccessBuiltinCall() || isAssignCall(expr) ||
       isIfCall(expr) || isMatchCall(expr) || isLoopCall(expr) || isWhileCall(expr) ||
-      isForCall(expr) || isRepeatCall(expr) || isLegacyCountBuiltinCall() || expr.name == "File" ||
-      expr.name == "try" || isLegacyCountRefBuiltinCall() || isLegacyCapacityBuiltinCall() ||
-      isLegacySoaAccessBuiltinCall() || isLegacyVectorHelperBuiltin ||
-      isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, "to_aos") ||
-      isSimpleCallName(expr, collection_helpers::kToAosRef) || isSimpleCallName(expr, "dispatch") ||
-      isSimpleCallName(expr, "buffer") || isSimpleCallName(expr, "upload") ||
-      isSimpleCallName(expr, "readback") || isSimpleCallName(expr, "buffer_load") ||
-      isSimpleCallName(expr, "buffer_store")) {
+      isForCall(expr) || isRepeatCall(expr) || isLegacyCountBuiltinCall() ||
+      expr.name() == "File" || expr.name() == "try" || isLegacyCountRefBuiltinCall() ||
+      isLegacyCapacityBuiltinCall() || isLegacySoaAccessBuiltinCall() ||
+      isLegacyVectorHelperBuiltin || isSimpleCallName(expr, "to_soa") ||
+      isSimpleCallName(expr, "to_aos") || isSimpleCallName(expr, collection_helpers::kToAosRef) ||
+      isSimpleCallName(expr, "dispatch") || isSimpleCallName(expr, "buffer") ||
+      isSimpleCallName(expr, "upload") || isSimpleCallName(expr, "readback") ||
+      isSimpleCallName(expr, "buffer_load") || isSimpleCallName(expr, "buffer_store")) {
     isBuiltin = true;
   }
 

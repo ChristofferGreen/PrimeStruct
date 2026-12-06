@@ -41,7 +41,8 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
     return resolved;
   };
   auto isNamespacedCollectionReceiverProbeCall = [](const Expr &candidate) {
-    if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.name.empty()) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
+        candidate.name().empty()) {
       return false;
     }
     std::string collectionName;
@@ -52,10 +53,10 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
     if (collectionName == "vector") {
       if (helperName == "at" || helperName == "at_unsafe" || helperName == "push" || helperName == "reserve" ||
           helperName == "remove_at" || helperName == "remove_swap") {
-        return candidate.args.size() == 2;
+        return candidate.args().size() == 2;
       }
       if (helperName == "count" || helperName == "capacity" || helperName == "pop" || helperName == "clear") {
-        return candidate.args.size() == 1;
+        return candidate.args().size() == 1;
       }
       return false;
     }
@@ -63,10 +64,10 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
       return false;
     }
     if (helperName == "at" || helperName == "at_unsafe") {
-      return candidate.args.size() == 2;
+      return candidate.args().size() == 2;
     }
     if (collection_helpers::isCountHelperName(helperName)) {
-      return candidate.args.size() == 1;
+      return candidate.args().size() == 1;
     }
     return false;
   };

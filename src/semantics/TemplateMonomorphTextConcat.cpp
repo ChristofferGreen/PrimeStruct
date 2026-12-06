@@ -35,25 +35,26 @@ struct ChainScope {
 };
 
 bool isTextOfCall(const Expr &expr) {
-  return expr.kind == Expr::Kind::Call && !expr.isMethodCall && expr.name == TextOfPath && expr.args.size() == 1;
+  return expr.kind() == Expr::Kind::Call && !expr.isMethodCall && expr.name() == TextOfPath &&
+         expr.args().size() == 1;
 }
 
 // Only operands whose type the inference reports reliably take part, as for the other struct operators.
 bool hasReliableShape(const Expr &operand) {
-  if (operand.kind == Expr::Kind::Name) {
+  if (operand.kind() == Expr::Kind::Name) {
     return true;
   }
-  if (operand.kind != Expr::Kind::Call || operand.isFieldAccess) {
+  if (operand.kind() != Expr::Kind::Call || operand.isFieldAccess) {
     return false;
   }
   if (!operand.isMethodCall) {
     return true;
   }
-  return !operand.args.empty() && operand.args.front().kind == Expr::Kind::Name;
+  return !operand.args().empty() && operand.args().front().kind() == Expr::Kind::Name;
 }
 
 bool classifyLeaf(const Expr &operand, const ChainScope &scope, TextKind &kindOut) {
-  if (operand.kind == Expr::Kind::StringLiteral) {
+  if (operand.kind() == Expr::Kind::StringLiteral) {
     kindOut = TextKind::Literal;
     return true;
   }
@@ -61,8 +62,8 @@ bool classifyLeaf(const Expr &operand, const ChainScope &scope, TextKind &kindOu
     kindOut = TextKind::ViewValue;
     return true;
   }
-  const bool operatorResult =
-      operand.kind == Expr::Kind::Call && operand.isMethodCall && operand.name.rfind("op", 0) == 0;
+  const bool operatorResult = operand.kind() == Expr::Kind::Call && operand.isMethodCall &&
+                              operand.name().rfind("op", 0) == 0;
   if (!operatorResult && !hasReliableShape(operand)) {
     return false;
   }
@@ -91,30 +92,31 @@ bool classifyLeaf(const Expr &operand, const ChainScope &scope, TextKind &kindOu
 // Flattens the chain (text `+` is associative), keeping the order the parts are written in. False when a part is not
 // text.
 bool collectLeaves(const Expr &part, const ChainScope &scope, std::vector<TextLeaf> &leaves) {
-  if (part.kind == Expr::Kind::Call && !part.hasBodyArguments && part.bodyArguments.empty() &&
-      part.templateArgs.empty() && !hasNamedCallArguments(part)) {
-    const bool plainPlus = !part.isMethodCall && !part.isBinding && !part.isFieldAccess && part.name == "plus" &&
-                           part.args.size() == 2;
-    const bool opPlus = part.isMethodCall && part.name == "opPlus" && part.args.size() == 2;
+  if (part.kind() == Expr::Kind::Call && !part.hasBodyArguments && part.bodyArguments().empty() &&
+      part.templateArgs().empty() && !hasNamedCallArguments(part)) {
+    const bool plainPlus = !part.isMethodCall && !part.isBinding && !part.isFieldAccess &&
+                           part.name() == "plus" && part.args().size() == 2;
+    const bool opPlus = part.isMethodCall && part.name() == "opPlus" && part.args().size() == 2;
     if (plainPlus || opPlus) {
-      return collectLeaves(part.args[0], scope, leaves) && collectLeaves(part.args[1], scope, leaves);
+      return collectLeaves(part.args()[0], scope, leaves) &&
+             collectLeaves(part.args()[1], scope, leaves);
     }
-    if (part.isMethodCall && part.name == "opPlusMany" && !part.args.empty()) {
+    if (part.isMethodCall && part.name() == "opPlusMany" && !part.args().empty()) {
       TextKind first = TextKind::StringValue;
-      if (!classifyLeaf(part.args[0], scope, first)) {
+      if (!classifyLeaf(part.args()[0], scope, first)) {
         return false;
       }
-      leaves.push_back(TextLeaf{part.args[0], first, false});
-      for (size_t i = 1; i < part.args.size(); ++i) {
+      leaves.push_back(TextLeaf{part.args()[0], first, false});
+      for (size_t i = 1; i < part.args().size(); ++i) {
         // The parts after the first are already views: a textOf(...) call, `x.view()` or a StringView value.
-        const bool viewCall = part.args[i].kind == Expr::Kind::Call && part.args[i].isMethodCall &&
-                              part.args[i].name == "view";
+        const bool viewCall = part.args()[i].kind() == Expr::Kind::Call &&
+                              part.args()[i].isMethodCall && part.args()[i].name() == "view";
         TextKind partKind = TextKind::StringValue;
-        if (!viewCall && !isTextOfCall(part.args[i]) &&
-            (!classifyLeaf(part.args[i], scope, partKind) || partKind != TextKind::ViewValue)) {
+        if (!viewCall && !isTextOfCall(part.args()[i]) &&
+            (!classifyLeaf(part.args()[i], scope, partKind) || partKind != TextKind::ViewValue)) {
           return false;
         }
-        leaves.push_back(TextLeaf{part.args[i], TextKind::ViewValue, true});
+        leaves.push_back(TextLeaf{part.args()[i], TextKind::ViewValue, true});
       }
       return true;
     }
@@ -129,10 +131,10 @@ bool collectLeaves(const Expr &part, const ChainScope &scope, std::vector<TextLe
 
 Expr makeCall(const std::string &name, const Expr &at, bool method) {
   Expr call;
-  call.kind = Expr::Kind::Call;
-  call.name = name;
-  call.sourceName = name;
-  call.namespacePrefix = at.namespacePrefix;
+  call.setKind(Expr::Kind::Call);
+  call.setName(name);
+  call.setSourceName(name);
+  call.setNamespacePrefix(at.namespacePrefix());
   call.isMethodCall = method;
   call.sourceIsMethodCall = method;
   call.sourceLine = at.sourceLine;
@@ -145,8 +147,8 @@ Expr viewOf(const TextLeaf &leaf) {
     return leaf.expr;
   }
   Expr call = makeCall(leaf.kind == TextKind::Literal ? TextOfPath : "view", leaf.expr, leaf.kind != TextKind::Literal);
-  call.args.push_back(leaf.expr);
-  call.argNames.push_back(std::nullopt);
+  call.mutableArgs().push_back(leaf.expr);
+  call.mutableArgNames().push_back(std::nullopt);
   return call;
 }
 
@@ -192,12 +194,12 @@ bool rewriteTextConcatChain(Expr &expr,
   for (size_t i = 1; i < leaves.size(); ++i) {
     args.push_back(viewOf(leaves[i]));
   }
-  if (expr.sourceName.empty()) {
-    expr.sourceName = expr.name;
+  if (expr.sourceName().empty()) {
+    expr.setSourceName(expr.name());
   }
-  expr.args = std::move(args);
-  expr.argNames.assign(expr.args.size(), std::nullopt);
-  expr.name = "opPlusMany";
+  expr.mutableArgs() = std::move(args);
+  expr.mutableArgNames().assign(expr.args().size(), std::nullopt);
+  expr.setName("opPlusMany");
   expr.isMethodCall = true;
   return true;
 }

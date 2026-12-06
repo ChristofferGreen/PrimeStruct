@@ -274,58 +274,58 @@ main() {
 
   CHECK(countHelper->parameters.empty());
   REQUIRE(countHelper->returnExpr.has_value());
-  CHECK(countHelper->returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(countHelper->returnExpr->literalValue == 2);
+  CHECK(countHelper->returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(countHelper->returnExpr->literalValue() == 2);
   REQUIRE(chunkCountHelper->returnExpr.has_value());
-  CHECK(chunkCountHelper->returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(chunkCountHelper->returnExpr->literalValue == 1);
+  CHECK(chunkCountHelper->returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(chunkCountHelper->returnExpr->literalValue() == 1);
 
   const auto assertIndexedStringHelper = [](const primec::Definition &helperDef,
                                             const std::string &expectedFirst,
                                             const std::string &expectedSecond) {
     REQUIRE(helperDef.parameters.size() == 1);
-    CHECK(helperDef.parameters.front().name == "index");
+    CHECK(helperDef.parameters.front().name() == "index");
     // TODO-4750 fix: a trailing `returnExpr` (with no matching statement) is
     // silently dropped once `statements` is non-empty, so the fallback is
     // now a real trailing return statement appended after the if-chain.
     REQUIRE(helperDef.statements.size() == 3);
     for (size_t i = 0; i + 1 < helperDef.statements.size(); ++i) {
       const primec::Expr &guardStmt = helperDef.statements[i];
-      REQUIRE(guardStmt.kind == primec::Expr::Kind::Call);
-      CHECK(guardStmt.name == "if");
-      REQUIRE(guardStmt.args.size() == 3);
-      const primec::Expr &condition = guardStmt.args[0];
-      REQUIRE(condition.kind == primec::Expr::Kind::Call);
-      CHECK(condition.name == "equal");
-      REQUIRE(condition.args.size() == 2);
-      CHECK(condition.args[0].kind == primec::Expr::Kind::Name);
-      CHECK(condition.args[0].name == "index");
-      CHECK(condition.args[1].kind == primec::Expr::Kind::Literal);
-      CHECK(condition.args[1].literalValue == i);
-      const primec::Expr &thenEnvelope = guardStmt.args[1];
-      REQUIRE(thenEnvelope.kind == primec::Expr::Kind::Call);
-      CHECK(thenEnvelope.name == "then");
-      REQUIRE(thenEnvelope.bodyArguments.size() == 1);
-      const primec::Expr &returnCall = thenEnvelope.bodyArguments.front();
-      REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-      CHECK(returnCall.name == "return");
-      REQUIRE(returnCall.args.size() == 1);
-      REQUIRE(returnCall.args[0].kind == primec::Expr::Kind::StringLiteral);
-      CHECK(returnCall.args[0].stringValue == (i == 0 ? expectedFirst : expectedSecond));
+      REQUIRE(guardStmt.kind() == primec::Expr::Kind::Call);
+      CHECK(guardStmt.name() == "if");
+      REQUIRE(guardStmt.args().size() == 3);
+      const primec::Expr &condition = guardStmt.args()[0];
+      REQUIRE(condition.kind() == primec::Expr::Kind::Call);
+      CHECK(condition.name() == "equal");
+      REQUIRE(condition.args().size() == 2);
+      CHECK(condition.args()[0].kind() == primec::Expr::Kind::Name);
+      CHECK(condition.args()[0].name() == "index");
+      CHECK(condition.args()[1].kind() == primec::Expr::Kind::Literal);
+      CHECK(condition.args()[1].literalValue() == i);
+      const primec::Expr &thenEnvelope = guardStmt.args()[1];
+      REQUIRE(thenEnvelope.kind() == primec::Expr::Kind::Call);
+      CHECK(thenEnvelope.name() == "then");
+      REQUIRE(thenEnvelope.bodyArguments().size() == 1);
+      const primec::Expr &returnCall = thenEnvelope.bodyArguments().front();
+      REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+      CHECK(returnCall.name() == "return");
+      REQUIRE(returnCall.args().size() == 1);
+      REQUIRE(returnCall.args()[0].kind() == primec::Expr::Kind::StringLiteral);
+      CHECK(returnCall.args()[0].stringValue() == (i == 0 ? expectedFirst : expectedSecond));
     }
     const primec::Expr &trailingReturn = helperDef.statements.back();
-    REQUIRE(trailingReturn.kind == primec::Expr::Kind::Call);
-    CHECK(trailingReturn.name == "return");
-    REQUIRE(trailingReturn.args.size() == 1);
-    REQUIRE(trailingReturn.args[0].kind == primec::Expr::Kind::StringLiteral);
-    CHECK(trailingReturn.args[0].stringValue == "\"\"utf8");
+    REQUIRE(trailingReturn.kind() == primec::Expr::Kind::Call);
+    CHECK(trailingReturn.name() == "return");
+    REQUIRE(trailingReturn.args().size() == 1);
+    REQUIRE(trailingReturn.args()[0].kind() == primec::Expr::Kind::StringLiteral);
+    CHECK(trailingReturn.args()[0].stringValue() == "\"\"utf8");
   };
 
   const auto assertIndexedI32Helper = [](const primec::Definition &helperDef,
                                          uint64_t expectedFirst,
                                          std::optional<uint64_t> expectedSecond = std::nullopt) {
     REQUIRE(helperDef.parameters.size() == 1);
-    CHECK(helperDef.parameters.front().name == "index");
+    CHECK(helperDef.parameters.front().name() == "index");
     // TODO-4750 fix: a trailing `returnExpr` (with no matching statement) is
     // silently dropped once `statements` is non-empty, so the fallback is
     // now a real trailing return statement appended after the if-chain.
@@ -333,34 +333,34 @@ main() {
     REQUIRE(helperDef.statements.size() == ifBranchCount + 1);
     for (size_t i = 0; i < ifBranchCount; ++i) {
       const primec::Expr &guardStmt = helperDef.statements[i];
-      REQUIRE(guardStmt.kind == primec::Expr::Kind::Call);
-      CHECK(guardStmt.name == "if");
-      REQUIRE(guardStmt.args.size() == 3);
-      const primec::Expr &condition = guardStmt.args[0];
-      REQUIRE(condition.kind == primec::Expr::Kind::Call);
-      CHECK(condition.name == "equal");
-      REQUIRE(condition.args.size() == 2);
-      CHECK(condition.args[0].kind == primec::Expr::Kind::Name);
-      CHECK(condition.args[0].name == "index");
-      CHECK(condition.args[1].kind == primec::Expr::Kind::Literal);
-      CHECK(condition.args[1].literalValue == i);
-      const primec::Expr &thenEnvelope = guardStmt.args[1];
-      REQUIRE(thenEnvelope.kind == primec::Expr::Kind::Call);
-      CHECK(thenEnvelope.name == "then");
-      REQUIRE(thenEnvelope.bodyArguments.size() == 1);
-      const primec::Expr &returnCall = thenEnvelope.bodyArguments.front();
-      REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-      CHECK(returnCall.name == "return");
-      REQUIRE(returnCall.args.size() == 1);
-      REQUIRE(returnCall.args[0].kind == primec::Expr::Kind::Literal);
-      CHECK(returnCall.args[0].literalValue == (i == 0 ? expectedFirst : *expectedSecond));
+      REQUIRE(guardStmt.kind() == primec::Expr::Kind::Call);
+      CHECK(guardStmt.name() == "if");
+      REQUIRE(guardStmt.args().size() == 3);
+      const primec::Expr &condition = guardStmt.args()[0];
+      REQUIRE(condition.kind() == primec::Expr::Kind::Call);
+      CHECK(condition.name() == "equal");
+      REQUIRE(condition.args().size() == 2);
+      CHECK(condition.args()[0].kind() == primec::Expr::Kind::Name);
+      CHECK(condition.args()[0].name() == "index");
+      CHECK(condition.args()[1].kind() == primec::Expr::Kind::Literal);
+      CHECK(condition.args()[1].literalValue() == i);
+      const primec::Expr &thenEnvelope = guardStmt.args()[1];
+      REQUIRE(thenEnvelope.kind() == primec::Expr::Kind::Call);
+      CHECK(thenEnvelope.name() == "then");
+      REQUIRE(thenEnvelope.bodyArguments().size() == 1);
+      const primec::Expr &returnCall = thenEnvelope.bodyArguments().front();
+      REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+      CHECK(returnCall.name() == "return");
+      REQUIRE(returnCall.args().size() == 1);
+      REQUIRE(returnCall.args()[0].kind() == primec::Expr::Kind::Literal);
+      CHECK(returnCall.args()[0].literalValue() == (i == 0 ? expectedFirst : *expectedSecond));
     }
     const primec::Expr &trailingReturn = helperDef.statements.back();
-    REQUIRE(trailingReturn.kind == primec::Expr::Kind::Call);
-    CHECK(trailingReturn.name == "return");
-    REQUIRE(trailingReturn.args.size() == 1);
-    REQUIRE(trailingReturn.args[0].kind == primec::Expr::Kind::Literal);
-    CHECK(trailingReturn.args[0].literalValue == 0);
+    REQUIRE(trailingReturn.kind() == primec::Expr::Kind::Call);
+    CHECK(trailingReturn.name() == "return");
+    REQUIRE(trailingReturn.args().size() == 1);
+    REQUIRE(trailingReturn.args()[0].kind() == primec::Expr::Kind::Literal);
+    CHECK(trailingReturn.args()[0].literalValue() == 0);
   };
 
   assertIndexedStringHelper(*nameHelper, "\"x\"utf8", "\"label\"utf8");
@@ -368,45 +368,46 @@ main() {
   assertIndexedStringHelper(*visibilityHelper, "\"public\"utf8", "\"private\"utf8");
   assertIndexedI32Helper(*offsetHelper, 0, 8);
   REQUIRE(strideHelper->returnExpr.has_value());
-  CHECK(strideHelper->returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(strideHelper->returnExpr->literalValue == 16);
+  CHECK(strideHelper->returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(strideHelper->returnExpr->literalValue() == 16);
   assertIndexedI32Helper(*chunkStartHelper, 0);
   assertIndexedI32Helper(*chunkFieldCountHelper, 2);
 
   REQUIRE(storageStruct->statements.size() == 1);
   const primec::Expr &storageChunk = storageStruct->statements.front();
-  CHECK(storageChunk.name == "chunk0");
-  REQUIRE(storageChunk.args.size() == 1);
-  REQUIRE(storageChunk.transforms.size() >= 3);
-  CHECK(storageChunk.transforms[0].name.rfind("/std/collections/soa_storage/SoaColumns2", 0) == 0);
-  CHECK(storageChunk.transforms[0].templateArgs.empty());
-  CHECK(storageChunk.transforms[1].name == "mut");
-  CHECK(storageChunk.transforms[2].name == "public");
+  CHECK(storageChunk.name() == "chunk0");
+  REQUIRE(storageChunk.args().size() == 1);
+  REQUIRE(storageChunk.transforms().size() >= 3);
+  CHECK(storageChunk.transforms()[0].name.rfind("/std/collections/soa_storage/SoaColumns2", 0) ==
+        0);
+  CHECK(storageChunk.transforms()[0].templateArgs.empty());
+  CHECK(storageChunk.transforms()[1].name == "mut");
+  CHECK(storageChunk.transforms()[2].name == "public");
   REQUIRE(storageNewHelper->returnExpr.has_value());
-  CHECK(storageNewHelper->returnExpr->kind == primec::Expr::Kind::Call);
-  CHECK(storageNewHelper->returnExpr->name == "/Item/SoaSchemaStorage");
+  CHECK(storageNewHelper->returnExpr->kind() == primec::Expr::Kind::Call);
+  CHECK(storageNewHelper->returnExpr->name() == "/Item/SoaSchemaStorage");
   REQUIRE(storageCountHelper->parameters.size() == 1);
   REQUIRE(storageCountHelper->returnExpr.has_value());
-  CHECK(storageCountHelper->returnExpr->kind == primec::Expr::Kind::Call);
-  CHECK(storageCountHelper->returnExpr->name.rfind(
+  CHECK(storageCountHelper->returnExpr->kind() == primec::Expr::Kind::Call);
+  CHECK(storageCountHelper->returnExpr->name().rfind(
             "/std/collections/soa_storage/soaColumns2Count", 0) == 0);
   REQUIRE(storageCapacityHelper->parameters.size() == 1);
   REQUIRE(storageCapacityHelper->returnExpr.has_value());
-  CHECK(storageCapacityHelper->returnExpr->kind == primec::Expr::Kind::Call);
-  CHECK(storageCapacityHelper->returnExpr->name.rfind(
+  CHECK(storageCapacityHelper->returnExpr->kind() == primec::Expr::Kind::Call);
+  CHECK(storageCapacityHelper->returnExpr->name().rfind(
             "/std/collections/soa_storage/soaColumns2Capacity", 0) == 0);
   REQUIRE(storageReserveHelper->parameters.size() == 2);
   // One in-place chunk helper call per chunk.
   REQUIRE(storageReserveHelper->statements.size() == 1);
-  CHECK(storageReserveHelper->statements[0].name.rfind(
+  CHECK(storageReserveHelper->statements[0].name().rfind(
             "/std/collections/soa_storage/soaColumns2Reserve", 0) == 0);
-  REQUIRE(storageReserveHelper->statements[0].args.size() == 2);
-  CHECK(storageReserveHelper->statements[0].args[0].isFieldAccess);
+  REQUIRE(storageReserveHelper->statements[0].args().size() == 2);
+  CHECK(storageReserveHelper->statements[0].args()[0].isFieldAccess);
   REQUIRE(storageClearHelper->parameters.size() == 1);
   CHECK(storageClearHelper->statements.size() == 1);
   CHECK(storageDestroyHelper->parameters.empty());
   CHECK(storageDestroyHelper->statements.size() == 1);
-  CHECK(storageDestroyHelper->statements[0].name == "SoaSchemaStorageClear");
+  CHECK(storageDestroyHelper->statements[0].name() == "SoaSchemaStorageClear");
 }
 
 TEST_CASE("generate SoaSchema chunk helpers split wide reflected schemas deterministically") {
@@ -493,49 +494,54 @@ main() {
   REQUIRE(storageClearHelper != nullptr);
   REQUIRE(storageDestroyHelper != nullptr);
   REQUIRE(chunkCountHelper->returnExpr.has_value());
-  CHECK(chunkCountHelper->returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(chunkCountHelper->returnExpr->literalValue == 2);
+  CHECK(chunkCountHelper->returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(chunkCountHelper->returnExpr->literalValue() == 2);
   // TODO-4750 fix: the fallback is now a real trailing return statement
   // appended after the if-chain, not a dropped `returnExpr`.
   REQUIRE(chunkStartHelper->statements.size() == 3);
   REQUIRE(chunkFieldCountHelper->statements.size() == 3);
-  CHECK(chunkStartHelper->statements[0].args[1].bodyArguments[0].args[0].literalValue == 0);
-  CHECK(chunkStartHelper->statements[1].args[1].bodyArguments[0].args[0].literalValue == 16);
-  CHECK(chunkFieldCountHelper->statements[0].args[1].bodyArguments[0].args[0].literalValue == 16);
-  CHECK(chunkFieldCountHelper->statements[1].args[1].bodyArguments[0].args[0].literalValue == 1);
-  CHECK(chunkStartHelper->statements[2].name == "return");
-  CHECK(chunkStartHelper->statements[2].args[0].literalValue == 0);
-  CHECK(chunkFieldCountHelper->statements[2].name == "return");
-  CHECK(chunkFieldCountHelper->statements[2].args[0].literalValue == 0);
+  CHECK(chunkStartHelper->statements[0].args()[1].bodyArguments()[0].args()[0].literalValue() == 0);
+  CHECK(chunkStartHelper->statements[1].args()[1].bodyArguments()[0].args()[0].literalValue() ==
+        16);
+  CHECK(
+      chunkFieldCountHelper->statements[0].args()[1].bodyArguments()[0].args()[0].literalValue() ==
+      16);
+  CHECK(
+      chunkFieldCountHelper->statements[1].args()[1].bodyArguments()[0].args()[0].literalValue() ==
+      1);
+  CHECK(chunkStartHelper->statements[2].name() == "return");
+  CHECK(chunkStartHelper->statements[2].args()[0].literalValue() == 0);
+  CHECK(chunkFieldCountHelper->statements[2].name() == "return");
+  CHECK(chunkFieldCountHelper->statements[2].args()[0].literalValue() == 0);
   REQUIRE(strideHelper->returnExpr.has_value());
-  CHECK(strideHelper->returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(strideHelper->returnExpr->literalValue == 68);
+  CHECK(strideHelper->returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(strideHelper->returnExpr->literalValue() == 68);
 
   REQUIRE(storageStruct->statements.size() == 2);
   const primec::Expr &firstChunk = storageStruct->statements[0];
   const primec::Expr &secondChunk = storageStruct->statements[1];
-  CHECK(firstChunk.name == "chunk0");
-  CHECK(secondChunk.name == "chunk1");
-  REQUIRE(firstChunk.transforms.size() >= 3);
-  REQUIRE(secondChunk.transforms.size() >= 3);
-  CHECK(firstChunk.transforms[0].name.rfind("/std/collections/soa_storage/SoaColumns16", 0) == 0);
-  CHECK(firstChunk.transforms[0].templateArgs.empty());
-  CHECK(secondChunk.transforms[0].name.rfind("/std/collections/soa_storage/SoaColumn", 0) == 0);
-  CHECK(secondChunk.transforms[0].templateArgs.empty());
+  CHECK(firstChunk.name() == "chunk0");
+  CHECK(secondChunk.name() == "chunk1");
+  REQUIRE(firstChunk.transforms().size() >= 3);
+  REQUIRE(secondChunk.transforms().size() >= 3);
+  CHECK(firstChunk.transforms()[0].name.rfind("/std/collections/soa_storage/SoaColumns16", 0) == 0);
+  CHECK(firstChunk.transforms()[0].templateArgs.empty());
+  CHECK(secondChunk.transforms()[0].name.rfind("/std/collections/soa_storage/SoaColumn", 0) == 0);
+  CHECK(secondChunk.transforms()[0].templateArgs.empty());
   REQUIRE(storageNewHelper->returnExpr.has_value());
-  CHECK(storageNewHelper->returnExpr->kind == primec::Expr::Kind::Call);
-  CHECK(storageNewHelper->returnExpr->name == "/Item/SoaSchemaStorage");
+  CHECK(storageNewHelper->returnExpr->kind() == primec::Expr::Kind::Call);
+  CHECK(storageNewHelper->returnExpr->name() == "/Item/SoaSchemaStorage");
   REQUIRE(storageCountHelper->returnExpr.has_value());
-  CHECK(storageCountHelper->returnExpr->name.rfind(
+  CHECK(storageCountHelper->returnExpr->name().rfind(
             "/std/collections/soa_storage/soaColumns16Count", 0) == 0);
   REQUIRE(storageCapacityHelper->returnExpr.has_value());
-  CHECK(storageCapacityHelper->returnExpr->name.rfind(
+  CHECK(storageCapacityHelper->returnExpr->name().rfind(
             "/std/collections/soa_storage/soaColumns16Capacity", 0) == 0);
   CHECK(storageReserveHelper->statements.size() == 2);
   CHECK(storageClearHelper->statements.size() == 2);
   CHECK(storageDestroyHelper->parameters.empty());
   CHECK(storageDestroyHelper->statements.size() == 1);
-  CHECK(storageDestroyHelper->statements[0].name == "SoaSchemaStorageClear");
+  CHECK(storageDestroyHelper->statements[0].name() == "SoaSchemaStorageClear");
 }
 
 TEST_CASE("generate SoaSchema rejects helper collisions deterministically") {

@@ -30,7 +30,7 @@ std::string resolveMethodReceiverStructTypePathFromCallExpr(
   }
 
   std::string resolved = normalizeMapImportAliasPath(resolvedReceiverPath);
-  auto importIt = importAliases.find(receiverCallExpr.name);
+  auto importIt = importAliases.find(receiverCallExpr.name());
   std::string matched = resolveStructPathCandidates(resolved, structNames);
   if (!matched.empty()) {
     return matched;

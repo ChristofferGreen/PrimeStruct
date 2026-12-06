@@ -20,10 +20,8 @@
                 defMap);
           }
         }
-        if (initCallee == nullptr && init.kind == Expr::Kind::Call &&
-            !init.isFieldAccess &&
-            init.isBraceConstructor &&
-            !initStruct.empty()) {
+        if (initCallee == nullptr && init.kind() == Expr::Kind::Call && !init.isFieldAccess &&
+            init.isBraceConstructor && !initStruct.empty()) {
           const auto initDefIt = defMap.find(initStruct);
           if (initDefIt != defMap.end() && initDefIt->second != nullptr &&
               ir_lowerer::isStructDefinition(*initDefIt->second)) {
@@ -79,7 +77,7 @@
           initStruct = info.structTypeName;
         }
         if (!initStruct.empty() && initStruct != info.structTypeName) {
-          error = "struct binding initializer type mismatch on " + stmt.name;
+          error = "struct binding initializer type mismatch on " + stmt.name();
           return false;
         }
         // An owning struct local is destroyed when its scope ends unless it was moved out
@@ -108,12 +106,10 @@
         // [count, key, value, ...] region, not as a by-value map backing struct.
         // Store that pointer in a single slot instead of struct-copying the
         // map backing layout, which would read past the smaller builtin region.
-        if (hasKeyValueKinds(info) &&
-            init.kind == Expr::Kind::Call && !init.isMethodCall &&
-            (initCallee == nullptr ||
-             returnsMapLikeValue(initCallee) ||
+        if (hasKeyValueKinds(info) && init.kind() == Expr::Kind::Call && !init.isMethodCall &&
+            (initCallee == nullptr || returnsMapLikeValue(initCallee) ||
              !ir_lowerer::isStructDefinition(*initCallee)) &&
-            (initCallee != nullptr || init.templateArgs.size() == 2)) {
+            (initCallee != nullptr || init.templateArgs().size() == 2)) {
           std::string builtinMapCollectionName;
           if ((initCallee != nullptr && returnsMapLikeValue(initCallee)) ||
               (getBuiltinCollectionName(init, builtinMapCollectionName) &&
@@ -129,7 +125,7 @@
             if (initCallee != nullptr && returnsMapLikeValue(initCallee)) {
               registerOwnedStructLocal(info);
             }
-            localsIn.emplace(stmt.name, info);
+            localsIn.emplace(stmt.name(), info);
             return true;
           }
         }
@@ -145,11 +141,8 @@
         function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
         function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
         function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
-        if (init.kind == Expr::Kind::Call &&
-            !init.isFieldAccess &&
-            init.isBraceConstructor &&
-            initCallee != nullptr &&
-            ir_lowerer::isStructDefinition(*initCallee) &&
+        if (init.kind() == Expr::Kind::Call && !init.isFieldAccess && init.isBraceConstructor &&
+            initCallee != nullptr && ir_lowerer::isStructDefinition(*initCallee) &&
             initCallee->fullPath == info.structTypeName) {
           std::vector<Expr> callParams;
           std::vector<const Expr *> orderedArgs;
@@ -256,22 +249,20 @@
             return false;
           }
           registerOwnedStructLocal(info);
-          localsIn.emplace(stmt.name, info);
+          localsIn.emplace(stmt.name(), info);
           return true;
         }
         int32_t srcPtrLocal = allocTempLocal();
         bool emittedStructArgsPackAccessInit = false;
         std::string accessName;
-        if (init.kind == Expr::Kind::Call &&
-            getBuiltinArrayAccessName(init, accessName) &&
-            init.args.size() == 2) {
-          const auto targetInfo =
-              ir_lowerer::resolveArrayVectorAccessTargetInfo(
-                  init.args.front(),
-                  localsIn,
-                  {},
-                  callResolutionAdapters.semanticProgram,
-                  &callResolutionAdapters.semanticProductTargets.semanticIndex);
+        if (init.kind() == Expr::Kind::Call && getBuiltinArrayAccessName(init, accessName) &&
+            init.args().size() == 2) {
+          const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
+              init.args().front(),
+              localsIn,
+              {},
+              callResolutionAdapters.semanticProgram,
+              &callResolutionAdapters.semanticProductTargets.semanticIndex);
           const bool isVectorArgsPackAccess =
               targetInfo.isArgsPackTarget &&
               targetInfo.argsPackElementKind == LocalInfo::Kind::Vector;
@@ -284,8 +275,8 @@
           if (isStructArgsPackAccess) {
             if (!ir_lowerer::emitArrayVectorIndexedAccess(
                     accessName,
-                    init.args.front(),
-                    init.args[1],
+                    init.args().front(),
+                    init.args()[1],
                     localsIn,
                     [&](const Expr &valueExpr, const LocalMap &valueLocals) {
                       return inferExprKind(valueExpr, valueLocals);
@@ -310,20 +301,16 @@
           return false;
         }
         bool shouldMaterializePackedTryScalar = false;
-        if (!emittedStructArgsPackAccessInit &&
-            init.kind == Expr::Kind::Call &&
-            !init.isMethodCall &&
-            isSimpleCallName(init, "try") &&
-            init.args.size() == 1) {
-          if (init.args.front().kind == Expr::Kind::Call &&
-              (init.args.front().name == "map" ||
-               init.args.front().name == "and_then" ||
-               init.args.front().name == "map2")) {
+        if (!emittedStructArgsPackAccessInit && init.kind() == Expr::Kind::Call &&
+            !init.isMethodCall && isSimpleCallName(init, "try") && init.args().size() == 1) {
+          if (init.args().front().kind() == Expr::Kind::Call &&
+              (init.args().front().name() == "map" || init.args().front().name() == "and_then" ||
+               init.args().front().name() == "map2")) {
             shouldMaterializePackedTryScalar = true;
           } else {
             ResultExprInfo tryResultInfo;
             if (ir_lowerer::resolveResultExprInfoFromLocals(
-                    init.args.front(),
+                    init.args().front(),
                     localsIn,
                     [&](const Expr &callExpr, const LocalMap &callLocals) {
                       return resolveMethodCallDefinition(callExpr, callLocals);
@@ -339,8 +326,7 @@
                     callResolutionAdapters.semanticProgram,
                     &callResolutionAdapters.semanticProductTargets.semanticIndex,
                     &error) &&
-                tryResultInfo.isResult &&
-                tryResultInfo.hasValue &&
+                tryResultInfo.isResult && tryResultInfo.hasValue &&
                 tryResultInfo.valueStructType.empty()) {
               shouldMaterializePackedTryScalar = true;
             }
@@ -370,7 +356,7 @@
                                           info.structTypeName)) {
           // A read-only collection binding is a view of the place: it shares the storage
           // without owning it, so its scope has nothing to destroy.
-          localsIn.emplace(stmt.name, info);
+          localsIn.emplace(stmt.name(), info);
           return true;
         } else {
           // Any other binding initialized from an existing place owns a copy of it
@@ -397,7 +383,7 @@
           }
         }
         registerOwnedStructLocal(info);
-        localsIn.emplace(stmt.name, info);
+        localsIn.emplace(stmt.name(), info);
         return true;
       }
 
@@ -464,7 +450,7 @@
         function.instructions.push_back(
             {IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
         function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
-        localsIn.emplace(stmt.name, info);
+        localsIn.emplace(stmt.name(), info);
         return true;
       }
       const bool fileHandleStartsClosed = info.isFileHandle && !fileScopeStack.empty();
@@ -501,14 +487,14 @@
       bool vectorElementTypeFound = false;
       if (info.kind == LocalInfo::Kind::Vector && !info.isSoaVector) {
         // The declared type, or the one semantics inferred for a binding without one.
-        for (const auto &transform : bindingTypeExprRef.transforms) {
+        for (const auto &transform : bindingTypeExprRef.transforms()) {
           if (transform.templateArgs.size() == 1 &&
               normalizeCollectionBindingTypeName(transform.name) == "vector") {
             // A struct, a builtin vector ("/vector<E>") or a scalar; another collection has no
             // known element copy.
             vectorElementTypeFound = ir_lowerer::resolveBuiltinVectorElementStructPath(
                 transform.templateArgs.front(),
-                stmt.namespacePrefix,
+                stmt.namespacePrefix(),
                 [&](const std::string &typeName,
                     const std::string &namespacePrefix,
                     std::string &pathOut) {
@@ -525,14 +511,14 @@
       // statement.
       bool copiedNamedVector = false;
       if (vectorElementTypeFound && info.isMutable && !fileScopeStack.empty() &&
-          init.kind == Expr::Kind::Name) {
-        const auto sourceIt = localsIn.find(init.name);
+          init.kind() == Expr::Kind::Name) {
+        const auto sourceIt = localsIn.find(init.name());
         copiedNamedVector = sourceIt != localsIn.end() &&
                             sourceIt->second.kind == LocalInfo::Kind::Vector &&
                             !sourceIt->second.isSoaVector;
       } else if (vectorElementTypeFound &&
                  (info.isMutable || isPlaceInStatementVectorTemporary(init, localsIn)) &&
-                 !fileScopeStack.empty() && init.kind == Expr::Kind::Call &&
+                 !fileScopeStack.empty() && init.kind() == Expr::Kind::Call &&
                  (init.isFieldAccess || ir_lowerer::isElementAccessCopySourceExpr(init)) &&
                  !isTemporaryStructCopySource(init, localsIn)) {
         copiedNamedVector = true;
@@ -601,18 +587,19 @@
         setupStage.dropEntries.push_back(std::move(entry));
         fileScopeStack.back().push_back(-static_cast<int32_t>(setupStage.dropEntries.size()));
       }
-      localsIn.emplace(stmt.name, info);
+      localsIn.emplace(stmt.name(), info);
       if (info.isFileHandle && !fileScopeStack.empty()) {
         fileScopeStack.back().push_back(info.index);
       }
       return true;
     }
-    if (isSimpleCallName(stmt, "init") && stmt.args.size() == 2 &&
-        stmt.args[1].kind == Expr::Kind::Name) {
+    if (isSimpleCallName(stmt, "init") && stmt.args().size() == 2 &&
+        stmt.args()[1].kind() == Expr::Kind::Name) {
       // The initialized storage (a container slot, for example) owns the value now.
-      ir_lowerer::emitReleaseDropFlag(localsIn, stmt.args[1].name, [&](IrOpcode op, uint64_t imm) {
-        function.instructions.push_back({op, imm});
-      });
+      ir_lowerer::emitReleaseDropFlag(
+          localsIn, stmt.args()[1].name(), [&](IrOpcode op, uint64_t imm) {
+            function.instructions.push_back({op, imm});
+          });
     }
     const auto uninitializedInitDropResult =
         ir_lowerer::tryEmitUninitializedStorageInitDropStatement(
@@ -746,52 +733,52 @@
     if (pickStatementResult == LoweredSumPickEmitResult::Emitted) {
       return true;
     }
-    if (isReturnCall(stmt) && stmt.args.size() == 1 &&
+    if (isReturnCall(stmt) && stmt.args().size() == 1 &&
         (activeInlineContext ? activeInlineContext->returnsVoid : returnsVoid)) {
       // An inferred-void definition forwarding a void call: run the call, then return.
-      if (!emitStatement(stmt.args.front(), localsIn)) {
+      if (!emitStatement(stmt.args().front(), localsIn)) {
         return false;
       }
       Expr bareReturn = stmt;
-      bareReturn.args.clear();
-      bareReturn.argNames.clear();
+      bareReturn.mutableArgs().clear();
+      bareReturn.mutableArgNames().clear();
       return emitStatement(bareReturn, localsIn);
     }
-    if (isReturnCall(stmt) && stmt.args.size() == 1) {
+    if (isReturnCall(stmt) && stmt.args().size() == 1) {
       // A local whose value the return hands to the caller (returned itself, wrapped by
       // Result.ok or a variant helper, or as an if branch's value) must not be destroyed by its
       // scope. Anything only read (a field, an operand, a borrowed argument) or copied (a
       // struct field initializer) stays owned here.
       std::function<void(const Expr &)> releaseReturnedLocals = [&](const Expr &returnedExpr) {
-        if (returnedExpr.kind == Expr::Kind::Name) {
+        if (returnedExpr.kind() == Expr::Kind::Name) {
           ir_lowerer::emitReleaseDropFlag(
-              localsIn, returnedExpr.name, [&](IrOpcode op, uint64_t imm) {
+              localsIn, returnedExpr.name(), [&](IrOpcode op, uint64_t imm) {
                 function.instructions.push_back({op, imm});
               });
           return;
         }
-        if (returnedExpr.kind != Expr::Kind::Call) {
+        if (returnedExpr.kind() != Expr::Kind::Call) {
           return;
         }
         if (sumHelpers.isLegacyResultOkCall(returnedExpr) ||
             sumHelpers.isStdlibResultVariantHelperCall(returnedExpr, "ok") ||
             sumHelpers.isStdlibResultVariantHelperCall(returnedExpr, "error")) {
-          for (const Expr &arg : returnedExpr.args) {
+          for (const Expr &arg : returnedExpr.args()) {
             releaseReturnedLocals(arg);
           }
           return;
         }
-        if (isIfCall(returnedExpr) && returnedExpr.args.size() == 3) {
-          releaseReturnedLocals(returnedExpr.args[1]);
-          releaseReturnedLocals(returnedExpr.args[2]);
+        if (isIfCall(returnedExpr) && returnedExpr.args().size() == 3) {
+          releaseReturnedLocals(returnedExpr.args()[1]);
+          releaseReturnedLocals(returnedExpr.args()[2]);
           return;
         }
         // An if branch's block envelope yields its last statement.
-        if (returnedExpr.args.empty() && !returnedExpr.bodyArguments.empty()) {
-          releaseReturnedLocals(returnedExpr.bodyArguments.back());
+        if (returnedExpr.args().empty() && !returnedExpr.bodyArguments().empty()) {
+          releaseReturnedLocals(returnedExpr.bodyArguments().back());
         }
       };
-      releaseReturnedLocals(stmt.args.front());
+      releaseReturnedLocals(stmt.args().front());
     }
     const std::optional<ir_lowerer::ReturnStatementInlineContext> returnInlineContext = [&]()
         -> std::optional<ir_lowerer::ReturnStatementInlineContext> {
@@ -813,11 +800,11 @@
     // `return(holder.values)` or `return(holders[i].values)` of a builtin vector that a place owns hands the caller a
     // vector of its own: the elements are copied into a new buffer, like a `mut` binding of the same place, and the
     // place keeps its vector (docs/spec/value-lifecycle.md, Copies). `return(local)` moves the local instead.
-    if (isReturnCall(stmt) && stmt.args.size() == 1 && !fileScopeStack.empty() &&
-        stmt.args.front().kind == Expr::Kind::Call && !stmt.args.front().isBinding &&
-        (stmt.args.front().isFieldAccess ||
-         ir_lowerer::isElementAccessCopySourceExpr(stmt.args.front())) &&
-        !isTemporaryStructCopySource(stmt.args.front(), localsIn)) {
+    if (isReturnCall(stmt) && stmt.args().size() == 1 && !fileScopeStack.empty() &&
+        stmt.args().front().kind() == Expr::Kind::Call && !stmt.args().front().isBinding &&
+        (stmt.args().front().isFieldAccess ||
+         ir_lowerer::isElementAccessCopySourceExpr(stmt.args().front())) &&
+        !isTemporaryStructCopySource(stmt.args().front(), localsIn)) {
       const std::string &returnDefinitionPath =
           activeInlineContext != nullptr ? activeInlineContext->defPath : function.name;
       const auto returnDefIt = defMap.find(returnDefinitionPath);
@@ -838,7 +825,7 @@
               returnedElementStructPath)) {
         constexpr int32_t VectorRecordSlots = 5;
         const int32_t sourceRecordLocal = allocTempLocal();
-        if (!emitExpr(stmt.args.front(), localsIn)) {
+        if (!emitExpr(stmt.args().front(), localsIn)) {
           return false;
         }
         function.instructions.push_back(
@@ -880,9 +867,9 @@
         rewrittenReturnLocals.emplace(copiedVectorName, copiedVectorInfo);
         rewrittenReturnStmt = stmt;
         Expr copiedVectorExpr;
-        copiedVectorExpr.kind = Expr::Kind::Name;
-        copiedVectorExpr.name = copiedVectorName;
-        rewrittenReturnStmt.args.front() = std::move(copiedVectorExpr);
+        copiedVectorExpr.setKind(Expr::Kind::Name);
+        copiedVectorExpr.setName(copiedVectorName);
+        rewrittenReturnStmt.mutableArgs().front() = std::move(copiedVectorExpr);
         emittedReturnStmt = &rewrittenReturnStmt;
         emittedReturnLocals = &rewrittenReturnLocals;
       }
@@ -927,8 +914,8 @@
           inferStructExprPath,
           inferExprKind);
     };
-    if (isReturnCall(stmt) && stmt.args.size() == 1) {
-      const Expr &returnValueExpr = emittedReturnStmt->args.front();
+    if (isReturnCall(stmt) && stmt.args().size() == 1) {
+      const Expr &returnValueExpr = emittedReturnStmt->args().front();
       if (const Definition *returnSumDef = extractDeclaredSumReturnDefinition();
           returnSumDef != nullptr &&
           sumHelpers.isStdlibResultSumDefinition(*returnSumDef) &&
@@ -986,11 +973,10 @@
           return emitReturnSumStorage(ptrLocal, totalSlots);
         }
       }
-      const Expr &stableReturnValueExpr = emittedReturnStmt->args.front();
+      const Expr &stableReturnValueExpr = emittedReturnStmt->args().front();
       const bool stableReturnValueIsPackedResult =
-          stableReturnValueExpr.kind == Expr::Kind::Name &&
-          [&]() {
-            auto localIt = emittedReturnLocals->find(stableReturnValueExpr.name);
+          stableReturnValueExpr.kind() == Expr::Kind::Name && [&]() {
+            auto localIt = emittedReturnLocals->find(stableReturnValueExpr.name());
             return localIt != emittedReturnLocals->end() &&
                    localIt->second.isResult &&
                    localIt->second.structTypeName.empty();
@@ -1008,9 +994,9 @@
         }
       }
       const bool shouldStabilizeAggregateReturn =
-          !aggregateStructPath.empty() &&
-          !declaredReturnIsPointerLikeHandle &&
-          (stableReturnValueExpr.kind == Expr::Kind::Call || stableReturnValueExpr.kind == Expr::Kind::Name);
+          !aggregateStructPath.empty() && !declaredReturnIsPointerLikeHandle &&
+          (stableReturnValueExpr.kind() == Expr::Kind::Call ||
+           stableReturnValueExpr.kind() == Expr::Kind::Name);
       if (realCallStructReturnLocal >= 0 && !returnInlineContext.has_value() &&
           ir_lowerer::definitionReturnsBuiltinVector(defMap, function.name)) {
         if (!ir_lowerer::emitRealCallVectorReturn(*emittedReturnStmt,
@@ -1056,7 +1042,7 @@
                             : !emitStructCopySlots(baseLocal, srcPtrLocal, layout.totalSlots)) {
           return false;
         }
-        if (stableReturnValueExpr.kind == Expr::Kind::Name ||
+        if (stableReturnValueExpr.kind() == Expr::Kind::Name ||
             isTemporaryStructCopySource(stableReturnValueExpr, *emittedReturnLocals)) {
           ir_lowerer::emitDisarmTemporaryStructAfterCopy(
               [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
@@ -1102,9 +1088,9 @@
         rewrittenReturnLocals.emplace(tempReturnName, returnInfo);
         rewrittenReturnStmt = *emittedReturnStmt;
         Expr stableReturnValueExpr;
-        stableReturnValueExpr.kind = Expr::Kind::Name;
-        stableReturnValueExpr.name = tempReturnName;
-        rewrittenReturnStmt.args.front() = std::move(stableReturnValueExpr);
+        stableReturnValueExpr.setKind(Expr::Kind::Name);
+        stableReturnValueExpr.setName(tempReturnName);
+        rewrittenReturnStmt.mutableArgs().front() = std::move(stableReturnValueExpr);
         emittedReturnStmt = &rewrittenReturnStmt;
         emittedReturnLocals = &rewrittenReturnLocals;
       }
@@ -1122,7 +1108,7 @@
           // `return(borrow_of(slot))` in a definition that returns a `Reference<T>` hands the reference on: the
           // address the callee yields stays an address (ReferenceCallAddressScope).
           std::optional<ir_lowerer::ReferenceCallAddressScope> addressScope;
-          if (declaredReturnIsReferenceHandle && valueExpr.kind == Expr::Kind::Call &&
+          if (declaredReturnIsReferenceHandle && valueExpr.kind() == Expr::Kind::Call &&
               !valueExpr.isMethodCall && !valueExpr.isBinding) {
             const Definition *returnedCallee = resolveDefinitionCall(valueExpr);
             std::string referentType;

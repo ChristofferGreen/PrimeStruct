@@ -46,19 +46,19 @@ bool TypeCheckerExprs::validateLambdaExpr(
     return failLambdaDiagnostic(expr, "unknown capture: " + name);
   };
 
-  if (!expr.hasBodyArguments && expr.bodyArguments.empty()) {
+  if (!expr.hasBodyArguments && expr.bodyArguments().empty()) {
     return failLambdaDiagnostic(expr, "lambda requires a body");
   }
 
   std::unordered_map<std::string, BindingInfo> lambdaLocals;
-  if (!expr.lambdaCaptures.empty()) {
+  if (!expr.lambdaCaptures().empty()) {
     bool captureAll = false;
     std::string captureAllToken;
     std::vector<std::string> captureNames;
     std::unordered_set<std::string> explicitNames;
-    captureNames.reserve(expr.lambdaCaptures.size());
-    explicitNames.reserve(expr.lambdaCaptures.size());
-    for (const auto &capture : expr.lambdaCaptures) {
+    captureNames.reserve(expr.lambdaCaptures().size());
+    explicitNames.reserve(expr.lambdaCaptures().size());
+    for (const auto &capture : expr.lambdaCaptures()) {
       std::vector<std::string> tokens = runSemanticsValidatorExprCaptureSplitStep(capture);
       if (tokens.empty()) {
         return failLambdaDiagnostic(expr, "invalid lambda capture");
@@ -129,31 +129,29 @@ bool TypeCheckerExprs::validateLambdaExpr(
   std::unordered_set<std::string> seen;
   std::vector<ParameterInfo> lambdaParams;
   auto defaultResolvesToDefinition = [&](const Expr &candidate) -> bool {
-    return candidate.kind == Expr::Kind::Call &&
+    return candidate.kind() == Expr::Kind::Call &&
            state_.defMap.find(nameResolver_.resolveCalleePath(candidate)) != state_.defMap.end();
   };
-  lambdaParams.reserve(expr.args.size());
-  for (const auto &param : expr.args) {
+  lambdaParams.reserve(expr.args().size());
+  for (const auto &param : expr.args()) {
     if (!param.isBinding) {
       return failLambdaDiagnostic(param,
                                   "lambda parameters must use binding syntax");
     }
-    if (param.hasBodyArguments || !param.bodyArguments.empty()) {
+    if (param.hasBodyArguments || !param.bodyArguments().empty()) {
       return failLambdaDiagnostic(
-          param, "lambda parameter does not accept block arguments: " +
-                     param.name);
+          param, "lambda parameter does not accept block arguments: " + param.name());
     }
-    if (!seen.insert(param.name).second) {
-      return failLambdaDiagnostic(param, "duplicate parameter: " + param.name);
+    if (!seen.insert(param.name()).second) {
+      return failLambdaDiagnostic(param, "duplicate parameter: " + param.name());
     }
-    if (lambdaLocals.count(param.name) > 0) {
-      return failLambdaDiagnostic(param,
-                                  "duplicate binding name: " + param.name);
+    if (lambdaLocals.count(param.name()) > 0) {
+      return failLambdaDiagnostic(param, "duplicate binding name: " + param.name());
     }
     BindingInfo binding;
     std::optional<std::string> restrictType;
     if (!parseBindingInfo(param,
-                          expr.namespacePrefix,
+                          expr.namespacePrefix(),
                           state_.structNames,
                           nameResolver_.importAliases(),
                           binding,
@@ -162,32 +160,31 @@ bool TypeCheckerExprs::validateLambdaExpr(
                           &state_.sumNames)) {
       return false;
     }
-    if (param.args.size() > 1) {
+    if (param.args().size() > 1) {
       return failLambdaDiagnostic(
-          param, "lambda parameter defaults accept at most one argument: " +
-                     param.name);
+          param, "lambda parameter defaults accept at most one argument: " + param.name());
     }
-    if (param.args.size() == 1 && !isDefaultExprAllowed(param.args.front(), defaultResolvesToDefinition)) {
-      if (param.args.front().kind == Expr::Kind::Call && hasNamedArguments(param.args.front().argNames)) {
+    if (param.args().size() == 1 &&
+        !isDefaultExprAllowed(param.args().front(), defaultResolvesToDefinition)) {
+      if (param.args().front().kind() == Expr::Kind::Call &&
+          hasNamedArguments(param.args().front().argNames())) {
         return failLambdaDiagnostic(
-            param, "lambda parameter default does not accept named arguments: " +
-                       param.name);
+            param, "lambda parameter default does not accept named arguments: " + param.name());
       } else {
         return failLambdaDiagnostic(
             param,
-            "lambda parameter default must be a literal or pure expression: " +
-                param.name);
+            "lambda parameter default must be a literal or pure expression: " + param.name());
       }
     }
-    if (!hasExplicitBindingTypeTransform(param) && param.args.size() == 1) {
+    if (!hasExplicitBindingTypeTransform(param) && param.args().size() == 1) {
       (void)tryInferBindingTypeFromInitializer(
-          param.args.front(), {}, {}, binding, nameResolver_.hasAnyMathImport());
+          param.args().front(), {}, {}, binding, nameResolver_.hasAnyMathImport());
     }
     ParameterInfo info;
-    info.name = param.name;
+    info.name = param.name();
     info.binding = std::move(binding);
-    if (param.args.size() == 1) {
-      info.defaultExpr = &param.args.front();
+    if (param.args().size() == 1) {
+      info.defaultExpr = &param.args().front();
     }
     if (restrictType.has_value()) {
       const bool hasTemplate = !info.binding.typeTemplateArg.empty();
@@ -195,7 +192,7 @@ bool TypeCheckerExprs::validateLambdaExpr(
                                   info.binding.typeName,
                                   info.binding.typeTemplateArg,
                                   hasTemplate,
-                                  expr.namespacePrefix)) {
+                                  expr.namespacePrefix())) {
         return failLambdaDiagnostic(param,
                                     "restrict type does not match binding type");
       }
@@ -209,10 +206,10 @@ bool TypeCheckerExprs::validateLambdaExpr(
                                          ? 0
                                          : std::min(statementIndex + 1, enclosingStatements->size());
   bool sawReturn = false;
-  for (size_t stmtIndex = 0; stmtIndex < expr.bodyArguments.size(); ++stmtIndex) {
-    const Expr &stmt = expr.bodyArguments[stmtIndex];
+  for (size_t stmtIndex = 0; stmtIndex < expr.bodyArguments().size(); ++stmtIndex) {
+    const Expr &stmt = expr.bodyArguments()[stmtIndex];
     BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState, &stmt);
-    continuationScope.push(&expr.bodyArguments, stmtIndex + 1);
+    continuationScope.push(&expr.bodyArguments(), stmtIndex + 1);
     continuationScope.push(postMergeStatements, postMergeStartIndex);
     if (!host_.validateStatement(lambdaParams,
                                  lambdaLocals,
@@ -221,8 +218,8 @@ bool TypeCheckerExprs::validateLambdaExpr(
                                  true,
                                  true,
                                  &sawReturn,
-                                 expr.namespacePrefix,
-                                 &expr.bodyArguments,
+                                 expr.namespacePrefix(),
+                                 &expr.bodyArguments(),
                                  stmtIndex,
                                  false)) {
       return false;

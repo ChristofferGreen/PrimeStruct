@@ -91,30 +91,30 @@ bool Parser::tryParseIfStatementSugar(Expr &out,
     }
   }
   Expr thenCall;
-  thenCall.kind = Expr::Kind::Call;
-  thenCall.name = "then";
-  thenCall.namespacePrefix = namespacePrefix;
+  thenCall.setKind(Expr::Kind::Call);
+  thenCall.setName("then");
+  thenCall.setNamespacePrefix(namespacePrefix);
   thenCall.hasBodyArguments = true;
-  thenCall.bodyArguments = std::move(thenBody);
+  thenCall.mutableBodyArguments() = std::move(thenBody);
   Expr elseCall;
-  elseCall.kind = Expr::Kind::Call;
-  elseCall.name = "else";
-  elseCall.namespacePrefix = namespacePrefix;
+  elseCall.setKind(Expr::Kind::Call);
+  elseCall.setName("else");
+  elseCall.setNamespacePrefix(namespacePrefix);
   elseCall.hasBodyArguments = true;
-  elseCall.bodyArguments = std::move(elseBody);
+  elseCall.mutableBodyArguments() = std::move(elseBody);
   Expr ifCall;
-  ifCall.kind = Expr::Kind::Call;
-  ifCall.name = name.text;
-  ifCall.sourceName = name.text;
-  ifCall.namespacePrefix = namespacePrefix;
+  ifCall.setKind(Expr::Kind::Call);
+  ifCall.setName(name.text);
+  ifCall.setSourceName(name.text);
+  ifCall.setNamespacePrefix(namespacePrefix);
   ifCall.sourceLine = name.line;
   ifCall.sourceColumn = name.column;
-  ifCall.args.push_back(std::move(condition));
-  ifCall.argNames.push_back(std::nullopt);
-  ifCall.args.push_back(std::move(thenCall));
-  ifCall.argNames.push_back(std::nullopt);
-  ifCall.args.push_back(std::move(elseCall));
-  ifCall.argNames.push_back(std::nullopt);
+  ifCall.mutableArgs().push_back(std::move(condition));
+  ifCall.mutableArgNames().push_back(std::nullopt);
+  ifCall.mutableArgs().push_back(std::move(thenCall));
+  ifCall.mutableArgNames().push_back(std::nullopt);
+  ifCall.mutableArgs().push_back(std::move(elseCall));
+  ifCall.mutableArgNames().push_back(std::nullopt);
   out = std::move(ifCall);
   parsed = true;
   return true;
@@ -240,28 +240,28 @@ bool Parser::tryParseLoopFormAfterName(Expr &out,
     }
   }
   Expr bodyCall;
-  bodyCall.kind = Expr::Kind::Call;
-  bodyCall.name = "do";
-  bodyCall.namespacePrefix = namespacePrefix;
+  bodyCall.setKind(Expr::Kind::Call);
+  bodyCall.setName("do");
+  bodyCall.setNamespacePrefix(namespacePrefix);
   bodyCall.hasBodyArguments = true;
-  bodyCall.bodyArguments = std::move(body);
+  bodyCall.mutableBodyArguments() = std::move(body);
 
   Expr loopCall;
-  loopCall.kind = Expr::Kind::Call;
-  loopCall.name = keyword;
-  loopCall.namespacePrefix = namespacePrefix;
-  loopCall.transforms = transforms;
+  loopCall.setKind(Expr::Kind::Call);
+  loopCall.setName(keyword);
+  loopCall.setNamespacePrefix(namespacePrefix);
+  loopCall.mutableTransforms() = transforms;
   for (size_t i = 0; i < slots.size(); ++i) {
     auto &slot = slots[i];
-    loopCall.args.push_back(std::move(slot));
+    loopCall.mutableArgs().push_back(std::move(slot));
     if (i < slotNames.size()) {
-      loopCall.argNames.push_back(slotNames[i]);
+      loopCall.mutableArgNames().push_back(slotNames[i]);
     } else {
-      loopCall.argNames.push_back(std::nullopt);
+      loopCall.mutableArgNames().push_back(std::nullopt);
     }
   }
-  loopCall.args.push_back(std::move(bodyCall));
-  loopCall.argNames.push_back(std::nullopt);
+  loopCall.mutableArgs().push_back(std::move(bodyCall));
+  loopCall.mutableArgNames().push_back(std::nullopt);
   out = std::move(loopCall);
   parsed = true;
   return true;
@@ -350,18 +350,18 @@ bool Parser::tryParseLambdaExpr(Expr &out, const std::string &namespacePrefix, b
     }
   }
   Expr lambda;
-  lambda.kind = Expr::Kind::Call;
-  lambda.name = "lambda";
-  lambda.namespacePrefix = namespacePrefix;
-  lambda.templateArgs = std::move(templateArgs);
-  lambda.templateArgDetails = std::move(templateArgDetails);
-  lambda.args = std::move(params);
-  lambda.argNames.resize(lambda.args.size());
+  lambda.setKind(Expr::Kind::Call);
+  lambda.setName("lambda");
+  lambda.setNamespacePrefix(namespacePrefix);
+  lambda.mutableTemplateArgs() = std::move(templateArgs);
+  lambda.mutableTemplateArgDetails() = std::move(templateArgDetails);
+  lambda.mutableArgs() = std::move(params);
+  lambda.mutableArgNames().resize(lambda.args().size());
   lambda.hasBodyArguments = true;
-  lambda.bodyArguments = std::move(body);
-  lambda.lambdaCaptures = std::move(captures);
-  lambda.lambdaInitCaptures = std::move(initCaptures);
-  lambda.transforms = std::move(returnTransforms);
+  lambda.mutableBodyArguments() = std::move(body);
+  lambda.mutableLambdaCaptures() = std::move(captures);
+  lambda.mutableLambdaInitCaptures() = std::move(initCaptures);
+  lambda.mutableTransforms() = std::move(returnTransforms);
   lambda.isLambda = true;
   out = std::move(lambda);
   parsed = true;
@@ -377,10 +377,10 @@ bool Parser::parseReturnStatement(Expr &out, const std::string &namespacePrefix)
     return fail("expected return statement");
   }
   Expr returnCall = {};
-  returnCall.kind = Expr::Kind::Call;
-  returnCall.name = name.text;
-  returnCall.sourceName = name.text;
-  returnCall.namespacePrefix = namespacePrefix;
+  returnCall.setKind(Expr::Kind::Call);
+  returnCall.setName(name.text);
+  returnCall.setSourceName(name.text);
+  returnCall.setNamespacePrefix(namespacePrefix);
   returnCall.sourceLine = name.line;
   returnCall.sourceColumn = name.column;
   if (!expect(TokenKind::LParen, "expected '(' after return")) {
@@ -407,8 +407,8 @@ bool Parser::parseReturnStatement(Expr &out, const std::string &namespacePrefix)
       return false;
     }
   }
-  returnCall.args.push_back(std::move(arg));
-  returnCall.argNames.push_back(std::nullopt);
+  returnCall.mutableArgs().push_back(std::move(arg));
+  returnCall.mutableArgNames().push_back(std::nullopt);
   if (!match(TokenKind::RParen)) {
     return fail("return requires exactly one argument");
   }

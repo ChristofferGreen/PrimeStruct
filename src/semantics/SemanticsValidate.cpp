@@ -116,11 +116,12 @@ std::string makeIndexedSemanticNodePath(const std::string &base, const char *seg
 
 void assignExprSemanticNodeIds(Expr &expr, const std::string &path) {
   expr.semanticNodeId = hashSemanticNodePath(path);
-  for (size_t i = 0; i < expr.args.size(); ++i) {
-    assignExprSemanticNodeIds(expr.args[i], makeIndexedSemanticNodePath(path, "arg", i));
+  for (size_t i = 0; i < expr.args().size(); ++i) {
+    assignExprSemanticNodeIds(expr.mutableArgs()[i], makeIndexedSemanticNodePath(path, "arg", i));
   }
-  for (size_t i = 0; i < expr.bodyArguments.size(); ++i) {
-    assignExprSemanticNodeIds(expr.bodyArguments[i], makeIndexedSemanticNodePath(path, "body", i));
+  for (size_t i = 0; i < expr.bodyArguments().size(); ++i) {
+    assignExprSemanticNodeIds(expr.mutableBodyArguments()[i],
+                              makeIndexedSemanticNodePath(path, "body", i));
   }
 }
 

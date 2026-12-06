@@ -22,8 +22,8 @@ enum class VectorMutationStatementEmitResult {
 };
 
 bool isNamedArgument(const Expr &expr, size_t index, std::string_view name) {
-  return index < expr.argNames.size() && expr.argNames[index].has_value() &&
-         *expr.argNames[index] == name;
+  return index < expr.argNames().size() && expr.argNames()[index].has_value() &&
+         *expr.argNames()[index] == name;
 }
 
 bool isVectorMutationHelperName(std::string_view helperName) {
@@ -66,24 +66,24 @@ struct FoldedReserveCapacity {
 
 FoldedReserveCapacity foldReserveCapacityExpr(const Expr &expr) {
   FoldedReserveCapacity result;
-  if (expr.kind == Expr::Kind::Literal) {
+  if (expr.kind() == Expr::Kind::Literal) {
     result.foldable = true;
     result.isUnsigned = expr.isUnsigned;
     if (expr.isUnsigned) {
-      result.unsignedValue = expr.literalValue;
+      result.unsignedValue = expr.literalValue();
     } else if (expr.intWidth == 64) {
-      result.signedValue = static_cast<int64_t>(expr.literalValue);
+      result.signedValue = static_cast<int64_t>(expr.literalValue());
     } else {
-      result.signedValue = static_cast<int32_t>(expr.literalValue);
+      result.signedValue = static_cast<int32_t>(expr.literalValue());
     }
     return result;
   }
   std::string builtin;
-  if (expr.kind != Expr::Kind::Call || !getBuiltinOperatorName(expr, builtin)) {
+  if (expr.kind() != Expr::Kind::Call || !getBuiltinOperatorName(expr, builtin)) {
     return result;
   }
-  if (builtin == "negate" && expr.args.size() == 1) {
-    const FoldedReserveCapacity operand = foldReserveCapacityExpr(expr.args.front());
+  if (builtin == "negate" && expr.args().size() == 1) {
+    const FoldedReserveCapacity operand = foldReserveCapacityExpr(expr.args().front());
     if (!operand.foldable || operand.isUnsigned) {
       return result;
     }
@@ -95,9 +95,9 @@ FoldedReserveCapacity foldReserveCapacityExpr(const Expr &expr) {
     result.signedValue = -operand.signedValue;
     return result;
   }
-  if ((builtin == "plus" || builtin == "minus") && expr.args.size() == 2) {
-    const FoldedReserveCapacity lhs = foldReserveCapacityExpr(expr.args[0]);
-    const FoldedReserveCapacity rhs = foldReserveCapacityExpr(expr.args[1]);
+  if ((builtin == "plus" || builtin == "minus") && expr.args().size() == 2) {
+    const FoldedReserveCapacity lhs = foldReserveCapacityExpr(expr.args()[0]);
+    const FoldedReserveCapacity rhs = foldReserveCapacityExpr(expr.args()[1]);
     if (!lhs.foldable || !rhs.foldable || lhs.isUnsigned != rhs.isUnsigned) {
       return result;
     }
@@ -125,17 +125,17 @@ FoldedReserveCapacity foldReserveCapacityExpr(const Expr &expr) {
 }
 
 std::string resolveDirectHelperPath(const Expr &callExpr) {
-  if (!callExpr.name.empty() && callExpr.name.front() == '/') {
-    return callExpr.name;
+  if (!callExpr.name().empty() && callExpr.name().front() == '/') {
+    return callExpr.name();
   }
-  if (!callExpr.namespacePrefix.empty()) {
-    std::string scoped = callExpr.namespacePrefix;
+  if (!callExpr.namespacePrefix().empty()) {
+    std::string scoped = callExpr.namespacePrefix();
     if (!scoped.empty() && scoped.front() != '/') {
       scoped.insert(scoped.begin(), '/');
     }
-    return scoped + "/" + callExpr.name;
+    return scoped + "/" + callExpr.name();
   }
-  return callExpr.name;
+  return callExpr.name();
 }
 
 bool resolveVectorMutationHelperName(const SemanticProgram *semanticProgram,
@@ -164,9 +164,9 @@ bool resolveVectorMutationHelperName(const SemanticProgram *semanticProgram,
     return isVectorMutationHelperName(helperNameOut);
   }
 
-  if (stmt.namespacePrefix.empty() && stmt.name.find('/') == std::string::npos &&
-      isVectorMutationHelperName(stmt.name)) {
-    helperNameOut = stmt.name;
+  if (stmt.namespacePrefix().empty() && stmt.name().find('/') == std::string::npos &&
+      isVectorMutationHelperName(stmt.name())) {
+    helperNameOut = stmt.name();
     return true;
   }
   return false;
@@ -179,48 +179,48 @@ bool selectVectorMutationArgs(const Expr &stmt,
   valuesArgOut = nullptr;
   payloadArgOut = nullptr;
   if (stmt.isMethodCall) {
-    if (stmt.args.size() != 2) {
+    if (stmt.args().size() != 2) {
       return false;
     }
-    valuesArgOut = &stmt.args[0];
-    payloadArgOut = &stmt.args[1];
+    valuesArgOut = &stmt.args()[0];
+    payloadArgOut = &stmt.args()[1];
     return true;
   }
 
-  if (stmt.args.size() != 2) {
+  if (stmt.args().size() != 2) {
     return false;
   }
 
   const std::string_view payloadName = vectorMutationPayloadName(helperName);
-  for (size_t index = 0; index < stmt.args.size(); ++index) {
+  for (size_t index = 0; index < stmt.args().size(); ++index) {
     if (isNamedArgument(stmt, index, "values")) {
       if (valuesArgOut != nullptr) {
         return false;
       }
-      valuesArgOut = &stmt.args[index];
+      valuesArgOut = &stmt.args()[index];
       continue;
     }
     if (isNamedArgument(stmt, index, payloadName)) {
       if (payloadArgOut != nullptr) {
         return false;
       }
-      payloadArgOut = &stmt.args[index];
+      payloadArgOut = &stmt.args()[index];
       continue;
     }
-    if (index < stmt.argNames.size() && stmt.argNames[index].has_value()) {
+    if (index < stmt.argNames().size() && stmt.argNames()[index].has_value()) {
       return false;
     }
   }
 
   size_t positionalIndex = 0;
-  for (size_t index = 0; index < stmt.args.size(); ++index) {
-    if (index < stmt.argNames.size() && stmt.argNames[index].has_value()) {
+  for (size_t index = 0; index < stmt.args().size(); ++index) {
+    if (index < stmt.argNames().size() && stmt.argNames()[index].has_value()) {
       continue;
     }
     if (positionalIndex == 0 && valuesArgOut == nullptr) {
-      valuesArgOut = &stmt.args[index];
+      valuesArgOut = &stmt.args()[index];
     } else if (positionalIndex <= 1 && payloadArgOut == nullptr) {
-      payloadArgOut = &stmt.args[index];
+      payloadArgOut = &stmt.args()[index];
     } else {
       return false;
     }
@@ -236,10 +236,9 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
     const LocalMap &localsIn,
     std::vector<IrInstruction> &instructions,
     std::string &errorOut) {
-  if (stmt.kind != Expr::Kind::Call || stmt.hasBodyArguments ||
-      !stmt.bodyArguments.empty() || input.semanticProgram == nullptr ||
-      !input.emitVectorCapacityExceeded || !input.emitVectorReserveNegative ||
-      !input.emitVectorReserveExceeded) {
+  if (stmt.kind() != Expr::Kind::Call || stmt.hasBodyArguments || !stmt.bodyArguments().empty() ||
+      input.semanticProgram == nullptr || !input.emitVectorCapacityExceeded ||
+      !input.emitVectorReserveNegative || !input.emitVectorReserveExceeded) {
     return VectorMutationStatementEmitResult::NotMatched;
   }
 
@@ -251,10 +250,10 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
   }
 
   if (isVectorNoPayloadHelperName(helperName)) {
-    if (stmt.args.size() != 1) {
+    if (stmt.args().size() != 1) {
       return VectorMutationStatementEmitResult::NotMatched;
     }
-    const Expr *valuesArg = &stmt.args[0];
+    const Expr *valuesArg = &stmt.args()[0];
     const ArrayVectorAccessTargetInfo targetInfo =
         resolveArrayVectorAccessTargetInfo(*valuesArg,
                                            localsIn,
@@ -283,8 +282,9 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
     }
     const int32_t elementSlots = std::max<int32_t>(
         1,
-        recordElementText.empty() ? targetInfo.elemSlotCount
-                                  : vectorElementSlotCountFromTypeText(recordElementText, stmt.namespacePrefix));
+        recordElementText.empty()
+            ? targetInfo.elemSlotCount
+            : vectorElementSlotCountFromTypeText(recordElementText, stmt.namespacePrefix()));
     std::string droppedElementStructPath;
     if (elementSlots > 1) {
       if (!input.resolveDroppedVectorElementStructPath || !input.emitStructDestroyFromPtr) {
@@ -294,8 +294,9 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
                                            ? recordElementText
                                            : (!targetInfo.elementTypeText.empty() ? targetInfo.elementTypeText
                                                                                   : targetInfo.structTypeName);
-      if (elementText.empty() || !input.resolveDroppedVectorElementStructPath(
-                                     elementText, stmt.namespacePrefix, droppedElementStructPath)) {
+      if (elementText.empty() ||
+          !input.resolveDroppedVectorElementStructPath(
+              elementText, stmt.namespacePrefix(), droppedElementStructPath)) {
         errorOut = "native backend cannot resolve vector element type for " + helperName;
         return VectorMutationStatementEmitResult::Error;
       }
@@ -608,8 +609,9 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(payloadLocal)});
   // A named struct pushed into the vector is moved into it (`push` takes `[T move]`): the vector now owns what the
   // name owned, so the name must not destroy it again at the end of its scope.
-  if (helperName == "push" && elemSlotCountForBuffer > 1 && payloadArg->kind == Expr::Kind::Name) {
-    emitReleaseDropFlag(localsIn, payloadArg->name, [&](IrOpcode op, uint64_t imm) {
+  if (helperName == "push" && elemSlotCountForBuffer > 1 &&
+      payloadArg->kind() == Expr::Kind::Name) {
+    emitReleaseDropFlag(localsIn, payloadArg->name(), [&](IrOpcode op, uint64_t imm) {
       instructions.push_back({op, imm});
     });
   }
@@ -734,8 +736,8 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
       bool takesOver =
           isSimpleCallName(*payloadArg, "move") || pushesResultOkSum ||
           (input.isTemporaryStructSource && input.isTemporaryStructSource(*payloadArg, localsIn));
-      if (payloadArg->kind == Expr::Kind::Name) {
-        const auto payloadIt = localsIn.find(payloadArg->name);
+      if (payloadArg->kind() == Expr::Kind::Name) {
+        const auto payloadIt = localsIn.find(payloadArg->name());
         takesOver = payloadIt != localsIn.end() && payloadIt->second.dropFlagLocal >= 0;
       }
       if (!takesOver && !payloadStructPath.empty() &&
@@ -753,15 +755,15 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
                                    makeCallOrMethodResolver(input.resolveDefinitionCall,
                                                             input.resolveMethodCallDefinition,
                                                             localsIn));
-      if (payloadArg->kind == Expr::Kind::Name) {
-        const auto payloadIt = localsIn.find(payloadArg->name);
+      if (payloadArg->kind() == Expr::Kind::Name) {
+        const auto payloadIt = localsIn.find(payloadArg->name());
         takesOver = payloadIt != localsIn.end() && payloadIt->second.dropFlagLocal >= 0;
       }
       if (!takesOver &&
           (!input.emitPushedVectorCopy || !input.emitPushedVectorCopy(targetAddrLocal,
                                                                       payloadLocal,
                                                                       targetInfo.elementTypeText,
-                                                                      stmt.namespacePrefix,
+                                                                      stmt.namespacePrefix(),
                                                                       localsIn))) {
         if (errorOut.empty()) {
           errorOut =

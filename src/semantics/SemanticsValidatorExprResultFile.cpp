@@ -60,14 +60,14 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
     return returnKindForTypeName(binding.typeName);
   };
   auto defaultIsStringExpr = [&](const Expr &arg) -> bool {
-    if (arg.kind == Expr::Kind::StringLiteral) {
+    if (arg.kind() == Expr::Kind::StringLiteral) {
       return true;
     }
     if (inference_.inferExprReturnKind(arg, params, locals) == ReturnKind::String) {
       return true;
     }
     std::string collectionTypePath;
-    return arg.kind == Expr::Kind::Call &&
+    return arg.kind() == Expr::Kind::Call &&
            nameResolver_.resolveCallCollectionTypePath(arg, params, locals, collectionTypePath) &&
            collection_helpers::isCollectionFamilyRoot(collectionTypePath,
                                                       collection_helpers::CollectionFamily::String);
@@ -86,20 +86,20 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
       return false;
     }
     if (kind == ReturnKind::Unknown) {
-      if (arg.kind == Expr::Kind::FloatLiteral || arg.kind == Expr::Kind::StringLiteral ||
-          arg.kind == Expr::Kind::BoolLiteral) {
+      if (arg.kind() == Expr::Kind::FloatLiteral || arg.kind() == Expr::Kind::StringLiteral ||
+          arg.kind() == Expr::Kind::BoolLiteral) {
         return false;
       }
       if (isPointerExpr(arg, params, locals)) {
         return false;
       }
-      if (arg.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name)) {
+      if (arg.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
           ReturnKind paramKind = returnKindForBinding(*paramBinding);
           return paramKind == ReturnKind::Int || paramKind == ReturnKind::Int64 ||
                  (paramKind == ReturnKind::UInt64 || paramKind == ReturnKind::UInt8);
         }
-        auto it = locals.find(arg.name);
+        auto it = locals.find(arg.name());
         if (it != locals.end()) {
           ReturnKind localKind = returnKindForBinding(it->second);
           return localKind == ReturnKind::Int || localKind == ReturnKind::Int64 ||
@@ -113,20 +113,20 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
 
   if (!expr.isMethodCall && isSimpleCallName(expr, "File")) {
     handledOut = true;
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failResultFileDiagnostic("named arguments not supported for builtin calls");
     }
-    if (expr.templateArgs.size() != 1) {
+    if (expr.templateArgs().size() != 1) {
       return failResultFileDiagnostic("File requires exactly one template argument");
     }
-    const std::string &mode = expr.templateArgs.front();
+    const std::string &mode = expr.templateArgs().front();
     if (mode != "Read" && mode != "Write" && mode != "Append") {
       return failResultFileDiagnostic("File requires Read, Write, or Append mode");
     }
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return failResultFileDiagnostic("File requires exactly one path argument");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failResultFileDiagnostic("File does not accept block arguments");
     }
     const bool requiresWrite = mode == "Write" || mode == "Append";
@@ -134,10 +134,10 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
     if (!effectChecker_.requireEffect(requiredEffect, effectCallerContext())) {
       return failResultFileDiagnostic(std::string("File requires ") + requiredEffect + " effect");
     }
-    if (!validateExpr(params, locals, expr.args.front())) {
+    if (!validateExpr(params, locals, expr.args().front())) {
       return false;
     }
-    if (!isStringExpr(expr.args.front())) {
+    if (!isStringExpr(expr.args().front())) {
       return failResultFileDiagnostic("File requires string path argument");
     }
     return true;
@@ -145,20 +145,20 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
 
   if (resolvedMethod && resolved == "/result/ok") {
     handledOut = true;
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failResultFileDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failResultFileDiagnostic("Result.ok does not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failResultFileDiagnostic("Result.ok does not accept block arguments");
     }
-    if (expr.args.size() > 2) {
+    if (expr.args().size() > 2) {
       return failResultFileDiagnostic("Result.ok accepts at most one value argument");
     }
-    for (size_t i = 1; i < expr.args.size(); ++i) {
-      if (!validateExpr(params, locals, expr.args[i])) {
+    for (size_t i = 1; i < expr.args().size(); ++i) {
+      if (!validateExpr(params, locals, expr.args()[i])) {
         return false;
       }
     }
@@ -167,23 +167,23 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
 
   if (resolvedMethod && resolved == "/result/error") {
     handledOut = true;
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failResultFileDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failResultFileDiagnostic("Result.error does not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failResultFileDiagnostic("Result.error does not accept block arguments");
     }
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       return failResultFileDiagnostic("Result.error requires exactly one argument");
     }
-    if (!validateExpr(params, locals, expr.args[1])) {
+    if (!validateExpr(params, locals, expr.args()[1])) {
       return false;
     }
     ResultTypeInfo argResult;
-    if (!inference_.resolveResultTypeForExpr(expr.args[1], params, locals, argResult) ||
+    if (!inference_.resolveResultTypeForExpr(expr.args()[1], params, locals, argResult) ||
         !argResult.isResult) {
       return failResultFileDiagnostic("Result.error requires Result argument");
     }
@@ -192,23 +192,23 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
 
   if (resolvedMethod && resolved == "/result/why") {
     handledOut = true;
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failResultFileDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failResultFileDiagnostic("Result.why does not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failResultFileDiagnostic("Result.why does not accept block arguments");
     }
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       return failResultFileDiagnostic("Result.why requires exactly one argument");
     }
-    if (!validateExpr(params, locals, expr.args[1])) {
+    if (!validateExpr(params, locals, expr.args()[1])) {
       return false;
     }
     ResultTypeInfo argResult;
-    if (!inference_.resolveResultTypeForExpr(expr.args[1], params, locals, argResult) ||
+    if (!inference_.resolveResultTypeForExpr(expr.args()[1], params, locals, argResult) ||
         !argResult.isResult) {
       return failResultFileDiagnostic("Result.why requires Result argument");
     }
@@ -217,36 +217,38 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
 
   if (resolvedMethod && (resolved == "/result/map" || resolved == "/result/and_then")) {
     handledOut = true;
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failResultFileDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!expr.templateArgs.empty()) {
-      return failResultFileDiagnostic("Result." + expr.name + " does not accept template arguments");
+    if (!expr.templateArgs().empty()) {
+      return failResultFileDiagnostic("Result." + expr.name() +
+                                      " does not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
-      return failResultFileDiagnostic("Result." + expr.name + " does not accept block arguments");
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
+      return failResultFileDiagnostic("Result." + expr.name() + " does not accept block arguments");
     }
-    if (expr.args.size() != 3) {
-      return failResultFileDiagnostic("Result." + expr.name + " requires exactly two arguments");
+    if (expr.args().size() != 3) {
+      return failResultFileDiagnostic("Result." + expr.name() + " requires exactly two arguments");
     }
-    if (!validateExpr(params, locals, expr.args[1])) {
+    if (!validateExpr(params, locals, expr.args()[1])) {
       return false;
     }
     ResultTypeInfo argResult;
-    if (!inference_.resolveResultTypeForExpr(expr.args[1], params, locals, argResult) ||
+    if (!inference_.resolveResultTypeForExpr(expr.args()[1], params, locals, argResult) ||
         !argResult.isResult) {
-      return failResultFileDiagnostic("Result." + expr.name + " requires Result argument");
+      return failResultFileDiagnostic("Result." + expr.name() + " requires Result argument");
     }
     if (!argResult.hasValue) {
-      return failResultFileDiagnostic("Result." + expr.name + " requires value Result");
+      return failResultFileDiagnostic("Result." + expr.name() + " requires value Result");
     }
-    if (!expr.args[2].isLambda) {
-      return failResultFileDiagnostic("Result." + expr.name + " requires a lambda argument");
+    if (!expr.args()[2].isLambda) {
+      return failResultFileDiagnostic("Result." + expr.name() + " requires a lambda argument");
     }
-    if (expr.args[2].args.size() != 1) {
-      return failResultFileDiagnostic("Result." + expr.name + " requires a single-parameter lambda");
+    if (expr.args()[2].args().size() != 1) {
+      return failResultFileDiagnostic("Result." + expr.name() +
+                                      " requires a single-parameter lambda");
     }
-    if (!validateExpr(params, locals, expr.args[2])) {
+    if (!validateExpr(params, locals, expr.args()[2])) {
       return false;
     }
     return true;
@@ -254,26 +256,27 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
 
   if (resolvedMethod && resolved == "/result/map2") {
     handledOut = true;
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failResultFileDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failResultFileDiagnostic("Result.map2 does not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failResultFileDiagnostic("Result.map2 does not accept block arguments");
     }
-    if (expr.args.size() != 4) {
+    if (expr.args().size() != 4) {
       return failResultFileDiagnostic("Result.map2 requires exactly three arguments");
     }
-    if (!validateExpr(params, locals, expr.args[1]) || !validateExpr(params, locals, expr.args[2])) {
+    if (!validateExpr(params, locals, expr.args()[1]) ||
+        !validateExpr(params, locals, expr.args()[2])) {
       return false;
     }
     ResultTypeInfo leftResult;
     ResultTypeInfo rightResult;
-    if (!inference_.resolveResultTypeForExpr(expr.args[1], params, locals, leftResult) ||
+    if (!inference_.resolveResultTypeForExpr(expr.args()[1], params, locals, leftResult) ||
         !leftResult.isResult ||
-        !inference_.resolveResultTypeForExpr(expr.args[2], params, locals, rightResult) ||
+        !inference_.resolveResultTypeForExpr(expr.args()[2], params, locals, rightResult) ||
         !rightResult.isResult) {
       return failResultFileDiagnostic("Result.map2 requires Result arguments");
     }
@@ -281,16 +284,16 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
       return failResultFileDiagnostic("Result.map2 requires value Results");
     }
     if (!inference_.errorTypesMatch(
-            leftResult.errorType, rightResult.errorType, expr.namespacePrefix)) {
+            leftResult.errorType, rightResult.errorType, expr.namespacePrefix())) {
       return failResultFileDiagnostic("Result.map2 requires matching error types");
     }
-    if (!expr.args[3].isLambda) {
+    if (!expr.args()[3].isLambda) {
       return failResultFileDiagnostic("Result.map2 requires a lambda argument");
     }
-    if (expr.args[3].args.size() != 2) {
+    if (expr.args()[3].args().size() != 2) {
       return failResultFileDiagnostic("Result.map2 requires a two-parameter lambda");
     }
-    if (!validateExpr(params, locals, expr.args[3])) {
+    if (!validateExpr(params, locals, expr.args()[3])) {
       return false;
     }
     return true;
@@ -298,19 +301,19 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
 
   if (resolved == "/file_error/why") {
     handledOut = true;
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failResultFileDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failResultFileDiagnostic("why does not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failResultFileDiagnostic("why does not accept block arguments");
     }
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return failResultFileDiagnostic("why does not accept arguments");
     }
-    if (!validateExpr(params, locals, expr.args.front())) {
+    if (!validateExpr(params, locals, expr.args().front())) {
       return false;
     }
     return true;
@@ -319,16 +322,16 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
   if (resolved.rfind("/file/", 0) == 0) {
     const std::string fileHelperName = std::string(
         normalizeFileBuiltinHelperName(resolved.substr(std::string("/file/").size())));
-    if (hasNamedArguments(expr.argNames)) {
+    if (hasNamedArguments(expr.argNames())) {
       return failResultFileDiagnostic("named arguments not supported for builtin calls");
     }
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       return failResultFileDiagnostic("file methods do not accept template arguments");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failResultFileDiagnostic("file methods do not accept block arguments");
     }
-    if (expr.args.empty()) {
+    if (expr.args().empty()) {
       return failResultFileDiagnostic("file method missing receiver");
     }
     const bool requiresRead = fileHelperName == "read_byte" || fileHelperName == "close";
@@ -338,20 +341,20 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
                                       " effect");
     }
 
-    const Expr &receiverExpr = expr.args.front();
+    const Expr &receiverExpr = expr.args().front();
     if (context.isNamedArgsPackWrappedFileBuiltinAccessCall != nullptr &&
         context.isNamedArgsPackWrappedFileBuiltinAccessCall(receiverExpr)) {
-      if (!receiverExpr.templateArgs.empty()) {
+      if (!receiverExpr.templateArgs().empty()) {
         return failResultFileDiagnostic("at does not accept template arguments");
       }
-      if (receiverExpr.hasBodyArguments || !receiverExpr.bodyArguments.empty()) {
+      if (receiverExpr.hasBodyArguments || !receiverExpr.bodyArguments().empty()) {
         return failResultFileDiagnostic("at does not accept block arguments");
       }
-      if (!isIntegerExpr(receiverExpr.args[1])) {
+      if (!isIntegerExpr(receiverExpr.args()[1])) {
         return failResultFileDiagnostic("at requires integer index");
       }
-      if (!validateExpr(params, locals, receiverExpr.args[0]) ||
-          !validateExpr(params, locals, receiverExpr.args[1])) {
+      if (!validateExpr(params, locals, receiverExpr.args()[0]) ||
+          !validateExpr(params, locals, receiverExpr.args()[1])) {
         return false;
       }
     } else if (!validateExpr(params, locals, receiverExpr)) {
@@ -370,13 +373,13 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
       if (kind == ReturnKind::Void || kind == ReturnKind::Array) {
         return false;
       }
-      if (arg.kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name)) {
+      if (arg.kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
           ReturnKind paramKind = returnKindForBinding(*paramBinding);
           return paramKind == ReturnKind::Int || paramKind == ReturnKind::Int64 ||
                  (paramKind == ReturnKind::UInt64 || paramKind == ReturnKind::UInt8) || paramKind == ReturnKind::Bool;
         }
-        auto itLocal = locals.find(arg.name);
+        auto itLocal = locals.find(arg.name());
         if (itLocal != locals.end()) {
           ReturnKind localKind = returnKindForBinding(itLocal->second);
           return localKind == ReturnKind::Int || localKind == ReturnKind::Int64 ||
@@ -386,7 +389,7 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
       if (isPointerLikeExpr(arg, params, locals)) {
         return false;
       }
-      if (arg.kind == Expr::Kind::Call) {
+      if (arg.kind() == Expr::Kind::Call) {
         std::string builtinName;
         if (state_.defMap.find(nameResolver_.resolveCalleePath(arg)) == state_.defMap.end() &&
             getBuiltinCollectionName(arg, builtinName)) {
@@ -406,19 +409,19 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
         return false;
       }
       if (kind == ReturnKind::Unknown) {
-        if (arg.kind == Expr::Kind::FloatLiteral || arg.kind == Expr::Kind::StringLiteral) {
+        if (arg.kind() == Expr::Kind::FloatLiteral || arg.kind() == Expr::Kind::StringLiteral) {
           return false;
         }
         if (isPointerExpr(arg, params, locals)) {
           return false;
         }
-        if (arg.kind == Expr::Kind::Name) {
-          if (const BindingInfo *paramBinding = findParamBinding(params, arg.name)) {
+        if (arg.kind() == Expr::Kind::Name) {
+          if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
             ReturnKind paramKind = returnKindForBinding(*paramBinding);
             return paramKind == ReturnKind::Int || paramKind == ReturnKind::Int64 ||
                    (paramKind == ReturnKind::UInt64 || paramKind == ReturnKind::UInt8) || paramKind == ReturnKind::Bool;
           }
-          auto itLocal = locals.find(arg.name);
+          auto itLocal = locals.find(arg.name());
           if (itLocal != locals.end()) {
             ReturnKind localKind = returnKindForBinding(itLocal->second);
             return localKind == ReturnKind::Int || localKind == ReturnKind::Int64 ||
@@ -431,11 +434,11 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
 
     if (fileHelperName == "write" || fileHelperName == "write_line") {
       handledOut = true;
-      for (size_t i = 1; i < expr.args.size(); ++i) {
-        if (!validateExpr(params, locals, expr.args[i])) {
+      for (size_t i = 1; i < expr.args().size(); ++i) {
+        if (!validateExpr(params, locals, expr.args()[i])) {
           return false;
         }
-        if (!isFilePrintableExpr(expr.args[i])) {
+        if (!isFilePrintableExpr(expr.args()[i])) {
           return failResultFileDiagnostic(
               "file write requires integer/bool or string arguments");
         }
@@ -444,33 +447,33 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
     }
     if (fileHelperName == "write_byte") {
       handledOut = true;
-      if (expr.args.size() != 2) {
+      if (expr.args().size() != 2) {
         return failResultFileDiagnostic("write_byte requires exactly one argument");
       }
-      if (!validateExpr(params, locals, expr.args[1])) {
+      if (!validateExpr(params, locals, expr.args()[1])) {
         return false;
       }
-      if (!isIntegerOrBoolExpr(expr.args[1])) {
+      if (!isIntegerOrBoolExpr(expr.args()[1])) {
         return failResultFileDiagnostic("write_byte requires integer argument");
       }
       return true;
     }
     if (fileHelperName == "read_byte") {
       handledOut = true;
-      if (expr.args.size() != 2) {
+      if (expr.args().size() != 2) {
         return failResultFileDiagnostic("read_byte requires exactly one argument");
       }
-      if (!validateExpr(params, locals, expr.args[1])) {
+      if (!validateExpr(params, locals, expr.args()[1])) {
         return false;
       }
-      if (expr.args[1].kind != Expr::Kind::Name || !isMutableBinding(expr.args[1].name)) {
+      if (expr.args()[1].kind() != Expr::Kind::Name || !isMutableBinding(expr.args()[1].name())) {
         return failResultFileDiagnostic("read_byte requires mutable integer binding");
       }
       ReturnKind kind = ReturnKind::Unknown;
-      if (const BindingInfo *paramBinding = findParamBinding(params, expr.args[1].name)) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, expr.args()[1].name())) {
         kind = returnKindForBinding(*paramBinding);
       } else {
-        auto itLocal = locals.find(expr.args[1].name);
+        auto itLocal = locals.find(expr.args()[1].name());
         if (itLocal != locals.end()) {
           kind = returnKindForBinding(itLocal->second);
         }
@@ -482,26 +485,26 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
     }
     if (fileHelperName == "write_bytes") {
       handledOut = true;
-      if (expr.args.size() != 2) {
+      if (expr.args().size() != 2) {
         return failResultFileDiagnostic("write_bytes requires exactly one argument");
       }
-      if (!validateExpr(params, locals, expr.args[1])) {
+      if (!validateExpr(params, locals, expr.args()[1])) {
         return false;
       }
       bool ok = false;
-      if (expr.args[1].kind == Expr::Kind::Call) {
+      if (expr.args()[1].kind() == Expr::Kind::Call) {
         std::string collection;
-        if (state_.defMap.find(nameResolver_.resolveCalleePath(expr.args[1])) ==
+        if (state_.defMap.find(nameResolver_.resolveCalleePath(expr.args()[1])) ==
                 state_.defMap.end() &&
-            getBuiltinCollectionName(expr.args[1], collection) && collection == "array") {
+            getBuiltinCollectionName(expr.args()[1], collection) && collection == "array") {
           ok = true;
         }
       }
-      if (expr.args[1].kind == Expr::Kind::Name) {
-        if (const BindingInfo *paramBinding = findParamBinding(params, expr.args[1].name)) {
+      if (expr.args()[1].kind() == Expr::Kind::Name) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, expr.args()[1].name())) {
           ok = (paramBinding->typeName == "array");
         } else {
-          auto itLocal = locals.find(expr.args[1].name);
+          auto itLocal = locals.find(expr.args()[1].name());
           ok = (itLocal != locals.end() && itLocal->second.typeName == "array");
         }
       }
@@ -512,7 +515,7 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
     }
     if (fileHelperName == "flush" || fileHelperName == "close") {
       handledOut = true;
-      if (expr.args.size() != 1) {
+      if (expr.args().size() != 1) {
         return failResultFileDiagnostic(fileHelperName + " does not accept arguments");
       }
       return true;

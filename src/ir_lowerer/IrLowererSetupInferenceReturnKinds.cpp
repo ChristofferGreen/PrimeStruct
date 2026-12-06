@@ -12,8 +12,8 @@ bool inferDereferencePointerExprValueKind(const Expr &expr,
                                           LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
 
-  if (expr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       return false;
     }
@@ -29,18 +29,18 @@ bool inferDereferencePointerExprValueKind(const Expr &expr,
     return kindOut != LocalInfo::ValueKind::Unknown;
   }
 
-  if (!(expr.kind == Expr::Kind::Call)) {
+  if (!(expr.kind() == Expr::Kind::Call)) {
     return false;
   }
 
   std::string pointerBuiltin;
   if (getBuiltinPointerName(expr, pointerBuiltin) && pointerBuiltin == "location" &&
-      expr.args.size() == 1) {
-    const Expr &target = expr.args.front();
-    if (target.kind != Expr::Kind::Name) {
+      expr.args().size() == 1) {
+    const Expr &target = expr.args().front();
+    if (target.kind() != Expr::Kind::Name) {
       return false;
     }
-    auto it = localsIn.find(target.name);
+    auto it = localsIn.find(target.name());
     if (it == localsIn.end()) {
       return false;
     }
@@ -54,26 +54,25 @@ bool inferDereferencePointerExprValueKind(const Expr &expr,
 
   std::string memoryBuiltin;
   if (getBuiltinMemoryName(expr, memoryBuiltin)) {
-    if (memoryBuiltin == "alloc" && expr.templateArgs.size() == 1) {
-      kindOut = valueKindFromTypeName(expr.templateArgs.front());
+    if (memoryBuiltin == "alloc" && expr.templateArgs().size() == 1) {
+      kindOut = valueKindFromTypeName(expr.templateArgs().front());
       return kindOut != LocalInfo::ValueKind::Unknown;
     }
-    if (memoryBuiltin == "realloc" && expr.args.size() == 2) {
-      return inferDereferencePointerExprValueKind(expr.args.front(), localsIn, kindOut);
+    if (memoryBuiltin == "realloc" && expr.args().size() == 2) {
+      return inferDereferencePointerExprValueKind(expr.args().front(), localsIn, kindOut);
     }
-    if (memoryBuiltin == "at" && expr.args.size() == 3) {
-      return inferDereferencePointerExprValueKind(expr.args.front(), localsIn, kindOut);
+    if (memoryBuiltin == "at" && expr.args().size() == 3) {
+      return inferDereferencePointerExprValueKind(expr.args().front(), localsIn, kindOut);
     }
-    if (memoryBuiltin == "at_unsafe" && expr.args.size() == 2) {
-      return inferDereferencePointerExprValueKind(expr.args.front(), localsIn, kindOut);
+    if (memoryBuiltin == "at_unsafe" && expr.args().size() == 2) {
+      return inferDereferencePointerExprValueKind(expr.args().front(), localsIn, kindOut);
     }
   }
 
   std::string builtinOperator;
   if (getBuiltinOperatorName(expr, builtinOperator) &&
-      (builtinOperator == "plus" || builtinOperator == "minus") &&
-      expr.args.size() == 2) {
-    return inferDereferencePointerExprValueKind(expr.args.front(), localsIn, kindOut);
+      (builtinOperator == "plus" || builtinOperator == "minus") && expr.args().size() == 2) {
+    return inferDereferencePointerExprValueKind(expr.args().front(), localsIn, kindOut);
   }
 
   return false;
@@ -92,12 +91,12 @@ MathBuiltinReturnKindResolution inferMathBuiltinReturnKind(
   std::string builtin;
 
   if (getBuiltinClampName(expr, hasMathImport)) {
-    if (expr.args.size() != 3) {
+    if (expr.args().size() != 3) {
       return MathBuiltinReturnKindResolution::Resolved;
     }
-    auto first = inferExprKind(expr.args[0], localsIn);
-    auto second = inferExprKind(expr.args[1], localsIn);
-    auto third = inferExprKind(expr.args[2], localsIn);
+    auto first = inferExprKind(expr.args()[0], localsIn);
+    auto second = inferExprKind(expr.args()[1], localsIn);
+    auto third = inferExprKind(expr.args()[2], localsIn);
     kindOut = combineNumericKinds(combineNumericKinds(first, second), third);
     return MathBuiltinReturnKindResolution::Resolved;
   }
@@ -106,27 +105,27 @@ MathBuiltinReturnKindResolution inferMathBuiltinReturnKind(
       getBuiltinHypotName(expr, builtin, hasMathImport) ||
       getBuiltinCopysignName(expr, builtin, hasMathImport) ||
       getBuiltinTrig2Name(expr, builtin, hasMathImport)) {
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       return MathBuiltinReturnKindResolution::Resolved;
     }
-    auto left = inferExprKind(expr.args[0], localsIn);
-    auto right = inferExprKind(expr.args[1], localsIn);
+    auto left = inferExprKind(expr.args()[0], localsIn);
+    auto right = inferExprKind(expr.args()[1], localsIn);
     kindOut = combineNumericKinds(left, right);
     return MathBuiltinReturnKindResolution::Resolved;
   }
   if (getBuiltinLerpName(expr, builtin, hasMathImport) ||
       getBuiltinFmaName(expr, builtin, hasMathImport)) {
-    if (expr.args.size() != 3) {
+    if (expr.args().size() != 3) {
       return MathBuiltinReturnKindResolution::Resolved;
     }
-    auto first = inferExprKind(expr.args[0], localsIn);
-    auto second = inferExprKind(expr.args[1], localsIn);
-    auto third = inferExprKind(expr.args[2], localsIn);
+    auto first = inferExprKind(expr.args()[0], localsIn);
+    auto second = inferExprKind(expr.args()[1], localsIn);
+    auto third = inferExprKind(expr.args()[2], localsIn);
     kindOut = combineNumericKinds(combineNumericKinds(first, second), third);
     return MathBuiltinReturnKindResolution::Resolved;
   }
   if (getBuiltinMathPredicateName(expr, builtin, hasMathImport)) {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return MathBuiltinReturnKindResolution::Resolved;
     }
     kindOut = LocalInfo::ValueKind::Bool;
@@ -143,10 +142,10 @@ MathBuiltinReturnKindResolution inferMathBuiltinReturnKind(
       getBuiltinSaturateName(expr, builtin, hasMathImport) ||
       getBuiltinRoundingName(expr, builtin, hasMathImport) ||
       getBuiltinRootName(expr, builtin, hasMathImport)) {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return MathBuiltinReturnKindResolution::Resolved;
     }
-    kindOut = inferExprKind(expr.args.front(), localsIn);
+    kindOut = inferExprKind(expr.args().front(), localsIn);
     return MathBuiltinReturnKindResolution::Resolved;
   }
 
@@ -162,40 +161,40 @@ NonMathScalarCallReturnKindResolution inferNonMathScalarCallReturnKind(
   kindOut = LocalInfo::ValueKind::Unknown;
 
   if (getBuiltinConvertName(expr)) {
-    if (expr.templateArgs.size() != 1) {
+    if (expr.templateArgs().size() != 1) {
       return NonMathScalarCallReturnKindResolution::Resolved;
     }
-    kindOut = valueKindFromTypeName(expr.templateArgs.front());
+    kindOut = valueKindFromTypeName(expr.templateArgs().front());
     return NonMathScalarCallReturnKindResolution::Resolved;
   }
 
   if (isSimpleCallName(expr, "increment") || isSimpleCallName(expr, "decrement") ||
       isSimpleCallName(expr, "move")) {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return NonMathScalarCallReturnKindResolution::Resolved;
     }
-    kindOut = inferExprKind(expr.args.front(), localsIn);
+    kindOut = inferExprKind(expr.args().front(), localsIn);
     return NonMathScalarCallReturnKindResolution::Resolved;
   }
 
   if (isSimpleCallName(expr, "dereference")) {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return NonMathScalarCallReturnKindResolution::Resolved;
     }
-    kindOut = inferPointerTargetKind(expr.args.front(), localsIn);
+    kindOut = inferPointerTargetKind(expr.args().front(), localsIn);
     if (kindOut == LocalInfo::ValueKind::Unknown) {
-      inferDereferencePointerExprValueKind(expr.args.front(), localsIn, kindOut);
+      inferDereferencePointerExprValueKind(expr.args().front(), localsIn, kindOut);
     }
     return NonMathScalarCallReturnKindResolution::Resolved;
   }
 
   if (isSimpleCallName(expr, "assign")) {
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       return NonMathScalarCallReturnKindResolution::Resolved;
     }
-    const Expr &target = expr.args.front();
-    if (target.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(target.name);
+    const Expr &target = expr.args().front();
+    if (target.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(target.name());
       if (it == localsIn.end()) {
         return NonMathScalarCallReturnKindResolution::Resolved;
       }
@@ -205,8 +204,9 @@ NonMathScalarCallReturnKindResolution inferNonMathScalarCallReturnKind(
       kindOut = it->second.valueKind;
       return NonMathScalarCallReturnKindResolution::Resolved;
     }
-    if (target.kind == Expr::Kind::Call && isSimpleCallName(target, "dereference") && target.args.size() == 1) {
-      kindOut = inferPointerTargetKind(target.args.front(), localsIn);
+    if (target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
+        target.args().size() == 1) {
+      kindOut = inferPointerTargetKind(target.args().front(), localsIn);
     }
     return NonMathScalarCallReturnKindResolution::Resolved;
   }
@@ -237,13 +237,14 @@ ControlFlowCallReturnKindResolution inferControlFlowCallReturnKind(
   }
 
   auto isIfBlockEnvelope = [&](const Expr &candidate) -> bool {
-    if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
-    if (!candidate.args.empty() || !candidate.templateArgs.empty() || hasNamedArguments(candidate.argNames)) {
+    if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
+        hasNamedArguments(candidate.argNames())) {
       return false;
     }
-    if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
+    if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
       return false;
     }
     return true;
@@ -252,15 +253,15 @@ ControlFlowCallReturnKindResolution inferControlFlowCallReturnKind(
     if (!isIfBlockEnvelope(candidate)) {
       return inferExprKind(candidate, localsBase);
     }
-    return inferBodyValueKind(candidate.bodyArguments, localsBase);
+    return inferBodyValueKind(candidate.bodyArguments(), localsBase);
   };
 
   if (isIfCall(expr)) {
-    if (expr.args.size() != 3) {
+    if (expr.args().size() != 3) {
       return ControlFlowCallReturnKindResolution::Resolved;
     }
-    LocalInfo::ValueKind thenKind = inferBranchValueKind(expr.args[1], localsIn);
-    LocalInfo::ValueKind elseKind = inferBranchValueKind(expr.args[2], localsIn);
+    LocalInfo::ValueKind thenKind = inferBranchValueKind(expr.args()[1], localsIn);
+    LocalInfo::ValueKind elseKind = inferBranchValueKind(expr.args()[2], localsIn);
     if (thenKind == elseKind) {
       kindOut = thenKind;
     } else {
@@ -272,9 +273,9 @@ ControlFlowCallReturnKindResolution inferControlFlowCallReturnKind(
   if (isBlockCall(expr)) {
     if (expr.hasBodyArguments) {
       const std::string resolved = resolveExprPath(expr);
-      if (!isKnownDefinitionPath(resolved) && expr.args.empty() && expr.templateArgs.empty() &&
-          !hasNamedArguments(expr.argNames)) {
-        kindOut = inferBodyValueKind(expr.bodyArguments, localsIn);
+      if (!isKnownDefinitionPath(resolved) && expr.args().empty() && expr.templateArgs().empty() &&
+          !hasNamedArguments(expr.argNames())) {
+        kindOut = inferBodyValueKind(expr.bodyArguments(), localsIn);
       }
     }
     return ControlFlowCallReturnKindResolution::Resolved;
@@ -298,26 +299,26 @@ PointerBuiltinCallReturnKindResolution inferPointerBuiltinCallReturnKind(
          memoryBuiltin != "at_unsafe")) {
       return PointerBuiltinCallReturnKindResolution::NotMatched;
     }
-    if (memoryBuiltin == "alloc" && expr.templateArgs.size() == 1) {
-      kindOut = valueKindFromTypeName(expr.templateArgs.front());
+    if (memoryBuiltin == "alloc" && expr.templateArgs().size() == 1) {
+      kindOut = valueKindFromTypeName(expr.templateArgs().front());
     }
-    if (memoryBuiltin == "realloc" && expr.args.size() == 2) {
-      kindOut = inferPointerTargetKind(expr.args.front(), localsIn);
+    if (memoryBuiltin == "realloc" && expr.args().size() == 2) {
+      kindOut = inferPointerTargetKind(expr.args().front(), localsIn);
     }
-    if (memoryBuiltin == "at" && expr.args.size() == 3) {
-      kindOut = inferPointerTargetKind(expr.args.front(), localsIn);
+    if (memoryBuiltin == "at" && expr.args().size() == 3) {
+      kindOut = inferPointerTargetKind(expr.args().front(), localsIn);
     }
-    if (memoryBuiltin == "at_unsafe" && expr.args.size() == 2) {
-      kindOut = inferPointerTargetKind(expr.args.front(), localsIn);
+    if (memoryBuiltin == "at_unsafe" && expr.args().size() == 2) {
+      kindOut = inferPointerTargetKind(expr.args().front(), localsIn);
     }
     return PointerBuiltinCallReturnKindResolution::Resolved;
   }
 
   if (builtin == "dereference") {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return PointerBuiltinCallReturnKindResolution::Resolved;
     }
-    kindOut = inferPointerTargetKind(expr.args.front(), localsIn);
+    kindOut = inferPointerTargetKind(expr.args().front(), localsIn);
     return PointerBuiltinCallReturnKindResolution::Resolved;
   }
 
@@ -343,18 +344,18 @@ ComparisonOperatorCallReturnKindResolution inferComparisonOperatorCallReturnKind
   }
 
   if (builtin == "negate") {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return ComparisonOperatorCallReturnKindResolution::Resolved;
     }
-    kindOut = inferExprKind(expr.args.front(), localsIn);
+    kindOut = inferExprKind(expr.args().front(), localsIn);
     return ComparisonOperatorCallReturnKindResolution::Resolved;
   }
 
-  if (expr.args.size() != 2) {
+  if (expr.args().size() != 2) {
     return ComparisonOperatorCallReturnKindResolution::Resolved;
   }
-  auto left = inferExprKind(expr.args[0], localsIn);
-  auto right = inferExprKind(expr.args[1], localsIn);
+  auto left = inferExprKind(expr.args()[0], localsIn);
+  auto right = inferExprKind(expr.args()[1], localsIn);
   kindOut = combineNumericKinds(left, right);
   return ComparisonOperatorCallReturnKindResolution::Resolved;
 }
@@ -373,10 +374,10 @@ GpuBufferCallReturnKindResolution inferGpuBufferCallReturnKind(
   }
 
   if (!expr.isMethodCall && isSimpleCallName(expr, "buffer_load")) {
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       return GpuBufferCallReturnKindResolution::Resolved;
     }
-    LocalInfo::ValueKind elemKind = inferBufferElementKind(expr.args.front(), localsIn);
+    LocalInfo::ValueKind elemKind = inferBufferElementKind(expr.args().front(), localsIn);
     if (elemKind != LocalInfo::ValueKind::Unknown && elemKind != LocalInfo::ValueKind::String) {
       kindOut = elemKind;
     }

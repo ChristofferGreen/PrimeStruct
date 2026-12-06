@@ -27,7 +27,7 @@
 namespace primec::ir_lowerer {
 
 bool paramHasMutTransform(const Expr &paramExpr) {
-  for (const auto &transform : paramExpr.transforms) {
+  for (const auto &transform : paramExpr.transforms()) {
     if (transform.name == "mut") {
       return true;
     }
@@ -57,7 +57,7 @@ bool isSupportedScalarTypeName(const std::string &typeName) {
 // (e.g. a struct type, a templated collection type, or an args-pack
 // parameter) - callers treat that as "not statically known to be scalar".
 std::string extractParameterTypeNameStatic(const Expr &paramExpr) {
-  for (const auto &transform : paramExpr.transforms) {
+  for (const auto &transform : paramExpr.transforms()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
         transform.name == "placement" || transform.name == "align" || transform.name == "packed" ||
@@ -76,13 +76,13 @@ std::string extractParameterTypeNameStatic(const Expr &paramExpr) {
 namespace {
 
 void collectCallEdges(const Expr &expr, std::vector<std::string> &out) {
-  if (expr.kind == Expr::Kind::Call && !expr.resolvedCallPath.empty()) {
-    out.push_back(expr.resolvedCallPath);
+  if (expr.kind() == Expr::Kind::Call && !expr.resolvedCallPath().empty()) {
+    out.push_back(expr.resolvedCallPath());
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     collectCallEdges(arg, out);
   }
-  for (const Expr &bodyArg : expr.bodyArguments) {
+  for (const Expr &bodyArg : expr.bodyArguments()) {
     collectCallEdges(bodyArg, out);
   }
 }
@@ -98,15 +98,15 @@ void collectCallEdges(const Expr &expr, std::vector<std::string> &out) {
 // descendants - not through calls it makes, since any callee that itself
 // needs try/? support is excluded on its own terms by this same check.
 bool containsTryUsage(const Expr &expr) {
-  if (expr.kind == Expr::Kind::Call && expr.name == "try") {
+  if (expr.kind() == Expr::Kind::Call && expr.name() == "try") {
     return true;
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     if (containsTryUsage(arg)) {
       return true;
     }
   }
-  for (const Expr &bodyArg : expr.bodyArguments) {
+  for (const Expr &bodyArg : expr.bodyArguments()) {
     if (containsTryUsage(bodyArg)) {
       return true;
     }
@@ -432,7 +432,7 @@ std::string realCallStructReturnPath(
 namespace {
 
 bool paramHasTransformNamed(const Expr &param, const char *name) {
-  for (const Transform &transform : param.transforms) {
+  for (const Transform &transform : param.transforms()) {
     if (transform.name == name) {
       return true;
     }
@@ -475,12 +475,12 @@ bool isAddressAbiParameter(
     bool allowSliceParams) {
   // A default (`[i32] limit{3i32}`) is fine: the call site binds the parameter, default included, as an inlined call
   // would, and the callee gets its value.
-  if (isArgsPackBinding(param) || param.args.size() > 1) {
+  if (isArgsPackBinding(param) || param.args().size() > 1) {
     return false;
   }
   const bool ownedParam =
       paramHasTransformNamed(param, "copy") || paramHasTransformNamed(param, "move");
-  for (const Transform &transform : param.transforms) {
+  for (const Transform &transform : param.transforms()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
         transform.name == "placement" || transform.name == "align" || transform.name == "packed" ||
@@ -527,7 +527,7 @@ bool isAddressAbiParameter(
     }
     if (transform.name == "string" && transform.templateArgs.empty()) {
       return allowStringParams && !paramHasMutTransform(param) &&
-             stringParameterUsedOnlyAsIndexReads(def, param.name);
+             stringParameterUsedOnlyAsIndexReads(def, param.name());
     }
     if (normalizeCollectionBindingTypeName(transform.name) == "File" &&
         transform.templateArgs.size() == 1) {
@@ -706,7 +706,7 @@ AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
       const auto structIt = byPath.find(parentStructPath);
       if (structIt != byPath.end() && structIt->second != nullptr) {
         for (const Expr &field : structIt->second->statements) {
-          for (const Transform &transform : field.transforms) {
+          for (const Transform &transform : field.transforms()) {
             if (field.isBinding && (transform.name == "Reference" || transform.name == "Pointer")) {
               return AddressAbiBlocker::ClosureReferenceCapture;
             }
@@ -755,8 +755,8 @@ AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
     return AddressAbiBlocker::UsesTry;
   }
   if (def.returnExpr.has_value() &&
-      (def.statements.empty() || def.statements.back().kind != Expr::Kind::Call ||
-       def.statements.back().name != "return")) {
+      (def.statements.empty() || def.statements.back().kind() != Expr::Kind::Call ||
+       def.statements.back().name() != "return")) {
     return AddressAbiBlocker::
         GeneratedTailValue; // the real-call body lowering only runs the statements
   }
@@ -770,7 +770,7 @@ bool isAddressAbiRealCallShape(const Definition &def, const RealCallShapeContext
 } // namespace
 
 const Transform *taskParameterTypeTransform(const Expr &param) {
-  for (const Transform &transform : param.transforms) {
+  for (const Transform &transform : param.transforms()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
         transform.name == "placement" || transform.name == "align" || transform.name == "packed" ||
@@ -791,8 +791,8 @@ bool resolveTaskSpawnShape(const Definition &def,
   reasonOut.clear();
   const auto &structNames = *context.structNames;
   for (const Expr &param : def.parameters) {
-    const std::string subject = "parameter `" + param.name + "` ";
-    if (isArgsPackBinding(param) || param.args.size() > 1) {
+    const std::string subject = "parameter `" + param.name() + "` ";
+    if (isArgsPackBinding(param) || param.args().size() > 1) {
       reasonOut = subject + "is an argument pack";
       return false;
     }
@@ -803,7 +803,7 @@ bool resolveTaskSpawnShape(const Definition &def,
       return false;
     }
     const Transform *typeTransform = nullptr;
-    for (const Transform &transform : param.transforms) {
+    for (const Transform &transform : param.transforms()) {
       if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
           transform.name == "static" || transform.name == "ctor_only" ||
           transform.name == "shared" || transform.name == "placement" ||
@@ -949,7 +949,7 @@ bool isRealCallShapeEligible(const Definition &def, const RealCallShapeContext &
       const auto structIt = byPath.find(parentStructPath);
       if (structIt != byPath.end() && structIt->second != nullptr) {
         for (const Expr &field : structIt->second->statements) {
-          for (const Transform &transform : field.transforms) {
+          for (const Transform &transform : field.transforms()) {
             if (field.isBinding && (transform.name == "Reference" || transform.name == "Pointer")) {
               return false;
             }
@@ -966,8 +966,8 @@ bool isRealCallShapeEligible(const Definition &def, const RealCallShapeContext &
     return false;
   }
   if (def.returnExpr.has_value() &&
-      (def.statements.empty() || def.statements.back().kind != Expr::Kind::Call ||
-       def.statements.back().name != "return")) {
+      (def.statements.empty() || def.statements.back().kind() != Expr::Kind::Call ||
+       def.statements.back().name() != "return")) {
     return false; // a generated tail value; the real-call body lowering only runs the statements
   }
   return true;
@@ -977,13 +977,13 @@ namespace {
 
 size_t countExprNodes(const Expr &expr, size_t limit) {
   size_t count = 1;
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     if (count > limit) {
       return count;
     }
     count += countExprNodes(arg, limit - count);
   }
-  for (const Expr &arg : expr.bodyArguments) {
+  for (const Expr &arg : expr.bodyArguments()) {
     if (count > limit) {
       return count;
     }
@@ -1118,7 +1118,7 @@ RealCallBlocker realCallBlocker(const Definition &def, const RealCallShapeContex
   const auto &byPath = *context.definitionsByPath;
   const auto &structNames = *context.structNames;
   for (const Expr &param : def.parameters) {
-    const std::string subject = "parameter `" + param.name + "` ";
+    const std::string subject = "parameter `" + param.name() + "` ";
     if (isAddressAbiParameter(def,
                               param,
                               structNames,
@@ -1134,7 +1134,7 @@ RealCallBlocker realCallBlocker(const Definition &def, const RealCallShapeContex
       }
       continue;
     }
-    if (isArgsPackBinding(param) || param.args.size() > 1) {
+    if (isArgsPackBinding(param) || param.args().size() > 1) {
       return {"argument-pack", subject + "is an argument pack"};
     }
     const Transform *type = taskParameterTypeTransform(param);

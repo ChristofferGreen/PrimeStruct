@@ -58,14 +58,14 @@ bool TypeCheckerInference::inferQuerySnapshotData(
   }
 
   const bool receiverQueryCandidate =
-      expr.kind == Expr::Kind::Call && !expr.args.empty() && !out.resolvedPath.empty() &&
+      expr.kind() == Expr::Kind::Call && !expr.args().empty() && !out.resolvedPath.empty() &&
       (expr.isMethodCall || out.resolvedPath.rfind("/std/collections/", 0) == 0 ||
        collection_helpers::isRootedArrayPath(out.resolvedPath));
   if (receiverQueryCandidate) {
-    const Expr &receiverExpr = expr.args.front();
-    if (receiverExpr.kind == Expr::Kind::Name) {
+    const Expr &receiverExpr = expr.args().front();
+    if (receiverExpr.kind() == Expr::Kind::Name) {
       if (const BindingInfo *boundReceiver =
-              findBinding(defParams, activeLocals, receiverExpr.name);
+              findBinding(defParams, activeLocals, receiverExpr.name());
           boundReceiver != nullptr) {
         out.receiverBinding = *boundReceiver;
       }
@@ -196,31 +196,34 @@ bool TypeCheckerInference::inferCallSnapshotDataUncached(
   } else {
     out.resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(expr);
   }
-  if (out.resolvedPath.empty() && expr.kind == Expr::Kind::Call && !expr.isMethodCall &&
-      expr.args.size() == 1 &&
+  if (out.resolvedPath.empty() && expr.kind() == Expr::Kind::Call && !expr.isMethodCall &&
+      expr.args().size() == 1 &&
       (nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "count") ||
        nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity"))) {
     std::string resolvedCollectionMethodPath;
     if (withPreservedError([&]() {
-          return nameResolver_.resolveVectorHelperMethodTarget(
-              defParams, activeLocals, expr.args.front(), expr.name, resolvedCollectionMethodPath);
+          return nameResolver_.resolveVectorHelperMethodTarget(defParams,
+                                                               activeLocals,
+                                                               expr.args().front(),
+                                                               expr.name(),
+                                                               resolvedCollectionMethodPath);
         }) &&
         !resolvedCollectionMethodPath.empty()) {
       out.resolvedPath = std::move(resolvedCollectionMethodPath);
     }
   }
-  if (out.resolvedPath.empty() && !(expr.kind == Expr::Kind::Call && expr.isMethodCall)) {
+  if (out.resolvedPath.empty() && !(expr.kind() == Expr::Kind::Call && expr.isMethodCall)) {
     out.resolvedPath = nameResolver_.resolveCalleePath(expr);
   }
-  if (expr.kind == Expr::Kind::Call && expr.isMethodCall && !expr.args.empty()) {
+  if (expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.args().empty()) {
     std::string resolvedMethodPath;
     bool isBuiltinMethod = false;
     if (withPreservedError([&]() {
           return nameResolver_.resolveMethodTarget(defParams,
                                                    activeLocals,
-                                                   expr.namespacePrefix,
-                                                   expr.args.front(),
-                                                   expr.name,
+                                                   expr.namespacePrefix(),
+                                                   expr.args().front(),
+                                                   expr.name(),
                                                    resolvedMethodPath,
                                                    isBuiltinMethod);
         }) &&
@@ -242,7 +245,7 @@ bool TypeCheckerInference::inferCallSnapshotDataUncached(
     }
     // Shadow precedence (docs/CompatPathResolutionConsolidation.md, D5): a
     // same-path helper that already resolved to a real definition must not
-    // be redirected onto the dead /std/collections/soa_vector/* compat
+    // be redirected onto the retired columnar compatibility
     // family by the legacy SOA canonicalizers below. Only apply those
     // canonicalizers when the current answer has no backing definition.
     const bool canonicalResolvedPathHasRealDefinition =
@@ -259,18 +262,18 @@ bool TypeCheckerInference::inferCallSnapshotDataUncached(
   }
   // A bare `at`/`at_unsafe` is published against the key/value helper family
   // by spelling alone; a vector receiver makes it a vector access instead.
-  if (expr.kind == Expr::Kind::Call && !expr.isMethodCall && expr.args.size() == 2 &&
-      (expr.name == "at" || expr.name == "at_unsafe")) {
+  if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall && expr.args().size() == 2 &&
+      (expr.name() == "at" || expr.name() == "at_unsafe")) {
     std::string basePath = out.resolvedPath;
     if (const size_t suffix = basePath.find("__t"); suffix != std::string::npos) {
       basePath.erase(suffix);
     }
     if (basePath ==
-        primec::collection_paths::memberPath(primec::collection_paths::kMapFolder, expr.name)) {
+        primec::collection_paths::memberPath(primec::collection_paths::kMapFolder, expr.name())) {
       std::string vectorAccessPath;
       if (withPreservedError([&]() {
             return nameResolver_.resolveVectorHelperMethodTarget(
-                defParams, activeLocals, expr.args.front(), expr.name, vectorAccessPath);
+                defParams, activeLocals, expr.args().front(), expr.name(), vectorAccessPath);
           }) &&
           !vectorAccessPath.empty()) {
         out.resolvedPath = std::move(vectorAccessPath);
@@ -280,8 +283,8 @@ bool TypeCheckerInference::inferCallSnapshotDataUncached(
   // `File<Mode>(path)` opens a file even next to a user struct named `File`: the struct's type does not describe
   // it, so the call keeps no binding and its type comes from the open result.
   const bool builtinFileHandleCall =
-      expr.kind == Expr::Kind::Call && !expr.isMethodCall && isSimpleCallName(expr, "File") &&
-      isBuiltinFileHandleCall(expr.templateArgs.size(), out.resolvedPath);
+      expr.kind() == Expr::Kind::Call && !expr.isMethodCall && isSimpleCallName(expr, "File") &&
+      isBuiltinFileHandleCall(expr.templateArgs().size(), out.resolvedPath);
   if (!out.resolvedPath.empty() && !builtinFileHandleCall) {
     BindingInfo resolvedBinding;
     if (inferResolvedDirectCallBindingType(out.resolvedPath, resolvedBinding) &&
@@ -306,13 +309,13 @@ bool TypeCheckerInference::inferTrySnapshotData(
     LocalAutoTrySnapshotData &out) {
   out = {};
 
-  if (expr.isMethodCall || !isSimpleCallName(expr, "try") || expr.args.size() != 1 ||
-      !expr.templateArgs.empty() || expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+  if (expr.isMethodCall || !isSimpleCallName(expr, "try") || expr.args().size() != 1 ||
+      !expr.templateArgs().empty() || expr.hasBodyArguments || !expr.bodyArguments().empty()) {
     return false;
   }
 
   QuerySnapshotData operandQueryData;
-  if (!inferQuerySnapshotData(defParams, activeLocals, expr.args.front(), operandQueryData) ||
+  if (!inferQuerySnapshotData(defParams, activeLocals, expr.args().front(), operandQueryData) ||
       !operandQueryData.resultInfo.isResult || !operandQueryData.resultInfo.hasValue ||
       operandQueryData.resultInfo.valueType.empty()) {
     return false;

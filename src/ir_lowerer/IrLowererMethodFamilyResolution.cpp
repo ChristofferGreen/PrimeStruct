@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "IrLowererSetupTypeMethodCallResolutionFileLocal.h"
+#include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/ir_lowerer/IrLowererBindingTransformHelpers.h"
 #include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
 #include "primec/ir_lowerer/IrLowererCallHelpers.h"
@@ -14,6 +15,7 @@
 #include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
 #include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
 #include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "primec/support/CollectionHelperNames.h"
 
 namespace primec::ir_lowerer {
 namespace {
@@ -157,7 +159,7 @@ void populateVectorElementFromStructDef(
     LocalInfo::ValueKind &elemKindOut,
     std::string &elemStructPathOut) {
   for (const Expr &fieldExpr : vectorDef.statements) {
-    if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+    if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
       continue;
     }
     std::string typeName;
@@ -195,7 +197,7 @@ bool extractKeyValueTypesFromStructDef(
   bool foundKey = false;
   bool foundVal = false;
   for (const Expr &fieldExpr : structDef.statements) {
-    if (!fieldExpr.isBinding || (fieldExpr.name != "keys" && fieldExpr.name != "payloads")) {
+    if (!fieldExpr.isBinding || (fieldExpr.name() != "keys" && fieldExpr.name() != "payloads")) {
       continue;
     }
     std::string typeName;
@@ -226,7 +228,7 @@ bool extractKeyValueTypesFromStructDef(
     if (elemKind == LocalInfo::ValueKind::Unknown && elemStruct.empty()) {
       continue;
     }
-    if (fieldExpr.name == "keys") {
+    if (fieldExpr.name() == "keys") {
       keyKindOut = elemKind;
       keyStructOut = std::move(elemStruct);
       foundKey = true;
@@ -237,8 +239,13 @@ bool extractKeyValueTypesFromStructDef(
     }
   }
   if (!foundKey || !foundVal) {
-    for (const char *memberName : {"mapAt", "at", "mapAtUnsafe", "at_unsafe"}) {
-      auto atIt = defMap.find(structDef.fullPath + "/" + memberName);
+    const std::string mapAtMember = std::string(collection_paths::kMapFolder) + "At";
+    const std::string mapAtUnsafeMember = std::string(collection_paths::kMapFolder) + "AtUnsafe";
+    for (std::string_view memberName : {std::string_view(mapAtMember),
+                                        std::string_view("at"),
+                                        std::string_view(mapAtUnsafeMember),
+                                        std::string_view("at_unsafe")}) {
+      auto atIt = defMap.find(structDef.fullPath + "/" + std::string(memberName));
       if (atIt == defMap.end() || atIt->second == nullptr) {
         continue;
       }
@@ -309,9 +316,11 @@ TypeDescriptor describeTypeString(
     const std::string normalizedBase = normalizeCollectionBindingTypeName(trimmedBase);
     std::vector<std::string> args;
     splitTemplateArgs(argList, args);
-    if ((normalizedBase == "map" ||
-         isExperimentalCollectionTypeName(trimmedBase, "map", "Map") ||
-         trimmedBase == "MapValue" || trimmedBase == "/std/collections/map/MapValue") &&
+    if ((normalizedBase == collection_paths::kMapFolder ||
+         isExperimentalCollectionTypeName(
+             trimmedBase, collection_paths::kMapFolder, collection_paths::kMapTypeName) ||
+         trimmedBase == collection_paths::kMapValueTypeName ||
+         trimmedBase == collection_helpers::kCanonicalMapMapValueType) &&
         args.size() == 2) {
       desc.isKnown = true;
       desc.isKeyValue = true;
@@ -436,12 +445,12 @@ TypeDescriptor describeExprType(const Expr &arg,
   TypeDescriptor desc;
   const Expr *inner = &arg;
   bool wrappedViaLocation = false;
-  while (inner->kind == Expr::Kind::Call && isSimpleCallName(*inner, "location") &&
-         inner->args.size() == 1) {
+  while (inner->kind() == Expr::Kind::Call && isSimpleCallName(*inner, "location") &&
+         inner->args().size() == 1) {
     wrappedViaLocation = true;
     desc.isReference = true;
     desc.isReferenceOrPointer = true;
-    inner = &inner->args.front();
+    inner = &inner->args().front();
   }
 
   if (isReceiver && context.methodCallExpr != nullptr) {
@@ -498,9 +507,8 @@ TypeDescriptor describeExprType(const Expr &arg,
     }
   }
 
-  if (inner->kind == Expr::Kind::Name) {
-    if (auto localIt = context.localsIn.find(inner->name);
-        localIt != context.localsIn.end()) {
+  if (inner->kind() == Expr::Kind::Name) {
+    if (auto localIt = context.localsIn.find(inner->name()); localIt != context.localsIn.end()) {
       const LocalInfo &info = localIt->second;
       if (!wrappedViaLocation) {
         desc.isReference = (info.kind == LocalInfo::Kind::Reference ||
@@ -589,7 +597,7 @@ TypeDescriptor describeExprType(const Expr &arg,
     return desc;
   }
 
-  if (inner->kind == Expr::Kind::Call && context.resolveExprPath) {
+  if (inner->kind() == Expr::Kind::Call && context.resolveExprPath) {
     const std::string resolvedPath = context.resolveExprPath(*inner);
     if (!resolvedPath.empty()) {
       if (context.structNames.count(resolvedPath) > 0) {
@@ -795,22 +803,66 @@ const Definition *resolveDefinitionFamilyByArityAndTypes(
     return nullptr;
   }
 
-  auto matchesArity = [&](const Definition &def) -> bool {
-    if (def.parameters.size() == argCount) {
-      return true;
+  auto extractVariadicPackElementType = [](const Expr &param, std::string &elemTypeOut) -> bool {
+    std::string typeName;
+    std::vector<std::string> templateArgs;
+    if (!extractFirstBindingTypeTransform(param, typeName, templateArgs)) {
+      return false;
     }
-    if (allowImplicitReceiver && argCount > 0 && def.parameters.size() + 1 == argCount) {
-      return true;
+    const std::string trimmedType = trimTemplateTypeText(typeName);
+    if ((trimmedType != "args" && trimmedType != "/args") || templateArgs.size() != 1) {
+      return false;
     }
-    if (!requireDeclaredArity && def.parameters.empty()) {
-      return true;
+    elemTypeOut = templateArgs.front();
+    return true;
+  };
+  auto hasVariadicPackTail = [&](const Definition &def) -> bool {
+    if (def.parameters.empty()) {
+      return false;
     }
-    return false;
+    std::string unusedElemType;
+    return extractVariadicPackElementType(def.parameters.back(), unusedElemType);
+  };
+  auto matchCandidateArity = [&](const std::string &candidatePath,
+                                 const Definition &def,
+                                 bool &usesImplicitReceiverOut) -> bool {
+    usesImplicitReceiverOut = false;
+    if (!hasVariadicPackTail(def)) {
+      if (def.parameters.size() == argCount) {
+        return true;
+      }
+      if (allowImplicitReceiver && argCount > 0 && def.parameters.size() + 1 == argCount) {
+        usesImplicitReceiverOut = (candidatePath.find('/') != std::string::npos);
+        return true;
+      }
+      return !requireDeclaredArity && def.parameters.empty();
+    }
+    const size_t minParams = def.parameters.size() - 1;
+    const std::string ownerStructPath = extractOwnerStructPath(candidatePath, context);
+    bool hasExplicitSelfParam = false;
+    if (!ownerStructPath.empty() && !def.parameters.empty()) {
+      const TypeDescriptor firstParamDesc = describeParamType(def.parameters.front(), def, context);
+      hasExplicitSelfParam =
+          def.parameters.front().name() == "self" ||
+          (!firstParamDesc.structPath.empty() && firstParamDesc.structPath == ownerStructPath);
+    }
+    if (allowImplicitReceiver && !ownerStructPath.empty() && !hasExplicitSelfParam) {
+      if (argCount >= minParams + 1) {
+        usesImplicitReceiverOut = true;
+        return true;
+      }
+      return false;
+    }
+    return argCount >= minParams;
+  };
+  auto matchesArity = [&](const std::string &candidatePath, const Definition &def) -> bool {
+    bool unusedImplicit = false;
+    return matchCandidateArity(candidatePath, def, unusedImplicit);
   };
 
   if (auto exactIt = context.defMap.find(path);
       exactIt != context.defMap.end() && exactIt->second != nullptr &&
-      exactIt->second->templateArgs.empty() && matchesArity(*exactIt->second)) {
+      exactIt->second->templateArgs.empty() && matchesArity(path, *exactIt->second)) {
     return exactIt->second;
   }
 
@@ -836,14 +888,16 @@ const Definition *resolveDefinitionFamilyByArityAndTypes(
     }
     size_t parsedOverloadArity = 0;
     if (extractOverloadSuffixArity(candidatePath, path, parsedOverloadArity)) {
+      const bool isVariadic = hasVariadicPackTail(*candidateDef);
       const bool overloadArityMatches =
           parsedOverloadArity == argCount ||
-          (allowImplicitReceiver && argCount > 0 && parsedOverloadArity + 1 == argCount);
+          (allowImplicitReceiver && argCount > 0 && parsedOverloadArity + 1 == argCount) ||
+          (isVariadic && parsedOverloadArity > 0 && argCount >= parsedOverloadArity - 1);
       if (!overloadArityMatches) {
         continue;
       }
     }
-    if (!matchesArity(*candidateDef)) {
+    if (!matchesArity(candidatePath, *candidateDef)) {
       continue;
     }
     candidates.emplace_back(candidatePath, candidateDef);
@@ -851,7 +905,7 @@ const Definition *resolveDefinitionFamilyByArityAndTypes(
 
   if (auto exactIt = context.defMap.find(path);
       exactIt != context.defMap.end() && exactIt->second != nullptr &&
-      !exactIt->second->templateArgs.empty() && matchesArity(*exactIt->second)) {
+      !exactIt->second->templateArgs.empty() && matchesArity(path, *exactIt->second)) {
     candidates.emplace_back(path, exactIt->second);
   }
 
@@ -877,10 +931,9 @@ const Definition *resolveDefinitionFamilyByArityAndTypes(
   };
   std::vector<ScoredCandidate> qualifying;
   for (const auto &[candidatePath, candidateDef] : candidates) {
-    const bool usesImplicitReceiver =
-        allowImplicitReceiver && argCount > 0 &&
-        candidateDef->parameters.size() + 1 == argCount &&
-        (candidatePath.find('/') != std::string::npos);
+    bool usesImplicitReceiver = false;
+    (void)matchCandidateArity(candidatePath, *candidateDef, usesImplicitReceiver);
+    const bool isVariadic = hasVariadicPackTail(*candidateDef);
     const size_t paramOffset = usesImplicitReceiver ? 1u : 0u;
 
     bool compatible = true;
@@ -897,10 +950,22 @@ const Definition *resolveDefinitionFamilyByArityAndTypes(
                                          context.importAliases,
                                          context.defMap);
         }
-      } else if (i >= paramOffset &&
-                 (i - paramOffset) < candidateDef->parameters.size()) {
-        paramDesc = describeParamType(
-            candidateDef->parameters[i - paramOffset], *candidateDef, context);
+      } else if (i >= paramOffset) {
+        const size_t paramIndex = i - paramOffset;
+        if (isVariadic && paramIndex >= candidateDef->parameters.size() - 1) {
+          std::string elemType;
+          if (extractVariadicPackElementType(candidateDef->parameters.back(), elemType)) {
+            paramDesc = describeTypeString(elemType,
+                                           candidateDef->namespacePrefix,
+                                           candidateDef,
+                                           context.structNames,
+                                           context.importAliases,
+                                           context.defMap);
+          }
+        } else if (paramIndex < candidateDef->parameters.size()) {
+          paramDesc =
+              describeParamType(candidateDef->parameters[paramIndex], *candidateDef, context);
+        }
       }
 
       int wrapperBonus = 0;

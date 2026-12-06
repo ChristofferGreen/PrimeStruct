@@ -116,7 +116,8 @@ std::string NameResolver::inferPointerLikeCallReturnType(
     const std::unordered_map<std::string, BindingInfo> &locals) const {
   (void)params;
   (void)locals;
-  if (receiverExpr.kind != Expr::Kind::Call || receiverExpr.isBinding || receiverExpr.isMethodCall) {
+  if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isBinding ||
+      receiverExpr.isMethodCall) {
     return "";
   }
 
@@ -137,9 +138,9 @@ std::string NameResolver::inferPointerLikeCallReturnType(
   };
 
   appendCandidatePaths(resolveCalleePath(receiverExpr));
-  std::string rawPath = receiverExpr.name;
-  if (!receiverExpr.namespacePrefix.empty()) {
-    rawPath = receiverExpr.namespacePrefix + "/" + receiverExpr.name;
+  std::string rawPath = receiverExpr.name();
+  if (!receiverExpr.namespacePrefix().empty()) {
+    rawPath = receiverExpr.namespacePrefix() + "/" + receiverExpr.name();
   }
   if (!rawPath.empty() && rawPath.front() != '/') {
     rawPath.insert(rawPath.begin(), '/');
@@ -179,11 +180,11 @@ bool NameResolver::resolvePointerLikeMethodTarget(
     const std::string &methodName,
     std::string &resolvedOut) {
   std::string typeName;
-  if (receiverExpr.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name)) {
+  if (receiverExpr.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name())) {
       typeName = paramBinding->typeName;
     } else {
-      auto it = locals.find(receiverExpr.name);
+      auto it = locals.find(receiverExpr.name());
       if (it != locals.end()) {
         typeName = it->second.typeName;
       }

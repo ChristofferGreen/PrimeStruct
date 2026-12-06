@@ -37,24 +37,25 @@ void rewriteBuiltinSoaMutatorExpr(Expr &expr,
   auto findBuiltinVectorValueBinding = [&](const Expr &candidate) {
     return primec::findBuiltinVectorValueBinding(candidate, bindings, scope);
   };
-  auto findBuiltinSoaValueBinding = [&](const Expr &candidate) -> std::optional<semantics::BindingInfo> {
-    if (candidate.kind == Expr::Kind::Name) {
-      auto bindingIt = bindings.find(candidate.name);
+  auto findBuiltinSoaValueBinding =
+      [&](const Expr &candidate) -> std::optional<semantics::BindingInfo> {
+    if (candidate.kind() == Expr::Kind::Name) {
+      auto bindingIt = bindings.find(candidate.name());
       if (bindingIt != bindings.end() && isBuiltinSoaVectorBinding(bindingIt->second)) {
         return bindingIt->second;
       }
       return std::nullopt;
     }
-    if (candidate.kind != Expr::Kind::Call || candidate.isBinding) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding) {
       return std::nullopt;
     }
     std::string collectionName;
     if (semantics::getBuiltinCollectionName(candidate, collectionName) &&
         collectionName == semantics::internalSoaCollectionTypeName() &&
-        candidate.templateArgs.size() == 1) {
+        candidate.templateArgs().size() == 1) {
       semantics::BindingInfo binding;
       binding.typeName = semantics::internalSoaCollectionTypeName();
-      binding.typeTemplateArg = candidate.templateArgs.front();
+      binding.typeTemplateArg = candidate.templateArgs().front();
       return binding;
     }
     for (const std::string &candidatePath : candidateDefinitionPaths(candidate, definitionNamespace)) {
@@ -63,12 +64,11 @@ void rewriteBuiltinSoaMutatorExpr(Expr &expr,
         return returnIt->second;
       }
     }
-    if (!candidate.isMethodCall &&
-        semantics::isSimpleCallName(candidate, "dereference") &&
-        candidate.args.size() == 1) {
-      const Expr &derefTarget = candidate.args.front();
-      if (derefTarget.kind == Expr::Kind::Name) {
-        auto bindingIt = bindings.find(derefTarget.name);
+    if (!candidate.isMethodCall && semantics::isSimpleCallName(candidate, "dereference") &&
+        candidate.args().size() == 1) {
+      const Expr &derefTarget = candidate.args().front();
+      if (derefTarget.kind() == Expr::Kind::Name) {
+        auto bindingIt = bindings.find(derefTarget.name());
         if (bindingIt != bindings.end()) {
           return extractBuiltinCollectionBindingFromWrappedTypeText(
               bindingTypeText(bindingIt->second),
@@ -77,9 +77,8 @@ void rewriteBuiltinSoaMutatorExpr(Expr &expr,
       }
       std::string accessName;
       if (semantics::getBuiltinArrayAccessName(derefTarget, accessName) &&
-          derefTarget.args.size() == 2 &&
-          derefTarget.args.front().kind == Expr::Kind::Name) {
-        auto bindingIt = bindings.find(derefTarget.args.front().name);
+          derefTarget.args().size() == 2 && derefTarget.args().front().kind() == Expr::Kind::Name) {
+        auto bindingIt = bindings.find(derefTarget.args().front().name());
         if (bindingIt != bindings.end()) {
           return extractBuiltinCollectionBindingFromWrappedTypeText(
               bindingTypeText(bindingIt->second),
@@ -90,18 +89,16 @@ void rewriteBuiltinSoaMutatorExpr(Expr &expr,
     return std::nullopt;
   };
 
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     rewriteBuiltinSoaMutatorExpr(arg, bindings, scope, flags);
   }
-  if (expr.kind != Expr::Kind::Call || expr.args.size() != 2 ||
-      !expr.templateArgs.empty() ||
-      semantics::hasNamedArguments(expr.argNames) ||
-      expr.hasBodyArguments ||
-      !expr.bodyArguments.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.args().size() != 2 || !expr.templateArgs().empty() ||
+      semantics::hasNamedArguments(expr.argNames()) || expr.hasBodyArguments ||
+      !expr.bodyArguments().empty()) {
     return;
   }
   const std::string rawHelperName =
-      expr.namespacePrefix.empty() ? expr.name : expr.namespacePrefix + "/" + expr.name;
+      expr.namespacePrefix().empty() ? expr.name() : expr.namespacePrefix() + "/" + expr.name();
   const std::string helperName = builtinSoaMutatorHelperName(rawHelperName);
   if (helperName.empty()) {
     return;
@@ -110,11 +107,10 @@ void rewriteBuiltinSoaMutatorExpr(Expr &expr,
       (helperName == "reserve" && preserveReserveHelper)) {
     return;
   }
-  const auto receiverBinding = findBuiltinSoaValueBinding(expr.args.front());
-  const auto fallbackVectorBinding =
-      receiverBinding.has_value()
-          ? std::optional<semantics::BindingInfo>{}
-          : findBuiltinVectorValueBinding(expr.args.front());
+  const auto receiverBinding = findBuiltinSoaValueBinding(expr.args().front());
+  const auto fallbackVectorBinding = receiverBinding.has_value()
+                                         ? std::optional<semantics::BindingInfo>{}
+                                         : findBuiltinVectorValueBinding(expr.args().front());
   const std::string explicitOldHelperName = oldExplicitSoaMutatorHelperName(rawHelperName);
   const bool preserveVectorHelper =
       (helperName == "push" && preserveVectorPushHelper) ||
@@ -123,9 +119,9 @@ void rewriteBuiltinSoaMutatorExpr(Expr &expr,
     if (expr.isMethodCall) {
       expr.isMethodCall = false;
       expr.isFieldAccess = false;
-      expr.name = semantics::samePathSoaHelperTargetPath(helperName);
-      expr.namespacePrefix.clear();
-      expr.templateArgs.clear();
+      expr.setName(semantics::samePathSoaHelperTargetPath(helperName));
+      expr.mutableNamespacePrefix().clear();
+      expr.mutableTemplateArgs().clear();
     }
     return;
   }
@@ -138,14 +134,14 @@ void rewriteBuiltinSoaMutatorExpr(Expr &expr,
 
   expr.isMethodCall = false;
   expr.isFieldAccess = false;
-  expr.name = semantics::compatibilitySoaHelperTargetPath(helperName);
-  expr.namespacePrefix.clear();
-  expr.templateArgs.clear();
+  expr.setName(semantics::compatibilitySoaHelperTargetPath(helperName));
+  expr.mutableNamespacePrefix().clear();
+  expr.mutableTemplateArgs().clear();
   if (receiverBinding.has_value() && !receiverBinding->typeTemplateArg.empty()) {
-    expr.templateArgs.push_back(receiverBinding->typeTemplateArg);
+    expr.mutableTemplateArgs().push_back(receiverBinding->typeTemplateArg);
   } else if (fallbackVectorBinding.has_value() &&
              !fallbackVectorBinding->typeTemplateArg.empty()) {
-    expr.templateArgs.push_back(fallbackVectorBinding->typeTemplateArg);
+    expr.mutableTemplateArgs().push_back(fallbackVectorBinding->typeTemplateArg);
   }
 }
 

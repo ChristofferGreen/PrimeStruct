@@ -69,34 +69,37 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
   if (getBuiltinCollectionName(expr, builtin)) {
     if (builtin == "array" || builtin == "vector" || builtin == "soa") {
       const bool isSoaVector = (builtin == "soa");
-      const bool allowEmptyTemplateArgs = isSoaVector && expr.args.empty() && expr.templateArgs.empty();
-      if (expr.templateArgs.size() != 1 && !allowEmptyTemplateArgs) {
+      const bool allowEmptyTemplateArgs =
+          isSoaVector && expr.args().empty() && expr.templateArgs().empty();
+      if (expr.templateArgs().size() != 1 && !allowEmptyTemplateArgs) {
         error = builtin + " literal requires exactly one template argument";
         return false;
       }
-      if (expr.args.size() > static_cast<size_t>(std::numeric_limits<int32_t>::max())) {
+      if (expr.args().size() > static_cast<size_t>(std::numeric_limits<int32_t>::max())) {
         error = builtin + " literal too large for native backend";
         return false;
       }
 
       const bool isVectorLike = (builtin == "vector" || isSoaVector);
-      LocalInfo::ValueKind elemKind = expr.templateArgs.empty() ? LocalInfo::ValueKind::Unknown : valueKindFromTypeName(expr.templateArgs.front());
+      LocalInfo::ValueKind elemKind = expr.templateArgs().empty()
+                                          ? LocalInfo::ValueKind::Unknown
+                                          : valueKindFromTypeName(expr.templateArgs().front());
       // An array literal of structs stores each element's slots inline after the count.
       const bool isArrayStructLiteral =
-          builtin == "array" && !expr.args.empty() && elemKind == LocalInfo::ValueKind::Unknown;
-      const bool isSoaStructLiteral = (isSoaVector || isArrayStructLiteral) && !expr.args.empty() &&
+          builtin == "array" && !expr.args().empty() && elemKind == LocalInfo::ValueKind::Unknown;
+      const bool isSoaStructLiteral = (isSoaVector || isArrayStructLiteral) &&
+                                      !expr.args().empty() &&
                                       elemKind == LocalInfo::ValueKind::Unknown;
       std::string soaStructPath;
       int32_t soaStructSlotCount = 0;
       if (isSoaStructLiteral) {
-        soaStructPath = inferStructExprPath(expr.args.front(), localsIn);
+        soaStructPath = inferStructExprPath(expr.args().front(), localsIn);
         if (!resolveStructSlotCount(soaStructPath, soaStructSlotCount)) {
           return false;
         }
       }
       const bool isEmptyOpaqueCollectionLiteral =
-          builtin == "vector" && elemKind == LocalInfo::ValueKind::Unknown &&
-          expr.args.empty();
+          builtin == "vector" && elemKind == LocalInfo::ValueKind::Unknown && expr.args().empty();
       if (!isSoaVector && !isArrayStructLiteral && elemKind == LocalInfo::ValueKind::Unknown &&
           !isEmptyOpaqueCollectionLiteral) {
         error = "native backend only supports numeric/bool/string " + builtin + " literals";
@@ -105,7 +108,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
 
       // vector<u8> stores its elements packed, one byte each.
       const bool packedBytes = builtin == "vector" && elemKind == LocalInfo::ValueKind::UInt8;
-      const int32_t literalCount = static_cast<int32_t>(expr.args.size());
+      const int32_t literalCount = static_cast<int32_t>(expr.args().size());
       if (!isSoaVector && isVectorLike && literalCount > kVectorLocalDynamicCapacityLimit) {
         error = collectionLiteralExceedsLocalCapacityLimitMessage();
         return false;
@@ -177,8 +180,8 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
       }
 
-      for (size_t i = 0; i < expr.args.size(); ++i) {
-        const Expr &arg = expr.args[i];
+      for (size_t i = 0; i < expr.args().size(); ++i) {
+        const Expr &arg = expr.args()[i];
         if (isSoaStructLiteral) {
           const std::string argStructPath = inferStructExprPath(arg, localsIn);
           if (argStructPath.empty() || !areCompatibleStructPaths(argStructPath, soaStructPath)) {
@@ -286,11 +289,11 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
   if (isSimpleCallName(expr, "increment") || isSimpleCallName(expr, "decrement")) {
     const bool isIncrement = isSimpleCallName(expr, "increment");
     const char *mutateName = isIncrement ? "increment" : "decrement";
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       error = std::string(mutateName) + " requires exactly one argument";
       return false;
     }
-    const Expr &target = expr.args.front();
+    const Expr &target = expr.args().front();
     auto validateDeltaKind = [&](LocalInfo::ValueKind kind) -> bool {
       if (kind == LocalInfo::ValueKind::Int32 || kind == LocalInfo::ValueKind::Int64 ||
           (kind == LocalInfo::ValueKind::UInt64 || kind == LocalInfo::ValueKind::UInt8) || kind == LocalInfo::ValueKind::Float64 ||
@@ -337,14 +340,14 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       }
       return false;
     };
-    if (target.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(target.name);
+    if (target.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(target.name());
       if (it == localsIn.end()) {
-        error = std::string(mutateName) + " target must be a known binding: " + target.name;
+        error = std::string(mutateName) + " target must be a known binding: " + target.name();
         return false;
       }
       if (!it->second.isMutable) {
-        error = std::string(mutateName) + " target must be mutable: " + target.name;
+        error = std::string(mutateName) + " target must be mutable: " + target.name();
         return false;
       }
       LocalInfo::ValueKind targetValueKind = it->second.valueKind;
@@ -387,13 +390,13 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(it->second.index)});
       return true;
     }
-    if (target.kind == Expr::Kind::Call && isSimpleCallName(target, "dereference")) {
-      if (target.args.size() != 1) {
+    if (target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference")) {
+      if (target.args().size() != 1) {
         error = "dereference requires exactly one argument";
         return false;
       }
       LocalInfo::ValueKind valueKind = inferExprKind(target, localsIn);
-      const Expr &pointerExpr = target.args.front();
+      const Expr &pointerExpr = target.args().front();
       LocalInfo::ValueKind semanticValueKind = LocalInfo::ValueKind::Unknown;
       if (inferSemanticMutationTargetValueKind(
               pointerExpr, context.semanticProductTargets, valueKindFromTypeName, semanticValueKind)) {
@@ -405,8 +408,8 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         return false;
       }
       const int32_t ptrLocal = allocTempLocal();
-      if (pointerExpr.kind == Expr::Kind::Name) {
-        auto it = localsIn.find(pointerExpr.name);
+      if (pointerExpr.kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(pointerExpr.name());
         if (it == localsIn.end() || !it->second.isMutable) {
           error = std::string(mutateName) + " target must be a mutable binding";
           return false;
@@ -440,24 +443,24 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
   }
 
   if (isSimpleCallName(expr, "assign")) {
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       error = "assign requires exactly two arguments";
       return false;
     }
-    const Expr &target = expr.args.front();
-    if (target.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(target.name);
+    const Expr &target = expr.args().front();
+    if (target.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(target.name());
       if (it == localsIn.end()) {
-        error = "assign target must be a known binding: " + target.name;
+        error = "assign target must be a known binding: " + target.name();
         return false;
       }
       if (!it->second.isMutable) {
-        error = "assign target must be mutable: " + target.name;
+        error = "assign target must be mutable: " + target.name();
         return false;
       }
       if (it->second.kind == LocalInfo::Kind::Reference) {
         if (!it->second.structTypeName.empty()) {
-          const Expr &rhsExpr = expr.args[1];
+          const Expr &rhsExpr = expr.args()[1];
           std::string rhsStruct = inferStructExprPath(rhsExpr, localsIn);
           if (rhsStruct.empty() ||
               !areCompatibleStructPaths(rhsStruct, it->second.structTypeName)) {
@@ -495,7 +498,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
         instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
         const int32_t valueLocal = allocTempLocal();
-        if (!emitExpr(expr.args[1], localsIn)) {
+        if (!emitExpr(expr.args()[1], localsIn)) {
           return false;
         }
         instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal)});
@@ -512,7 +515,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
                                             !it->second.isArgsPack;
       if ((it->second.kind == LocalInfo::Kind::Value || isScalarStructArrayLocal) &&
           !it->second.structTypeName.empty()) {
-        const Expr &rhsExpr = expr.args[1];
+        const Expr &rhsExpr = expr.args()[1];
         std::string rhsStruct = inferStructExprPath(rhsExpr, localsIn);
         if (rhsStruct.empty() || !areCompatibleStructPaths(rhsStruct, it->second.structTypeName)) {
           error = "assign requires matching struct value";
@@ -547,7 +550,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         // A builtin vector local that owns its record, or a mutable borrow of one: the lowerer destroys what it
         // held and gives it the new vector (`BuiltinVectorAssignPath` marks the target as the local holding the
         // record pointer).
-        const Expr &rhsExpr = expr.args[1];
+        const Expr &rhsExpr = expr.args()[1];
         if (!emitExpr(rhsExpr, localsIn)) {
           return false;
         }
@@ -568,16 +571,16 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
           it->second.dropFlagLocal >= 0) {
         // A mutable array local with a drop flag: it takes a copy of an array place, so a write to either leaves
         // the other intact, and frees the buffer it owned before (docs/spec/value-lifecycle.md, Copies).
-        const Expr &rhsExpr = expr.args[1];
+        const Expr &rhsExpr = expr.args()[1];
         if (!emitExpr(rhsExpr, localsIn)) {
           return false;
         }
         const int32_t srcPtrLocal = allocTempLocal();
         instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
-        bool copiesPlace = rhsExpr.kind == Expr::Kind::Call &&
+        bool copiesPlace = rhsExpr.kind() == Expr::Kind::Call &&
                            (rhsExpr.isFieldAccess || isElementAccessCopySourceExpr(rhsExpr));
-        if (rhsExpr.kind == Expr::Kind::Name) {
-          const auto sourceIt = localsIn.find(rhsExpr.name);
+        if (rhsExpr.kind() == Expr::Kind::Name) {
+          const auto sourceIt = localsIn.find(rhsExpr.name());
           copiesPlace = sourceIt != localsIn.end() &&
                         sourceIt->second.kind == LocalInfo::Kind::Array &&
                         sourceIt->second.structTypeName.empty();
@@ -592,22 +595,22 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
         return true;
       }
-      if (!emitExpr(expr.args[1], localsIn)) {
+      if (!emitExpr(expr.args()[1], localsIn)) {
         return false;
       }
       instructions.push_back({IrOpcode::Dup, 0});
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(it->second.index)});
       return true;
     }
-    if (target.kind == Expr::Kind::Call && isSimpleCallName(target, "dereference")) {
-      if (target.args.size() != 1) {
+    if (target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference")) {
+      if (target.args().size() != 1) {
         error = "dereference requires exactly one argument";
         return false;
       }
-      const Expr &pointerExpr = target.args.front();
+      const Expr &pointerExpr = target.args().front();
       const int32_t ptrLocal = allocTempLocal();
-      if (pointerExpr.kind == Expr::Kind::Name) {
-        auto it = localsIn.find(pointerExpr.name);
+      if (pointerExpr.kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(pointerExpr.name());
         if (it == localsIn.end() || !it->second.isMutable) {
           error = "assign target must be a mutable binding";
           return false;
@@ -620,7 +623,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         if (!it->second.structTypeName.empty()) {
           // Struct pointee: copy every slot instead of storing the source
           // struct's address into the first slot.
-          const Expr &rhsExpr = expr.args[1];
+          const Expr &rhsExpr = expr.args()[1];
           const std::string rhsStruct = inferStructExprPath(rhsExpr, localsIn);
           if (rhsStruct.empty() ||
               !areCompatibleStructPaths(rhsStruct, it->second.structTypeName)) {
@@ -653,7 +656,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         // `*element(values, i) = value` where the call returns `Reference<T>` (the place of an element of a stdlib
         // `Vector`): the call yields the address of the element, which the value replaces.
         std::string referentType;
-        const Definition *referenceCallee = pointerExpr.kind == Expr::Kind::Call &&
+        const Definition *referenceCallee = pointerExpr.kind() == Expr::Kind::Call &&
                                                     !pointerExpr.isMethodCall &&
                                                     context.resolveDefinitionCall
                                                 ? context.resolveDefinitionCall(pointerExpr)
@@ -669,7 +672,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
             return false;
           }
         }
-        const Expr &rhsExpr = expr.args[1];
+        const Expr &rhsExpr = expr.args()[1];
         const std::string rhsStruct =
             referenceReturn ? inferStructExprPath(rhsExpr, localsIn) : std::string();
         int32_t structSlotCount = 0;
@@ -693,7 +696,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       }
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
       const int32_t valueLocal = allocTempLocal();
-      if (!emitExpr(expr.args[1], localsIn)) {
+      if (!emitExpr(expr.args()[1], localsIn)) {
         return false;
       }
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal)});
@@ -708,11 +711,10 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
     const bool hasSemanticBareArrayVectorAssignmentAccess =
         !hasArrayVectorAssignmentAccess &&
         resolveSemanticBareArrayVectorAssignmentAccessName(target, accessName);
-    if ((hasArrayVectorAssignmentAccess ||
-         hasSemanticBareArrayVectorAssignmentAccess) &&
-        target.args.size() == 2) {
-      const Expr &collectionTarget = target.args.front();
-      const Expr &indexExpr = target.args[1];
+    if ((hasArrayVectorAssignmentAccess || hasSemanticBareArrayVectorAssignmentAccess) &&
+        target.args().size() == 2) {
+      const Expr &collectionTarget = target.args().front();
+      const Expr &indexExpr = target.args()[1];
       ArrayVectorAccessTargetInfo targetInfo;
       bool hasSemanticArrayVectorFact = false;
       if (!resolveSemanticArrayVectorTargetInfo(collectionTarget,
@@ -739,12 +741,13 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         }
       }
       if (!targetInfo.isArrayOrVectorTarget && !hasSemanticArrayVectorFact &&
-          collectionTarget.kind == Expr::Kind::Call &&
-          collectionTarget.isFieldAccess && collectionTarget.args.size() == 1) {
-        const std::string receiverStruct = inferStructExprPath(collectionTarget.args.front(), localsIn);
+          collectionTarget.kind() == Expr::Kind::Call && collectionTarget.isFieldAccess &&
+          collectionTarget.args().size() == 1) {
+        const std::string receiverStruct =
+            inferStructExprPath(collectionTarget.args().front(), localsIn);
         LayoutFieldBinding fieldBinding;
         if (!receiverStruct.empty() && resolveStructFieldBinding &&
-            resolveStructFieldBinding(receiverStruct, collectionTarget.name, fieldBinding)) {
+            resolveStructFieldBinding(receiverStruct, collectionTarget.name(), fieldBinding)) {
           classifyArrayVectorFieldBinding(fieldBinding, valueKindFromTypeName, targetInfo);
         }
       }
@@ -765,13 +768,13 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       // A vector field (`this.names[i]`) has no local: the field binding names the element type.
       if (targetInfo.isVectorTarget && !targetInfo.isSoaVector &&
           targetInfo.elemKind == LocalInfo::ValueKind::Unknown &&
-          targetInfo.elementTypeText.empty() && collectionTarget.kind == Expr::Kind::Call &&
-          collectionTarget.isFieldAccess && collectionTarget.args.size() == 1) {
+          targetInfo.elementTypeText.empty() && collectionTarget.kind() == Expr::Kind::Call &&
+          collectionTarget.isFieldAccess && collectionTarget.args().size() == 1) {
         const std::string receiverStruct =
-            inferStructExprPath(collectionTarget.args.front(), localsIn);
+            inferStructExprPath(collectionTarget.args().front(), localsIn);
         LayoutFieldBinding fieldBinding;
         if (!receiverStruct.empty() && resolveStructFieldBinding &&
-            resolveStructFieldBinding(receiverStruct, collectionTarget.name, fieldBinding)) {
+            resolveStructFieldBinding(receiverStruct, collectionTarget.name(), fieldBinding)) {
           targetInfo.elementTypeText = fieldBinding.typeTemplateArg;
         }
       }
@@ -780,7 +783,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
           targetInfo.elemKind == LocalInfo::ValueKind::Unknown && targetInfo.elemSlotCount <= 0 &&
           !targetInfo.elementTypeText.empty()) {
         targetInfo.elemSlotCount = vectorElementSlotCountFromTypeText(
-            targetInfo.elementTypeText, collectionTarget.namespacePrefix);
+            targetInfo.elementTypeText, collectionTarget.namespacePrefix());
       }
 
       const LocalInfo::ValueKind indexKind = normalizeIndexKind(inferExprKind(indexExpr, localsIn));
@@ -867,11 +870,11 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
 
       if (isInlineStructVectorElement) {
-        const Expr &rhsExpr = expr.args[1];
+        const Expr &rhsExpr = expr.args()[1];
         // The element's own struct path: what the vector local records for its elements, else what the value says.
         std::string elementStruct;
-        if (collectionTarget.kind == Expr::Kind::Name) {
-          if (const auto localIt = localsIn.find(collectionTarget.name);
+        if (collectionTarget.kind() == Expr::Kind::Name) {
+          if (const auto localIt = localsIn.find(collectionTarget.name());
               localIt != localsIn.end() && localIt->second.vectorElementLifecyclePath.has_value()) {
             elementStruct = *localIt->second.vectorElementLifecyclePath;
           }
@@ -897,7 +900,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       }
 
       const int32_t valueLocal = allocTempLocal();
-      if (!emitExpr(expr.args[1], localsIn)) {
+      if (!emitExpr(expr.args()[1], localsIn)) {
         return false;
       }
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal)});
@@ -906,12 +909,12 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       instructions.push_back({packedBytes ? IrOpcode::StoreU8 : IrOpcode::StoreIndirect, 0});
       return true;
     }
-    if (target.kind == Expr::Kind::Call && target.isFieldAccess) {
-      if (target.args.size() != 1) {
+    if (target.kind() == Expr::Kind::Call && target.isFieldAccess) {
+      if (target.args().size() != 1) {
         error = "assign target must be a mutable binding";
         return false;
       }
-      const Expr &receiverExpr = target.args.front();
+      const Expr &receiverExpr = target.args().front();
       const std::string receiverStruct = inferStructExprPath(receiverExpr, localsIn);
       if (receiverStruct.empty()) {
         error = "assign target must be a mutable binding";
@@ -920,11 +923,8 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       int32_t fieldSlotOffset = 0;
       int32_t fieldSlotCount = 0;
       std::string fieldStructPath;
-      if (!resolveStructFieldInfo(receiverStruct,
-                                  target.name,
-                                  fieldSlotOffset,
-                                  fieldSlotCount,
-                                  fieldStructPath)) {
+      if (!resolveStructFieldInfo(
+              receiverStruct, target.name(), fieldSlotOffset, fieldSlotCount, fieldStructPath)) {
         error = "assign target must be a mutable binding";
         return false;
       }
@@ -933,10 +933,10 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       if (fieldStructPath.empty() && resolveStructFieldBinding) {
         LayoutFieldBinding fieldBinding;
         std::string arrayElementType;
-        if (resolveStructFieldBinding(receiverStruct, target.name, fieldBinding) &&
+        if (resolveStructFieldBinding(receiverStruct, target.name(), fieldBinding) &&
             splitArrayFieldElementType(
                 fieldBinding.typeName, fieldBinding.typeTemplateArg, arrayElementType)) {
-          error = "assigning the array field " + target.name + " of " + receiverStruct +
+          error = "assigning the array field " + target.name() + " of " + receiverStruct +
                   " is not supported yet: change its elements in place";
           return false;
         }
@@ -952,9 +952,9 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
           return soa_paths::isExperimentalSoaRefLikeHelperPath(canonicalPath) ||
                  soa_paths::isCanonicalSoaRefLikeHelperPath(canonicalPath);
         };
-        if (candidate.kind != Expr::Kind::Call || candidate.args.size() != 2 ||
-            !candidate.templateArgs.empty() || candidate.hasBodyArguments ||
-            !candidate.bodyArguments.empty()) {
+        if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 2 ||
+            !candidate.templateArgs().empty() || candidate.hasBodyArguments ||
+            !candidate.bodyArguments().empty()) {
           return false;
         }
         if (!candidate.isMethodCall) {
@@ -962,12 +962,12 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
           if (callee == nullptr || !matchesBuiltinRefPath(callee->fullPath)) {
             return false;
           }
-          valuesExprOut = &candidate.args.front();
-          indexExprOut = &candidate.args[1];
+          valuesExprOut = &candidate.args().front();
+          indexExprOut = &candidate.args()[1];
           return true;
         }
 
-        std::string normalizedMethodName = candidate.name;
+        std::string normalizedMethodName = candidate.name();
         if (!normalizedMethodName.empty() && normalizedMethodName.front() == '/') {
           normalizedMethodName.erase(normalizedMethodName.begin());
         }
@@ -981,8 +981,8 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
           return false;
         }
 
-        valuesExprOut = &candidate.args.front();
-        indexExprOut = &candidate.args[1];
+        valuesExprOut = &candidate.args().front();
+        indexExprOut = &candidate.args()[1];
         return true;
       };
       auto emitSoaRefFieldPointer = [&](const Expr &candidate) -> bool {
@@ -1116,18 +1116,18 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         if (emitSoaRefFieldPointer(receiverExpr)) {
           return true;
         }
-        if (receiverExpr.kind == Expr::Kind::Name) {
-          auto it = localsIn.find(receiverExpr.name);
+        if (receiverExpr.kind() == Expr::Kind::Name) {
+          auto it = localsIn.find(receiverExpr.name());
           if (it != localsIn.end() && it->second.kind == LocalInfo::Kind::Reference) {
             instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
             return true;
           }
         }
-        if (receiverExpr.kind == Expr::Kind::Call && !receiverExpr.isMethodCall &&
-            isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args.size() == 1) {
-          const Expr &pointerExpr = receiverExpr.args.front();
-          if (pointerExpr.kind == Expr::Kind::Name) {
-            auto it = localsIn.find(pointerExpr.name);
+        if (receiverExpr.kind() == Expr::Kind::Call && !receiverExpr.isMethodCall &&
+            isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args().size() == 1) {
+          const Expr &pointerExpr = receiverExpr.args().front();
+          if (pointerExpr.kind() == Expr::Kind::Name) {
+            auto it = localsIn.find(pointerExpr.name());
             if (it != localsIn.end() &&
                 (it->second.kind == LocalInfo::Kind::Reference || it->second.kind == LocalInfo::Kind::Pointer)) {
               instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
@@ -1152,7 +1152,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       const int32_t destPtrLocal = allocTempLocal();
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
       if (!fieldStructPath.empty()) {
-        const Expr &rhsExpr = expr.args[1];
+        const Expr &rhsExpr = expr.args()[1];
         const std::string rhsStruct = inferStructExprPath(rhsExpr, localsIn);
         if (rhsStruct.empty() || !areCompatibleStructPaths(rhsStruct, fieldStructPath)) {
           error = "assign requires matching struct value";
@@ -1171,7 +1171,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         return true;
       }
       const int32_t valueLocal = allocTempLocal();
-      if (!emitExpr(expr.args[1], localsIn)) {
+      if (!emitExpr(expr.args()[1], localsIn)) {
         return false;
       }
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal)});

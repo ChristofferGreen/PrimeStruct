@@ -40,7 +40,7 @@ bool isExperimentalKeyValueTypeText(const std::string &typeText) {
 
 std::optional<semantics::BindingInfo> extractBorrowedExperimentalKeyValueBinding(const Expr &expr) {
   semantics::BindingInfo info;
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "Reference" &&
         transform.templateArgs.size() == 1 &&
         isExperimentalKeyValueTypeText(transform.templateArgs.front())) {
@@ -76,8 +76,13 @@ std::optional<semantics::BindingInfo> extractExperimentalKeyValueValueBinding(co
   semantics::BindingInfo binding;
   std::optional<std::string> restrictType;
   std::string parseError;
-  if (!semantics::parseBindingInfo(
-          expr, expr.namespacePrefix, emptyStructTypes, emptyImportAliases, binding, restrictType, parseError)) {
+  if (!semantics::parseBindingInfo(expr,
+                                   expr.namespacePrefix(),
+                                   emptyStructTypes,
+                                   emptyImportAliases,
+                                   binding,
+                                   restrictType,
+                                   parseError)) {
     return std::nullopt;
   }
   if (!isExperimentalKeyValueValueBinding(binding)) {
@@ -276,8 +281,13 @@ std::optional<semantics::BindingInfo> extractBuiltinVectorBinding(const Expr &ex
   std::string parseError;
   static const std::unordered_set<std::string> emptyStructTypes;
   static const std::unordered_map<std::string, std::string> emptyImportAliases;
-  if (!semantics::parseBindingInfo(
-          expr, expr.namespacePrefix, emptyStructTypes, emptyImportAliases, binding, restrictType, parseError)) {
+  if (!semantics::parseBindingInfo(expr,
+                                   expr.namespacePrefix(),
+                                   emptyStructTypes,
+                                   emptyImportAliases,
+                                   binding,
+                                   restrictType,
+                                   parseError)) {
     return std::nullopt;
   }
   return isBuiltinVectorBinding(binding) ? std::optional<semantics::BindingInfo>(binding) : std::nullopt;
@@ -289,8 +299,13 @@ std::optional<semantics::BindingInfo> extractBuiltinSoaVectorBinding(const Expr 
   std::string parseError;
   static const std::unordered_set<std::string> emptyStructTypes;
   static const std::unordered_map<std::string, std::string> emptyImportAliases;
-  if (!semantics::parseBindingInfo(
-          expr, expr.namespacePrefix, emptyStructTypes, emptyImportAliases, binding, restrictType, parseError)) {
+  if (!semantics::parseBindingInfo(expr,
+                                   expr.namespacePrefix(),
+                                   emptyStructTypes,
+                                   emptyImportAliases,
+                                   binding,
+                                   restrictType,
+                                   parseError)) {
     return std::nullopt;
   }
   return isBuiltinSoaVectorBinding(binding) ? std::optional<semantics::BindingInfo>(binding) : std::nullopt;
@@ -302,8 +317,13 @@ std::optional<semantics::BindingInfo> extractExperimentalSoaVectorBinding(const 
   std::string parseError;
   static const std::unordered_set<std::string> emptyStructTypes;
   static const std::unordered_map<std::string, std::string> emptyImportAliases;
-  if (!semantics::parseBindingInfo(
-          expr, expr.namespacePrefix, emptyStructTypes, emptyImportAliases, binding, restrictType, parseError)) {
+  if (!semantics::parseBindingInfo(expr,
+                                   expr.namespacePrefix(),
+                                   emptyStructTypes,
+                                   emptyImportAliases,
+                                   binding,
+                                   restrictType,
+                                   parseError)) {
     return std::nullopt;
   }
   return isExperimentalSoaVectorBinding(binding) ? std::optional<semantics::BindingInfo>(binding) : std::nullopt;
@@ -488,8 +508,8 @@ bool extractExperimentalSoaVectorElementTypeForFieldViewRewrite(const semantics:
 
 Expr makeI32LiteralExpr(uint64_t value, int sourceLine, int sourceColumn) {
   Expr expr;
-  expr.kind = Expr::Kind::Literal;
-  expr.literalValue = value;
+  expr.setKind(Expr::Kind::Literal);
+  expr.setLiteralValue(value);
   expr.intWidth = 32;
   expr.isUnsigned = false;
   expr.sourceLine = sourceLine;
@@ -498,14 +518,14 @@ Expr makeI32LiteralExpr(uint64_t value, int sourceLine, int sourceColumn) {
 }
 
 std::optional<size_t> extractNonNegativeI32LiteralIndex(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Literal || expr.isUnsigned ||
+  if (expr.kind() != Expr::Kind::Literal || expr.isUnsigned ||
       (expr.intWidth != 0 && expr.intWidth != 32)) {
     return std::nullopt;
   }
-  if (expr.literalValue > static_cast<uint64_t>(std::numeric_limits<int32_t>::max())) {
+  if (expr.literalValue() > static_cast<uint64_t>(std::numeric_limits<int32_t>::max())) {
     return std::nullopt;
   }
-  return static_cast<size_t>(expr.literalValue);
+  return static_cast<size_t>(expr.literalValue());
 }
 
 bool extractSoaFieldViewElementTypeText(std::string typeText, std::string &elemTypeOut) {
@@ -591,7 +611,7 @@ bool extractExperimentalSoaColumnElementTypeFromSpecializedDefinition(
     return false;
   }
   for (const auto &fieldExpr : def.statements) {
-    if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+    if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
       continue;
     }
     semantics::BindingInfo fieldBinding;
@@ -640,7 +660,7 @@ bool extractExperimentalSoaVectorElementTypeFromSpecializedDefinition(
     return false;
   }
   for (const auto &fieldExpr : def.statements) {
-    if (!fieldExpr.isBinding || fieldExpr.name != "storage") {
+    if (!fieldExpr.isBinding || fieldExpr.name() != "storage") {
       continue;
     }
     semantics::BindingInfo fieldBinding;
@@ -768,7 +788,7 @@ std::optional<semantics::BindingInfo> extractExperimentalSoaVectorFieldViewRecei
     return directBinding;
   }
 
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if ((transform.name != "Reference" && transform.name != "Pointer") ||
         transform.templateArgs.size() != 1 || !transform.arguments.empty()) {
       continue;

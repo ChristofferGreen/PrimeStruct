@@ -189,16 +189,16 @@
   popFileScope = [&]() { fileScopeStack.pop_back(); };
 
   emitBlock = [&](const Expr &blockExpr, LocalMap &blockLocals) -> bool {
-    if (blockExpr.kind != Expr::Kind::Call) {
+    if (blockExpr.kind() != Expr::Kind::Call) {
       error = "native backend expects if branch blocks to be calls";
       return false;
     }
-    if (!blockExpr.args.empty()) {
+    if (!blockExpr.args().empty()) {
       error = "native backend does not support arguments on if branch blocks";
       return false;
     }
     pushFileScope();
-    for (const auto &stmt : blockExpr.bodyArguments) {
+    for (const auto &stmt : blockExpr.bodyArguments()) {
       if (!emitStatement(stmt, blockLocals)) {
         return false;
       }
@@ -249,11 +249,11 @@
           if (getBuiltinArrayAccessName(callExpr, accessName)) {
             return true;
           }
-          if (callExpr.name == "at" || callExpr.name == "/at") {
+          if (callExpr.name() == "at" || callExpr.name() == "/at") {
             accessName = "at";
             return true;
           }
-          if (callExpr.name == "at_unsafe" || callExpr.name == "/at_unsafe") {
+          if (callExpr.name() == "at_unsafe" || callExpr.name() == "/at_unsafe") {
             accessName = "at_unsafe";
             return true;
           }

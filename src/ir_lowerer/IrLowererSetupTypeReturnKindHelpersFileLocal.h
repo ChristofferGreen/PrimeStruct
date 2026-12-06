@@ -21,8 +21,8 @@ namespace ir_lowerer_setup_type_return_kind_helpers_file_local {
 
 inline bool prefersExactDirectMapCountLikeReturnPath(const Expr &callExpr) {
   const std::string scopedCallPath = resolveScopedCallPath(callExpr);
-  if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall ||
-      scopedCallPath.empty() || scopedCallPath.front() != '/') {
+  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall || scopedCallPath.empty() ||
+      scopedCallPath.front() != '/') {
     return false;
   }
   std::string helperName;

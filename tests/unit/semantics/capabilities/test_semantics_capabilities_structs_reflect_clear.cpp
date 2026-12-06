@@ -39,17 +39,15 @@ main() {
   REQUIRE(generated != nullptr);
   REQUIRE(generated->parameters.size() == 1);
   const primec::Expr &valueParam = generated->parameters.front();
-  CHECK(valueParam.name == "value");
-  const bool hasPairType = std::any_of(valueParam.transforms.begin(),
-                                       valueParam.transforms.end(),
-                                       [](const primec::Transform &transform) {
-                                         return transform.name == "/Pair";
-                                       });
-  const bool hasMut = std::any_of(valueParam.transforms.begin(),
-                                  valueParam.transforms.end(),
-                                  [](const primec::Transform &transform) {
-                                    return transform.name == "mut";
-                                  });
+  CHECK(valueParam.name() == "value");
+  const bool hasPairType =
+      std::any_of(valueParam.transforms().begin(),
+                  valueParam.transforms().end(),
+                  [](const primec::Transform &transform) { return transform.name == "/Pair"; });
+  const bool hasMut =
+      std::any_of(valueParam.transforms().begin(),
+                  valueParam.transforms().end(),
+                  [](const primec::Transform &transform) { return transform.name == "mut"; });
   CHECK(hasPairType);
   CHECK(hasMut);
 
@@ -67,32 +65,32 @@ main() {
   REQUIRE(generated->statements.size() == 3);
   const primec::Expr &defaultValueBinding = generated->statements[0];
   CHECK(defaultValueBinding.isBinding);
-  CHECK(defaultValueBinding.name == "defaultValue");
-  REQUIRE(defaultValueBinding.args.size() == 1);
-  REQUIRE(defaultValueBinding.args.front().kind == primec::Expr::Kind::Call);
-  CHECK(defaultValueBinding.args.front().isBraceConstructor);
-  CHECK(defaultValueBinding.args.front().name == "/Pair");
+  CHECK(defaultValueBinding.name() == "defaultValue");
+  REQUIRE(defaultValueBinding.args().size() == 1);
+  REQUIRE(defaultValueBinding.args().front().kind() == primec::Expr::Kind::Call);
+  CHECK(defaultValueBinding.args().front().isBraceConstructor);
+  CHECK(defaultValueBinding.args().front().name() == "/Pair");
 
   const auto assertAssignField = [](const primec::Expr &assignExpr, const std::string &fieldName) {
-    REQUIRE(assignExpr.kind == primec::Expr::Kind::Call);
-    CHECK(assignExpr.name == "assign");
-    REQUIRE(assignExpr.args.size() == 2);
+    REQUIRE(assignExpr.kind() == primec::Expr::Kind::Call);
+    CHECK(assignExpr.name() == "assign");
+    REQUIRE(assignExpr.args().size() == 2);
 
-    const primec::Expr &target = assignExpr.args[0];
-    REQUIRE(target.kind == primec::Expr::Kind::Call);
+    const primec::Expr &target = assignExpr.args()[0];
+    REQUIRE(target.kind() == primec::Expr::Kind::Call);
     CHECK(target.isFieldAccess);
-    CHECK(target.name == fieldName);
-    REQUIRE(target.args.size() == 1);
-    REQUIRE(target.args.front().kind == primec::Expr::Kind::Name);
-    CHECK(target.args.front().name == "value");
+    CHECK(target.name() == fieldName);
+    REQUIRE(target.args().size() == 1);
+    REQUIRE(target.args().front().kind() == primec::Expr::Kind::Name);
+    CHECK(target.args().front().name() == "value");
 
-    const primec::Expr &source = assignExpr.args[1];
-    REQUIRE(source.kind == primec::Expr::Kind::Call);
+    const primec::Expr &source = assignExpr.args()[1];
+    REQUIRE(source.kind() == primec::Expr::Kind::Call);
     CHECK(source.isFieldAccess);
-    CHECK(source.name == fieldName);
-    REQUIRE(source.args.size() == 1);
-    REQUIRE(source.args.front().kind == primec::Expr::Kind::Name);
-    CHECK(source.args.front().name == "defaultValue");
+    CHECK(source.name() == fieldName);
+    REQUIRE(source.args().size() == 1);
+    REQUIRE(source.args().front().kind() == primec::Expr::Kind::Name);
+    CHECK(source.args().front().name() == "defaultValue");
   };
 
   assertAssignField(generated->statements[1], "x");
@@ -248,32 +246,28 @@ main() {
   REQUIRE(generated != nullptr);
   REQUIRE(generated->parameters.size() == 2);
   const primec::Expr &valueParam = generated->parameters[0];
-  CHECK(valueParam.name == "value");
-  const bool valueHasPairType = std::any_of(valueParam.transforms.begin(),
-                                            valueParam.transforms.end(),
-                                            [](const primec::Transform &transform) {
-                                              return transform.name == "/Pair";
-                                            });
-  const bool valueHasMut = std::any_of(valueParam.transforms.begin(),
-                                       valueParam.transforms.end(),
-                                       [](const primec::Transform &transform) {
-                                         return transform.name == "mut";
-                                       });
+  CHECK(valueParam.name() == "value");
+  const bool valueHasPairType =
+      std::any_of(valueParam.transforms().begin(),
+                  valueParam.transforms().end(),
+                  [](const primec::Transform &transform) { return transform.name == "/Pair"; });
+  const bool valueHasMut =
+      std::any_of(valueParam.transforms().begin(),
+                  valueParam.transforms().end(),
+                  [](const primec::Transform &transform) { return transform.name == "mut"; });
   CHECK(valueHasPairType);
   CHECK(valueHasMut);
 
   const primec::Expr &otherParam = generated->parameters[1];
-  CHECK(otherParam.name == "other");
-  const bool otherHasPairType = std::any_of(otherParam.transforms.begin(),
-                                            otherParam.transforms.end(),
-                                            [](const primec::Transform &transform) {
-                                              return transform.name == "/Pair";
-                                            });
-  const bool otherHasMut = std::any_of(otherParam.transforms.begin(),
-                                       otherParam.transforms.end(),
-                                       [](const primec::Transform &transform) {
-                                         return transform.name == "mut";
-                                       });
+  CHECK(otherParam.name() == "other");
+  const bool otherHasPairType =
+      std::any_of(otherParam.transforms().begin(),
+                  otherParam.transforms().end(),
+                  [](const primec::Transform &transform) { return transform.name == "/Pair"; });
+  const bool otherHasMut =
+      std::any_of(otherParam.transforms().begin(),
+                  otherParam.transforms().end(),
+                  [](const primec::Transform &transform) { return transform.name == "mut"; });
   CHECK(otherHasPairType);
   CHECK_FALSE(otherHasMut);
 
@@ -290,25 +284,25 @@ main() {
 
   REQUIRE(generated->statements.size() == 2);
   const auto assertAssignField = [](const primec::Expr &assignExpr, const std::string &fieldName) {
-    REQUIRE(assignExpr.kind == primec::Expr::Kind::Call);
-    CHECK(assignExpr.name == "assign");
-    REQUIRE(assignExpr.args.size() == 2);
+    REQUIRE(assignExpr.kind() == primec::Expr::Kind::Call);
+    CHECK(assignExpr.name() == "assign");
+    REQUIRE(assignExpr.args().size() == 2);
 
-    const primec::Expr &target = assignExpr.args[0];
-    REQUIRE(target.kind == primec::Expr::Kind::Call);
+    const primec::Expr &target = assignExpr.args()[0];
+    REQUIRE(target.kind() == primec::Expr::Kind::Call);
     CHECK(target.isFieldAccess);
-    CHECK(target.name == fieldName);
-    REQUIRE(target.args.size() == 1);
-    REQUIRE(target.args.front().kind == primec::Expr::Kind::Name);
-    CHECK(target.args.front().name == "value");
+    CHECK(target.name() == fieldName);
+    REQUIRE(target.args().size() == 1);
+    REQUIRE(target.args().front().kind() == primec::Expr::Kind::Name);
+    CHECK(target.args().front().name() == "value");
 
-    const primec::Expr &source = assignExpr.args[1];
-    REQUIRE(source.kind == primec::Expr::Kind::Call);
+    const primec::Expr &source = assignExpr.args()[1];
+    REQUIRE(source.kind() == primec::Expr::Kind::Call);
     CHECK(source.isFieldAccess);
-    CHECK(source.name == fieldName);
-    REQUIRE(source.args.size() == 1);
-    REQUIRE(source.args.front().kind == primec::Expr::Kind::Name);
-    CHECK(source.args.front().name == "other");
+    CHECK(source.name() == fieldName);
+    REQUIRE(source.args().size() == 1);
+    REQUIRE(source.args().front().kind() == primec::Expr::Kind::Name);
+    CHECK(source.args().front().name() == "other");
   };
   assertAssignField(generated->statements[0], "x");
   assertAssignField(generated->statements[1], "y");

@@ -47,32 +47,32 @@ bool tryAppendDefinitionParameterBinding(Expr &param,
     return false;
   }
   if (extractExplicitBindingType(param, info)) {
-    if (info.typeName == "auto" && param.args.size() == 1 &&
-        inferBindingTypeForMonomorph(param.args.front(), {}, {}, allowMathBare, ctx, info)) {
-      locals[param.name] = info;
+    if (info.typeName == "auto" && param.args().size() == 1 &&
+        inferBindingTypeForMonomorph(param.args().front(), {}, {}, allowMathBare, ctx, info)) {
+      locals[param.name()] = info;
     } else {
-      locals[param.name] = info;
+      locals[param.name()] = info;
     }
     semantics::ParameterInfo paramInfo;
-    paramInfo.name = param.name;
+    paramInfo.name = param.name();
     paramInfo.binding = info;
-    if (param.args.size() == 1) {
-      paramInfo.defaultExpr = &param.args.front();
+    if (param.args().size() == 1) {
+      paramInfo.defaultExpr = &param.mutableArgs().front();
     }
     paramsOut.push_back(std::move(paramInfo));
     return true;
   }
-  if (!param.isBinding || param.args.size() != 1) {
+  if (!param.isBinding || param.args().size() != 1) {
     return false;
   }
-  if (!inferBindingTypeForMonomorph(param.args.front(), {}, {}, allowMathBare, ctx, info)) {
+  if (!inferBindingTypeForMonomorph(param.args().front(), {}, {}, allowMathBare, ctx, info)) {
     return false;
   }
-  locals[param.name] = info;
+  locals[param.name()] = info;
   semantics::ParameterInfo paramInfo;
-  paramInfo.name = param.name;
+  paramInfo.name = param.name();
   paramInfo.binding = info;
-  paramInfo.defaultExpr = &param.args.front();
+  paramInfo.defaultExpr = &param.mutableArgs().front();
   paramsOut.push_back(std::move(paramInfo));
   return true;
 }
@@ -104,23 +104,24 @@ void recordDefinitionStatementBindingLocal(Expr &stmt,
   semantics::BindingInfo info;
   if (semantics::isCompileTimeTypeBinding(stmt)) {
     info.typeName = "type";
-    localsOut[stmt.name] = info;
+    localsOut[stmt.name()] = info;
     return;
   }
   if (extractExplicitBindingType(stmt, info)) {
-    if (info.typeName == "auto" && stmt.args.size() == 1 &&
-        inferBindingTypeForMonomorph(stmt.args.front(), params, locals, allowMathBare, ctx, info)) {
-      localsOut[stmt.name] = info;
+    if (info.typeName == "auto" && stmt.args().size() == 1 &&
+        inferBindingTypeForMonomorph(
+            stmt.args().front(), params, locals, allowMathBare, ctx, info)) {
+      localsOut[stmt.name()] = info;
     } else {
-      localsOut[stmt.name] = info;
+      localsOut[stmt.name()] = info;
     }
     return;
   }
-  if (!stmt.isBinding || stmt.args.size() != 1) {
+  if (!stmt.isBinding || stmt.args().size() != 1) {
     return;
   }
-  if (inferBindingTypeForMonomorph(stmt.args.front(), params, locals, allowMathBare, ctx, info)) {
-    localsOut[stmt.name] = info;
+  if (inferBindingTypeForMonomorph(stmt.args().front(), params, locals, allowMathBare, ctx, info)) {
+    localsOut[stmt.name()] = info;
   }
 }
 

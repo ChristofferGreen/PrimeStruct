@@ -20,17 +20,17 @@ bool isBuiltinBinaryOperator(const Expr &expr) {
   static constexpr std::string_view names[] = {"equal",       "not_equal",     "less_than", "less_equal",
                                                "greater_than", "greater_equal", "plus",      "minus",
                                                "multiply",     "divide"};
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall || expr.isBraceConstructor ||
-      expr.args.size() != 2) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall ||
+      expr.isBraceConstructor || expr.args().size() != 2) {
     return false;
   }
-  for (const std::optional<std::string> &argName : expr.argNames) {
+  for (const std::optional<std::string> &argName : expr.argNames()) {
     if (argName.has_value()) {
       return false;
     }
   }
   for (std::string_view name : names) {
-    if (expr.name == name) {
+    if (expr.name() == name) {
       return true;
     }
   }
@@ -40,11 +40,12 @@ bool isBuiltinBinaryOperator(const Expr &expr) {
 // The unsigned type (`u8` or `u64`) of an operand, or empty. A builtin arithmetic call of an unsigned operand and a
 // plain literal (`n + 1`) has that operand's type: the literal is retyped when the call itself is visited.
 std::string unsignedOperandType(const Expr &operand, const ExpectedTypeScope &scope) {
-  if (isBuiltinBinaryOperator(operand) && operand.name != "equal" && operand.name != "not_equal" &&
-      operand.name.compare(0, 4, "less") != 0 && operand.name.compare(0, 7, "greater") != 0) {
+  if (isBuiltinBinaryOperator(operand) && operand.name() != "equal" &&
+      operand.name() != "not_equal" && operand.name().compare(0, 4, "less") != 0 &&
+      operand.name().compare(0, 7, "greater") != 0) {
     for (size_t i = 0; i < 2; ++i) {
-      if (isAdaptableIntegerLiteral(operand.args[i])) {
-        return unsignedOperandType(operand.args[1 - i], scope);
+      if (isAdaptableIntegerLiteral(operand.args()[i])) {
+        return unsignedOperandType(operand.args()[1 - i], scope);
       }
     }
   }
@@ -60,14 +61,15 @@ std::string unsignedOperandType(const Expr &operand, const ExpectedTypeScope &sc
 } // namespace
 
 bool isAdaptableIntegerLiteral(const Expr &expr) {
-  return expr.kind == Expr::Kind::Literal && expr.hasImplicitSuffix && !expr.isUnsigned &&
+  return expr.kind() == Expr::Kind::Literal && expr.hasImplicitSuffix && !expr.isUnsigned &&
          expr.intWidth == 32;
 }
 
 bool retypeIntegerLiteral(Expr &literal, const std::string &typeName, std::string &error) {
-  const int64_t value = static_cast<int64_t>(literal.literalValue);
+  const int64_t value = static_cast<int64_t>(literal.literalValue());
   const bool beyondI64 = literal.wideLiteral == Expr::WideLiteral::BeyondI64;
-  const std::string text = beyondI64 ? std::to_string(literal.literalValue) : std::to_string(value);
+  const std::string text =
+      beyondI64 ? std::to_string(literal.literalValue()) : std::to_string(value);
   if (typeName == "i64") {
     if (beyondI64) {
       error = "integer literal " + text + " does not fit i64";
@@ -99,10 +101,9 @@ bool retypeIntegerLiteral(Expr &literal, const std::string &typeName, std::strin
       error = "integer literal " + text + " is not exactly representable as f64";
       return false;
     }
-    literal.kind = Expr::Kind::FloatLiteral;
-    literal.floatValue = text + ".0";
+    literal.setKind(Expr::Kind::FloatLiteral);
+    literal.setFloatValue(text + ".0");
     literal.floatWidth = 64;
-    literal.literalValue = 0;
     literal.intWidth = 32;
     literal.wideLiteral = Expr::WideLiteral::None;
     return true;
@@ -148,8 +149,8 @@ bool rewriteOperandLiterals(Expr &expr, const ExpectedTypeScope &scope, std::str
     return true;
   }
   for (size_t literalIndex = 0; literalIndex < 2; ++literalIndex) {
-    Expr &literal = expr.args[literalIndex];
-    const Expr &other = expr.args[1 - literalIndex];
+    Expr &literal = expr.mutableArgs()[literalIndex];
+    const Expr &other = expr.args()[1 - literalIndex];
     if (!isAdaptableIntegerLiteral(literal) || isAdaptableIntegerLiteral(other)) {
       continue;
     }

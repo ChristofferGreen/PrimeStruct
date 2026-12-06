@@ -10,7 +10,7 @@ ReturnKind TypeCheckerInference::inferBuiltinCollectionDirectCountCapacityReturn
     bool &handled) {
   (void)resolved;
   handled = false;
-  if (expr.isMethodCall || expr.args.empty()) {
+  if (expr.isMethodCall || expr.args().empty()) {
     return ReturnKind::Unknown;
   }
   if (!context.isDirectCountCall && !context.isDirectCapacityCall) {
@@ -53,9 +53,8 @@ ReturnKind TypeCheckerInference::inferBuiltinCollectionDirectCountCapacityReturn
   };
 
   if (context.isDirectCountCall) {
-    const ReturnKind helperReturnKind =
-        inferHelperReturnKind(context.countHelperName, expr.args.front(),
-                              context.isDirectCountSingleArg);
+    const ReturnKind helperReturnKind = inferHelperReturnKind(
+        context.countHelperName, expr.args().front(), context.isDirectCountSingleArg);
     if (helperReturnKind != ReturnKind::Unknown) {
       return helperReturnKind;
     }
@@ -63,13 +62,13 @@ ReturnKind TypeCheckerInference::inferBuiltinCollectionDirectCountCapacityReturn
     if (context.isDirectCountSingleArg) {
       std::string elemType;
       if ((context.resolveArgsPackCountTarget != nullptr &&
-           context.resolveArgsPackCountTarget(expr.args.front(), elemType)) ||
+           context.resolveArgsPackCountTarget(expr.args().front(), elemType)) ||
           (context.resolveVectorTarget != nullptr &&
-           context.resolveVectorTarget(expr.args.front(), elemType)) ||
+           context.resolveVectorTarget(expr.args().front(), elemType)) ||
           (context.resolveArrayTarget != nullptr &&
-           context.resolveArrayTarget(expr.args.front(), elemType)) ||
+           context.resolveArrayTarget(expr.args().front(), elemType)) ||
           (context.resolveStringTarget != nullptr &&
-           context.resolveStringTarget(expr.args.front()))) {
+           context.resolveStringTarget(expr.args().front()))) {
         return ReturnKind::Int;
       }
     }
@@ -78,14 +77,14 @@ ReturnKind TypeCheckerInference::inferBuiltinCollectionDirectCountCapacityReturn
   }
 
   const ReturnKind helperReturnKind =
-      inferHelperReturnKind("capacity", expr.args.front(), context.isDirectCapacitySingleArg);
+      inferHelperReturnKind("capacity", expr.args().front(), context.isDirectCapacitySingleArg);
   if (helperReturnKind != ReturnKind::Unknown) {
     return helperReturnKind;
   }
 
   if (context.isDirectCapacitySingleArg && context.resolveVectorTarget != nullptr) {
     std::string elemType;
-    if (context.resolveVectorTarget(expr.args.front(), elemType)) {
+    if (context.resolveVectorTarget(expr.args().front(), elemType)) {
       return ReturnKind::Int;
     }
   }

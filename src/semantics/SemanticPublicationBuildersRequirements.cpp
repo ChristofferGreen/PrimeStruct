@@ -85,7 +85,7 @@ RequirementPredicateDefinitionContext makeRequirementPredicateDefinitionContext(
                          &context.sumNames,
                          nullptr,
                          /*allowCapabilityArg=*/true)) {
-      context.params.push_back(ParameterInfo{param.name, std::move(binding), nullptr});
+      context.params.push_back(ParameterInfo{param.name(), std::move(binding), nullptr});
     }
   }
 
@@ -108,7 +108,7 @@ RequirementPredicateDefinitionContext makeRequirementPredicateDefinitionContext(
       }
       callable.hasReturnExpr = candidate.returnExpr.has_value();
       if (candidate.returnExpr.has_value() &&
-          candidate.returnExpr->kind == Expr::Kind::BoolLiteral) {
+          candidate.returnExpr->kind() == Expr::Kind::BoolLiteral) {
         callable.returnExprIsBoolLiteral = true;
         callable.returnBoolValue = candidate.returnExpr->boolValue;
       }
@@ -158,8 +158,8 @@ RequirementPredicateDefinitionContext makeRequirementPredicateDefinitionContext(
       }
     }
     for (const auto &stmt : candidate.statements) {
-      if (!stmt.isBinding || hasTransform(stmt.transforms, "static") ||
-          hasTransform(stmt.transforms, "ctor_only") || isCompileTimeTypeBinding(stmt)) {
+      if (!stmt.isBinding || hasTransform(stmt.transforms(), "static") ||
+          hasTransform(stmt.transforms(), "ctor_only") || isCompileTimeTypeBinding(stmt)) {
         continue;
       }
       BindingInfo binding;
@@ -177,9 +177,9 @@ RequirementPredicateDefinitionContext makeRequirementPredicateDefinitionContext(
       }
       RequirementPredicateDefinitionContext::StructFieldFact field;
       field.structPath = candidate.fullPath;
-      field.fieldName = stmt.name;
+      field.fieldName = stmt.name();
       field.typeText = bindingTypeTextForSemanticProduct(binding);
-      field.isPrivate = hasTransform(stmt.transforms, "private");
+      field.isPrivate = hasTransform(stmt.transforms(), "private");
       context.structFields.push_back(std::move(field));
     }
   }
@@ -442,6 +442,11 @@ void publishCallableSummaryFacts(
         semanticProgramInternCallTargetString(state.semanticProgram, entry.onErrorHandlerPath);
     entry.onErrorErrorTypeId =
         semanticProgramInternCallTargetString(state.semanticProgram, entry.onErrorErrorType);
+    entry.returnTypeId = semanticProgramInternTypeText(state.semanticProgram, entry.returnKind);
+    entry.resultValueTypeIdTyped =
+        semanticProgramInternTypeText(state.semanticProgram, entry.resultValueType);
+    entry.resultErrorTypeIdTyped =
+        semanticProgramInternTypeText(state.semanticProgram, entry.resultErrorType);
     state.semanticProgram.callableSummaries.push_back(std::move(entry));
     const std::size_t entryIndex = state.semanticProgram.callableSummaries.size() - 1;
     state.ensureModuleResolvedArtifacts(snapshotEntry.fullPath)
@@ -505,15 +510,17 @@ void publishStructFieldMetadataFacts(
   }
   state.semanticProgram.structFieldMetadata.reserve(structFieldMetadata.size());
   for (const auto &entry : structFieldMetadata) {
+    const std::string fieldTypeText = bindingTypeTextForSemanticProduct(entry.binding);
     state.semanticProgram.structFieldMetadata.push_back(SemanticProgramStructFieldMetadata{
         entry.structPath,
         entry.fieldName,
         entry.fieldIndex,
-        bindingTypeTextForSemanticProduct(entry.binding),
+        fieldTypeText,
         entry.sourceLine,
         entry.sourceColumn,
         entry.semanticNodeId,
         makeSemanticProvenanceHandle(entry.semanticNodeId),
+        semanticProgramInternTypeText(state.semanticProgram, fieldTypeText),
     });
   }
 }

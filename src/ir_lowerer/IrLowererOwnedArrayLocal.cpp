@@ -17,12 +17,12 @@ bool isOwnedArrayLocalBinding(const LocalInfo &info, bool isOwnedCallResult) {
 }
 
 bool isArrayCopySourcePlace(const Expr &init, const LocalMap &locals, bool isTemporarySource) {
-  if (init.kind == Expr::Kind::Name) {
-    const auto sourceIt = locals.find(init.name);
+  if (init.kind() == Expr::Kind::Name) {
+    const auto sourceIt = locals.find(init.name());
     return sourceIt != locals.end() && sourceIt->second.kind == LocalInfo::Kind::Array &&
            sourceIt->second.structTypeName.empty();
   }
-  return init.kind == Expr::Kind::Call &&
+  return init.kind() == Expr::Kind::Call &&
          (init.isFieldAccess || isElementAccessCopySourceExpr(init)) && !isTemporarySource;
 }
 
@@ -32,8 +32,8 @@ bool isScalarStructPlaceSource(const Expr &init,
                                const LocalMap &locals,
                                const std::string &structTypeName,
                                bool isTemporarySource) {
-  if (init.kind == Expr::Kind::Name) {
-    const auto sourceIt = locals.find(init.name);
+  if (init.kind() == Expr::Kind::Name) {
+    const auto sourceIt = locals.find(init.name());
     return sourceIt != locals.end() && sourceIt->second.kind == LocalInfo::Kind::Array &&
            sourceIt->second.structTypeName == structTypeName;
   }
@@ -50,7 +50,7 @@ void bindOwnedArrayLocal(
     const Int32ProviderFn &allocTempLocal,
     LowerSetupStageState &setupStage) {
   const Definition *initCallee =
-      init.kind == Expr::Kind::Call && !init.isMethodCall ? resolveDefinitionCall(init) : nullptr;
+      init.kind() == Expr::Kind::Call && !init.isMethodCall ? resolveDefinitionCall(init) : nullptr;
   const int32_t callResultFlagLocal =
       returnedArrayOwnedFlag(setupStage.returnedArrayResult, initCallee);
   if (!isOwnedArrayLocalBinding(info, callResultFlagLocal >= 0) ||

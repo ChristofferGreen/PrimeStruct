@@ -40,11 +40,11 @@ bool emitStringStatementBindingInitializer(const Expr &stmt,
             if (getBuiltinArrayAccessName(expr, accessName)) {
               return true;
             }
-            if (expr.name == "at" || expr.name == "/at") {
+            if (expr.name() == "at" || expr.name() == "/at") {
               accessName = "at";
               return true;
             }
-            if (expr.name == "at_unsafe" || expr.name == "/at_unsafe") {
+            if (expr.name() == "at_unsafe" || expr.name() == "/at_unsafe") {
               accessName = "at_unsafe";
               return true;
             }
@@ -86,7 +86,7 @@ bool emitStringStatementBindingInitializer(const Expr &stmt,
   info.stringIndex = index;
   info.argvChecked = argvChecked;
 
-  localsIn.emplace(stmt.name, info);
+  localsIn.emplace(stmt.name(), info);
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
   return true;
 }
@@ -105,14 +105,14 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
     const EmitUninitializedStorageDropFromPtrForStatementFn &emitDropFromPtr,
     const EmitBuiltinVectorSlotInitForStatementFn &emitBuiltinVectorSlotInit) {
   (void)resolveDefinitionCall;
-  if (stmt.kind != Expr::Kind::Call || stmt.isMethodCall ||
+  if (stmt.kind() != Expr::Kind::Call || stmt.isMethodCall ||
       (!isSimpleCallName(stmt, "init") && !isSimpleCallName(stmt, "drop"))) {
     return UninitializedStorageInitDropEmitResult::NotMatched;
   }
 
   const bool isInit = isSimpleCallName(stmt, "init");
   const size_t expectedArgs = isInit ? 2 : 1;
-  if (stmt.args.size() != expectedArgs) {
+  if (stmt.args().size() != expectedArgs) {
     error = std::string(isInit ? "init" : "drop") + " requires exactly " + std::to_string(expectedArgs) + " argument" +
             (expectedArgs == 1 ? "" : "s");
     return UninitializedStorageInitDropEmitResult::Error;
@@ -120,7 +120,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
 
   UninitializedStorageAccessInfo access;
   bool resolved = false;
-  if (!resolveUninitializedStorage(stmt.args.front(), localsIn, access, resolved)) {
+  if (!resolveUninitializedStorage(stmt.args().front(), localsIn, access, resolved)) {
     return UninitializedStorageInitDropEmitResult::Error;
   }
   if (!resolved) {
@@ -151,8 +151,8 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
     return true;
   };
   auto emitIndirectPointer = [&](const Expr &pointerExpr, int32_t ptrLocal) -> bool {
-    if (pointerExpr.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(pointerExpr.name);
+    if (pointerExpr.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(pointerExpr.name());
       if (it != localsIn.end() &&
           (it->second.kind == LocalInfo::Kind::Pointer || it->second.kind == LocalInfo::Kind::Reference)) {
         instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
@@ -199,7 +199,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
       return UninitializedStorageInitDropEmitResult::Emitted;
     }
     if (access.location == UninitializedStorageAccessInfo::Location::Field) {
-      const Expr &receiver = stmt.args.front().args.front();
+      const Expr &receiver = stmt.args().front().args().front();
       const int32_t ptrLocal = allocTempLocal();
       if (!emitFieldPointer(receiver, access.receiver, access.fieldSlot, ptrLocal)) {
         return UninitializedStorageInitDropEmitResult::Error;
@@ -220,7 +220,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
     return UninitializedStorageInitDropEmitResult::Emitted;
   }
 
-  const Expr &valueExpr = stmt.args.back();
+  const Expr &valueExpr = stmt.args().back();
   // A builtin `vector<T>` slot holds the whole five-slot record: copy it, then settle who owns the buffer.
   auto emitStructOrVectorCopy = [&](int32_t destPtrLocal,
                                     int32_t srcPtrLocal,
@@ -266,7 +266,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
   }
 
   if (access.location == UninitializedStorageAccessInfo::Location::Field) {
-    const Expr &receiver = stmt.args.front().args.front();
+    const Expr &receiver = stmt.args().front().args().front();
     const StructSlotFieldInfo &field = access.fieldSlot;
     const int32_t ptrLocal = allocTempLocal();
     if (!emitFieldPointer(receiver, access.receiver, field, ptrLocal)) {
@@ -346,13 +346,14 @@ UninitializedStorageTakeEmitResult tryEmitUninitializedStorageTakeStatement(
     std::vector<IrInstruction> &instructions,
     const ResolveUninitializedStorageForStatementFn &resolveUninitializedStorage,
     const ExprLocalsPredicateFn &emitExpr) {
-  if (stmt.kind != Expr::Kind::Call || stmt.isMethodCall || !isSimpleCallName(stmt, "take") || stmt.args.size() != 1) {
+  if (stmt.kind() != Expr::Kind::Call || stmt.isMethodCall || !isSimpleCallName(stmt, "take") ||
+      stmt.args().size() != 1) {
     return UninitializedStorageTakeEmitResult::NotMatched;
   }
 
   UninitializedStorageAccessInfo access;
   bool resolved = false;
-  if (!resolveUninitializedStorage(stmt.args.front(), localsIn, access, resolved)) {
+  if (!resolveUninitializedStorage(stmt.args().front(), localsIn, access, resolved)) {
     return UninitializedStorageTakeEmitResult::Error;
   }
   if (!resolved) {
@@ -374,38 +375,39 @@ StatementPrintPathSpaceEmitResult tryEmitPrintPathSpaceStatementBuiltin(
     std::vector<IrInstruction> &instructions,
     std::string &error) {
   PrintBuiltin printBuiltin;
-  if (stmt.kind == Expr::Kind::Call && getPrintBuiltin(stmt, printBuiltin)) {
-    if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+  if (stmt.kind() == Expr::Kind::Call && getPrintBuiltin(stmt, printBuiltin)) {
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
       error = printBuiltin.name + " does not support body arguments";
       return StatementPrintPathSpaceEmitResult::Error;
     }
-    if (stmt.args.size() != 1) {
+    if (stmt.args().size() != 1) {
       error = printBuiltin.name + " requires exactly one argument";
       return StatementPrintPathSpaceEmitResult::Error;
     }
-    if (!emitPrintArg(stmt.args.front(), localsIn, printBuiltin)) {
+    if (!emitPrintArg(stmt.args().front(), localsIn, printBuiltin)) {
       return StatementPrintPathSpaceEmitResult::Error;
     }
     return StatementPrintPathSpaceEmitResult::Emitted;
   }
 
   PathSpaceBuiltin pathSpaceBuiltin;
-  if (stmt.kind == Expr::Kind::Call && getPathSpaceBuiltin(stmt, pathSpaceBuiltin) && !resolveDefinitionCall(stmt)) {
-    if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+  if (stmt.kind() == Expr::Kind::Call && getPathSpaceBuiltin(stmt, pathSpaceBuiltin) &&
+      !resolveDefinitionCall(stmt)) {
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
       error = pathSpaceBuiltin.name + " does not support body arguments";
       return StatementPrintPathSpaceEmitResult::Error;
     }
-    if (!stmt.templateArgs.empty()) {
+    if (!stmt.templateArgs().empty()) {
       error = pathSpaceBuiltin.name + " does not support template arguments";
       return StatementPrintPathSpaceEmitResult::Error;
     }
-    if (stmt.args.size() != pathSpaceBuiltin.argumentCount) {
+    if (stmt.args().size() != pathSpaceBuiltin.argumentCount) {
       error = pathSpaceBuiltin.name + " requires exactly " + std::to_string(pathSpaceBuiltin.argumentCount) +
               " argument" + (pathSpaceBuiltin.argumentCount == 1 ? "" : "s");
       return StatementPrintPathSpaceEmitResult::Error;
     }
-    for (const auto &arg : stmt.args) {
-      if (arg.kind == Expr::Kind::StringLiteral) {
+    for (const auto &arg : stmt.args()) {
+      if (arg.kind() == Expr::Kind::StringLiteral) {
         continue;
       }
       if (!emitExpr(arg, localsIn)) {
@@ -455,8 +457,8 @@ tryEmitReturnStatement(const Expr &stmt,
     if (isExplicitPackedResultReturnExpr(valueExpr)) {
       return false;
     }
-    if (valueExpr.kind == Expr::Kind::Call) {
-      std::string normalizedReturnName = valueExpr.name;
+    if (valueExpr.kind() == Expr::Kind::Call) {
+      std::string normalizedReturnName = valueExpr.name();
       if (const size_t specializationMarker = normalizedReturnName.rfind("__t");
           specializationMarker != std::string::npos) {
         normalizedReturnName.erase(specializationMarker);
@@ -465,7 +467,7 @@ tryEmitReturnStatement(const Expr &stmt,
           overloadMarker != std::string::npos) {
         normalizedReturnName.erase(overloadMarker);
       }
-      std::string normalizedReturnSourceName = valueExpr.sourceName;
+      std::string normalizedReturnSourceName = valueExpr.sourceName();
       if (const size_t specializationMarker = normalizedReturnSourceName.rfind("__t");
           specializationMarker != std::string::npos) {
         normalizedReturnSourceName.erase(specializationMarker);
@@ -485,7 +487,7 @@ tryEmitReturnStatement(const Expr &stmt,
         return false;
       }
     }
-    if (valueExpr.kind == Expr::Kind::Call && valueExpr.args.size() == 1 &&
+    if (valueExpr.kind() == Expr::Kind::Call && valueExpr.args().size() == 1 &&
         inferExprKind(valueExpr, localsIn) == LocalInfo::ValueKind::Int64) {
       return false;
     }
@@ -503,7 +505,7 @@ tryEmitReturnStatement(const Expr &stmt,
 
   if (inlineContext.has_value()) {
     const ReturnStatementInlineContext &context = *inlineContext;
-    if (stmt.args.empty()) {
+    if (stmt.args().empty()) {
       if (!context.returnsVoid) {
         error = "return requires exactly one argument";
         return ReturnStatementEmitResult::Error;
@@ -515,7 +517,7 @@ tryEmitReturnStatement(const Expr &stmt,
       }
       return ReturnStatementEmitResult::Emitted;
     }
-    if (stmt.args.size() != 1) {
+    if (stmt.args().size() != 1) {
       error = "return requires exactly one argument";
       return ReturnStatementEmitResult::Error;
     }
@@ -528,12 +530,12 @@ tryEmitReturnStatement(const Expr &stmt,
       return ReturnStatementEmitResult::Error;
     }
 
-    const Expr &valueExpr = stmt.args.front();
+    const Expr &valueExpr = stmt.args().front();
     auto emitOpaqueReturnHandle = [&](const Expr &exprIn) -> bool {
-      if (context.returnsArray || exprIn.kind != Expr::Kind::Name) {
+      if (context.returnsArray || exprIn.kind() != Expr::Kind::Name) {
         return false;
       }
-      auto it = localsIn.find(exprIn.name);
+      auto it = localsIn.find(exprIn.name());
       if (it == localsIn.end()) {
         return false;
       }
@@ -555,8 +557,7 @@ tryEmitReturnStatement(const Expr &stmt,
 
     if (!emitOpaqueReturnHandle(valueExpr) && !emitExpr(valueExpr, localsIn)) {
       if (error.empty()) {
-        error = "return expression failed to lower without diagnostic: " +
-                valueExpr.name;
+        error = "return expression failed to lower without diagnostic: " + valueExpr.name();
       }
       return ReturnStatementEmitResult::Error;
     }
@@ -611,7 +612,7 @@ tryEmitReturnStatement(const Expr &stmt,
     return ReturnStatementEmitResult::Emitted;
   }
 
-  if (stmt.args.empty()) {
+  if (stmt.args().empty()) {
     if (!definitionReturnsVoid) {
       error = "return requires exactly one argument";
       return ReturnStatementEmitResult::Error;
@@ -625,7 +626,7 @@ tryEmitReturnStatement(const Expr &stmt,
     sawReturn = true;
     return ReturnStatementEmitResult::Emitted;
   }
-  if (stmt.args.size() != 1) {
+  if (stmt.args().size() != 1) {
     error = "return requires exactly one argument";
     return ReturnStatementEmitResult::Error;
   }
@@ -634,12 +635,12 @@ tryEmitReturnStatement(const Expr &stmt,
     return ReturnStatementEmitResult::Error;
   }
 
-  const Expr &valueExpr = stmt.args.front();
+  const Expr &valueExpr = stmt.args().front();
   auto emitOpaqueReturnHandle = [&](const Expr &exprIn) -> bool {
-    if (exprIn.kind != Expr::Kind::Name) {
+    if (exprIn.kind() != Expr::Kind::Name) {
       return false;
     }
-    auto it = localsIn.find(exprIn.name);
+    auto it = localsIn.find(exprIn.name());
     if (it == localsIn.end()) {
       return false;
     }
@@ -661,8 +662,7 @@ tryEmitReturnStatement(const Expr &stmt,
 
   if (!emitOpaqueReturnHandle(valueExpr) && !emitExpr(valueExpr, localsIn)) {
     if (error.empty()) {
-      error = "return expression failed to lower without diagnostic: " +
-              valueExpr.name;
+      error = "return expression failed to lower without diagnostic: " + valueExpr.name();
     }
     return ReturnStatementEmitResult::Error;
   }
@@ -757,21 +757,21 @@ StatementMatchIfEmitResult tryEmitMatchIfStatement(const Expr &stmt,
     return StatementMatchIfEmitResult::NotMatched;
   }
 
-  if (stmt.args.size() != 3) {
+  if (stmt.args().size() != 3) {
     error = "if requires condition, then, else";
     return StatementMatchIfEmitResult::Error;
   }
-  if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+  if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
     error = "if does not accept trailing block arguments";
     return StatementMatchIfEmitResult::Error;
   }
-  if (!emitExpr(stmt.args[0], localsIn)) {
+  if (!emitExpr(stmt.args()[0], localsIn)) {
     return StatementMatchIfEmitResult::Error;
   }
-  LocalInfo::ValueKind condKind = inferExprKind(stmt.args[0], localsIn);
+  LocalInfo::ValueKind condKind = inferExprKind(stmt.args()[0], localsIn);
   if (condKind == LocalInfo::ValueKind::Unknown) {
     std::string builtinComparison;
-    if (getBuiltinComparisonName(stmt.args[0], builtinComparison)) {
+    if (getBuiltinComparisonName(stmt.args()[0], builtinComparison)) {
       condKind = LocalInfo::ValueKind::Bool;
     }
   }
@@ -783,16 +783,17 @@ StatementMatchIfEmitResult tryEmitMatchIfStatement(const Expr &stmt,
     return StatementMatchIfEmitResult::Error;
   }
 
-  const Expr &thenArg = stmt.args[1];
-  const Expr &elseArg = stmt.args[2];
+  const Expr &thenArg = stmt.args()[1];
+  const Expr &elseArg = stmt.args()[2];
   auto isIfBlockEnvelope = [&](const Expr &candidate) -> bool {
-    if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
-    if (!candidate.args.empty() || !candidate.templateArgs.empty() || hasNamedArguments(candidate.argNames)) {
+    if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
+        hasNamedArguments(candidate.argNames())) {
       return false;
     }
-    if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
+    if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
       return false;
     }
     return true;

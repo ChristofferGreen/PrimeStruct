@@ -66,9 +66,9 @@ namespace {
 
 primec::Expr callNamed(const std::string &name, const std::string &namespacePrefix = {}) {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = name;
-  expr.namespacePrefix = namespacePrefix;
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName(name);
+  expr.setNamespacePrefix(namespacePrefix);
   return expr;
 }
 

@@ -21,14 +21,14 @@ void NameResolver::populateBuiltinCollectionDispatchStringResolver(
     if (!lockedState) {
       return false;
     }
-    if (target.kind == Expr::Kind::StringLiteral) {
+    if (target.kind() == Expr::Kind::StringLiteral) {
       return true;
     }
     BindingInfo binding;
     if (resolveBindingTarget(target, binding)) {
       return normalizeBindingTypeName(binding.typeName) == "string";
     }
-    if (target.kind != Expr::Kind::Call) {
+    if (target.kind() != Expr::Kind::Call) {
       return false;
     }
 
@@ -37,13 +37,13 @@ void NameResolver::populateBuiltinCollectionDispatchStringResolver(
         collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::String)) {
       return true;
     }
-    if (target.isMethodCall && target.name == "why" && !target.args.empty()) {
-      const Expr &receiver = target.args.front();
+    if (target.isMethodCall && target.name() == "why" && !target.args().empty()) {
+      const Expr &receiver = target.args().front();
       if (resolveBindingTarget(receiver, binding) &&
           normalizeBindingTypeName(binding.typeName) == "FileError") {
         return true;
       }
-      if (receiver.kind == Expr::Kind::Name && receiver.name == "Result") {
+      if (receiver.kind() == Expr::Kind::Name && receiver.name() == "Result") {
         return true;
       }
       std::string elemType;
@@ -54,7 +54,7 @@ void NameResolver::populateBuiltinCollectionDispatchStringResolver(
       }
     }
     std::string builtinName;
-    if (!getBuiltinArrayAccessName(target, builtinName) || target.args.size() != 2) {
+    if (!getBuiltinArrayAccessName(target, builtinName) || target.args().size() != 2) {
       return false;
     }
     {
@@ -108,10 +108,10 @@ void NameResolver::populateBuiltinCollectionDispatchStringResolver(
     size_t receiverIndex = 0;
     if (isDirectCanonicalVectorAccessCallOnBuiltinReceiver(target, receiverIndex)) {
       std::string elemType;
-      return (lockedState->resolveArgsPackAccessTarget(target.args[receiverIndex], elemType) ||
-              lockedState->resolveArrayTarget(target.args[receiverIndex], elemType) ||
-              lockedState->resolveVectorTarget(target.args[receiverIndex], elemType) ||
-              lockedState->resolveCollectionVectorTarget(target.args[receiverIndex], elemType)) &&
+      return (lockedState->resolveArgsPackAccessTarget(target.args()[receiverIndex], elemType) ||
+              lockedState->resolveArrayTarget(target.args()[receiverIndex], elemType) ||
+              lockedState->resolveVectorTarget(target.args()[receiverIndex], elemType) ||
+              lockedState->resolveCollectionVectorTarget(target.args()[receiverIndex], elemType)) &&
              normalizeBindingTypeName(elemType) == "string";
     }
 
@@ -128,19 +128,19 @@ void NameResolver::populateBuiltinCollectionDispatchStringResolver(
     }
 
     std::string elemType;
-    if ((lockedState->resolveArgsPackAccessTarget(target.args.front(), elemType) ||
-         lockedState->resolveArrayTarget(target.args.front(), elemType) ||
-         lockedState->resolveVectorTarget(target.args.front(), elemType) ||
-         lockedState->resolveCollectionVectorTarget(target.args.front(), elemType)) &&
+    if ((lockedState->resolveArgsPackAccessTarget(target.args().front(), elemType) ||
+         lockedState->resolveArrayTarget(target.args().front(), elemType) ||
+         lockedState->resolveVectorTarget(target.args().front(), elemType) ||
+         lockedState->resolveCollectionVectorTarget(target.args().front(), elemType)) &&
         elemType == "string") {
       return true;
     }
     std::string keyType;
     std::string valueType;
-    if (lockedState->resolveKeyValueTarget(target.args.front(), keyType, valueType)) {
+    if (lockedState->resolveKeyValueTarget(target.args().front(), keyType, valueType)) {
       return false;
     }
-    return lockedState->resolveMapTarget(target.args.front(), keyType, valueType) &&
+    return lockedState->resolveMapTarget(target.args().front(), keyType, valueType) &&
            normalizeBindingTypeName(valueType) == "string";
   };
 }

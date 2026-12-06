@@ -289,16 +289,18 @@ bool validateProgramEffectsForBackendSurface(const Program &program,
         transforms, context, isEntry, defaultEffects, entryDefaultEffects, backendSurfaceName, error);
   };
 
-  const auto validateExprEffects = [&](const auto &self, const Expr &expr, const std::string &context) -> bool {
-    if (!validateEffectsTransformsForBackendSurface(expr.transforms, context, backendSurfaceName, error)) {
+  const auto validateExprEffects =
+      [&](const auto &self, const Expr &expr, const std::string &context) -> bool {
+    if (!validateEffectsTransformsForBackendSurface(
+            expr.transforms(), context, backendSurfaceName, error)) {
       return false;
     }
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       if (!self(self, arg, context)) {
         return false;
       }
     }
-    for (const auto &bodyArg : expr.bodyArguments) {
+    for (const auto &bodyArg : expr.bodyArguments()) {
       if (!self(self, bodyArg, context)) {
         return false;
       }

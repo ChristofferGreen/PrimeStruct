@@ -46,17 +46,17 @@ main() {
   CHECK(hasI32Return);
   CHECK(generated->hasReturnStatement);
   REQUIRE(generated->returnExpr.has_value());
-  CHECK(generated->returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(generated->returnExpr->literalValue == 0);
+  CHECK(generated->returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(generated->returnExpr->literalValue() == 0);
   REQUIRE(generated->statements.size() == 4);
-  REQUIRE(generated->statements[0].kind == primec::Expr::Kind::Call);
-  REQUIRE(generated->statements[0].args.size() == 3);
-  REQUIRE(generated->statements[0].args[0].kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements[0].args[0].name == "less_than");
-  REQUIRE(generated->statements[1].kind == primec::Expr::Kind::Call);
-  REQUIRE(generated->statements[1].args.size() == 3);
-  REQUIRE(generated->statements[1].args[0].kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements[1].args[0].name == "greater_than");
+  REQUIRE(generated->statements[0].kind() == primec::Expr::Kind::Call);
+  REQUIRE(generated->statements[0].args().size() == 3);
+  REQUIRE(generated->statements[0].args()[0].kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements[0].args()[0].name() == "less_than");
+  REQUIRE(generated->statements[1].kind() == primec::Expr::Kind::Call);
+  REQUIRE(generated->statements[1].args().size() == 3);
+  REQUIRE(generated->statements[1].args()[0].kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements[1].args()[0].name() == "greater_than");
 }
 
 TEST_CASE("generate Compare for empty reflected struct returns zero") {
@@ -89,8 +89,8 @@ main() {
   REQUIRE(generated != nullptr);
   CHECK(generated->statements.empty());
   REQUIRE(generated->returnExpr.has_value());
-  CHECK(generated->returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(generated->returnExpr->literalValue == 0);
+  CHECK(generated->returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(generated->returnExpr->literalValue() == 0);
 }
 
 TEST_CASE("generate Compare ignores static fields") {
@@ -124,8 +124,8 @@ main() {
   REQUIRE(generated != nullptr);
   CHECK(generated->statements.empty());
   REQUIRE(generated->returnExpr.has_value());
-  CHECK(generated->returnExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(generated->returnExpr->literalValue == 0);
+  CHECK(generated->returnExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(generated->returnExpr->literalValue() == 0);
 }
 
 TEST_CASE("generate Compare rejects existing helper collision") {
@@ -193,51 +193,51 @@ main() {
   REQUIRE(generated->returnExpr.has_value());
 
   const auto assertConvertField = [](const primec::Expr &expr, const std::string &expectedField) {
-    REQUIRE(expr.kind == primec::Expr::Kind::Call);
-    CHECK(expr.name == "convert");
-    REQUIRE(expr.templateArgs.size() == 1);
-    CHECK(expr.templateArgs.front() == "u64");
-    REQUIRE(expr.args.size() == 1);
-    REQUIRE(expr.args.front().kind == primec::Expr::Kind::Call);
-    CHECK(expr.args.front().isFieldAccess);
-    CHECK(expr.args.front().name == expectedField);
+    REQUIRE(expr.kind() == primec::Expr::Kind::Call);
+    CHECK(expr.name() == "convert");
+    REQUIRE(expr.templateArgs().size() == 1);
+    CHECK(expr.templateArgs().front() == "u64");
+    REQUIRE(expr.args().size() == 1);
+    REQUIRE(expr.args().front().kind() == primec::Expr::Kind::Call);
+    CHECK(expr.args().front().isFieldAccess);
+    CHECK(expr.args().front().name() == expectedField);
   };
 
   const primec::Expr &outerPlus = *generated->returnExpr;
-  REQUIRE(outerPlus.kind == primec::Expr::Kind::Call);
-  CHECK(outerPlus.name == "plus");
-  REQUIRE(outerPlus.args.size() == 2);
+  REQUIRE(outerPlus.kind() == primec::Expr::Kind::Call);
+  CHECK(outerPlus.name() == "plus");
+  REQUIRE(outerPlus.args().size() == 2);
 
-  const primec::Expr &outerMultiply = outerPlus.args[0];
-  REQUIRE(outerMultiply.kind == primec::Expr::Kind::Call);
-  CHECK(outerMultiply.name == "multiply");
-  REQUIRE(outerMultiply.args.size() == 2);
+  const primec::Expr &outerMultiply = outerPlus.args()[0];
+  REQUIRE(outerMultiply.kind() == primec::Expr::Kind::Call);
+  CHECK(outerMultiply.name() == "multiply");
+  REQUIRE(outerMultiply.args().size() == 2);
 
-  const primec::Expr &innerPlus = outerMultiply.args[0];
-  REQUIRE(innerPlus.kind == primec::Expr::Kind::Call);
-  CHECK(innerPlus.name == "plus");
-  REQUIRE(innerPlus.args.size() == 2);
+  const primec::Expr &innerPlus = outerMultiply.args()[0];
+  REQUIRE(innerPlus.kind() == primec::Expr::Kind::Call);
+  CHECK(innerPlus.name() == "plus");
+  REQUIRE(innerPlus.args().size() == 2);
 
-  const primec::Expr &seedMultiply = innerPlus.args[0];
-  REQUIRE(seedMultiply.kind == primec::Expr::Kind::Call);
-  CHECK(seedMultiply.name == "multiply");
-  REQUIRE(seedMultiply.args.size() == 2);
-  REQUIRE(seedMultiply.args[0].kind == primec::Expr::Kind::Literal);
-  CHECK(seedMultiply.args[0].isUnsigned);
-  CHECK(seedMultiply.args[0].intWidth == 64);
-  CHECK(seedMultiply.args[0].literalValue == 1469598103934665603ULL);
-  REQUIRE(seedMultiply.args[1].kind == primec::Expr::Kind::Literal);
-  CHECK(seedMultiply.args[1].isUnsigned);
-  CHECK(seedMultiply.args[1].intWidth == 64);
-  CHECK(seedMultiply.args[1].literalValue == 1099511628211ULL);
+  const primec::Expr &seedMultiply = innerPlus.args()[0];
+  REQUIRE(seedMultiply.kind() == primec::Expr::Kind::Call);
+  CHECK(seedMultiply.name() == "multiply");
+  REQUIRE(seedMultiply.args().size() == 2);
+  REQUIRE(seedMultiply.args()[0].kind() == primec::Expr::Kind::Literal);
+  CHECK(seedMultiply.args()[0].isUnsigned);
+  CHECK(seedMultiply.args()[0].intWidth == 64);
+  CHECK(seedMultiply.args()[0].literalValue() == 1469598103934665603ULL);
+  REQUIRE(seedMultiply.args()[1].kind() == primec::Expr::Kind::Literal);
+  CHECK(seedMultiply.args()[1].isUnsigned);
+  CHECK(seedMultiply.args()[1].intWidth == 64);
+  CHECK(seedMultiply.args()[1].literalValue() == 1099511628211ULL);
 
-  REQUIRE(outerMultiply.args[1].kind == primec::Expr::Kind::Literal);
-  CHECK(outerMultiply.args[1].isUnsigned);
-  CHECK(outerMultiply.args[1].intWidth == 64);
-  CHECK(outerMultiply.args[1].literalValue == 1099511628211ULL);
+  REQUIRE(outerMultiply.args()[1].kind() == primec::Expr::Kind::Literal);
+  CHECK(outerMultiply.args()[1].isUnsigned);
+  CHECK(outerMultiply.args()[1].intWidth == 64);
+  CHECK(outerMultiply.args()[1].literalValue() == 1099511628211ULL);
 
-  assertConvertField(innerPlus.args[1], "x");
-  assertConvertField(outerPlus.args[1], "ok");
+  assertConvertField(innerPlus.args()[1], "x");
+  assertConvertField(outerPlus.args()[1], "ok");
 }
 
 TEST_CASE("generate Hash64 for empty reflected struct returns seed literal") {
@@ -270,10 +270,10 @@ main() {
   REQUIRE(generated != nullptr);
   CHECK(generated->statements.empty());
   REQUIRE(generated->returnExpr.has_value());
-  CHECK(generated->returnExpr->kind == primec::Expr::Kind::Literal);
+  CHECK(generated->returnExpr->kind() == primec::Expr::Kind::Literal);
   CHECK(generated->returnExpr->isUnsigned);
   CHECK(generated->returnExpr->intWidth == 64);
-  CHECK(generated->returnExpr->literalValue == 1469598103934665603ULL);
+  CHECK(generated->returnExpr->literalValue() == 1469598103934665603ULL);
 }
 
 TEST_CASE("generate Hash64 ignores static fields") {
@@ -307,10 +307,10 @@ main() {
   REQUIRE(generated != nullptr);
   CHECK(generated->statements.empty());
   REQUIRE(generated->returnExpr.has_value());
-  CHECK(generated->returnExpr->kind == primec::Expr::Kind::Literal);
+  CHECK(generated->returnExpr->kind() == primec::Expr::Kind::Literal);
   CHECK(generated->returnExpr->isUnsigned);
   CHECK(generated->returnExpr->intWidth == 64);
-  CHECK(generated->returnExpr->literalValue == 1469598103934665603ULL);
+  CHECK(generated->returnExpr->literalValue() == 1469598103934665603ULL);
 }
 
 TEST_CASE("generate Compare and Hash64 helpers keep canonical v1.1 order") {

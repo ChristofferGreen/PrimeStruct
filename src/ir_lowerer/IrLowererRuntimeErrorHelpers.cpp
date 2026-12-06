@@ -322,30 +322,30 @@ FileErrorWhyCallEmitResult tryEmitFileErrorWhyCall(
     const std::function<void(int32_t)> &emitFileErrorWhyFn,
     std::string &error) {
   auto resolveDirectCallPath = [&]() {
-    if (!expr.name.empty() && expr.name.front() == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name().front() == '/') {
+      return expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      std::string scoped = expr.namespacePrefix;
+    if (!expr.namespacePrefix().empty()) {
+      std::string scoped = expr.namespacePrefix();
       if (!scoped.empty() && scoped.front() != '/') {
         scoped.insert(scoped.begin(), '/');
       }
-      return scoped + "/" + expr.name;
+      return scoped + "/" + expr.name();
     }
-    return expr.name;
+    return expr.name();
   };
   auto resolveScopedExprPath = [](const Expr &candidate) {
-    if (!candidate.name.empty() && candidate.name.front() == '/') {
-      return candidate.name;
+    if (!candidate.name().empty() && candidate.name().front() == '/') {
+      return candidate.name();
     }
-    if (!candidate.namespacePrefix.empty()) {
-      std::string scoped = candidate.namespacePrefix;
+    if (!candidate.namespacePrefix().empty()) {
+      std::string scoped = candidate.namespacePrefix();
       if (!scoped.empty() && scoped.front() != '/') {
         scoped.insert(scoped.begin(), '/');
       }
-      return scoped + "/" + candidate.name;
+      return scoped + "/" + candidate.name();
     }
-    return candidate.name;
+    return candidate.name();
   };
   auto resolveBuiltinAccessName = [&](const Expr &candidate,
                                       std::string &accessNameOut) {
@@ -372,14 +372,14 @@ FileErrorWhyCallEmitResult tryEmitFileErrorWhyCall(
   };
 
   if (!expr.isMethodCall && resolveDirectCallPath() == "/file_error/why") {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       error = "FileError.why requires exactly one argument";
       return FileErrorWhyCallEmitResult::Error;
     }
     if (!requireFileErrorWhyEmitter()) {
       return FileErrorWhyCallEmitResult::Error;
     }
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return FileErrorWhyCallEmitResult::Error;
     }
     const int32_t errorLocal = allocTempLocal();
@@ -388,18 +388,18 @@ FileErrorWhyCallEmitResult tryEmitFileErrorWhyCall(
     return FileErrorWhyCallEmitResult::Emitted;
   }
 
-  if (expr.isMethodCall && expr.name == "why" && !expr.args.empty() &&
-      expr.args.front().kind == Expr::Kind::Name) {
-    const std::string receiverPath = resolveScopedExprPath(expr.args.front());
+  if (expr.isMethodCall && expr.name() == "why" && !expr.args().empty() &&
+      expr.args().front().kind() == Expr::Kind::Name) {
+    const std::string receiverPath = resolveScopedExprPath(expr.args().front());
     if (receiverPath == "FileError" || receiverPath == "/std/file/FileError") {
-      if (expr.args.size() != 2) {
+      if (expr.args().size() != 2) {
         error = "FileError.why requires exactly one argument";
         return FileErrorWhyCallEmitResult::Error;
       }
       if (!requireFileErrorWhyEmitter()) {
         return FileErrorWhyCallEmitResult::Error;
       }
-      if (!emitExpr(expr.args[1], localsIn)) {
+      if (!emitExpr(expr.args()[1], localsIn)) {
         return FileErrorWhyCallEmitResult::Error;
       }
       const int32_t errorLocal = allocTempLocal();
@@ -409,9 +409,9 @@ FileErrorWhyCallEmitResult tryEmitFileErrorWhyCall(
     }
   }
 
-  if (expr.isMethodCall && expr.name == "why" && expr.args.size() == 1 &&
-      expr.args.front().kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.args.front().name);
+  if (expr.isMethodCall && expr.name() == "why" && expr.args().size() == 1 &&
+      expr.args().front().kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.args().front().name());
     if (it != localsIn.end() && it->second.isFileError) {
       if (!requireFileErrorWhyEmitter()) {
         return FileErrorWhyCallEmitResult::Error;
@@ -429,13 +429,13 @@ FileErrorWhyCallEmitResult tryEmitFileErrorWhyCall(
     }
   }
 
-  if (expr.isMethodCall && expr.name == "why" && expr.args.size() == 1 &&
-      expr.args.front().kind == Expr::Kind::Call) {
-    const Expr &receiver = expr.args.front();
+  if (expr.isMethodCall && expr.name() == "why" && expr.args().size() == 1 &&
+      expr.args().front().kind() == Expr::Kind::Call) {
+    const Expr &receiver = expr.args().front();
     std::string accessName;
-    if (resolveBuiltinAccessName(receiver, accessName) && receiver.args.size() == 2 &&
-        receiver.args.front().kind == Expr::Kind::Name) {
-      auto it = localsIn.find(receiver.args.front().name);
+    if (resolveBuiltinAccessName(receiver, accessName) && receiver.args().size() == 2 &&
+        receiver.args().front().kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(receiver.args().front().name());
       if (it != localsIn.end() && it->second.isArgsPack && it->second.isFileError &&
           (it->second.argsPackElementKind == LocalInfo::Kind::Value ||
            it->second.argsPackElementKind == LocalInfo::Kind::Reference ||
@@ -445,10 +445,10 @@ FileErrorWhyCallEmitResult tryEmitFileErrorWhyCall(
         }
         Expr valueExpr = receiver;
         if (it->second.argsPackElementKind != LocalInfo::Kind::Value) {
-          valueExpr.kind = Expr::Kind::Call;
-          valueExpr.name = "dereference";
-          valueExpr.args = {receiver};
-          valueExpr.argNames = {std::nullopt};
+          valueExpr.setKind(Expr::Kind::Call);
+          valueExpr.setName("dereference");
+          valueExpr.mutableArgs() = {receiver};
+          valueExpr.mutableArgNames() = {std::nullopt};
         }
         if (!emitExpr(valueExpr, localsIn)) {
           return FileErrorWhyCallEmitResult::Error;
@@ -459,11 +459,11 @@ FileErrorWhyCallEmitResult tryEmitFileErrorWhyCall(
         return FileErrorWhyCallEmitResult::Emitted;
       }
     }
-    if (isSimpleCallName(receiver, "dereference") && receiver.args.size() == 1) {
-      const Expr &target = receiver.args.front();
-      if (target.kind == Expr::Kind::Call && resolveBuiltinAccessName(target, accessName) && target.args.size() == 2 &&
-          target.args.front().kind == Expr::Kind::Name) {
-        auto it = localsIn.find(target.args.front().name);
+    if (isSimpleCallName(receiver, "dereference") && receiver.args().size() == 1) {
+      const Expr &target = receiver.args().front();
+      if (target.kind() == Expr::Kind::Call && resolveBuiltinAccessName(target, accessName) &&
+          target.args().size() == 2 && target.args().front().kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(target.args().front().name());
         if (it != localsIn.end() && it->second.isArgsPack && it->second.isFileError &&
             (it->second.argsPackElementKind == LocalInfo::Kind::Reference ||
              it->second.argsPackElementKind == LocalInfo::Kind::Pointer)) {

@@ -81,7 +81,7 @@ bool inferExperimentalCollectionConstructorTemplateArgs(const std::string &origi
                                                         Context &ctx,
                                                         bool allowMathBare,
                                                         std::string &error) {
-  if (!valueExpr.templateArgs.empty()) {
+  if (!valueExpr.templateArgs().empty()) {
     return true;
   }
   auto defIt = ctx.sourceDefs.find(helperPath);
@@ -101,7 +101,7 @@ bool inferExperimentalCollectionConstructorTemplateArgs(const std::string &origi
                                 allowMathBare,
                                 inferredArgs,
                                 inferError)) {
-    valueExpr.templateArgs = std::move(inferredArgs);
+    valueExpr.mutableTemplateArgs() = std::move(inferredArgs);
     return true;
   }
   if (inferError.empty()) {
@@ -142,15 +142,17 @@ bool rewriteCanonicalExperimentalKeyValueConstructorExpr(Expr &valueExpr,
                                                          Context &ctx,
                                                          bool allowMathBare,
                                                          std::string &error) {
-  if (valueExpr.kind != Expr::Kind::Call || valueExpr.isBinding || valueExpr.isMethodCall) {
+  if (valueExpr.kind() != Expr::Kind::Call || valueExpr.isBinding || valueExpr.isMethodCall) {
     return true;
   }
   const std::string originalPath = resolveCalleePath(valueExpr, namespacePrefix, ctx);
   std::string helperPath;
-  if (isCanonicalMapConstructorRewriteSourcePath(originalPath) && !valueExpr.args.empty()) {
-    const bool usesEntryArgs = std::all_of(valueExpr.args.begin(), valueExpr.args.end(), [&](const Expr &argExpr) {
-      return isExperimentalMapEntryArgument(argExpr, params, locals, allowMathBare, namespacePrefix, ctx);
-    });
+  if (isCanonicalMapConstructorRewriteSourcePath(originalPath) && !valueExpr.args().empty()) {
+    const bool usesEntryArgs =
+        std::all_of(valueExpr.args().begin(), valueExpr.args().end(), [&](const Expr &argExpr) {
+          return isExperimentalMapEntryArgument(
+              argExpr, params, locals, allowMathBare, namespacePrefix, ctx);
+        });
     if (usesEntryArgs) {
       helperPath = experimentalKeyValueConstructorMemberPathLocal("map");
     } else {
@@ -160,8 +162,8 @@ bool rewriteCanonicalExperimentalKeyValueConstructorExpr(Expr &valueExpr,
   if (helperPath.empty() || ctx.sourceDefs.count(helperPath) == 0) {
     return true;
   }
-  valueExpr.name = helperPath;
-  valueExpr.namespacePrefix.clear();
+  valueExpr.setName(helperPath);
+  valueExpr.mutableNamespacePrefix().clear();
   return inferExperimentalCollectionConstructorTemplateArgs(originalPath,
                                                             helperPath,
                                                             valueExpr,
@@ -184,16 +186,17 @@ bool rewriteCanonicalExperimentalVectorConstructorExpr(Expr &valueExpr,
                                                        Context &ctx,
                                                        bool allowMathBare,
                                                        std::string &error) {
-  if (valueExpr.kind != Expr::Kind::Call || valueExpr.isBinding || valueExpr.isMethodCall) {
+  if (valueExpr.kind() != Expr::Kind::Call || valueExpr.isBinding || valueExpr.isMethodCall) {
     return true;
   }
   const std::string originalPath = resolveCalleePath(valueExpr, namespacePrefix, ctx);
-  const std::string helperPath = experimentalVectorConstructorRewritePath(originalPath, valueExpr.args.size());
+  const std::string helperPath =
+      experimentalVectorConstructorRewritePath(originalPath, valueExpr.args().size());
   if (helperPath.empty() || ctx.sourceDefs.count(helperPath) == 0) {
     return true;
   }
-  valueExpr.name = helperPath;
-  valueExpr.namespacePrefix.clear();
+  valueExpr.setName(helperPath);
+  valueExpr.mutableNamespacePrefix().clear();
   return inferExperimentalCollectionConstructorTemplateArgs(originalPath,
                                                             helperPath,
                                                             valueExpr,

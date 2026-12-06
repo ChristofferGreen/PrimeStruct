@@ -443,8 +443,8 @@ inline const Expr *findForwardedReturnValueExpr(const Definition &definition) {
       continue;
     }
     valueExpr = &stmt;
-    if (isReturnCall(stmt) && stmt.args.size() == 1) {
-      return &stmt.args.front();
+    if (isReturnCall(stmt) && stmt.args().size() == 1) {
+      return &stmt.args().front();
     }
   }
   return valueExpr;
@@ -457,15 +457,15 @@ inline bool resolveForwardedReturnParameterName(const Definition &definition,
   if (valueExpr == nullptr) {
     return false;
   }
-  if (isReturnCall(*valueExpr) && valueExpr->args.size() == 1) {
-    valueExpr = &valueExpr->args.front();
+  if (isReturnCall(*valueExpr) && valueExpr->args().size() == 1) {
+    valueExpr = &valueExpr->args().front();
   }
-  if (valueExpr->kind != Expr::Kind::Name) {
+  if (valueExpr->kind() != Expr::Kind::Name) {
     return false;
   }
   for (const auto &parameter : definition.parameters) {
-    if (parameter.name == valueExpr->name) {
-      parameterNameOut = valueExpr->name;
+    if (parameter.name() == valueExpr->name()) {
+      parameterNameOut = valueExpr->name();
       return true;
     }
   }
@@ -475,18 +475,17 @@ inline bool resolveForwardedReturnParameterName(const Definition &definition,
 inline const Expr *resolveCallArgumentForParameter(const Expr &target,
                                             const Definition &callee,
                                             const std::string &parameterName) {
-  for (size_t index = 0; index < target.args.size(); ++index) {
-    if (index < target.argNames.size() &&
-        target.argNames[index].has_value() &&
-        *target.argNames[index] == parameterName) {
-      return &target.args[index];
+  for (size_t index = 0; index < target.args().size(); ++index) {
+    if (index < target.argNames().size() && target.argNames()[index].has_value() &&
+        *target.argNames()[index] == parameterName) {
+      return &target.args()[index];
     }
   }
   for (size_t index = 0; index < callee.parameters.size(); ++index) {
-    if (callee.parameters[index].name != parameterName) {
+    if (callee.parameters[index].name() != parameterName) {
       continue;
     }
-    return index < target.args.size() ? &target.args[index] : nullptr;
+    return index < target.args().size() ? &target.args()[index] : nullptr;
   }
   return nullptr;
 }
@@ -499,11 +498,11 @@ inline bool isForwardedKeyValueNewConstructor(const Expr &expr) {
 
 inline bool inferDirectKeyValueConstructorTargetInfo(const Expr &target, CollectionPairTypeInfo &info) {
   info = {};
-  if (target.kind != Expr::Kind::Call || target.isBinding || target.isMethodCall) {
+  if (target.kind() != Expr::Kind::Call || target.isBinding || target.isMethodCall) {
     return false;
   }
 
-  std::string normalizedName = target.name;
+  std::string normalizedName = target.name();
   if (!normalizedName.empty() && normalizedName.front() == '/') {
     normalizedName.erase(normalizedName.begin());
   }
@@ -514,21 +513,21 @@ inline bool inferDirectKeyValueConstructorTargetInfo(const Expr &target, Collect
   };
   auto inferLiteralKind = [&](const Expr &valueExpr, LocalInfo::ValueKind &kindOut) {
     kindOut = LocalInfo::ValueKind::Unknown;
-    if (valueExpr.kind == Expr::Kind::Literal) {
+    if (valueExpr.kind() == Expr::Kind::Literal) {
       kindOut = valueExpr.isUnsigned ? (valueExpr.intWidth == 8 ? LocalInfo::ValueKind::UInt8 : LocalInfo::ValueKind::UInt64)
                                      : (valueExpr.intWidth == 64 ? LocalInfo::ValueKind::Int64
                                                                  : LocalInfo::ValueKind::Int32);
       return true;
     }
-    if (valueExpr.kind == Expr::Kind::BoolLiteral) {
+    if (valueExpr.kind() == Expr::Kind::BoolLiteral) {
       kindOut = LocalInfo::ValueKind::Bool;
       return true;
     }
-    if (valueExpr.kind == Expr::Kind::FloatLiteral) {
+    if (valueExpr.kind() == Expr::Kind::FloatLiteral) {
       kindOut = valueExpr.floatWidth == 64 ? LocalInfo::ValueKind::Float64 : LocalInfo::ValueKind::Float32;
       return true;
     }
-    if (valueExpr.kind == Expr::Kind::StringLiteral) {
+    if (valueExpr.kind() == Expr::Kind::StringLiteral) {
       kindOut = LocalInfo::ValueKind::String;
       return true;
     }
@@ -539,25 +538,25 @@ inline bool inferDirectKeyValueConstructorTargetInfo(const Expr &target, Collect
     return false;
   }
 
-  if (target.templateArgs.size() == 2) {
+  if (target.templateArgs().size() == 2) {
     info.isKeyValueTarget = true;
-    info.keyValueKeyKind = valueKindFromTypeName(target.templateArgs[0]);
-    info.keyValueValueKind = valueKindFromTypeName(target.templateArgs[1]);
+    info.keyValueKeyKind = valueKindFromTypeName(target.templateArgs()[0]);
+    info.keyValueValueKind = valueKindFromTypeName(target.templateArgs()[1]);
     return true;
   }
 
-  if (target.args.empty() || (target.args.size() % 2) != 0) {
+  if (target.args().empty() || (target.args().size() % 2) != 0) {
     return false;
   }
 
   info.isKeyValueTarget = true;
   LocalInfo::ValueKind keyKind = LocalInfo::ValueKind::Unknown;
   LocalInfo::ValueKind valueKind = LocalInfo::ValueKind::Unknown;
-  for (size_t i = 0; i < target.args.size(); i += 2) {
+  for (size_t i = 0; i < target.args().size(); i += 2) {
     LocalInfo::ValueKind currentKeyKind = LocalInfo::ValueKind::Unknown;
     LocalInfo::ValueKind currentValueKind = LocalInfo::ValueKind::Unknown;
-    if (!inferLiteralKind(target.args[i], currentKeyKind) ||
-        !inferLiteralKind(target.args[i + 1], currentValueKind)) {
+    if (!inferLiteralKind(target.args()[i], currentKeyKind) ||
+        !inferLiteralKind(target.args()[i + 1], currentValueKind)) {
       return true;
     }
     if (keyKind == LocalInfo::ValueKind::Unknown) {

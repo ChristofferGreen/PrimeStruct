@@ -12,94 +12,90 @@ ReturnKind TypeCheckerInference::inferScalarBuiltinReturnKind(
   std::string builtinName;
   std::function<ReturnKind(const Expr &)> pointerTargetKind =
       [&](const Expr &pointerExpr) -> ReturnKind {
-    if (pointerExpr.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding =
-              findParamBinding(params, pointerExpr.name)) {
+    if (pointerExpr.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, pointerExpr.name())) {
         if ((paramBinding->typeName == "Pointer" ||
              paramBinding->typeName == "Reference") &&
             !paramBinding->typeTemplateArg.empty()) {
           return inferReferenceTargetKind(paramBinding->typeTemplateArg,
-                                          pointerExpr.namespacePrefix);
+                                          pointerExpr.namespacePrefix());
         }
         return ReturnKind::Unknown;
       }
-      if (auto it = locals.find(pointerExpr.name); it != locals.end()) {
+      if (auto it = locals.find(pointerExpr.name()); it != locals.end()) {
         if ((it->second.typeName == "Pointer" ||
              it->second.typeName == "Reference") &&
             !it->second.typeTemplateArg.empty()) {
           return inferReferenceTargetKind(it->second.typeTemplateArg,
-                                          pointerExpr.namespacePrefix);
+                                          pointerExpr.namespacePrefix());
         }
       }
       return ReturnKind::Unknown;
     }
-    if (pointerExpr.kind == Expr::Kind::Call) {
+    if (pointerExpr.kind() == Expr::Kind::Call) {
       std::string pointerName;
-      if (getBuiltinPointerName(pointerExpr, pointerName) &&
-          pointerName == "location" && pointerExpr.args.size() == 1) {
-        const Expr &target = pointerExpr.args.front();
-        if (target.kind != Expr::Kind::Name) {
+      if (getBuiltinPointerName(pointerExpr, pointerName) && pointerName == "location" &&
+          pointerExpr.args().size() == 1) {
+        const Expr &target = pointerExpr.args().front();
+        if (target.kind() != Expr::Kind::Name) {
           return ReturnKind::Unknown;
         }
-        if (const BindingInfo *paramBinding =
-                findParamBinding(params, target.name)) {
+        if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
           if (paramBinding->typeName == "Reference" &&
               !paramBinding->typeTemplateArg.empty()) {
             return inferReferenceTargetKind(paramBinding->typeTemplateArg,
-                                            target.namespacePrefix);
+                                            target.namespacePrefix());
           }
           return returnKindForTypeName(paramBinding->typeName);
         }
-        if (auto it = locals.find(target.name); it != locals.end()) {
+        if (auto it = locals.find(target.name()); it != locals.end()) {
           if (it->second.typeName == "Reference" &&
               !it->second.typeTemplateArg.empty()) {
-            return inferReferenceTargetKind(it->second.typeTemplateArg,
-                                            target.namespacePrefix);
+            return inferReferenceTargetKind(it->second.typeTemplateArg, target.namespacePrefix());
           }
           return returnKindForTypeName(it->second.typeName);
         }
       }
       if (getBuiltinMemoryName(pointerExpr, pointerName)) {
-        if (pointerName == "alloc" && pointerExpr.templateArgs.size() == 1 &&
-            pointerExpr.args.size() == 1) {
-          return inferReferenceTargetKind(pointerExpr.templateArgs.front(),
-                                          pointerExpr.namespacePrefix);
+        if (pointerName == "alloc" && pointerExpr.templateArgs().size() == 1 &&
+            pointerExpr.args().size() == 1) {
+          return inferReferenceTargetKind(pointerExpr.templateArgs().front(),
+                                          pointerExpr.namespacePrefix());
         }
-        if (pointerName == "realloc" && pointerExpr.args.size() == 2) {
-          return pointerTargetKind(pointerExpr.args.front());
+        if (pointerName == "realloc" && pointerExpr.args().size() == 2) {
+          return pointerTargetKind(pointerExpr.args().front());
         }
-        if (pointerName == "at" && pointerExpr.templateArgs.empty() &&
-            pointerExpr.args.size() == 3) {
-          return pointerTargetKind(pointerExpr.args.front());
+        if (pointerName == "at" && pointerExpr.templateArgs().empty() &&
+            pointerExpr.args().size() == 3) {
+          return pointerTargetKind(pointerExpr.args().front());
         }
-        if (pointerName == "at_unsafe" && pointerExpr.templateArgs.empty() &&
-            pointerExpr.args.size() == 2) {
-          return pointerTargetKind(pointerExpr.args.front());
+        if (pointerName == "at_unsafe" && pointerExpr.templateArgs().empty() &&
+            pointerExpr.args().size() == 2) {
+          return pointerTargetKind(pointerExpr.args().front());
         }
-        if (pointerName == "reinterpret" && pointerExpr.templateArgs.size() == 1 &&
-            pointerExpr.args.size() == 1) {
-          return inferReferenceTargetKind(pointerExpr.templateArgs.front(),
-                                          pointerExpr.namespacePrefix);
+        if (pointerName == "reinterpret" && pointerExpr.templateArgs().size() == 1 &&
+            pointerExpr.args().size() == 1) {
+          return inferReferenceTargetKind(pointerExpr.templateArgs().front(),
+                                          pointerExpr.namespacePrefix());
         }
       }
       std::string opName;
-      if (getBuiltinOperatorName(pointerExpr, opName) &&
-          (opName == "plus" || opName == "minus") &&
-          pointerExpr.args.size() == 2) {
-        ReturnKind leftKind = pointerTargetKind(pointerExpr.args[0]);
+      if (getBuiltinOperatorName(pointerExpr, opName) && (opName == "plus" || opName == "minus") &&
+          pointerExpr.args().size() == 2) {
+        ReturnKind leftKind = pointerTargetKind(pointerExpr.args()[0]);
         if (leftKind != ReturnKind::Unknown) {
           return leftKind;
         }
-        return pointerTargetKind(pointerExpr.args[1]);
+        return pointerTargetKind(pointerExpr.args()[1]);
       }
     }
     return ReturnKind::Unknown;
   };
 
-  if (getBuiltinPointerName(expr, builtinName) && expr.args.size() == 1) {
+  if (getBuiltinPointerName(expr, builtinName) && expr.args().size() == 1) {
     handled = true;
     if (builtinName == "dereference") {
-      const ReturnKind targetKind = pointerTargetKind(expr.args.front());
+      const ReturnKind targetKind = pointerTargetKind(expr.args().front());
       if (targetKind != ReturnKind::Unknown) {
         return targetKind;
       }
@@ -120,30 +116,30 @@ ReturnKind TypeCheckerInference::inferScalarBuiltinReturnKind(
     return ReturnKind::Bool;
   }
 
-  if (getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
+  if (getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name()))) {
     handled = true;
     if (builtinName == "is_nan" || builtinName == "is_inf" ||
         builtinName == "is_finite") {
       return ReturnKind::Bool;
     }
-    if (builtinName == "lerp" && expr.args.size() == 3) {
-      ReturnKind result = inferExprReturnKind(expr.args[0], params, locals);
-      result = combineInferredNumericKinds(
-          result, inferExprReturnKind(expr.args[1], params, locals));
-      result = combineInferredNumericKinds(
-          result, inferExprReturnKind(expr.args[2], params, locals));
+    if (builtinName == "lerp" && expr.args().size() == 3) {
+      ReturnKind result = inferExprReturnKind(expr.args()[0], params, locals);
+      result =
+          combineInferredNumericKinds(result, inferExprReturnKind(expr.args()[1], params, locals));
+      result =
+          combineInferredNumericKinds(result, inferExprReturnKind(expr.args()[2], params, locals));
       return result;
     }
-    if (builtinName == "pow" && expr.args.size() == 2) {
-      ReturnKind result = inferExprReturnKind(expr.args[0], params, locals);
-      result = combineInferredNumericKinds(
-          result, inferExprReturnKind(expr.args[1], params, locals));
+    if (builtinName == "pow" && expr.args().size() == 2) {
+      ReturnKind result = inferExprReturnKind(expr.args()[0], params, locals);
+      result =
+          combineInferredNumericKinds(result, inferExprReturnKind(expr.args()[1], params, locals));
       return result;
     }
-    if (expr.args.empty()) {
+    if (expr.args().empty()) {
       return ReturnKind::Unknown;
     }
-    const ReturnKind argKind = inferExprReturnKind(expr.args.front(), params, locals);
+    const ReturnKind argKind = inferExprReturnKind(expr.args().front(), params, locals);
     if (argKind == ReturnKind::Float64) {
       return ReturnKind::Float64;
     }
@@ -156,17 +152,16 @@ ReturnKind TypeCheckerInference::inferScalarBuiltinReturnKind(
   if (getBuiltinOperatorName(expr, builtinName)) {
     handled = true;
     if (builtinName == "negate") {
-      if (expr.args.size() != 1) {
+      if (expr.args().size() != 1) {
         return ReturnKind::Unknown;
       }
-      const ReturnKind argKind =
-          inferExprReturnKind(expr.args.front(), params, locals);
+      const ReturnKind argKind = inferExprReturnKind(expr.args().front(), params, locals);
       if (argKind == ReturnKind::Bool || argKind == ReturnKind::Void) {
         return ReturnKind::Unknown;
       }
       return argKind;
     }
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       return ReturnKind::Unknown;
     }
     if ((builtinName == "plus" || builtinName == "minus" ||
@@ -174,55 +169,53 @@ ReturnKind TypeCheckerInference::inferScalarBuiltinReturnKind(
         !inferStructReturnPath(expr, params, locals).empty()) {
       return ReturnKind::Array;
     }
-    const ReturnKind left = inferExprReturnKind(expr.args[0], params, locals);
-    const ReturnKind right = inferExprReturnKind(expr.args[1], params, locals);
+    const ReturnKind left = inferExprReturnKind(expr.args()[0], params, locals);
+    const ReturnKind right = inferExprReturnKind(expr.args()[1], params, locals);
     return combineInferredNumericKinds(left, right);
   }
 
-  if (getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
+  if (getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name()))) {
     handled = true;
-    if (expr.args.size() != 3) {
+    if (expr.args().size() != 3) {
       return ReturnKind::Unknown;
     }
-    ReturnKind result = inferExprReturnKind(expr.args[0], params, locals);
-    result = combineInferredNumericKinds(
-        result, inferExprReturnKind(expr.args[1], params, locals));
-    result = combineInferredNumericKinds(
-        result, inferExprReturnKind(expr.args[2], params, locals));
+    ReturnKind result = inferExprReturnKind(expr.args()[0], params, locals);
+    result =
+        combineInferredNumericKinds(result, inferExprReturnKind(expr.args()[1], params, locals));
+    result =
+        combineInferredNumericKinds(result, inferExprReturnKind(expr.args()[2], params, locals));
     return result;
   }
 
-  if (getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
+  if (getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name()))) {
     handled = true;
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       return ReturnKind::Unknown;
     }
-    ReturnKind result = inferExprReturnKind(expr.args[0], params, locals);
-    result = combineInferredNumericKinds(
-        result, inferExprReturnKind(expr.args[1], params, locals));
+    ReturnKind result = inferExprReturnKind(expr.args()[0], params, locals);
+    result =
+        combineInferredNumericKinds(result, inferExprReturnKind(expr.args()[1], params, locals));
     return result;
   }
 
-  if (getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
+  if (getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name()))) {
     handled = true;
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return ReturnKind::Unknown;
     }
-    const ReturnKind argKind =
-        inferExprReturnKind(expr.args.front(), params, locals);
+    const ReturnKind argKind = inferExprReturnKind(expr.args().front(), params, locals);
     if (argKind == ReturnKind::Bool || argKind == ReturnKind::Void) {
       return ReturnKind::Unknown;
     }
     return argKind;
   }
 
-  if (getBuiltinSaturateName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
+  if (getBuiltinSaturateName(expr, builtinName, nameResolver_.allowMathBareName(expr.name()))) {
     handled = true;
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return ReturnKind::Unknown;
     }
-    const ReturnKind argKind =
-        inferExprReturnKind(expr.args.front(), params, locals);
+    const ReturnKind argKind = inferExprReturnKind(expr.args().front(), params, locals);
     if (argKind == ReturnKind::Bool || argKind == ReturnKind::Void) {
       return ReturnKind::Unknown;
     }
@@ -231,34 +224,34 @@ ReturnKind TypeCheckerInference::inferScalarBuiltinReturnKind(
 
   if (getBuiltinConvertName(expr, builtinName)) {
     handled = true;
-    if (expr.templateArgs.size() != 1) {
+    if (expr.templateArgs().size() != 1) {
       return ReturnKind::Unknown;
     }
-    return returnKindForTypeName(expr.templateArgs.front());
+    return returnKindForTypeName(expr.templateArgs().front());
   }
 
   if (getBuiltinMutationName(expr, builtinName)) {
     handled = true;
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return ReturnKind::Unknown;
     }
-    return inferExprReturnKind(expr.args.front(), params, locals);
+    return inferExprReturnKind(expr.args().front(), params, locals);
   }
 
   if (isSimpleCallName(expr, "move")) {
     handled = true;
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       return ReturnKind::Unknown;
     }
-    return inferExprReturnKind(expr.args.front(), params, locals);
+    return inferExprReturnKind(expr.args().front(), params, locals);
   }
 
   if (isAssignCall(expr)) {
     handled = true;
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       return ReturnKind::Unknown;
     }
-    return inferExprReturnKind(expr.args[1], params, locals);
+    return inferExprReturnKind(expr.args()[1], params, locals);
   }
 
   return ReturnKind::Unknown;

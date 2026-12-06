@@ -19,7 +19,7 @@ TEST_CASE("reflection codegen ast-semantic dump uses canonical helper order") {
   const size_t isDefaultPos = ast.find("/Pair/IsDefault(");
   const size_t clonePos = ast.find("/Pair/Clone(");
   const size_t debugPrintPos = ast.find("/Pair/DebugPrint(");
-  const size_t pairStructPos = ast.find("/Pair()");
+  const size_t pairStructPos = ast.find("] /Pair()");
 
   REQUIRE(equalPos != std::string::npos);
   REQUIRE(notEqualPos != std::string::npos);

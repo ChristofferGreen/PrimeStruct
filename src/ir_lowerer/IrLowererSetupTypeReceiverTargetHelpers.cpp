@@ -12,17 +12,17 @@ namespace primec::ir_lowerer {
 namespace {
 
 std::string resolveScopedMethodPath(const Expr &expr) {
-  if (!expr.name.empty() && expr.name.front() == '/') {
-    return expr.name;
+  if (!expr.name().empty() && expr.name().front() == '/') {
+    return expr.name();
   }
-  if (!expr.namespacePrefix.empty()) {
-    std::string scoped = expr.namespacePrefix;
+  if (!expr.namespacePrefix().empty()) {
+    std::string scoped = expr.namespacePrefix();
     if (!scoped.empty() && scoped.front() != '/') {
       scoped.insert(scoped.begin(), '/');
     }
-    return scoped + "/" + expr.name;
+    return scoped + "/" + expr.name();
   }
-  return expr.name;
+  return expr.name();
 }
 
 std::string resolveStructTypePathFromName(const std::string &typeName,
@@ -148,10 +148,10 @@ bool resolveMethodCallReceiverExpr(const Expr &callExpr,
                                    std::string &errorOut) {
   receiverOut = nullptr;
 
-  if (callExpr.kind != Expr::Kind::Call || callExpr.isBinding || !callExpr.isMethodCall) {
+  if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding || !callExpr.isMethodCall) {
     return false;
   }
-  if (callExpr.args.empty()) {
+  if (callExpr.args().empty()) {
     errorOut = "method call missing receiver";
     return false;
   }
@@ -192,7 +192,7 @@ bool resolveMethodCallReceiverExpr(const Expr &callExpr,
        isBuiltinKeyValueContainsOrTryAtCall ||
        (isArrayCountCall && isArrayCountCall(callExpr, localsIn)) ||
        (isVectorCapacityCall && isVectorCapacityCall(callExpr, localsIn)));
-  const Expr &receiver = callExpr.args.front();
+  const Expr &receiver = callExpr.args().front();
   if (isEntryArgsName && isEntryArgsName(receiver, localsIn)) {
     if (allowBuiltinFallback) {
       return false;
@@ -324,25 +324,25 @@ std::string resolveMethodReceiverTypeNameFromCallExpr(const Expr &receiverCallEx
            scopedName.rfind("/std/gfx/Buffer__t", 0) == 0 ||
            scopedName.rfind("/std/gfx/experimental/Buffer__t", 0) == 0;
   };
-  if (receiverCallExpr.kind == Expr::Kind::Call && receiverCallExpr.templateArgs.size() == 1 &&
+  if (receiverCallExpr.kind() == Expr::Kind::Call && receiverCallExpr.templateArgs().size() == 1 &&
       isBufferConstructorCall(receiverCallExpr)) {
     return "Buffer";
   }
   std::string collection;
   if (getBuiltinCollectionName(receiverCallExpr, collection)) {
-    if (collection == "array" && receiverCallExpr.templateArgs.size() == 1) {
+    if (collection == "array" && receiverCallExpr.templateArgs().size() == 1) {
       return "array";
     }
-    if (collection == "vector" && receiverCallExpr.templateArgs.size() == 1) {
+    if (collection == "vector" && receiverCallExpr.templateArgs().size() == 1) {
       return "vector";
     }
-    if (collection == "map" && receiverCallExpr.templateArgs.size() == 2) {
+    if (collection == "map" && receiverCallExpr.templateArgs().size() == 2) {
       return "map";
     }
-    if (collection == "Buffer" && receiverCallExpr.templateArgs.size() == 1) {
+    if (collection == "Buffer" && receiverCallExpr.templateArgs().size() == 1) {
       return "Buffer";
     }
-    if (collection == "soa" && receiverCallExpr.templateArgs.size() == 1) {
+    if (collection == "soa" && receiverCallExpr.templateArgs().size() == 1) {
       return "soa";
     }
   }
@@ -367,14 +367,14 @@ bool inferBuiltinAccessReceiverResultKind(const Expr &receiverCallExpr,
   }
 
   std::string accessName;
-  if (!(receiverCallExpr.kind == Expr::Kind::Call &&
+  if (!(receiverCallExpr.kind() == Expr::Kind::Call &&
         (getBuiltinArrayAccessName(receiverCallExpr, accessName) ||
          isSimpleCallName(receiverCallExpr, "at")) &&
-        receiverCallExpr.args.size() == 2)) {
+        receiverCallExpr.args().size() == 2)) {
     return false;
   }
 
-  const Expr &accessReceiver = receiverCallExpr.args.front();
+  const Expr &accessReceiver = receiverCallExpr.args().front();
   auto assignKind = [&](LocalInfo::ValueKind valueKind) {
     if (valueKind == LocalInfo::ValueKind::Unknown) {
       return false;
@@ -392,13 +392,13 @@ bool inferBuiltinAccessReceiverResultKind(const Expr &receiverCallExpr,
     return false;
   };
 
-  if (accessReceiver.kind == Expr::Kind::Name) {
+  if (accessReceiver.kind() == Expr::Kind::Name) {
     const LocalInfo::ValueKind inferredReceiverKind =
         inferExprKind ? inferExprKind(accessReceiver, localsIn) : LocalInfo::ValueKind::Unknown;
     if (inferredReceiverKind == LocalInfo::ValueKind::String) {
       return assignKind(LocalInfo::ValueKind::Int32);
     }
-    auto localIt = localsIn.find(accessReceiver.name);
+    auto localIt = localsIn.find(accessReceiver.name());
     if (localIt == localsIn.end()) {
       return false;
     }
@@ -425,7 +425,7 @@ bool inferBuiltinAccessReceiverResultKind(const Expr &receiverCallExpr,
     return false;
   }
 
-  if (accessReceiver.kind != Expr::Kind::Call) {
+  if (accessReceiver.kind() != Expr::Kind::Call) {
     return false;
   }
 
@@ -434,7 +434,7 @@ bool inferBuiltinAccessReceiverResultKind(const Expr &receiverCallExpr,
     if (collectionName == "string") {
       return assignKind(LocalInfo::ValueKind::Int32);
     }
-    if (assignCollectionKind(collectionName, accessReceiver.templateArgs)) {
+    if (assignCollectionKind(collectionName, accessReceiver.templateArgs())) {
       return true;
     }
   }
@@ -472,10 +472,10 @@ bool inferBuiltinAccessReceiverResultKind(const Expr &receiverCallExpr,
 
 bool isSoaVectorReceiverExpr(const Expr &receiverExpr, const LocalMap &localsIn) {
   auto isWrappedSoaVectorLocal = [&](const Expr &candidate, bool fromArgsPack) {
-    if (candidate.kind != Expr::Kind::Name) {
+    if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
-    auto it = localsIn.find(candidate.name);
+    auto it = localsIn.find(candidate.name());
     if (it == localsIn.end() || !it->second.isSoaVector) {
       return false;
     }
@@ -483,24 +483,23 @@ bool isSoaVectorReceiverExpr(const Expr &receiverExpr, const LocalMap &localsIn)
     return (kind == LocalInfo::Kind::Reference && it->second.referenceToVector) ||
            (kind == LocalInfo::Kind::Pointer && it->second.pointerToVector);
   };
-  if (receiverExpr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(receiverExpr.name);
+  if (receiverExpr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(receiverExpr.name());
     return it != localsIn.end() && it->second.isSoaVector;
   }
-  if (receiverExpr.kind == Expr::Kind::Call) {
+  if (receiverExpr.kind() == Expr::Kind::Call) {
     std::string collection;
     if (getBuiltinCollectionName(receiverExpr, collection) && collection == "soa") {
       return true;
     }
-    if (isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args.size() == 1) {
-      const Expr &derefTarget = receiverExpr.args.front();
+    if (isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args().size() == 1) {
+      const Expr &derefTarget = receiverExpr.args().front();
       if (isWrappedSoaVectorLocal(derefTarget, false)) {
         return true;
       }
       std::string accessName;
-      if (getBuiltinArrayAccessName(derefTarget, accessName) &&
-          derefTarget.args.size() == 2 &&
-          isWrappedSoaVectorLocal(derefTarget.args.front(), true)) {
+      if (getBuiltinArrayAccessName(derefTarget, accessName) && derefTarget.args().size() == 2 &&
+          isWrappedSoaVectorLocal(derefTarget.args().front(), true)) {
         return true;
       }
     }
@@ -514,33 +513,33 @@ bool resolveMethodReceiverTypeFromNameExpr(const Expr &receiverNameExpr,
                                            std::string &typeNameOut,
                                            std::string &resolvedTypePathOut,
                                            std::string &errorOut) {
-  if (receiverNameExpr.kind != Expr::Kind::Name) {
+  if (receiverNameExpr.kind() != Expr::Kind::Name) {
     errorOut = "internal method receiver type resolution requires name expression";
     return false;
   }
 
-  auto it = localsIn.find(receiverNameExpr.name);
+  auto it = localsIn.find(receiverNameExpr.name());
   if (it == localsIn.end()) {
-    if (receiverNameExpr.name == "FileError") {
+    if (receiverNameExpr.name() == "FileError") {
       typeNameOut = "FileError";
       resolvedTypePathOut = "/std/file/FileError";
       return true;
     }
-    if (receiverNameExpr.name == "ImageError") {
+    if (receiverNameExpr.name() == "ImageError") {
       typeNameOut = "ImageError";
       resolvedTypePathOut = "/std/image/ImageError";
       return true;
     }
-    if (receiverNameExpr.name == "ContainerError") {
+    if (receiverNameExpr.name() == "ContainerError") {
       typeNameOut = "ContainerError";
       resolvedTypePathOut = collection_helpers::kCanonicalContainerErrorType;
       return true;
     }
-    if (receiverNameExpr.name == "GfxError") {
+    if (receiverNameExpr.name() == "GfxError") {
       typeNameOut = "GfxError";
       return true;
     }
-    errorOut = "native backend does not know identifier: " + receiverNameExpr.name;
+    errorOut = "native backend does not know identifier: " + receiverNameExpr.name();
     return false;
   }
   CanonicalReceiverType canonical;
@@ -650,16 +649,17 @@ bool resolveReceiverTypeFromCallExpr(const Expr &receiverExpr,
   auto resolveDereferencedCollectionOrFileErrorReceiver = [&](const Expr &targetExpr,
                                                               std::string &typeNameOut,
                                                               std::string &resolvedTypePathOut) {
-    if (targetExpr.kind == Expr::Kind::Name) {
-      auto localIt = localsIn.find(targetExpr.name);
+    if (targetExpr.kind() == Expr::Kind::Name) {
+      auto localIt = localsIn.find(targetExpr.name());
       return localIt != localsIn.end() && classifyLocal(localIt->second, false, typeNameOut, resolvedTypePathOut);
     }
 
     std::string derefAccessName;
-    if (targetExpr.kind == Expr::Kind::Call &&
-        (getBuiltinArrayAccessName(targetExpr, derefAccessName) || isSimpleCallName(targetExpr, "at")) &&
-        targetExpr.args.size() == 2 && targetExpr.args.front().kind == Expr::Kind::Name) {
-      auto localIt = localsIn.find(targetExpr.args.front().name);
+    if (targetExpr.kind() == Expr::Kind::Call &&
+        (getBuiltinArrayAccessName(targetExpr, derefAccessName) ||
+         isSimpleCallName(targetExpr, "at")) &&
+        targetExpr.args().size() == 2 && targetExpr.args().front().kind() == Expr::Kind::Name) {
+      auto localIt = localsIn.find(targetExpr.args().front().name());
       return localIt != localsIn.end() && localIt->second.isArgsPack &&
              classifyLocal(localIt->second, true, typeNameOut, resolvedTypePathOut);
     }
@@ -671,11 +671,12 @@ bool resolveReceiverTypeFromCallExpr(const Expr &receiverExpr,
   std::string resolvedTypePathOut;
 
   std::string accessName;
-  if ((getBuiltinArrayAccessName(receiverExpr, accessName) || isSimpleCallName(receiverExpr, "at")) &&
-      receiverExpr.args.size() == 2) {
-    const Expr &accessReceiver = receiverExpr.args.front();
-    if (accessReceiver.kind == Expr::Kind::Name) {
-      auto localIt = localsIn.find(accessReceiver.name);
+  if ((getBuiltinArrayAccessName(receiverExpr, accessName) ||
+       isSimpleCallName(receiverExpr, "at")) &&
+      receiverExpr.args().size() == 2) {
+    const Expr &accessReceiver = receiverExpr.args().front();
+    if (accessReceiver.kind() == Expr::Kind::Name) {
+      auto localIt = localsIn.find(accessReceiver.name());
       if (localIt != localsIn.end() && localIt->second.isArgsPack) {
         if (localIt->second.isFileError &&
             (localIt->second.argsPackElementKind == LocalInfo::Kind::Value ||
@@ -727,29 +728,32 @@ bool resolveReceiverTypeFromCallExpr(const Expr &receiverExpr,
     }
   }
 
-  if (typeNameOut.empty() && resolvedTypePathOut.empty() && isSimpleCallName(receiverExpr, "dereference") &&
-      receiverExpr.args.size() == 1) {
-    const Expr &targetExpr = receiverExpr.args.front();
+  if (typeNameOut.empty() && resolvedTypePathOut.empty() &&
+      isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args().size() == 1) {
+    const Expr &targetExpr = receiverExpr.args().front();
     resolveDereferencedCollectionOrFileErrorReceiver(targetExpr, typeNameOut, resolvedTypePathOut);
   }
 
   if (typeNameOut.empty() && resolvedTypePathOut.empty()) {
     auto isBareKeyValueAccessReceiverProbeExpr = [&](const Expr &candidateExpr) {
-      if (candidateExpr.kind != Expr::Kind::Call || candidateExpr.args.size() != 2) {
+      if (candidateExpr.kind() != Expr::Kind::Call || candidateExpr.args().size() != 2) {
         return false;
       }
       std::string localAccessName;
-      return (getBuiltinArrayAccessName(candidateExpr, localAccessName) || isSimpleCallName(candidateExpr, "at")) &&
-             resolveCollectionPairTypeInfo(candidateExpr.args.front(), localsIn, {}, semanticProgram, semanticIndex)
+      return (getBuiltinArrayAccessName(candidateExpr, localAccessName) ||
+              isSimpleCallName(candidateExpr, "at")) &&
+             resolveCollectionPairTypeInfo(
+                 candidateExpr.args().front(), localsIn, {}, semanticProgram, semanticIndex)
                  .isKeyValueTarget;
     };
     if (isBareKeyValueAccessReceiverProbeExpr(receiverExpr)) {
       typeNameOut = "map";
     } else {
       auto isBareKeyValueTryAtReceiverProbeExpr = [&](const Expr &candidateExpr) {
-        return candidateExpr.kind == Expr::Kind::Call && candidateExpr.args.size() == 2 &&
+        return candidateExpr.kind() == Expr::Kind::Call && candidateExpr.args().size() == 2 &&
                isSimpleCallName(candidateExpr, "tryAt") &&
-               resolveCollectionPairTypeInfo(candidateExpr.args.front(), localsIn, {}, semanticProgram, semanticIndex)
+               resolveCollectionPairTypeInfo(
+                   candidateExpr.args().front(), localsIn, {}, semanticProgram, semanticIndex)
                    .isKeyValueTarget;
       };
       const bool blocksExplicitKeyValueReceiverProbeKindFallback =
@@ -769,11 +773,12 @@ bool resolveReceiverTypeFromCallExpr(const Expr &receiverExpr,
       typeNameOut = resolveMethodReceiverTypeNameFromCallExpr(receiverExpr, inferredKind, resolveExprPath);
       if (typeNameOut.empty() && !blocksExplicitKeyValueReceiverProbeKindFallback &&
           !blocksBareKeyValueAccessReceiverProbeKindFallback &&
-          !blocksBareKeyValueTryAtReceiverProbeKindFallback && !blocksExplicitVectorReceiverProbeKindFallback &&
-          receiverExpr.isMethodCall && receiverExpr.args.size() == 2) {
+          !blocksBareKeyValueTryAtReceiverProbeKindFallback &&
+          !blocksExplicitVectorReceiverProbeKindFallback && receiverExpr.isMethodCall &&
+          receiverExpr.args().size() == 2) {
         std::string builtinAccessName;
         if (getBuiltinArrayAccessName(receiverExpr, builtinAccessName) && inferExprKind &&
-            inferExprKind(receiverExpr.args.front(), localsIn) == LocalInfo::ValueKind::String) {
+            inferExprKind(receiverExpr.args().front(), localsIn) == LocalInfo::ValueKind::String) {
           typeNameOut = "i32";
         }
       }
@@ -837,13 +842,13 @@ bool resolveMethodReceiverTarget(const Expr &receiverExpr,
   typeNameOut.clear();
   resolvedTypePathOut.clear();
 
-  if (receiverExpr.kind == Expr::Kind::Name) {
+  if (receiverExpr.kind() == Expr::Kind::Name) {
     if (resolveMethodReceiverTypeFromNameExpr(
             receiverExpr, localsIn, methodName, typeNameOut, resolvedTypePathOut, errorOut)) {
       return true;
     }
-    const std::string resolvedStructType =
-        resolveStructTypePathFromName(receiverExpr.name, receiverExpr.namespacePrefix, importAliases, structNames);
+    const std::string resolvedStructType = resolveStructTypePathFromName(
+        receiverExpr.name(), receiverExpr.namespacePrefix(), importAliases, structNames);
     if (!resolvedStructType.empty()) {
       errorOut.clear();
       resolvedTypePathOut = resolvedStructType;
@@ -851,7 +856,7 @@ bool resolveMethodReceiverTarget(const Expr &receiverExpr,
     }
     return false;
   }
-  if (receiverExpr.kind == Expr::Kind::Call) {
+  if (receiverExpr.kind() == Expr::Kind::Call) {
     // Step 1c (docs/ReceiverTargetResolutionConsolidation.md): RT3b's
     // Call-kind classification is now delegated entirely to
     // resolveReceiverTypeFromCallExpr, the independently-written

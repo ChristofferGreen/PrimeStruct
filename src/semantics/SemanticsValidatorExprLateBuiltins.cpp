@@ -16,7 +16,7 @@ bool TypeCheckerExprs::validateExprLateBuiltins(
   // `File<Mode>(path)` stays the builtin handle next to a user struct named `File`.
   if (state_.defMap.find(resolved) != state_.defMap.end() && !resolvedMethod &&
       !(isSimpleCallName(expr, "File") &&
-        isBuiltinFileHandleCall(expr.templateArgs.size(), resolved))) {
+        isBuiltinFileHandleCall(expr.templateArgs().size(), resolved))) {
     return true;
   }
   bool handledTryBuiltin = false;

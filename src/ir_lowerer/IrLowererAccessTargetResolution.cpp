@@ -97,10 +97,9 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
   CollectionPairTypeInfo info;
   const auto peelLocationWrappers = [&](const Expr &expr) {
     const Expr *current = &expr;
-    while (current->kind == Expr::Kind::Call &&
-           isSimpleCallName(*current, "location") &&
-           current->args.size() == 1) {
-      current = &current->args.front();
+    while (current->kind() == Expr::Kind::Call && isSimpleCallName(*current, "location") &&
+           current->args().size() == 1) {
+      current = &current->args().front();
     }
     return current;
   };
@@ -169,14 +168,13 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
                                          bool dereferenced) {
     const Expr *accessReceiver = peelLocationWrappers(candidate);
     bool receiverDereferenced = dereferenced;
-    while (accessReceiver->kind == Expr::Kind::Call &&
-           isSimpleCallName(*accessReceiver, "dereference") &&
-           accessReceiver->args.size() == 1) {
+    while (accessReceiver->kind() == Expr::Kind::Call &&
+           isSimpleCallName(*accessReceiver, "dereference") && accessReceiver->args().size() == 1) {
       receiverDereferenced = true;
-      accessReceiver = peelLocationWrappers(accessReceiver->args.front());
+      accessReceiver = peelLocationWrappers(accessReceiver->args().front());
     }
-    if (accessReceiver->kind == Expr::Kind::Name) {
-      auto it = localsIn.find(accessReceiver->name);
+    if (accessReceiver->kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(accessReceiver->name());
       if (it != localsIn.end() && populateFromArgsPackElement(it->second, false)) {
         info.isWrappedKeyValueTarget = info.isWrappedKeyValueTarget && !receiverDereferenced;
         return true;
@@ -185,13 +183,13 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
     return false;
   };
 
-  if (target.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(target.name);
+  if (target.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(target.name());
     if (it != localsIn.end() && populateFromArgsPackElement(it->second, false)) {
       return info;
     }
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     std::string preSemanticAccessName;
     std::string preSemanticKeyValueHelperName;
     const std::string preSemanticScopedPath = resolveScopedCallPath(target);
@@ -202,11 +200,10 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
         !target.isMethodCall &&
         (isExplicitKeyValueAccessHelperPath(preSemanticScopedPath) ||
          preSemanticAliasKeyValueAccess) &&
-        target.args.size() == 2;
-    if (((getBuiltinArrayAccessName(target, preSemanticAccessName) &&
-          target.args.size() == 2) ||
+        target.args().size() == 2;
+    if (((getBuiltinArrayAccessName(target, preSemanticAccessName) && target.args().size() == 2) ||
          preSemanticExplicitKeyValueAccess) &&
-        resolveArgsPackAccessTarget(target.args.front(), false)) {
+        resolveArgsPackAccessTarget(target.args().front(), false)) {
       return info;
     }
   }
@@ -219,14 +216,14 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
   if (hasSemanticTargetFact) {
     return {};
   }
-  if (target.kind == Expr::Kind::Name) {
+  if (target.kind() == Expr::Kind::Name) {
     if (target.semanticNodeId != 0 && resolveCallCollectionPairTypeInfo) {
       CollectionPairTypeInfo inferred;
       if (resolveCallCollectionPairTypeInfo(target, inferred)) {
         return inferred;
       }
     }
-    auto it = localsIn.find(target.name);
+    auto it = localsIn.find(target.name());
     if (it != localsIn.end()) {
       populateFromDirectLocal(it->second, false);
     }
@@ -238,11 +235,11 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
     }
     return info;
   }
-  if (target.kind == Expr::Kind::Call) {
-    if (isSimpleCallName(target, "dereference") && target.args.size() == 1) {
-      const Expr &derefTarget = target.args.front();
-      if (derefTarget.kind == Expr::Kind::Name) {
-        auto it = localsIn.find(derefTarget.name);
+  if (target.kind() == Expr::Kind::Call) {
+    if (isSimpleCallName(target, "dereference") && target.args().size() == 1) {
+      const Expr &derefTarget = target.args().front();
+      if (derefTarget.kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(derefTarget.name());
         if (it != localsIn.end() && populateFromDirectLocal(it->second, true)) {
           return info;
         }
@@ -250,14 +247,12 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
       std::string derefAccessName;
       const std::string derefScopedPath = resolveScopedCallPath(derefTarget);
       const bool isDerefKeyValueAccess =
-          derefTarget.kind == Expr::Kind::Call &&
+          derefTarget.kind() == Expr::Kind::Call &&
           ((getBuiltinArrayAccessName(derefTarget, derefAccessName) &&
-            derefTarget.args.size() == 2) ||
-           (isExplicitKeyValueAccessHelperPath(derefScopedPath) &&
-            derefTarget.args.size() == 2));
-      if (isDerefKeyValueAccess &&
-          derefTarget.args.front().kind == Expr::Kind::Name) {
-        auto it = localsIn.find(derefTarget.args.front().name);
+            derefTarget.args().size() == 2) ||
+           (isExplicitKeyValueAccessHelperPath(derefScopedPath) && derefTarget.args().size() == 2));
+      if (isDerefKeyValueAccess && derefTarget.args().front().kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(derefTarget.args().front().name());
         if (it != localsIn.end() && populateFromArgsPackElement(it->second, true)) {
           return info;
         }
@@ -271,12 +266,11 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
         isKeyValueAccessHelperName(helperName);
     const bool isExplicitKeyValueArgsPackAccess =
         !target.isMethodCall &&
-        (isExplicitKeyValueAccessHelperPath(scopedTargetPath) ||
-         isAliasKeyValueArgsPackAccess) &&
-        target.args.size() == 2;
-    if ((getBuiltinArrayAccessName(target, accessName) && target.args.size() == 2) ||
+        (isExplicitKeyValueAccessHelperPath(scopedTargetPath) || isAliasKeyValueArgsPackAccess) &&
+        target.args().size() == 2;
+    if ((getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2) ||
         isExplicitKeyValueArgsPackAccess) {
-      if (resolveArgsPackAccessTarget(target.args.front(), false)) {
+      if (resolveArgsPackAccessTarget(target.args().front(), false)) {
         return info;
       }
     }
@@ -294,10 +288,10 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
       return directConstructorInfo;
     }
     if (getBuiltinCollectionName(target, collection) && collection == "map" &&
-        target.templateArgs.size() == 2) {
+        target.templateArgs().size() == 2) {
       info.isKeyValueTarget = true;
-      info.keyValueKeyKind = valueKindFromTypeName(target.templateArgs[0]);
-      info.keyValueValueKind = valueKindFromTypeName(target.templateArgs[1]);
+      info.keyValueKeyKind = valueKindFromTypeName(target.templateArgs()[0]);
+      info.keyValueValueKind = valueKindFromTypeName(target.templateArgs()[1]);
       return info;
     }
   }
@@ -323,7 +317,7 @@ bool inferForwardedCollectionPairTypeInfo(
     const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo,
     CollectionPairTypeInfo &targetInfoOut) {
   targetInfoOut = {};
-  if (target.kind != Expr::Kind::Call || target.isMethodCall || target.isBinding) {
+  if (target.kind() != Expr::Kind::Call || target.isMethodCall || target.isBinding) {
     return false;
   }
 
@@ -372,7 +366,7 @@ NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
     std::string &error,
     const SemanticProgram *semanticProgram,
     const SemanticProductIndex *semanticIndex) {
-  if (targetExpr.kind == Expr::Kind::StringLiteral) {
+  if (targetExpr.kind() == Expr::Kind::StringLiteral) {
     return NonLiteralStringAccessTargetResult::Stop;
   }
   const SemanticStringAccessTargetKind semanticTargetKind =
@@ -380,7 +374,7 @@ NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
   if (semanticTargetKind == SemanticStringAccessTargetKind::NonString) {
     return NonLiteralStringAccessTargetResult::Continue;
   }
-  if (targetExpr.kind == Expr::Kind::Name) {
+  if (targetExpr.kind() == Expr::Kind::Name) {
     const LocalInfo::ValueKind targetKind =
         semanticTargetKind == SemanticStringAccessTargetKind::String
             ? LocalInfo::ValueKind::String
@@ -393,7 +387,7 @@ NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
       error = "native backend only supports indexing into string literals or string bindings";
       return NonLiteralStringAccessTargetResult::Error;
     }
-    auto it = localsIn.find(targetExpr.name);
+    auto it = localsIn.find(targetExpr.name());
     if (it != localsIn.end() && it->second.kind == LocalInfo::Kind::Value &&
         it->second.valueKind == LocalInfo::ValueKind::String) {
       error = "native backend only supports indexing into string literals or string bindings";
@@ -453,13 +447,13 @@ bool isNestedBuiltinVectorElementAccess(const Expr &accessExpr,
                                         const SemanticProgram *semanticProgram,
                                         const SemanticProductIndex *semanticIndex) {
   std::string accessName;
-  if (accessExpr.kind != Expr::Kind::Call || accessExpr.args.size() != 2 ||
+  if (accessExpr.kind() != Expr::Kind::Call || accessExpr.args().size() != 2 ||
       !getBuiltinArrayAccessName(accessExpr, accessName) ||
       (accessName != "at" && accessName != "at_unsafe")) {
     return false;
   }
   const ArrayVectorAccessTargetInfo receiverInfo = resolveArrayVectorAccessTargetInfo(
-      accessExpr.args.front(), localsIn, {}, semanticProgram, semanticIndex);
+      accessExpr.args().front(), localsIn, {}, semanticProgram, semanticIndex);
   std::string elementBase;
   std::string elementArg;
   return receiverInfo.isVectorTarget && !receiverInfo.isSoaVector &&
@@ -588,8 +582,8 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     return false;
   };
 
-  if (target.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(target.name);
+  if (target.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(target.name());
     if (it != localsIn.end() && populateFromArgsPackLocal(it->second, false)) {
       return info;
     }
@@ -600,9 +594,9 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
           target, semanticProgram, semanticIndex, info, hasSemanticTargetFact) &&
       (info.elemKind != LocalInfo::ValueKind::Unknown ||
        !info.structTypeName.empty())) {
-    if (target.kind == Expr::Kind::Name && info.isVectorTarget &&
+    if (target.kind() == Expr::Kind::Name && info.isVectorTarget &&
         info.elemKind == LocalInfo::ValueKind::Unknown) {
-      if (auto it = localsIn.find(target.name);
+      if (auto it = localsIn.find(target.name());
           it != localsIn.end() && it->second.vectorStructElementSlotCount > 0) {
         info.elemSlotCount = it->second.vectorStructElementSlotCount;
       }
@@ -610,7 +604,8 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     // A vector-of-structs field (`this.routes[i]`) has no local to carry the element size: size the element type.
     if (info.isVectorTarget && !info.isSoaVector && info.elemKind == LocalInfo::ValueKind::Unknown &&
         info.elemSlotCount <= 0 && !info.elementTypeText.empty()) {
-      info.elemSlotCount = vectorElementSlotCountFromTypeText(info.elementTypeText, target.namespacePrefix);
+      info.elemSlotCount =
+          vectorElementSlotCountFromTypeText(info.elementTypeText, target.namespacePrefix());
     }
     return info;
   }
@@ -619,14 +614,14 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
       !info.isSoaVector && !info.isKeyValueTarget &&
       info.elemKind == LocalInfo::ValueKind::Unknown && info.structTypeName.empty()) {
     int32_t slots = 0;
-    if (target.kind == Expr::Kind::Name) {
-      if (auto it = localsIn.find(target.name);
+    if (target.kind() == Expr::Kind::Name) {
+      if (auto it = localsIn.find(target.name());
           it != localsIn.end() && it->second.kind == LocalInfo::Kind::Array) {
         slots = it->second.vectorStructElementSlotCount;
       }
     }
     if (slots <= 0 && !info.elementTypeText.empty()) {
-      slots = vectorElementSlotCountFromTypeText(info.elementTypeText, target.namespacePrefix);
+      slots = vectorElementSlotCountFromTypeText(info.elementTypeText, target.namespacePrefix());
     }
     if (slots > 0) {
       info.elemSlotCount = slots;
@@ -643,14 +638,14 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     return {};
   }
 
-  if (target.kind == Expr::Kind::Name) {
+  if (target.kind() == Expr::Kind::Name) {
     if (target.semanticNodeId != 0 && resolveCallArrayVectorAccessTargetInfo) {
       ArrayVectorAccessTargetInfo inferred;
       if (resolveCallArrayVectorAccessTargetInfo(target, inferred)) {
         return inferred;
       }
     }
-    auto it = localsIn.find(target.name);
+    auto it = localsIn.find(target.name());
     if (it != localsIn.end() && populateFromArgsPackLocal(it->second, false)) {
       return info;
     }
@@ -737,11 +732,10 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     }
     return info;
   }
-  if (target.kind == Expr::Kind::Call) {
-    if (isSimpleCallName(target, "dereference") &&
-        target.args.size() == 1 &&
-        target.args.front().kind == Expr::Kind::Name) {
-      auto localIt = localsIn.find(target.args.front().name);
+  if (target.kind() == Expr::Kind::Call) {
+    if (isSimpleCallName(target, "dereference") && target.args().size() == 1 &&
+        target.args().front().kind() == Expr::Kind::Name) {
+      auto localIt = localsIn.find(target.args().front().name());
       if (localIt != localsIn.end() &&
           localIt->second.isArgsPack &&
           populateFromArgsPackLocal(localIt->second, false)) {
@@ -764,16 +758,17 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
 
     auto resolveDereferencedArgsPackTarget = [&](const Expr &derefTarget) {
       std::string derefAccessName;
-      if (!(resolveArrayOrVectorAccessName(derefTarget, derefAccessName) && derefTarget.args.size() == 2)) {
+      if (!(resolveArrayOrVectorAccessName(derefTarget, derefAccessName) &&
+            derefTarget.args().size() == 2)) {
         return false;
       }
 
-      const Expr &accessReceiver = derefTarget.args.front();
-      if (accessReceiver.kind != Expr::Kind::Name) {
+      const Expr &accessReceiver = derefTarget.args().front();
+      if (accessReceiver.kind() != Expr::Kind::Name) {
         return false;
       }
 
-      auto localIt = localsIn.find(accessReceiver.name);
+      auto localIt = localsIn.find(accessReceiver.name());
       if (localIt == localsIn.end() || !localIt->second.isArgsPack) {
         return false;
       }
@@ -848,14 +843,13 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
         isKeyValueAccessHelperName(helperName);
     const bool isExplicitKeyValueArgsPackAccess =
         !target.isMethodCall &&
-        (isExplicitKeyValueAccessHelperPath(scopedTargetPath) ||
-         isAliasKeyValueArgsPackAccess) &&
-        target.args.size() == 2;
-    if ((resolveArrayOrVectorAccessName(target, accessName) && target.args.size() == 2) ||
+        (isExplicitKeyValueAccessHelperPath(scopedTargetPath) || isAliasKeyValueArgsPackAccess) &&
+        target.args().size() == 2;
+    if ((resolveArrayOrVectorAccessName(target, accessName) && target.args().size() == 2) ||
         isExplicitKeyValueArgsPackAccess) {
-      const Expr &accessReceiver = target.args.front();
-      if (accessReceiver.kind == Expr::Kind::Name) {
-        auto localIt = localsIn.find(accessReceiver.name);
+      const Expr &accessReceiver = target.args().front();
+      if (accessReceiver.kind() == Expr::Kind::Name) {
+        auto localIt = localsIn.find(accessReceiver.name());
         if (localIt != localsIn.end() && populateFromArgsPackLocal(localIt->second, false)) {
           return info;
         }
@@ -913,22 +907,22 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
         }
       }
     }
-    if (isSimpleCallName(target, "dereference") && target.args.size() == 1 &&
-        resolveDereferencedArgsPackTarget(target.args.front())) {
+    if (isSimpleCallName(target, "dereference") && target.args().size() == 1 &&
+        resolveDereferencedArgsPackTarget(target.args().front())) {
       return info;
     }
     std::string collection;
     if (getBuiltinCollectionName(target, collection) &&
         (collection == "array" || collection == "vector" || collection == "Buffer" ||
          collection == "soa") &&
-        target.templateArgs.size() == 1) {
+        target.templateArgs().size() == 1) {
       info.isArrayOrVectorTarget = true;
-      info.elemKind = valueKindFromTypeName(target.templateArgs.front());
+      info.elemKind = valueKindFromTypeName(target.templateArgs().front());
       info.isVectorTarget = (collection == "vector");
       info.isSoaVector = (collection == "soa");
       if (info.isSoaVector) {
         info.structTypeName =
-            inferExperimentalSoaVectorStructPathFromTypeName(target.templateArgs.front());
+            inferExperimentalSoaVectorStructPathFromTypeName(target.templateArgs().front());
       }
       return info;
     }

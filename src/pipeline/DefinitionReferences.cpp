@@ -85,23 +85,23 @@ private:
   }
 
   void addExpr(const Expr &expr) {
-    addTransforms(expr.transforms);
-    if (!expr.resolvedCallPath.empty()) {
-      addName(expr.resolvedCallPath);
+    addTransforms(expr.transforms());
+    if (!expr.resolvedCallPath().empty()) {
+      addName(expr.resolvedCallPath());
     }
-    if (expr.kind == Expr::Kind::Call || expr.kind == Expr::Kind::Name) {
-      addText(expr.name);
+    if (expr.kind() == Expr::Kind::Call || expr.kind() == Expr::Kind::Name) {
+      addText(expr.name());
     }
-    for (const std::string &arg : expr.templateArgs) {
+    for (const std::string &arg : expr.templateArgs()) {
       addText(arg);
     }
-    for (const Expr &arg : expr.args) {
+    for (const Expr &arg : expr.args()) {
       addExpr(arg);
     }
-    for (const Expr &body : expr.bodyArguments) {
+    for (const Expr &body : expr.bodyArguments()) {
       addExpr(body);
     }
-    for (const Expr &capture : expr.lambdaInitCaptures) {
+    for (const Expr &capture : expr.lambdaInitCaptures()) {
       addExpr(capture);
     }
   }

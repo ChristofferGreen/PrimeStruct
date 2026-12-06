@@ -13,31 +13,31 @@ primec::Definition makeDef(const std::string &fullPath) {
 
 primec::Expr makeCall(const std::string &resolvedCallPath) {
   primec::Expr call;
-  call.kind = primec::Expr::Kind::Call;
-  call.resolvedCallPath = resolvedCallPath;
+  call.setKind(primec::Expr::Kind::Call);
+  call.setResolvedCallPath(resolvedCallPath);
   return call;
 }
 
 primec::Expr makeScalarParam(const std::string &name, const std::string &typeName) {
   primec::Expr param;
-  param.kind = primec::Expr::Kind::Name;
-  param.name = name;
+  param.setKind(primec::Expr::Kind::Name);
+  param.setName(name);
   param.isBinding = true;
   primec::Transform typeTransform;
   typeTransform.name = typeName;
-  param.transforms.push_back(typeTransform);
+  param.mutableTransforms().push_back(typeTransform);
   return param;
 }
 
 primec::Expr makeStructParam(const std::string &name, const std::string &structTypeName) {
   primec::Expr param;
-  param.kind = primec::Expr::Kind::Name;
-  param.name = name;
+  param.setKind(primec::Expr::Kind::Name);
+  param.setName(name);
   param.isBinding = true;
   primec::Transform typeTransform;
   typeTransform.name = structTypeName;
   typeTransform.templateArgs = {"i32"};
-  param.transforms.push_back(typeTransform);
+  param.mutableTransforms().push_back(typeTransform);
   return param;
 }
 
@@ -45,7 +45,7 @@ primec::Expr makeMutScalarParam(const std::string &name, const std::string &type
   primec::Expr param = makeScalarParam(name, typeName);
   primec::Transform mutTransform;
   mutTransform.name = "mut";
-  param.transforms.push_back(mutTransform);
+  param.mutableTransforms().push_back(mutTransform);
   return param;
 }
 
@@ -54,9 +54,9 @@ primec::Expr makeMutScalarParam(const std::string &name, const std::string &type
 // inner expression.
 primec::Expr makeTryCall(primec::Expr inner) {
   primec::Expr call;
-  call.kind = primec::Expr::Kind::Call;
-  call.name = "try";
-  call.args.push_back(std::move(inner));
+  call.setKind(primec::Expr::Kind::Call);
+  call.setName("try");
+  call.mutableArgs().push_back(std::move(inner));
   return call;
 }
 
@@ -130,14 +130,14 @@ TEST_CASE("recursion analysis walks nested call expressions and body arguments")
   primec::Program program;
   primec::Definition loopy = makeDef("/main/loopy");
   primec::Expr whileStmt;
-  whileStmt.kind = primec::Expr::Kind::Call;
-  whileStmt.name = "while";
+  whileStmt.setKind(primec::Expr::Kind::Call);
+  whileStmt.setName("while");
   primec::Expr nestedCall = makeCall("/main/loopy");
   primec::Expr wrapper;
-  wrapper.kind = primec::Expr::Kind::Call;
-  wrapper.name = "identity";
-  wrapper.args.push_back(nestedCall);
-  whileStmt.bodyArguments.push_back(wrapper);
+  wrapper.setKind(primec::Expr::Kind::Call);
+  wrapper.setName("identity");
+  wrapper.mutableArgs().push_back(nestedCall);
+  whileStmt.mutableBodyArguments().push_back(wrapper);
   loopy.statements.push_back(whileStmt);
   program.definitions = {loopy};
 
@@ -161,7 +161,7 @@ TEST_CASE("recursion analysis ignores unresolved and external call paths") {
   primec::Program program;
   primec::Definition entry = makeDef("/main/entry");
   primec::Expr unresolvedCall;
-  unresolvedCall.kind = primec::Expr::Kind::Call;
+  unresolvedCall.setKind(primec::Expr::Kind::Call);
   entry.statements.push_back(unresolvedCall);
   entry.statements.push_back(makeCall("/std/io/print_line"));
   program.definitions = {entry};
@@ -383,7 +383,7 @@ bool ownedParameterShapeEligible(const std::string &structPath,
   primec::Expr param = makeScalarParam("handler", structPath);
   primec::Transform modeTransform;
   modeTransform.name = mode;
-  param.transforms.push_back(modeTransform);
+  param.mutableTransforms().push_back(modeTransform);
   registerDef.parameters.push_back(param);
   primec::Definition structDef = makeDef(structPath);
   primec::Transform structTransform;
@@ -406,7 +406,7 @@ libraryParameterBlocker(const std::string &structPath, const std::string &mode, 
   primec::Expr param = makeScalarParam("handler", structPath);
   primec::Transform modeTransform;
   modeTransform.name = mode;
-  param.transforms.push_back(modeTransform);
+  param.mutableTransforms().push_back(modeTransform);
   registerDef.parameters.push_back(param);
   primec::Definition structDef = makeDef(structPath);
   primec::Transform structTransform;
@@ -491,17 +491,17 @@ namespace {
 bool vectorParameterShapeEligible(const std::string &mode, bool referenced) {
   primec::Definition fill = makeDef("/main/fill");
   primec::Expr param;
-  param.kind = primec::Expr::Kind::Name;
-  param.name = "values";
+  param.setKind(primec::Expr::Kind::Name);
+  param.setName("values");
   param.isBinding = true;
   primec::Transform type;
   type.name = referenced ? "Reference" : "vector";
   type.templateArgs = {referenced ? "vector<i32>" : "i32"};
-  param.transforms.push_back(type);
+  param.mutableTransforms().push_back(type);
   if (!mode.empty()) {
     primec::Transform modeTransform;
     modeTransform.name = mode;
-    param.transforms.push_back(modeTransform);
+    param.mutableTransforms().push_back(modeTransform);
   }
   fill.parameters.push_back(param);
   addReturnTransform(fill, "void");
@@ -534,8 +534,8 @@ bool stringParameterShapeEligible(const std::function<primec::Expr(const primec:
   describe.parameters.push_back(param);
   addReturnTransform(describe, "i32");
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "text";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("text");
   describe.statements.push_back(makeBody(nameExpr));
   const std::unordered_map<std::string, const primec::Definition *> byPath = {
       {describe.fullPath, &describe}};
@@ -548,9 +548,9 @@ bool stringParameterShapeEligible(const std::function<primec::Expr(const primec:
 
 primec::Expr callOf(const std::string &name, std::vector<primec::Expr> args) {
   primec::Expr call;
-  call.kind = primec::Expr::Kind::Call;
-  call.name = name;
-  call.args = std::move(args);
+  call.setKind(primec::Expr::Kind::Call);
+  call.setName(name);
+  call.mutableArgs() = std::move(args);
   return call;
 }
 } // namespace
@@ -570,7 +570,7 @@ TEST_CASE(
 TEST_CASE("address ABI keeps a string parameter that is indexed, forwarded or mut inline") {
   const auto indexed = [](const primec::Expr &text) {
     primec::Expr index;
-    index.kind = primec::Expr::Kind::Literal;
+    index.setKind(primec::Expr::Kind::Literal);
     return callOf("at", {text, index});
   };
   const auto forwarded = [](const primec::Expr &text) { return callOf("/main/other", {text}); };

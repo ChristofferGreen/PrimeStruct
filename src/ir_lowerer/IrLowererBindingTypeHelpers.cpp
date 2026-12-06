@@ -101,8 +101,7 @@ bool validateSemanticProductBindingCoverage(const Program &program,
     if (expr.isBinding && !validateBindingExpr(scopePath, "local", expr)) {
       return false;
     }
-    return validateExprs(scopePath, expr.args) &&
-           validateExprs(scopePath, expr.bodyArguments);
+    return validateExprs(scopePath, expr.args()) && validateExprs(scopePath, expr.bodyArguments());
   };
 
   for (const auto &def : program.definitions) {
@@ -141,7 +140,7 @@ bool validateSemanticProductLocalAutoCoverage(const Program &program,
   };
 
   validateExpr = [&](const std::string &scopePath, const Expr &expr) {
-    if (expr.isBinding && expr.args.size() == 1 && expr.semanticNodeId != 0 &&
+    if (expr.isBinding && expr.args().size() == 1 && expr.semanticNodeId != 0 &&
         isLocalAutoBindingCandidate(expr)) {
       const SemanticProgramLocalAutoFact *localAutoFact =
           findSemanticProductLocalAutoFactBySemanticId(semanticIndex, expr);
@@ -262,8 +261,7 @@ bool validateSemanticProductLocalAutoCoverage(const Program &program,
         return false;
       }
     }
-    return validateExprs(scopePath, expr.args) &&
-           validateExprs(scopePath, expr.bodyArguments);
+    return validateExprs(scopePath, expr.args()) && validateExprs(scopePath, expr.bodyArguments());
   };
 
   for (const auto &def : program.definitions) {
@@ -387,8 +385,7 @@ bool validateSemanticProductCollectionSpecializationCoverage(
     if (expr.isBinding && !validateBindingExpr(scopePath, "local", expr)) {
       return false;
     }
-    return validateExprs(scopePath, expr.args) &&
-           validateExprs(scopePath, expr.bodyArguments);
+    return validateExprs(scopePath, expr.args()) && validateExprs(scopePath, expr.bodyArguments());
   };
 
   for (const auto &def : program.definitions) {
@@ -559,10 +556,10 @@ bool validateSemanticProductArrayExtentCoverage(const Program &program,
   }
 
   auto countTarget = [](const Expr &expr) -> const Expr * {
-    if (expr.kind != Expr::Kind::Call || expr.args.empty()) {
+    if (expr.kind() != Expr::Kind::Call || expr.args().empty()) {
       return nullptr;
     }
-    std::string_view name = expr.name;
+    std::string_view name = expr.name();
     if (const std::size_t slash = name.find_last_of('/');
         slash != std::string_view::npos) {
       name.remove_prefix(slash + 1);
@@ -570,7 +567,7 @@ bool validateSemanticProductArrayExtentCoverage(const Program &program,
     if (name != "count") {
       return nullptr;
     }
-    return &expr.args.front();
+    return &expr.args().front();
   };
 
   std::function<bool(const std::string &, const Expr &)> validateExpr;
@@ -585,8 +582,7 @@ bool validateSemanticProductArrayExtentCoverage(const Program &program,
 
   validateExpr = [&](const std::string &scopePath, const Expr &expr) {
     if (const Expr *target = countTarget(expr);
-        target != nullptr && target->kind == Expr::Kind::Name &&
-        expr.semanticNodeId != 0) {
+        target != nullptr && target->kind() == Expr::Kind::Name && expr.semanticNodeId != 0) {
       const SemanticProgramBindingFact *targetBindingFact =
           findSemanticProductBindingFact(semanticIndex, *target);
       const std::string targetBindingTypeText =
@@ -600,7 +596,7 @@ bool validateSemanticProductArrayExtentCoverage(const Program &program,
             std::string(semanticProgramBindingFactResolvedPath(*semanticProgram,
                                                                *targetBindingFact));
         const std::string siteDescription =
-            describeArrayExtentSite(scopePath, "count", target->name);
+            describeArrayExtentSite(scopePath, "count", target->name());
         if (targetResolvedPath.empty()) {
           error = "missing semantic-product array extent target path: " +
                   siteDescription;
@@ -612,24 +608,23 @@ bool validateSemanticProductArrayExtentCoverage(const Program &program,
         if (!validateArrayExtentFact(arrayFact,
                                      expected,
                                      "count-expression",
-                                     target->name,
+                                     target->name(),
                                      targetResolvedPath,
                                      target->semanticNodeId,
                                      targetBindingTypeText,
-                                     "count(" + target->name + ")",
+                                     "count(" + target->name() + ")",
                                      siteDescription)) {
           return false;
         }
       }
     }
-    return validateExprs(scopePath, expr.args) &&
-           validateExprs(scopePath, expr.bodyArguments);
+    return validateExprs(scopePath, expr.args()) && validateExprs(scopePath, expr.bodyArguments());
   };
 
   for (const auto &def : program.definitions) {
     for (const auto &param : def.parameters) {
-      if (!validateExprs(def.fullPath, param.args) ||
-          !validateExprs(def.fullPath, param.bodyArguments)) {
+      if (!validateExprs(def.fullPath, param.args()) ||
+          !validateExprs(def.fullPath, param.bodyArguments())) {
         return false;
       }
     }
@@ -706,7 +701,7 @@ bool typeTextUsesRawBuiltinSoaVectorLayout(const std::string &typeText) {
 }
 
 bool exprUsesRawBuiltinSoaVectorLayout(const Expr &expr) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities" ||
         isBindingQualifierName(transform.name)) {
       continue;
@@ -851,7 +846,7 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
 }
 
 LocalInfo::Kind bindingKindFromTransforms(const Expr &expr) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     const std::string normalizedName = normalizeCollectionBindingTypeName(transform.name);
     if (normalizedName == "Reference") {
       return LocalInfo::Kind::Reference;
@@ -880,7 +875,7 @@ bool isStringTypeName(const std::string &name) {
 }
 
 bool isStringBindingType(const Expr &expr) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (isBindingQualifierName(transform.name)) {
       continue;
     }
@@ -896,7 +891,7 @@ bool isStringBindingType(const Expr &expr) {
 }
 
 bool isFileErrorBindingType(const Expr &expr) {
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (isBindingQualifierName(transform.name)) {
       continue;
     }
@@ -913,7 +908,7 @@ bool isFileErrorBindingType(const Expr &expr) {
 
 LocalInfo::ValueKind bindingValueKindFromTransforms(const Expr &expr, LocalInfo::Kind kind) {
   bool sawTypeTransform = false;
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (isBindingQualifierName(transform.name)) {
       continue;
     }
@@ -968,7 +963,7 @@ void setReferenceArrayInfoFromTransforms(const Expr &expr, LocalInfo &info) {
   if (info.kind != LocalInfo::Kind::Reference && info.kind != LocalInfo::Kind::Pointer) {
     return;
   }
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if ((info.kind == LocalInfo::Kind::Reference && transform.name != "Reference") ||
         (info.kind == LocalInfo::Kind::Pointer && transform.name != "Pointer") ||
         transform.templateArgs.size() != 1) {

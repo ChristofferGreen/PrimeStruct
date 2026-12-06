@@ -42,31 +42,27 @@ bool resultErrorTypesMatch(std::string left, std::string right) {
 namespace {
 
 const Expr *resultWhyValueArgument(const Expr &expr, std::string &error) {
-  const bool methodCall =
-      expr.isMethodCall && !expr.args.empty() &&
-      expr.args.front().kind == Expr::Kind::Name &&
-      expr.args.front().name == "Result" && expr.name == "why";
-  const bool receiverArgCall =
-      !expr.isMethodCall && !expr.args.empty() &&
-      expr.args.front().kind == Expr::Kind::Name &&
-      expr.args.front().name == "Result" && expr.name == "why";
+  const bool methodCall = expr.isMethodCall && !expr.args().empty() &&
+                          expr.args().front().kind() == Expr::Kind::Name &&
+                          expr.args().front().name() == "Result" && expr.name() == "why";
+  const bool receiverArgCall = !expr.isMethodCall && !expr.args().empty() &&
+                               expr.args().front().kind() == Expr::Kind::Name &&
+                               expr.args().front().name() == "Result" && expr.name() == "why";
   const bool qualifiedCall =
       !expr.isMethodCall &&
-      ((expr.name == "why" &&
-        (expr.namespacePrefix == "Result" ||
-         expr.namespacePrefix == "/result/Result" ||
-         expr.namespacePrefix == "/std/result/Result")) ||
-       expr.name == "Result.why" ||
-       expr.sourceName == "Result.why");
+      ((expr.name() == "why" &&
+        (expr.namespacePrefix() == "Result" || expr.namespacePrefix() == "/result/Result" ||
+         expr.namespacePrefix() == "/std/result/Result")) ||
+       expr.name() == "Result.why" || expr.sourceName() == "Result.why");
   if (!methodCall && !receiverArgCall && !qualifiedCall) {
     return nullptr;
   }
   const size_t expectedArgs = (methodCall || receiverArgCall) ? 2u : 1u;
-  if (expr.args.size() != expectedArgs) {
+  if (expr.args().size() != expectedArgs) {
     error = "Result.why requires exactly one argument";
     return nullptr;
   }
-  return &expr.args[(methodCall || receiverArgCall) ? 1u : 0u];
+  return &expr.args()[(methodCall || receiverArgCall) ? 1u : 0u];
 }
 
 } // namespace
@@ -128,7 +124,7 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
     // A definition returning the stdlib Result sum returns its sum storage, whatever the
     // payload types (the semantic query fact decides when present); the legacy `Result.ok`
     // method form stays packed.
-    if (valueExpr.kind != Expr::Kind::Call || valueExpr.isMethodCall || !resolveDefinitionCall ||
+    if (valueExpr.kind() != Expr::Kind::Call || valueExpr.isMethodCall || !resolveDefinitionCall ||
         !hasImportedStdlibResultSum()) {
       return true;
     }
@@ -138,15 +134,13 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
       const SemanticProgramQueryFact *queryFact =
           findSemanticProductQueryFact(*semanticProductTargets, valueExpr);
       if (queryFact == nullptr) {
-        error = "missing semantic-product Result.why source query fact: " +
-                valueExpr.name;
+        error = "missing semantic-product Result.why source query fact: " + valueExpr.name();
         return false;
       }
       if (!queryFact->hasResultType || queryFact->resultTypeHasValue != resultInfo.hasValue ||
           resolveSemanticQueryResultErrorTypeText(semanticProductTargets, *queryFact) !=
               trimTemplateTypeText(resultInfo.errorType)) {
-        error = "stale semantic-product Result.why source query metadata: " +
-                valueExpr.name;
+        error = "stale semantic-product Result.why source query metadata: " + valueExpr.name();
         return false;
       }
       returnsResultOut = true;
@@ -176,8 +170,8 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
   auto tryEmitStdlibResultSumValue = [&](bool &emittedOut) -> bool {
     emittedOut = false;
     const Expr &valueExpr = *valueArg;
-    if (valueExpr.kind == Expr::Kind::Name) {
-      auto localIt = localsIn.find(valueExpr.name);
+    if (valueExpr.kind() == Expr::Kind::Name) {
+      auto localIt = localsIn.find(valueExpr.name());
       if (localIt != localsIn.end()) {
         const std::string &structType = localIt->second.structTypeName;
         if (structType == "/std/result/Result" ||
@@ -187,12 +181,10 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
         }
       }
     }
-    if (valueExpr.kind == Expr::Kind::Call &&
-        isSimpleCallName(valueExpr, "dereference") &&
-        valueExpr.args.size() == 1 &&
-        valueExpr.args.front().kind == Expr::Kind::Name &&
+    if (valueExpr.kind() == Expr::Kind::Call && isSimpleCallName(valueExpr, "dereference") &&
+        valueExpr.args().size() == 1 && valueExpr.args().front().kind() == Expr::Kind::Name &&
         hasImportedStdlibResultSum()) {
-      auto localIt = localsIn.find(valueExpr.args.front().name);
+      auto localIt = localsIn.find(valueExpr.args().front().name());
       if (localIt != localsIn.end() &&
           (localIt->second.kind == LocalInfo::Kind::Reference ||
            localIt->second.kind == LocalInfo::Kind::Pointer) &&
@@ -218,7 +210,7 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
 
   auto emitStdlibResultSumErrorWhy = [&](int32_t resultLocal) -> bool {
     std::string errorStructPath;
-    if (resolveStructTypeName(resultInfo.errorType, expr.namespacePrefix, errorStructPath)) {
+    if (resolveStructTypeName(resultInfo.errorType, expr.namespacePrefix(), errorStructPath)) {
       const std::string whyPath = errorStructPath + "/why";
       auto whyIt = defMap.find(whyPath);
       if (whyIt == defMap.end() || whyIt->second == nullptr ||
@@ -256,18 +248,18 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
       callLocals.emplace(payloadLocalName, payloadInfo);
 
       Expr payloadExpr;
-      payloadExpr.kind = Expr::Kind::Name;
-      payloadExpr.name = payloadLocalName;
-      payloadExpr.namespacePrefix = expr.namespacePrefix;
+      payloadExpr.setKind(Expr::Kind::Name);
+      payloadExpr.setName(payloadLocalName);
+      payloadExpr.setNamespacePrefix(expr.namespacePrefix());
 
       Expr callExpr;
-      callExpr.kind = Expr::Kind::Call;
-      callExpr.name = whyPath;
-      callExpr.namespacePrefix = expr.namespacePrefix;
+      callExpr.setKind(Expr::Kind::Call);
+      callExpr.setName(whyPath);
+      callExpr.setNamespacePrefix(expr.namespacePrefix());
       callExpr.isMethodCall = false;
       callExpr.isBinding = false;
-      callExpr.args.push_back(payloadExpr);
-      callExpr.argNames.push_back(std::nullopt);
+      callExpr.mutableArgs().push_back(payloadExpr);
+      callExpr.mutableArgNames().push_back(std::nullopt);
       return emitInlineDefinitionCall(callExpr, *whyIt->second, callLocals);
     }
 
@@ -282,13 +274,12 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
     emitInstruction(IrOpcode::LoadIndirect, 0);
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(payloadLocal));
 
-    ResultWhyExprOps payloadOps = makeResultWhyExprOps(
-        payloadLocal,
-        expr.namespacePrefix,
-        onErrorTempCounter,
-        internString,
-        allocTempLocal,
-        emitInstruction);
+    ResultWhyExprOps payloadOps = makeResultWhyExprOps(payloadLocal,
+                                                       expr.namespacePrefix(),
+                                                       onErrorTempCounter,
+                                                       internString,
+                                                       allocTempLocal,
+                                                       emitInstruction);
     return emitResultWhyCallWithComposedOps(
         expr,
         resultInfo,
@@ -352,13 +343,12 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
     return ResultWhyMethodCallEmitResult::Error;
   }
 
-  const ResultWhyExprOps resultWhyExprOps = makeResultWhyExprOps(
-      errorLocal,
-      expr.namespacePrefix,
-      onErrorTempCounter,
-      internString,
-      allocTempLocal,
-      emitInstruction);
+  const ResultWhyExprOps resultWhyExprOps = makeResultWhyExprOps(errorLocal,
+                                                                 expr.namespacePrefix(),
+                                                                 onErrorTempCounter,
+                                                                 internString,
+                                                                 allocTempLocal,
+                                                                 emitInstruction);
 
   if (instructionsOut != nullptr) {
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal));
@@ -705,9 +695,9 @@ Expr makeResultWhyErrorValueExpr(int32_t errorLocal,
   callLocals.emplace(localName, info);
 
   Expr errorExpr;
-  errorExpr.kind = Expr::Kind::Name;
-  errorExpr.name = std::move(localName);
-  errorExpr.namespacePrefix = namespacePrefix;
+  errorExpr.setKind(Expr::Kind::Name);
+  errorExpr.setName(std::move(localName));
+  errorExpr.setNamespacePrefix(namespacePrefix);
   return errorExpr;
 }
 
@@ -735,9 +725,9 @@ Expr makeResultWhyBoolErrorExpr(
   callLocals.emplace(localName, info);
 
   Expr errorExpr;
-  errorExpr.kind = Expr::Kind::Name;
-  errorExpr.name = std::move(localName);
-  errorExpr.namespacePrefix = namespacePrefix;
+  errorExpr.setKind(Expr::Kind::Name);
+  errorExpr.setName(std::move(localName));
+  errorExpr.setNamespacePrefix(namespacePrefix);
   return errorExpr;
 }
 
@@ -750,7 +740,7 @@ ResultWhyCallEmitResult emitResolvedResultWhyCall(
     const ResultWhyCallOps &ops,
     std::string &error) {
   std::string errorStructPath;
-  if (ops.resolveStructTypeName(resultInfo.errorType, expr.namespacePrefix, errorStructPath)) {
+  if (ops.resolveStructTypeName(resultInfo.errorType, expr.namespacePrefix(), errorStructPath)) {
     const std::string whyPath = errorStructPath + "/why";
     auto whyIt = defMap.find(whyPath);
     if (whyIt != defMap.end() && whyIt->second && whyIt->second->parameters.size() == 1) {
@@ -772,7 +762,7 @@ ResultWhyCallEmitResult emitResolvedResultWhyCall(
           paramTemplateArgs.empty()) {
         std::string paramStructPath;
         LocalMap callLocals = localsIn;
-        if (ops.resolveStructTypeName(paramTypeName, param.namespacePrefix, paramStructPath) &&
+        if (ops.resolveStructTypeName(paramTypeName, param.namespacePrefix(), paramStructPath) &&
             paramStructPath == errorStructPath) {
           StructSlotLayoutInfo layout;
           if (!ops.resolveStructSlotLayout(errorStructPath, layout)) {
@@ -787,21 +777,21 @@ ResultWhyCallEmitResult emitResolvedResultWhyCall(
                                     ? ops.makeBoolErrorExpr(callLocals)
                                     : ops.makeErrorValueExpr(callLocals, layout.fields.front().valueKind);
           Expr ctorExpr;
-          ctorExpr.kind = Expr::Kind::Call;
-          ctorExpr.name = errorStructPath;
-          ctorExpr.namespacePrefix = expr.namespacePrefix;
+          ctorExpr.setKind(Expr::Kind::Call);
+          ctorExpr.setName(errorStructPath);
+          ctorExpr.setNamespacePrefix(expr.namespacePrefix());
           ctorExpr.isMethodCall = false;
           ctorExpr.isBinding = false;
-          ctorExpr.args.push_back(errorValueExpr);
-          ctorExpr.argNames.push_back(std::nullopt);
+          ctorExpr.mutableArgs().push_back(errorValueExpr);
+          ctorExpr.mutableArgNames().push_back(std::nullopt);
           Expr callExpr;
-          callExpr.kind = Expr::Kind::Call;
-          callExpr.name = whyPath;
-          callExpr.namespacePrefix = expr.namespacePrefix;
+          callExpr.setKind(Expr::Kind::Call);
+          callExpr.setName(whyPath);
+          callExpr.setNamespacePrefix(expr.namespacePrefix());
           callExpr.isMethodCall = false;
           callExpr.isBinding = false;
-          callExpr.args.push_back(ctorExpr);
-          callExpr.argNames.push_back(std::nullopt);
+          callExpr.mutableArgs().push_back(ctorExpr);
+          callExpr.mutableArgNames().push_back(std::nullopt);
           return ops.emitInlineDefinitionCall(callExpr, *whyIt->second, callLocals)
                      ? ResultWhyCallEmitResult::Emitted
                      : ResultWhyCallEmitResult::Error;
@@ -812,13 +802,13 @@ ResultWhyCallEmitResult emitResolvedResultWhyCall(
                                     ? ops.makeBoolErrorExpr(callLocals)
                                     : ops.makeErrorValueExpr(callLocals, paramKindValue);
           Expr callExpr;
-          callExpr.kind = Expr::Kind::Call;
-          callExpr.name = whyPath;
-          callExpr.namespacePrefix = expr.namespacePrefix;
+          callExpr.setKind(Expr::Kind::Call);
+          callExpr.setName(whyPath);
+          callExpr.setNamespacePrefix(expr.namespacePrefix());
           callExpr.isMethodCall = false;
           callExpr.isBinding = false;
-          callExpr.args.push_back(errorValueExpr);
-          callExpr.argNames.push_back(std::nullopt);
+          callExpr.mutableArgs().push_back(errorValueExpr);
+          callExpr.mutableArgNames().push_back(std::nullopt);
           return ops.emitInlineDefinitionCall(callExpr, *whyIt->second, callLocals)
                      ? ResultWhyCallEmitResult::Emitted
                      : ResultWhyCallEmitResult::Error;
@@ -847,13 +837,13 @@ ResultWhyCallEmitResult emitResolvedResultWhyCall(
                                 ? ops.makeBoolErrorExpr(callLocals)
                                 : ops.makeErrorValueExpr(callLocals, errorKind);
       Expr callExpr;
-      callExpr.kind = Expr::Kind::Call;
-      callExpr.name = whyPath;
-      callExpr.namespacePrefix = expr.namespacePrefix;
+      callExpr.setKind(Expr::Kind::Call);
+      callExpr.setName(whyPath);
+      callExpr.setNamespacePrefix(expr.namespacePrefix());
       callExpr.isMethodCall = false;
       callExpr.isBinding = false;
-      callExpr.args.push_back(errorValueExpr);
-      callExpr.argNames.push_back(std::nullopt);
+      callExpr.mutableArgs().push_back(errorValueExpr);
+      callExpr.mutableArgNames().push_back(std::nullopt);
       return ops.emitInlineDefinitionCall(callExpr, *whyIt->second, callLocals)
                  ? ResultWhyCallEmitResult::Emitted
                  : ResultWhyCallEmitResult::Error;

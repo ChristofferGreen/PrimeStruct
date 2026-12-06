@@ -129,9 +129,8 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
   };
   const bool traceFileErrorResult =
       normalizedMethodName == "result" &&
-      (receiver.name == "FileError" ||
-       receiver.name.find("FileError") != std::string::npos ||
-       receiver.namespacePrefix.find("FileError") != std::string::npos ||
+      (receiver.name() == "FileError" || receiver.name().find("FileError") != std::string::npos ||
+       receiver.namespacePrefix().find("FileError") != std::string::npos ||
        callNamespacePrefix.find("FileError") != std::string::npos);
   std::optional<std::string> rememberedMethodTargetTraceFailure;
   auto failMethodTargetResolutionDiagnostic = [&](std::string message) -> bool {
@@ -152,14 +151,12 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
     }
     rememberMethodTargetTraceFailure(
         "resolveMethodTarget " + std::string(site) +
-        " receiver.kind=" + exprKindName(receiver.kind) +
-        " receiver.name=" + receiver.name +
-        " receiver.namespace=" + receiver.namespacePrefix +
-        " call.namespace=" + callNamespacePrefix +
-        " typeName=" + std::string(typeName) +
+        " receiver.kind=" + exprKindName(receiver.kind()) + " receiver.name=" + receiver.name() +
+        " receiver.namespace=" + receiver.namespacePrefix() +
+        " call.namespace=" + callNamespacePrefix + " typeName=" + std::string(typeName) +
         " resolvedType=" + std::string(resolvedType));
   };
-  if (receiver.kind == Expr::Kind::Name && receiver.name == "FileError" &&
+  if (receiver.kind() == Expr::Kind::Name && receiver.name() == "FileError" &&
       (normalizedMethodName == "why" || normalizedMethodName == "is_eof" ||
        normalizedMethodName == "eof" || normalizedMethodName == "status" ||
        normalizedMethodName == "result")) {
@@ -184,7 +181,7 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
       }
       return failMethodTargetResolutionDiagnostic(
           "preferredFileErrorHelperTarget empty for " + normalizedMethodName +
-          " receiver=" + receiver.name + " has:/std/file/FileError/result=" +
+          " receiver=" + receiver.name() + " has:/std/file/FileError/result=" +
           (hasDefinitionFamilyPath("/std/file/FileError/result") ? "yes" : "no") +
           " def:/std/file/FileError/result__ov1=" +
           (state_.defMap.count(overload1) > 0 ? "yes" : "no") +
@@ -197,7 +194,7 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
   }
 
   auto isStaticBinding = [&](const Expr &bindingExpr) -> bool {
-    for (const auto &transform : bindingExpr.transforms) {
+    for (const auto &transform : bindingExpr.transforms()) {
       if (transform.name == "static") {
         return true;
       }
@@ -208,36 +205,39 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
                                    const std::string &namespacePrefix) -> std::string {
     return resolveMethodTargetStructTypePath(typeName, namespacePrefix);
   };
-  if (normalizedMethodName == "ok" && receiver.kind == Expr::Kind::Name && receiver.name == "Result") {
+  if (normalizedMethodName == "ok" && receiver.kind() == Expr::Kind::Name &&
+      receiver.name() == "Result") {
     resolvedOut = "/result/ok";
     isBuiltinOut = true;
     return true;
   }
-  if (normalizedMethodName == "error" && receiver.kind == Expr::Kind::Name && receiver.name == "Result") {
+  if (normalizedMethodName == "error" && receiver.kind() == Expr::Kind::Name &&
+      receiver.name() == "Result") {
     resolvedOut = "/result/error";
     isBuiltinOut = true;
     return true;
   }
-  if (normalizedMethodName == "why" && receiver.kind == Expr::Kind::Name && receiver.name == "Result") {
+  if (normalizedMethodName == "why" && receiver.kind() == Expr::Kind::Name &&
+      receiver.name() == "Result") {
     resolvedOut = "/result/why";
     isBuiltinOut = true;
     return true;
   }
-  if ((normalizedMethodName == "map" || normalizedMethodName == "and_then" || normalizedMethodName == "map2") &&
-      receiver.kind == Expr::Kind::Name && receiver.name == "Result") {
+  if ((normalizedMethodName == "map" || normalizedMethodName == "and_then" ||
+       normalizedMethodName == "map2") &&
+      receiver.kind() == Expr::Kind::Name && receiver.name() == "Result") {
     resolvedOut = "/result/" + normalizedMethodName;
     isBuiltinOut = true;
     return true;
   }
-  if (receiver.kind == Expr::Kind::Name &&
-      findParamBinding(params, receiver.name) == nullptr &&
-      locals.find(receiver.name) == locals.end()) {
+  if (receiver.kind() == Expr::Kind::Name && findParamBinding(params, receiver.name()) == nullptr &&
+      locals.find(receiver.name()) == locals.end()) {
     std::string resolvedReceiverPath;
-    const std::string rootReceiverPath = "/" + receiver.name;
+    const std::string rootReceiverPath = "/" + receiver.name();
     if (state_.defMap.find(rootReceiverPath) != state_.defMap.end()) {
       resolvedReceiverPath = rootReceiverPath;
     } else {
-      auto importIt = importAliases_.find(receiver.name);
+      auto importIt = importAliases_.find(receiver.name());
       if (importIt != importAliases_.end()) {
         resolvedReceiverPath = importIt->second;
       }
@@ -249,7 +249,8 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
       resolvedOut = resolvedReceiverPath + "/" + normalizedMethodName;
       return true;
     }
-    const std::string resolvedType = resolveStructTypePath(receiver.name, receiver.namespacePrefix);
+    const std::string resolvedType =
+        resolveStructTypePath(receiver.name(), receiver.namespacePrefix());
     if (!resolvedType.empty()) {
       const bool isConcreteExperimentalSoaReceiver =
           isExperimentalSoaVectorSpecializedTypePath(resolvedType);
@@ -370,7 +371,8 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
         helperName);
   }
   auto isDirectKeyValueConstructorReceiverCall = [&](const Expr &receiverExpr) {
-    if (receiverExpr.kind != Expr::Kind::Call || receiverExpr.isBinding || receiverExpr.isMethodCall) {
+    if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isBinding ||
+        receiverExpr.isMethodCall) {
       return false;
     }
     return isResolvedPublishedKeyValueConstructorPath(resolveCalleePath(receiverExpr));
@@ -750,13 +752,13 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
       }
     }
     const std::string lookupNamespace =
-        !receiver.namespacePrefix.empty() ? receiver.namespacePrefix : currentNamespace;
+        !receiver.namespacePrefix().empty() ? receiver.namespacePrefix() : currentNamespace;
     const std::string elementStructPath = resolveStructTypePath(normalizedElemType, lookupNamespace);
     if (!elementStructPath.empty()) {
       auto structIt = state_.defMap.find(elementStructPath);
       if (structIt != state_.defMap.end() && structIt->second != nullptr) {
         for (const auto &stmt : structIt->second->statements) {
-          if (!stmt.isBinding || isStaticBinding(stmt) || stmt.name != normalizedMethodName) {
+          if (!stmt.isBinding || isStaticBinding(stmt) || stmt.name() != normalizedMethodName) {
             continue;
           }
           if (hasVisibleSoaHelperTargetForCurrentImports(normalizedMethodName)) {
@@ -772,13 +774,13 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
       }
     }
   }
-  if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
+  if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
     const std::string removedVectorMethodCompatibilityPath =
         receiver.isMethodCall
-            ? explicitRemovedCollectionMethodPath(receiver.name, receiver.namespacePrefix)
+            ? explicitRemovedCollectionMethodPath(receiver.name(), receiver.namespacePrefix())
             : std::string();
     std::string accessHelperName;
-    if (getBuiltinArrayAccessName(receiver, accessHelperName) && !receiver.args.empty()) {
+    if (getBuiltinArrayAccessName(receiver, accessHelperName) && !receiver.args().empty()) {
       const std::string removedKeyValueCompatibilityPath =
           getDirectKeyValueHelperCompatibilityPath(receiver, params, locals,
                                                    resolveArgsPackAccessTarget);
@@ -787,11 +789,11 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
                                                     removedKeyValueCompatibilityPath);
       }
       size_t accessReceiverIndex = 0;
-      if (!receiver.isMethodCall && hasNamedArguments(receiver.argNames)) {
+      if (!receiver.isMethodCall && hasNamedArguments(receiver.argNames())) {
         bool foundValues = false;
-        for (size_t i = 0; i < receiver.args.size(); ++i) {
-          if (i < receiver.argNames.size() && receiver.argNames[i].has_value() &&
-              *receiver.argNames[i] == "values") {
+        for (size_t i = 0; i < receiver.args().size(); ++i) {
+          if (i < receiver.argNames().size() && receiver.argNames()[i].has_value() &&
+              *receiver.argNames()[i] == "values") {
             accessReceiverIndex = i;
             foundValues = true;
             break;
@@ -801,11 +803,11 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
           accessReceiverIndex = 0;
         }
       }
-      if (accessReceiverIndex < receiver.args.size()) {
-        const Expr &accessReceiver = receiver.args[accessReceiverIndex];
+      if (accessReceiverIndex < receiver.args().size()) {
+        const Expr &accessReceiver = receiver.args()[accessReceiverIndex];
         const std::string removedVectorAccessCompatibilityPath =
             receiver.isMethodCall
-                ? explicitRemovedCollectionMethodPath(receiver.name, receiver.namespacePrefix)
+                ? explicitRemovedCollectionMethodPath(receiver.name(), receiver.namespacePrefix())
                 : std::string();
         const bool hasSamePathRemovedVectorAccessHelper =
             !removedVectorAccessCompatibilityPath.empty() &&
@@ -943,9 +945,10 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
             default:
               break;
           }
-          std::string resolvedElemType = resolveStructTypePath(normalizedElemType, receiver.namespacePrefix);
+          std::string resolvedElemType =
+              resolveStructTypePath(normalizedElemType, receiver.namespacePrefix());
           if (resolvedElemType.empty()) {
-            resolvedElemType = resolveTypePath(normalizedElemType, receiver.namespacePrefix);
+            resolvedElemType = resolveTypePath(normalizedElemType, receiver.namespacePrefix());
           }
           if (!resolvedElemType.empty()) {
             resolvedOut = resolvedElemType + "/" + normalizedMethodName;
@@ -964,7 +967,7 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
           return true;
         }
         if (resolveKeyValueValueType(accessReceiver, accessValueType)) {
-          std::string normalizedAccessName = receiver.name;
+          std::string normalizedAccessName = receiver.name();
           if (!normalizedAccessName.empty() &&
               normalizedAccessName.front() == '/') {
             normalizedAccessName.erase(normalizedAccessName.begin());
@@ -1034,10 +1037,9 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
               return true;
             }
             std::string resolvedValueType =
-                resolveStructTypePath(normalizedValueType, receiver.namespacePrefix);
+                resolveStructTypePath(normalizedValueType, receiver.namespacePrefix());
             if (resolvedValueType.empty()) {
-              resolvedValueType =
-                  resolveTypePath(normalizedValueType, receiver.namespacePrefix);
+              resolvedValueType = resolveTypePath(normalizedValueType, receiver.namespacePrefix());
             }
             if (!resolvedValueType.empty()) {
               resolvedOut = resolvedValueType + "/" + normalizedMethodName;
@@ -1048,7 +1050,7 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
       }
     }
   }
-  if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
+  if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
     std::string dereferencedElemType;
     if (resolveDereferencedIndexedArgsPackElementType(receiver, dereferencedElemType,
                                                        resolveArgsPackAccessTarget) &&
@@ -1095,7 +1097,7 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
       return setCollectionMethodTarget(vectorMethodTarget);
     }
   }
-  if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
+  if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
     const std::string resolvedType = resolveCalleePath(receiver);
     if (!resolvedType.empty() && state_.structNames.count(resolvedType) > 0) {
       std::string experimentalElemType;
@@ -1146,7 +1148,7 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
       return true;
     }
   }
-  if (receiver.kind == Expr::Kind::Call && !receiver.isBinding &&
+  if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding &&
       (normalizedMethodName == "count" || normalizedMethodName == "capacity" ||
        normalizedMethodName == "at" || normalizedMethodName == "at_unsafe")) {
     std::string receiverCollectionTypePath;
@@ -1161,7 +1163,7 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
       return setCollectionMethodTarget(canonicalVectorHelperTarget(normalizedMethodName));
     }
   }
-  if (receiver.kind == Expr::Kind::Call) {
+  if (receiver.kind() == Expr::Kind::Call) {
     std::string receiverCollectionTypePath;
     if (resolveCallCollectionTypePath(receiver, params, locals,
                                       receiverCollectionTypePath)) {

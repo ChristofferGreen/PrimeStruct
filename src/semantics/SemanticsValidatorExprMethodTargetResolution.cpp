@@ -238,15 +238,15 @@ std::optional<std::string> NameResolver::noImportSoaHelperCallDiagnostic(
   // builtin fallback routes some helpers to the retired soa_vector family
   // (which then fails in IR lowering) and rejects others as unknown call
   // targets. Reject every public helper uniformly here instead.
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
-      expr.args.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
+      expr.args().empty()) {
     return std::nullopt;
   }
   if (diagnostics_.currentDefinition() != nullptr &&
       diagnostics_.currentDefinition()->fullPath.rfind("/std/", 0) == 0) {
     return std::nullopt;
   }
-  std::string helperName = expr.name;
+  std::string helperName = expr.name();
   constexpr std::string_view RootedSoaPrefix = collection_helpers::kRootedSoaPrefix;
   // Earlier rewrites may already have canonicalized method sugar on an
   // explicit SoaVector<T> receiver to /std/collections/soa/<name> even
@@ -264,8 +264,9 @@ std::optional<std::string> NameResolver::noImportSoaHelperCallDiagnostic(
   if (helperName.find('/') != std::string::npos) {
     return std::nullopt;
   }
-  if (!expr.isMethodCall && !expr.namespacePrefix.empty() &&
-      expr.namespacePrefix != "/" && !collection_helpers::isCollectionFamilyRoot(expr.namespacePrefix, collection_helpers::CollectionFamily::Soa)) {
+  if (!expr.isMethodCall && !expr.namespacePrefix().empty() && expr.namespacePrefix() != "/" &&
+      !collection_helpers::isCollectionFamilyRoot(expr.namespacePrefix(),
+                                                  collection_helpers::CollectionFamily::Soa)) {
     return std::nullopt;
   }
   const bool isPublicSoaHelper =
@@ -297,9 +298,8 @@ std::optional<std::string> NameResolver::noImportSoaHelperCallDiagnostic(
   std::string ignoredElemType;
   bool receiverIsSoa = false;
   withPreservedError([&]() {
-    receiverIsSoa = resolveSoaVectorTarget(expr.args.front(), ignoredElemType,
-                                           params, locals,
-                                           resolveArgsPackAccessTargetFn);
+    receiverIsSoa = resolveSoaVectorTarget(
+        expr.args().front(), ignoredElemType, params, locals, resolveArgsPackAccessTargetFn);
     return receiverIsSoa;
   });
   if (!receiverIsSoa) {
@@ -323,12 +323,12 @@ void NameResolver::inferMethodTargetReceiverType(
     const Expr &receiver,
     std::string &typeNameOut,
     std::string &typeTemplateArgOut) {
-  if (receiver.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name)) {
+  if (receiver.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name())) {
       typeNameOut = paramBinding->typeName;
       typeTemplateArgOut = paramBinding->typeTemplateArg;
     } else {
-      auto it = locals.find(receiver.name);
+      auto it = locals.find(receiver.name());
       if (it != locals.end()) {
         typeNameOut = it->second.typeName;
         typeTemplateArgOut = it->second.typeTemplateArg;
@@ -336,7 +336,7 @@ void NameResolver::inferMethodTargetReceiverType(
     }
   }
   if (typeNameOut.empty()) {
-    if (receiver.kind == Expr::Kind::Call) {
+    if (receiver.kind() == Expr::Kind::Call) {
       BindingInfo inferredReceiverBinding;
       if (withPreservedError([&]() {
             return host_.inferBindingTypeFromInitializer(
@@ -349,7 +349,7 @@ void NameResolver::inferMethodTargetReceiverType(
     }
   }
   if (typeNameOut.empty()) {
-    if (receiver.kind == Expr::Kind::Call) {
+    if (receiver.kind() == Expr::Kind::Call) {
       auto defIt = state_.defMap.find(resolveCalleePath(receiver));
       if (defIt != state_.defMap.end() && defIt->second != nullptr) {
         BindingInfo inferredReturn;
@@ -402,7 +402,8 @@ bool NameResolver::resolveExplicitDirectCallReturnMethodTarget(
     const std::unordered_map<std::string, BindingInfo> &locals,
     std::string &resolvedOut,
     bool &isBuiltinOut) {
-  if (receiverExpr.kind != Expr::Kind::Call || receiverExpr.isBinding || receiverExpr.isMethodCall) {
+  if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isBinding ||
+      receiverExpr.isMethodCall) {
     return false;
   }
   auto defIt = state_.defMap.find(resolveCalleePath(receiverExpr));

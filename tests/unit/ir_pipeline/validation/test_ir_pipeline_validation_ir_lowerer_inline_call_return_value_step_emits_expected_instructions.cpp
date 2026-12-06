@@ -78,8 +78,8 @@ TEST_CASE("ir lowerer statements entry-execution step wires context and cleanup"
   primec::Definition entryDef;
   entryDef.fullPath = "/main";
   primec::Expr statementExpr;
-  statementExpr.kind = primec::Expr::Kind::Literal;
-  statementExpr.literalValue = 1;
+  statementExpr.setKind(primec::Expr::Kind::Literal);
+  statementExpr.setLiteralValue(1);
   entryDef.statements.push_back(statementExpr);
 
   bool sawReturn = false;
@@ -392,15 +392,15 @@ TEST_CASE("ir lowerer expr emit setup wires unary passthrough callbacks") {
   CHECK(static_cast<bool>(emitReadbackPassthroughCall));
 
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::Literal;
-  literalExpr.literalValue = 1;
+  literalExpr.setKind(primec::Expr::Kind::Literal);
+  literalExpr.setLiteralValue(1);
 
   auto assertUnaryPassthrough = [&](const primec::ir_lowerer::LowerExprEmitUnaryPassthroughCallFn &emitPassthrough,
                                     const std::string &callName) {
     primec::Expr callExpr;
-    callExpr.kind = primec::Expr::Kind::Call;
-    callExpr.name = callName;
-    callExpr.args.push_back(literalExpr);
+    callExpr.setKind(primec::Expr::Kind::Call);
+    callExpr.setName(callName);
+    callExpr.mutableArgs().push_back(literalExpr);
 
     int emitExprCalls = 0;
     std::string passError;
@@ -409,7 +409,7 @@ TEST_CASE("ir lowerer expr emit setup wires unary passthrough callbacks") {
         primec::ir_lowerer::LocalMap{},
         [&](const primec::Expr &argExpr, const primec::ir_lowerer::LocalMap &) {
           ++emitExprCalls;
-          return argExpr.kind == primec::Expr::Kind::Literal;
+          return argExpr.kind() == primec::Expr::Kind::Literal;
         },
         passError);
     CHECK(result == primec::ir_lowerer::UnaryPassthroughCallResult::Emitted);
@@ -421,9 +421,9 @@ TEST_CASE("ir lowerer expr emit setup wires unary passthrough callbacks") {
   assertUnaryPassthrough(emitReadbackPassthroughCall, "readback");
 
   primec::Expr unknownCallExpr;
-  unknownCallExpr.kind = primec::Expr::Kind::Call;
-  unknownCallExpr.name = "unknown";
-  unknownCallExpr.args.push_back(literalExpr);
+  unknownCallExpr.setKind(primec::Expr::Kind::Call);
+  unknownCallExpr.setName("unknown");
+  unknownCallExpr.mutableArgs().push_back(literalExpr);
   CHECK(emitUploadPassthroughCall(
             unknownCallExpr,
             primec::ir_lowerer::LocalMap{},
@@ -445,25 +445,25 @@ TEST_CASE("ir lowerer expr emit setup validates unary callback dependencies") {
   REQUIRE(error.empty());
 
   primec::Expr moveExpr;
-  moveExpr.kind = primec::Expr::Kind::Call;
-  moveExpr.name = "move";
+  moveExpr.setKind(primec::Expr::Kind::Call);
+  moveExpr.setName("move");
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::Literal;
-  literalExpr.literalValue = 2;
-  moveExpr.args.push_back(literalExpr);
+  literalExpr.setKind(primec::Expr::Kind::Literal);
+  literalExpr.setLiteralValue(2);
+  moveExpr.mutableArgs().push_back(literalExpr);
 
   const auto result = emitMovePassthroughCall(moveExpr, primec::ir_lowerer::LocalMap{}, {}, error);
   CHECK(result == primec::ir_lowerer::UnaryPassthroughCallResult::Error);
   CHECK(error == "native backend missing expr emit setup dependency: emitExpr");
 
   primec::Expr uploadExpr = moveExpr;
-  uploadExpr.name = "upload";
+  uploadExpr.setName("upload");
   const auto uploadResult = emitUploadPassthroughCall(uploadExpr, primec::ir_lowerer::LocalMap{}, {}, error);
   CHECK(uploadResult == primec::ir_lowerer::UnaryPassthroughCallResult::Error);
   CHECK(error == "native backend missing expr emit setup dependency: emitExpr");
 
   primec::Expr readbackExpr = moveExpr;
-  readbackExpr.name = "readback";
+  readbackExpr.setName("readback");
   const auto readbackResult = emitReadbackPassthroughCall(readbackExpr, primec::ir_lowerer::LocalMap{}, {}, error);
   CHECK(readbackResult == primec::ir_lowerer::UnaryPassthroughCallResult::Error);
   CHECK(error == "native backend missing expr emit setup dependency: emitExpr");
@@ -483,19 +483,19 @@ TEST_CASE("ir lowerer expr emit setup dispatches move passthrough step") {
   REQUIRE(error.empty());
 
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::Literal;
-  literalExpr.literalValue = 4;
+  literalExpr.setKind(primec::Expr::Kind::Literal);
+  literalExpr.setLiteralValue(4);
 
   int emitExprCalls = 0;
   auto emitExpr = [&](const primec::Expr &argExpr, const primec::ir_lowerer::LocalMap &) {
     ++emitExprCalls;
-    return argExpr.kind == primec::Expr::Kind::Literal;
+    return argExpr.kind() == primec::Expr::Kind::Literal;
   };
 
   primec::Expr moveExpr;
-  moveExpr.kind = primec::Expr::Kind::Call;
-  moveExpr.name = "move";
-  moveExpr.args.push_back(literalExpr);
+  moveExpr.setKind(primec::Expr::Kind::Call);
+  moveExpr.setName("move");
+  moveExpr.mutableArgs().push_back(literalExpr);
   CHECK(primec::ir_lowerer::runLowerExprEmitMovePassthroughStep(
             moveExpr,
             primec::ir_lowerer::LocalMap{},
@@ -506,7 +506,7 @@ TEST_CASE("ir lowerer expr emit setup dispatches move passthrough step") {
   CHECK(emitExprCalls == 1);
 
   primec::Expr unknownExpr = moveExpr;
-  unknownExpr.name = "unknown";
+  unknownExpr.setName("unknown");
   emitExprCalls = 0;
   error.clear();
   CHECK(primec::ir_lowerer::runLowerExprEmitMovePassthroughStep(
@@ -533,12 +533,12 @@ TEST_CASE("ir lowerer expr emit setup validates move dispatch dependencies") {
   REQUIRE(error.empty());
 
   primec::Expr moveExpr;
-  moveExpr.kind = primec::Expr::Kind::Call;
-  moveExpr.name = "move";
+  moveExpr.setKind(primec::Expr::Kind::Call);
+  moveExpr.setName("move");
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::Literal;
-  literalExpr.literalValue = 1;
-  moveExpr.args.push_back(literalExpr);
+  literalExpr.setKind(primec::Expr::Kind::Literal);
+  literalExpr.setLiteralValue(1);
+  moveExpr.mutableArgs().push_back(literalExpr);
 
   CHECK(primec::ir_lowerer::runLowerExprEmitMovePassthroughStep(
             moveExpr,

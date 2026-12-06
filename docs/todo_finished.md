@@ -2996,6 +2996,7 @@ are left unarchived.
 | TODO-6854 | Replace pre-lexer raw-string `text_filter` with post-lexer `TokenTree` transforms and native `Span` propaga... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6855 | Delete legacy `IrToCppEmitter` (signed overflow UB and `AddI32` mismatch) and guard host-import C++/libc co... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6856 | Guard `CompileArena::systemAllocate` against `kHeaderSize + size` overflow and replace global `operator new... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6857 | Shrink `Expr` god-struct with `std::variant` payloads and interned `SymbolId`/`TypeId` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6863 | Extract `EffectChecker` and `BorrowChecker` out of `SemanticsValidator` into standalone components | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6864 | Extract `NameResolver` and `TypeChecker` out of `SemanticsValidator` and delete `SemanticsValidatorPrivate*... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6865 | Split 6,289-line `NativeUiAppKit.mm` into cohesive AppKit units and extend `check_source_file_sizes.py` to... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |

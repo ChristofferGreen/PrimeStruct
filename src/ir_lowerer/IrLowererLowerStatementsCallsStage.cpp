@@ -283,7 +283,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
           parameterLocals.push_back(thisIt->second.index);
         }
         for (const Expr &param : def.parameters) {
-          const auto localIt = input.locals->find(param.name);
+          const auto localIt = input.locals->find(param.name());
           if (localIt == input.locals->end()) {
             errorOut =
                 "internal error: real-call target has no local for parameter: " + def.fullPath;
@@ -355,7 +355,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
             info.index = (*input.nextLocal)++;
             info.kind = LocalInfo::Kind::Value;
             info.valueKind = valueKindFromTypeName(typeName);
-            input.locals->emplace(param.name, info);
+            input.locals->emplace(param.name(), info);
           }
         }
         // Prologue: the caller left its evaluated arguments on the shared operand stack in parameter order - a
@@ -363,7 +363,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
         // block of this frame and `this` points at the block.
         uint32_t stackSlots = 0;
         for (size_t i = def.parameters.size(); i-- > 0;) {
-          const auto localIt = input.locals->find(def.parameters[i].name);
+          const auto localIt = input.locals->find(def.parameters[i].name());
           if (localIt == input.locals->end()) {
             errorOut =
                 "internal error: real-call target has no local for parameter: " + def.fullPath;
@@ -402,8 +402,9 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
           }
         }
         for (const Expr &param : def.parameters) {
-          if (const auto localIt = input.locals->find(param.name); localIt != input.locals->end()) {
-            recordParameterDebugSlot(*input.function, param.name, &param, localIt->second);
+          if (const auto localIt = input.locals->find(param.name());
+              localIt != input.locals->end()) {
+            recordParameterDebugSlot(*input.function, param.name(), &param, localIt->second);
           }
         }
       }

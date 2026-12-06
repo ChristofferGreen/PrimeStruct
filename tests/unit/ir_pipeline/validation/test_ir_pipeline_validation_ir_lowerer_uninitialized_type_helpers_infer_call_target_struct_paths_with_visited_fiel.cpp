@@ -10,10 +10,10 @@ TEST_CASE("ir lowerer uninitialized type helpers infer call target struct paths 
             appendFieldBinding("/pkg/Ctor", {"slot", "uninitialized", "i64", false});
           });
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.name == "Ctor") {
+    if (expr.name() == "Ctor") {
       return std::string("/pkg/Ctor");
     }
-    if (expr.name == "factory") {
+    if (expr.name() == "factory") {
       return std::string("/pkg/factory");
     }
     return std::string("/pkg/unknown");
@@ -27,8 +27,8 @@ TEST_CASE("ir lowerer uninitialized type helpers infer call target struct paths 
 
   std::unordered_set<std::string> visitedDefs;
   primec::Expr factoryCall;
-  factoryCall.kind = primec::Expr::Kind::Call;
-  factoryCall.name = "factory";
+  factoryCall.setKind(primec::Expr::Kind::Call);
+  factoryCall.setName("factory");
   CHECK(primec::ir_lowerer::inferStructPathFromCallTargetWithFieldBindingIndexAndVisited(
             factoryCall, resolveExprPath, fieldIndex, inferDefinitionStructReturnPath, visitedDefs) == "/pkg/FromDef");
   CHECK(visitedDefs.count("/pkg/factory") == 1);
@@ -37,17 +37,17 @@ TEST_CASE("ir lowerer uninitialized type helpers infer call target struct paths 
             .empty());
 
   primec::Expr ctorCall;
-  ctorCall.kind = primec::Expr::Kind::Call;
-  ctorCall.name = "Ctor";
+  ctorCall.setKind(primec::Expr::Kind::Call);
+  ctorCall.setName("Ctor");
   CHECK(primec::ir_lowerer::inferStructPathFromCallTargetWithFieldBindingIndexAndVisited(
             ctorCall, resolveExprPath, fieldIndex, inferDefinitionStructReturnPath, visitedDefs) == "/pkg/Ctor");
 }
 
 TEST_CASE("ir lowerer uninitialized type helpers unwrap semantic pointer-like struct query types") {
   primec::Expr queryExpr;
-  queryExpr.kind = primec::Expr::Kind::Call;
-  queryExpr.name = "at";
-  queryExpr.namespacePrefix = "/pkg";
+  queryExpr.setKind(primec::Expr::Kind::Call);
+  queryExpr.setName("at");
+  queryExpr.setNamespacePrefix("/pkg");
   queryExpr.semanticNodeId = 4401;
 
   primec::SemanticProgram semanticProgram;
@@ -106,16 +106,17 @@ TEST_CASE("ir lowerer uninitialized type helpers infer definition return paths w
   factoryDef.fullPath = "/pkg/factory";
   factoryDef.namespacePrefix = "/pkg";
   primec::Expr returnExpr;
-  returnExpr.kind = primec::Expr::Kind::Call;
-  returnExpr.name = "inner";
+  returnExpr.setKind(primec::Expr::Kind::Call);
+  returnExpr.setName("inner");
   factoryDef.returnExpr = returnExpr;
   const std::unordered_map<std::string, const primec::Definition *> defMap = {
       {"/pkg/factory", &factoryDef},
   };
 
   auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; };
-  auto inferStructReturnExprPath = [](const primec::Expr &expr, std::unordered_set<std::string> &visitedDefs) {
-    if (expr.name == "inner" && visitedDefs.count("/pkg/factory") > 0) {
+  auto inferStructReturnExprPath = [](const primec::Expr &expr,
+                                      std::unordered_set<std::string> &visitedDefs) {
+    if (expr.name() == "inner" && visitedDefs.count("/pkg/factory") > 0) {
       return std::string("/pkg/FromExpr");
     }
     return std::string();
@@ -140,16 +141,17 @@ TEST_CASE("ir lowerer uninitialized type helpers infer definition return paths f
   factoryDef.fullPath = "/pkg/factory";
   factoryDef.namespacePrefix = "/pkg";
   primec::Expr returnExpr;
-  returnExpr.kind = primec::Expr::Kind::Call;
-  returnExpr.name = "inner";
+  returnExpr.setKind(primec::Expr::Kind::Call);
+  returnExpr.setName("inner");
   factoryDef.returnExpr = returnExpr;
   const std::unordered_map<std::string, const primec::Definition *> defMap = {
       {"/pkg/factory", &factoryDef},
   };
 
   auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; };
-  auto inferStructReturnExprPath = [](const primec::Expr &expr, std::unordered_set<std::string> &visitedDefs) {
-    if (expr.name == "inner" && visitedDefs.count("/pkg/factory") > 0) {
+  auto inferStructReturnExprPath = [](const primec::Expr &expr,
+                                      std::unordered_set<std::string> &visitedDefs) {
+    if (expr.name() == "inner" && visitedDefs.count("/pkg/factory") > 0) {
       return std::string("/pkg/FromExpr");
     }
     return std::string();
@@ -188,32 +190,32 @@ TEST_CASE("ir lowerer uninitialized type helpers infer definition return paths b
   factoryDef.fullPath = "/pkg/factory";
   factoryDef.namespacePrefix = "/pkg";
   primec::Expr stepExpr;
-  stepExpr.kind = primec::Expr::Kind::Call;
-  stepExpr.name = "step";
+  stepExpr.setKind(primec::Expr::Kind::Call);
+  stepExpr.setName("step");
   factoryDef.returnExpr = stepExpr;
 
   primec::Definition stepDef;
   stepDef.fullPath = "/pkg/step";
   stepDef.namespacePrefix = "/pkg";
   primec::Expr ctorExpr;
-  ctorExpr.kind = primec::Expr::Kind::Call;
-  ctorExpr.name = "Ctor";
+  ctorExpr.setKind(primec::Expr::Kind::Call);
+  ctorExpr.setName("Ctor");
   stepDef.returnExpr = ctorExpr;
 
   primec::Definition cycleADef;
   cycleADef.fullPath = "/pkg/cycleA";
   cycleADef.namespacePrefix = "/pkg";
   primec::Expr cycleBExpr;
-  cycleBExpr.kind = primec::Expr::Kind::Call;
-  cycleBExpr.name = "cycleB";
+  cycleBExpr.setKind(primec::Expr::Kind::Call);
+  cycleBExpr.setName("cycleB");
   cycleADef.returnExpr = cycleBExpr;
 
   primec::Definition cycleBDef;
   cycleBDef.fullPath = "/pkg/cycleB";
   cycleBDef.namespacePrefix = "/pkg";
   primec::Expr cycleAExpr;
-  cycleAExpr.kind = primec::Expr::Kind::Call;
-  cycleAExpr.name = "cycleA";
+  cycleAExpr.setKind(primec::Expr::Kind::Call);
+  cycleAExpr.setName("cycleA");
   cycleBDef.returnExpr = cycleAExpr;
 
   const std::unordered_map<std::string, const primec::Definition *> defMap = {
@@ -231,10 +233,10 @@ TEST_CASE("ir lowerer uninitialized type helpers infer definition return paths b
 
   auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; };
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.kind != primec::Expr::Kind::Call) {
+    if (expr.kind() != primec::Expr::Kind::Call) {
       return std::string();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromDefinitionMapByCallTargetWithFieldIndex(
@@ -254,16 +256,16 @@ TEST_CASE("ir lowerer uninitialized type helpers infer expression struct paths b
   factoryDef.fullPath = "/pkg/factory";
   factoryDef.namespacePrefix = "/pkg";
   primec::Expr stepExpr;
-  stepExpr.kind = primec::Expr::Kind::Call;
-  stepExpr.name = "step";
+  stepExpr.setKind(primec::Expr::Kind::Call);
+  stepExpr.setName("step");
   factoryDef.returnExpr = stepExpr;
 
   primec::Definition stepDef;
   stepDef.fullPath = "/pkg/step";
   stepDef.namespacePrefix = "/pkg";
   primec::Expr ctorExpr;
-  ctorExpr.kind = primec::Expr::Kind::Call;
-  ctorExpr.name = "Ctor";
+  ctorExpr.setKind(primec::Expr::Kind::Call);
+  ctorExpr.setName("Ctor");
   stepDef.returnExpr = ctorExpr;
 
   const std::unordered_map<std::string, const primec::Definition *> defMap = {
@@ -278,10 +280,10 @@ TEST_CASE("ir lowerer uninitialized type helpers infer expression struct paths b
           });
   auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; };
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.kind != primec::Expr::Kind::Call) {
+    if (expr.kind() != primec::Expr::Kind::Call) {
       return std::string();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
   auto resolveStructFieldSlot = [](const std::string &structPath,
                                    const std::string &fieldName,
@@ -299,29 +301,29 @@ TEST_CASE("ir lowerer uninitialized type helpers infer expression struct paths b
   locals.emplace("self", localInfo);
 
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "self";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("self");
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             nameExpr, locals, defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot) ==
         "/pkg/Local");
 
   primec::Expr fieldReceiverExpr;
-  fieldReceiverExpr.kind = primec::Expr::Kind::Name;
-  fieldReceiverExpr.name = "self";
+  fieldReceiverExpr.setKind(primec::Expr::Kind::Name);
+  fieldReceiverExpr.setName("self");
   primec::Expr fieldExpr;
-  fieldExpr.kind = primec::Expr::Kind::Call;
+  fieldExpr.setKind(primec::Expr::Kind::Call);
   fieldExpr.isFieldAccess = true;
-  fieldExpr.name = "slot";
-  fieldExpr.args.push_back(fieldReceiverExpr);
+  fieldExpr.setName("slot");
+  fieldExpr.mutableArgs().push_back(fieldReceiverExpr);
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             fieldExpr, locals, defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot) ==
         "/pkg/Nested");
 
   primec::Expr unresolvedFieldExpr;
-  unresolvedFieldExpr.kind = primec::Expr::Kind::Call;
+  unresolvedFieldExpr.setKind(primec::Expr::Kind::Call);
   unresolvedFieldExpr.isFieldAccess = true;
-  unresolvedFieldExpr.name = "factory";
-  unresolvedFieldExpr.args.push_back(fieldReceiverExpr);
+  unresolvedFieldExpr.setName("factory");
+  unresolvedFieldExpr.mutableArgs().push_back(fieldReceiverExpr);
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(unresolvedFieldExpr,
                                                                                              locals,
                                                                                              defMap,
@@ -332,8 +334,8 @@ TEST_CASE("ir lowerer uninitialized type helpers infer expression struct paths b
             .empty());
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "factory";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("factory");
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             callExpr, locals, defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot) ==
         "/pkg/Ctor");
@@ -345,42 +347,42 @@ TEST_CASE("ir lowerer struct return path helpers infer implicit if expression re
   factoryDef.namespacePrefix = "/pkg";
 
   primec::Expr condExpr;
-  condExpr.kind = primec::Expr::Kind::Name;
-  condExpr.name = "usePrimary";
+  condExpr.setKind(primec::Expr::Kind::Name);
+  condExpr.setName("usePrimary");
 
   primec::Expr ctorExpr;
-  ctorExpr.kind = primec::Expr::Kind::Call;
-  ctorExpr.name = "Ctor";
+  ctorExpr.setKind(primec::Expr::Kind::Call);
+  ctorExpr.setName("Ctor");
 
   primec::Expr stepExpr;
-  stepExpr.kind = primec::Expr::Kind::Call;
-  stepExpr.name = "step";
+  stepExpr.setKind(primec::Expr::Kind::Call);
+  stepExpr.setName("step");
 
   primec::Expr thenBlock;
-  thenBlock.kind = primec::Expr::Kind::Call;
-  thenBlock.name = "then";
+  thenBlock.setKind(primec::Expr::Kind::Call);
+  thenBlock.setName("then");
   thenBlock.hasBodyArguments = true;
-  thenBlock.bodyArguments.push_back(ctorExpr);
+  thenBlock.mutableBodyArguments().push_back(ctorExpr);
 
   primec::Expr elseBlock;
-  elseBlock.kind = primec::Expr::Kind::Call;
-  elseBlock.name = "else";
+  elseBlock.setKind(primec::Expr::Kind::Call);
+  elseBlock.setName("else");
   elseBlock.hasBodyArguments = true;
-  elseBlock.bodyArguments.push_back(stepExpr);
+  elseBlock.mutableBodyArguments().push_back(stepExpr);
 
   primec::Expr ifExpr;
-  ifExpr.kind = primec::Expr::Kind::Call;
-  ifExpr.name = "if";
-  ifExpr.args = {condExpr, thenBlock, elseBlock};
-  ifExpr.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  ifExpr.setKind(primec::Expr::Kind::Call);
+  ifExpr.setName("if");
+  ifExpr.mutableArgs() = {condExpr, thenBlock, elseBlock};
+  ifExpr.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
   factoryDef.statements.push_back(ifExpr);
 
   primec::Expr condParam;
   condParam.isBinding = true;
-  condParam.name = "usePrimary";
+  condParam.setName("usePrimary");
   primec::Transform boolTransform;
   boolTransform.name = "bool";
-  condParam.transforms.push_back(boolTransform);
+  condParam.mutableTransforms().push_back(boolTransform);
   factoryDef.parameters.push_back(condParam);
 
   primec::Definition stepDef;
@@ -401,10 +403,10 @@ TEST_CASE("ir lowerer struct return path helpers infer implicit if expression re
 
   auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; };
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.kind != primec::Expr::Kind::Call) {
+    if (expr.kind() != primec::Expr::Kind::Call) {
       return std::string();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
   auto resolveStructFieldSlot = [](const std::string &, const std::string &, primec::ir_lowerer::StructSlotFieldInfo &) {
     return false;
@@ -414,8 +416,8 @@ TEST_CASE("ir lowerer struct return path helpers infer implicit if expression re
             "/pkg/factory", defMap, resolveStructTypeName, resolveExprPath, fieldIndex) == "/pkg/Ctor");
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "factory";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("factory");
   primec::ir_lowerer::LocalMap locals;
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             callExpr, locals, defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot) ==
@@ -427,8 +429,8 @@ TEST_CASE("ir lowerer uninitialized type helpers build expression struct path in
   factoryDef.fullPath = "/pkg/factory";
   factoryDef.namespacePrefix = "/pkg";
   primec::Expr ctorExpr;
-  ctorExpr.kind = primec::Expr::Kind::Call;
-  ctorExpr.name = "Ctor";
+  ctorExpr.setKind(primec::Expr::Kind::Call);
+  ctorExpr.setName("Ctor");
   factoryDef.returnExpr = ctorExpr;
 
   const std::unordered_map<std::string, const primec::Definition *> defMap = {
@@ -442,10 +444,10 @@ TEST_CASE("ir lowerer uninitialized type helpers build expression struct path in
           });
   auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; };
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.kind != primec::Expr::Kind::Call) {
+    if (expr.kind() != primec::Expr::Kind::Call) {
       return std::string();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
   auto resolveStructFieldSlot = [](const std::string &, const std::string &, primec::ir_lowerer::StructSlotFieldInfo &) {
     return false;
@@ -456,8 +458,8 @@ TEST_CASE("ir lowerer uninitialized type helpers build expression struct path in
           defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "factory";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("factory");
   primec::ir_lowerer::LocalMap locals;
   CHECK(inferStructExprPath(callExpr, locals) == "/pkg/Ctor");
 
@@ -469,18 +471,18 @@ TEST_CASE("ir lowerer uninitialized type helpers build expression struct path in
   locals.emplace("values", valuesInfo);
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 0;
+  indexExpr.setLiteralValue(0);
 
   primec::Expr accessExpr;
-  accessExpr.kind = primec::Expr::Kind::Call;
-  accessExpr.name = "at";
+  accessExpr.setKind(primec::Expr::Kind::Call);
+  accessExpr.setName("at");
   accessExpr.isMethodCall = true;
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
-  accessExpr.args = {valuesExpr, indexExpr};
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
+  accessExpr.mutableArgs() = {valuesExpr, indexExpr};
   // TODO-4900 closed (2026-09-21, TODO-5302 round 4): this used to pin a
   // real inconsistency - the method-call-sugar form of an args-pack
   // indexed access (values.at(0)) resolved empty while the
@@ -491,11 +493,11 @@ TEST_CASE("ir lowerer uninitialized type helpers build expression struct path in
   CHECK(inferStructExprPath(accessExpr, locals) == "/pkg/Ctor");
 
   primec::Expr namespacedAccessExpr;
-  namespacedAccessExpr.kind = primec::Expr::Kind::Call;
-  namespacedAccessExpr.name = "at";
-  namespacedAccessExpr.namespacePrefix = "/std/collections/map";
+  namespacedAccessExpr.setKind(primec::Expr::Kind::Call);
+  namespacedAccessExpr.setName("at");
+  namespacedAccessExpr.setNamespacePrefix("/std/collections/map");
   namespacedAccessExpr.isMethodCall = false;
-  namespacedAccessExpr.args = {valuesExpr, indexExpr};
+  namespacedAccessExpr.mutableArgs() = {valuesExpr, indexExpr};
   CHECK(inferStructExprPath(namespacedAccessExpr, locals) == "/pkg/Ctor");
 }
 
@@ -514,10 +516,10 @@ TEST_CASE("ir lowerer uninitialized type helpers specialize explicit vector retu
   const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
   auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; };
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.kind != primec::Expr::Kind::Call) {
+    if (expr.kind() != primec::Expr::Kind::Call) {
       return std::string();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
   auto resolveStructFieldSlot = [](const std::string &, const std::string &,
                                    primec::ir_lowerer::StructSlotFieldInfo &) { return false; };
@@ -527,8 +529,8 @@ TEST_CASE("ir lowerer uninitialized type helpers specialize explicit vector retu
           defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "factory";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("factory");
   primec::ir_lowerer::LocalMap locals;
 
   const std::string inferredStructPath = inferStructExprPath(callExpr, locals);
@@ -552,13 +554,13 @@ TEST_CASE("ir lowerer uninitialized type helpers infer dereference expression st
   locals.emplace("ptr", pointerInfo);
 
   primec::Expr ptrExpr;
-  ptrExpr.kind = primec::Expr::Kind::Name;
-  ptrExpr.name = "ptr";
+  ptrExpr.setKind(primec::Expr::Kind::Name);
+  ptrExpr.setName("ptr");
 
   primec::Expr dereferenceExpr;
-  dereferenceExpr.kind = primec::Expr::Kind::Call;
-  dereferenceExpr.name = "dereference";
-  dereferenceExpr.args = {ptrExpr};
+  dereferenceExpr.setKind(primec::Expr::Kind::Call);
+  dereferenceExpr.setName("dereference");
+  dereferenceExpr.mutableArgs() = {ptrExpr};
 
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             dereferenceExpr, locals, defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot) ==
@@ -572,7 +574,7 @@ TEST_CASE("ir lowerer uninitialized type helpers only infer namespaced internal 
   primec::Expr storageBinding = primec::validation_test_support::makeBindingNameExpr("storage");
   primec::Transform storageType;
   storageType.name = "/std/collections/soa_storage/SoaColumn__tc999";
-  storageBinding.transforms = {storageType};
+  storageBinding.mutableTransforms() = {storageType};
   soaVectorDef.statements = {storageBinding};
 
   primec::Definition soaColumnDef;
@@ -582,7 +584,7 @@ TEST_CASE("ir lowerer uninitialized type helpers only infer namespaced internal 
   primec::Transform dataType;
   dataType.name = "Pointer";
   dataType.templateArgs = {"/pkg/Ctor"};
-  dataBinding.transforms = {dataType};
+  dataBinding.mutableTransforms() = {dataType};
   soaColumnDef.statements = {dataBinding};
 
   primec::Definition ctorDef;
@@ -612,28 +614,28 @@ TEST_CASE("ir lowerer uninitialized type helpers only infer namespaced internal 
   locals.emplace("columns", soaInfo);
 
   primec::Expr ptrExpr;
-  ptrExpr.kind = primec::Expr::Kind::Name;
-  ptrExpr.name = "ptr";
+  ptrExpr.setKind(primec::Expr::Kind::Name);
+  ptrExpr.setName("ptr");
   primec::Expr locationExpr;
-  locationExpr.kind = primec::Expr::Kind::Call;
-  locationExpr.name = "location";
-  locationExpr.namespacePrefix = "/std/collections/soa_storage";
-  locationExpr.args = {ptrExpr};
+  locationExpr.setKind(primec::Expr::Kind::Call);
+  locationExpr.setName("location");
+  locationExpr.setNamespacePrefix("/std/collections/soa_storage");
+  locationExpr.mutableArgs() = {ptrExpr};
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             locationExpr, locals, defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot) ==
         "/pkg/Ctor");
 
   primec::Expr columnsExpr;
-  columnsExpr.kind = primec::Expr::Kind::Name;
-  columnsExpr.name = "columns";
+  columnsExpr.setKind(primec::Expr::Kind::Name);
+  columnsExpr.setName("columns");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
   primec::Expr refExpr;
-  refExpr.kind = primec::Expr::Kind::Call;
-  refExpr.name = "ref";
-  refExpr.namespacePrefix = "/std/collections/soa_storage";
-  refExpr.args = {columnsExpr, indexExpr};
+  refExpr.setKind(primec::Expr::Kind::Call);
+  refExpr.setName("ref");
+  refExpr.setNamespacePrefix("/std/collections/soa_storage");
+  refExpr.mutableArgs() = {columnsExpr, indexExpr};
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             refExpr, locals, defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot)
         .empty());
@@ -665,11 +667,9 @@ TEST_CASE(
     return false;
   };
   auto resolveExprPath = [](const primec::Expr &expr) {
-    return expr.name.empty() ? std::string() : "/" + expr.name;
+    return expr.name().empty() ? std::string() : "/" + expr.name();
   };
-  auto resolveExprPathWithoutSlash = [](const primec::Expr &expr) {
-    return expr.name;
-  };
+  auto resolveExprPathWithoutSlash = [](const primec::Expr &expr) { return expr.name(); };
   auto resolveStructFieldSlot = [](
                                     const std::string &,
                                     const std::string &,
@@ -680,8 +680,8 @@ TEST_CASE(
   const primec::ir_lowerer::LocalMap locals;
 
   primec::Expr cloneValuesExpr;
-  cloneValuesExpr.kind = primec::Expr::Kind::Call;
-  cloneValuesExpr.name = "cloneValues";
+  cloneValuesExpr.setKind(primec::Expr::Kind::Call);
+  cloneValuesExpr.setName("cloneValues");
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             cloneValuesExpr,
             locals,
@@ -693,8 +693,8 @@ TEST_CASE(
         "/std/collections/soa/SoaVector__tdd6edf08e597bb3d");  // TODO-4900: verified current hash-based specialization name
 
   primec::Expr pickBorrowedExpr;
-  pickBorrowedExpr.kind = primec::Expr::Kind::Call;
-  pickBorrowedExpr.name = "pickBorrowed";
+  pickBorrowedExpr.setKind(primec::Expr::Kind::Call);
+  pickBorrowedExpr.setName("pickBorrowed");
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             pickBorrowedExpr,
             locals,
@@ -750,14 +750,14 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage candidate
   REQUIRE(receiverIt != locals.end());
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "self";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("self");
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Call;
+  storageExpr.setKind(primec::Expr::Kind::Call);
   storageExpr.isFieldAccess = true;
-  storageExpr.name = "slot";
-  storageExpr.args.push_back(receiverExpr);
+  storageExpr.setName("slot");
+  storageExpr.mutableArgs().push_back(receiverExpr);
 
   auto findField = [](const std::string &structPath,
                       const std::string &fieldName,
@@ -778,11 +778,11 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage candidate
   CHECK(structPathOut == "/pkg/Container");
   CHECK(typeTemplateArgOut == "i64");
 
-  storageExpr.name = "missing";
+  storageExpr.setName("missing");
   CHECK_FALSE(primec::ir_lowerer::resolveUninitializedFieldStorageCandidate(
       storageExpr, locals, findField, receiverOut, structPathOut, typeTemplateArgOut));
 
-  storageExpr.name = "slot";
+  storageExpr.setName("slot");
   storageExpr.isFieldAccess = false;
   CHECK_FALSE(primec::ir_lowerer::resolveUninitializedFieldStorageCandidate(
       storageExpr, locals, findField, receiverOut, structPathOut, typeTemplateArgOut));
@@ -797,14 +797,14 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage type info
   REQUIRE(receiverIt != locals.end());
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "self";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("self");
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Call;
+  storageExpr.setKind(primec::Expr::Kind::Call);
   storageExpr.isFieldAccess = true;
-  storageExpr.name = "slot";
-  storageExpr.args.push_back(receiverExpr);
+  storageExpr.setName("slot");
+  storageExpr.mutableArgs().push_back(receiverExpr);
 
   auto findField = [](const std::string &structPath,
                       const std::string &fieldName,
@@ -841,12 +841,12 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage type info
   CHECK(out.typeInfo.kind == primec::ir_lowerer::LocalInfo::Kind::Value);
   CHECK(out.typeInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
-  storageExpr.name = "missing";
+  storageExpr.setName("missing");
   REQUIRE(primec::ir_lowerer::resolveUninitializedFieldStorageTypeInfo(
       storageExpr, locals, findField, resolveNamespacePrefix, resolveTypeInfo, out, resolved, error));
   CHECK_FALSE(resolved);
 
-  storageExpr.name = "slot";
+  storageExpr.setName("slot");
   auto findUnsupportedField = [](const std::string &structPath,
                                  const std::string &fieldName,
                                  std::string &typeTemplateArgOut) {
@@ -870,9 +870,7 @@ TEST_CASE("ir lowerer uninitialized type helpers infer concrete stdlib map const
   auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) {
     return false;
   };
-  auto resolveExprPath = [](const primec::Expr &expr) {
-    return expr.name;
-  };
+  auto resolveExprPath = [](const primec::Expr &expr) { return expr.name(); };
   const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
   auto resolveStructFieldSlot = [](const std::string &,
                                    const std::string &,
@@ -881,12 +879,12 @@ TEST_CASE("ir lowerer uninitialized type helpers infer concrete stdlib map const
   };
 
   primec::Expr intMapCall;
-  intMapCall.kind = primec::Expr::Kind::Call;
-  intMapCall.name = "/std/collections/map/map";
-  intMapCall.templateArgs = {"string", "i32"};
+  intMapCall.setKind(primec::Expr::Kind::Call);
+  intMapCall.setName("/std/collections/map/map");
+  intMapCall.mutableTemplateArgs() = {"string", "i32"};
 
   primec::Expr boolMapCall = intMapCall;
-  boolMapCall.templateArgs = {"string", "bool"};
+  boolMapCall.mutableTemplateArgs() = {"string", "bool"};
 
   const std::string intMapStruct =
       primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
@@ -908,12 +906,12 @@ TEST_CASE("ir lowerer uninitialized type helpers infer forwarded stdlib map cons
   primec::Expr param = primec::validation_test_support::makeBindingNameExpr("values");
   wrapDef.parameters.push_back(param);
   primec::Expr returnedName;
-  returnedName.kind = primec::Expr::Kind::Name;
-  returnedName.name = "values";
+  returnedName.setKind(primec::Expr::Kind::Name);
+  returnedName.setName("values");
   primec::Expr returnExpr;
-  returnExpr.kind = primec::Expr::Kind::Call;
-  returnExpr.name = "return";
-  returnExpr.args.push_back(returnedName);
+  returnExpr.setKind(primec::Expr::Kind::Call);
+  returnExpr.setName("return");
+  returnExpr.mutableArgs().push_back(returnedName);
   wrapDef.statements.push_back(returnExpr);
 
   const std::unordered_map<std::string, const primec::Definition *> defMap = {
@@ -923,10 +921,10 @@ TEST_CASE("ir lowerer uninitialized type helpers infer forwarded stdlib map cons
     return false;
   };
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.kind == primec::Expr::Kind::Call && expr.name == "wrapValues") {
+    if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "wrapValues") {
       return std::string("/pkg/wrapValues");
     }
-    return expr.name;
+    return expr.name();
   };
   const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
   auto resolveStructFieldSlot = [](const std::string &,
@@ -936,14 +934,14 @@ TEST_CASE("ir lowerer uninitialized type helpers infer forwarded stdlib map cons
   };
 
   primec::Expr mapCall;
-  mapCall.kind = primec::Expr::Kind::Call;
-  mapCall.name = "/std/collections/map/map";
-  mapCall.templateArgs = {"string", "i32"};
+  mapCall.setKind(primec::Expr::Kind::Call);
+  mapCall.setName("/std/collections/map/map");
+  mapCall.mutableTemplateArgs() = {"string", "i32"};
 
   primec::Expr wrapCall;
-  wrapCall.kind = primec::Expr::Kind::Call;
-  wrapCall.name = "wrapValues";
-  wrapCall.args.push_back(mapCall);
+  wrapCall.setKind(primec::Expr::Kind::Call);
+  wrapCall.setName("wrapValues");
+  wrapCall.mutableArgs().push_back(mapCall);
 
   const std::string mapStruct =
       primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
@@ -987,14 +985,14 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic try value facts") 
 
   auto makeTryExpr = [](uint64_t semanticNodeId) {
     primec::Expr status;
-    status.kind = primec::Expr::Kind::Name;
-    status.name = "status";
+    status.setKind(primec::Expr::Kind::Name);
+    status.setName("status");
 
     primec::Expr tryExpr;
-    tryExpr.kind = primec::Expr::Kind::Call;
-    tryExpr.name = "try";
+    tryExpr.setKind(primec::Expr::Kind::Call);
+    tryExpr.setName("try");
     tryExpr.semanticNodeId = semanticNodeId;
-    tryExpr.args.push_back(status);
+    tryExpr.mutableArgs().push_back(status);
     return tryExpr;
   };
 
@@ -1087,7 +1085,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic source type facts"
     return false;
   };
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.kind == primec::Expr::Kind::Call && expr.name == "makePair") {
+    if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "makePair") {
       return std::string("/pkg/makePair");
     }
     return std::string();
@@ -1109,15 +1107,15 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic source type facts"
 
   auto makeNameExpr = [](std::string name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
   auto makeCallExpr = [](uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "makePair";
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("makePair");
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };

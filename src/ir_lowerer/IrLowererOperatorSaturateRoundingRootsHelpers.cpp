@@ -17,11 +17,11 @@ emitSaturateRoundingRootsOperatorExpr(const Expr &expr,
   MathEmitter fe(instructions);
   std::string saturateName;
   if (getBuiltinSaturateName(expr, saturateName, hasMathImport)) {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       error = saturateName + " requires exactly one argument";
       return OperatorSaturateRoundingRootsEmitResult::Error;
     }
-    LocalInfo::ValueKind argKind = inferExprKind(expr.args.front(), localsIn);
+    LocalInfo::ValueKind argKind = inferExprKind(expr.args().front(), localsIn);
     if (argKind == LocalInfo::ValueKind::Unknown || argKind == LocalInfo::ValueKind::Bool ||
         argKind == LocalInfo::ValueKind::String) {
       error = saturateName + " requires numeric argument";
@@ -29,7 +29,7 @@ emitSaturateRoundingRootsOperatorExpr(const Expr &expr,
     }
     int32_t tempValue = allocTempLocal();
     int32_t tempOut = allocTempLocal();
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return OperatorSaturateRoundingRootsEmitResult::Error;
     }
     fe.store(tempValue);
@@ -106,7 +106,7 @@ emitSaturateRoundingRootsOperatorExpr(const Expr &expr,
     }
     fe.useFloatKind(argKind);
     int32_t tempValue = allocTempLocal();
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return OperatorSaturateRoundingRootsEmitResult::Error;
     }
     fe.store(tempValue);
@@ -134,18 +134,18 @@ emitSaturateRoundingRootsOperatorExpr(const Expr &expr,
   }
   std::string roundingName;
   if (getBuiltinRoundingName(expr, roundingName, hasMathImport)) {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       error = roundingName + " requires exactly one argument";
       return OperatorSaturateRoundingRootsEmitResult::Error;
     }
-    LocalInfo::ValueKind argKind = inferExprKind(expr.args.front(), localsIn);
+    LocalInfo::ValueKind argKind = inferExprKind(expr.args().front(), localsIn);
     if (argKind == LocalInfo::ValueKind::Unknown || argKind == LocalInfo::ValueKind::Bool ||
         argKind == LocalInfo::ValueKind::String) {
       error = roundingName + " requires numeric argument";
       return OperatorSaturateRoundingRootsEmitResult::Error;
     }
     int32_t tempValue = allocTempLocal();
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return OperatorSaturateRoundingRootsEmitResult::Error;
     }
     fe.store(tempValue);
@@ -278,7 +278,7 @@ emitSaturateRoundingRootsOperatorExpr(const Expr &expr,
     int32_t tempIter = allocTempLocal();
     int32_t tempX = allocTempLocal();
 
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return OperatorSaturateRoundingRootsEmitResult::Error;
     }
     fe.store(tempValue);

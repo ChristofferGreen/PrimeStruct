@@ -28,7 +28,7 @@ emitArcHyperbolicOperatorExpr(const Expr &expr,
     };
 
     int32_t tempX = allocTempLocal();
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return OperatorArcHyperbolicEmitResult::Error;
     }
     fe.store(tempX);

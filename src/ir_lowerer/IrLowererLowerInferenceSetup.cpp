@@ -35,8 +35,8 @@ bool inferSemanticPointerTargetKindForName(const Expr &expr,
                                            const SemanticProductIndex *semanticIndex,
                                            LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind != Expr::Kind::Name || semanticProgram == nullptr ||
-      semanticIndex == nullptr || expr.semanticNodeId == 0) {
+  if (expr.kind() != Expr::Kind::Name || semanticProgram == nullptr || semanticIndex == nullptr ||
+      expr.semanticNodeId == 0) {
     return false;
   }
   if (const SemanticProgramBindingFact *bindingFact =

@@ -51,7 +51,7 @@ public:
           if (statement.isBinding) {
             const std::string type = bindingDeclaredType(statement, definition.namespacePrefix);
             if (!type.empty()) {
-              fields[statement.name] = type;
+              fields[statement.name()] = type;
             }
           }
         }
@@ -92,7 +92,7 @@ public:
 
   // The type a binding or parameter declares (`Vec2`, `Reference<Body>`), empty when it declares none.
   std::string bindingDeclaredType(const Expr &binding, const std::string &namespacePrefix) const {
-    for (const Transform &transform : binding.transforms) {
+    for (const Transform &transform : binding.transforms()) {
       std::string path = resolve(transform.name, namespacePrefix);
       if (path.empty() && transform.templateArgs.size() == 1 &&
           (transform.name == "Reference" || transform.name == "Pointer")) {
@@ -210,18 +210,18 @@ private:
     if (!path.empty()) {
       return path;
     }
-    return binding.args.size() == 1 ? typeOf(binding.args.front()) : std::string();
+    return binding.args().size() == 1 ? typeOf(binding.args().front()) : std::string();
   }
 
   void bindLocal(const Expr &binding) {
     std::string path = bindingType(binding);
     if (!path.empty()) {
-      locals_[binding.name] = std::move(path);
+      locals_[binding.name()] = std::move(path);
     }
   }
 
   static std::string operatorName(const Expr &expr) {
-    std::string_view name = expr.name;
+    std::string_view name = expr.name();
     if (!name.empty() && name.front() == '/') {
       name.remove_prefix(1);
     }
@@ -229,7 +229,7 @@ private:
   }
 
   static bool isOperatorCall(const Expr &expr) {
-    if (expr.kind != Expr::Kind::Call || expr.args.size() != 2 || expr.isBinding ||
+    if (expr.kind() != Expr::Kind::Call || expr.args().size() != 2 || expr.isBinding ||
         expr.isMethodCall || expr.isFieldAccess || expr.isBraceConstructor) {
       return false;
     }
@@ -240,24 +240,24 @@ private:
   // The type an expression evaluates to when it is a math type or a struct of the program, empty for a scalar or
   // for a shape this scan does not follow.
   std::string typeOf(const Expr &expr) {
-    if (expr.kind == Expr::Kind::Name) {
-      const auto found = locals_.find(expr.name);
+    if (expr.kind() == Expr::Kind::Name) {
+      const auto found = locals_.find(expr.name());
       return found == locals_.end() ? std::string() : found->second;
     }
-    if (expr.kind != Expr::Kind::Call || expr.isBinding) {
+    if (expr.kind() != Expr::Kind::Call || expr.isBinding) {
       return {};
     }
     if (expr.isFieldAccess) {
-      return expr.args.size() == 1 ? declared_.fieldType(typeOf(expr.args.front()), expr.name)
-                                   : std::string();
+      return expr.args().size() == 1 ? declared_.fieldType(typeOf(expr.args().front()), expr.name())
+                                     : std::string();
     }
     if (expr.isMethodCall) {
-      return expr.args.empty() ? std::string()
-                               : declared_.methodResult(typeOf(expr.args.front()), expr.name);
+      return expr.args().empty() ? std::string()
+                                 : declared_.methodResult(typeOf(expr.args().front()), expr.name());
     }
     if (isOperatorCall(expr)) {
-      const std::string left = typeOf(expr.args[0]);
-      const std::string right = typeOf(expr.args[1]);
+      const std::string left = typeOf(expr.args()[0]);
+      const std::string right = typeOf(expr.args()[1]);
       if (!isMathTypePath(left) && !isMathTypePath(right)) {
         return {};
       }
@@ -271,8 +271,8 @@ private:
       // A matrix on a vector gives the vector, a quaternion on a vector the vector.
       return isVectorPath(right) ? right : left;
     }
-    return declared_.callResult(expr.name,
-                                expr.namespacePrefix.empty() ? namespace_ : expr.namespacePrefix);
+    return declared_.callResult(
+        expr.name(), expr.namespacePrefix().empty() ? namespace_ : expr.namespacePrefix());
   }
 
   // The math type of an operand: a struct of the program is not one.
@@ -283,23 +283,23 @@ private:
 
   void visit(const Expr &expr) {
     if (expr.isBinding) {
-      for (const Expr &arg : expr.args) {
+      for (const Expr &arg : expr.args()) {
         visit(arg);
       }
       bindLocal(expr);
     } else {
       if (isOperatorCall(expr)) {
         const std::string helper = primec::operatorRewriteTargetPath(
-            operatorName(expr), mathTypeOf(expr.args[0]), mathTypeOf(expr.args[1]));
+            operatorName(expr), mathTypeOf(expr.args()[0]), mathTypeOf(expr.args()[1]));
         if (!helper.empty()) {
           demand_.push_back(helper);
         }
       }
-      for (const Expr &arg : expr.args) {
+      for (const Expr &arg : expr.args()) {
         visit(arg);
       }
     }
-    for (const Expr &body : expr.bodyArguments) {
+    for (const Expr &body : expr.bodyArguments()) {
       visit(body);
     }
   }

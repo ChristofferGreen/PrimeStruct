@@ -19,13 +19,13 @@ std::string NameResolver::preferredCollectionHelperResolvedPath(const Expr &init
   // spellings no longer canonicalize to the dead family (the classifier
   // passes them through, and callers' resolveCalleePath fallback
   // preserves the spelled path for emergent unknown-target handling).
-  if (initializerCall.kind != Expr::Kind::Call ||
-      initializerCall.isMethodCall || initializerCall.name.empty()) {
+  if (initializerCall.kind() != Expr::Kind::Call || initializerCall.isMethodCall ||
+      initializerCall.name().empty()) {
     return {};
   }
-  std::string rooted = initializerCall.name;
+  std::string rooted = initializerCall.name();
   if (rooted.front() != '/') {
-    std::string prefix = initializerCall.namespacePrefix;
+    std::string prefix = initializerCall.namespacePrefix();
     if (!prefix.empty() && prefix.front() != '/') {
       prefix.insert(prefix.begin(), '/');
     }
@@ -58,7 +58,7 @@ std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
     const Expr &candidate,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) const {
-  if (candidate.kind != Expr::Kind::Call || candidate.isBinding) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding) {
     return std::nullopt;
   }
 
@@ -70,11 +70,11 @@ std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
       std::string elemType;
       return extractExperimentalSoaVectorElementType(binding, elemType);
     };
-    if (target.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+    if (target.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
         return isDirectSoaBinding(*paramBinding);
       }
-      auto localIt = locals.find(target.name);
+      auto localIt = locals.find(target.name());
       return localIt != locals.end() &&
              isDirectSoaBinding(localIt->second);
     }
@@ -83,11 +83,11 @@ std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
            builtinCollection == "soa";
   };
 
-  std::string normalizedName = candidate.name;
+  std::string normalizedName = candidate.name();
   if (!normalizedName.empty() && normalizedName.front() == '/') {
     normalizedName.erase(normalizedName.begin());
   }
-  std::string normalizedPrefix = candidate.namespacePrefix;
+  std::string normalizedPrefix = candidate.namespacePrefix();
   if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
     normalizedPrefix.erase(normalizedPrefix.begin());
   }
@@ -122,9 +122,9 @@ std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
 
   const bool isExplicitSoaRefCall =
       explicitSoaHelperCall("ref");
-  const bool isBuiltinSoaRefMethod =
-      candidate.isMethodCall && normalizedName == "ref" &&
-      !candidate.args.empty() && isDirectSoaVectorTarget(candidate.args.front());
+  const bool isBuiltinSoaRefMethod = candidate.isMethodCall && normalizedName == "ref" &&
+                                     !candidate.args().empty() &&
+                                     isDirectSoaVectorTarget(candidate.args().front());
   const bool resolvedCanonicalIsRefLike =
       isCanonicalSoaRefLikeHelperPath(resolvedCanonical);
   const bool resolvedCanonicalIsRef =
@@ -143,7 +143,7 @@ std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
       explicitSoaHelperCall(collection_helpers::kRefRef);
   const bool isBuiltinSoaRefRefMethod =
       candidate.isMethodCall && normalizedName == collection_helpers::kRefRef &&
-      !candidate.args.empty() && isDirectSoaVectorTarget(candidate.args.front());
+      !candidate.args().empty() && isDirectSoaVectorTarget(candidate.args().front());
   if (resolvedCanonicalIsRefRef ||
       isExplicitSoaRefRefCall ||
       isBuiltinSoaRefRefMethod ||
@@ -153,9 +153,9 @@ std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
 
   const bool isExplicitSoaGetCall =
       explicitSoaHelperCall("get");
-  const bool isBuiltinSoaGetMethod =
-      candidate.isMethodCall && normalizedName == "get" &&
-      !candidate.args.empty() && isDirectSoaVectorTarget(candidate.args.front());
+  const bool isBuiltinSoaGetMethod = candidate.isMethodCall && normalizedName == "get" &&
+                                     !candidate.args().empty() &&
+                                     isDirectSoaVectorTarget(candidate.args().front());
   const bool resolvedCanonicalIsGet =
       isLegacyOrCanonicalSoaHelperPath(resolvedCanonical, "get");
   if (resolvedCanonicalIsGet ||
@@ -168,7 +168,7 @@ std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
       explicitSoaHelperCall(collection_helpers::kGetRef);
   const bool isBuiltinSoaGetRefMethod =
       candidate.isMethodCall && normalizedName == collection_helpers::kGetRef &&
-      !candidate.args.empty() && isDirectSoaVectorTarget(candidate.args.front());
+      !candidate.args().empty() && isDirectSoaVectorTarget(candidate.args().front());
   const bool resolvedCanonicalIsGetRef =
       isLegacyOrCanonicalSoaHelperPath(resolvedCanonical, collection_helpers::kGetRef);
   if (resolvedCanonicalIsGetRef ||
@@ -186,7 +186,7 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     std::string *fieldNameOut) const {
-  if (candidate.kind != Expr::Kind::Call || candidate.isBinding) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding) {
     return false;
   }
 
@@ -210,12 +210,12 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
     return diagnostics_.runWithPreservedDiagnostic(fn);
   };
   auto inferSoaReceiverBinding = [&](const Expr &receiver, BindingInfo &bindingOut) -> bool {
-    if (receiver.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name)) {
+    if (receiver.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name())) {
         bindingOut = *paramBinding;
         return true;
       }
-      auto localIt = locals.find(receiver.name);
+      auto localIt = locals.find(receiver.name());
       if (localIt != locals.end()) {
         bindingOut = localIt->second;
         return true;
@@ -249,11 +249,11 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
            !elemTypeOut.empty();
   };
 
-  std::string normalizedName = candidate.name;
+  std::string normalizedName = candidate.name();
   if (!normalizedName.empty() && normalizedName.front() == '/') {
     normalizedName.erase(normalizedName.begin());
   }
-  std::string normalizedPrefix = candidate.namespacePrefix;
+  std::string normalizedPrefix = candidate.namespacePrefix();
   if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
     normalizedPrefix.erase(normalizedPrefix.begin());
   }
@@ -266,13 +266,12 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
       return false;
   }
   if (candidate.isMethodCall) {
-    if (candidate.args.size() != 1) {
+    if (candidate.args().size() != 1) {
       return false;
     }
   } else {
-    if ((!normalizedPrefix.empty() &&
-         !isCompatibilitySoaSurfaceNamespace(normalizedPrefix)) ||
-        candidate.args.size() != 1) {
+    if ((!normalizedPrefix.empty() && !isCompatibilitySoaSurfaceNamespace(normalizedPrefix)) ||
+        candidate.args().size() != 1) {
       return false;
     }
   }
@@ -299,9 +298,9 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
 
   const Expr *receiver = nullptr;
   if (candidate.isMethodCall) {
-    receiver = &candidate.args.front();
+    receiver = &candidate.args().front();
   } else {
-    receiver = &candidate.args.front();
+    receiver = &candidate.args().front();
   }
 
   std::string receiverElemType;
@@ -319,7 +318,7 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
     }
   }
   const std::string lookupNamespace =
-      !receiver->namespacePrefix.empty() ? receiver->namespacePrefix : currentNamespace;
+      !receiver->namespacePrefix().empty() ? receiver->namespacePrefix() : currentNamespace;
   const std::string elementStructPath = resolveStructTypePath(
       normalizeBindingTypeName(receiverElemType), lookupNamespace, state_.structNames);
   auto structIt = state_.defMap.find(elementStructPath);
@@ -328,7 +327,7 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
   }
 
   for (const auto &stmt : structIt->second->statements) {
-    if (stmt.isBinding && stmt.name == normalizedName) {
+    if (stmt.isBinding && stmt.name() == normalizedName) {
       if (fieldNameOut != nullptr) {
         *fieldNameOut = normalizedName;
       }

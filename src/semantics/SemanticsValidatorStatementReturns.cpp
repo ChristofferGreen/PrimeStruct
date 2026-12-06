@@ -36,13 +36,13 @@ bool TypeCheckerStatements::validateReturnStatement(
   auto rewriteAutoReturnDiagnostic = [&](std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(stmt, std::move(message));
   };
-  if (hasNamedArguments(stmt.argNames)) {
+  if (hasNamedArguments(stmt.argNames())) {
     return failReturnDiagnostic("named arguments not supported for builtin calls");
   }
   if (!allowReturn) {
     return failReturnDiagnostic("return not allowed in execution body");
   }
-  if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
+  if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
     return failReturnDiagnostic("return does not accept block arguments");
   }
   auto declaresAutoReturn = [&]() {
@@ -59,20 +59,20 @@ bool TypeCheckerStatements::validateReturnStatement(
     return false;
   };
   if (returnKind == ReturnKind::Void) {
-    if (!stmt.args.empty()) {
+    if (!stmt.args().empty()) {
       // A `return<auto>` definition that forwards a call (a generic one
       // calling its closure parameter) infers void when that call is void;
       // the call then runs as a statement before the return.
       const bool forwardsVoidCall =
-          stmt.args.size() == 1 && stmt.args.front().kind == Expr::Kind::Call &&
+          stmt.args().size() == 1 && stmt.args().front().kind() == Expr::Kind::Call &&
           declaresAutoReturn() &&
-          inference_.inferExprReturnKind(stmt.args.front(), params, locals) == ReturnKind::Void;
+          inference_.inferExprReturnKind(stmt.args().front(), params, locals) == ReturnKind::Void;
       if (!forwardsVoidCall) {
         return failReturnDiagnostic("return value not allowed for void definition");
       }
       if (!validateStatement(params,
                              locals,
-                             stmt.args.front(),
+                             stmt.args().front(),
                              returnKind,
                              false,
                              true,
@@ -86,10 +86,10 @@ bool TypeCheckerStatements::validateReturnStatement(
       return false;
     }
   } else {
-    if (stmt.args.size() != 1) {
+    if (stmt.args().size() != 1) {
       return failReturnDiagnostic("return requires exactly one argument");
     }
-    if (!exprs_.validateExpr(params, locals, stmt.args.front())) {
+    if (!exprs_.validateExpr(params, locals, stmt.args().front())) {
       if (declaresAutoReturn() &&
           isUnknownBorrowedKeyValueAccessMethodDiagnostic(diagnostics_.error())) {
         return rewriteAutoReturnDiagnostic("unable to infer return type on " +
@@ -97,7 +97,7 @@ bool TypeCheckerStatements::validateReturnStatement(
       }
       return false;
     }
-    if (!borrowChecker_.validateTaskHandleReturnEscape(params, locals, stmt.args.front(), stmt)) {
+    if (!borrowChecker_.validateTaskHandleReturnEscape(params, locals, stmt.args().front(), stmt)) {
       return false;
     }
     if (!borrowChecker_.validateNoLiveTaskHandlesAtReturn(
@@ -148,12 +148,13 @@ bool TypeCheckerStatements::validateReturnStatement(
     };
     auto rejectLocalGeneratedStructReturn = [&]() -> bool {
       BindingInfo binding;
-      if (!inference_.inferBindingTypeFromInitializer(stmt.args.front(), params, locals, binding)) {
-        const Expr &returnExpr = stmt.args.front();
-        if (returnExpr.kind != Expr::Kind::Name) {
+      if (!inference_.inferBindingTypeFromInitializer(
+              stmt.args().front(), params, locals, binding)) {
+        const Expr &returnExpr = stmt.args().front();
+        if (returnExpr.kind() != Expr::Kind::Name) {
           return true;
         }
-        auto localIt = locals.find(returnExpr.name);
+        auto localIt = locals.find(returnExpr.name());
         if (localIt == locals.end()) {
           return true;
         }
@@ -170,19 +171,18 @@ bool TypeCheckerStatements::validateReturnStatement(
       return false;
     }
     auto resultOkPayloadIndex = [&](const Expr &expr) -> std::optional<size_t> {
-      if (expr.kind != Expr::Kind::Call || expr.hasBodyArguments ||
-          !expr.bodyArguments.empty() || !expr.templateArgs.empty()) {
+      if (expr.kind() != Expr::Kind::Call || expr.hasBodyArguments ||
+          !expr.bodyArguments().empty() || !expr.templateArgs().empty()) {
         return std::nullopt;
       }
       const std::string resolved = nameResolver_.resolveCalleePath(expr);
       if (resolved != "/result/ok" && resolved != "/Result/ok" &&
-          !isSimpleCallName(expr, "Result.ok") &&
-          !(expr.isMethodCall && expr.name == "ok")) {
+          !isSimpleCallName(expr, "Result.ok") && !(expr.isMethodCall && expr.name() == "ok")) {
         return std::nullopt;
       }
-      if (expr.isMethodCall && !expr.args.empty() &&
-          expr.args.front().kind == Expr::Kind::Name &&
-          normalizeBindingTypeName(expr.args.front().name) == "Result") {
+      if (expr.isMethodCall && !expr.args().empty() &&
+          expr.args().front().kind() == Expr::Kind::Name &&
+          normalizeBindingTypeName(expr.args().front().name()) == "Result") {
         return size_t{1};
       }
       return size_t{0};
@@ -192,13 +192,13 @@ bool TypeCheckerStatements::validateReturnStatement(
           !state_.currentValidationState.context.resultType->isResult) {
         return true;
       }
-      const Expr &returnExpr = stmt.args.front();
+      const Expr &returnExpr = stmt.args().front();
       const std::optional<size_t> payloadIndex = resultOkPayloadIndex(returnExpr);
       if (!payloadIndex.has_value()) {
         return true;
       }
       const ResultTypeInfo &resultType = *state_.currentValidationState.context.resultType;
-      const bool hasPayload = *payloadIndex < returnExpr.args.size();
+      const bool hasPayload = *payloadIndex < returnExpr.args().size();
       if (!resultType.hasValue) {
         if (!hasPayload) {
           return true;
@@ -206,11 +206,11 @@ bool TypeCheckerStatements::validateReturnStatement(
         return failReturnDiagnostic(
             "no inferred sum variant for Result accepts payload; candidates: ok, error");
       }
-      if (!hasPayload || returnExpr.args.size() != *payloadIndex + 1) {
+      if (!hasPayload || returnExpr.args().size() != *payloadIndex + 1) {
         return failReturnDiagnostic(
             "no inferred sum variant for Result accepts payload; candidates: ok, error");
       }
-      const Expr &payload = returnExpr.args[*payloadIndex];
+      const Expr &payload = returnExpr.args()[*payloadIndex];
       BindingInfo payloadBinding;
       if (inference_.inferBindingTypeFromInitializer(payload, params, locals, payloadBinding) &&
           inference_.errorTypesMatch(
@@ -232,7 +232,7 @@ bool TypeCheckerStatements::validateReturnStatement(
     auto isStandaloneSoaRefCall = [&](const Expr &expr,
                                       const Expr *&receiverOut) -> bool {
       receiverOut = nullptr;
-      if (expr.kind != Expr::Kind::Call || expr.args.size() != 2) {
+      if (expr.kind() != Expr::Kind::Call || expr.args().size() != 2) {
         return false;
       }
       const std::string resolvedPath = nameResolver_.resolveCalleePath(expr);
@@ -250,23 +250,21 @@ bool TypeCheckerStatements::validateReturnStatement(
       const auto soaAccessHelper = nameResolver_.builtinSoaAccessHelperName(expr, params, locals);
       const bool oldSurfaceCallShape =
           soaAccessHelper.has_value() &&
-          (((*soaAccessHelper == "ref" &&
-             isSimpleCallName(expr, "ref")) ||
+          (((*soaAccessHelper == "ref" && isSimpleCallName(expr, "ref")) ||
             (*soaAccessHelper == collection_helpers::kRefRef &&
              isSimpleCallName(expr, collection_helpers::kRefRef))) ||
-           (expr.isMethodCall && expr.name == *soaAccessHelper) ||
-           isLegacyOrCanonicalSoaHelperPath(resolvedPathCanonical,
-                                            *soaAccessHelper));
+           (expr.isMethodCall && expr.name() == *soaAccessHelper) ||
+           isLegacyOrCanonicalSoaHelperPath(resolvedPathCanonical, *soaAccessHelper));
       if (oldSurfaceCallShape && nameResolver_.hasVisibleDefinitionPathForCurrentImports(
                                      collection_helpers::kRootedSoaPrefix + *soaAccessHelper)) {
         return false;
       }
       if (expr.isMethodCall) {
-        if (!collection_helpers::isRefHelperName(expr.name) &&
-            !resolvedCanonicalRefLike && !resolvedExperimentalRefLike) {
+        if (!collection_helpers::isRefHelperName(expr.name()) && !resolvedCanonicalRefLike &&
+            !resolvedExperimentalRefLike) {
           return false;
         }
-        receiverOut = &expr.args.front();
+        receiverOut = &expr.args().front();
         return true;
       }
       if (!isSimpleCallName(expr, "ref") &&
@@ -274,16 +272,16 @@ bool TypeCheckerStatements::validateReturnStatement(
           !resolvedCanonicalRefLike && !resolvedExperimentalRefLike) {
         return false;
       }
-      receiverOut = &expr.args.front();
+      receiverOut = &expr.args().front();
       return true;
     };
     auto failReturnEscapeDiagnostic = [&](std::string message) -> bool {
       return failReturnDiagnostic(std::move(message));
     };
-    const Expr &returnExpr = stmt.args.front();
+    const Expr &returnExpr = stmt.args().front();
     auto pendingFieldViewPathFromHelper = [&]() -> std::optional<std::string> {
-      if (returnExpr.kind != Expr::Kind::Call || returnExpr.args.size() < 2 ||
-          returnExpr.args[1].kind != Expr::Kind::Literal) {
+      if (returnExpr.kind() != Expr::Kind::Call || returnExpr.args().size() < 2 ||
+          returnExpr.args()[1].kind() != Expr::Kind::Literal) {
         return std::nullopt;
       }
       const std::string resolvedPath = nameResolver_.resolveCalleePath(returnExpr);
@@ -291,13 +289,13 @@ bool TypeCheckerStatements::validateReturnStatement(
         return std::nullopt;
       }
       auto inferStructTypeText = [&]() -> std::optional<std::string> {
-        if (!returnExpr.templateArgs.empty()) {
-          return returnExpr.templateArgs.front();
+        if (!returnExpr.templateArgs().empty()) {
+          return returnExpr.templateArgs().front();
         }
-        if (returnExpr.args.empty()) {
+        if (returnExpr.args().empty()) {
           return std::nullopt;
         }
-        const Expr &receiverExpr = returnExpr.args.front();
+        const Expr &receiverExpr = returnExpr.args().front();
         auto extractReceiverStructType = [&](const BindingInfo &binding)
             -> std::optional<std::string> {
           std::string elemType;
@@ -306,12 +304,11 @@ bool TypeCheckerStatements::validateReturnStatement(
           }
           return std::nullopt;
         };
-        if (receiverExpr.kind == Expr::Kind::Name) {
-          if (const BindingInfo *paramBinding =
-                  findParamBinding(params, receiverExpr.name)) {
+        if (receiverExpr.kind() == Expr::Kind::Name) {
+          if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name())) {
             return extractReceiverStructType(*paramBinding);
           }
-          auto localIt = locals.find(receiverExpr.name);
+          auto localIt = locals.find(receiverExpr.name());
           if (localIt != locals.end()) {
             return extractReceiverStructType(localIt->second);
           }
@@ -352,15 +349,15 @@ bool TypeCheckerStatements::validateReturnStatement(
         return std::nullopt;
       }
       size_t fieldIndex = 0;
-      if (returnExpr.args[1].literalValue >
+      if (returnExpr.args()[1].literalValue() >
           static_cast<uint64_t>(std::numeric_limits<size_t>::max())) {
         return std::nullopt;
       }
-      fieldIndex = static_cast<size_t>(returnExpr.args[1].literalValue);
+      fieldIndex = static_cast<size_t>(returnExpr.args()[1].literalValue());
       size_t currentFieldIndex = 0;
       for (const auto &fieldStmt : defIt->second->statements) {
         bool isStaticField = false;
-        for (const auto &transform : fieldStmt.transforms) {
+        for (const auto &transform : fieldStmt.transforms()) {
           if (transform.name == "static" || transform.name == "ctor_only") {
             isStaticField = true;
             break;
@@ -371,7 +368,7 @@ bool TypeCheckerStatements::validateReturnStatement(
           continue;
         }
         if (currentFieldIndex == fieldIndex) {
-          return soaFieldViewHelperPath(fieldStmt.name);
+          return soaFieldViewHelperPath(fieldStmt.name());
         }
         ++currentFieldIndex;
       }
@@ -428,14 +425,12 @@ bool TypeCheckerStatements::validateReturnStatement(
     const std::optional<std::string> expectedReferenceReturnTarget =
         declaredReferenceReturnTarget();
     const Expr *escapeReceiver = nullptr;
-    if (isStandaloneSoaRefCall(returnExpr, escapeReceiver) &&
-        escapeReceiver != nullptr &&
-        escapeReceiver->kind != Expr::Kind::Name &&
-        !expectedReferenceReturnTarget.has_value()) {
+    if (isStandaloneSoaRefCall(returnExpr, escapeReceiver) && escapeReceiver != nullptr &&
+        escapeReceiver->kind() != Expr::Kind::Name && !expectedReferenceReturnTarget.has_value()) {
       return failReturnEscapeDiagnostic("reference escapes via return");
     }
     if (nameResolver_.isBuiltinSoaFieldViewExpr(returnExpr, params, locals, nullptr) &&
-        !returnExpr.args.empty()) {
+        !returnExpr.args().empty()) {
       return failReturnEscapeDiagnostic("field-view escapes via return");
     }
     // A pointer to one of this definition's locals dangles once it returns.
@@ -453,44 +448,47 @@ bool TypeCheckerStatements::validateReturnStatement(
     if (!expectedReferenceReturnTarget.has_value() &&
         borrowChecker_.isOwningBorrowedParameter(
             params, returnExpr, namespacePrefix, borrowReadContext())) {
-      return failReturnEscapeDiagnostic(borrowedParameterEscapeMessage("return", returnExpr.name));
+      return failReturnEscapeDiagnostic(
+          borrowedParameterEscapeMessage("return", returnExpr.name()));
     }
     // A closure's `Reference<T>` parameter is valid only inside the call (a `locked` body); returning it by
     // value would copy the referent out of its guard (docs/spec/value-lifecycle.md, Lambdas).
-    if (!expectedReferenceReturnTarget.has_value() && returnExpr.kind == Expr::Kind::Name &&
+    if (!expectedReferenceReturnTarget.has_value() && returnExpr.kind() == Expr::Kind::Name &&
         state_.currentValidationState.context.definitionPath.find("__lambda") !=
             std::string::npos) {
-      const BindingInfo *referenceParam = findParamBinding(params, returnExpr.name);
+      const BindingInfo *referenceParam = findParamBinding(params, returnExpr.name());
       if (referenceParam != nullptr && referenceParam->typeName == "Reference" &&
           !referenceParam->isCopy && !referenceParam->isMove) {
         return failReturnEscapeDiagnostic(
-            borrowedParameterEscapeMessage("return", returnExpr.name));
+            borrowedParameterEscapeMessage("return", returnExpr.name()));
       }
     }
     // The payload binding of a `pick` on a sum somebody else owns stands for their storage too.
-    if (!expectedReferenceReturnTarget.has_value() && returnExpr.kind == Expr::Kind::Name &&
-        state_.currentValidationState.borrowState.lentPickPayloadBinders.count(returnExpr.name) >
+    if (!expectedReferenceReturnTarget.has_value() && returnExpr.kind() == Expr::Kind::Name &&
+        state_.currentValidationState.borrowState.lentPickPayloadBinders.count(returnExpr.name()) >
             0) {
       return failReturnEscapeDiagnostic("borrowed pick payload escapes via return: " +
-                                        returnExpr.name);
+                                        returnExpr.name());
     }
     auto isStandaloneBorrowStorageExpr = [&](const Expr &candidate) {
-      if (candidate.kind == Expr::Kind::Name) {
+      if (candidate.kind() == Expr::Kind::Name) {
         return true;
       }
       std::string builtinName;
-      if (candidate.kind == Expr::Kind::Call && getBuiltinPointerName(candidate, builtinName) &&
-          builtinName == "dereference" && candidate.args.size() == 1) {
+      if (candidate.kind() == Expr::Kind::Call && getBuiltinPointerName(candidate, builtinName) &&
+          builtinName == "dereference" && candidate.args().size() == 1) {
         return true;
       }
-      return candidate.kind == Expr::Kind::Call && candidate.isFieldAccess && candidate.args.size() == 1;
+      return candidate.kind() == Expr::Kind::Call && candidate.isFieldAccess &&
+             candidate.args().size() == 1;
     };
-    auto resolveDirectBorrowReturnTargetType = [&](const Expr &expr, std::string &targetOut) -> bool {
-      if (expr.kind != Expr::Kind::Call || expr.isMethodCall || !isSimpleCallName(expr, "borrow") ||
-          expr.args.size() != 1) {
+    auto resolveDirectBorrowReturnTargetType = [&](const Expr &expr,
+                                                   std::string &targetOut) -> bool {
+      if (expr.kind() != Expr::Kind::Call || expr.isMethodCall ||
+          !isSimpleCallName(expr, "borrow") || expr.args().size() != 1) {
         return false;
       }
-      const Expr &storage = expr.args.front();
+      const Expr &storage = expr.args().front();
       if (!isStandaloneBorrowStorageExpr(storage)) {
         return false;
       }
@@ -538,19 +536,19 @@ bool TypeCheckerStatements::validateReturnStatement(
             ExprSubstitutions &extendedSubstitutions,
             const Expr *&returnedValueExprOut) -> bool {
           returnedValueExprOut = nullptr;
-          std::string resolvedCallPath = !callExpr.resolvedCallPath.empty()
-                                             ? callExpr.resolvedCallPath
+          std::string resolvedCallPath = !callExpr.resolvedCallPath().empty()
+                                             ? callExpr.resolvedCallPath()
                                              : nameResolver_.resolveCalleePath(callExpr);
           if (callExpr.isMethodCall) {
-            if (callExpr.args.empty()) {
+            if (callExpr.args().empty()) {
               return false;
             }
             bool isBuiltin = false;
             if (!nameResolver_.resolveMethodTarget(params,
                                                    locals,
-                                                   callExpr.namespacePrefix,
-                                                   callExpr.args.front(),
-                                                   callExpr.name,
+                                                   callExpr.namespacePrefix(),
+                                                   callExpr.args().front(),
+                                                   callExpr.name(),
                                                    resolvedCallPath,
                                                    isBuiltin)) {
               return false;
@@ -569,14 +567,17 @@ bool TypeCheckerStatements::validateReturnStatement(
           const auto &nestedParams = paramsIt->second;
           std::string nestedArgError;
           std::vector<const Expr *> nestedOrderedArgs;
-          if (!buildOrderedArguments(nestedParams, callExpr.args, callExpr.argNames,
-                                     nestedOrderedArgs, nestedArgError)) {
+          if (!buildOrderedArguments(nestedParams,
+                                     callExpr.args(),
+                                     callExpr.argNames(),
+                                     nestedOrderedArgs,
+                                     nestedArgError)) {
             return false;
           }
           const Definition &nestedDef = *defIt->second;
           for (const auto &stmtExpr : nestedDef.statements) {
-            if (isReturnCall(stmtExpr) && stmtExpr.args.size() == 1) {
-              returnedValueExprOut = &stmtExpr.args.front();
+            if (isReturnCall(stmtExpr) && stmtExpr.args().size() == 1) {
+              returnedValueExprOut = &stmtExpr.args().front();
             }
           }
           if (nestedDef.returnExpr.has_value()) {
@@ -599,19 +600,19 @@ bool TypeCheckerStatements::validateReturnStatement(
         };
     auto resolveConcreteCallPath = [&](const Expr &callExpr, std::string &resolvedPathOut) -> bool {
       resolvedPathOut = nameResolver_.resolveCalleePath(callExpr);
-      if (callExpr.kind != Expr::Kind::Call) {
+      if (callExpr.kind() != Expr::Kind::Call) {
         return !resolvedPathOut.empty();
       }
       if (callExpr.isMethodCall) {
-        if (callExpr.args.empty()) {
+        if (callExpr.args().empty()) {
           return false;
         }
         bool isBuiltin = false;
         if (!nameResolver_.resolveMethodTarget(params,
                                                locals,
-                                               callExpr.namespacePrefix,
-                                               callExpr.args.front(),
-                                               callExpr.name,
+                                               callExpr.namespacePrefix(),
+                                               callExpr.args().front(),
+                                               callExpr.name(),
                                                resolvedPathOut,
                                                isBuiltin)) {
           return false;
@@ -639,10 +640,10 @@ bool TypeCheckerStatements::validateReturnStatement(
                                                   bool &recognizedOut) -> bool {
       recognizedOut = false;
       targetOut.clear();
-      if (returnExpr.kind == Expr::Kind::Name) {
+      if (returnExpr.kind() == Expr::Kind::Name) {
         size_t matchedIndex = 0;
         if (const Expr *substitutedExpr =
-                findSubstitutedExpr(substitutions, returnExpr.name, &matchedIndex)) {
+                findSubstitutedExpr(substitutions, returnExpr.name(), &matchedIndex)) {
           const ExprSubstitutions reducedSubstitutions =
               removeSubstitutionAt(substitutions, matchedIndex);
           return resolveParameterOwnedBorrowReturnTarget(*substitutedExpr,
@@ -689,19 +690,21 @@ bool TypeCheckerStatements::validateReturnStatement(
         return true;
       };
       std::function<bool(const Expr &, std::string &)> resolveParameterOwnedStorageRoot;
-      resolveParameterOwnedStorageRoot = [&](const Expr &storageExpr, std::string &rootOut) -> bool {
-        if (storageExpr.kind == Expr::Kind::Name) {
-          if (const Expr *substitutedExpr = findSubstitutedExpr(substitutions, storageExpr.name)) {
+      resolveParameterOwnedStorageRoot = [&](const Expr &storageExpr,
+                                             std::string &rootOut) -> bool {
+        if (storageExpr.kind() == Expr::Kind::Name) {
+          if (const Expr *substitutedExpr =
+                  findSubstitutedExpr(substitutions, storageExpr.name())) {
             return resolveParameterOwnedStorageRoot(*substitutedExpr, rootOut);
           }
-          if (const BindingInfo *paramBinding = findParamBinding(params, storageExpr.name)) {
-            if (resolvePointerLikeRoot(storageExpr.name, *paramBinding, true, rootOut)) {
+          if (const BindingInfo *paramBinding = findParamBinding(params, storageExpr.name())) {
+            if (resolvePointerLikeRoot(storageExpr.name(), *paramBinding, true, rootOut)) {
               return true;
             }
-            rootOut = storageExpr.name;
+            rootOut = storageExpr.name();
             return true;
           }
-          auto localIt = locals.find(storageExpr.name);
+          auto localIt = locals.find(storageExpr.name());
           if (localIt == locals.end()) {
             return false;
           }
@@ -713,17 +716,20 @@ bool TypeCheckerStatements::validateReturnStatement(
         }
 
         std::string builtinName;
-        if (storageExpr.kind == Expr::Kind::Call && getBuiltinPointerName(storageExpr, builtinName) &&
-            builtinName == "dereference" && storageExpr.args.size() == 1) {
-          return resolveParameterOwnedStorageRoot(storageExpr.args.front(), rootOut);
+        if (storageExpr.kind() == Expr::Kind::Call &&
+            getBuiltinPointerName(storageExpr, builtinName) && builtinName == "dereference" &&
+            storageExpr.args().size() == 1) {
+          return resolveParameterOwnedStorageRoot(storageExpr.args().front(), rootOut);
         }
 
-        if (storageExpr.kind == Expr::Kind::Call && storageExpr.isFieldAccess && storageExpr.args.size() == 1) {
+        if (storageExpr.kind() == Expr::Kind::Call && storageExpr.isFieldAccess &&
+            storageExpr.args().size() == 1) {
           std::string receiverRoot;
-          if (!resolveParameterOwnedStorageRoot(storageExpr.args.front(), receiverRoot) || receiverRoot.empty()) {
+          if (!resolveParameterOwnedStorageRoot(storageExpr.args().front(), receiverRoot) ||
+              receiverRoot.empty()) {
             return false;
           }
-          rootOut = receiverRoot + "." + storageExpr.name;
+          rootOut = receiverRoot + "." + storageExpr.name();
           return true;
         }
 
@@ -743,12 +749,12 @@ bool TypeCheckerStatements::validateReturnStatement(
           return false;
         }
         auto inferReceiverBinding = [&]() -> std::optional<BindingInfo> {
-          if (escapeReceiver->kind == Expr::Kind::Name) {
+          if (escapeReceiver->kind() == Expr::Kind::Name) {
             if (const BindingInfo *paramBinding =
-                    findParamBinding(params, escapeReceiver->name)) {
+                    findParamBinding(params, escapeReceiver->name())) {
               return *paramBinding;
             }
-            auto localIt = locals.find(escapeReceiver->name);
+            auto localIt = locals.find(escapeReceiver->name());
             if (localIt != locals.end()) {
               return localIt->second;
             }
@@ -796,12 +802,13 @@ bool TypeCheckerStatements::validateReturnStatement(
         targetTypeOut = inferredBinding.typeTemplateArg;
         return true;
       };
-      auto resolveParameterOwnedReferenceCallTarget = [&](const Expr &callExpr, std::string &targetTypeOut) -> bool {
-        if (callExpr.kind != Expr::Kind::Call) {
+      auto resolveParameterOwnedReferenceCallTarget = [&](const Expr &callExpr,
+                                                          std::string &targetTypeOut) -> bool {
+        if (callExpr.kind() != Expr::Kind::Call) {
           return false;
         }
-        std::string resolvedCallPath = !callExpr.resolvedCallPath.empty()
-                                           ? callExpr.resolvedCallPath
+        std::string resolvedCallPath = !callExpr.resolvedCallPath().empty()
+                                           ? callExpr.resolvedCallPath()
                                            : nameResolver_.resolveCalleePath(callExpr);
         if (!resolveConcreteCallPath(callExpr, resolvedCallPath)) {
           return false;
@@ -823,7 +830,7 @@ bool TypeCheckerStatements::validateReturnStatement(
           if (!splitTopLevelTemplateArgs(arg, args) || args.size() != 1) {
             return false;
           }
-          for (const Expr &argExpr : callExpr.args) {
+          for (const Expr &argExpr : callExpr.args()) {
             std::string root;
             if (resolveParameterOwnedStorageRoot(argExpr, root) && !root.empty()) {
               targetTypeOut = args.front();
@@ -834,20 +841,20 @@ bool TypeCheckerStatements::validateReturnStatement(
         }
         return false;
       };
-      auto resolveParameterOwnedFieldAccessTarget =
-          [&](const Expr &candidate, std::string &targetTypeOut) -> bool {
-        if (candidate.kind != Expr::Kind::Call || !candidate.isFieldAccess ||
-            candidate.args.size() != 1) {
+      auto resolveParameterOwnedFieldAccessTarget = [&](const Expr &candidate,
+                                                        std::string &targetTypeOut) -> bool {
+        if (candidate.kind() != Expr::Kind::Call || !candidate.isFieldAccess ||
+            candidate.args().size() != 1) {
           return false;
         }
         std::string borrowRoot;
-        if (!resolveParameterOwnedStorageRoot(candidate.args.front(), borrowRoot) ||
+        if (!resolveParameterOwnedStorageRoot(candidate.args().front(), borrowRoot) ||
             borrowRoot.empty() || !parameterOwnedRoot(borrowRoot)) {
           return false;
         }
         BindingInfo fieldBinding;
         if (!nameResolver_.resolveStructFieldBinding(
-                params, locals, candidate.args.front(), candidate.name, fieldBinding)) {
+                params, locals, candidate.args().front(), candidate.name(), fieldBinding)) {
           return false;
         }
         if (fieldBinding.typeName == "Reference" &&
@@ -859,8 +866,8 @@ bool TypeCheckerStatements::validateReturnStatement(
         return !targetTypeOut.empty();
       };
 
-      if (returnExpr.kind != Expr::Kind::Call || returnExpr.isMethodCall ||
-          !isSimpleCallName(returnExpr, "borrow") || returnExpr.args.size() != 1) {
+      if (returnExpr.kind() != Expr::Kind::Call || returnExpr.isMethodCall ||
+          !isSimpleCallName(returnExpr, "borrow") || returnExpr.args().size() != 1) {
         if (resolveParameterOwnedFieldAccessTarget(returnExpr, targetOut)) {
           recognizedOut = true;
           return true;
@@ -875,8 +882,9 @@ bool TypeCheckerStatements::validateReturnStatement(
         }
         ExprSubstitutions nestedSubstitutions;
         const Expr *returnedValueExpr = nullptr;
-        if (returnExpr.kind == Expr::Kind::Call &&
-            appendCallSubstitutions(returnExpr, substitutions, nestedSubstitutions, returnedValueExpr) &&
+        if (returnExpr.kind() == Expr::Kind::Call &&
+            appendCallSubstitutions(
+                returnExpr, substitutions, nestedSubstitutions, returnedValueExpr) &&
             returnedValueExpr != nullptr) {
           return resolveParameterOwnedBorrowReturnTarget(*returnedValueExpr, nestedSubstitutions, targetOut,
                                                         recognizedOut);
@@ -885,7 +893,7 @@ bool TypeCheckerStatements::validateReturnStatement(
       }
       recognizedOut = true;
 
-      const Expr &storageExpr = returnExpr.args.front();
+      const Expr &storageExpr = returnExpr.args().front();
       BindingInfo storageBinding;
       bool resolvedStorage = false;
       if (!inference_.resolveUninitializedStorageBinding(
@@ -905,8 +913,8 @@ bool TypeCheckerStatements::validateReturnStatement(
     };
     bool validatedExplicitReferenceReturn = false;
     if (expectedReferenceReturnTarget.has_value()) {
-        const Expr &returnExpr = stmt.args.front();
-      if (returnExpr.kind != Expr::Kind::Name) {
+      const Expr &returnExpr = stmt.args().front();
+      if (returnExpr.kind() != Expr::Kind::Name) {
         std::string borrowedTargetType;
         bool recognizedBorrowReturn = false;
         const ExprSubstitutions substitutions;
@@ -919,7 +927,7 @@ bool TypeCheckerStatements::validateReturnStatement(
           return failReturnDiagnostic("reference return type mismatch");
         }
       } else {
-        const BindingInfo *paramBinding = findParamBinding(params, returnExpr.name);
+        const BindingInfo *paramBinding = findParamBinding(params, returnExpr.name());
         if (paramBinding == nullptr || paramBinding->typeName != "Reference") {
           return failReturnDiagnostic("reference return requires direct parameter reference or parameter-rooted borrow");
         }
@@ -1010,14 +1018,14 @@ bool TypeCheckerStatements::validateReturnStatement(
         std::string directBorrowTargetType;
         const bool directBorrowReturn =
             declaredReturnBinding.typeName == "Reference" &&
-            resolveDirectBorrowReturnTargetType(stmt.args.front(), directBorrowTargetType);
+            resolveDirectBorrowReturnTargetType(stmt.args().front(), directBorrowTargetType);
         if (directBorrowReturn) {
           if (!inference_.errorTypesMatch(
                   directBorrowTargetType, declaredReturnBinding.typeTemplateArg, namespacePrefix)) {
             return failReturnDiagnostic("return type mismatch: expected " + declaredReturnBinding.typeName);
           }
         } else if (!inference_.inferBindingTypeFromInitializer(
-                       stmt.args.front(), params, locals, actualReturnBinding) ||
+                       stmt.args().front(), params, locals, actualReturnBinding) ||
                    actualReturnBinding.typeName != declaredReturnBinding.typeName ||
                    !inference_.errorTypesMatch(actualReturnBinding.typeTemplateArg,
                                                declaredReturnBinding.typeTemplateArg,
@@ -1029,14 +1037,14 @@ bool TypeCheckerStatements::validateReturnStatement(
       }
     }
     if (!validatedPointerLikeReturn && returnKind != ReturnKind::Unknown) {
-      ReturnKind exprKind = inference_.inferExprReturnKind(stmt.args.front(), params, locals);
+      ReturnKind exprKind = inference_.inferExprReturnKind(stmt.args().front(), params, locals);
       if (returnKind == ReturnKind::Array) {
         auto structIt =
             state_.returnStructs.find(state_.currentValidationState.context.definitionPath);
         if (structIt != state_.returnStructs.end()) {
           bool handledSumReturn = false;
           if (!exprs_.validateTargetTypedSumInitializer(structIt->second,
-                                                        stmt.args.front(),
+                                                        stmt.args().front(),
                                                         params,
                                                         locals,
                                                         namespacePrefix,
@@ -1092,11 +1100,11 @@ bool TypeCheckerStatements::validateReturnStatement(
           std::string actualStruct =
               handledSumReturn
                   ? structIt->second
-                  : inference_.inferStructReturnPath(stmt.args.front(), params, locals);
+                  : inference_.inferStructReturnPath(stmt.args().front(), params, locals);
           if (!handledSumReturn && actualStruct.empty()) {
             BindingInfo actualReturnBinding;
             if (inference_.inferBindingTypeFromInitializer(
-                    stmt.args.front(), params, locals, actualReturnBinding)) {
+                    stmt.args().front(), params, locals, actualReturnBinding)) {
               std::string actualTypeText = actualReturnBinding.typeName;
               if (!actualReturnBinding.typeTemplateArg.empty()) {
                 actualTypeText += "<" + actualReturnBinding.typeTemplateArg + ">";
@@ -1142,7 +1150,7 @@ bool TypeCheckerStatements::validateReturnStatement(
           if (!handledSumReturn && actualStruct.empty()) {
             std::string inferredTypeText;
             if (inference_.inferQueryExprTypeText(
-                    stmt.args.front(), params, locals, inferredTypeText) &&
+                    stmt.args().front(), params, locals, inferredTypeText) &&
                 !inferredTypeText.empty()) {
               actualStruct =
                   resolveStructTypePath(inferredTypeText, namespacePrefix, state_.structNames);

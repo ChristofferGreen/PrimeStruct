@@ -6,26 +6,26 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr bufferLoadExpr;
-  bufferLoadExpr.kind = primec::Expr::Kind::Call;
-  bufferLoadExpr.name = "buffer_load";
+  bufferLoadExpr.setKind(primec::Expr::Kind::Call);
+  bufferLoadExpr.setName("buffer_load");
 
   primec::Expr bufferNameExpr;
-  bufferNameExpr.kind = primec::Expr::Kind::Name;
-  bufferNameExpr.name = "buf";
-  bufferLoadExpr.args.push_back(bufferNameExpr);
+  bufferNameExpr.setKind(primec::Expr::Kind::Name);
+  bufferNameExpr.setName("buf");
+  bufferLoadExpr.mutableArgs().push_back(bufferNameExpr);
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
-  bufferLoadExpr.args.push_back(indexExpr);
+  indexExpr.setLiteralValue(1);
+  bufferLoadExpr.mutableArgs().push_back(indexExpr);
 
   primec::ir_lowerer::BufferLoadInfo info;
   std::string error;
   CHECK(primec::ir_lowerer::resolveBufferLoadInfo(
       bufferLoadExpr,
       [](const primec::Expr &candidate) -> std::optional<ValueKind> {
-        if (candidate.kind == primec::Expr::Kind::Name && candidate.name == "buf") {
+        if (candidate.kind() == primec::Expr::Kind::Name && candidate.name() == "buf") {
           return ValueKind::Int64;
         }
         return std::nullopt;
@@ -39,9 +39,9 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   CHECK(info.indexKind == ValueKind::Int32);
 
   primec::Expr inlineBufferExpr = bufferLoadExpr;
-  inlineBufferExpr.args.front().kind = primec::Expr::Kind::Call;
-  inlineBufferExpr.args.front().name = "buffer";
-  inlineBufferExpr.args.front().templateArgs = {"f32"};
+  inlineBufferExpr.mutableArgs().front().setKind(primec::Expr::Kind::Call);
+  inlineBufferExpr.mutableArgs().front().setName("buffer");
+  inlineBufferExpr.mutableArgs().front().mutableTemplateArgs() = {"f32"};
   CHECK(primec::ir_lowerer::resolveBufferLoadInfo(
       inlineBufferExpr,
       [](const primec::Expr &) -> std::optional<ValueKind> { return std::nullopt; },
@@ -59,7 +59,7 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   CHECK(info.indexKind == ValueKind::UInt64);
 
   primec::Expr wrongArityExpr = bufferLoadExpr;
-  wrongArityExpr.args.pop_back();
+  wrongArityExpr.mutableArgs().pop_back();
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::resolveBufferLoadInfo(
       wrongArityExpr,
@@ -82,25 +82,26 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   CHECK(error == "buffer_load requires numeric/bool buffer");
 
   primec::Expr packedBuffersName;
-  packedBuffersName.kind = primec::Expr::Kind::Name;
-  packedBuffersName.name = "buffers";
+  packedBuffersName.setKind(primec::Expr::Kind::Name);
+  packedBuffersName.setName("buffers");
   primec::Expr packedBufferIndex;
-  packedBufferIndex.kind = primec::Expr::Kind::Literal;
+  packedBufferIndex.setKind(primec::Expr::Kind::Literal);
   packedBufferIndex.intWidth = 32;
-  packedBufferIndex.literalValue = 0;
+  packedBufferIndex.setLiteralValue(0);
   primec::Expr packedBufferAccess;
-  packedBufferAccess.kind = primec::Expr::Kind::Call;
-  packedBufferAccess.name = "at";
-  packedBufferAccess.args = {packedBuffersName, packedBufferIndex};
+  packedBufferAccess.setKind(primec::Expr::Kind::Call);
+  packedBufferAccess.setName("at");
+  packedBufferAccess.mutableArgs() = {packedBuffersName, packedBufferIndex};
   primec::Expr indexedArgsPackExpr = bufferLoadExpr;
-  indexedArgsPackExpr.args.front() = packedBufferAccess;
+  indexedArgsPackExpr.mutableArgs().front() = packedBufferAccess;
   error.clear();
   CHECK(primec::ir_lowerer::resolveBufferLoadInfo(
       indexedArgsPackExpr,
       [](const primec::Expr &candidate) -> std::optional<ValueKind> {
-        if (candidate.kind == primec::Expr::Kind::Call && candidate.name == "at" &&
-            candidate.args.size() == 2 && candidate.args.front().kind == primec::Expr::Kind::Name &&
-            candidate.args.front().name == "buffers") {
+        if (candidate.kind() == primec::Expr::Kind::Call && candidate.name() == "at" &&
+            candidate.args().size() == 2 &&
+            candidate.args().front().kind() == primec::Expr::Kind::Name &&
+            candidate.args().front().name() == "buffers") {
           return ValueKind::Int32;
         }
         return std::nullopt;
@@ -114,31 +115,33 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   CHECK(info.indexKind == ValueKind::Int32);
 
   primec::Expr borrowedBuffersName;
-  borrowedBuffersName.kind = primec::Expr::Kind::Name;
-  borrowedBuffersName.name = "borrowedBuffers";
+  borrowedBuffersName.setKind(primec::Expr::Kind::Name);
+  borrowedBuffersName.setName("borrowedBuffers");
   primec::Expr borrowedBufferIndex;
-  borrowedBufferIndex.kind = primec::Expr::Kind::Literal;
+  borrowedBufferIndex.setKind(primec::Expr::Kind::Literal);
   borrowedBufferIndex.intWidth = 32;
-  borrowedBufferIndex.literalValue = 0;
+  borrowedBufferIndex.setLiteralValue(0);
   primec::Expr borrowedBufferAccess;
-  borrowedBufferAccess.kind = primec::Expr::Kind::Call;
-  borrowedBufferAccess.name = "at";
-  borrowedBufferAccess.args = {borrowedBuffersName, borrowedBufferIndex};
+  borrowedBufferAccess.setKind(primec::Expr::Kind::Call);
+  borrowedBufferAccess.setName("at");
+  borrowedBufferAccess.mutableArgs() = {borrowedBuffersName, borrowedBufferIndex};
   primec::Expr borrowedBufferDeref;
-  borrowedBufferDeref.kind = primec::Expr::Kind::Call;
-  borrowedBufferDeref.name = "dereference";
-  borrowedBufferDeref.args = {borrowedBufferAccess};
+  borrowedBufferDeref.setKind(primec::Expr::Kind::Call);
+  borrowedBufferDeref.setName("dereference");
+  borrowedBufferDeref.mutableArgs() = {borrowedBufferAccess};
   primec::Expr borrowedArgsPackExpr = bufferLoadExpr;
-  borrowedArgsPackExpr.args.front() = borrowedBufferDeref;
+  borrowedArgsPackExpr.mutableArgs().front() = borrowedBufferDeref;
   error.clear();
   CHECK(primec::ir_lowerer::resolveBufferLoadInfo(
       borrowedArgsPackExpr,
       [](const primec::Expr &candidate) -> std::optional<ValueKind> {
-        if (candidate.kind == primec::Expr::Kind::Call && candidate.name == "dereference" &&
-            candidate.args.size() == 1 && candidate.args.front().kind == primec::Expr::Kind::Call &&
-            candidate.args.front().name == "at" && candidate.args.front().args.size() == 2 &&
-            candidate.args.front().args.front().kind == primec::Expr::Kind::Name &&
-            candidate.args.front().args.front().name == "borrowedBuffers") {
+        if (candidate.kind() == primec::Expr::Kind::Call && candidate.name() == "dereference" &&
+            candidate.args().size() == 1 &&
+            candidate.args().front().kind() == primec::Expr::Kind::Call &&
+            candidate.args().front().name() == "at" &&
+            candidate.args().front().args().size() == 2 &&
+            candidate.args().front().args().front().kind() == primec::Expr::Kind::Name &&
+            candidate.args().front().args().front().name() == "borrowedBuffers") {
           return ValueKind::Float32;
         }
         return std::nullopt;
@@ -152,31 +155,33 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   CHECK(info.indexKind == ValueKind::Int32);
 
   primec::Expr pointerBuffersName;
-  pointerBuffersName.kind = primec::Expr::Kind::Name;
-  pointerBuffersName.name = "pointerBuffers";
+  pointerBuffersName.setKind(primec::Expr::Kind::Name);
+  pointerBuffersName.setName("pointerBuffers");
   primec::Expr pointerBufferIndex;
-  pointerBufferIndex.kind = primec::Expr::Kind::Literal;
+  pointerBufferIndex.setKind(primec::Expr::Kind::Literal);
   pointerBufferIndex.intWidth = 32;
-  pointerBufferIndex.literalValue = 0;
+  pointerBufferIndex.setLiteralValue(0);
   primec::Expr pointerBufferAccess;
-  pointerBufferAccess.kind = primec::Expr::Kind::Call;
-  pointerBufferAccess.name = "at";
-  pointerBufferAccess.args = {pointerBuffersName, pointerBufferIndex};
+  pointerBufferAccess.setKind(primec::Expr::Kind::Call);
+  pointerBufferAccess.setName("at");
+  pointerBufferAccess.mutableArgs() = {pointerBuffersName, pointerBufferIndex};
   primec::Expr pointerBufferDeref;
-  pointerBufferDeref.kind = primec::Expr::Kind::Call;
-  pointerBufferDeref.name = "dereference";
-  pointerBufferDeref.args = {pointerBufferAccess};
+  pointerBufferDeref.setKind(primec::Expr::Kind::Call);
+  pointerBufferDeref.setName("dereference");
+  pointerBufferDeref.mutableArgs() = {pointerBufferAccess};
   primec::Expr pointerArgsPackExpr = bufferLoadExpr;
-  pointerArgsPackExpr.args.front() = pointerBufferDeref;
+  pointerArgsPackExpr.mutableArgs().front() = pointerBufferDeref;
   error.clear();
   CHECK(primec::ir_lowerer::resolveBufferLoadInfo(
       pointerArgsPackExpr,
       [](const primec::Expr &candidate) -> std::optional<ValueKind> {
-        if (candidate.kind == primec::Expr::Kind::Call && candidate.name == "dereference" &&
-            candidate.args.size() == 1 && candidate.args.front().kind == primec::Expr::Kind::Call &&
-            candidate.args.front().name == "at" && candidate.args.front().args.size() == 2 &&
-            candidate.args.front().args.front().kind == primec::Expr::Kind::Name &&
-            candidate.args.front().args.front().name == "pointerBuffers") {
+        if (candidate.kind() == primec::Expr::Kind::Call && candidate.name() == "dereference" &&
+            candidate.args().size() == 1 &&
+            candidate.args().front().kind() == primec::Expr::Kind::Call &&
+            candidate.args().front().name() == "at" &&
+            candidate.args().front().args().size() == 2 &&
+            candidate.args().front().args().front().kind() == primec::Expr::Kind::Name &&
+            candidate.args().front().args().front().name() == "pointerBuffers") {
           return ValueKind::UInt64;
         }
         return std::nullopt;
@@ -202,19 +207,19 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
 
 TEST_CASE("ir lowerer flow helpers emit buffer load calls") {
   primec::Expr bufferLoadExpr;
-  bufferLoadExpr.kind = primec::Expr::Kind::Call;
-  bufferLoadExpr.name = "buffer_load";
+  bufferLoadExpr.setKind(primec::Expr::Kind::Call);
+  bufferLoadExpr.setName("buffer_load");
 
   primec::Expr targetExpr;
-  targetExpr.kind = primec::Expr::Kind::Name;
-  targetExpr.name = "buf";
-  bufferLoadExpr.args.push_back(targetExpr);
+  targetExpr.setKind(primec::Expr::Kind::Name);
+  targetExpr.setName("buf");
+  bufferLoadExpr.mutableArgs().push_back(targetExpr);
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 2;
-  bufferLoadExpr.args.push_back(indexExpr);
+  indexExpr.setLiteralValue(2);
+  bufferLoadExpr.mutableArgs().push_back(indexExpr);
 
   std::vector<primec::IrInstruction> instructions;
   int emitStep = 0;
@@ -270,8 +275,8 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
   using Kind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "upload";
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("upload");
 
   std::vector<primec::IrInstruction> instructions;
   primec::ir_lowerer::LocalMap locals;
@@ -292,13 +297,13 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
 
   instructions.clear();
   error.clear();
-  expr.name = "buffer";
-  expr.templateArgs = {"i32"};
+  expr.setName("buffer");
+  expr.mutableTemplateArgs() = {"i32"};
   primec::Expr countExpr;
-  countExpr.kind = primec::Expr::Kind::Literal;
+  countExpr.setKind(primec::Expr::Kind::Literal);
   countExpr.intWidth = 32;
-  countExpr.literalValue = 2;
-  expr.args = {countExpr};
+  countExpr.setLiteralValue(2);
+  expr.mutableArgs() = {countExpr};
   int32_t nextLocal = 20;
   CHECK(primec::ir_lowerer::tryEmitBufferBuiltinCall(
             expr,
@@ -334,16 +339,16 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
 
   instructions.clear();
   error.clear();
-  expr.name = "buffer_load";
-  expr.templateArgs.clear();
+  expr.setName("buffer_load");
+  expr.mutableTemplateArgs().clear();
   primec::Expr bufferName;
-  bufferName.kind = primec::Expr::Kind::Name;
-  bufferName.name = "buf";
+  bufferName.setKind(primec::Expr::Kind::Name);
+  bufferName.setName("buf");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
-  expr.args = {bufferName, indexExpr};
+  indexExpr.setLiteralValue(1);
+  expr.mutableArgs() = {bufferName, indexExpr};
   primec::ir_lowerer::LocalInfo bufferInfo;
   bufferInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Buffer;
   bufferInfo.valueKind = Kind::Int64;
@@ -397,17 +402,17 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
   bufferArgsInfo.valueKind = Kind::Int32;
   locals.emplace("values", bufferArgsInfo);
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
   primec::Expr accessIndex;
-  accessIndex.kind = primec::Expr::Kind::Literal;
+  accessIndex.setKind(primec::Expr::Kind::Literal);
   accessIndex.intWidth = 32;
-  accessIndex.literalValue = 0;
+  accessIndex.setLiteralValue(0);
   primec::Expr valuesAccess;
-  valuesAccess.kind = primec::Expr::Kind::Call;
-  valuesAccess.name = "at";
-  valuesAccess.args = {valuesName, accessIndex};
-  expr.args = {valuesAccess, indexExpr};
+  valuesAccess.setKind(primec::Expr::Kind::Call);
+  valuesAccess.setName("at");
+  valuesAccess.mutableArgs() = {valuesName, accessIndex};
+  expr.mutableArgs() = {valuesAccess, indexExpr};
   emitStep = 0;
   nextTemp = 60;
   // A bare `at(values, i)` receiver into an `args<Buffer<T>>` pack element
@@ -454,21 +459,21 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
   borrowedBufferArgsInfo.valueKind = Kind::Float32;
   locals.emplace("borrowedValues", borrowedBufferArgsInfo);
   primec::Expr borrowedValuesName;
-  borrowedValuesName.kind = primec::Expr::Kind::Name;
-  borrowedValuesName.name = "borrowedValues";
+  borrowedValuesName.setKind(primec::Expr::Kind::Name);
+  borrowedValuesName.setName("borrowedValues");
   primec::Expr borrowedAccessIndex;
-  borrowedAccessIndex.kind = primec::Expr::Kind::Literal;
+  borrowedAccessIndex.setKind(primec::Expr::Kind::Literal);
   borrowedAccessIndex.intWidth = 32;
-  borrowedAccessIndex.literalValue = 0;
+  borrowedAccessIndex.setLiteralValue(0);
   primec::Expr borrowedValuesAccess;
-  borrowedValuesAccess.kind = primec::Expr::Kind::Call;
-  borrowedValuesAccess.name = "at";
-  borrowedValuesAccess.args = {borrowedValuesName, borrowedAccessIndex};
+  borrowedValuesAccess.setKind(primec::Expr::Kind::Call);
+  borrowedValuesAccess.setName("at");
+  borrowedValuesAccess.mutableArgs() = {borrowedValuesName, borrowedAccessIndex};
   primec::Expr borrowedValuesDeref;
-  borrowedValuesDeref.kind = primec::Expr::Kind::Call;
-  borrowedValuesDeref.name = "dereference";
-  borrowedValuesDeref.args = {borrowedValuesAccess};
-  expr.args = {borrowedValuesDeref, indexExpr};
+  borrowedValuesDeref.setKind(primec::Expr::Kind::Call);
+  borrowedValuesDeref.setName("dereference");
+  borrowedValuesDeref.mutableArgs() = {borrowedValuesAccess};
+  expr.mutableArgs() = {borrowedValuesDeref, indexExpr};
   emitStep = 0;
   nextTemp = 80;
   // A `dereference(at(values, i))` receiver into an
@@ -515,21 +520,21 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
   pointerBufferArgsInfo.valueKind = Kind::UInt64;
   locals.emplace("pointerValues", pointerBufferArgsInfo);
   primec::Expr pointerValuesName;
-  pointerValuesName.kind = primec::Expr::Kind::Name;
-  pointerValuesName.name = "pointerValues";
+  pointerValuesName.setKind(primec::Expr::Kind::Name);
+  pointerValuesName.setName("pointerValues");
   primec::Expr pointerAccessIndex;
-  pointerAccessIndex.kind = primec::Expr::Kind::Literal;
+  pointerAccessIndex.setKind(primec::Expr::Kind::Literal);
   pointerAccessIndex.intWidth = 32;
-  pointerAccessIndex.literalValue = 0;
+  pointerAccessIndex.setLiteralValue(0);
   primec::Expr pointerValuesAccess;
-  pointerValuesAccess.kind = primec::Expr::Kind::Call;
-  pointerValuesAccess.name = "at";
-  pointerValuesAccess.args = {pointerValuesName, pointerAccessIndex};
+  pointerValuesAccess.setKind(primec::Expr::Kind::Call);
+  pointerValuesAccess.setName("at");
+  pointerValuesAccess.mutableArgs() = {pointerValuesName, pointerAccessIndex};
   primec::Expr pointerValuesDeref;
-  pointerValuesDeref.kind = primec::Expr::Kind::Call;
-  pointerValuesDeref.name = "dereference";
-  pointerValuesDeref.args = {pointerValuesAccess};
-  expr.args = {pointerValuesDeref, indexExpr};
+  pointerValuesDeref.setKind(primec::Expr::Kind::Call);
+  pointerValuesDeref.setName("dereference");
+  pointerValuesDeref.mutableArgs() = {pointerValuesAccess};
+  expr.mutableArgs() = {pointerValuesDeref, indexExpr};
   emitStep = 0;
   nextTemp = 90;
   // A `dereference(at(values, i))` receiver into an
@@ -668,23 +673,23 @@ TEST_CASE("ir lowerer flow helpers use semantic buffer facts before stale locals
 
   auto makeName = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
   auto makeIndex = []() {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Literal;
+    expr.setKind(primec::Expr::Kind::Literal);
     expr.intWidth = 32;
-    expr.literalValue = 1;
+    expr.setLiteralValue(1);
     return expr;
   };
   auto makeBufferLoad = [&](primec::Expr bufferExpr) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "buffer_load";
-    expr.args = {bufferExpr, makeIndex()};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("buffer_load");
+    expr.mutableArgs() = {bufferExpr, makeIndex()};
     return expr;
   };
   auto makeLocal = [](primec::ir_lowerer::LocalInfo::Kind kind, Kind valueKind) {
@@ -750,9 +755,9 @@ TEST_CASE("ir lowerer flow helpers use semantic buffer facts before stale locals
   instructions.clear();
   nextTemp = 40;
   primec::Expr derefExpr;
-  derefExpr.kind = primec::Expr::Kind::Call;
-  derefExpr.name = "dereference";
-  derefExpr.args = {makeName("semanticBufferRef", 903)};
+  derefExpr.setKind(primec::Expr::Kind::Call);
+  derefExpr.setName("dereference");
+  derefExpr.mutableArgs() = {makeName("semanticBufferRef", 903)};
   CHECK(primec::ir_lowerer::tryEmitBufferBuiltinCall(
             makeBufferLoad(derefExpr),
             staleLocals,
@@ -782,8 +787,8 @@ TEST_CASE("ir lowerer string call helpers emit literal and binding values") {
   };
 
   primec::Expr literalArg;
-  literalArg.kind = primec::Expr::Kind::StringLiteral;
-  literalArg.stringValue = "\"hello\"utf8";
+  literalArg.setKind(primec::Expr::Kind::StringLiteral);
+  literalArg.setStringValue("\"hello\"utf8");
 
   primec::ir_lowerer::StringCallSource source = primec::ir_lowerer::StringCallSource::None;
   int32_t stringIndex = -1;
@@ -808,8 +813,8 @@ TEST_CASE("ir lowerer string call helpers emit literal and binding values") {
 
   instructions.clear();
   primec::Expr nameArg;
-  nameArg.kind = primec::Expr::Kind::Name;
-  nameArg.name = "text";
+  nameArg.setKind(primec::Expr::Kind::Name);
+  nameArg.setName("text");
   CHECK(primec::ir_lowerer::emitLiteralOrBindingStringCallValue(
             nameArg,
             internString,

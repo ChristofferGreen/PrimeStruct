@@ -45,25 +45,27 @@ bool inferCallTargetBinding(const Expr &bindingExpr,
   if (hasExplicitBinding && bindingOut.typeName != "auto") {
     return true;
   }
-  if (bindingExpr.args.size() != 1) {
+  if (bindingExpr.args().size() != 1) {
     return hasExplicitBinding;
   }
   semantics::BindingInfo inferredBinding;
-  if (!inferBindingTypeForMonomorph(bindingExpr.args.front(), {}, {}, allowMathBare, ctx, inferredBinding)) {
-    Expr rewrittenInitializer = bindingExpr.args.front();
+  if (!inferBindingTypeForMonomorph(
+          bindingExpr.args().front(), {}, {}, allowMathBare, ctx, inferredBinding)) {
+    Expr rewrittenInitializer = bindingExpr.args().front();
     std::string rewriteError;
     LocalTypeMap emptyLocals;
     std::vector<semantics::ParameterInfo> emptyParams;
     if (!rewriteExpr(rewrittenInitializer,
                      SubstMap{},
                      {},
-                     bindingExpr.namespacePrefix,
+                     bindingExpr.namespacePrefix(),
                      ctx,
                      rewriteError,
                      emptyLocals,
                      emptyParams,
                      allowMathBare) ||
-        !inferBindingTypeForMonomorph(rewrittenInitializer, {}, {}, allowMathBare, ctx, inferredBinding)) {
+        !inferBindingTypeForMonomorph(
+            rewrittenInitializer, {}, {}, allowMathBare, ctx, inferredBinding)) {
       return hasExplicitBinding;
     }
   }
@@ -79,12 +81,12 @@ bool resolveIndexedElementBinding(const Expr &target,
                                   Context &ctx,
                                   semantics::BindingInfo &bindingOut) {
   std::string accessName;
-  if (target.kind != Expr::Kind::Call || target.isMethodCall || target.isFieldAccess ||
-      target.args.size() != 2 || !semantics::getBuiltinArrayAccessName(target, accessName)) {
+  if (target.kind() != Expr::Kind::Call || target.isMethodCall || target.isFieldAccess ||
+      target.args().size() != 2 || !semantics::getBuiltinArrayAccessName(target, accessName)) {
     return false;
   }
   semantics::BindingInfo containerInfo;
-  if (!resolveAssignmentTargetBinding(target.args.front(),
+  if (!resolveAssignmentTargetBinding(target.args().front(),
                                       params,
                                       locals,
                                       allowMathBare,
@@ -135,10 +137,10 @@ bool resolveFieldBindingTarget(const Expr &target,
                                const std::string &namespacePrefix,
                                Context &ctx,
                                semantics::BindingInfo &bindingOut) {
-  if (!(target.kind == Expr::Kind::Call && target.isFieldAccess && target.args.size() == 1)) {
+  if (!(target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1)) {
     return false;
   }
-  const Expr &receiver = target.args.front();
+  const Expr &receiver = target.args().front();
   std::string receiverTypeText;
   semantics::BindingInfo receiverInfo;
   if (resolveAssignmentTargetBinding(receiver, params, locals, allowMathBare, namespacePrefix, ctx, receiverInfo)) {
@@ -181,14 +183,14 @@ bool resolveFieldBindingTarget(const Expr &target,
     receiverStructPath = semantics::normalizeBindingTypeName(receiverBase);
   }
   if (!receiverStructPath.empty() && receiverStructPath.front() != '/') {
-    receiverStructPath = semantics::resolveTypePath(receiverStructPath, receiver.namespacePrefix);
+    receiverStructPath = semantics::resolveTypePath(receiverStructPath, receiver.namespacePrefix());
   }
   auto structIt = ctx.sourceDefs.find(receiverStructPath);
   if (structIt == ctx.sourceDefs.end() || !isStructDefinition(structIt->second)) {
     return false;
   }
   for (const auto &fieldStmt : structIt->second.statements) {
-    if (!fieldStmt.isBinding || fieldStmt.name != target.name) {
+    if (!fieldStmt.isBinding || fieldStmt.name() != target.name()) {
       continue;
     }
     return inferCallTargetBinding(fieldStmt, allowMathBare, ctx, bindingOut);
@@ -203,7 +205,7 @@ bool resolveDereferenceBindingTarget(const Expr &target,
                                      const std::string &namespacePrefix,
                                      Context &ctx,
                                      semantics::BindingInfo &bindingOut) {
-  if (target.kind != Expr::Kind::Call || target.args.size() != 1) {
+  if (target.kind() != Expr::Kind::Call || target.args().size() != 1) {
     return false;
   }
   std::string pointerBuiltin;
@@ -214,7 +216,7 @@ bool resolveDereferenceBindingTarget(const Expr &target,
     if (inferBindingTypeForMonomorph(pointerExpr, params, locals, allowMathBare, ctx, pointerOut)) {
       return true;
     }
-    if (pointerExpr.kind != Expr::Kind::Call || pointerExpr.args.size() != 1) {
+    if (pointerExpr.kind() != Expr::Kind::Call || pointerExpr.args().size() != 1) {
       return false;
     }
     std::string nestedPointerBuiltin;
@@ -222,8 +224,13 @@ bool resolveDereferenceBindingTarget(const Expr &target,
       return false;
     }
     semantics::BindingInfo pointeeInfo;
-    if (!resolveAssignmentTargetBinding(
-            pointerExpr.args.front(), params, locals, allowMathBare, namespacePrefix, ctx, pointeeInfo)) {
+    if (!resolveAssignmentTargetBinding(pointerExpr.args().front(),
+                                        params,
+                                        locals,
+                                        allowMathBare,
+                                        namespacePrefix,
+                                        ctx,
+                                        pointeeInfo)) {
       return false;
     }
     const std::string pointeeTypeText = bindingTypeToString(pointeeInfo);
@@ -235,7 +242,7 @@ bool resolveDereferenceBindingTarget(const Expr &target,
     return true;
   };
   semantics::BindingInfo pointerInfo;
-  if (!inferPointerBinding(target.args.front(), pointerInfo)) {
+  if (!inferPointerBinding(target.args().front(), pointerInfo)) {
     return false;
   }
   const std::string normalizedPointerType = semantics::normalizeBindingTypeName(pointerInfo.typeName);

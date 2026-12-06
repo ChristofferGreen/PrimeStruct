@@ -22,7 +22,7 @@ emitAngleTrigOperatorExpr(const Expr &expr,
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.useFloatKind(argKind);
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.useFloatKind(argKind);
@@ -71,7 +71,7 @@ emitAngleTrigOperatorExpr(const Expr &expr,
     };
 
     int32_t tempX = allocTempLocal();
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempX);
@@ -181,12 +181,12 @@ emitAngleTrigOperatorExpr(const Expr &expr,
 
   std::string trig2Name;
   if (getBuiltinTrig2Name(expr, trig2Name, hasMathImport)) {
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       error = trig2Name + " requires exactly two arguments";
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
-    LocalInfo::ValueKind argKind = inferExprKind(expr.args[0], localsIn);
-    LocalInfo::ValueKind argKind2 = inferExprKind(expr.args[1], localsIn);
+    LocalInfo::ValueKind argKind = inferExprKind(expr.args()[0], localsIn);
+    LocalInfo::ValueKind argKind2 = inferExprKind(expr.args()[1], localsIn);
     if ((argKind != LocalInfo::ValueKind::Float32 && argKind != LocalInfo::ValueKind::Float64) ||
         argKind != argKind2) {
       error = trig2Name + " requires float arguments of the same type";
@@ -197,11 +197,11 @@ emitAngleTrigOperatorExpr(const Expr &expr,
     int32_t tempX = allocTempLocal();
     int32_t tempOut = allocTempLocal();
 
-    if (!emitExpr(expr.args[0], localsIn)) {
+    if (!emitExpr(expr.args()[0], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempY);
-    if (!emitExpr(expr.args[1], localsIn)) {
+    if (!emitExpr(expr.args()[1], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempX);

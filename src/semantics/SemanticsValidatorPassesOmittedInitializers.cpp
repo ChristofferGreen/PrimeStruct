@@ -24,8 +24,7 @@ bool TypeCheckerInference::validateOmittedBindingInitializer(const Expr &binding
   };
   if (!hasExplicitBindingTypeTransform(binding)) {
     return failPassesOmittedInitializersDiagnostic(
-        &binding,
-        "omitted initializer requires explicit struct type: " + binding.name);
+        &binding, "omitted initializer requires explicit struct type: " + binding.name());
   }
   const std::string normalizedType = normalizeBindingTypeName(info.typeName);
   if (normalizedType == "vector" || normalizedType == "soa") {
@@ -76,7 +75,7 @@ bool TypeCheckerInference::hasStructZeroArgConstructor(const std::string &struct
     return false;
   }
   auto isStaticField = [](const Expr &stmt) -> bool {
-    for (const auto &transform : stmt.transforms) {
+    for (const auto &transform : stmt.transforms()) {
       if (transform.name == "static") {
         return true;
       }
@@ -90,8 +89,8 @@ bool TypeCheckerInference::hasStructZeroArgConstructor(const std::string &struct
         isStaticField(stmt)) {
       continue;
     }
-    if (stmt.args.empty()) {
-      missingFields.insert(stmt.name);
+    if (stmt.args().empty()) {
+      missingFields.insert(stmt.name());
     }
   }
   if (missingFields.empty()) {
@@ -146,11 +145,11 @@ bool TypeCheckerInference::hasStructZeroArgConstructor(const std::string &struct
     if (thisName.empty()) {
       return false;
     }
-    if (!target.isFieldAccess || target.args.size() != 1) {
+    if (!target.isFieldAccess || target.args().size() != 1) {
       return false;
     }
-    const Expr &receiver = target.args.front();
-    return receiver.kind == Expr::Kind::Name && receiver.name == thisName;
+    const Expr &receiver = target.args().front();
+    return receiver.kind() == Expr::Kind::Name && receiver.name() == thisName;
   };
 
   std::function<FieldInitFlow(const std::vector<Expr> &, const std::unordered_set<std::string> &)>
@@ -182,8 +181,8 @@ bool TypeCheckerInference::hasStructZeroArgConstructor(const std::string &struct
 
   analyzeBlockExpr = [&](const Expr &expr,
                          const std::unordered_set<std::string> &assignedIn) -> FieldInitFlow {
-    if (expr.kind == Expr::Kind::Call && expr.hasBodyArguments) {
-      return analyzeStatements(expr.bodyArguments, assignedIn);
+    if (expr.kind() == Expr::Kind::Call && expr.hasBodyArguments) {
+      return analyzeStatements(expr.bodyArguments(), assignedIn);
     }
     return analyzeStatement(expr, assignedIn);
   };
@@ -204,12 +203,12 @@ bool TypeCheckerInference::hasStructZeroArgConstructor(const std::string &struct
       }
       return analyzeStatement(expanded, assignedIn);
     }
-    if (isIfCall(stmt) && stmt.args.size() == 3) {
-      FieldInitFlow thenFlow = analyzeBlockExpr(stmt.args[1], assignedIn);
+    if (isIfCall(stmt) && stmt.args().size() == 3) {
+      FieldInitFlow thenFlow = analyzeBlockExpr(stmt.args()[1], assignedIn);
       if (!thenFlow.ok) {
         return thenFlow;
       }
-      FieldInitFlow elseFlow = analyzeBlockExpr(stmt.args[2], assignedIn);
+      FieldInitFlow elseFlow = analyzeBlockExpr(stmt.args()[2], assignedIn);
       if (!elseFlow.ok) {
         return elseFlow;
       }
@@ -228,10 +227,10 @@ bool TypeCheckerInference::hasStructZeroArgConstructor(const std::string &struct
       return result;
     }
     if (isLoopCall(stmt) || isWhileCall(stmt) || isForCall(stmt) || isRepeatCall(stmt)) {
-      if (!stmt.args.empty()) {
-        const Expr &body = stmt.args.back();
-        if (body.kind == Expr::Kind::Call && body.hasBodyArguments) {
-          FieldInitFlow bodyFlow = analyzeStatements(body.bodyArguments, assignedIn);
+      if (!stmt.args().empty()) {
+        const Expr &body = stmt.args().back();
+        if (body.kind() == Expr::Kind::Call && body.hasBodyArguments) {
+          FieldInitFlow bodyFlow = analyzeStatements(body.bodyArguments(), assignedIn);
           if (!bodyFlow.ok) {
             return bodyFlow;
           }
@@ -244,13 +243,13 @@ bool TypeCheckerInference::hasStructZeroArgConstructor(const std::string &struct
       return result;
     }
     if (nameResolver_.isBuiltinBlockCall(stmt) && stmt.hasBodyArguments) {
-      return analyzeStatements(stmt.bodyArguments, assignedIn);
+      return analyzeStatements(stmt.bodyArguments(), assignedIn);
     }
     std::unordered_set<std::string> assignedOut = assignedIn;
-    if (isAssignCall(stmt) && stmt.args.size() == 2) {
-      const Expr &target = stmt.args.front();
-      if (isThisFieldTarget(target) && missingFields.count(target.name) > 0) {
-        assignedOut.insert(target.name);
+    if (isAssignCall(stmt) && stmt.args().size() == 2) {
+      const Expr &target = stmt.args().front();
+      if (isThisFieldTarget(target) && missingFields.count(target.name()) > 0) {
+        assignedOut.insert(target.name());
       }
     }
     FieldInitFlow result;

@@ -35,10 +35,10 @@ TEST_CASE("ir lowerer on_error helpers wire definition handlers") {
   program.definitions.push_back(mainDef);
 
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    return std::string("/") + expr.name;
+    return std::string("/") + expr.name();
   };
   auto definitionExists = [](const std::string &path) { return path == "/handler" || path == "/main"; };
 
@@ -52,8 +52,8 @@ TEST_CASE("ir lowerer on_error helpers wire definition handlers") {
   REQUIRE(onErrorByDef.at("/main").has_value());
   CHECK(onErrorByDef.at("/main")->handlerPath == "/handler");
   REQUIRE(onErrorByDef.at("/main")->boundArgs.size() == 1);
-  CHECK(onErrorByDef.at("/main")->boundArgs.front().kind == primec::Expr::Kind::Literal);
-  CHECK(onErrorByDef.at("/main")->boundArgs.front().literalValue == 1);
+  CHECK(onErrorByDef.at("/main")->boundArgs.front().kind() == primec::Expr::Kind::Literal);
+  CHECK(onErrorByDef.at("/main")->boundArgs.front().literalValue() == 1);
 
   REQUIRE(onErrorByDef.count("/handler") == 1);
   CHECK_FALSE(onErrorByDef.at("/handler").has_value());
@@ -94,8 +94,8 @@ TEST_CASE("ir lowerer on_error helpers wire definition handlers from call adapte
   REQUIRE(onErrorByDef.at("/main").has_value());
   CHECK(onErrorByDef.at("/main")->handlerPath == "/handler");
   REQUIRE(onErrorByDef.at("/main")->boundArgs.size() == 1);
-  CHECK(onErrorByDef.at("/main")->boundArgs.front().kind == primec::Expr::Kind::Literal);
-  CHECK(onErrorByDef.at("/main")->boundArgs.front().literalValue == 1);
+  CHECK(onErrorByDef.at("/main")->boundArgs.front().kind() == primec::Expr::Kind::Literal);
+  CHECK(onErrorByDef.at("/main")->boundArgs.front().literalValue() == 1);
 
   REQUIRE(onErrorByDef.count("/handler") == 1);
   CHECK_FALSE(onErrorByDef.at("/handler").has_value());
@@ -132,10 +132,10 @@ TEST_CASE("ir lowerer on_error helpers prefer semantic-product metadata") {
   program.definitions.push_back(mainDef);
 
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    return std::string("/") + expr.name;
+    return std::string("/") + expr.name();
   };
   auto definitionExists = [](const std::string &path) { return path == "/handler" || path == "/main"; };
 
@@ -171,7 +171,7 @@ TEST_CASE("ir lowerer on_error helpers prefer semantic-product metadata") {
   CHECK(onErrorByDef.at("/main")->errorType == "FileError");
   CHECK(onErrorByDef.at("/main")->handlerPath == "/handler");
   REQUIRE(onErrorByDef.at("/main")->boundArgs.size() == 1);
-  CHECK(onErrorByDef.at("/main")->boundArgs.front().literalValue == 2);
+  CHECK(onErrorByDef.at("/main")->boundArgs.front().literalValue() == 2);
 }
 
 TEST_CASE("ir lowerer on_error helpers skip semantic-product sum definitions") {
@@ -205,10 +205,10 @@ TEST_CASE("ir lowerer on_error helpers skip semantic-product sum definitions") {
   program.definitions.push_back(mainDef);
 
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    return std::string("/") + expr.name;
+    return std::string("/") + expr.name();
   };
   auto definitionExists = [](const std::string &path) {
     return path == "/handler" || path == "/Choice" || path == "/main";
@@ -261,10 +261,10 @@ TEST_CASE("ir lowerer on_error helpers reject missing semantic bound arg ids") {
   program.definitions.push_back(mainDef);
 
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    return std::string("/") + expr.name;
+    return std::string("/") + expr.name();
   };
   auto definitionExists = [](const std::string &path) { return path == "/handler" || path == "/main"; };
 
@@ -310,10 +310,10 @@ TEST_CASE("ir lowerer on_error helpers require definition semantic ids for seman
   program.definitions.push_back(mainDef);
 
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    return std::string("/") + expr.name;
+    return std::string("/") + expr.name();
   };
   auto definitionExists = [](const std::string &path) { return path == "/handler" || path == "/main"; };
 
@@ -355,10 +355,10 @@ TEST_CASE("ir lowerer on_error helpers reject definition-path fallback facts") {
   program.definitions.push_back(mainDef);
 
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    return std::string("/") + expr.name;
+    return std::string("/") + expr.name();
   };
   auto definitionExists = [](const std::string &path) { return path == "/handler" || path == "/main"; };
 
@@ -407,10 +407,10 @@ TEST_CASE("ir lowerer on_error helpers use semantic-id facts without definition-
   program.definitions.push_back(mainDef);
 
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    return std::string("/") + expr.name;
+    return std::string("/") + expr.name();
   };
   auto definitionExists = [](const std::string &path) {
     return path == "/handler_semantic" || path == "/handler_fallback" || path == "/main";
@@ -458,7 +458,7 @@ TEST_CASE("ir lowerer on_error helpers use semantic-id facts without definition-
   REQUIRE(onErrorByDef.at("/main").has_value());
   CHECK(onErrorByDef.at("/main")->handlerPath == "/handler_semantic");
   REQUIRE(onErrorByDef.at("/main")->boundArgs.size() == 1);
-  CHECK(onErrorByDef.at("/main")->boundArgs.front().literalValue == 2);
+  CHECK(onErrorByDef.at("/main")->boundArgs.front().literalValue() == 2);
 }
 
 TEST_CASE("ir lowerer on_error helpers require published definition-id maps") {
@@ -522,8 +522,8 @@ TEST_CASE("ir lowerer on_error helpers build bundled entry call and on_error set
   onError.arguments = {"1i32"};
   entryDef.transforms.push_back(onError);
   primec::Expr tailCall;
-  tailCall.kind = primec::Expr::Kind::Call;
-  tailCall.name = "callee";
+  tailCall.setKind(primec::Expr::Kind::Call);
+  tailCall.setName("callee");
   entryDef.statements = {tailCall};
   program.definitions.push_back(entryDef);
 
@@ -547,7 +547,7 @@ TEST_CASE("ir lowerer on_error helpers build bundled entry call and on_error set
   REQUIRE(setup.onErrorByDefinition.at("/main").has_value());
   CHECK(setup.onErrorByDefinition.at("/main")->handlerPath == "/handler");
   REQUIRE(setup.onErrorByDefinition.at("/main")->boundArgs.size() == 1);
-  CHECK(setup.onErrorByDefinition.at("/main")->boundArgs.front().literalValue == 1);
+  CHECK(setup.onErrorByDefinition.at("/main")->boundArgs.front().literalValue() == 1);
 
   primec::Program badProgram = program;
   badProgram.definitions[2].transforms.front().templateArgs[1] = "missing";
@@ -630,11 +630,11 @@ TEST_CASE("ir lowerer on_error helpers build bundled entry count and call/on_err
   entryDef.fullPath = "/main";
   entryDef.namespacePrefix = "";
   primec::Expr entryParam;
-  entryParam.name = "argv";
+  entryParam.setName("argv");
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"string"};
-  entryParam.transforms.push_back(arrayTransform);
+  entryParam.mutableTransforms().push_back(arrayTransform);
   entryDef.parameters.push_back(entryParam);
   primec::Transform onError;
   onError.name = "on_error";
@@ -642,8 +642,8 @@ TEST_CASE("ir lowerer on_error helpers build bundled entry count and call/on_err
   onError.arguments = {"1i32"};
   entryDef.transforms.push_back(onError);
   primec::Expr tailCall;
-  tailCall.kind = primec::Expr::Kind::Call;
-  tailCall.name = "callee";
+  tailCall.setKind(primec::Expr::Kind::Call);
+  tailCall.setName("callee");
   entryDef.statements = {tailCall};
   program.definitions.push_back(entryDef);
 
@@ -668,7 +668,7 @@ TEST_CASE("ir lowerer on_error helpers build bundled entry count and call/on_err
 
   primec::Program badEntryProgram = program;
   primec::Expr extraEntryParam = entryParam;
-  extraEntryParam.name = "extra";
+  extraEntryParam.setName("extra");
   badEntryProgram.definitions[2].parameters.push_back(extraEntryParam);
   const std::unordered_map<std::string, const primec::Definition *> badEntryDefMap = {
       {"/handler", &badEntryProgram.definitions[0]},
@@ -709,11 +709,11 @@ TEST_CASE(
   entryDef.fullPath = "/main";
   entryDef.namespacePrefix = "";
   primec::Expr entryParam;
-  entryParam.name = "argv";
+  entryParam.setName("argv");
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"string"};
-  entryParam.transforms.push_back(arrayTransform);
+  entryParam.mutableTransforms().push_back(arrayTransform);
   entryDef.parameters.push_back(entryParam);
   primec::Transform onError;
   onError.name = "on_error";
@@ -721,8 +721,8 @@ TEST_CASE(
   onError.arguments = {"1i32"};
   entryDef.transforms.push_back(onError);
   primec::Expr tailCall;
-  tailCall.kind = primec::Expr::Kind::Call;
-  tailCall.name = "callee";
+  tailCall.setKind(primec::Expr::Kind::Call);
+  tailCall.setName("callee");
   entryDef.statements = {tailCall};
   program.definitions.push_back(entryDef);
 
@@ -763,8 +763,8 @@ TEST_CASE(
         "/handler");
 
   primec::Expr mathCall;
-  mathCall.kind = primec::Expr::Kind::Call;
-  mathCall.name = "sin";
+  mathCall.setKind(primec::Expr::Kind::Call);
+  mathCall.setName("sin");
   std::string builtinName;
   CHECK(setup.setupMathTypeStructAndUninitializedResolutionSetup.setupMathAndBindingAdapters
             .setupMathResolvers.getMathBuiltinName(mathCall, builtinName));
@@ -782,7 +782,7 @@ TEST_CASE(
 
   primec::Program badEntryProgram = program;
   primec::Expr extraEntryParam = entryParam;
-  extraEntryParam.name = "extra";
+  extraEntryParam.setName("extra");
   badEntryProgram.definitions[4].parameters.push_back(extraEntryParam);
   const std::unordered_map<std::string, const primec::Definition *> badEntryDefMap = {
       {"/handler", &badEntryProgram.definitions[0]},
@@ -838,11 +838,11 @@ TEST_CASE(
   entryDef.fullPath = "/main";
   entryDef.namespacePrefix = "";
   primec::Expr entryParam;
-  entryParam.name = "argv";
+  entryParam.setName("argv");
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"string"};
-  entryParam.transforms.push_back(arrayTransform);
+  entryParam.mutableTransforms().push_back(arrayTransform);
   entryDef.parameters.push_back(entryParam);
   primec::Transform onError;
   onError.name = "on_error";
@@ -850,8 +850,8 @@ TEST_CASE(
   onError.arguments = {"1i32"};
   entryDef.transforms.push_back(onError);
   primec::Expr tailCall;
-  tailCall.kind = primec::Expr::Kind::Call;
-  tailCall.name = "callee";
+  tailCall.setKind(primec::Expr::Kind::Call);
+  tailCall.setName("callee");
   entryDef.statements = {tailCall};
   program.definitions.push_back(entryDef);
 
@@ -908,7 +908,7 @@ TEST_CASE(
 
   primec::Program badEntryProgram = program;
   primec::Expr extraEntryParam = entryParam;
-  extraEntryParam.name = "extra";
+  extraEntryParam.setName("extra");
   badEntryProgram.definitions[4].parameters.push_back(extraEntryParam);
   const std::unordered_map<std::string, const primec::Definition *> badEntryDefMap = {
       {"/handler", &badEntryProgram.definitions[0]},
@@ -966,11 +966,11 @@ TEST_CASE(
   entryDef.fullPath = "/main";
   entryDef.namespacePrefix = "";
   primec::Expr entryParam;
-  entryParam.name = "argv";
+  entryParam.setName("argv");
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"string"};
-  entryParam.transforms.push_back(arrayTransform);
+  entryParam.mutableTransforms().push_back(arrayTransform);
   entryDef.parameters.push_back(entryParam);
 
   primec::Transform returnTransform;
@@ -985,8 +985,8 @@ TEST_CASE(
   entryDef.transforms.push_back(onError);
 
   primec::Expr tailCall;
-  tailCall.kind = primec::Expr::Kind::Call;
-  tailCall.name = "callee";
+  tailCall.setKind(primec::Expr::Kind::Call);
+  tailCall.setName("callee");
   entryDef.statements = {tailCall};
   program.definitions.push_back(entryDef);
 

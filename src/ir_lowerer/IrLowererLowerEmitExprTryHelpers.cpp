@@ -80,7 +80,7 @@ std::optional<bool> tryLowerEmitExprTryHelper(
     auto &resolveStructTypeName = structTypeResolutionAdapters.resolveStructTypeName;
 
         if (!expr.isMethodCall && isSimpleCallName(expr, "try")) {
-          if (expr.args.size() != 1) {
+          if (expr.args().size() != 1) {
             error = "try requires exactly one argument";
             return false;
           }
@@ -159,7 +159,8 @@ std::optional<bool> tryLowerEmitExprTryHelper(
               return true;
             }
             std::string resolvedStructPath;
-            if (resolveStructTypeName(trimmedValueType, expr.namespacePrefix, resolvedStructPath)) {
+            if (resolveStructTypeName(
+                    trimmedValueType, expr.namespacePrefix(), resolvedStructPath)) {
               resultInfoOut.valueStructType = std::move(resolvedStructPath);
               return true;
             }
@@ -201,17 +202,17 @@ std::optional<bool> tryLowerEmitExprTryHelper(
             if (!lambdaExpr.isLambda) {
               return false;
             }
-            for (size_t i = 0; i < lambdaExpr.bodyArguments.size(); ++i) {
-              const Expr &bodyExpr = lambdaExpr.bodyArguments[i];
-              const bool isLast = (i + 1 == lambdaExpr.bodyArguments.size());
+            for (size_t i = 0; i < lambdaExpr.bodyArguments().size(); ++i) {
+              const Expr &bodyExpr = lambdaExpr.bodyArguments()[i];
+              const bool isLast = (i + 1 == lambdaExpr.bodyArguments().size());
               if (bodyExpr.isBinding || !isLast) {
                 continue;
               }
               if (isSimpleCallName(bodyExpr, "return")) {
-                if (bodyExpr.args.size() != 1) {
+                if (bodyExpr.args().size() != 1) {
                   return false;
                 }
-                valueExprOut = &bodyExpr.args.front();
+                valueExprOut = &bodyExpr.args().front();
                 return true;
               }
               valueExprOut = &bodyExpr;
@@ -221,17 +222,17 @@ std::optional<bool> tryLowerEmitExprTryHelper(
           };
           auto applyBuiltinCombinatorStructFallback = [&](const Expr &operandExpr,
                                                           ResultExprInfo &resultInfoOut) {
-            if (operandExpr.kind != Expr::Kind::Call) {
+            if (operandExpr.kind() != Expr::Kind::Call) {
               return false;
             }
             const Expr *candidateValueExpr = nullptr;
-            if ((operandExpr.name == "map" && operandExpr.args.size() == 3) ||
-                (operandExpr.name == "and_then" && operandExpr.args.size() == 3)) {
-              if (!resolveLambdaReturnedValueExpr(operandExpr.args[2], candidateValueExpr)) {
+            if ((operandExpr.name() == "map" && operandExpr.args().size() == 3) ||
+                (operandExpr.name() == "and_then" && operandExpr.args().size() == 3)) {
+              if (!resolveLambdaReturnedValueExpr(operandExpr.args()[2], candidateValueExpr)) {
                 return false;
               }
-            } else if (operandExpr.name == "map2" && operandExpr.args.size() == 4) {
-              if (!resolveLambdaReturnedValueExpr(operandExpr.args[3], candidateValueExpr)) {
+            } else if (operandExpr.name() == "map2" && operandExpr.args().size() == 4) {
+              if (!resolveLambdaReturnedValueExpr(operandExpr.args()[3], candidateValueExpr)) {
                 return false;
               }
             } else {
@@ -241,34 +242,33 @@ std::optional<bool> tryLowerEmitExprTryHelper(
               return false;
             }
             const auto isResultOkCall = [&](const Expr &candidateExpr) {
-              return candidateExpr.kind == Expr::Kind::Call &&
-                     candidateExpr.name == "ok" &&
-                     candidateExpr.args.size() == 2 &&
-                     candidateExpr.args.front().kind == Expr::Kind::Name &&
-                     candidateExpr.args.front().name == "Result";
+              return candidateExpr.kind() == Expr::Kind::Call && candidateExpr.name() == "ok" &&
+                     candidateExpr.args().size() == 2 &&
+                     candidateExpr.args().front().kind() == Expr::Kind::Name &&
+                     candidateExpr.args().front().name() == "Result";
             };
-            if (operandExpr.name == "and_then" && isResultOkCall(*candidateValueExpr)) {
-              candidateValueExpr = &candidateValueExpr->args[1];
+            if (operandExpr.name() == "and_then" && isResultOkCall(*candidateValueExpr)) {
+              candidateValueExpr = &candidateValueExpr->args()[1];
             }
-            if (candidateValueExpr->kind != Expr::Kind::Call) {
+            if (candidateValueExpr->kind() != Expr::Kind::Call) {
               return false;
             }
             auto resolveScopedCallPath = [](const Expr &candidateExpr) {
-              if (!candidateExpr.name.empty() && candidateExpr.name.front() == '/') {
-                return candidateExpr.name;
+              if (!candidateExpr.name().empty() && candidateExpr.name().front() == '/') {
+                return candidateExpr.name();
               }
-              if (candidateExpr.namespacePrefix.empty()) {
-                return candidateExpr.name;
+              if (candidateExpr.namespacePrefix().empty()) {
+                return candidateExpr.name();
               }
-              std::string scopedPath = candidateExpr.namespacePrefix;
+              std::string scopedPath = candidateExpr.namespacePrefix();
               if (!scopedPath.empty() && scopedPath.front() != '/') {
                 scopedPath.insert(scopedPath.begin(), '/');
               }
-              if (!candidateExpr.name.empty()) {
+              if (!candidateExpr.name().empty()) {
                 if (!scopedPath.empty() && scopedPath.back() != '/') {
                   scopedPath.push_back('/');
                 }
-                scopedPath += candidateExpr.name;
+                scopedPath += candidateExpr.name();
               }
               return scopedPath;
             };
@@ -304,37 +304,35 @@ std::optional<bool> tryLowerEmitExprTryHelper(
           };
           auto applyBuiltinCombinatorValueKindFallback = [&](const Expr &operandExpr,
                                                              ResultExprInfo &resultInfoOut) {
-            if (operandExpr.kind != Expr::Kind::Call ||
+            if (operandExpr.kind() != Expr::Kind::Call ||
                 resultInfoOut.valueCollectionKind != LocalInfo::Kind::Value ||
                 resultInfoOut.valueKind != LocalInfo::ValueKind::Unknown ||
                 resultInfoOut.valueMapKeyKind != LocalInfo::ValueKind::Unknown ||
-                !resultInfoOut.valueStructType.empty() ||
-                resultInfoOut.valueIsFileHandle) {
+                !resultInfoOut.valueStructType.empty() || resultInfoOut.valueIsFileHandle) {
               return false;
             }
             const Expr *candidateValueExpr = nullptr;
-            if ((operandExpr.name == "map" && operandExpr.args.size() == 3) ||
-                (operandExpr.name == "and_then" && operandExpr.args.size() == 3)) {
-              if (!resolveLambdaReturnedValueExpr(operandExpr.args[2], candidateValueExpr)) {
+            if ((operandExpr.name() == "map" && operandExpr.args().size() == 3) ||
+                (operandExpr.name() == "and_then" && operandExpr.args().size() == 3)) {
+              if (!resolveLambdaReturnedValueExpr(operandExpr.args()[2], candidateValueExpr)) {
                 return false;
               }
-            } else if (operandExpr.name == "map2" && operandExpr.args.size() == 4) {
-              if (!resolveLambdaReturnedValueExpr(operandExpr.args[3], candidateValueExpr)) {
+            } else if (operandExpr.name() == "map2" && operandExpr.args().size() == 4) {
+              if (!resolveLambdaReturnedValueExpr(operandExpr.args()[3], candidateValueExpr)) {
                 return false;
               }
             } else {
               return false;
             }
             const auto isResultOkCall = [&](const Expr &candidateExpr) {
-              return candidateExpr.kind == Expr::Kind::Call &&
-                     candidateExpr.name == "ok" &&
-                     candidateExpr.args.size() == 2 &&
-                     candidateExpr.args.front().kind == Expr::Kind::Name &&
-                     candidateExpr.args.front().name == "Result";
+              return candidateExpr.kind() == Expr::Kind::Call && candidateExpr.name() == "ok" &&
+                     candidateExpr.args().size() == 2 &&
+                     candidateExpr.args().front().kind() == Expr::Kind::Name &&
+                     candidateExpr.args().front().name() == "Result";
             };
-            if (operandExpr.name == "and_then" && candidateValueExpr != nullptr &&
+            if (operandExpr.name() == "and_then" && candidateValueExpr != nullptr &&
                 isResultOkCall(*candidateValueExpr)) {
-              candidateValueExpr = &candidateValueExpr->args[1];
+              candidateValueExpr = &candidateValueExpr->args()[1];
             }
             if (candidateValueExpr == nullptr) {
               return false;
@@ -376,18 +374,23 @@ std::optional<bool> tryLowerEmitExprTryHelper(
           }
           auto resolveResultFieldInfo = [&](const Expr &valueExpr, ResultExprInfo &fieldResultOut) {
             fieldResultOut = ResultExprInfo{};
-            if (!(valueExpr.kind == Expr::Kind::Call && valueExpr.isFieldAccess && valueExpr.args.size() == 1)) {
+            if (!(valueExpr.kind() == Expr::Kind::Call && valueExpr.isFieldAccess &&
+                  valueExpr.args().size() == 1)) {
               return false;
             }
 
-            const std::string receiverStructPath = inferStructExprPath(valueExpr.args.front(), localsIn);
+            const std::string receiverStructPath =
+                inferStructExprPath(valueExpr.args().front(), localsIn);
             if (receiverStructPath.empty()) {
               return false;
             }
 
             LayoutFieldBinding fieldBinding;
-            if (!ir_lowerer::resolveStructLayoutFieldBinding(
-                    receiverStructPath, valueExpr.name, structFieldInfoByName, defMap, fieldBinding) ||
+            if (!ir_lowerer::resolveStructLayoutFieldBinding(receiverStructPath,
+                                                             valueExpr.name(),
+                                                             structFieldInfoByName,
+                                                             defMap,
+                                                             fieldBinding) ||
                 normalizeCollectionBindingTypeName(fieldBinding.typeName) != "Result") {
               return false;
             }
@@ -416,7 +419,8 @@ std::optional<bool> tryLowerEmitExprTryHelper(
                     fieldResultOut.valueKind,
                     &fieldResultOut.valueMapKeyKind)) {
               std::string valueStructType;
-              if (resolveStructTypeName(valueTypeText, valueExpr.namespacePrefix, valueStructType)) {
+              if (resolveStructTypeName(
+                      valueTypeText, valueExpr.namespacePrefix(), valueStructType)) {
                 fieldResultOut.valueStructType = std::move(valueStructType);
               } else {
                 fieldResultOut.valueKind = valueKindFromTypeName(valueTypeText);

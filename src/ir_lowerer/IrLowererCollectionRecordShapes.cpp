@@ -14,9 +14,9 @@
 namespace primec::ir_lowerer {
 
 std::string callLeafNameWithoutSuffix(const Expr &expr) {
-  std::string path = expr.name;
-  if (path.find('/') == std::string::npos && !expr.namespacePrefix.empty()) {
-    path = expr.namespacePrefix == "/" ? "/" + path : expr.namespacePrefix + "/" + path;
+  std::string path = expr.name();
+  if (path.find('/') == std::string::npos && !expr.namespacePrefix().empty()) {
+    path = expr.namespacePrefix() == "/" ? "/" + path : expr.namespacePrefix() + "/" + path;
   }
   const size_t leafStart = path.find_last_of('/');
   std::string leaf = leafStart == std::string::npos ? path : path.substr(leafStart + 1);

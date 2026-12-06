@@ -44,17 +44,17 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
 }
 
         std::string StatementsExprContext::resolveDirectHelperPath(const Expr &callExpr) {
-          if (!callExpr.name.empty() && callExpr.name.front() == '/') {
-            return callExpr.name;
+          if (!callExpr.name().empty() && callExpr.name().front() == '/') {
+            return callExpr.name();
           }
-          if (!callExpr.namespacePrefix.empty()) {
-            std::string scoped = callExpr.namespacePrefix;
+          if (!callExpr.namespacePrefix().empty()) {
+            std::string scoped = callExpr.namespacePrefix();
             if (!scoped.empty() && scoped.front() != '/') {
               scoped.insert(scoped.begin(), '/');
             }
-            return scoped + "/" + callExpr.name;
+            return scoped + "/" + callExpr.name();
           }
-          return callExpr.name;
+          return callExpr.name();
         }
 
 
@@ -322,8 +322,8 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
           if (semanticProgram == nullptr ||
               callResolutionAdapters.semanticProductTargets.semanticIndex
                   .collectionSpecializationsByExpr.empty()) {
-            if (receiverExpr.kind == Expr::Kind::Name) {
-              auto localIt = localsIn.find(receiverExpr.name);
+            if (receiverExpr.kind() == Expr::Kind::Name) {
+              auto localIt = localsIn.find(receiverExpr.name());
               if (localIt != localsIn.end() &&
                   hasKeyValueKinds(localIt->second)) {
                 return keyValueFamilyName();
@@ -347,8 +347,8 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
             }
           }
           if (collectionFact == nullptr) {
-            if (receiverExpr.kind == Expr::Kind::Name) {
-              auto localIt = localsIn.find(receiverExpr.name);
+            if (receiverExpr.kind() == Expr::Kind::Name) {
+              auto localIt = localsIn.find(receiverExpr.name());
               if (localIt != localsIn.end() &&
                   hasKeyValueKinds(localIt->second)) {
                 return keyValueFamilyName();
@@ -397,12 +397,12 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
 
 
         bool StatementsExprContext::resolveLocalNameKeyValueInfo(const Expr &receiverExpr, CollectionPairTypeInfo &targetInfoOut) {
-          if (semanticProgram == nullptr || receiverExpr.kind != Expr::Kind::Name) {
+          if (semanticProgram == nullptr || receiverExpr.kind() != Expr::Kind::Name) {
             return false;
           }
           for (const auto &collectionFact :
                semanticProgram->collectionSpecializations) {
-            if (collectionFact.name != receiverExpr.name) {
+            if (collectionFact.name != receiverExpr.name()) {
               continue;
             }
             if (populateKeyValueInfoFromCollectionFact(
@@ -417,10 +417,8 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
         bool StatementsExprContext::resolveKeyValueInfoFromCallReceiverQuery(const Expr &callExpr,
                 const Expr &receiverExpr,
                 CollectionPairTypeInfo &targetInfoOut) {
-          if (semanticProgram == nullptr ||
-              receiverExpr.kind != Expr::Kind::Name ||
-              callExpr.sourceLine == 0 ||
-              callExpr.sourceColumn == 0) {
+          if (semanticProgram == nullptr || receiverExpr.kind() != Expr::Kind::Name ||
+              callExpr.sourceLine == 0 || callExpr.sourceColumn == 0) {
             return false;
           }
           auto semanticQueryText =
@@ -542,20 +540,20 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
 
         bool StatementsExprContext::hasKeyValueEntryCtorArgs(const Expr &callExpr) {
           auto isKeyValueEntryCallExpr = [&](const Expr &candidate) {
-            if (candidate.kind != Expr::Kind::Call || candidate.name.empty()) {
+            if (candidate.kind() != Expr::Kind::Call || candidate.name().empty()) {
               return false;
             }
             std::string normalizedName;
-            if (!candidate.name.empty() && candidate.name.front() == '/') {
-              normalizedName = candidate.name.substr(1);
-            } else if (!candidate.namespacePrefix.empty()) {
-              normalizedName = candidate.namespacePrefix;
+            if (!candidate.name().empty() && candidate.name().front() == '/') {
+              normalizedName = candidate.name().substr(1);
+            } else if (!candidate.namespacePrefix().empty()) {
+              normalizedName = candidate.namespacePrefix();
               if (!normalizedName.empty() && normalizedName.front() == '/') {
                 normalizedName.erase(normalizedName.begin());
               }
-              normalizedName += "/" + candidate.name;
+              normalizedName += "/" + candidate.name();
             } else {
-              normalizedName = candidate.name;
+              normalizedName = candidate.name();
             }
             const auto generatedSuffix = normalizedName.find("__");
             if (generatedSuffix != std::string::npos) {
@@ -563,7 +561,7 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
             }
             return isKeyValueHelperMemberPath(normalizedName, "entry");
           };
-          for (const auto &arg : callExpr.args) {
+          for (const auto &arg : callExpr.args()) {
             if (isKeyValueEntryCallExpr(arg)) {
               return true;
             }
@@ -668,9 +666,9 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
           const bool isExperimentalSoaToAosCall =
               normalizedRawPath ==
               collection_paths::memberPath(collection_paths::kExperimentalSoaVectorConversionsFolder, "soaVectorToAos");
-          if (isExperimentalSoaToAosCall && !callExpr.args.empty()) {
+          if (isExperimentalSoaToAosCall && !callExpr.args().empty()) {
             const std::string receiverStruct =
-                inferStructExprPath(callExpr.args.front(), localsIn);
+                inferStructExprPath(callExpr.args().front(), localsIn);
             if (normalizeCollectionBindingTypeName(receiverStruct) == "soa") {
               if (const Definition *canonicalSoaToAos =
                       findDirectHelperDefinition(collection_helpers::kCanonicalSoaToAos)) {
@@ -731,7 +729,8 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
             return rawDef;
           }
           std::string directStructPath;
-          if (!resolveStructTypeName(callExpr.name, callExpr.namespacePrefix, directStructPath)) {
+          if (!resolveStructTypeName(
+                  callExpr.name(), callExpr.namespacePrefix(), directStructPath)) {
             return nullptr;
           }
           if (const Definition *structDef = findDirectHelperDefinition(directStructPath);
@@ -783,8 +782,8 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
                       return false;
                     }
                     Expr syntheticExpr;
-                    syntheticExpr.kind = Expr::Kind::Call;
-                    syntheticExpr.name = normalized;
+                    syntheticExpr.setKind(Expr::Kind::Call);
+                    syntheticExpr.setName(normalized);
                     const Definition *structDef =
                         resolveDefinitionCall(syntheticExpr);
                     if (structDef == nullptr ||
@@ -792,7 +791,7 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
                       return false;
                     }
                     for (const auto &fieldExpr : structDef->statements) {
-                      if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+                      if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
                         continue;
                       }
                       std::string typeName;
@@ -893,21 +892,20 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
                !isBuiltinKeyValueConstructor)) {
             return true;
           }
-          if (callExpr.templateArgs.size() != 2) {
+          if (callExpr.templateArgs().size() != 2) {
             return true;
           }
           const std::string diagnosticCallPath =
               isBuiltinKeyValueConstructor ? canonicalKeyValueConstructorPath()
                                            : resolvedCallPath;
-          if ((callExpr.args.size() % 2) != 0) {
+          if ((callExpr.args().size() % 2) != 0) {
             error = "argument count mismatch for " +
                     normalizeCollectionHelperPath(diagnosticCallPath);
             handledOut = true;
             return false;
           }
 
-          const auto keyKind =
-              ir_lowerer::valueKindFromTypeName(callExpr.templateArgs.front());
+          const auto keyKind = ir_lowerer::valueKindFromTypeName(callExpr.templateArgs().front());
           if (keyKind == ir_lowerer::LocalInfo::ValueKind::Unknown) {
             error = "native backend requires typed map constructor keys";
             handledOut = true;
@@ -919,9 +917,9 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
           function.instructions.push_back(
               {IrOpcode::StoreLocal, static_cast<uint64_t>(mapLocal)});
 
-          for (size_t argIndex = 0; argIndex < callExpr.args.size(); argIndex += 2) {
+          for (size_t argIndex = 0; argIndex < callExpr.args().size(); argIndex += 2) {
             const int32_t keyLocal = allocTempLocal();
-            if (!emitExpr(callExpr.args[argIndex], localsIn)) {
+            if (!emitExpr(callExpr.args()[argIndex], localsIn)) {
               handledOut = true;
               return false;
             }
@@ -929,7 +927,7 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
                 {IrOpcode::StoreLocal, static_cast<uint64_t>(keyLocal)});
 
             const int32_t valueLocal = allocTempLocal();
-            if (!emitExpr(callExpr.args[argIndex + 1], localsIn)) {
+            if (!emitExpr(callExpr.args()[argIndex + 1], localsIn)) {
               handledOut = true;
               return false;
             }

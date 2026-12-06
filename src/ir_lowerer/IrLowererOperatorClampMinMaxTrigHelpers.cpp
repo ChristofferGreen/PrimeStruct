@@ -18,18 +18,18 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
                                 std::string &error) {
   MathEmitter fe(instructions);
   if (getBuiltinClampName(expr, hasMathImport)) {
-    if (expr.args.size() != 3) {
+    if (expr.args().size() != 3) {
       error = "clamp requires exactly three arguments";
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
-    if (argsMixSignedAndUnsigned(expr.args, inferExprKind, localsIn)) {
+    if (argsMixSignedAndUnsigned(expr.args(), inferExprKind, localsIn)) {
       error = "clamp requires numeric arguments of the same type";
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     LocalInfo::ValueKind clampKind =
-        combineNumericKinds(combineNumericKinds(inferExprKind(expr.args[0], localsIn),
-                                                inferExprKind(expr.args[1], localsIn)),
-                            inferExprKind(expr.args[2], localsIn));
+        combineNumericKinds(combineNumericKinds(inferExprKind(expr.args()[0], localsIn),
+                                                inferExprKind(expr.args()[1], localsIn)),
+                            inferExprKind(expr.args()[2], localsIn));
     if (clampKind == LocalInfo::ValueKind::Unknown) {
       error = "clamp requires numeric arguments of the same type";
       return OperatorClampMinMaxTrigEmitResult::Error;
@@ -53,15 +53,15 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
     int32_t tempMin = allocTempLocal();
     int32_t tempMax = allocTempLocal();
     int32_t tempOut = allocTempLocal();
-    if (!emitExpr(expr.args[0], localsIn)) {
+    if (!emitExpr(expr.args()[0], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempValue);
-    if (!emitExpr(expr.args[1], localsIn)) {
+    if (!emitExpr(expr.args()[1], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempMin);
-    if (!emitExpr(expr.args[2], localsIn)) {
+    if (!emitExpr(expr.args()[2], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempMax);
@@ -85,16 +85,16 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
   }
   std::string minMaxName;
   if (getBuiltinMinMaxName(expr, minMaxName, hasMathImport)) {
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       error = minMaxName + " requires exactly two arguments";
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
-    if (argsMixSignedAndUnsigned(expr.args, inferExprKind, localsIn)) {
+    if (argsMixSignedAndUnsigned(expr.args(), inferExprKind, localsIn)) {
       error = minMaxName + " requires numeric arguments of the same type";
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
-    LocalInfo::ValueKind minMaxKind = combineNumericKinds(inferExprKind(expr.args[0], localsIn),
-                                                          inferExprKind(expr.args[1], localsIn));
+    LocalInfo::ValueKind minMaxKind = combineNumericKinds(inferExprKind(expr.args()[0], localsIn),
+                                                          inferExprKind(expr.args()[1], localsIn));
     if (minMaxKind == LocalInfo::ValueKind::Unknown) {
       error = minMaxName + " requires numeric arguments of the same type";
       return OperatorClampMinMaxTrigEmitResult::Error;
@@ -115,11 +115,11 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
     int32_t tempLeft = allocTempLocal();
     int32_t tempRight = allocTempLocal();
     int32_t tempOut = allocTempLocal();
-    if (!emitExpr(expr.args[0], localsIn)) {
+    if (!emitExpr(expr.args()[0], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempLeft);
-    if (!emitExpr(expr.args[1], localsIn)) {
+    if (!emitExpr(expr.args()[1], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempRight);
@@ -136,18 +136,18 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
   }
   std::string lerpName;
   if (getBuiltinLerpName(expr, lerpName, hasMathImport)) {
-    if (expr.args.size() != 3) {
+    if (expr.args().size() != 3) {
       error = lerpName + " requires exactly three arguments";
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
-    if (argsMixSignedAndUnsigned(expr.args, inferExprKind, localsIn)) {
+    if (argsMixSignedAndUnsigned(expr.args(), inferExprKind, localsIn)) {
       error = lerpName + " requires numeric arguments of the same type";
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     LocalInfo::ValueKind lerpKind =
-        combineNumericKinds(combineNumericKinds(inferExprKind(expr.args[0], localsIn),
-                                                inferExprKind(expr.args[1], localsIn)),
-                            inferExprKind(expr.args[2], localsIn));
+        combineNumericKinds(combineNumericKinds(inferExprKind(expr.args()[0], localsIn),
+                                                inferExprKind(expr.args()[1], localsIn)),
+                            inferExprKind(expr.args()[2], localsIn));
     if (lerpKind == LocalInfo::ValueKind::Unknown) {
       error = lerpName + " requires numeric arguments of the same type";
       return OperatorClampMinMaxTrigEmitResult::Error;
@@ -176,15 +176,15 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
     int32_t tempStart = allocTempLocal();
     int32_t tempEnd = allocTempLocal();
     int32_t tempT = allocTempLocal();
-    if (!emitExpr(expr.args[0], localsIn)) {
+    if (!emitExpr(expr.args()[0], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempStart);
-    if (!emitExpr(expr.args[1], localsIn)) {
+    if (!emitExpr(expr.args()[1], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempEnd);
-    if (!emitExpr(expr.args[2], localsIn)) {
+    if (!emitExpr(expr.args()[2], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempT);
@@ -194,13 +194,13 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
   }
   std::string fmaName;
   if (getBuiltinFmaName(expr, fmaName, hasMathImport)) {
-    if (expr.args.size() != 3) {
+    if (expr.args().size() != 3) {
       error = fmaName + " requires exactly three arguments";
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
-    LocalInfo::ValueKind aKind = inferExprKind(expr.args[0], localsIn);
-    LocalInfo::ValueKind bKind = inferExprKind(expr.args[1], localsIn);
-    LocalInfo::ValueKind cKind = inferExprKind(expr.args[2], localsIn);
+    LocalInfo::ValueKind aKind = inferExprKind(expr.args()[0], localsIn);
+    LocalInfo::ValueKind bKind = inferExprKind(expr.args()[1], localsIn);
+    LocalInfo::ValueKind cKind = inferExprKind(expr.args()[2], localsIn);
     auto isFloatKind = [](LocalInfo::ValueKind kind) {
       return kind == LocalInfo::ValueKind::Float32 || kind == LocalInfo::ValueKind::Float64;
     };
@@ -213,7 +213,7 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     // One fused multiply-add: the product is not rounded before the addition (IrOpcode::FmaF64).
-    for (const Expr &argument : expr.args) {
+    for (const Expr &argument : expr.args()) {
       if (!emitExpr(argument, localsIn)) {
         return OperatorClampMinMaxTrigEmitResult::Error;
       }
@@ -223,12 +223,12 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
   }
   std::string hypotName;
   if (getBuiltinHypotName(expr, hypotName, hasMathImport)) {
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       error = hypotName + " requires exactly two arguments";
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
-    LocalInfo::ValueKind aKind = inferExprKind(expr.args[0], localsIn);
-    LocalInfo::ValueKind bKind = inferExprKind(expr.args[1], localsIn);
+    LocalInfo::ValueKind aKind = inferExprKind(expr.args()[0], localsIn);
+    LocalInfo::ValueKind bKind = inferExprKind(expr.args()[1], localsIn);
     auto isFloatKind = [](LocalInfo::ValueKind kind) {
       return kind == LocalInfo::ValueKind::Float32 || kind == LocalInfo::ValueKind::Float64;
     };
@@ -247,11 +247,11 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
     int32_t tempIter = allocTempLocal();
     int32_t tempX = allocTempLocal();
 
-    if (!emitExpr(expr.args[0], localsIn)) {
+    if (!emitExpr(expr.args()[0], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempA);
-    if (!emitExpr(expr.args[1], localsIn)) {
+    if (!emitExpr(expr.args()[1], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempB);
@@ -286,12 +286,12 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
   }
   std::string copySignName;
   if (getBuiltinCopysignName(expr, copySignName, hasMathImport)) {
-    if (expr.args.size() != 2) {
+    if (expr.args().size() != 2) {
       error = copySignName + " requires exactly two arguments";
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
-    LocalInfo::ValueKind xKind = inferExprKind(expr.args[0], localsIn);
-    LocalInfo::ValueKind yKind = inferExprKind(expr.args[1], localsIn);
+    LocalInfo::ValueKind xKind = inferExprKind(expr.args()[0], localsIn);
+    LocalInfo::ValueKind yKind = inferExprKind(expr.args()[1], localsIn);
     auto isFloatKind = [](LocalInfo::ValueKind kind) {
       return kind == LocalInfo::ValueKind::Float32 || kind == LocalInfo::ValueKind::Float64;
     };
@@ -308,11 +308,11 @@ emitClampMinMaxTrigOperatorExpr(const Expr &expr,
     int32_t tempAbs = allocTempLocal();
     int32_t tempOut = allocTempLocal();
 
-    if (!emitExpr(expr.args[0], localsIn)) {
+    if (!emitExpr(expr.args()[0], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempX);
-    if (!emitExpr(expr.args[1], localsIn)) {
+    if (!emitExpr(expr.args()[1], localsIn)) {
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     fe.store(tempY);

@@ -6,12 +6,12 @@ TEST_CASE("ir lowerer statement binding helper emits runtime string call binding
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr stmt;
-  stmt.name = "label";
+  stmt.setName("label");
   stmt.isBinding = true;
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "mapAt";
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("mapAt");
 
   primec::ir_lowerer::LocalMap locals;
   int32_t nextLocal = 4;
@@ -29,12 +29,12 @@ TEST_CASE("ir lowerer statement binding helper emits runtime string call binding
       [](const std::string &) { return 0; },
       [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
         ++emitExprCalls;
-        CHECK(expr.kind == primec::Expr::Kind::Call);
+        CHECK(expr.kind() == primec::Expr::Kind::Call);
         instructions.push_back({primec::IrOpcode::PushI64, 77});
         return true;
       },
       [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.kind == primec::Expr::Kind::Call && expr.name == "mapAt") {
+        if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "mapAt") {
           return ValueKind::String;
         }
         return ValueKind::Unknown;
@@ -64,20 +64,20 @@ TEST_CASE("ir lowerer statement binding helper emits runtime string access bindi
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr stmt;
-  stmt.name = "label";
+  stmt.setName("label");
   stmt.isBinding = true;
 
   primec::Expr keysExpr;
-  keysExpr.kind = primec::Expr::Kind::Name;
-  keysExpr.name = "keys";
+  keysExpr.setKind(primec::Expr::Kind::Name);
+  keysExpr.setName("keys");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Call;
-  init.name = "at";
-  init.args = {keysExpr, indexExpr};
+  init.setKind(primec::Expr::Kind::Call);
+  init.setName("at");
+  init.mutableArgs() = {keysExpr, indexExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo keysInfo;
@@ -101,16 +101,16 @@ TEST_CASE("ir lowerer statement binding helper emits runtime string access bindi
       [](const std::string &) { return 0; },
       [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
         ++emitExprCalls;
-        CHECK(expr.kind == primec::Expr::Kind::Call);
-        CHECK(expr.name == "at");
+        CHECK(expr.kind() == primec::Expr::Kind::Call);
+        CHECK(expr.name() == "at");
         instructions.push_back({primec::IrOpcode::PushI64, 91});
         return true;
       },
       [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-        if (expr.kind == primec::Expr::Kind::Call && expr.name == "at") {
+        if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "at") {
           return ValueKind::String;
         }
-        if (expr.kind == primec::Expr::Kind::Literal) {
+        if (expr.kind() == primec::Expr::Kind::Literal) {
           return ValueKind::Int32;
         }
         return ValueKind::Unknown;
@@ -138,12 +138,12 @@ TEST_CASE("ir lowerer statement binding helper emits runtime string access bindi
 
 TEST_CASE("ir lowerer statement binding helper rejects non-string source bindings") {
   primec::Expr stmt;
-  stmt.name = "label";
+  stmt.setName("label");
   stmt.isBinding = true;
 
   primec::Expr init;
-  init.kind = primec::Expr::Kind::Name;
-  init.name = "src";
+  init.setKind(primec::Expr::Kind::Name);
+  init.setName("src");
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo srcInfo;
@@ -178,23 +178,23 @@ TEST_CASE("ir lowerer statement binding helper emits uninitialized local init an
   using EmitResult = primec::ir_lowerer::UninitializedStorageInitDropEmitResult;
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Name;
-  storageExpr.name = "slot";
+  storageExpr.setKind(primec::Expr::Kind::Name);
+  storageExpr.setName("slot");
 
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Literal;
+  valueExpr.setKind(primec::Expr::Kind::Literal);
   valueExpr.intWidth = 32;
-  valueExpr.literalValue = 77;
+  valueExpr.setLiteralValue(77);
 
   primec::Expr initCall;
-  initCall.kind = primec::Expr::Kind::Call;
-  initCall.name = "init";
-  initCall.args = {storageExpr, valueExpr};
+  initCall.setKind(primec::Expr::Kind::Call);
+  initCall.setName("init");
+  initCall.mutableArgs() = {storageExpr, valueExpr};
 
   primec::Expr dropCall;
-  dropCall.kind = primec::Expr::Kind::Call;
-  dropCall.name = "drop";
-  dropCall.args = {storageExpr};
+  dropCall.setKind(primec::Expr::Kind::Call);
+  dropCall.setName("drop");
+  dropCall.mutableArgs() = {storageExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo storageInfo;
@@ -210,7 +210,7 @@ TEST_CASE("ir lowerer statement binding helper emits uninitialized local init an
                            const primec::ir_lowerer::LocalMap &,
                            primec::ir_lowerer::UninitializedStorageAccessInfo &access,
                            bool &resolved) {
-    if (storage.kind == primec::Expr::Kind::Name && storage.name == "slot") {
+    if (storage.kind() == primec::Expr::Kind::Name && storage.name() == "slot") {
       access.location = primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Local;
       access.local = &storageInfo;
       resolved = true;
@@ -226,7 +226,7 @@ TEST_CASE("ir lowerer statement binding helper emits uninitialized local init an
             instructions,
             resolveAccess,
             [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-              instructions.push_back({primec::IrOpcode::PushI32, expr.literalValue});
+              instructions.push_back({primec::IrOpcode::PushI32, expr.literalValue()});
               return true;
             },
             [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
@@ -266,13 +266,13 @@ TEST_CASE("ir lowerer statement binding helper routes local drop through optiona
   using EmitResult = primec::ir_lowerer::UninitializedStorageInitDropEmitResult;
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Name;
-  storageExpr.name = "slot";
+  storageExpr.setKind(primec::Expr::Kind::Name);
+  storageExpr.setName("slot");
 
   primec::Expr dropCall;
-  dropCall.kind = primec::Expr::Kind::Call;
-  dropCall.name = "drop";
-  dropCall.args = {storageExpr};
+  dropCall.setKind(primec::Expr::Kind::Call);
+  dropCall.setName("drop");
+  dropCall.mutableArgs() = {storageExpr};
 
   primec::ir_lowerer::LocalInfo storageInfo;
   storageInfo.index = 14;
@@ -295,7 +295,7 @@ TEST_CASE("ir lowerer statement binding helper routes local drop through optiona
                 const primec::ir_lowerer::LocalMap &,
                 primec::ir_lowerer::UninitializedStorageAccessInfo &access,
                 bool &resolved) {
-              if (storage.kind == primec::Expr::Kind::Name && storage.name == "slot") {
+              if (storage.kind() == primec::Expr::Kind::Name && storage.name() == "slot") {
                 access.location = primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Local;
                 access.local = &storageInfo;
                 access.typeInfo.structPath = storageInfo.structTypeName;
@@ -335,17 +335,17 @@ TEST_CASE("ir lowerer statement binding helper emits struct-storage init via ptr
   using EmitResult = primec::ir_lowerer::UninitializedStorageInitDropEmitResult;
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Name;
-  storageExpr.name = "slot";
+  storageExpr.setKind(primec::Expr::Kind::Name);
+  storageExpr.setName("slot");
 
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Name;
-  valueExpr.name = "srcPtr";
+  valueExpr.setKind(primec::Expr::Kind::Name);
+  valueExpr.setName("srcPtr");
 
   primec::Expr initCall;
-  initCall.kind = primec::Expr::Kind::Call;
-  initCall.name = "init";
-  initCall.args = {storageExpr, valueExpr};
+  initCall.setKind(primec::Expr::Kind::Call);
+  initCall.setName("init");
+  initCall.mutableArgs() = {storageExpr, valueExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo storageInfo;
@@ -396,17 +396,17 @@ TEST_CASE("ir lowerer statement binding helper skips struct copy for file-handle
   using EmitResult = primec::ir_lowerer::UninitializedStorageInitDropEmitResult;
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Name;
-  storageExpr.name = "slot";
+  storageExpr.setKind(primec::Expr::Kind::Name);
+  storageExpr.setName("slot");
 
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Call;
-  valueExpr.name = "/std/file/File<Read>";
+  valueExpr.setKind(primec::Expr::Kind::Call);
+  valueExpr.setName("/std/file/File<Read>");
 
   primec::Expr initCall;
-  initCall.kind = primec::Expr::Kind::Call;
-  initCall.name = "init";
-  initCall.args = {storageExpr, valueExpr};
+  initCall.setKind(primec::Expr::Kind::Call);
+  initCall.setName("init");
+  initCall.mutableArgs() = {storageExpr, valueExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo storageInfo;
@@ -462,22 +462,22 @@ TEST_CASE("ir lowerer statement binding helper emits indirect uninitialized init
   using EmitResult = primec::ir_lowerer::UninitializedStorageInitDropEmitResult;
 
   primec::Expr pointerExpr;
-  pointerExpr.kind = primec::Expr::Kind::Name;
-  pointerExpr.name = "ptr";
+  pointerExpr.setKind(primec::Expr::Kind::Name);
+  pointerExpr.setName("ptr");
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Call;
-  storageExpr.name = "dereference";
-  storageExpr.args = {pointerExpr};
+  storageExpr.setKind(primec::Expr::Kind::Call);
+  storageExpr.setName("dereference");
+  storageExpr.mutableArgs() = {pointerExpr};
 
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Literal;
+  valueExpr.setKind(primec::Expr::Kind::Literal);
   valueExpr.intWidth = 32;
-  valueExpr.literalValue = 77;
+  valueExpr.setLiteralValue(77);
 
   primec::Expr initCall;
-  initCall.kind = primec::Expr::Kind::Call;
-  initCall.name = "init";
-  initCall.args = {storageExpr, valueExpr};
+  initCall.setKind(primec::Expr::Kind::Call);
+  initCall.setName("init");
+  initCall.mutableArgs() = {storageExpr, valueExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo pointerInfo;
@@ -493,17 +493,20 @@ TEST_CASE("ir lowerer statement binding helper emits indirect uninitialized init
             initCall,
             locals,
             instructions,
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &, primec::ir_lowerer::UninitializedStorageAccessInfo &access,
+            [&](const primec::Expr &,
+                const primec::ir_lowerer::LocalMap &,
+                primec::ir_lowerer::UninitializedStorageAccessInfo &access,
                 bool &resolved) {
               access.location = primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Indirect;
               access.pointer = &locals.find("ptr")->second;
-              access.pointerExpr = &storageExpr.args.front();
+              access.pointerExpr = &storageExpr.mutableArgs().front();
               access.typeInfo.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
               resolved = true;
               return true;
             },
             [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-              instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(expr.literalValue)});
+              instructions.push_back(
+                  {primec::IrOpcode::PushI32, static_cast<uint64_t>(expr.literalValue())});
               return true;
             },
             [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
@@ -527,21 +530,21 @@ TEST_CASE("ir lowerer statement binding helper emits indirect struct init via pt
   using EmitResult = primec::ir_lowerer::UninitializedStorageInitDropEmitResult;
 
   primec::Expr refExpr;
-  refExpr.kind = primec::Expr::Kind::Name;
-  refExpr.name = "ref";
+  refExpr.setKind(primec::Expr::Kind::Name);
+  refExpr.setName("ref");
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Call;
-  storageExpr.name = "dereference";
-  storageExpr.args = {refExpr};
+  storageExpr.setKind(primec::Expr::Kind::Call);
+  storageExpr.setName("dereference");
+  storageExpr.mutableArgs() = {refExpr};
 
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Name;
-  valueExpr.name = "srcPtr";
+  valueExpr.setKind(primec::Expr::Kind::Name);
+  valueExpr.setName("srcPtr");
 
   primec::Expr initCall;
-  initCall.kind = primec::Expr::Kind::Call;
-  initCall.name = "init";
-  initCall.args = {storageExpr, valueExpr};
+  initCall.setKind(primec::Expr::Kind::Call);
+  initCall.setName("init");
+  initCall.mutableArgs() = {storageExpr, valueExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo refInfo;
@@ -563,7 +566,7 @@ TEST_CASE("ir lowerer statement binding helper emits indirect struct init via pt
                 bool &resolved) {
               access.location = primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Indirect;
               access.pointer = &locals.find("ref")->second;
-              access.pointerExpr = &storageExpr.args.front();
+              access.pointerExpr = &storageExpr.mutableArgs().front();
               access.typeInfo.structPath = "/Pair";
               resolved = true;
               return true;
@@ -596,21 +599,21 @@ TEST_CASE("ir lowerer statement binding helper skips indirect struct copy for fi
   using EmitResult = primec::ir_lowerer::UninitializedStorageInitDropEmitResult;
 
   primec::Expr refExpr;
-  refExpr.kind = primec::Expr::Kind::Name;
-  refExpr.name = "ref";
+  refExpr.setKind(primec::Expr::Kind::Name);
+  refExpr.setName("ref");
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Call;
-  storageExpr.name = "dereference";
-  storageExpr.args = {refExpr};
+  storageExpr.setKind(primec::Expr::Kind::Call);
+  storageExpr.setName("dereference");
+  storageExpr.mutableArgs() = {refExpr};
 
   primec::Expr valueExpr;
-  valueExpr.kind = primec::Expr::Kind::Call;
-  valueExpr.name = "/std/file/File<Read>";
+  valueExpr.setKind(primec::Expr::Kind::Call);
+  valueExpr.setName("/std/file/File<Read>");
 
   primec::Expr initCall;
-  initCall.kind = primec::Expr::Kind::Call;
-  initCall.name = "init";
-  initCall.args = {storageExpr, valueExpr};
+  initCall.setKind(primec::Expr::Kind::Call);
+  initCall.setName("init");
+  initCall.mutableArgs() = {storageExpr, valueExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo refInfo;
@@ -636,7 +639,7 @@ TEST_CASE("ir lowerer statement binding helper skips indirect struct copy for fi
                 bool &resolved) {
               access.location = primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Indirect;
               access.pointer = &locals.find("ref")->second;
-              access.pointerExpr = &storageExpr.args.front();
+              access.pointerExpr = &storageExpr.mutableArgs().front();
               access.typeInfo.structPath = "/std/file/File<Read>";
               resolved = true;
               return true;
@@ -673,9 +676,9 @@ TEST_CASE("ir lowerer statement binding helper validates uninitialized init drop
   using EmitResult = primec::ir_lowerer::UninitializedStorageInitDropEmitResult;
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "init";
-  callExpr.args.push_back(primec::Expr{});
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("init");
+  callExpr.mutableArgs().push_back(primec::Expr{});
 
   primec::ir_lowerer::LocalMap locals;
   std::vector<primec::IrInstruction> instructions;
@@ -696,12 +699,12 @@ TEST_CASE("ir lowerer statement binding helper validates uninitialized init drop
   CHECK(error == "init requires exactly 2 arguments");
 
   primec::Expr dropCall;
-  dropCall.kind = primec::Expr::Kind::Call;
-  dropCall.name = "drop";
+  dropCall.setKind(primec::Expr::Kind::Call);
+  dropCall.setName("drop");
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Name;
-  storageExpr.name = "x";
-  dropCall.args = {storageExpr};
+  storageExpr.setKind(primec::Expr::Kind::Name);
+  storageExpr.setName("x");
+  dropCall.mutableArgs() = {storageExpr};
 
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitUninitializedStorageInitDropStatement(
@@ -725,13 +728,13 @@ TEST_CASE("ir lowerer statement binding helper emits uninitialized take statemen
   using EmitResult = primec::ir_lowerer::UninitializedStorageTakeEmitResult;
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Name;
-  storageExpr.name = "slot";
+  storageExpr.setKind(primec::Expr::Kind::Name);
+  storageExpr.setName("slot");
 
   primec::Expr takeCall;
-  takeCall.kind = primec::Expr::Kind::Call;
-  takeCall.name = "take";
-  takeCall.args = {storageExpr};
+  takeCall.setKind(primec::Expr::Kind::Call);
+  takeCall.setName("take");
+  takeCall.mutableArgs() = {storageExpr};
 
   primec::ir_lowerer::LocalMap locals;
   std::vector<primec::IrInstruction> instructions;
@@ -759,13 +762,13 @@ TEST_CASE("ir lowerer statement binding helper skips non-emittable take statemen
   using EmitResult = primec::ir_lowerer::UninitializedStorageTakeEmitResult;
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Name;
-  storageExpr.name = "slot";
+  storageExpr.setKind(primec::Expr::Kind::Name);
+  storageExpr.setName("slot");
 
   primec::Expr takeCall = storageExpr;
-  takeCall.kind = primec::Expr::Kind::Call;
-  takeCall.name = "take";
-  takeCall.args = {storageExpr};
+  takeCall.setKind(primec::Expr::Kind::Call);
+  takeCall.setName("take");
+  takeCall.mutableArgs() = {storageExpr};
 
   primec::ir_lowerer::LocalMap locals;
   std::vector<primec::IrInstruction> instructions;
@@ -784,7 +787,7 @@ TEST_CASE("ir lowerer statement binding helper skips non-emittable take statemen
   CHECK(instructions.empty());
 
   primec::Expr wrongArity = takeCall;
-  wrongArity.args.push_back(storageExpr);
+  wrongArity.mutableArgs().push_back(storageExpr);
   CHECK(primec::ir_lowerer::tryEmitUninitializedStorageTakeStatement(
             wrongArity,
             locals,
@@ -803,13 +806,13 @@ TEST_CASE("ir lowerer statement binding helper surfaces take resolution errors")
   using EmitResult = primec::ir_lowerer::UninitializedStorageTakeEmitResult;
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Name;
-  storageExpr.name = "slot";
+  storageExpr.setKind(primec::Expr::Kind::Name);
+  storageExpr.setName("slot");
 
   primec::Expr takeCall;
-  takeCall.kind = primec::Expr::Kind::Call;
-  takeCall.name = "take";
-  takeCall.args = {storageExpr};
+  takeCall.setKind(primec::Expr::Kind::Call);
+  takeCall.setName("take");
+  takeCall.mutableArgs() = {storageExpr};
 
   primec::ir_lowerer::LocalMap locals;
   std::vector<primec::IrInstruction> instructions;
@@ -827,14 +830,14 @@ TEST_CASE("ir lowerer statement binding helper emits print statement builtins") 
   using EmitResult = primec::ir_lowerer::StatementPrintPathSpaceEmitResult;
 
   primec::Expr argExpr;
-  argExpr.kind = primec::Expr::Kind::Literal;
+  argExpr.setKind(primec::Expr::Kind::Literal);
   argExpr.intWidth = 32;
-  argExpr.literalValue = 3;
+  argExpr.setLiteralValue(3);
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Call;
-  stmt.name = "print_line";
-  stmt.args = {argExpr};
+  stmt.setKind(primec::Expr::Kind::Call);
+  stmt.setName("print_line");
+  stmt.mutableArgs() = {argExpr};
 
   primec::ir_lowerer::LocalMap locals;
   std::vector<primec::IrInstruction> instructions;
@@ -845,7 +848,7 @@ TEST_CASE("ir lowerer statement binding helper emits print statement builtins") 
             locals,
             [&](const primec::Expr &printedArg, const primec::ir_lowerer::LocalMap &, const primec::ir_lowerer::PrintBuiltin &builtin) {
               ++printCalls;
-              CHECK(printedArg.literalValue == 3);
+              CHECK(printedArg.literalValue() == 3);
               CHECK(builtin.name == "print_line");
               CHECK(builtin.newline);
               CHECK(builtin.target == primec::ir_lowerer::PrintTarget::Out);

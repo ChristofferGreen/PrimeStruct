@@ -174,25 +174,25 @@ TEST_CASE("ir lowerer entry setup step rejects missing routing completeness") {
   entryDef.fullPath = "/main";
 
   primec::Expr directCallExpr;
-  directCallExpr.kind = primec::Expr::Kind::Call;
-  directCallExpr.name = "callee";
+  directCallExpr.setKind(primec::Expr::Kind::Call);
+  directCallExpr.setName("callee");
   directCallExpr.semanticNodeId = 41;
   entryDef.statements.push_back(directCallExpr);
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "values";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("values");
   primec::Expr methodCallExpr;
-  methodCallExpr.kind = primec::Expr::Kind::Call;
-  methodCallExpr.name = "count";
+  methodCallExpr.setKind(primec::Expr::Kind::Call);
+  methodCallExpr.setName("count");
   methodCallExpr.isMethodCall = true;
   methodCallExpr.semanticNodeId = 42;
-  methodCallExpr.args.push_back(receiverExpr);
+  methodCallExpr.mutableArgs().push_back(receiverExpr);
   entryDef.statements.push_back(methodCallExpr);
 
   primec::Expr bridgeCallExpr;
-  bridgeCallExpr.kind = primec::Expr::Kind::Call;
-  bridgeCallExpr.name = "/std/collections/map/contains";
+  bridgeCallExpr.setKind(primec::Expr::Kind::Call);
+  bridgeCallExpr.setName("/std/collections/map/contains");
   bridgeCallExpr.semanticNodeId = 43;
   entryDef.statements.push_back(bridgeCallExpr);
 
@@ -236,13 +236,13 @@ TEST_CASE("ir lowerer imports structs setup step builds maps and layouts") {
   primec::Expr xField = primec::validation_test_support::makeBindingNameExpr("x");
   primec::Transform xType;
   xType.name = "i32";
-  xField.transforms.push_back(xType);
+  xField.mutableTransforms().push_back(xType);
   structDef.statements.push_back(xField);
 
   primec::Expr yField = primec::validation_test_support::makeBindingNameExpr("y");
   primec::Transform yType;
   yType.name = "i32";
-  yField.transforms.push_back(yType);
+  yField.mutableTransforms().push_back(yType);
   structDef.statements.push_back(yField);
   program.definitions.push_back(structDef);
 
@@ -281,7 +281,7 @@ TEST_CASE("ir lowerer imports structs setup step rejects unknown field envelopes
   primec::Expr badField = primec::validation_test_support::makeBindingNameExpr("value");
   primec::Transform badType;
   badType.name = "UnknownEnvelope";
-  badField.transforms.push_back(badType);
+  badField.mutableTransforms().push_back(badType);
   structDef.statements.push_back(badField);
 
   program.definitions.push_back(structDef);
@@ -416,8 +416,8 @@ TEST_CASE("ir lowerer inference setup bootstrap wires callbacks") {
   locals.emplace("ptr", pointerInfo);
 
   primec::Expr pointerExpr;
-  pointerExpr.kind = primec::Expr::Kind::Name;
-  pointerExpr.name = "ptr";
+  pointerExpr.setKind(primec::Expr::Kind::Name);
+  pointerExpr.setName("ptr");
   CHECK(state.inferPointerTargetKind(pointerExpr, locals) == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 }
 
@@ -515,8 +515,8 @@ TEST_CASE("ir lowerer inference setup uses semantic pointer facts before stale l
 
   auto makeName = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
@@ -658,7 +658,7 @@ TEST_CASE("ir lowerer inference setup orchestrates callbacks") {
   CHECK(returnInfo.returnsVoid);
 
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::Literal;
+  literalExpr.setKind(primec::Expr::Kind::Literal);
   CHECK(state.inferExprKind(literalExpr, primec::ir_lowerer::LocalMap{}) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 }
@@ -769,8 +769,8 @@ TEST_CASE("ir lowerer inference array-kind setup wires callbacks") {
   bufferInfo.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Float64;
   locals.emplace("buf", bufferInfo);
   primec::Expr bufferExpr;
-  bufferExpr.kind = primec::Expr::Kind::Name;
-  bufferExpr.name = "buf";
+  bufferExpr.setKind(primec::Expr::Kind::Name);
+  bufferExpr.setName("buf");
   CHECK(state.inferBufferElementKind(bufferExpr, locals) == primec::ir_lowerer::LocalInfo::ValueKind::Float64);
 
   primec::ir_lowerer::LocalInfo arrayInfo;
@@ -778,8 +778,8 @@ TEST_CASE("ir lowerer inference array-kind setup wires callbacks") {
   arrayInfo.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
   locals.emplace("arr", arrayInfo);
   primec::Expr arrayExpr;
-  arrayExpr.kind = primec::Expr::Kind::Name;
-  arrayExpr.name = "arr";
+  arrayExpr.setKind(primec::Expr::Kind::Name);
+  arrayExpr.setName("arr");
   CHECK(state.inferArrayElementKind(arrayExpr, locals) == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 }
 
@@ -914,8 +914,8 @@ TEST_CASE("ir lowerer inference array-kind setup uses semantic collection facts 
 
   auto makeName = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
@@ -1015,21 +1015,21 @@ TEST_CASE("ir lowerer inference expr-kind base setup wires callback") {
   locals.emplace("refArray", refArrayInfo);
 
   primec::Expr piNameExpr;
-  piNameExpr.kind = primec::Expr::Kind::Name;
-  piNameExpr.name = "PI";
+  piNameExpr.setKind(primec::Expr::Kind::Name);
+  piNameExpr.setName("PI");
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferLiteralOrNameExprKind(piNameExpr, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Float64);
 
   primec::Expr refArrayNameExpr;
-  refArrayNameExpr.kind = primec::Expr::Kind::Name;
-  refArrayNameExpr.name = "refArray";
+  refArrayNameExpr.setKind(primec::Expr::Kind::Name);
+  refArrayNameExpr.setName("refArray");
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferLiteralOrNameExprKind(refArrayNameExpr, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::Literal;
+  literalExpr.setKind(primec::Expr::Kind::Literal);
   literalExpr.isUnsigned = true;
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferLiteralOrNameExprKind(literalExpr, locals, kindOut));
@@ -1053,11 +1053,14 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup wires callback") {
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
       {
-          .inferStructExprPath = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-            return expr.name == "receiver" ? std::string("/Struct") : std::string();
-          },
+          .inferStructExprPath =
+              [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+                return expr.name() == "receiver" ? std::string("/Struct") : std::string();
+              },
           .resolveStructFieldSlot =
-              [](const std::string &structPath, const std::string &fieldName, primec::ir_lowerer::StructSlotFieldInfo &out) {
+              [](const std::string &structPath,
+                 const std::string &fieldName,
+                 primec::ir_lowerer::StructSlotFieldInfo &out) {
                 if (structPath == "/Struct" && fieldName == "value") {
                   out.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Float32;
                   out.structPath.clear();
@@ -1070,7 +1073,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup wires callback") {
                  const primec::ir_lowerer::LocalMap &,
                  primec::ir_lowerer::UninitializedStorageAccessInfo &out,
                  bool &resolved) {
-                resolved = (storageExpr.kind == primec::Expr::Kind::Name && storageExpr.name == "slot");
+                resolved = (storageExpr.kind() == primec::Expr::Kind::Name &&
+                            storageExpr.name() == "slot");
                 if (resolved) {
                   out.typeInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
                   out.typeInfo.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
@@ -1090,32 +1094,32 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup wires callback") {
   locals.emplace("fh", fileHandle);
 
   primec::Expr fieldReceiver;
-  fieldReceiver.kind = primec::Expr::Kind::Name;
-  fieldReceiver.name = "receiver";
+  fieldReceiver.setKind(primec::Expr::Kind::Name);
+  fieldReceiver.setName("receiver");
   primec::Expr fieldAccess;
-  fieldAccess.kind = primec::Expr::Kind::Call;
+  fieldAccess.setKind(primec::Expr::Kind::Call);
   fieldAccess.isFieldAccess = true;
-  fieldAccess.name = "value";
-  fieldAccess.args.push_back(fieldReceiver);
+  fieldAccess.setName("value");
+  fieldAccess.mutableArgs().push_back(fieldReceiver);
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprBaseKind(fieldAccess, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Float32);
 
   primec::Expr storageExpr;
-  storageExpr.kind = primec::Expr::Kind::Name;
-  storageExpr.name = "slot";
+  storageExpr.setKind(primec::Expr::Kind::Name);
+  storageExpr.setName("slot");
   primec::Expr takeExpr;
-  takeExpr.kind = primec::Expr::Kind::Call;
-  takeExpr.name = "take";
-  takeExpr.args.push_back(storageExpr);
+  takeExpr.setKind(primec::Expr::Kind::Call);
+  takeExpr.setName("take");
+  takeExpr.mutableArgs().push_back(storageExpr);
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprBaseKind(takeExpr, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr fileCall;
-  fileCall.kind = primec::Expr::Kind::Call;
-  fileCall.name = "File";
-  fileCall.namespacePrefix = "/std/file";
+  fileCall.setKind(primec::Expr::Kind::Call);
+  fileCall.setName("File");
+  fileCall.setNamespacePrefix("/std/file");
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprBaseKind(fileCall, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int64);

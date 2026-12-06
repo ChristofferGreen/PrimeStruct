@@ -161,14 +161,14 @@ inline bool resolveArrayVectorAssignmentAccessName(const Expr &expr,
 inline bool resolveSemanticBareArrayVectorAssignmentAccessName(
     const Expr &expr,
     std::string &accessNameOut) {
-  if (expr.kind != Expr::Kind::Call || !expr.namespacePrefix.empty() ||
-      expr.name.find('/') != std::string::npos) {
+  if (expr.kind() != Expr::Kind::Call || !expr.namespacePrefix().empty() ||
+      expr.name().find('/') != std::string::npos) {
     return false;
   }
-  if (expr.name != "at" && expr.name != "at_unsafe") {
+  if (expr.name() != "at" && expr.name() != "at_unsafe") {
     return false;
   }
-  accessNameOut = expr.name;
+  accessNameOut = expr.name();
   return true;
 }
 
@@ -252,7 +252,7 @@ inline bool inferSemanticMutationTargetValueKind(
     const ConversionsAndCallsValueKindFromTypeNameFn &valueKindFromTypeName,
     LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind != Expr::Kind::Name || semanticProductTargets == nullptr ||
+  if (expr.kind() != Expr::Kind::Name || semanticProductTargets == nullptr ||
       !semanticProductTargets->hasSemanticProduct ||
       semanticProductTargets->semanticProgram == nullptr || expr.semanticNodeId == 0) {
     return false;

@@ -26,26 +26,26 @@ bool TypeCheckerExprs::validateExprDirectCollectionFallbacks(
 
   Expr rewrittenVectorHelperCall;
   auto directVectorMutatorHelperName = [&]() -> std::string {
-    if (expr.isMethodCall || !expr.namespacePrefix.empty() ||
-        expr.name.find('/') != std::string::npos ||
-        !isPublishedVectorMutatorHelperName(expr.name)) {
+    if (expr.isMethodCall || !expr.namespacePrefix().empty() ||
+        expr.name().find('/') != std::string::npos ||
+        !isPublishedVectorMutatorHelperName(expr.name())) {
       return {};
     }
-    return expr.name;
+    return expr.name();
   };
   if (const std::string vectorMutatorHelper = directVectorMutatorHelperName();
-      !vectorMutatorHelper.empty() && !expr.args.empty()) {
+      !vectorMutatorHelper.empty() && !expr.args().empty()) {
     size_t receiverIndex = 0;
-    if (hasNamedArguments(expr.argNames)) {
-      for (size_t i = 0; i < expr.args.size(); ++i) {
-        if (i < expr.argNames.size() && expr.argNames[i].has_value() &&
-            *expr.argNames[i] == "values") {
+    if (hasNamedArguments(expr.argNames())) {
+      for (size_t i = 0; i < expr.args().size(); ++i) {
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+            *expr.argNames()[i] == "values") {
           receiverIndex = i;
           break;
         }
       }
     }
-    const Expr &receiverExpr = expr.args[receiverIndex];
+    const Expr &receiverExpr = expr.args()[receiverIndex];
     std::string elemType;
     const bool isVectorReceiver =
         (dispatchResolvers.resolveVectorTarget != nullptr &&
@@ -76,12 +76,11 @@ bool TypeCheckerExprs::validateExprDirectCollectionFallbacks(
           return failDirectCollectionFallbackDiagnostic(
               "unknown method: " + canonicalPath);
         }
-        if ((vectorMutatorHelper == "reserve" ||
-             vectorMutatorHelper == "remove_at" ||
+        if ((vectorMutatorHelper == "reserve" || vectorMutatorHelper == "remove_at" ||
              vectorMutatorHelper == "remove_swap") &&
-            expr.args.size() == 2) {
+            expr.args().size() == 2) {
           const ReturnKind payloadKind =
-              inference_.inferExprReturnKind(expr.args[1], params, locals);
+              inference_.inferExprReturnKind(expr.args()[1], params, locals);
           if (payloadKind != ReturnKind::Int &&
               payloadKind != ReturnKind::Int64 &&
               (payloadKind != ReturnKind::UInt64 && payloadKind != ReturnKind::UInt8)) {
@@ -101,15 +100,15 @@ bool TypeCheckerExprs::validateExprDirectCollectionFallbacks(
     }
   }
   auto methodVectorMutatorHelperName = [&]() -> std::string {
-    if (!expr.isMethodCall || expr.name.empty() ||
-        !isPublishedVectorMutatorHelperName(expr.name)) {
+    if (!expr.isMethodCall || expr.name().empty() ||
+        !isPublishedVectorMutatorHelperName(expr.name())) {
       return {};
     }
-    return expr.name;
+    return expr.name();
   };
   if (const std::string vectorMutatorHelper = methodVectorMutatorHelperName();
-      !vectorMutatorHelper.empty() && !expr.args.empty()) {
-    const Expr &receiverExpr = expr.args.front();
+      !vectorMutatorHelper.empty() && !expr.args().empty()) {
+    const Expr &receiverExpr = expr.args().front();
     std::string elemType;
     const bool isVectorReceiver =
         (dispatchResolvers.resolveVectorTarget != nullptr &&
@@ -146,11 +145,11 @@ bool TypeCheckerExprs::validateExprDirectCollectionFallbacks(
                                      : "unknown call target: ") +
             canonicalPath);
       }
-      if ((vectorMutatorHelper == "reserve" ||
-           vectorMutatorHelper == "remove_at" ||
+      if ((vectorMutatorHelper == "reserve" || vectorMutatorHelper == "remove_at" ||
            vectorMutatorHelper == "remove_swap") &&
-          expr.args.size() == 2) {
-        const ReturnKind payloadKind = inference_.inferExprReturnKind(expr.args[1], params, locals);
+          expr.args().size() == 2) {
+        const ReturnKind payloadKind =
+            inference_.inferExprReturnKind(expr.args()[1], params, locals);
         if (payloadKind != ReturnKind::Int &&
             payloadKind != ReturnKind::Int64 &&
             (payloadKind != ReturnKind::UInt64 && payloadKind != ReturnKind::UInt8)) {
@@ -162,31 +161,26 @@ bool TypeCheckerExprs::validateExprDirectCollectionFallbacks(
       }
       Expr rewrittenVectorMethodCall = expr;
       rewrittenVectorMethodCall.isMethodCall = false;
-      rewrittenVectorMethodCall.namespacePrefix.clear();
-      rewrittenVectorMethodCall.name = methodTarget;
+      rewrittenVectorMethodCall.mutableNamespacePrefix().clear();
+      rewrittenVectorMethodCall.setName(methodTarget);
       rewrittenExprOut = rewrittenVectorMethodCall;
       return true;
     }
   }
 
   const bool isBareVectorAccessHelperCall =
-      expr.namespacePrefix.empty() &&
-      (expr.name == "at" || expr.name == "at_unsafe");
+      expr.namespacePrefix().empty() && (expr.name() == "at" || expr.name() == "at_unsafe");
   const bool isResolvedCanonicalVectorAccessHelper =
       isStdNamespacedVectorCompatibilityHelperPath(resolved, "at") ||
       isStdNamespacedVectorCompatibilityHelperPath(resolved, "at_unsafe");
-  if (!expr.isMethodCall &&
-      !hasNamedArguments(expr.argNames) &&
-      expr.args.size() >= 1 &&
-      (isBareVectorAccessHelperCall ||
-       isResolvedCanonicalVectorAccessHelper)) {
-    const bool isUnsafeHelper =
-        expr.name == "at_unsafe" ||
-        isStdNamespacedVectorCompatibilityHelperPath(resolved, "at_unsafe");
+  if (!expr.isMethodCall && !hasNamedArguments(expr.argNames()) && expr.args().size() >= 1 &&
+      (isBareVectorAccessHelperCall || isResolvedCanonicalVectorAccessHelper)) {
+    const bool isUnsafeHelper = expr.name() == "at_unsafe" ||
+                                isStdNamespacedVectorCompatibilityHelperPath(resolved, "at_unsafe");
     const std::string helperName = isUnsafeHelper ? "at_unsafe" : "at";
     std::string experimentalElemType;
     std::string receiverTypeText;
-    if (inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText)) {
+    if (inference_.inferQueryExprTypeText(expr.args().front(), params, locals, receiverTypeText)) {
       BindingInfo inferredBinding;
       const std::string normalizedType =
           normalizeBindingTypeName(receiverTypeText);
@@ -206,8 +200,8 @@ bool TypeCheckerExprs::validateExprDirectCollectionFallbacks(
         if (isBareVectorAccessHelperCall) {
           rewrittenExprOut = expr;
           rewrittenExprOut->isMethodCall = true;
-          rewrittenExprOut->name = helperName;
-          rewrittenExprOut->namespacePrefix.clear();
+          rewrittenExprOut->setName(helperName);
+          rewrittenExprOut->mutableNamespacePrefix().clear();
           return true;
         }
         return true;
@@ -216,15 +210,14 @@ bool TypeCheckerExprs::validateExprDirectCollectionFallbacks(
     std::string builtinVectorElemType;
     const bool resolvesBuiltinVectorReceiver =
         dispatchResolvers.resolveVectorTarget != nullptr &&
-        dispatchResolvers.resolveVectorTarget(expr.args.front(),
-                                             builtinVectorElemType);
+        dispatchResolvers.resolveVectorTarget(expr.args().front(), builtinVectorElemType);
     bool isBuiltinMethod = false;
     std::string methodResolved;
     if (!resolvesBuiltinVectorReceiver &&
         nameResolver_.resolveMethodTarget(params,
                                           locals,
-                                          expr.namespacePrefix,
-                                          expr.args.front(),
+                                          expr.namespacePrefix(),
+                                          expr.args().front(),
                                           helperName,
                                           methodResolved,
                                           isBuiltinMethod) &&
@@ -233,8 +226,8 @@ bool TypeCheckerExprs::validateExprDirectCollectionFallbacks(
          nameResolver_.hasImportedDefinitionPath(methodResolved))) {
       rewrittenExprOut = expr;
       rewrittenExprOut->isMethodCall = true;
-      rewrittenExprOut->name = helperName;
-      rewrittenExprOut->namespacePrefix.clear();
+      rewrittenExprOut->setName(helperName);
+      rewrittenExprOut->mutableNamespacePrefix().clear();
       return true;
     }
     Expr rewrittenBareVectorHelperCall;

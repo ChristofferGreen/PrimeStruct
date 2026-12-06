@@ -48,17 +48,15 @@ main() {
 
   REQUIRE(validateHelper->parameters.size() == 1);
   const primec::Expr &valueParam = validateHelper->parameters.front();
-  CHECK(valueParam.name == "value");
-  const bool hasPairType = std::any_of(valueParam.transforms.begin(),
-                                       valueParam.transforms.end(),
-                                       [](const primec::Transform &transform) {
-                                         return transform.name == "/Pair";
-                                       });
-  const bool hasMut = std::any_of(valueParam.transforms.begin(),
-                                  valueParam.transforms.end(),
-                                  [](const primec::Transform &transform) {
-                                    return transform.name == "mut";
-                                  });
+  CHECK(valueParam.name() == "value");
+  const bool hasPairType =
+      std::any_of(valueParam.transforms().begin(),
+                  valueParam.transforms().end(),
+                  [](const primec::Transform &transform) { return transform.name == "/Pair"; });
+  const bool hasMut =
+      std::any_of(valueParam.transforms().begin(),
+                  valueParam.transforms().end(),
+                  [](const primec::Transform &transform) { return transform.name == "mut"; });
   CHECK(hasPairType);
   CHECK_FALSE(hasMut);
 
@@ -72,58 +70,58 @@ main() {
   CHECK(hasResultReturn);
   CHECK(validateHelper->hasReturnStatement);
   REQUIRE(validateHelper->returnExpr.has_value());
-  CHECK(validateHelper->returnExpr->kind == primec::Expr::Kind::Call);
+  CHECK(validateHelper->returnExpr->kind() == primec::Expr::Kind::Call);
   CHECK(validateHelper->returnExpr->isMethodCall);
-  CHECK(validateHelper->returnExpr->name == "ok");
-  REQUIRE(validateHelper->returnExpr->args.size() == 1);
-  CHECK(validateHelper->returnExpr->args.front().kind == primec::Expr::Kind::Name);
-  CHECK(validateHelper->returnExpr->args.front().name == "Result");
+  CHECK(validateHelper->returnExpr->name() == "ok");
+  REQUIRE(validateHelper->returnExpr->args().size() == 1);
+  CHECK(validateHelper->returnExpr->args().front().kind() == primec::Expr::Kind::Name);
+  CHECK(validateHelper->returnExpr->args().front().name() == "Result");
 
   REQUIRE(validateHelper->statements.size() == 2);
   const auto assertValidateGuard = [](const primec::Expr &guardStmt,
                                       const std::string &expectedHookPath,
                                       uint64_t expectedCode) {
-    REQUIRE(guardStmt.kind == primec::Expr::Kind::Call);
-    CHECK(guardStmt.name == "if");
-    REQUIRE(guardStmt.args.size() == 3);
+    REQUIRE(guardStmt.kind() == primec::Expr::Kind::Call);
+    CHECK(guardStmt.name() == "if");
+    REQUIRE(guardStmt.args().size() == 3);
 
-    const primec::Expr &conditionExpr = guardStmt.args[0];
-    REQUIRE(conditionExpr.kind == primec::Expr::Kind::Call);
-    CHECK(conditionExpr.name == "not");
-    REQUIRE(conditionExpr.args.size() == 1);
-    const primec::Expr &hookCall = conditionExpr.args.front();
-    REQUIRE(hookCall.kind == primec::Expr::Kind::Call);
-    CHECK(hookCall.name == expectedHookPath);
-    REQUIRE(hookCall.args.size() == 1);
-    REQUIRE(hookCall.args.front().kind == primec::Expr::Kind::Name);
-    CHECK(hookCall.args.front().name == "value");
+    const primec::Expr &conditionExpr = guardStmt.args()[0];
+    REQUIRE(conditionExpr.kind() == primec::Expr::Kind::Call);
+    CHECK(conditionExpr.name() == "not");
+    REQUIRE(conditionExpr.args().size() == 1);
+    const primec::Expr &hookCall = conditionExpr.args().front();
+    REQUIRE(hookCall.kind() == primec::Expr::Kind::Call);
+    CHECK(hookCall.name() == expectedHookPath);
+    REQUIRE(hookCall.args().size() == 1);
+    REQUIRE(hookCall.args().front().kind() == primec::Expr::Kind::Name);
+    CHECK(hookCall.args().front().name() == "value");
 
-    const primec::Expr &thenEnvelope = guardStmt.args[1];
-    REQUIRE(thenEnvelope.kind == primec::Expr::Kind::Call);
-    CHECK(thenEnvelope.name == "then");
+    const primec::Expr &thenEnvelope = guardStmt.args()[1];
+    REQUIRE(thenEnvelope.kind() == primec::Expr::Kind::Call);
+    CHECK(thenEnvelope.name() == "then");
     CHECK(thenEnvelope.hasBodyArguments);
-    REQUIRE(thenEnvelope.bodyArguments.size() == 1);
-    const primec::Expr &returnCall = thenEnvelope.bodyArguments.front();
-    REQUIRE(returnCall.kind == primec::Expr::Kind::Call);
-    CHECK(returnCall.name == "return");
-    REQUIRE(returnCall.args.size() == 1);
-    REQUIRE(returnCall.args.front().kind == primec::Expr::Kind::Literal);
-    CHECK_FALSE(returnCall.args.front().isUnsigned);
-    CHECK(returnCall.args.front().intWidth == 32);
-    CHECK(returnCall.args.front().literalValue == expectedCode);
+    REQUIRE(thenEnvelope.bodyArguments().size() == 1);
+    const primec::Expr &returnCall = thenEnvelope.bodyArguments().front();
+    REQUIRE(returnCall.kind() == primec::Expr::Kind::Call);
+    CHECK(returnCall.name() == "return");
+    REQUIRE(returnCall.args().size() == 1);
+    REQUIRE(returnCall.args().front().kind() == primec::Expr::Kind::Literal);
+    CHECK_FALSE(returnCall.args().front().isUnsigned);
+    CHECK(returnCall.args().front().intWidth == 32);
+    CHECK(returnCall.args().front().literalValue() == expectedCode);
 
-    const primec::Expr &elseEnvelope = guardStmt.args[2];
-    REQUIRE(elseEnvelope.kind == primec::Expr::Kind::Call);
-    CHECK(elseEnvelope.name == "else");
+    const primec::Expr &elseEnvelope = guardStmt.args()[2];
+    REQUIRE(elseEnvelope.kind() == primec::Expr::Kind::Call);
+    CHECK(elseEnvelope.name() == "else");
     CHECK(elseEnvelope.hasBodyArguments);
-    CHECK(elseEnvelope.bodyArguments.empty());
+    CHECK(elseEnvelope.bodyArguments().empty());
   };
   assertValidateGuard(validateHelper->statements[0], "/Pair/ValidateField_x", 1);
   assertValidateGuard(validateHelper->statements[1], "/Pair/ValidateField_ok", 2);
 
   const auto assertValidateHook = [](const primec::Definition &hookDef) {
     REQUIRE(hookDef.parameters.size() == 1);
-    CHECK(hookDef.parameters.front().name == "value");
+    CHECK(hookDef.parameters.front().name() == "value");
     bool hasBoolReturn = false;
     for (const auto &transform : hookDef.transforms) {
       if (transform.name == "return" && transform.templateArgs.size() == 1 &&
@@ -135,7 +133,7 @@ main() {
     CHECK(hookDef.statements.empty());
     CHECK(hookDef.hasReturnStatement);
     REQUIRE(hookDef.returnExpr.has_value());
-    CHECK(hookDef.returnExpr->kind == primec::Expr::Kind::BoolLiteral);
+    CHECK(hookDef.returnExpr->kind() == primec::Expr::Kind::BoolLiteral);
     CHECK(hookDef.returnExpr->boolValue);
   };
   assertValidateHook(*xHook);
@@ -173,12 +171,12 @@ main() {
   CHECK(validateHelper->statements.empty());
   CHECK(validateHelper->hasReturnStatement);
   REQUIRE(validateHelper->returnExpr.has_value());
-  CHECK(validateHelper->returnExpr->kind == primec::Expr::Kind::Call);
+  CHECK(validateHelper->returnExpr->kind() == primec::Expr::Kind::Call);
   CHECK(validateHelper->returnExpr->isMethodCall);
-  CHECK(validateHelper->returnExpr->name == "ok");
-  REQUIRE(validateHelper->returnExpr->args.size() == 1);
-  CHECK(validateHelper->returnExpr->args.front().kind == primec::Expr::Kind::Name);
-  CHECK(validateHelper->returnExpr->args.front().name == "Result");
+  CHECK(validateHelper->returnExpr->name() == "ok");
+  REQUIRE(validateHelper->returnExpr->args().size() == 1);
+  CHECK(validateHelper->returnExpr->args().front().kind() == primec::Expr::Kind::Name);
+  CHECK(validateHelper->returnExpr->args().front().name() == "Result");
 
   const bool hasFieldHooks = std::any_of(program.definitions.begin(),
                                          program.definitions.end(),

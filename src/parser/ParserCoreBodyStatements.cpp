@@ -47,10 +47,10 @@ void populateParsedSumVariants(Definition &def) {
   def.sumVariants.clear();
   def.sumVariants.reserve(def.statements.size());
   for (const auto &stmt : def.statements) {
-    if (stmt.isBinding && stmt.transforms.size() == 1) {
-      const Transform &payload = stmt.transforms.front();
+    if (stmt.isBinding && stmt.transforms().size() == 1) {
+      const Transform &payload = stmt.transforms().front();
       def.sumVariants.push_back(SumVariant{
-          stmt.name,
+          stmt.name(),
           true,
           payload.name,
           payload.templateArgs,
@@ -60,12 +60,11 @@ void populateParsedSumVariants(Definition &def) {
           stmt.sourceColumn,
           stmt.semanticNodeId,
       });
-    } else if (stmt.kind == Expr::Kind::Name && !stmt.name.empty() &&
-               stmt.args.empty() && stmt.argNames.empty() &&
-               stmt.bodyArguments.empty() && !stmt.hasBodyArguments &&
-               stmt.transforms.empty() && stmt.templateArgs.empty()) {
+    } else if (stmt.kind() == Expr::Kind::Name && !stmt.name().empty() && stmt.args().empty() &&
+               stmt.argNames().empty() && stmt.bodyArguments().empty() && !stmt.hasBodyArguments &&
+               stmt.transforms().empty() && stmt.templateArgs().empty()) {
       def.sumVariants.push_back(SumVariant{
-          stmt.name,
+          stmt.name(),
           false,
           {},
           {},
@@ -175,8 +174,8 @@ bool Parser::parseDefinitionBody(Definition &def, bool allowNoReturn, std::vecto
         return false;
       }
       def.hasReturnStatement = true;
-      if (!returnCall.args.empty()) {
-        def.returnExpr = returnCall.args.front();
+      if (!returnCall.args().empty()) {
+        def.returnExpr = returnCall.mutableArgs().front();
       }
       def.statements.push_back(std::move(returnCall));
       continue;
@@ -239,17 +238,18 @@ bool Parser::parseDefinitionBody(Definition &def, bool allowNoReturn, std::vecto
       }
 
       Expr callExpr;
-      callExpr.kind = Expr::Kind::Call;
-      callExpr.name = name.text;
-      callExpr.sourceName = name.text;
-      callExpr.namespacePrefix = def.namespacePrefix;
+      callExpr.setKind(Expr::Kind::Call);
+      callExpr.setName(name.text);
+      callExpr.setSourceName(name.text);
+      callExpr.setNamespacePrefix(def.namespacePrefix);
       callExpr.sourceLine = name.line;
       callExpr.sourceColumn = name.column;
-      callExpr.transforms = std::move(statementTransforms);
+      callExpr.mutableTransforms() = std::move(statementTransforms);
       bool hasCallSyntax = false;
       bool sawParen = false;
       if (match(TokenKind::LAngle)) {
-        if (!parseTemplateList(callExpr.templateArgs, &callExpr.templateArgDetails)) {
+        if (!parseTemplateList(callExpr.mutableTemplateArgs(),
+                               &callExpr.mutableTemplateArgDetails())) {
           return false;
         }
       }
@@ -258,10 +258,11 @@ bool Parser::parseDefinitionBody(Definition &def, bool allowNoReturn, std::vecto
         expect(TokenKind::LParen, "expected '(' after identifier");
         hasCallSyntax = true;
         sawParen = true;
-        if (!parseCallArgumentList(callExpr.args, callExpr.argNames, def.namespacePrefix)) {
+        if (!parseCallArgumentList(
+                callExpr.mutableArgs(), callExpr.mutableArgNames(), def.namespacePrefix)) {
           return false;
         }
-        if (!validateNamedArgumentOrdering(callExpr.argNames)) {
+        if (!validateNamedArgumentOrdering(callExpr.argNames())) {
           return false;
         }
         if (!expect(TokenKind::RParen, "expected ')' to close call")) {
@@ -270,14 +271,15 @@ bool Parser::parseDefinitionBody(Definition &def, bool allowNoReturn, std::vecto
       }
       if (match(TokenKind::LBrace)) {
         if (!sawParen) {
-          if (hasTransformNamed(callExpr.transforms, "spawn")) {
+          if (hasTransformNamed(callExpr.transforms(), "spawn")) {
             return fail("spawn transform is only valid on executions");
           }
-          if (!callExpr.templateArgs.empty()) {
+          if (!callExpr.templateArgs().empty()) {
             return fail("template arguments require a call");
           }
           callExpr.isBinding = true;
-          if (!parseBindingInitializerList(callExpr.args, callExpr.argNames, def.namespacePrefix)) {
+          if (!parseBindingInitializerList(
+                  callExpr.mutableArgs(), callExpr.mutableArgNames(), def.namespacePrefix)) {
             return false;
           }
           if (!finalizeBindingInitializer(callExpr)) {
@@ -286,20 +288,19 @@ bool Parser::parseDefinitionBody(Definition &def, bool allowNoReturn, std::vecto
           def.statements.push_back(std::move(callExpr));
           continue;
         }
-        if (!allowSurfaceSyntax_ &&
-            (callExpr.name == "if" || callExpr.name == "loop" || callExpr.name == "while" ||
-             callExpr.name == "for")) {
+        if (!allowSurfaceSyntax_ && (callExpr.name() == "if" || callExpr.name() == "loop" ||
+                                     callExpr.name() == "while" || callExpr.name() == "for")) {
           return fail("control-flow body sugar requires canonical call form");
         }
         hasCallSyntax = true;
         callExpr.hasBodyArguments = true;
-        if (callExpr.name == "block") {
-          if (!parseValueBlock(callExpr.bodyArguments, def.namespacePrefix)) {
+        if (callExpr.name() == "block") {
+          if (!parseValueBlock(callExpr.mutableBodyArguments(), def.namespacePrefix)) {
             return false;
           }
         } else {
-          pickArmListPending_ = callExpr.name == "pick";
-          if (!parseBraceExprList(callExpr.bodyArguments, def.namespacePrefix, true)) {
+          pickArmListPending_ = callExpr.name() == "pick";
+          if (!parseBraceExprList(callExpr.mutableBodyArguments(), def.namespacePrefix, true)) {
             return false;
           }
         }
@@ -308,11 +309,11 @@ bool Parser::parseDefinitionBody(Definition &def, bool allowNoReturn, std::vecto
         def.statements.push_back(std::move(callExpr));
         continue;
       }
-      if (!callExpr.templateArgs.empty()) {
+      if (!callExpr.templateArgs().empty()) {
         return fail("template arguments require a call");
       }
       if (bindingTransforms) {
-        if (hasTransformNamed(callExpr.transforms, "spawn")) {
+        if (hasTransformNamed(callExpr.transforms(), "spawn")) {
           return fail("spawn transform is only valid on executions");
         }
         callExpr.isBinding = true;

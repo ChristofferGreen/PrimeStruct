@@ -17,18 +17,18 @@ bool hasMapKeyValueTypes(const std::string &typeText) {
 } // namespace
 
 const Expr *NameResolver::resolveBuiltinAccessReceiverExpr(const Expr &accessExpr) const {
-  if (accessExpr.kind != Expr::Kind::Call || accessExpr.args.size() != 2) {
+  if (accessExpr.kind() != Expr::Kind::Call || accessExpr.args().size() != 2) {
     return nullptr;
   }
   if (accessExpr.isMethodCall) {
-    return accessExpr.args.empty() ? nullptr : &accessExpr.args.front();
+    return accessExpr.args().empty() ? nullptr : &accessExpr.args().front();
   }
   size_t receiverIndex = 0;
-  if (hasNamedArguments(accessExpr.argNames)) {
+  if (hasNamedArguments(accessExpr.argNames())) {
     bool foundValues = false;
-    for (size_t i = 0; i < accessExpr.args.size(); ++i) {
-      if (i < accessExpr.argNames.size() && accessExpr.argNames[i].has_value() &&
-          *accessExpr.argNames[i] == "values") {
+    for (size_t i = 0; i < accessExpr.args().size(); ++i) {
+      if (i < accessExpr.argNames().size() && accessExpr.argNames()[i].has_value() &&
+          *accessExpr.argNames()[i] == "values") {
         receiverIndex = i;
         foundValues = true;
         break;
@@ -38,7 +38,7 @@ const Expr *NameResolver::resolveBuiltinAccessReceiverExpr(const Expr &accessExp
       receiverIndex = 0;
     }
   }
-  return receiverIndex < accessExpr.args.size() ? &accessExpr.args[receiverIndex] : nullptr;
+  return receiverIndex < accessExpr.args().size() ? &accessExpr.args()[receiverIndex] : nullptr;
 }
 
 bool NameResolver::isNamedArgsPackMethodAccessCall(
@@ -47,16 +47,16 @@ bool NameResolver::isNamedArgsPackMethodAccessCall(
     return false;
   }
   std::string accessName;
-  if (!getBuiltinArrayAccessName(target, accessName) || target.args.size() != 2) {
+  if (!getBuiltinArrayAccessName(target, accessName) || target.args().size() != 2) {
     return false;
   }
   std::string elemType;
   if (dispatchResolvers.resolveArgsPackAccessTarget == nullptr ||
-      !dispatchResolvers.resolveArgsPackAccessTarget(target.args.front(), elemType)) {
+      !dispatchResolvers.resolveArgsPackAccessTarget(target.args().front(), elemType)) {
     return false;
   }
   size_t namedCount = 0;
-  for (const auto &argName : target.argNames) {
+  for (const auto &argName : target.argNames()) {
     if (!argName.has_value()) {
       continue;
     }
@@ -75,17 +75,17 @@ bool NameResolver::isNamedArgsPackWrappedFileBuiltinAccessCall(
   }
   std::string accessName;
   if (!getBuiltinArrayAccessName(target, accessName) || accessName != "at" ||
-      target.args.size() != 2) {
+      target.args().size() != 2) {
     return false;
   }
-  if (target.argNames.size() != 2 || !target.argNames[0].has_value() ||
-      !target.argNames[1].has_value() || *target.argNames[0] != "values" ||
-      *target.argNames[1] != "index") {
+  if (target.argNames().size() != 2 || !target.argNames()[0].has_value() ||
+      !target.argNames()[1].has_value() || *target.argNames()[0] != "values" ||
+      *target.argNames()[1] != "index") {
     return false;
   }
   std::string elemType;
   if (dispatchResolvers.resolveArgsPackAccessTarget == nullptr ||
-      !dispatchResolvers.resolveArgsPackAccessTarget(target.args.front(), elemType)) {
+      !dispatchResolvers.resolveArgsPackAccessTarget(target.args().front(), elemType)) {
     return false;
   }
   std::string pointeeType = unwrapReferencePointerTypeText(elemType);
@@ -113,7 +113,7 @@ bool NameResolver::isMapLikeBareAccessReceiver(
       dispatchResolvers.resolveMapTarget(candidate, keyType, valueType)) {
     return true;
   }
-  if (candidate.kind != Expr::Kind::Call) {
+  if (candidate.kind() != Expr::Kind::Call) {
     return false;
   }
   const std::string resolvedCandidatePath = resolveCalleePath(candidate);
@@ -123,9 +123,9 @@ bool NameResolver::isMapLikeBareAccessReceiver(
     return false;
   }
   auto defIt = state_.defMap.find(resolvedCandidatePath);
-  if ((defIt == state_.defMap.end() || defIt->second == nullptr) && !candidate.name.empty() &&
-      candidate.name.find('/') == std::string::npos) {
-    defIt = state_.defMap.find("/" + candidate.name);
+  if ((defIt == state_.defMap.end() || defIt->second == nullptr) && !candidate.name().empty() &&
+      candidate.name().find('/') == std::string::npos) {
+    defIt = state_.defMap.find("/" + candidate.name());
   }
   if (defIt != state_.defMap.end() && defIt->second != nullptr) {
     BindingInfo inferredReturn;
@@ -156,10 +156,10 @@ bool NameResolver::isMapLikeBareAccessReceiver(
 
 bool NameResolver::isArrayNamespacedVectorCountCompatibilityCall(
     const Expr &candidate, const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
-  if (candidate.kind != Expr::Kind::Call || candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.name().empty()) {
     return false;
   }
-  std::string normalized = candidate.name;
+  std::string normalized = candidate.name();
   if (!normalized.empty() && normalized.front() == '/') {
     normalized.erase(normalized.begin());
   }
@@ -174,7 +174,7 @@ bool NameResolver::isArrayNamespacedVectorCountCompatibilityCall(
   if (dispatchResolvers.resolveVectorTarget == nullptr) {
     return false;
   }
-  for (const Expr &arg : candidate.args) {
+  for (const Expr &arg : candidate.args()) {
     std::string elemType;
     if (dispatchResolvers.resolveVectorTarget(arg, elemType)) {
       return true;
@@ -185,10 +185,10 @@ bool NameResolver::isArrayNamespacedVectorCountCompatibilityCall(
 
 bool NameResolver::isArrayNamespacedVectorAccessCompatibilityCall(
     const Expr &candidate, const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
-  if (candidate.kind != Expr::Kind::Call || candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.name().empty()) {
     return false;
   }
-  std::string normalized = candidate.name;
+  std::string normalized = candidate.name();
   if (!normalized.empty() && normalized.front() == '/') {
     normalized.erase(normalized.begin());
   }
@@ -209,7 +209,7 @@ bool NameResolver::isArrayNamespacedVectorAccessCompatibilityCall(
   if (dispatchResolvers.resolveVectorTarget == nullptr) {
     return false;
   }
-  for (const Expr &arg : candidate.args) {
+  for (const Expr &arg : candidate.args()) {
     std::string elemType;
     if (dispatchResolvers.resolveVectorTarget(arg, elemType)) {
       return true;

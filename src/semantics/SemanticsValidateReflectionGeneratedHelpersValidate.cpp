@@ -25,22 +25,22 @@ std::string formatTemplateArgs(const std::vector<std::string> &args) {
 
 Expr makeHelperCallExpr(const std::string &name, std::vector<std::string> templateArgs, std::vector<Expr> args) {
   Expr call;
-  call.kind = Expr::Kind::Call;
-  call.name = name;
-  call.templateArgs = std::move(templateArgs);
-  call.args = std::move(args);
-  call.argNames.resize(call.args.size(), std::nullopt);
+  call.setKind(Expr::Kind::Call);
+  call.setName(name);
+  call.mutableTemplateArgs() = std::move(templateArgs);
+  call.mutableArgs() = std::move(args);
+  call.mutableArgNames().resize(call.args().size(), std::nullopt);
   return call;
 }
 
 Expr makeEqualExpr(Expr leftExpr, Expr rightExpr) {
   Expr equalCall;
-  equalCall.kind = Expr::Kind::Call;
-  equalCall.name = "equal";
-  equalCall.args.push_back(std::move(leftExpr));
-  equalCall.argNames.push_back(std::nullopt);
-  equalCall.args.push_back(std::move(rightExpr));
-  equalCall.argNames.push_back(std::nullopt);
+  equalCall.setKind(Expr::Kind::Call);
+  equalCall.setName("equal");
+  equalCall.mutableArgs().push_back(std::move(leftExpr));
+  equalCall.mutableArgNames().push_back(std::nullopt);
+  equalCall.mutableArgs().push_back(std::move(rightExpr));
+  equalCall.mutableArgNames().push_back(std::nullopt);
   return equalCall;
 }
 
@@ -103,16 +103,16 @@ bool emitReflectionValidateHelper(ReflectionGeneratedHelperContext &context) {
 
   for (size_t fieldIndex = 0; fieldIndex < fieldHookPaths.size(); ++fieldIndex) {
     Expr checkCall;
-    checkCall.kind = Expr::Kind::Call;
-    checkCall.name = fieldHookPaths[fieldIndex];
-    checkCall.args.push_back(makeNameExpr("value"));
-    checkCall.argNames.push_back(std::nullopt);
+    checkCall.setKind(Expr::Kind::Call);
+    checkCall.setName(fieldHookPaths[fieldIndex]);
+    checkCall.mutableArgs().push_back(makeNameExpr("value"));
+    checkCall.mutableArgNames().push_back(std::nullopt);
 
     Expr conditionExpr;
-    conditionExpr.kind = Expr::Kind::Call;
-    conditionExpr.name = "not";
-    conditionExpr.args.push_back(std::move(checkCall));
-    conditionExpr.argNames.push_back(std::nullopt);
+    conditionExpr.setKind(Expr::Kind::Call);
+    conditionExpr.setName("not");
+    conditionExpr.mutableArgs().push_back(std::move(checkCall));
+    conditionExpr.mutableArgNames().push_back(std::nullopt);
 
     std::vector<Expr> thenBody;
     thenBody.push_back(makeReturnStatementExpr(makeI32LiteralExpr(fieldIndex + 1)));
@@ -361,8 +361,8 @@ bool emitReflectionSoaSchemaStorageHelpers(ReflectionGeneratedHelperContext &con
     // A one-field chunk is a `SoaColumn<T>{}` like the wider chunks' `SoaColumnsN<...>{}` (the same empty column
     // `soaColumnNew<T>()` returns): a generated `soaColumnNew<T>()` call was not instantiated when nothing else used
     // it, and a one-field storage failed to lower.
-    chunkBinding.args.push_back(makeBraceConstructorCall(chunkTypeNames[chunkIndex]));
-    chunkBinding.argNames.push_back(std::nullopt);
+    chunkBinding.mutableArgs().push_back(makeBraceConstructorCall(chunkTypeNames[chunkIndex]));
+    chunkBinding.mutableArgNames().push_back(std::nullopt);
     storageStruct.statements.push_back(std::move(chunkBinding));
   }
 
@@ -483,10 +483,10 @@ bool emitReflectionSoaSchemaStorageHelpers(ReflectionGeneratedHelperContext &con
   storageDestroyHelper.transforms.push_back(std::move(destroyReturn));
   if (!chunkTemplateArgs.empty()) {
     Expr clearCall;
-    clearCall.kind = Expr::Kind::Call;
-    clearCall.name = "SoaSchemaStorageClear";
-    clearCall.args.push_back(makeNameExpr("this"));
-    clearCall.argNames.push_back(std::nullopt);
+    clearCall.setKind(Expr::Kind::Call);
+    clearCall.setName("SoaSchemaStorageClear");
+    clearCall.mutableArgs().push_back(makeNameExpr("this"));
+    clearCall.mutableArgNames().push_back(std::nullopt);
     storageDestroyHelper.statements.push_back(std::move(clearCall));
   }
   context.rewrittenDefinitions.push_back(std::move(storageDestroyHelper));

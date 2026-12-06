@@ -4,16 +4,16 @@ TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
 TEST_CASE("ir lowerer pow helper rejects mixed signed unsigned operands") {
   primec::Expr left;
-  left.kind = primec::Expr::Kind::Literal;
-  left.literalValue = 1;
+  left.setKind(primec::Expr::Kind::Literal);
+  left.setLiteralValue(1);
   left.isUnsigned = true;
   primec::Expr right;
-  right.kind = primec::Expr::Kind::Literal;
-  right.literalValue = 2;
+  right.setKind(primec::Expr::Kind::Literal);
+  right.setLiteralValue(2);
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "pow";
-  expr.args = {left, right};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("pow");
+  expr.mutableArgs() = {left, right};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -41,8 +41,8 @@ TEST_CASE("ir lowerer pow helper rejects mixed signed unsigned operands") {
 
 TEST_CASE("ir lowerer pow helper ignores non pow/abs/sign builtins") {
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "clamp";
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("clamp");
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -70,13 +70,13 @@ TEST_CASE("ir lowerer pow helper ignores non pow/abs/sign builtins") {
 
 TEST_CASE("ir lowerer conversions helper emits float conversion opcode") {
   primec::Expr arg;
-  arg.kind = primec::Expr::Kind::Literal;
-  arg.literalValue = 7;
+  arg.setKind(primec::Expr::Kind::Literal);
+  arg.setLiteralValue(7);
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "convert";
-  expr.templateArgs = {"f32"};
-  expr.args = {arg};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("convert");
+  expr.mutableTemplateArgs() = {"f32"};
+  expr.mutableArgs() = {arg};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -87,7 +87,8 @@ TEST_CASE("ir lowerer conversions helper emits float conversion opcode") {
       {},
       nextLocal,
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue)});
+        instructions.push_back(
+            {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue())});
         return true;
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
@@ -97,7 +98,9 @@ TEST_CASE("ir lowerer conversions helper emits float conversion opcode") {
       [&]() { return nextLocal++; },
       []() {},
       []() {},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+        return false;
+      },
       [](const std::string &typeName) {
         if (typeName == "f32") {
           return primec::ir_lowerer::LocalInfo::ValueKind::Float32;
@@ -108,7 +111,9 @@ TEST_CASE("ir lowerer conversions helper emits float conversion opcode") {
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
       [](const std::string &, const std::string &, std::string &) { return false; },
       [](const std::string &, int32_t &) { return false; },
-      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) { return false; },
+      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) {
+        return false;
+      },
       [](int32_t, int32_t, int32_t) { return false; },
       instructions,
       handled,
@@ -126,16 +131,16 @@ TEST_CASE("ir lowerer conversions helper lowers alloc intrinsic to heap alloc") 
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr countExpr;
-  countExpr.kind = primec::Expr::Kind::Literal;
+  countExpr.setKind(primec::Expr::Kind::Literal);
   countExpr.intWidth = 32;
-  countExpr.literalValue = 3;
+  countExpr.setLiteralValue(3);
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "/std/intrinsics/memory/alloc";
-  expr.templateArgs = {"Pair"};
-  expr.args = {countExpr};
-  expr.namespacePrefix = "/pkg";
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("/std/intrinsics/memory/alloc");
+  expr.mutableTemplateArgs() = {"Pair"};
+  expr.mutableArgs() = {countExpr};
+  expr.setNamespacePrefix("/pkg");
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -146,11 +151,12 @@ TEST_CASE("ir lowerer conversions helper lowers alloc intrinsic to heap alloc") 
       {},
       nextLocal,
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue)});
+        instructions.push_back(
+            {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue())});
         return true;
       },
       [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        if (valueExpr.kind == primec::Expr::Kind::Literal) {
+        if (valueExpr.kind() == primec::Expr::Kind::Literal) {
           return ValueKind::Int32;
         }
         return ValueKind::Unknown;
@@ -159,11 +165,15 @@ TEST_CASE("ir lowerer conversions helper lowers alloc intrinsic to heap alloc") 
       [&]() { return nextLocal++; },
       []() {},
       []() {},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+        return false;
+      },
       [](const std::string &) { return ValueKind::Unknown; },
       [](const std::string &, std::string &) { return false; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
-      [](const std::string &typeName, const std::string &namespacePrefix, std::string &resolvedOut) {
+      [](const std::string &typeName,
+         const std::string &namespacePrefix,
+         std::string &resolvedOut) {
         if (typeName == "Pair" && namespacePrefix == "/pkg") {
           resolvedOut = "/pkg/Pair";
           return true;
@@ -177,7 +187,9 @@ TEST_CASE("ir lowerer conversions helper lowers alloc intrinsic to heap alloc") 
         }
         return false;
       },
-      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) { return false; },
+      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) {
+        return false;
+      },
       [](int32_t, int32_t, int32_t) { return false; },
       instructions,
       handled,
@@ -197,13 +209,13 @@ TEST_CASE("ir lowerer conversions helper lowers alloc intrinsic to heap alloc") 
 
 TEST_CASE("ir lowerer conversions helper lowers free intrinsic to heap free") {
   primec::Expr pointerExpr;
-  pointerExpr.kind = primec::Expr::Kind::Name;
-  pointerExpr.name = "ptr";
+  pointerExpr.setKind(primec::Expr::Kind::Name);
+  pointerExpr.setName("ptr");
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "/std/intrinsics/memory/free";
-  expr.args = {pointerExpr};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("/std/intrinsics/memory/free");
+  expr.mutableArgs() = {pointerExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo pointerInfo;
@@ -220,10 +232,10 @@ TEST_CASE("ir lowerer conversions helper lowers free intrinsic to heap free") {
       locals,
       nextLocal,
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &localsIn) {
-        if (valueExpr.kind != primec::Expr::Kind::Name) {
+        if (valueExpr.kind() != primec::Expr::Kind::Name) {
           return false;
         }
-        const auto it = localsIn.find(valueExpr.name);
+        const auto it = localsIn.find(valueExpr.name());
         if (it == localsIn.end()) {
           return false;
         }
@@ -237,13 +249,17 @@ TEST_CASE("ir lowerer conversions helper lowers free intrinsic to heap free") {
       [&]() { return nextLocal++; },
       []() {},
       []() {},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+        return false;
+      },
       [](const std::string &) { return primec::ir_lowerer::LocalInfo::ValueKind::Unknown; },
       [](const std::string &, std::string &) { return false; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
       [](const std::string &, const std::string &, std::string &) { return false; },
       [](const std::string &, int32_t &) { return false; },
-      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) { return false; },
+      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) {
+        return false;
+      },
       [](int32_t, int32_t, int32_t) { return false; },
       instructions,
       handled,
@@ -262,18 +278,18 @@ TEST_CASE("ir lowerer conversions helper lowers realloc intrinsic to heap reallo
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr pointerExpr;
-  pointerExpr.kind = primec::Expr::Kind::Name;
-  pointerExpr.name = "ptr";
+  pointerExpr.setKind(primec::Expr::Kind::Name);
+  pointerExpr.setName("ptr");
 
   primec::Expr countExpr;
-  countExpr.kind = primec::Expr::Kind::Literal;
+  countExpr.setKind(primec::Expr::Kind::Literal);
   countExpr.intWidth = 32;
-  countExpr.literalValue = 3;
+  countExpr.setLiteralValue(3);
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "/std/intrinsics/memory/realloc";
-  expr.args = {pointerExpr, countExpr};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("/std/intrinsics/memory/realloc");
+  expr.mutableArgs() = {pointerExpr, countExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo pointerInfo;
@@ -291,19 +307,20 @@ TEST_CASE("ir lowerer conversions helper lowers realloc intrinsic to heap reallo
       locals,
       nextLocal,
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &localsIn) {
-        if (valueExpr.kind == primec::Expr::Kind::Name) {
-          auto it = localsIn.find(valueExpr.name);
+        if (valueExpr.kind() == primec::Expr::Kind::Name) {
+          auto it = localsIn.find(valueExpr.name());
           if (it == localsIn.end()) {
             return false;
           }
           instructions.push_back({primec::IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
           return true;
         }
-        instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue)});
+        instructions.push_back(
+            {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue())});
         return true;
       },
       [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        if (valueExpr.kind == primec::Expr::Kind::Literal) {
+        if (valueExpr.kind() == primec::Expr::Kind::Literal) {
           return ValueKind::Int32;
         }
         return ValueKind::Unknown;
@@ -312,11 +329,15 @@ TEST_CASE("ir lowerer conversions helper lowers realloc intrinsic to heap reallo
       [&]() { return nextLocal++; },
       []() {},
       []() {},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+        return false;
+      },
       [](const std::string &) { return ValueKind::Unknown; },
       [](const std::string &, std::string &) { return false; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
-      [](const std::string &typeName, const std::string &namespacePrefix, std::string &resolvedOut) {
+      [](const std::string &typeName,
+         const std::string &namespacePrefix,
+         std::string &resolvedOut) {
         if (typeName == "Pair" && namespacePrefix == "/pkg") {
           resolvedOut = "/pkg/Pair";
           return true;
@@ -330,7 +351,9 @@ TEST_CASE("ir lowerer conversions helper lowers realloc intrinsic to heap reallo
         }
         return false;
       },
-      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) { return false; },
+      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) {
+        return false;
+      },
       [](int32_t, int32_t, int32_t) { return false; },
       instructions,
       handled,
@@ -406,30 +429,30 @@ TEST_CASE("ir lowerer conversions helper sizes memory pointer arithmetic from se
 
   auto makePointerName = [](std::string name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
-    expr.namespacePrefix = "/pkg";
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
+    expr.setNamespacePrefix("/pkg");
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
   auto makePointerCall = [](uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "makePtr";
-    expr.namespacePrefix = "/pkg";
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("makePtr");
+    expr.setNamespacePrefix("/pkg");
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
   auto emitAtUnsafe = [&](primec::Expr pointerExpr) {
     primec::Expr indexExpr;
-    indexExpr.kind = primec::Expr::Kind::Literal;
+    indexExpr.setKind(primec::Expr::Kind::Literal);
     indexExpr.intWidth = 32;
-    indexExpr.literalValue = 1;
+    indexExpr.setLiteralValue(1);
 
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "/std/intrinsics/memory/at_unsafe";
-    expr.args = {pointerExpr, indexExpr};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("/std/intrinsics/memory/at_unsafe");
+    expr.mutableArgs() = {pointerExpr, indexExpr};
 
     std::vector<primec::IrInstruction> instructions;
     std::string error;
@@ -440,33 +463,39 @@ TEST_CASE("ir lowerer conversions helper sizes memory pointer arithmetic from se
         locals,
         nextLocal,
         [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &localsIn) {
-          if (valueExpr.kind == primec::Expr::Kind::Name) {
-            auto it = localsIn.find(valueExpr.name);
+          if (valueExpr.kind() == primec::Expr::Kind::Name) {
+            auto it = localsIn.find(valueExpr.name());
             if (it == localsIn.end()) {
               return false;
             }
             instructions.push_back({primec::IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
             return true;
           }
-          if (valueExpr.kind == primec::Expr::Kind::Call) {
+          if (valueExpr.kind() == primec::Expr::Kind::Call) {
             instructions.push_back({primec::IrOpcode::PushI64, 100});
             return true;
           }
-          instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue)});
+          instructions.push_back(
+              {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue())});
           return true;
         },
         [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-          return valueExpr.kind == primec::Expr::Kind::Literal ? ValueKind::Int32 : ValueKind::Unknown;
+          return valueExpr.kind() == primec::Expr::Kind::Literal ? ValueKind::Int32
+                                                                 : ValueKind::Unknown;
         },
         [](ValueKind, bool) { return true; },
         [&]() { return nextLocal++; },
         []() {},
         []() {},
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+          return false;
+        },
         [](const std::string &) { return ValueKind::Unknown; },
         [](const std::string &, std::string &) { return false; },
         [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
-        [](const std::string &typeName, const std::string &namespacePrefix, std::string &resolvedOut) {
+        [](const std::string &typeName,
+           const std::string &namespacePrefix,
+           std::string &resolvedOut) {
           if (namespacePrefix != "/pkg") {
             return false;
           }
@@ -496,7 +525,9 @@ TEST_CASE("ir lowerer conversions helper sizes memory pointer arithmetic from se
           }
           return false;
         },
-        [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) { return false; },
+        [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) {
+          return false;
+        },
         [](const std::string &, const std::string &, primec::ir_lowerer::LayoutFieldBinding &) {
           return false;
         },
@@ -529,23 +560,23 @@ TEST_CASE("ir lowerer conversions helper lowers checked memory at intrinsic to b
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr pointerExpr;
-  pointerExpr.kind = primec::Expr::Kind::Name;
-  pointerExpr.name = "ptr";
+  pointerExpr.setKind(primec::Expr::Kind::Name);
+  pointerExpr.setName("ptr");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::Expr countExpr;
-  countExpr.kind = primec::Expr::Kind::Literal;
+  countExpr.setKind(primec::Expr::Kind::Literal);
   countExpr.intWidth = 32;
-  countExpr.literalValue = 2;
+  countExpr.setLiteralValue(2);
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "/std/intrinsics/memory/at";
-  expr.args = {pointerExpr, indexExpr, countExpr};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("/std/intrinsics/memory/at");
+  expr.mutableArgs() = {pointerExpr, indexExpr, countExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo pointerInfo;
@@ -563,19 +594,21 @@ TEST_CASE("ir lowerer conversions helper lowers checked memory at intrinsic to b
       locals,
       nextLocal,
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &localsIn) {
-        if (valueExpr.kind == primec::Expr::Kind::Name) {
-          auto it = localsIn.find(valueExpr.name);
+        if (valueExpr.kind() == primec::Expr::Kind::Name) {
+          auto it = localsIn.find(valueExpr.name());
           if (it == localsIn.end()) {
             return false;
           }
           instructions.push_back({primec::IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
           return true;
         }
-        instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue)});
+        instructions.push_back(
+            {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue())});
         return true;
       },
       [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        return valueExpr.kind == primec::Expr::Kind::Literal ? ValueKind::Int32 : ValueKind::Unknown;
+        return valueExpr.kind() == primec::Expr::Kind::Literal ? ValueKind::Int32
+                                                               : ValueKind::Unknown;
       },
       [](ValueKind, bool) { return true; },
       [&]() { return nextLocal++; },
@@ -584,11 +617,15 @@ TEST_CASE("ir lowerer conversions helper lowers checked memory at intrinsic to b
             {primec::IrOpcode::PrintString, primec::encodePrintStringImm(0, primec::encodePrintFlags(true, true))});
       },
       []() {},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+        return false;
+      },
       [](const std::string &) { return ValueKind::Unknown; },
       [](const std::string &, std::string &) { return false; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
-      [](const std::string &typeName, const std::string &namespacePrefix, std::string &resolvedOut) {
+      [](const std::string &typeName,
+         const std::string &namespacePrefix,
+         std::string &resolvedOut) {
         if (typeName == "Pair" && namespacePrefix == "/pkg") {
           resolvedOut = "/pkg/Pair";
           return true;
@@ -602,7 +639,9 @@ TEST_CASE("ir lowerer conversions helper lowers checked memory at intrinsic to b
         }
         return false;
       },
-      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) { return false; },
+      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) {
+        return false;
+      },
       [](int32_t, int32_t, int32_t) { return false; },
       instructions,
       handled,
@@ -635,18 +674,18 @@ TEST_CASE("ir lowerer conversions helper lowers unchecked memory at intrinsic to
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr pointerExpr;
-  pointerExpr.kind = primec::Expr::Kind::Name;
-  pointerExpr.name = "ptr";
+  pointerExpr.setKind(primec::Expr::Kind::Name);
+  pointerExpr.setName("ptr");
 
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "/std/intrinsics/memory/at_unsafe";
-  expr.args = {pointerExpr, indexExpr};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("/std/intrinsics/memory/at_unsafe");
+  expr.mutableArgs() = {pointerExpr, indexExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo pointerInfo;
@@ -664,29 +703,35 @@ TEST_CASE("ir lowerer conversions helper lowers unchecked memory at intrinsic to
       locals,
       nextLocal,
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &localsIn) {
-        if (valueExpr.kind == primec::Expr::Kind::Name) {
-          auto it = localsIn.find(valueExpr.name);
+        if (valueExpr.kind() == primec::Expr::Kind::Name) {
+          auto it = localsIn.find(valueExpr.name());
           if (it == localsIn.end()) {
             return false;
           }
           instructions.push_back({primec::IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
           return true;
         }
-        instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue)});
+        instructions.push_back(
+            {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue())});
         return true;
       },
       [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        return valueExpr.kind == primec::Expr::Kind::Literal ? ValueKind::Int32 : ValueKind::Unknown;
+        return valueExpr.kind() == primec::Expr::Kind::Literal ? ValueKind::Int32
+                                                               : ValueKind::Unknown;
       },
       [](ValueKind, bool) { return true; },
       [&]() { return nextLocal++; },
       []() {},
       []() {},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+        return false;
+      },
       [](const std::string &) { return ValueKind::Unknown; },
       [](const std::string &, std::string &) { return false; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
-      [](const std::string &typeName, const std::string &namespacePrefix, std::string &resolvedOut) {
+      [](const std::string &typeName,
+         const std::string &namespacePrefix,
+         std::string &resolvedOut) {
         if (typeName == "Pair" && namespacePrefix == "/pkg") {
           resolvedOut = "/pkg/Pair";
           return true;
@@ -700,7 +745,9 @@ TEST_CASE("ir lowerer conversions helper lowers unchecked memory at intrinsic to
         }
         return false;
       },
-      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) { return false; },
+      [](const std::string &, const std::string &, int32_t &, int32_t &, std::string &) {
+        return false;
+      },
       [](int32_t, int32_t, int32_t) { return false; },
       instructions,
       handled,
@@ -727,20 +774,20 @@ TEST_CASE("ir lowerer conversions helper emits vector record from layout fields"
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr argA;
-  argA.kind = primec::Expr::Kind::Literal;
+  argA.setKind(primec::Expr::Kind::Literal);
   argA.intWidth = 32;
-  argA.literalValue = 11;
+  argA.setLiteralValue(11);
 
   primec::Expr argB;
-  argB.kind = primec::Expr::Kind::Literal;
+  argB.setKind(primec::Expr::Kind::Literal);
   argB.intWidth = 32;
-  argB.literalValue = 22;
+  argB.setLiteralValue(22);
 
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "vector";
-  expr.templateArgs = {"i32"};
-  expr.args = {argA, argB};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("vector");
+  expr.mutableTemplateArgs() = {"i32"};
+  expr.mutableArgs() = {argA, argB};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -751,11 +798,12 @@ TEST_CASE("ir lowerer conversions helper emits vector record from layout fields"
       {},
       nextLocal,
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue)});
+        instructions.push_back(
+            {primec::IrOpcode::PushI32, static_cast<uint64_t>(valueExpr.literalValue())});
         return true;
       },
       [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-        if (valueExpr.kind == primec::Expr::Kind::Literal) {
+        if (valueExpr.kind() == primec::Expr::Kind::Literal) {
           return ValueKind::Int32;
         }
         return ValueKind::Unknown;
@@ -764,7 +812,9 @@ TEST_CASE("ir lowerer conversions helper emits vector record from layout fields"
       [&]() { return nextLocal++; },
       []() {},
       []() {},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+        return false;
+      },
       [](const std::string &typeName) {
         if (typeName == "i32") {
           return ValueKind::Int32;
@@ -850,7 +900,7 @@ TEST_CASE("ir lowerer vector record materialization uses layout helpers") {
   };
 
   const std::filesystem::path repoRoot =
-      std::filesystem::exists(std::filesystem::path("src"))
+      std::filesystem::exists(std::filesystem::path("src/semantics/SemanticsValidator.cpp"))
           ? std::filesystem::path(".")
           : std::filesystem::path("..");
   const std::string collectionMutation =
@@ -874,19 +924,19 @@ TEST_CASE("ir lowerer vector record materialization uses layout helpers") {
 
 TEST_CASE("ir lowerer pow helper emits ZextU8 for u8 operands") {
   primec::Expr left;
-  left.kind = primec::Expr::Kind::Literal;
-  left.literalValue = 2;
+  left.setKind(primec::Expr::Kind::Literal);
+  left.setLiteralValue(2);
   left.intWidth = 8;
   left.isUnsigned = true;
   primec::Expr right;
-  right.kind = primec::Expr::Kind::Literal;
-  right.literalValue = 8;
+  right.setKind(primec::Expr::Kind::Literal);
+  right.setLiteralValue(8);
   right.intWidth = 8;
   right.isUnsigned = true;
   primec::Expr expr;
-  expr.kind = primec::Expr::Kind::Call;
-  expr.name = "pow";
-  expr.args = {left, right};
+  expr.setKind(primec::Expr::Kind::Call);
+  expr.setName("pow");
+  expr.mutableArgs() = {left, right};
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -897,7 +947,7 @@ TEST_CASE("ir lowerer pow helper emits ZextU8 for u8 operands") {
       true,
       [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
         instructions.push_back(
-            {primec::IrOpcode::PushI64, static_cast<uint64_t>(valueExpr.literalValue)});
+            {primec::IrOpcode::PushI64, static_cast<uint64_t>(valueExpr.literalValue())});
         return true;
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {

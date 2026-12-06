@@ -460,8 +460,8 @@ TEST_CASE("semantic-product direct-call coverage conformance rejects missing tar
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 81;
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "callee";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("callee");
   callExpr.semanticNodeId = 41;
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
@@ -502,8 +502,8 @@ TEST_CASE("ir lowerer production entry rejects missing semantic-product direct-c
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 81;
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "callee";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("callee");
   callExpr.semanticNodeId = 41;
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
@@ -547,8 +547,8 @@ TEST_CASE("semantic-product direct-call coverage conformance rejects missing sem
   primec::Definition mainDef;
   mainDef.fullPath = "/main";
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "callee";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("callee");
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
 
@@ -574,8 +574,8 @@ TEST_CASE("ir lowerer rejects stale semantic-product direct-call metadata") {
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 81;
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "callee";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("callee");
   callExpr.semanticNodeId = 41;
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
@@ -651,8 +651,8 @@ TEST_CASE("ir lowerer keeps semantic-product direct-call targets authoritative o
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 81;
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "/legacy";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("/legacy");
   callExpr.semanticNodeId = 41;
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
@@ -733,14 +733,14 @@ TEST_CASE("semantic-product method-call coverage conformance rejects missing tar
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 81;
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "values";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("values");
   primec::Expr methodCallExpr;
-  methodCallExpr.kind = primec::Expr::Kind::Call;
-  methodCallExpr.name = "count";
+  methodCallExpr.setKind(primec::Expr::Kind::Call);
+  methodCallExpr.setName("count");
   methodCallExpr.isMethodCall = true;
   methodCallExpr.semanticNodeId = 42;
-  methodCallExpr.args.push_back(receiverExpr);
+  methodCallExpr.mutableArgs().push_back(receiverExpr);
   mainDef.statements.push_back(methodCallExpr);
   program.definitions.push_back(mainDef);
 
@@ -760,13 +760,13 @@ TEST_CASE("semantic-product method-call coverage conformance rejects missing sem
   primec::Definition mainDef;
   mainDef.fullPath = "/main";
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "values";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("values");
   primec::Expr methodCallExpr;
-  methodCallExpr.kind = primec::Expr::Kind::Call;
-  methodCallExpr.name = "count";
+  methodCallExpr.setKind(primec::Expr::Kind::Call);
+  methodCallExpr.setName("count");
   methodCallExpr.isMethodCall = true;
-  methodCallExpr.args.push_back(receiverExpr);
+  methodCallExpr.mutableArgs().push_back(receiverExpr);
   mainDef.statements.push_back(methodCallExpr);
   program.definitions.push_back(mainDef);
 
@@ -787,14 +787,14 @@ TEST_CASE("method-call coverage rejects missing resolved path ids before lookup 
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 4200;
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "values";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("values");
   primec::Expr methodCallExpr;
-  methodCallExpr.kind = primec::Expr::Kind::Call;
-  methodCallExpr.name = "count";
+  methodCallExpr.setKind(primec::Expr::Kind::Call);
+  methodCallExpr.setName("count");
   methodCallExpr.isMethodCall = true;
   methodCallExpr.semanticNodeId = 4201;
-  methodCallExpr.args.push_back(receiverExpr);
+  methodCallExpr.mutableArgs().push_back(receiverExpr);
   mainDef.statements.push_back(methodCallExpr);
   program.definitions.push_back(mainDef);
 
@@ -829,14 +829,14 @@ TEST_CASE("ir lowerer rejects stale semantic-product method-call metadata") {
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 4200;
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "values";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("values");
   primec::Expr methodCallExpr;
-  methodCallExpr.kind = primec::Expr::Kind::Call;
-  methodCallExpr.name = "count";
+  methodCallExpr.setKind(primec::Expr::Kind::Call);
+  methodCallExpr.setName("count");
   methodCallExpr.isMethodCall = true;
   methodCallExpr.semanticNodeId = 4201;
-  methodCallExpr.args.push_back(receiverExpr);
+  methodCallExpr.mutableArgs().push_back(receiverExpr);
   mainDef.statements.push_back(methodCallExpr);
   program.definitions.push_back(mainDef);
 
@@ -919,14 +919,14 @@ TEST_CASE("ir lowerer production entry rejects missing semantic-product method-c
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 4200;
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
+  callExpr.setKind(primec::Expr::Kind::Call);
   callExpr.isMethodCall = true;
-  callExpr.name = "count";
+  callExpr.setName("count");
   callExpr.semanticNodeId = 4201;
-  callExpr.args.push_back(valuesExpr);
+  callExpr.mutableArgs().push_back(valuesExpr);
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
 
@@ -952,13 +952,13 @@ TEST_CASE("ir lowerer rejects missing semantic-product bridge-path choices") {
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 5203;
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "count";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("count");
   callExpr.semanticNodeId = 52;
-  callExpr.args.push_back(valuesExpr);
+  callExpr.mutableArgs().push_back(valuesExpr);
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
 
@@ -997,13 +997,13 @@ TEST_CASE("bridge-path coverage rejects missing helper name ids before lookup ga
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 5200;
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "count";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("count");
   callExpr.semanticNodeId = 5201;
-  callExpr.args.push_back(valuesExpr);
+  callExpr.mutableArgs().push_back(valuesExpr);
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
 
@@ -1046,13 +1046,13 @@ TEST_CASE("bridge-path coverage rejects helper name ids before direct-call targe
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 5204;
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "count";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("count");
   callExpr.semanticNodeId = 5202;
-  callExpr.args.push_back(valuesExpr);
+  callExpr.mutableArgs().push_back(valuesExpr);
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
 
@@ -1086,13 +1086,13 @@ TEST_CASE("ir lowerer production entry reports native diagnostic without bridge-
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 5206;
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "contains";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("contains");
   callExpr.semanticNodeId = 5207;
-  callExpr.args.push_back(valuesExpr);
+  callExpr.mutableArgs().push_back(valuesExpr);
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
 

@@ -20,10 +20,10 @@ TEST_CASE("ir lowerer struct type helpers infer struct return paths") {
     return false;
   };
   auto inferExpr = [](const primec::Expr &expr) {
-    if (expr.kind == primec::Expr::Kind::Call && expr.name == "factory") {
+    if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "factory") {
       return std::string("/pkg/FromExpr");
     }
-    if (expr.kind == primec::Expr::Kind::Call && expr.name == "mk") {
+    if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "mk") {
       return std::string("/pkg/FromStmt");
     }
     return std::string();
@@ -51,20 +51,20 @@ TEST_CASE("ir lowerer struct type helpers infer struct return paths") {
 
   primec::Definition returnExprDef;
   primec::Expr returnExpr;
-  returnExpr.kind = primec::Expr::Kind::Call;
-  returnExpr.name = "factory";
+  returnExpr.setKind(primec::Expr::Kind::Call);
+  returnExpr.setName("factory");
   returnExprDef.returnExpr = returnExpr;
   CHECK(primec::ir_lowerer::inferStructReturnPathFromDefinition(returnExprDef, resolveStruct, inferExpr) ==
         "/pkg/FromExpr");
 
   primec::Definition returnStmtDef;
   primec::Expr nestedCall;
-  nestedCall.kind = primec::Expr::Kind::Call;
-  nestedCall.name = "mk";
+  nestedCall.setKind(primec::Expr::Kind::Call);
+  nestedCall.setName("mk");
   primec::Expr returnStmt;
-  returnStmt.kind = primec::Expr::Kind::Call;
-  returnStmt.name = "return";
-  returnStmt.args = {nestedCall};
+  returnStmt.setKind(primec::Expr::Kind::Call);
+  returnStmt.setName("return");
+  returnStmt.mutableArgs() = {nestedCall};
   returnStmtDef.statements.push_back(returnStmt);
   CHECK(primec::ir_lowerer::inferStructReturnPathFromDefinition(returnStmtDef, resolveStruct, inferExpr) ==
         "/pkg/FromStmt");
@@ -80,10 +80,10 @@ TEST_CASE("ir lowerer struct type helpers infer struct return paths") {
 
 TEST_CASE("ir lowerer struct type helpers infer call target struct paths") {
   auto resolveExprPath = [](const primec::Expr &expr) {
-    if (expr.name == "Ctor") {
+    if (expr.name() == "Ctor") {
       return std::string("/pkg/Ctor");
     }
-    if (expr.name == "factory") {
+    if (expr.name() == "factory") {
       return std::string("/pkg/factory");
     }
     return std::string("/pkg/unknown");
@@ -97,20 +97,20 @@ TEST_CASE("ir lowerer struct type helpers infer call target struct paths") {
   };
 
   primec::Expr ctorCall;
-  ctorCall.kind = primec::Expr::Kind::Call;
-  ctorCall.name = "Ctor";
+  ctorCall.setKind(primec::Expr::Kind::Call);
+  ctorCall.setName("Ctor");
   CHECK(primec::ir_lowerer::inferStructPathFromCallTarget(
             ctorCall, resolveExprPath, isKnownStructPath, inferDefinitionStructReturnPath) == "/pkg/Ctor");
 
   primec::Expr factoryCall;
-  factoryCall.kind = primec::Expr::Kind::Call;
-  factoryCall.name = "factory";
+  factoryCall.setKind(primec::Expr::Kind::Call);
+  factoryCall.setName("factory");
   CHECK(primec::ir_lowerer::inferStructPathFromCallTarget(
             factoryCall, resolveExprPath, isKnownStructPath, inferDefinitionStructReturnPath) == "/pkg/FromDef");
 
   primec::Expr unknownCall;
-  unknownCall.kind = primec::Expr::Kind::Call;
-  unknownCall.name = "unknown";
+  unknownCall.setKind(primec::Expr::Kind::Call);
+  unknownCall.setName("unknown");
   CHECK(primec::ir_lowerer::inferStructPathFromCallTarget(
             unknownCall, resolveExprPath, isKnownStructPath, inferDefinitionStructReturnPath).empty());
 
@@ -125,8 +125,8 @@ TEST_CASE("ir lowerer struct type helpers infer call target struct paths") {
             fieldAccessCall, resolveExprPath, isKnownStructPath, inferDefinitionStructReturnPath).empty());
 
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "Ctor";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("Ctor");
   CHECK(primec::ir_lowerer::inferStructPathFromCallTarget(
             nameExpr, resolveExprPath, isKnownStructPath, inferDefinitionStructReturnPath).empty());
 }
@@ -158,31 +158,31 @@ TEST_CASE("ir lowerer struct type helpers infer name-expression struct paths") {
   locals.emplace("lookup", mapInfo);
 
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "point";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("point");
   CHECK(primec::ir_lowerer::inferStructPathFromNameExpr(nameExpr, locals) == "/pkg/Point");
 
-  nameExpr.name = "values";
+  nameExpr.setName("values");
   CHECK(primec::ir_lowerer::inferStructPathFromNameExpr(nameExpr, locals)
             .rfind("/std/collections/vector/Vector__", 0) == 0);
 
-  nameExpr.name = "valuesRef";
+  nameExpr.setName("valuesRef");
   CHECK(primec::ir_lowerer::inferStructPathFromNameExpr(nameExpr, locals)
             .rfind("/std/collections/vector/Vector__", 0) == 0);
 
-  nameExpr.name = "file";
+  nameExpr.setName("file");
   CHECK(primec::ir_lowerer::inferStructPathFromNameExpr(nameExpr, locals).empty());
 
-  nameExpr.name = "lookup";
+  nameExpr.setName("lookup");
   CHECK(primec::ir_lowerer::inferStructPathFromNameExpr(nameExpr, locals)
             .rfind("/std/collections/map/MapValue__", 0) == 0);
 
-  nameExpr.name = "missing";
+  nameExpr.setName("missing");
   CHECK(primec::ir_lowerer::inferStructPathFromNameExpr(nameExpr, locals).empty());
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "point";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("point");
   CHECK(primec::ir_lowerer::inferStructPathFromNameExpr(callExpr, locals).empty());
 }
 
@@ -192,11 +192,12 @@ TEST_CASE("ir lowerer struct type helpers infer field-access struct paths") {
   receiverInfo.structTypeName = "/pkg/Container";
   locals.emplace("self", receiverInfo);
 
-  auto inferStructExprPath = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
-    if (expr.kind != primec::Expr::Kind::Name) {
+  auto inferStructExprPath = [](const primec::Expr &expr,
+                                const primec::ir_lowerer::LocalMap &localsIn) {
+    if (expr.kind() != primec::Expr::Kind::Name) {
       return std::string();
     }
-    auto it = localsIn.find(expr.name);
+    auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       return std::string();
     }
@@ -212,24 +213,24 @@ TEST_CASE("ir lowerer struct type helpers infer field-access struct paths") {
       };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "self";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("self");
 
   primec::Expr fieldAccess;
-  fieldAccess.kind = primec::Expr::Kind::Call;
+  fieldAccess.setKind(primec::Expr::Kind::Call);
   fieldAccess.isFieldAccess = true;
-  fieldAccess.name = "nested";
-  fieldAccess.args = {receiverExpr};
+  fieldAccess.setName("nested");
+  fieldAccess.mutableArgs() = {receiverExpr};
   CHECK(primec::ir_lowerer::inferStructPathFromFieldAccessCall(
             fieldAccess, locals, inferStructExprPath, resolveStructFieldSlot) == "/pkg/Nested");
 
   primec::Expr missingReceiver = fieldAccess;
-  missingReceiver.args.front().name = "missing";
+  missingReceiver.mutableArgs().front().setName("missing");
   CHECK(primec::ir_lowerer::inferStructPathFromFieldAccessCall(
             missingReceiver, locals, inferStructExprPath, resolveStructFieldSlot).empty());
 
   primec::Expr missingField = fieldAccess;
-  missingField.name = "missing";
+  missingField.setName("missing");
   CHECK(primec::ir_lowerer::inferStructPathFromFieldAccessCall(
             missingField, locals, inferStructExprPath, resolveStructFieldSlot).empty());
 
@@ -260,23 +261,23 @@ TEST_CASE("ir lowerer struct type helpers infer args-pack indexed field-access p
       };
 
   primec::Expr valuesExpr;
-  valuesExpr.kind = primec::Expr::Kind::Name;
-  valuesExpr.name = "values";
+  valuesExpr.setKind(primec::Expr::Kind::Name);
+  valuesExpr.setName("values");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
-  indexExpr.literalValue = 0;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
+  indexExpr.setLiteralValue(0);
 
   primec::Expr indexedReceiver;
-  indexedReceiver.kind = primec::Expr::Kind::Call;
+  indexedReceiver.setKind(primec::Expr::Kind::Call);
   indexedReceiver.isMethodCall = true;
-  indexedReceiver.name = "at";
-  indexedReceiver.args = {valuesExpr, indexExpr};
+  indexedReceiver.setName("at");
+  indexedReceiver.mutableArgs() = {valuesExpr, indexExpr};
 
   primec::Expr fieldAccess;
-  fieldAccess.kind = primec::Expr::Kind::Call;
+  fieldAccess.setKind(primec::Expr::Kind::Call);
   fieldAccess.isFieldAccess = true;
-  fieldAccess.name = "nested";
-  fieldAccess.args = {indexedReceiver};
+  fieldAccess.setName("nested");
+  fieldAccess.mutableArgs() = {indexedReceiver};
   CHECK(primec::ir_lowerer::inferStructPathFromFieldAccessCall(
             fieldAccess, locals, inferStructExprPath, resolveStructFieldSlot) == "/pkg/Nested");
 }
@@ -416,11 +417,11 @@ TEST_CASE("ir lowerer struct type helpers resolve and apply struct array info fr
     return false;
   };
 
-  primec::Expr expr;
-  expr.namespacePrefix = "/pkg";
+  primec::Expr expr(primec::Expr::Kind::Name);
+  expr.setNamespacePrefix("/pkg");
   primec::Transform typed;
   typed.name = "Foo";
-  expr.transforms.push_back(typed);
+  expr.mutableTransforms().push_back(typed);
 
   REQUIRE(primec::ir_lowerer::resolveStructArrayTypeInfoFromBindingWithLayoutFieldIndex(
       expr, resolveStructTypeName, fieldIndex, valueKindFromTypeName, out));
@@ -480,11 +481,11 @@ TEST_CASE("ir lowerer struct type helpers build struct array resolvers from layo
   CHECK(out.fieldCount == 2);
   CHECK_FALSE(resolveStructArrayInfoFromPath("/pkg/Missing", out));
 
-  primec::Expr expr;
-  expr.namespacePrefix = "/pkg";
+  primec::Expr expr(primec::Expr::Kind::Name);
+  expr.setNamespacePrefix("/pkg");
   primec::Transform typed;
   typed.name = "Foo";
-  expr.transforms.push_back(typed);
+  expr.mutableTransforms().push_back(typed);
   primec::ir_lowerer::LocalInfo info;
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
   info.valueKind = ValueKind::Unknown;
@@ -534,11 +535,11 @@ TEST_CASE("ir lowerer struct type helpers build bundled struct array adapters") 
   CHECK(out.fieldCount == 2);
   CHECK_FALSE(adapters.resolveStructArrayTypeInfoFromPath("/pkg/Missing", out));
 
-  primec::Expr expr;
-  expr.namespacePrefix = "/pkg";
+  primec::Expr expr(primec::Expr::Kind::Name);
+  expr.setNamespacePrefix("/pkg");
   primec::Transform typed;
   typed.name = "Foo";
-  expr.transforms.push_back(typed);
+  expr.mutableTransforms().push_back(typed);
   primec::ir_lowerer::LocalInfo info;
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
   info.valueKind = ValueKind::Unknown;
@@ -577,11 +578,11 @@ TEST_CASE("ir lowerer struct type helpers apply struct array info") {
     return false;
   };
 
-  primec::Expr expr;
-  expr.namespacePrefix = "/pkg";
+  primec::Expr expr(primec::Expr::Kind::Name);
+  expr.setNamespacePrefix("/pkg");
   primec::Transform typed;
   typed.name = "Foo";
-  expr.transforms.push_back(typed);
+  expr.mutableTransforms().push_back(typed);
 
   primec::ir_lowerer::LocalInfo info;
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
@@ -593,11 +594,11 @@ TEST_CASE("ir lowerer struct type helpers apply struct array info") {
   CHECK(info.structTypeName == "/pkg/Foo");
   CHECK(info.structFieldCount == 2);
 
-  primec::Expr pointerExpr;
-  pointerExpr.namespacePrefix = "/pkg";
+  primec::Expr pointerExpr(primec::Expr::Kind::Name);
+  pointerExpr.setNamespacePrefix("/pkg");
   primec::Transform pointerType;
   pointerType.name = "Pointer";
-  pointerExpr.transforms.push_back(pointerType);
+  pointerExpr.mutableTransforms().push_back(pointerType);
   primec::ir_lowerer::LocalInfo pointerInfo;
   pointerInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
   pointerInfo.valueKind = ValueKind::Unknown;

@@ -101,35 +101,33 @@ const SumVariant *findVariantByName(const Definition &sumDef,
 }
 
 bool isPickArmEnvelopeBase(const Expr &candidate) {
-  return candidate.kind == Expr::Kind::Call && !candidate.isBinding &&
-         !candidate.isMethodCall && !candidate.isFieldAccess &&
-         candidate.hasBodyArguments && !candidate.name.empty() &&
-         candidate.templateArgs.empty() && !hasNamedArguments(candidate.argNames);
+  return candidate.kind() == Expr::Kind::Call && !candidate.isBinding && !candidate.isMethodCall &&
+         !candidate.isFieldAccess && candidate.hasBodyArguments && !candidate.name().empty() &&
+         candidate.templateArgs().empty() && !hasNamedArguments(candidate.argNames());
 }
 
 bool isPayloadPickArmEnvelope(const Expr &candidate) {
-  return isPickArmEnvelopeBase(candidate) && candidate.args.size() == 1 &&
-         candidate.args.front().kind == Expr::Kind::Name;
+  return isPickArmEnvelopeBase(candidate) && candidate.args().size() == 1 &&
+         candidate.args().front().kind() == Expr::Kind::Name;
 }
 
 bool isUnitCallPickArmEnvelope(const Expr &candidate) {
-  return isPickArmEnvelopeBase(candidate) && candidate.args.empty();
+  return isPickArmEnvelopeBase(candidate) && candidate.args().empty();
 }
 
 bool isUnitBindingPickArmEnvelope(const Expr &candidate) {
-  return candidate.kind == Expr::Kind::Call && candidate.isBinding &&
-         !candidate.isMethodCall && !candidate.isFieldAccess &&
-         !candidate.name.empty() && candidate.transforms.empty() &&
-         candidate.templateArgs.empty() && !candidate.hasBodyArguments &&
-         candidate.bodyArguments.empty() && candidate.args.size() == 1 &&
-         candidate.argNames.size() == 1 && !candidate.argNames.front().has_value();
+  return candidate.kind() == Expr::Kind::Call && candidate.isBinding && !candidate.isMethodCall &&
+         !candidate.isFieldAccess && !candidate.name().empty() && candidate.transforms().empty() &&
+         candidate.templateArgs().empty() && !candidate.hasBodyArguments &&
+         candidate.bodyArguments().empty() && candidate.args().size() == 1 &&
+         candidate.argNames().size() == 1 && !candidate.argNames().front().has_value();
 }
 
 std::vector<const Expr *> pickArmBodyExprs(const Expr &arm) {
   std::vector<const Expr *> out;
   if (isPayloadPickArmEnvelope(arm) || isUnitCallPickArmEnvelope(arm)) {
-    out.reserve(arm.bodyArguments.size());
-    for (const Expr &bodyExpr : arm.bodyArguments) {
+    out.reserve(arm.bodyArguments().size());
+    for (const Expr &bodyExpr : arm.bodyArguments()) {
       out.push_back(&bodyExpr);
     }
     return out;
@@ -137,11 +135,11 @@ std::vector<const Expr *> pickArmBodyExprs(const Expr &arm) {
   if (!isUnitBindingPickArmEnvelope(arm)) {
     return out;
   }
-  const Expr &initializer = arm.args.front();
-  if (initializer.kind == Expr::Kind::Call && initializer.name == "block" &&
-      initializer.hasBodyArguments && initializer.args.empty()) {
-    out.reserve(initializer.bodyArguments.size());
-    for (const Expr &bodyExpr : initializer.bodyArguments) {
+  const Expr &initializer = arm.args().front();
+  if (initializer.kind() == Expr::Kind::Call && initializer.name() == "block" &&
+      initializer.hasBodyArguments && initializer.args().empty()) {
+    out.reserve(initializer.bodyArguments().size());
+    for (const Expr &bodyExpr : initializer.bodyArguments()) {
       out.push_back(&bodyExpr);
     }
     return out;
@@ -152,15 +150,15 @@ std::vector<const Expr *> pickArmBodyExprs(const Expr &arm) {
 
 const std::vector<Expr> *pickArmBodyRange(const Expr &arm) {
   if (isPayloadPickArmEnvelope(arm) || isUnitCallPickArmEnvelope(arm)) {
-    return &arm.bodyArguments;
+    return &arm.bodyArguments();
   }
   if (!isUnitBindingPickArmEnvelope(arm)) {
     return nullptr;
   }
-  const Expr &initializer = arm.args.front();
-  if (initializer.kind == Expr::Kind::Call && initializer.name == "block" &&
-      initializer.hasBodyArguments && initializer.args.empty()) {
-    return &initializer.bodyArguments;
+  const Expr &initializer = arm.args().front();
+  if (initializer.kind() == Expr::Kind::Call && initializer.name() == "block" &&
+      initializer.hasBodyArguments && initializer.args().empty()) {
+    return &initializer.bodyArguments();
   }
   return nullptr;
 }
@@ -225,13 +223,13 @@ bool TypeCheckerExprs::resolveStatusOnlyResultTypeTextForPickTarget(
     return true;
   };
 
-  if (expr.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, expr.name)) {
+  if (expr.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, expr.name())) {
       if (checkBinding(*paramBinding)) {
         return true;
       }
     }
-    auto localIt = locals.find(expr.name);
+    auto localIt = locals.find(expr.name());
     if (localIt != locals.end() && checkBinding(localIt->second)) {
       return true;
     }
@@ -256,13 +254,13 @@ bool TypeCheckerExprs::isMutableBindingExpr(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr) const {
-  if (expr.kind != Expr::Kind::Name) {
+  if (expr.kind() != Expr::Kind::Name) {
     return false;
   }
-  if (const BindingInfo *paramBinding = findParamBinding(params, expr.name)) {
+  if (const BindingInfo *paramBinding = findParamBinding(params, expr.name())) {
     return paramBinding->isMutable;
   }
-  auto localIt = locals.find(expr.name);
+  auto localIt = locals.find(expr.name());
   return localIt != locals.end() && localIt->second.isMutable;
 }
 
@@ -271,27 +269,27 @@ TypeCheckerExprs::pickArmPayloadBindings(const Expr &pickExpr,
                                          const std::vector<ParameterInfo> &params,
                                          const std::unordered_map<std::string, BindingInfo> &locals,
                                          const std::string &namespacePrefix) {
-  std::vector<std::pair<std::string, BindingInfo>> bindings(pickExpr.bodyArguments.size());
-  if (pickExpr.args.size() != 1) {
+  std::vector<std::pair<std::string, BindingInfo>> bindings(pickExpr.bodyArguments().size());
+  if (pickExpr.args().size() != 1) {
     return bindings;
   }
-  const Expr &target = pickExpr.args.front();
+  const Expr &target = pickExpr.args().front();
   const Definition *sumDef =
       resolvePickSumDefinitionForExpr(target, params, locals, namespacePrefix);
   if (sumDef == nullptr) {
     return bindings;
   }
   const bool targetIsMutable = isMutableBindingExpr(params, locals, target);
-  for (size_t armIndex = 0; armIndex < pickExpr.bodyArguments.size(); ++armIndex) {
-    const Expr &arm = pickExpr.bodyArguments[armIndex];
+  for (size_t armIndex = 0; armIndex < pickExpr.bodyArguments().size(); ++armIndex) {
+    const Expr &arm = pickExpr.bodyArguments()[armIndex];
     if (!isPayloadPickArmEnvelope(arm)) {
       continue;
     }
-    const SumVariant *variant = findVariantByName(*sumDef, arm.name);
+    const SumVariant *variant = findVariantByName(*sumDef, arm.name());
     if (variant == nullptr || !variant->hasPayload) {
       continue;
     }
-    bindings[armIndex] = {arm.args.front().name,
+    bindings[armIndex] = {arm.args().front().name(),
                           payloadBindingForVariant(*variant, targetIsMutable)};
   }
   return bindings;
@@ -303,25 +301,25 @@ bool TypeCheckerExprs::validatePickExpr(const std::vector<ParameterInfo> &params
   auto failPickDiagnostic = [&](const Expr &diagnosticExpr, std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
-  if (hasNamedArguments(expr.argNames)) {
+  if (hasNamedArguments(expr.argNames())) {
     return failPickDiagnostic(expr, "named arguments not supported for builtin calls");
   }
-  if (!expr.templateArgs.empty()) {
+  if (!expr.templateArgs().empty()) {
     return failPickDiagnostic(expr, "pick does not accept template arguments");
   }
-  if (expr.args.size() != 1) {
+  if (expr.args().size() != 1) {
     return failPickDiagnostic(expr, "pick requires exactly one sum value");
   }
-  if (!expr.hasBodyArguments || expr.bodyArguments.empty()) {
+  if (!expr.hasBodyArguments || expr.bodyArguments().empty()) {
     return failPickDiagnostic(expr, "pick requires variant arms");
   }
 
-  const Expr &target = expr.args.front();
+  const Expr &target = expr.args().front();
   if (!validateExpr(params, locals, target)) {
     return false;
   }
   const Definition *sumDef =
-      resolvePickSumDefinitionForExpr(target, params, locals, expr.namespacePrefix);
+      resolvePickSumDefinitionForExpr(target, params, locals, expr.namespacePrefix());
   if (sumDef == nullptr) {
     std::string statusOnlyResultTypeText;
     if (resolveStatusOnlyResultTypeTextForPickTarget(target,
@@ -337,9 +335,9 @@ bool TypeCheckerExprs::validatePickExpr(const std::vector<ParameterInfo> &params
   const bool targetIsMutable = isMutableBindingExpr(params, locals, target);
 
   std::vector<PickArm> arms;
-  arms.reserve(expr.bodyArguments.size());
+  arms.reserve(expr.bodyArguments().size());
   std::unordered_set<std::string> seenVariants;
-  for (const Expr &arm : expr.bodyArguments) {
+  for (const Expr &arm : expr.bodyArguments()) {
     const bool payloadArm = isPayloadPickArmEnvelope(arm);
     const bool unitArm = isUnitCallPickArmEnvelope(arm) ||
                          isUnitBindingPickArmEnvelope(arm);
@@ -348,16 +346,14 @@ bool TypeCheckerExprs::validatePickExpr(const std::vector<ParameterInfo> &params
           arm,
           "pick arms require variant(payload) block for " + sumDef->fullPath);
     }
-    const SumVariant *variant = findVariantByName(*sumDef, arm.name);
+    const SumVariant *variant = findVariantByName(*sumDef, arm.name());
     if (variant == nullptr) {
-      return failPickDiagnostic(
-          arm,
-          "unknown pick variant on " + sumDef->fullPath + ": " + arm.name);
+      return failPickDiagnostic(arm,
+                                "unknown pick variant on " + sumDef->fullPath + ": " + arm.name());
     }
-    if (!seenVariants.insert(arm.name).second) {
+    if (!seenVariants.insert(arm.name()).second) {
       return failPickDiagnostic(
-          arm,
-          "duplicate pick variant on " + sumDef->fullPath + ": " + arm.name);
+          arm, "duplicate pick variant on " + sumDef->fullPath + ": " + arm.name());
     }
     if (variant->hasPayload && !payloadArm) {
       return failPickDiagnostic(
@@ -370,10 +366,8 @@ bool TypeCheckerExprs::validatePickExpr(const std::vector<ParameterInfo> &params
           "pick unit variant arm does not accept payload binder: " +
               sumDef->fullPath + "/" + variant->name);
     }
-    arms.push_back(PickArm{&arm,
-                           variant,
-                           payloadArm ? arm.args.front().name : std::string{},
-                           payloadArm});
+    arms.push_back(
+        PickArm{&arm, variant, payloadArm ? arm.args().front().name() : std::string{}, payloadArm});
   }
 
   std::vector<std::string> missingVariants;
@@ -415,7 +409,7 @@ bool TypeCheckerExprs::validatePickExpr(const std::vector<ParameterInfo> &params
     if (arm.hasPayloadBinder) {
       const BindingInfo payloadBinding = payloadBindingForVariant(*arm.variant, targetIsMutable);
       payloadOwner = borrowChecker_.pickPayloadOwner(
-          params, locals, target, payloadBinding, expr.namespacePrefix, borrowReadContext());
+          params, locals, target, payloadBinding, expr.namespacePrefix(), borrowReadContext());
       inference_.insertLocalBinding(branchLocals, arm.binderName, payloadBinding);
     }
     LentPickPayloadScope lentPayloadScope(
@@ -429,11 +423,11 @@ bool TypeCheckerExprs::validatePickExpr(const std::vector<ParameterInfo> &params
     for (const Expr *bodyExprPtr : bodyExprs) {
       const Expr &bodyExpr = *bodyExprPtr;
       if (isSyntheticBlockValueBinding(bodyExpr)) {
-        if (!validateExpr(params, branchLocals, bodyExpr.args.front())) {
+        if (!validateExpr(params, branchLocals, bodyExpr.args().front())) {
           return false;
         }
         if (!sawReturn) {
-          valueExpr = &bodyExpr.args.front();
+          valueExpr = &bodyExpr.args().front();
         }
         continue;
       }
@@ -443,7 +437,7 @@ bool TypeCheckerExprs::validatePickExpr(const std::vector<ParameterInfo> &params
                                             branchLocals,
                                             bodyExpr,
                                             true,
-                                            bodyExpr.namespacePrefix,
+                                            bodyExpr.namespacePrefix(),
                                             false,
                                             handledBinding)) {
           return false;
@@ -454,14 +448,14 @@ bool TypeCheckerExprs::validatePickExpr(const std::vector<ParameterInfo> &params
         continue;
       }
       if (isReturnCall(bodyExpr)) {
-        if (bodyExpr.args.size() != 1) {
+        if (bodyExpr.args().size() != 1) {
           return failPickDiagnostic(bodyExpr,
                                     "return requires a value in pick arm");
         }
-        if (!validateExpr(params, branchLocals, bodyExpr.args.front())) {
+        if (!validateExpr(params, branchLocals, bodyExpr.args().front())) {
           return false;
         }
-        valueExpr = &bodyExpr.args.front();
+        valueExpr = &bodyExpr.args().front();
         sawReturn = true;
         continue;
       }
@@ -482,7 +476,7 @@ bool TypeCheckerExprs::validatePickExpr(const std::vector<ParameterInfo> &params
       if (payloadOwner == PickPayloadOwner::Binding &&
           state_.currentValidationState.borrowState.movedBindings.count(arm.binderName) > 0) {
         borrowChecker_.recordMovedBinding(
-            target, target.name, state_.currentValidationState.borrowState);
+            target, target.name(), state_.currentValidationState.borrowState);
       }
       state_.currentValidationState.borrowState.movedBindings.erase(arm.binderName);
     }
@@ -492,13 +486,13 @@ bool TypeCheckerExprs::validatePickExpr(const std::vector<ParameterInfo> &params
     // A field or an element that holds a vector or a struct is an aggregate like the constructor, call or
     // local of another arm.
     if (BindingInfo placeBinding; armKind == ReturnKind::Unknown &&
-                                  valueExpr->kind == Expr::Kind::Call &&
+                                  valueExpr->kind() == Expr::Kind::Call &&
                                   inference_.inferBindingTypeFromInitializer(
                                       *valueExpr, params, branchLocals, placeBinding)) {
       const std::string placeType = normalizeBindingTypeName(placeBinding.typeName);
       const auto importIt = nameResolver_.importAliases().find(placeType);
       if (placeType == "vector" ||
-          !resolveStructTypePath(placeType, expr.namespacePrefix, state_.structNames).empty() ||
+          !resolveStructTypePath(placeType, expr.namespacePrefix(), state_.structNames).empty() ||
           (importIt != nameResolver_.importAliases().end() &&
            state_.structNames.count(importIt->second) > 0)) {
         armKind = ReturnKind::Array;
@@ -535,25 +529,25 @@ ReturnKind TypeCheckerExprs::inferPickExprReturnKind(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) {
-  if (!isPickCall(expr) || expr.args.size() != 1 || expr.bodyArguments.empty()) {
+  if (!isPickCall(expr) || expr.args().size() != 1 || expr.bodyArguments().empty()) {
     return ReturnKind::Unknown;
   }
-  const Definition *sumDef = resolvePickSumDefinitionForExpr(
-      expr.args.front(), params, locals, expr.namespacePrefix);
+  const Definition *sumDef =
+      resolvePickSumDefinitionForExpr(expr.args().front(), params, locals, expr.namespacePrefix());
   if (sumDef == nullptr) {
     return ReturnKind::Unknown;
   }
-  const bool targetIsMutable = isMutableBindingExpr(params, locals, expr.args.front());
+  const bool targetIsMutable = isMutableBindingExpr(params, locals, expr.args().front());
 
   std::optional<ReturnKind> combinedKind;
-  for (const Expr &arm : expr.bodyArguments) {
+  for (const Expr &arm : expr.bodyArguments()) {
     const bool payloadArm = isPayloadPickArmEnvelope(arm);
     const bool unitArm = isUnitCallPickArmEnvelope(arm) ||
                          isUnitBindingPickArmEnvelope(arm);
     if (!payloadArm && !unitArm) {
       return ReturnKind::Unknown;
     }
-    const SumVariant *variant = findVariantByName(*sumDef, arm.name);
+    const SumVariant *variant = findVariantByName(*sumDef, arm.name());
     if (variant == nullptr) {
       return ReturnKind::Unknown;
     }
@@ -562,8 +556,9 @@ ReturnKind TypeCheckerExprs::inferPickExprReturnKind(
     }
     std::unordered_map<std::string, BindingInfo> branchLocals = locals;
     if (payloadArm) {
-      inference_.insertLocalBinding(
-          branchLocals, arm.args.front().name, payloadBindingForVariant(*variant, targetIsMutable));
+      inference_.insertLocalBinding(branchLocals,
+                                    arm.args().front().name(),
+                                    payloadBindingForVariant(*variant, targetIsMutable));
     }
 
     const Expr *valueExpr = nullptr;
@@ -573,7 +568,7 @@ ReturnKind TypeCheckerExprs::inferPickExprReturnKind(
       const Expr &bodyExpr = *bodyExprPtr;
       if (isSyntheticBlockValueBinding(bodyExpr)) {
         if (!sawReturn) {
-          valueExpr = &bodyExpr.args.front();
+          valueExpr = &bodyExpr.args().front();
         }
         continue;
       }
@@ -581,7 +576,7 @@ ReturnKind TypeCheckerExprs::inferPickExprReturnKind(
         BindingInfo binding;
         std::optional<std::string> restrictType;
         if (!parseBindingInfo(bodyExpr,
-                              bodyExpr.namespacePrefix,
+                              bodyExpr.namespacePrefix(),
                               state_.structNames,
                               nameResolver_.importAliases(),
                               binding,
@@ -593,18 +588,18 @@ ReturnKind TypeCheckerExprs::inferPickExprReturnKind(
         const bool hasExplicitType = hasExplicitBindingTypeTransform(bodyExpr);
         const bool explicitAutoType =
             hasExplicitType && normalizeBindingTypeName(binding.typeName) == "auto";
-        if (bodyExpr.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
+        if (bodyExpr.args().size() == 1 && (!hasExplicitType || explicitAutoType)) {
           (void)inference_.inferBindingTypeFromInitializer(
-              bodyExpr.args.front(), params, branchLocals, binding, &bodyExpr);
+              bodyExpr.args().front(), params, branchLocals, binding, &bodyExpr);
         }
-        inference_.insertLocalBinding(branchLocals, bodyExpr.name, std::move(binding));
+        inference_.insertLocalBinding(branchLocals, bodyExpr.name(), std::move(binding));
         continue;
       }
       if (isReturnCall(bodyExpr)) {
-        if (bodyExpr.args.size() != 1) {
+        if (bodyExpr.args().size() != 1) {
           return ReturnKind::Unknown;
         }
-        valueExpr = &bodyExpr.args.front();
+        valueExpr = &bodyExpr.args().front();
         sawReturn = true;
         continue;
       }
@@ -631,15 +626,15 @@ bool TypeCheckerExprs::inferPickExprTypeText(
     const std::unordered_map<std::string, BindingInfo> &locals,
     std::string &typeTextOut) {
   typeTextOut.clear();
-  if (!isPickCall(expr) || expr.args.size() != 1 || expr.bodyArguments.empty()) {
+  if (!isPickCall(expr) || expr.args().size() != 1 || expr.bodyArguments().empty()) {
     return false;
   }
-  const Definition *sumDef = resolvePickSumDefinitionForExpr(
-      expr.args.front(), params, locals, expr.namespacePrefix);
+  const Definition *sumDef =
+      resolvePickSumDefinitionForExpr(expr.args().front(), params, locals, expr.namespacePrefix());
   if (sumDef == nullptr) {
     return false;
   }
-  const bool targetIsMutable = isMutableBindingExpr(params, locals, expr.args.front());
+  const bool targetIsMutable = isMutableBindingExpr(params, locals, expr.args().front());
 
   auto resolveStructPathForTypeText = [&](const std::string &typeText) {
     const std::string normalizedType = normalizeBindingTypeName(typeText);
@@ -650,7 +645,7 @@ bool TypeCheckerExprs::inferPickExprTypeText(
       return state_.structNames.count(normalizedType) > 0 ? normalizedType : std::string{};
     }
     std::string resolved =
-        resolveStructTypePath(normalizedType, expr.namespacePrefix, state_.structNames);
+        resolveStructTypePath(normalizedType, expr.namespacePrefix(), state_.structNames);
     if (!resolved.empty()) {
       return resolved;
     }
@@ -696,22 +691,23 @@ bool TypeCheckerExprs::inferPickExprTypeText(
       };
 
   std::optional<std::string> combinedTypeText;
-  for (const Expr &arm : expr.bodyArguments) {
+  for (const Expr &arm : expr.bodyArguments()) {
     const bool payloadArm = isPayloadPickArmEnvelope(arm);
     const bool unitArm = isUnitCallPickArmEnvelope(arm) ||
                          isUnitBindingPickArmEnvelope(arm);
     if (!payloadArm && !unitArm) {
       return false;
     }
-    const SumVariant *variant = findVariantByName(*sumDef, arm.name);
+    const SumVariant *variant = findVariantByName(*sumDef, arm.name());
     if (variant == nullptr || variant->hasPayload != payloadArm) {
       return false;
     }
 
     std::unordered_map<std::string, BindingInfo> branchLocals = locals;
     if (payloadArm) {
-      inference_.insertLocalBinding(
-          branchLocals, arm.args.front().name, payloadBindingForVariant(*variant, targetIsMutable));
+      inference_.insertLocalBinding(branchLocals,
+                                    arm.args().front().name(),
+                                    payloadBindingForVariant(*variant, targetIsMutable));
     }
 
     const Expr *valueExpr = nullptr;
@@ -721,7 +717,7 @@ bool TypeCheckerExprs::inferPickExprTypeText(
       const Expr &bodyExpr = *bodyExprPtr;
       if (isSyntheticBlockValueBinding(bodyExpr)) {
         if (!sawReturn) {
-          valueExpr = &bodyExpr.args.front();
+          valueExpr = &bodyExpr.args().front();
         }
         continue;
       }
@@ -729,7 +725,7 @@ bool TypeCheckerExprs::inferPickExprTypeText(
         BindingInfo binding;
         std::optional<std::string> restrictType;
         if (!parseBindingInfo(bodyExpr,
-                              bodyExpr.namespacePrefix,
+                              bodyExpr.namespacePrefix(),
                               state_.structNames,
                               nameResolver_.importAliases(),
                               binding,
@@ -741,18 +737,18 @@ bool TypeCheckerExprs::inferPickExprTypeText(
         const bool hasExplicitType = hasExplicitBindingTypeTransform(bodyExpr);
         const bool explicitAutoType =
             hasExplicitType && normalizeBindingTypeName(binding.typeName) == "auto";
-        if (bodyExpr.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
+        if (bodyExpr.args().size() == 1 && (!hasExplicitType || explicitAutoType)) {
           (void)inference_.inferBindingTypeFromInitializer(
-              bodyExpr.args.front(), params, branchLocals, binding, &bodyExpr);
+              bodyExpr.args().front(), params, branchLocals, binding, &bodyExpr);
         }
-        inference_.insertLocalBinding(branchLocals, bodyExpr.name, std::move(binding));
+        inference_.insertLocalBinding(branchLocals, bodyExpr.name(), std::move(binding));
         continue;
       }
       if (isReturnCall(bodyExpr)) {
-        if (bodyExpr.args.size() != 1) {
+        if (bodyExpr.args().size() != 1) {
           return false;
         }
-        valueExpr = &bodyExpr.args.front();
+        valueExpr = &bodyExpr.args().front();
         sawReturn = true;
         continue;
       }
@@ -807,7 +803,7 @@ std::string TypeCheckerExprs::inferPickExprStructReturnPath(
     return state_.structNames.count(normalizedType) > 0 ? normalizedType : std::string{};
   }
   std::string resolved =
-      resolveStructTypePath(normalizedType, expr.namespacePrefix, state_.structNames);
+      resolveStructTypePath(normalizedType, expr.namespacePrefix(), state_.structNames);
   if (!resolved.empty()) {
     return resolved;
   }
@@ -839,40 +835,36 @@ bool TypeCheckerExprs::validatePickStatement(const std::vector<ParameterInfo> &p
   auto failPickStatementDiagnostic = [&](const Expr &diagnosticExpr, std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
-  if (hasNamedArguments(stmt.argNames)) {
+  if (hasNamedArguments(stmt.argNames())) {
     return failPickStatementDiagnostic(stmt, "named arguments not supported for builtin calls");
   }
-  if (!stmt.templateArgs.empty()) {
+  if (!stmt.templateArgs().empty()) {
     return failPickStatementDiagnostic(stmt, "pick does not accept template arguments");
   }
-  if (stmt.args.size() != 1) {
+  if (stmt.args().size() != 1) {
     return failPickStatementDiagnostic(stmt, "pick requires exactly one sum value");
   }
-  if (!stmt.hasBodyArguments || stmt.bodyArguments.empty()) {
+  if (!stmt.hasBodyArguments || stmt.bodyArguments().empty()) {
     return failPickStatementDiagnostic(stmt, "pick requires variant arms");
   }
-  if (!validateExpr(params, locals, stmt.args.front())) {
+  if (!validateExpr(params, locals, stmt.args().front())) {
     return false;
   }
-  const Definition *sumDef = resolvePickSumDefinitionForExpr(
-      stmt.args.front(), params, locals, namespacePrefix);
+  const Definition *sumDef =
+      resolvePickSumDefinitionForExpr(stmt.args().front(), params, locals, namespacePrefix);
   if (sumDef == nullptr) {
     std::string statusOnlyResultTypeText;
-    if (resolveStatusOnlyResultTypeTextForPickTarget(stmt.args.front(),
-                                                     params,
-                                                     locals,
-                                                     statusOnlyResultTypeText)) {
-      return failPickStatementDiagnostic(
-          stmt.args.front(),
-          statusOnlyResultPickDiagnostic(statusOnlyResultTypeText));
+    if (resolveStatusOnlyResultTypeTextForPickTarget(
+            stmt.args().front(), params, locals, statusOnlyResultTypeText)) {
+      return failPickStatementDiagnostic(stmt.args().front(),
+                                         statusOnlyResultPickDiagnostic(statusOnlyResultTypeText));
     }
-    return failPickStatementDiagnostic(stmt.args.front(),
-                                       "pick target requires sum value");
+    return failPickStatementDiagnostic(stmt.args().front(), "pick target requires sum value");
   }
-  const bool targetIsMutable = isMutableBindingExpr(params, locals, stmt.args.front());
+  const bool targetIsMutable = isMutableBindingExpr(params, locals, stmt.args().front());
 
   std::unordered_set<std::string> seenVariants;
-  for (const Expr &arm : stmt.bodyArguments) {
+  for (const Expr &arm : stmt.bodyArguments()) {
     const bool payloadArm = isPayloadPickArmEnvelope(arm);
     const bool unitArm = isUnitCallPickArmEnvelope(arm) ||
                          isUnitBindingPickArmEnvelope(arm);
@@ -881,16 +873,14 @@ bool TypeCheckerExprs::validatePickStatement(const std::vector<ParameterInfo> &p
           arm,
           "pick arms require variant(payload) block for " + sumDef->fullPath);
     }
-    const SumVariant *variant = findVariantByName(*sumDef, arm.name);
+    const SumVariant *variant = findVariantByName(*sumDef, arm.name());
     if (variant == nullptr) {
       return failPickStatementDiagnostic(
-          arm,
-          "unknown pick variant on " + sumDef->fullPath + ": " + arm.name);
+          arm, "unknown pick variant on " + sumDef->fullPath + ": " + arm.name());
     }
-    if (!seenVariants.insert(arm.name).second) {
+    if (!seenVariants.insert(arm.name()).second) {
       return failPickStatementDiagnostic(
-          arm,
-          "duplicate pick variant on " + sumDef->fullPath + ": " + arm.name);
+          arm, "duplicate pick variant on " + sumDef->fullPath + ": " + arm.name());
     }
     if (variant->hasPayload && !payloadArm) {
       return failPickStatementDiagnostic(
@@ -903,12 +893,10 @@ bool TypeCheckerExprs::validatePickStatement(const std::vector<ParameterInfo> &p
           "pick unit variant arm does not accept payload binder: " +
               sumDef->fullPath + "/" + variant->name);
     }
-    if (payloadArm && (isParam(params, arm.args.front().name) ||
-                       locals.count(arm.args.front().name) > 0)) {
+    if (payloadArm && (isParam(params, arm.args().front().name()) ||
+                       locals.count(arm.args().front().name()) > 0)) {
       return failPickStatementDiagnostic(
-          arm,
-          "pick payload binder conflicts with existing binding: " +
-              arm.args.front().name);
+          arm, "pick payload binder conflicts with existing binding: " + arm.args().front().name());
     }
   }
   std::vector<std::string> missingVariants;
@@ -935,27 +923,31 @@ bool TypeCheckerExprs::validatePickStatement(const std::vector<ParameterInfo> &p
       state_.currentValidationState.borrowState.movedBindings;
   std::unordered_set<std::string> movedAfter;
   bool anyArmFallsThrough = false;
-  for (const Expr &arm : stmt.bodyArguments) {
-    const SumVariant *variant = findVariantByName(*sumDef, arm.name);
+  for (const Expr &arm : stmt.bodyArguments()) {
+    const SumVariant *variant = findVariantByName(*sumDef, arm.name());
     const bool payloadArm = isPayloadPickArmEnvelope(arm);
     if (variant == nullptr || (variant->hasPayload && !payloadArm)) {
       continue;
     }
     state_.currentValidationState.borrowState.movedBindings = movedBefore;
     if (payloadArm) {
-      state_.currentValidationState.borrowState.movedBindings.erase(arm.args.front().name);
+      state_.currentValidationState.borrowState.movedBindings.erase(arm.args().front().name());
     }
     std::unordered_map<std::string, BindingInfo> branchLocals = locals;
     PickPayloadOwner payloadOwner = PickPayloadOwner::Untracked;
     if (payloadArm) {
       const BindingInfo payloadBinding = payloadBindingForVariant(*variant, targetIsMutable);
-      payloadOwner = borrowChecker_.pickPayloadOwner(
-          params, locals, stmt.args.front(), payloadBinding, namespacePrefix, borrowReadContext());
-      inference_.insertLocalBinding(branchLocals, arm.args.front().name, payloadBinding);
+      payloadOwner = borrowChecker_.pickPayloadOwner(params,
+                                                     locals,
+                                                     stmt.args().front(),
+                                                     payloadBinding,
+                                                     namespacePrefix,
+                                                     borrowReadContext());
+      inference_.insertLocalBinding(branchLocals, arm.args().front().name(), payloadBinding);
     }
     LentPickPayloadScope lentPayloadScope(
         state_.currentValidationState.borrowState.lentPickPayloadBinders,
-        payloadArm ? arm.args.front().name : std::string(),
+        payloadArm ? arm.args().front().name() : std::string(),
         payloadOwner == PickPayloadOwner::Lent);
 
     BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
@@ -992,15 +984,17 @@ bool TypeCheckerExprs::validatePickStatement(const std::vector<ParameterInfo> &p
     if (payloadArm) {
       // Moving the payload out leaves the sum that owned it without a value.
       if (payloadOwner == PickPayloadOwner::Binding &&
-          state_.currentValidationState.borrowState.movedBindings.count(arm.args.front().name) >
+          state_.currentValidationState.borrowState.movedBindings.count(arm.args().front().name()) >
               0) {
-        borrowChecker_.recordMovedBinding(
-            stmt.args.front(), stmt.args.front().name, state_.currentValidationState.borrowState);
+        borrowChecker_.recordMovedBinding(stmt.args().front(),
+                                          stmt.args().front().name(),
+                                          state_.currentValidationState.borrowState);
       }
-      state_.currentValidationState.borrowState.movedBindings.erase(arm.args.front().name);
+      state_.currentValidationState.borrowState.movedBindings.erase(arm.args().front().name());
     }
-    const bool endsWithReturn = !bodyExprs.empty() && bodyExprs.back()->kind == Expr::Kind::Call &&
-                                !bodyExprs.back()->isBinding && bodyExprs.back()->name == "return";
+    const bool endsWithReturn =
+        !bodyExprs.empty() && bodyExprs.back()->kind() == Expr::Kind::Call &&
+        !bodyExprs.back()->isBinding && bodyExprs.back()->name() == "return";
     if (!endsWithReturn) {
       anyArmFallsThrough = true;
       movedAfter.insert(state_.currentValidationState.borrowState.movedBindings.begin(),

@@ -21,8 +21,8 @@ bool isCanonicalMapConstructorResolvedPath(const std::string &resolvedPath) {
 }
 
 std::vector<std::string> explicitMapConstructorTemplateArgs(const Expr &expr) {
-  if (!expr.templateArgs.empty()) {
-    return expr.templateArgs;
+  if (!expr.templateArgs().empty()) {
+    return expr.templateArgs();
   }
   auto parseSpelledTemplateArgs = [](const std::string &name) {
     std::vector<std::string> parsed;
@@ -39,11 +39,11 @@ std::vector<std::string> explicitMapConstructorTemplateArgs(const Expr &expr) {
     (void)splitTopLevelTemplateArgs(templateArgText, parsed);
     return parsed;
   };
-  std::vector<std::string> parsed = parseSpelledTemplateArgs(expr.name);
+  std::vector<std::string> parsed = parseSpelledTemplateArgs(expr.name());
   if (!parsed.empty()) {
     return parsed;
   }
-  return parseSpelledTemplateArgs(expr.sourceName);
+  return parseSpelledTemplateArgs(expr.sourceName());
 }
 
 } // namespace
@@ -67,21 +67,19 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
 
   Expr reorderedCallExpr;
   Expr trimmedTypeNamespaceCallExpr;
-  const std::vector<Expr> *orderedCallArgs = &expr.args;
-  const std::vector<std::optional<std::string>> *orderedCallArgNames =
-      &expr.argNames;
+  const std::vector<Expr> *orderedCallArgs = &expr.args();
+  const std::vector<std::optional<std::string>> *orderedCallArgNames = &expr.argNames();
   if (nameResolver_.isTypeNamespaceMethodCall(params, locals, expr, resolved)) {
     trimmedTypeNamespaceCallExpr = expr;
-    trimmedTypeNamespaceCallExpr.args.erase(
-        trimmedTypeNamespaceCallExpr.args.begin());
-    if (!trimmedTypeNamespaceCallExpr.argNames.empty()) {
-      trimmedTypeNamespaceCallExpr.argNames.erase(
-          trimmedTypeNamespaceCallExpr.argNames.begin());
+    trimmedTypeNamespaceCallExpr.mutableArgs().erase(trimmedTypeNamespaceCallExpr.args().begin());
+    if (!trimmedTypeNamespaceCallExpr.argNames().empty()) {
+      trimmedTypeNamespaceCallExpr.mutableArgNames().erase(
+          trimmedTypeNamespaceCallExpr.argNames().begin());
     }
-    orderedCallArgs = &trimmedTypeNamespaceCallExpr.args;
-    orderedCallArgNames = &trimmedTypeNamespaceCallExpr.argNames;
+    orderedCallArgs = &trimmedTypeNamespaceCallExpr.mutableArgs();
+    orderedCallArgNames = &trimmedTypeNamespaceCallExpr.mutableArgNames();
   } else if (context.hasMethodReceiverIndex && context.methodReceiverIndex > 0 &&
-             context.methodReceiverIndex < expr.args.size()) {
+             context.methodReceiverIndex < expr.args().size()) {
     std::string calleeKeyType;
     std::string calleeValueType;
     const bool calleeFirstParamIsMap =
@@ -90,23 +88,21 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
                                        calleeKeyType, calleeValueType);
     const std::string canonicalAtUnsafe =
         metadataBackedCanonicalKeyValueHelperPath("at_unsafe");
-    if (!expr.isMethodCall &&
-        expr.name == "at_unsafe" &&
-        calleeFirstParamIsMap &&
+    if (!expr.isMethodCall && expr.name() == "at_unsafe" && calleeFirstParamIsMap &&
         !canonicalAtUnsafe.empty()) {
       return failResolvedCallArgumentDiagnostic(
           "argument type mismatch for " + canonicalAtUnsafe);
     }
     reorderedCallExpr = expr;
-    std::swap(reorderedCallExpr.args[0],
-              reorderedCallExpr.args[context.methodReceiverIndex]);
-    if (reorderedCallExpr.argNames.size() < reorderedCallExpr.args.size()) {
-      reorderedCallExpr.argNames.resize(reorderedCallExpr.args.size());
+    std::swap(reorderedCallExpr.mutableArgs()[0],
+              reorderedCallExpr.mutableArgs()[context.methodReceiverIndex]);
+    if (reorderedCallExpr.argNames().size() < reorderedCallExpr.args().size()) {
+      reorderedCallExpr.mutableArgNames().resize(reorderedCallExpr.args().size());
     }
-    std::swap(reorderedCallExpr.argNames[0],
-              reorderedCallExpr.argNames[context.methodReceiverIndex]);
-    orderedCallArgs = &reorderedCallExpr.args;
-    orderedCallArgNames = &reorderedCallExpr.argNames;
+    std::swap(reorderedCallExpr.mutableArgNames()[0],
+              reorderedCallExpr.mutableArgNames()[context.methodReceiverIndex]);
+    orderedCallArgs = &reorderedCallExpr.mutableArgs();
+    orderedCallArgNames = &reorderedCallExpr.mutableArgNames();
   }
 
   const auto &calleeParams = *context.calleeParams;
@@ -257,14 +253,14 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
   auto isStandaloneSoaRefCall = [&](const Expr &arg,
                                     const Expr *&receiverOut) -> bool {
     receiverOut = nullptr;
-    if (arg.kind != Expr::Kind::Call || arg.args.size() != 2) {
+    if (arg.kind() != Expr::Kind::Call || arg.args().size() != 2) {
       return false;
     }
     if (arg.isMethodCall) {
-      if (!collection_helpers::isRefHelperName(arg.name)) {
+      if (!collection_helpers::isRefHelperName(arg.name())) {
         return false;
       }
-      receiverOut = &arg.args.front();
+      receiverOut = &arg.args().front();
       return true;
     }
     const std::string resolvedPath = nameResolver_.resolveCalleePath(arg);
@@ -280,7 +276,7 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
         !matchesExperimentalSoaRefHelperPath) {
       return false;
     }
-    receiverOut = &arg.args.front();
+    receiverOut = &arg.args().front();
     return true;
   };
   auto isSoaFieldViewTypeText = [&](const std::string &typeText) -> bool {
@@ -293,10 +289,10 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
     if (!nameResolver_.isBuiltinSoaFieldViewExpr(arg, params, locals, &fieldName)) {
       return false;
     }
-    if (arg.kind != Expr::Kind::Call || arg.args.empty()) {
+    if (arg.kind() != Expr::Kind::Call || arg.args().empty()) {
       return false;
     }
-    receiverOut = &arg.args.front();
+    receiverOut = &arg.args().front();
     return true;
   };
   auto isReferenceEscapeCandidate = [&](const Expr &arg,
@@ -315,7 +311,7 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
     if (receiverExpr == nullptr) {
       return false;
     }
-    return receiverExpr->kind != Expr::Kind::Name;
+    return receiverExpr->kind() != Expr::Kind::Name;
   };
   auto checkStandaloneSoaRefEscapes = [&](const Expr &arg, const ParameterInfo &param) -> bool {
     if (const auto pendingPath =
@@ -423,49 +419,51 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
     const ParameterInfo &param = calleeParams[paramIndex];
     const Expr *arg = paramIndex < orderedArgs.size() ? orderedArgs[paramIndex] : nullptr;
     if (paramIndex == packedParamIndex || arg == nullptr || arg == param.defaultExpr ||
-        !param.binding.isMove || arg->kind != Expr::Kind::Name ||
+        !param.binding.isMove || arg->kind() != Expr::Kind::Name ||
         state_.currentValidationState.context.definitionIsUnsafe) {
       continue;
     }
     if (borrowChecker_.isOwningBorrowedParameter(
-            params, *arg, expr.namespacePrefix, borrowReadContext())) {
-      return failResolvedCallArgumentDiagnostic("borrowed parameter cannot be moved: " + arg->name);
+            params, *arg, expr.namespacePrefix(), borrowReadContext())) {
+      return failResolvedCallArgumentDiagnostic("borrowed parameter cannot be moved: " +
+                                                arg->name());
     }
-    if (state_.currentValidationState.borrowState.lentPickPayloadBinders.count(arg->name) > 0) {
+    if (state_.currentValidationState.borrowState.lentPickPayloadBinders.count(arg->name()) > 0) {
       return failResolvedCallArgumentDiagnostic("borrowed pick payload cannot be moved: " +
-                                                arg->name);
+                                                arg->name());
     }
-    const BindingInfo *binding = bindingForName(arg->name);
-    if (binding == nullptr ||
-        !borrowChecker_.bindingOwnsResources(
-            *binding, expr.namespacePrefix, state_.currentValidationState.context.definitionPath)) {
+    const BindingInfo *binding = bindingForName(arg->name());
+    if (binding == nullptr || !borrowChecker_.bindingOwnsResources(
+                                  *binding,
+                                  expr.namespacePrefix(),
+                                  state_.currentValidationState.context.definitionPath)) {
       continue;
     }
     // A reference, view or pointer to the argument that is used after the call would dangle once the callee owns it.
     if (const std::string sink = borrowChecker_.activeBorrowSinkOf(
-            params, locals, arg->name, "", true, borrowReadContext());
+            params, locals, arg->name(), "", true, borrowReadContext());
         !sink.empty()) {
-      return failResolvedCallArgumentDiagnostic("borrowed binding: " + arg->name +
-                                                " (root: " + arg->name + ", sink: " + sink + ")");
+      return failResolvedCallArgumentDiagnostic("borrowed binding: " + arg->name() +
+                                                " (root: " + arg->name() + ", sink: " + sink + ")");
     }
     for (size_t otherIndex = 0; otherIndex < orderedArgs.size(); ++otherIndex) {
       const Expr *other = orderedArgs[otherIndex];
-      if (otherIndex != paramIndex && other != nullptr && other->kind == Expr::Kind::Name &&
-          other->name == arg->name) {
-        return failResolvedCallArgumentDiagnostic("borrow conflict: " + arg->name + " (root: " +
-                                                  arg->name + ", sink: " + param.name + ")");
+      if (otherIndex != paramIndex && other != nullptr && other->kind() == Expr::Kind::Name &&
+          other->name() == arg->name()) {
+        return failResolvedCallArgumentDiagnostic("borrow conflict: " + arg->name() + " (root: " +
+                                                  arg->name() + ", sink: " + param.name + ")");
       }
     }
     auto &moveSites = state_.currentValidationState.borrowState.moveArgumentSites;
-    if (state_.currentValidationState.borrowState.movedBindings.count(arg->name) > 0) {
-      const auto site = moveSites.find(arg->name);
+    if (state_.currentValidationState.borrowState.movedBindings.count(arg->name()) > 0) {
+      const auto site = moveSites.find(arg->name());
       if (site != moveSites.end() && site->second.matches(*arg)) {
         continue;
       }
       return failResolvedCallArgumentDiagnostic(
-          borrowChecker_.useAfterMoveMessage(arg->name, params, locals, borrowReadContext()));
+          borrowChecker_.useAfterMoveMessage(arg->name(), params, locals, borrowReadContext()));
     }
-    borrowChecker_.recordMovedBinding(*arg, arg->name, state_.currentValidationState.borrowState);
+    borrowChecker_.recordMovedBinding(*arg, arg->name(), state_.currentValidationState.borrowState);
   }
 
   // A pointer to a local handed to a `move`/`copy` parameter can be stored into a place the same
@@ -528,7 +526,7 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
         !isMutableBorrowParam(param)) {
       continue;
     }
-    if (arg->kind != Expr::Kind::Name) {
+    if (arg->kind() != Expr::Kind::Name) {
       // A field or an element of a read-only root is changed through the parameter: the read-only roots rule.
       // Literals and other temporaries are not places.
       if (const auto root = findReadOnlyRoot(*arg, makeReadOnlyRootLookup(), true)) {
@@ -536,23 +534,23 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
       }
       continue;
     }
-    const BindingInfo *binding = bindingForName(arg->name);
+    const BindingInfo *binding = bindingForName(arg->name());
     if (binding == nullptr) {
       continue;
     }
     const std::string typeName = normalizeBindingTypeName(binding->typeName);
     if (!binding->isMutable && typeName != "Reference" && typeName != "Pointer") {
       return failResolvedCallArgumentDiagnostic("mut parameter requires a mutable place: " +
-                                                arg->name);
+                                                arg->name());
     }
     for (size_t otherIndex = 0; otherIndex < orderedArgs.size(); ++otherIndex) {
       const Expr *other = orderedArgs[otherIndex];
-      if (otherIndex == paramIndex || other == nullptr || other->kind != Expr::Kind::Name ||
-          other->name != arg->name) {
+      if (otherIndex == paramIndex || other == nullptr || other->kind() != Expr::Kind::Name ||
+          other->name() != arg->name()) {
         continue;
       }
-      return failResolvedCallArgumentDiagnostic(
-          "borrow conflict: " + arg->name + " (root: " + arg->name + ", sink: " + param.name + ")");
+      return failResolvedCallArgumentDiagnostic("borrow conflict: " + arg->name() + " (root: " +
+                                                arg->name() + ", sink: " + param.name + ")");
     }
   }
 
@@ -570,7 +568,7 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
       return failResolvedCallArgumentDiagnostic(
           isClosureCallPath(callee)
               ? readOnlyCallableDiagnostic(*orderedArgs.front(), *root, isFunctionCallPath(callee))
-              : readOnlyReceiverDiagnostic(*orderedArgs.front(), expr.name, *root));
+              : readOnlyReceiverDiagnostic(*orderedArgs.front(), expr.name(), *root));
     }
   }
 
@@ -583,7 +581,7 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
     const bool isMutableReceiver =
         paramIndex == 0 && param.name == "this" && param.binding.isMutable;
     if (paramIndex == packedParamIndex || arg == nullptr || arg == param.defaultExpr ||
-        arg->kind != Expr::Kind::Call || (!isMutableReceiver && !isMutableBorrowParam(param))) {
+        arg->kind() != Expr::Kind::Call || (!isMutableReceiver && !isMutableBorrowParam(param))) {
       continue;
     }
     noteVectorElementPlaces(state_.currentValidationState.context.definitionPath,
@@ -613,17 +611,17 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
     }
     const Expr *root = arg;
     std::string builtinPointerName;
-    if (takesReference && root->kind == Expr::Kind::Call && root->args.size() == 1 &&
+    if (takesReference && root->kind() == Expr::Kind::Call && root->args().size() == 1 &&
         getBuiltinPointerName(*root, builtinPointerName) && builtinPointerName == "location") {
-      root = &root->args.front();
+      root = &root->args().front();
     }
-    while (root->kind == Expr::Kind::Call && root->isFieldAccess && root->args.size() == 1) {
-      root = &root->args.front();
+    while (root->kind() == Expr::Kind::Call && root->isFieldAccess && root->args().size() == 1) {
+      root = &root->args().front();
     }
-    if (root->kind != Expr::Kind::Name) {
+    if (root->kind() != Expr::Kind::Name) {
       continue;
     }
-    std::string rootName = root->name;
+    std::string rootName = root->name();
     if (takesReference && root == arg) {
       // A `Reference` local passed on is the place it aliases (`[Reference<vector<i32>>] r{location(v)}`, `wipe(r)`).
       const BindingInfo *aliasBinding = bindingForName(rootName);
@@ -742,7 +740,7 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
     if (!actualStructPath.empty()) {
       actualTypeTextOut = actualStructPath;
       const std::string expectedStructPath =
-          resolveStructTypePath(expectedTypeText, expr.namespacePrefix, state_.structNames);
+          resolveStructTypePath(expectedTypeText, expr.namespacePrefix(), state_.structNames);
       if (!expectedStructPath.empty()) {
         return actualStructPath == expectedStructPath;
       }
@@ -753,10 +751,8 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
   };
 
   auto validateExplicitCanonicalKeyValueConstructorArguments = [&]() -> bool {
-    if (context.resolvedDefinition == nullptr ||
-        !isCanonicalMapConstructorResolvedPath(resolved) ||
-        orderedArgs.empty() ||
-        !packedArgs.empty() || orderedArgs.size() != expr.args.size() ||
+    if (context.resolvedDefinition == nullptr || !isCanonicalMapConstructorResolvedPath(resolved) ||
+        orderedArgs.empty() || !packedArgs.empty() || orderedArgs.size() != expr.args().size() ||
         orderedArgs.size() % 2 != 0) {
       return true;
     }

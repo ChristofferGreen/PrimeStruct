@@ -129,6 +129,7 @@ SymbolId semanticProgramInternCallTargetString(SemanticProgram &semanticProgram,
   semanticProgram.callTargetStringTable.emplace_back(text);
   const SymbolId id = static_cast<SymbolId>(semanticProgram.callTargetStringTable.size());
   semanticProgram.callTargetStringIdsByText.emplace(semanticProgram.callTargetStringTable.back(), id);
+  (void)semanticProgram.symbolInterner.intern(text);
   return id;
 }
 
@@ -161,6 +162,29 @@ std::string_view semanticProgramResolveCallTargetString(const SemanticProgram &s
     return {};
   }
   return semanticProgram.callTargetStringTable[id - 1];
+}
+
+TypeId semanticProgramInternTypeText(SemanticProgram &semanticProgram, std::string_view typeText) {
+  if (typeText.empty() || semanticProgram.publishedStorageFrozen) {
+    return InvalidTypeId;
+  }
+  return semanticProgram.typeTable.internFromText(typeText, semanticProgram.symbolInterner);
+}
+
+std::optional<TypeId> semanticProgramLookupTypeId(const SemanticProgram &semanticProgram,
+                                                  std::string_view typeText) {
+  if (typeText.empty()) {
+    return std::nullopt;
+  }
+  return semanticProgram.typeTable.lookupByText(typeText);
+}
+
+const CanonicalType *semanticProgramResolveType(const SemanticProgram &semanticProgram, TypeId id) {
+  return semanticProgram.typeTable.resolve(id);
+}
+
+std::string_view semanticProgramResolveTypeText(const SemanticProgram &semanticProgram, TypeId id) {
+  return semanticProgram.typeTable.canonicalText(id);
 }
 
 const SemanticProgramDefinition *semanticProgramLookupPublishedDefinitionByPathId(

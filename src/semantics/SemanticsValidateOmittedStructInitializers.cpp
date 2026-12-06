@@ -123,53 +123,61 @@ bool rewriteOmittedStructInitializers(Program &program, std::string &error) {
 
   auto rewriteExpr = [&](auto &self, Expr &expr, bool isStructFieldContext) -> bool {
     if (expr.isLambda) {
-      for (auto &arg : expr.bodyArguments) {
+      for (auto &arg : expr.mutableBodyArgumentsSpan()) {
         if (!self(self, arg, isStructFieldContext)) {
           return false;
         }
       }
       return true;
     }
-    for (auto &arg : expr.args) {
+    for (auto &arg : expr.mutableArgsSpan()) {
       if (!self(self, arg, isStructFieldContext)) {
         return false;
       }
     }
-    for (auto &arg : expr.bodyArguments) {
+    for (auto &arg : expr.mutableBodyArgumentsSpan()) {
       if (!self(self, arg, isStructFieldContext)) {
         return false;
       }
     }
     auto isEmptyBuiltinBlockInitializer = [&](const Expr &initializer) -> bool {
-      if (!initializer.hasBodyArguments || !initializer.bodyArguments.empty()) {
+      if (!initializer.hasBodyArguments || !initializer.bodyArguments().empty()) {
         return false;
       }
-      if (!initializer.args.empty() || !initializer.templateArgs.empty() ||
-          semantics::hasNamedArguments(initializer.argNames)) {
+      if (!initializer.args().empty() || !initializer.templateArgs().empty() ||
+          semantics::hasNamedArguments(initializer.argNames())) {
         return false;
       }
-      return initializer.kind == Expr::Kind::Call && !initializer.isBinding &&
-             initializer.name == "block" &&
-             (initializer.namespacePrefix.empty() ||
-              userBlockPaths.count(initializer.namespacePrefix + "/block") == 0);
+      return initializer.kind() == Expr::Kind::Call && !initializer.isBinding &&
+             initializer.name() == "block" &&
+             (initializer.namespacePrefix().empty() ||
+              userBlockPaths.count(initializer.namespacePrefix() + "/block") == 0);
     };
-    const bool omittedInitializer = expr.args.empty() ||
-                                    (expr.args.size() == 1 && isEmptyBuiltinBlockInitializer(expr.args.front()));
+    const bool omittedInitializer =
+        expr.args().empty() ||
+        (expr.args().size() == 1 && isEmptyBuiltinBlockInitializer(expr.args().front()));
     if (!omittedInitializer) {
       return true;
     }
-    if (!expr.isBinding && expr.transforms.empty()) {
+    if (!expr.isBinding && expr.transforms().empty()) {
       return true;
     }
     // `[on_error<...>] block() {...}` is a statement block, not a binding.
-    if (!expr.isBinding && expr.kind == Expr::Kind::Call && expr.name == "block" &&
+    if (!expr.isBinding && expr.kind() == Expr::Kind::Call && expr.name() == "block" &&
         expr.hasBodyArguments) {
       return true;
     }
     semantics::BindingInfo info;
     std::optional<std::string> restrictType;
     std::string parseError;
-    if (!semantics::parseBindingInfo(expr, expr.namespacePrefix, structNames, importAliases, info, restrictType, parseError, &sumNames)) {
+    if (!semantics::parseBindingInfo(expr,
+                                     expr.namespacePrefix(),
+                                     structNames,
+                                     importAliases,
+                                     info,
+                                     restrictType,
+                                     parseError,
+                                     &sumNames)) {
       error = parseError;
       return false;
     }
@@ -194,29 +202,27 @@ bool rewriteOmittedStructInitializers(Program &program, std::string &error) {
         return false;
       }
       Expr call;
-      call.kind = Expr::Kind::Call;
-      call.name = info.typeName;
-      call.namespacePrefix = expr.namespacePrefix;
-      call.templateArgs = std::move(templateArgs);
-      expr.args.clear();
-      expr.argNames.clear();
-      expr.args.push_back(std::move(call));
-      expr.argNames.push_back(std::nullopt);
+      call.setKind(Expr::Kind::Call);
+      call.setName(info.typeName);
+      call.setNamespacePrefix(expr.namespacePrefix());
+      call.mutableTemplateArgs() = std::move(templateArgs);
+      expr.mutableArgs().clear();
+      expr.mutableArgNames().clear();
+      expr.mutableArgs().push_back(std::move(call));
+      expr.mutableArgNames().push_back(std::nullopt);
       return true;
     }
     Expr call;
-    call.kind = Expr::Kind::Call;
+    call.setKind(Expr::Kind::Call);
     call.isBraceConstructor = true;
     const std::string structPath =
-        semantics::resolveStructTypePath(info.typeName,
-                                         expr.namespacePrefix,
-                                         structNames);
-    call.name = structPath.empty() ? info.typeName : structPath;
-    call.namespacePrefix = expr.namespacePrefix;
-    expr.args.clear();
-    expr.argNames.clear();
-    expr.args.push_back(std::move(call));
-    expr.argNames.push_back(std::nullopt);
+        semantics::resolveStructTypePath(info.typeName, expr.namespacePrefix(), structNames);
+    call.setName(structPath.empty() ? info.typeName : structPath);
+    call.setNamespacePrefix(expr.namespacePrefix());
+    expr.mutableArgs().clear();
+    expr.mutableArgNames().clear();
+    expr.mutableArgs().push_back(std::move(call));
+    expr.mutableArgNames().push_back(std::nullopt);
     return true;
   };
 

@@ -113,12 +113,12 @@ std::string resolveSemanticPointerStructTypePath(
   }
 
   std::vector<std::string> callNameCandidates;
-  callNameCandidates.push_back(expr.name);
-  if (!expr.sourceName.empty()) {
-    callNameCandidates.push_back(expr.sourceName);
+  callNameCandidates.push_back(expr.name());
+  if (!expr.sourceName().empty()) {
+    callNameCandidates.push_back(expr.sourceName());
   }
-  if (!expr.namespacePrefix.empty() && expr.name.find('/') == std::string::npos) {
-    callNameCandidates.push_back(expr.namespacePrefix + "/" + expr.name);
+  if (!expr.namespacePrefix().empty() && expr.name().find('/') == std::string::npos) {
+    callNameCandidates.push_back(expr.namespacePrefix() + "/" + expr.name());
   }
 
   if (!hasSemanticPointerFactOut && !currentScopePath.empty() && expr.sourceLine > 0 &&
@@ -142,8 +142,8 @@ std::string resolveSemanticPointerStructTypePath(
     *pointerTypeTextOut = typeText;
   }
   if (hasSemanticPointerFactOut && !typeText.empty()) {
-    const std::string semanticStruct =
-        inferPointerTargetStructPathFromTypeText(typeText, expr.namespacePrefix, resolveStructTypeName);
+    const std::string semanticStruct = inferPointerTargetStructPathFromTypeText(
+        typeText, expr.namespacePrefix(), resolveStructTypeName);
     if (!semanticStruct.empty()) {
       return semanticStruct;
     }
@@ -168,7 +168,7 @@ std::string resolveSemanticPointerStructTypePath(
             semanticProgram, queryFact.queryTypeText, queryFact.queryTypeTextId);
       }
       const std::string candidateStruct = inferPointerTargetStructPathFromTypeText(
-          candidateTypeText, expr.namespacePrefix, resolveStructTypeName);
+          candidateTypeText, expr.namespacePrefix(), resolveStructTypeName);
       if (!candidateStruct.empty() &&
           std::find(structCandidates.begin(), structCandidates.end(), candidateStruct) ==
               structCandidates.end()) {
@@ -202,8 +202,8 @@ std::string inferPointerStructTypePath(
     return "";
   }
 
-  if (expr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       return "";
     }
@@ -212,23 +212,22 @@ std::string inferPointerStructTypePath(
     }
     return "";
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return "";
   }
 
-  if (expr.isFieldAccess && expr.args.size() == 1) {
+  if (expr.isFieldAccess && expr.args().size() == 1) {
     auto inferArgsPackReceiverStruct = [&](const Expr &candidate) {
       std::string accessName;
       const Expr *receiver = nullptr;
-      if (getBuiltinArrayAccessName(candidate, accessName) &&
-          candidate.args.size() == 2 &&
+      if (getBuiltinArrayAccessName(candidate, accessName) && candidate.args().size() == 2 &&
           (accessName == "at" || accessName == "at_unsafe")) {
-        receiver = &candidate.args.front();
+        receiver = &candidate.args().front();
       }
-      if (receiver == nullptr || receiver->kind != Expr::Kind::Name) {
+      if (receiver == nullptr || receiver->kind() != Expr::Kind::Name) {
         return std::string{};
       }
-      auto it = localsIn.find(receiver->name);
+      auto it = localsIn.find(receiver->name());
       if (it == localsIn.end() || !it->second.isArgsPack) {
         return std::string{};
       }
@@ -237,10 +236,10 @@ std::string inferPointerStructTypePath(
 
     std::string receiverStruct;
     if (inferStructExprPath) {
-      receiverStruct = inferStructExprPath(expr.args.front(), localsIn);
+      receiverStruct = inferStructExprPath(expr.args().front(), localsIn);
     }
     if (receiverStruct.empty()) {
-      receiverStruct = inferArgsPackReceiverStruct(expr.args.front());
+      receiverStruct = inferArgsPackReceiverStruct(expr.args().front());
     }
     if (receiverStruct.empty()) {
       return "";
@@ -250,7 +249,8 @@ std::string inferPointerStructTypePath(
     int32_t slotCount = 0;
     std::string fieldStructPath;
     if (resolveStructFieldInfo &&
-        resolveStructFieldInfo(receiverStruct, expr.name, slotOffset, slotCount, fieldStructPath) &&
+        resolveStructFieldInfo(
+            receiverStruct, expr.name(), slotOffset, slotCount, fieldStructPath) &&
         !fieldStructPath.empty()) {
       return fieldStructPath;
     }
@@ -259,62 +259,67 @@ std::string inferPointerStructTypePath(
 
   std::string memoryBuiltin;
   if (getBuiltinMemoryName(expr, memoryBuiltin)) {
-    if (memoryBuiltin == "alloc" && expr.templateArgs.size() == 1) {
+    if (memoryBuiltin == "alloc" && expr.templateArgs().size() == 1) {
       std::string resolvedStruct;
-      const std::string targetType = unwrapTopLevelUninitializedTypeText(expr.templateArgs.front());
-      if (resolveStructTypeName(targetType, expr.namespacePrefix, resolvedStruct)) {
+      const std::string targetType =
+          unwrapTopLevelUninitializedTypeText(expr.templateArgs().front());
+      if (resolveStructTypeName(targetType, expr.namespacePrefix(), resolvedStruct)) {
         return resolvedStruct;
       }
       return "";
     }
-    if (memoryBuiltin == "realloc" && expr.args.size() == 2) {
-      return inferPointerStructTypePath(
-          expr.args.front(),
-          localsIn,
-          inferStructExprPath,
-          resolveStructTypeName,
-          resolveStructFieldInfo,
-          semanticProductTargets,
-          currentScopePath);
+    if (memoryBuiltin == "realloc" && expr.args().size() == 2) {
+      return inferPointerStructTypePath(expr.args().front(),
+                                        localsIn,
+                                        inferStructExprPath,
+                                        resolveStructTypeName,
+                                        resolveStructFieldInfo,
+                                        semanticProductTargets,
+                                        currentScopePath);
     }
-    if (memoryBuiltin == "at" && expr.args.size() == 3) {
-      return inferPointerStructTypePath(
-          expr.args.front(),
-          localsIn,
-          inferStructExprPath,
-          resolveStructTypeName,
-          resolveStructFieldInfo,
-          semanticProductTargets,
-          currentScopePath);
+    if (memoryBuiltin == "at" && expr.args().size() == 3) {
+      return inferPointerStructTypePath(expr.args().front(),
+                                        localsIn,
+                                        inferStructExprPath,
+                                        resolveStructTypeName,
+                                        resolveStructFieldInfo,
+                                        semanticProductTargets,
+                                        currentScopePath);
     }
-    if (memoryBuiltin == "at_unsafe" && expr.args.size() == 2) {
-      return inferPointerStructTypePath(
-          expr.args.front(),
-          localsIn,
-          inferStructExprPath,
-          resolveStructTypeName,
-          resolveStructFieldInfo,
-          semanticProductTargets,
-          currentScopePath);
+    if (memoryBuiltin == "at_unsafe" && expr.args().size() == 2) {
+      return inferPointerStructTypePath(expr.args().front(),
+                                        localsIn,
+                                        inferStructExprPath,
+                                        resolveStructTypeName,
+                                        resolveStructFieldInfo,
+                                        semanticProductTargets,
+                                        currentScopePath);
     }
-    if (memoryBuiltin == "reinterpret" && expr.args.size() == 1) {
+    if (memoryBuiltin == "reinterpret" && expr.args().size() == 1) {
       return "";
     }
   }
 
   std::string builtinName;
   if (getBuiltinOperatorName(expr, builtinName) &&
-      (builtinName == "plus" || builtinName == "minus") &&
-      expr.args.size() == 2) {
-    return inferPointerStructTypePath(
-        expr.args.front(), localsIn, inferStructExprPath, resolveStructTypeName, resolveStructFieldInfo,
-        semanticProductTargets, currentScopePath);
+      (builtinName == "plus" || builtinName == "minus") && expr.args().size() == 2) {
+    return inferPointerStructTypePath(expr.args().front(),
+                                      localsIn,
+                                      inferStructExprPath,
+                                      resolveStructTypeName,
+                                      resolveStructFieldInfo,
+                                      semanticProductTargets,
+                                      currentScopePath);
   }
 
-  if (isSimpleCallName(expr, "location") && expr.args.size() == 1) {
-    return inferPointerStructTypePath(
-        expr.args.front(), localsIn, inferStructExprPath, resolveStructTypeName, resolveStructFieldInfo,
-        semanticProductTargets, currentScopePath);
+  if (isSimpleCallName(expr, "location") && expr.args().size() == 1) {
+    return inferPointerStructTypePath(expr.args().front(),
+                                      localsIn,
+                                      inferStructExprPath,
+                                      resolveStructTypeName,
+                                      resolveStructFieldInfo,
+                                      semanticProductTargets,
+                                      currentScopePath);
   }
 
   return "";
@@ -335,7 +340,7 @@ bool isAggregatePointerLikeLocal(const LocalInfo &info, bool fromArgsPack) {
 
 bool resolveArgsPackAccessReceiver(const Expr &expr, const Expr *&receiverOut) {
   receiverOut = nullptr;
-  if (expr.kind != Expr::Kind::Call || expr.args.size() != 2) {
+  if (expr.kind() != Expr::Kind::Call || expr.args().size() != 2) {
     return false;
   }
   std::string accessName;
@@ -346,32 +351,33 @@ bool resolveArgsPackAccessReceiver(const Expr &expr, const Expr *&receiverOut) {
   if (!isAccessCall) {
     return false;
   }
-  receiverOut = &expr.args.front();
-  return receiverOut->kind == Expr::Kind::Name;
+  receiverOut = &expr.args().front();
+  return receiverOut->kind() == Expr::Kind::Name;
 }
 
 bool isAggregatePointerLikeExpr(const Expr &expr, const LocalMap &localsIn) {
-  if (expr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.name());
     return it != localsIn.end() && isAggregatePointerLikeLocal(it->second, false);
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
 
   const Expr *accessReceiver = nullptr;
   if (resolveArgsPackAccessReceiver(expr, accessReceiver)) {
-    auto it = localsIn.find(accessReceiver->name);
+    auto it = localsIn.find(accessReceiver->name());
     return it != localsIn.end() && it->second.isArgsPack && isAggregatePointerLikeLocal(it->second, true);
   }
 
   std::string builtinPointer;
-  if (getBuiltinPointerName(expr, builtinPointer) && builtinPointer == "location" && expr.args.size() == 1) {
-    const Expr &target = expr.args.front();
-    if (target.kind != Expr::Kind::Name) {
+  if (getBuiltinPointerName(expr, builtinPointer) && builtinPointer == "location" &&
+      expr.args().size() == 1) {
+    const Expr &target = expr.args().front();
+    if (target.kind() != Expr::Kind::Name) {
       return false;
     }
-    auto it = localsIn.find(target.name);
+    auto it = localsIn.find(target.name());
     return it != localsIn.end() &&
            (!it->second.structTypeName.empty() || it->second.kind == LocalInfo::Kind::Array ||
             it->second.kind == LocalInfo::Kind::Vector || hasKeyValueKinds(it->second) ||
@@ -447,7 +453,7 @@ bool resolveAggregatePointerLikeCallExpr(
     bool &aggregatePointerLikeOut,
     std::string &error) {
   aggregatePointerLikeOut = false;
-  if (expr.kind != Expr::Kind::Call || !resolveDefinitionCall) {
+  if (expr.kind() != Expr::Kind::Call || !resolveDefinitionCall) {
     return true;
   }
 
@@ -498,7 +504,7 @@ bool resolveReferenceReturnCallExpr(
     bool &referenceReturnOut,
     std::string &error) {
   referenceReturnOut = false;
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || !resolveDefinitionCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || !resolveDefinitionCall) {
     return true;
   }
 
@@ -573,47 +579,47 @@ bool pointerTargetsBytes(const Expr &expr, ConversionsAndCallsOperatorContext &c
       return pointerTypeTextTargetsBytes(typeText);
     }
   }
-  if (expr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(expr.name());
     return it != localsIn.end() &&
            (it->second.kind == LocalInfo::Kind::Pointer || it->second.kind == LocalInfo::Kind::Reference) &&
            it->second.valueKind == LocalInfo::ValueKind::UInt8 && it->second.structTypeName.empty();
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
-  if (expr.isFieldAccess && expr.args.size() == 1) {
-    const std::string receiverStruct = context.inferStructExprPath(expr.args.front(), localsIn);
+  if (expr.isFieldAccess && expr.args().size() == 1) {
+    const std::string receiverStruct = context.inferStructExprPath(expr.args().front(), localsIn);
     LayoutFieldBinding fieldBinding;
     if (!receiverStruct.empty() && context.resolveStructFieldBinding &&
-        context.resolveStructFieldBinding(receiverStruct, expr.name, fieldBinding)) {
+        context.resolveStructFieldBinding(receiverStruct, expr.name(), fieldBinding)) {
       return pointerTypeTextTargetsBytes(fieldBinding.typeName + "<" + fieldBinding.typeTemplateArg + ">");
     }
     return false;
   }
   std::string memoryBuiltin;
   if (getBuiltinMemoryName(expr, memoryBuiltin)) {
-    if (memoryBuiltin == "alloc" && expr.templateArgs.size() == 1) {
-      return unwrapTopLevelUninitializedTypeText(expr.templateArgs.front()) == "u8";
+    if (memoryBuiltin == "alloc" && expr.templateArgs().size() == 1) {
+      return unwrapTopLevelUninitializedTypeText(expr.templateArgs().front()) == "u8";
     }
-    if (memoryBuiltin == "reinterpret" && expr.templateArgs.size() == 1) {
-      return unwrapTopLevelUninitializedTypeText(expr.templateArgs.front()) == "u8";
+    if (memoryBuiltin == "reinterpret" && expr.templateArgs().size() == 1) {
+      return unwrapTopLevelUninitializedTypeText(expr.templateArgs().front()) == "u8";
     }
     if ((memoryBuiltin == "realloc" || memoryBuiltin == "at" || memoryBuiltin == "at_unsafe") &&
-        !expr.args.empty()) {
-      return pointerTargetsBytes(expr.args.front(), context);
+        !expr.args().empty()) {
+      return pointerTargetsBytes(expr.args().front(), context);
     }
     return false;
   }
   std::string builtinName;
-  if (getBuiltinOperatorName(expr, builtinName) && (builtinName == "plus" || builtinName == "minus") &&
-      expr.args.size() == 2) {
-    return pointerTargetsBytes(expr.args.front(), context);
+  if (getBuiltinOperatorName(expr, builtinName) &&
+      (builtinName == "plus" || builtinName == "minus") && expr.args().size() == 2) {
+    return pointerTargetsBytes(expr.args().front(), context);
   }
-  if (isSimpleCallName(expr, "location") && expr.args.size() == 1) {
-    const Expr &target = expr.args.front();
-    if (target.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(target.name);
+  if (isSimpleCallName(expr, "location") && expr.args().size() == 1) {
+    const Expr &target = expr.args().front();
+    if (target.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(target.name());
       return it != localsIn.end() && it->second.kind == LocalInfo::Kind::Value &&
              it->second.valueKind == LocalInfo::ValueKind::UInt8 && it->second.structTypeName.empty();
     }
@@ -655,50 +661,50 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
            static_cast<uint64_t>(value)});
     };
     if (builtin == "free") {
-      if (!expr.templateArgs.empty()) {
+      if (!expr.templateArgs().empty()) {
         error = "free does not take template arguments";
         return false;
       }
-      if (expr.args.size() != 1) {
+      if (expr.args().size() != 1) {
         error = "free requires exactly one argument";
         return false;
       }
-      if (!emitExpr(expr.args.front(), localsIn)) {
+      if (!emitExpr(expr.args().front(), localsIn)) {
         return false;
       }
       instructions.push_back({IrOpcode::HeapFree, 0});
       return true;
     }
     if (builtin == "realloc") {
-      if (!expr.templateArgs.empty()) {
+      if (!expr.templateArgs().empty()) {
         error = "realloc does not take template arguments";
         return false;
       }
-      if (expr.args.size() != 2) {
+      if (expr.args().size() != 2) {
         error = "realloc requires exactly two arguments";
         return false;
       }
-      const LocalInfo::ValueKind countKind = normalizeIndexKind(inferExprKind(expr.args[1], localsIn));
+      const LocalInfo::ValueKind countKind =
+          normalizeIndexKind(inferExprKind(expr.args()[1], localsIn));
       if (!isSupportedIndexKind(countKind)) {
         error = "realloc requires integer count argument";
         return false;
       }
-      if (!emitExpr(expr.args[0], localsIn)) {
+      if (!emitExpr(expr.args()[0], localsIn)) {
         return false;
       }
-      if (!emitExpr(expr.args[1], localsIn)) {
+      if (!emitExpr(expr.args()[1], localsIn)) {
         return false;
       }
 
       int32_t slotCountMultiplier = 1;
-      const std::string structTypeName = inferPointerStructTypePath(
-          expr.args[0],
-          localsIn,
-          inferStructExprPath,
-          resolveStructTypeName,
-          resolveStructFieldInfo,
-          semanticProductTargets,
-          context.currentScopePath);
+      const std::string structTypeName = inferPointerStructTypePath(expr.args()[0],
+                                                                    localsIn,
+                                                                    inferStructExprPath,
+                                                                    resolveStructTypeName,
+                                                                    resolveStructFieldInfo,
+                                                                    semanticProductTargets,
+                                                                    context.currentScopePath);
       if (!structTypeName.empty()) {
         if (!resolveStructSlotCount(structTypeName, slotCountMultiplier)) {
           return false;
@@ -718,20 +724,22 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       return true;
     }
     if (builtin == "at") {
-      if (!expr.templateArgs.empty()) {
+      if (!expr.templateArgs().empty()) {
         error = "at does not take template arguments";
         return false;
       }
-      if (expr.args.size() != 3) {
+      if (expr.args().size() != 3) {
         error = "at requires exactly three arguments";
         return false;
       }
-      const LocalInfo::ValueKind indexKind = normalizeIndexKind(inferExprKind(expr.args[1], localsIn));
+      const LocalInfo::ValueKind indexKind =
+          normalizeIndexKind(inferExprKind(expr.args()[1], localsIn));
       if (!isSupportedIndexKind(indexKind)) {
         error = "at requires integer index argument";
         return false;
       }
-      const LocalInfo::ValueKind countKind = normalizeIndexKind(inferExprKind(expr.args[2], localsIn));
+      const LocalInfo::ValueKind countKind =
+          normalizeIndexKind(inferExprKind(expr.args()[2], localsIn));
       if (!isSupportedIndexKind(countKind)) {
         error = "at requires integer element count argument";
         return false;
@@ -742,19 +750,19 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       }
 
       const int32_t ptrLocal = allocTempLocal();
-      if (!emitExpr(expr.args[0], localsIn)) {
+      if (!emitExpr(expr.args()[0], localsIn)) {
         return false;
       }
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
 
       const int32_t indexLocal = allocTempLocal();
-      if (!emitExpr(expr.args[1], localsIn)) {
+      if (!emitExpr(expr.args()[1], localsIn)) {
         return false;
       }
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
 
       const int32_t countLocal = allocTempLocal();
-      if (!emitExpr(expr.args[2], localsIn)) {
+      if (!emitExpr(expr.args()[2], localsIn)) {
         return false;
       }
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(countLocal)});
@@ -788,14 +796,13 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       instructions[jumpIndexInRange].imm = static_cast<int32_t>(instructions.size());
 
       int32_t slotCountMultiplier = 1;
-      const std::string structTypeName = inferPointerStructTypePath(
-          expr.args[0],
-          localsIn,
-          inferStructExprPath,
-          resolveStructTypeName,
-          resolveStructFieldInfo,
-          semanticProductTargets,
-          context.currentScopePath);
+      const std::string structTypeName = inferPointerStructTypePath(expr.args()[0],
+                                                                    localsIn,
+                                                                    inferStructExprPath,
+                                                                    resolveStructTypeName,
+                                                                    resolveStructFieldInfo,
+                                                                    semanticProductTargets,
+                                                                    context.currentScopePath);
       if (!structTypeName.empty()) {
         if (!resolveStructSlotCount(structTypeName, slotCountMultiplier)) {
           return false;
@@ -804,7 +811,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
 
       instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
       instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
-      if (!pointerTargetsBytes(expr.args[0], context)) {
+      if (!pointerTargetsBytes(expr.args()[0], context)) {
         pushIndexConst(indexKind, slotCountMultiplier * IrSlotBytesI32);
         instructions.push_back({mulForIndex(indexKind), 0});
       }
@@ -812,43 +819,43 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       return true;
     }
     if (builtin == "at_unsafe") {
-      if (!expr.templateArgs.empty()) {
+      if (!expr.templateArgs().empty()) {
         error = "at_unsafe does not take template arguments";
         return false;
       }
-      if (expr.args.size() != 2) {
+      if (expr.args().size() != 2) {
         error = "at_unsafe requires exactly two arguments";
         return false;
       }
-      const LocalInfo::ValueKind indexKind = normalizeIndexKind(inferExprKind(expr.args[1], localsIn));
+      const LocalInfo::ValueKind indexKind =
+          normalizeIndexKind(inferExprKind(expr.args()[1], localsIn));
       if (!isSupportedIndexKind(indexKind)) {
         error = "at_unsafe requires integer index argument";
         return false;
       }
 
-      if (!emitExpr(expr.args[0], localsIn)) {
+      if (!emitExpr(expr.args()[0], localsIn)) {
         return false;
       }
-      if (!emitExpr(expr.args[1], localsIn)) {
+      if (!emitExpr(expr.args()[1], localsIn)) {
         return false;
       }
 
       int32_t slotCountMultiplier = 1;
-      const std::string structTypeName = inferPointerStructTypePath(
-          expr.args[0],
-          localsIn,
-          inferStructExprPath,
-          resolveStructTypeName,
-          resolveStructFieldInfo,
-          semanticProductTargets,
-          context.currentScopePath);
+      const std::string structTypeName = inferPointerStructTypePath(expr.args()[0],
+                                                                    localsIn,
+                                                                    inferStructExprPath,
+                                                                    resolveStructTypeName,
+                                                                    resolveStructFieldInfo,
+                                                                    semanticProductTargets,
+                                                                    context.currentScopePath);
       if (!structTypeName.empty()) {
         if (!resolveStructSlotCount(structTypeName, slotCountMultiplier)) {
           return false;
         }
       }
 
-      if (!pointerTargetsBytes(expr.args[0], context)) {
+      if (!pointerTargetsBytes(expr.args()[0], context)) {
         pushIndexConst(indexKind, slotCountMultiplier * IrSlotBytesI32);
         instructions.push_back({mulForIndex(indexKind), 0});
       }
@@ -856,15 +863,15 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       return true;
     }
     if (builtin == "reinterpret") {
-      if (expr.templateArgs.size() != 1) {
+      if (expr.templateArgs().size() != 1) {
         error = "reinterpret requires exactly one template argument";
         return false;
       }
-      if (expr.args.size() != 1) {
+      if (expr.args().size() != 1) {
         error = "reinterpret requires exactly one argument";
         return false;
       }
-      if (!emitExpr(expr.args.front(), localsIn)) {
+      if (!emitExpr(expr.args().front(), localsIn)) {
         return false;
       }
       return true;
@@ -873,25 +880,27 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       error = "native backend does not support memory intrinsic: " + builtin;
       return false;
     }
-    if (expr.templateArgs.size() != 1) {
+    if (expr.templateArgs().size() != 1) {
       error = "alloc requires exactly one template argument";
       return false;
     }
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       error = "alloc requires exactly one argument";
       return false;
     }
-    const LocalInfo::ValueKind countKind = normalizeIndexKind(inferExprKind(expr.args.front(), localsIn));
+    const LocalInfo::ValueKind countKind =
+        normalizeIndexKind(inferExprKind(expr.args().front(), localsIn));
     if (!isSupportedIndexKind(countKind)) {
       error = "alloc requires integer count argument";
       return false;
     }
-    if (!emitExpr(expr.args.front(), localsIn)) {
+    if (!emitExpr(expr.args().front(), localsIn)) {
       return false;
     }
 
     int32_t slotCountMultiplier = 1;
-    const std::string targetTypeName = unwrapTopLevelUninitializedTypeText(expr.templateArgs.front());
+    const std::string targetTypeName =
+        unwrapTopLevelUninitializedTypeText(expr.templateArgs().front());
     LocalInfo::ValueKind targetKind = valueKindFromTypeName(targetTypeName);
     if (targetKind == LocalInfo::ValueKind::UInt8) {
       // u8 elements are packed: the count is a byte count.
@@ -900,7 +909,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
     }
     if (targetKind == LocalInfo::ValueKind::Unknown) {
       std::string resolvedStructType;
-      if (!resolveStructTypeName(targetTypeName, expr.namespacePrefix, resolvedStructType)) {
+      if (!resolveStructTypeName(targetTypeName, expr.namespacePrefix(), resolvedStructType)) {
         resolvedStructType = inferPointerStructTypePath(
             expr,
             localsIn,
@@ -937,25 +946,25 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
   }
 
   if (getBuiltinPointerName(expr, builtin)) {
-    if (expr.args.size() != 1) {
+    if (expr.args().size() != 1) {
       error = builtin + " requires exactly one argument";
       return false;
     }
     if (builtin == "location") {
-      const Expr &target = expr.args.front();
+      const Expr &target = expr.args().front();
       auto isBorrowedArgsPackAccessTarget = [&](const Expr &candidate) {
         const Expr *receiver = nullptr;
         resolveArgsPackAccessReceiver(candidate, receiver);
-        if (receiver == nullptr || receiver->kind != Expr::Kind::Name) {
+        if (receiver == nullptr || receiver->kind() != Expr::Kind::Name) {
           return false;
         }
-        auto it = localsIn.find(receiver->name);
+        auto it = localsIn.find(receiver->name());
         return it != localsIn.end() &&
                it->second.isArgsPack &&
                it->second.argsPackElementKind == LocalInfo::Kind::Reference;
       };
-      if (target.kind == Expr::Kind::Name) {
-        auto it = localsIn.find(target.name);
+      if (target.kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(target.name());
         if (it == localsIn.end()) {
           error = "location requires a local binding";
           return false;
@@ -970,23 +979,22 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
         }
         return true;
       }
-      if (target.kind == Expr::Kind::Call && isBorrowedArgsPackAccessTarget(target)) {
+      if (target.kind() == Expr::Kind::Call && isBorrowedArgsPackAccessTarget(target)) {
         return emitExpr(target, localsIn);
       }
-      if (target.kind == Expr::Kind::Call && target.isFieldAccess && target.args.size() == 1) {
-        const Expr &receiver = target.args.front();
+      if (target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1) {
+        const Expr &receiver = target.args().front();
         auto inferArgsPackReceiverStruct = [&](const Expr &candidate) {
           std::string accessName;
           const Expr *accessReceiver = nullptr;
-          if (getBuiltinArrayAccessName(candidate, accessName) &&
-              candidate.args.size() == 2 &&
+          if (getBuiltinArrayAccessName(candidate, accessName) && candidate.args().size() == 2 &&
               (accessName == "at" || accessName == "at_unsafe")) {
-            accessReceiver = &candidate.args.front();
+            accessReceiver = &candidate.args().front();
           }
-          if (accessReceiver == nullptr || accessReceiver->kind != Expr::Kind::Name) {
+          if (accessReceiver == nullptr || accessReceiver->kind() != Expr::Kind::Name) {
             return std::string{};
           }
-          auto it = localsIn.find(accessReceiver->name);
+          auto it = localsIn.find(accessReceiver->name());
           if (it == localsIn.end() || !it->second.isArgsPack) {
             return std::string{};
           }
@@ -1002,14 +1010,15 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
         }
         LayoutFieldBinding fieldBinding;
         if (resolveStructFieldBinding &&
-            resolveStructFieldBinding(receiverStruct, target.name, fieldBinding) &&
+            resolveStructFieldBinding(receiverStruct, target.name(), fieldBinding) &&
             normalizeCollectionBindingTypeName(fieldBinding.typeName) == "Reference") {
           int32_t slotOffset = 0;
           int32_t slotCount = 0;
           std::string fieldStructPath;
           if (!resolveStructFieldInfo ||
-              !resolveStructFieldInfo(receiverStruct, target.name, slotOffset, slotCount, fieldStructPath)) {
-            error = "unknown struct field: " + target.name;
+              !resolveStructFieldInfo(
+                  receiverStruct, target.name(), slotOffset, slotCount, fieldStructPath)) {
+            error = "unknown struct field: " + target.name();
             return false;
           }
           if (!emitExpr(receiver, localsIn)) {
@@ -1030,8 +1039,9 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
         int32_t slotCount = 0;
         std::string fieldStructPath;
         if (!resolveStructFieldInfo ||
-            !resolveStructFieldInfo(receiverStruct, target.name, slotOffset, slotCount, fieldStructPath)) {
-          error = "unknown struct field: " + target.name;
+            !resolveStructFieldInfo(
+                receiverStruct, target.name(), slotOffset, slotCount, fieldStructPath)) {
+          error = "unknown struct field: " + target.name();
           return false;
         }
         if (!emitExpr(receiver, localsIn)) {
@@ -1047,7 +1057,8 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
         }
         return true;
       }
-      if (target.kind == Expr::Kind::Call && !target.isMethodCall && resolveDefinitionCall != nullptr) {
+      if (target.kind() == Expr::Kind::Call && !target.isMethodCall &&
+          resolveDefinitionCall != nullptr) {
         bool referenceReturn = false;
         if (!resolveReferenceReturnCallExpr(
                 target, resolveDefinitionCall, semanticProductTargets, referenceReturn, error)) {
@@ -1060,13 +1071,15 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       }
       // `location(at(values, index))` on a local array (or a reference to one): the address of that element slot.
       std::string elementBuiltin;
-      if (target.kind == Expr::Kind::Call && target.args.size() == 2 && !target.isMethodCall &&
-          getBuiltinArrayAccessName(target, elementBuiltin) && (elementBuiltin == "at" || elementBuiltin == "at_unsafe") &&
-          target.args.front().kind == Expr::Kind::Name) {
-        const auto arrayIt = localsIn.find(target.args.front().name);
+      if (target.kind() == Expr::Kind::Call && target.args().size() == 2 && !target.isMethodCall &&
+          getBuiltinArrayAccessName(target, elementBuiltin) &&
+          (elementBuiltin == "at" || elementBuiltin == "at_unsafe") &&
+          target.args().front().kind() == Expr::Kind::Name) {
+        const auto arrayIt = localsIn.find(target.args().front().name());
         if (arrayIt != localsIn.end() &&
             (arrayIt->second.kind == LocalInfo::Kind::Array || arrayIt->second.kind == LocalInfo::Kind::Reference)) {
-          const LocalInfo::ValueKind indexKind = normalizeIndexKind(inferExprKind(target.args[1], localsIn));
+          const LocalInfo::ValueKind indexKind =
+              normalizeIndexKind(inferExprKind(target.args()[1], localsIn));
           if (!isSupportedIndexKind(indexKind)) {
             error = "location of an array element requires an integer index";
             return false;
@@ -1075,7 +1088,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
           instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(arrayIt->second.index)});
           instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(basePtrLocal)});
           const int32_t indexLocal = allocTempLocal();
-          if (!emitExpr(target.args[1], localsIn)) {
+          if (!emitExpr(target.args()[1], localsIn)) {
             return false;
           }
           instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
@@ -1119,7 +1132,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       return false;
     }
 
-    const Expr &pointerExpr = expr.args.front();
+    const Expr &pointerExpr = expr.args().front();
     bool aggregatePointerLike = isAggregatePointerLikeExpr(pointerExpr, localsIn);
     if (builtin == "dereference" && !aggregatePointerLike) {
       if (!resolveAggregatePointerLikeCallExpr(pointerExpr,
@@ -1131,10 +1144,10 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
         return false;
       }
     }
-    if (pointerExpr.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(pointerExpr.name);
+    if (pointerExpr.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(pointerExpr.name());
       if (it == localsIn.end()) {
-        error = "native backend does not know identifier: " + pointerExpr.name;
+        error = "native backend does not know identifier: " + pointerExpr.name();
         return false;
       }
       if (it->second.kind != LocalInfo::Kind::Pointer && it->second.kind != LocalInfo::Kind::Reference) {
@@ -1146,7 +1159,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       // `dereference(call)` of a call that returns `Reference<T>` loads through the address the call yields.
       bool referenceReturn = false;
       if (builtin == "dereference" && !aggregatePointerLike &&
-          pointerExpr.kind == Expr::Kind::Call && !pointerExpr.isMethodCall &&
+          pointerExpr.kind() == Expr::Kind::Call && !pointerExpr.isMethodCall &&
           resolveDefinitionCall != nullptr) {
         const Definition *pointerCallee = resolveDefinitionCall(pointerExpr);
         std::string referentType;

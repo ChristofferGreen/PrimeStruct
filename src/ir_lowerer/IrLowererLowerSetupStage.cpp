@@ -336,7 +336,7 @@ bool registerRealCallOwnedParameters(
     // A borrowed one (`mut`, read-only, or `Reference<vector<T>>`: a direct call passes the caller's record address)
     // needs the same layout and, for `mut`, the element path that assigning to the parameter replaces the caller's
     // record with.
-    if (const auto vectorIt = bodyLocals.find(param.name);
+    if (const auto vectorIt = bodyLocals.find(param.name());
         vectorIt != bodyLocals.end() &&
         ((vectorIt->second.kind == LocalInfo::Kind::Vector && !vectorIt->second.isSoaVector) ||
          (vectorIt->second.kind == LocalInfo::Kind::Reference &&
@@ -344,7 +344,7 @@ bool registerRealCallOwnedParameters(
       LocalInfo &vectorInfo = vectorIt->second;
       std::string elementStructPath;
       bool elementKnown = false;
-      for (const Transform &transform : param.transforms) {
+      for (const Transform &transform : param.transforms()) {
         if (transform.templateArgs.size() != 1) {
           continue;
         }
@@ -364,7 +364,7 @@ bool registerRealCallOwnedParameters(
           continue;
         }
         elementKnown = resolveBuiltinVectorElementStructPath(
-            elementText, param.namespacePrefix, resolveStructTypeName, elementStructPath);
+            elementText, param.namespacePrefix(), resolveStructTypeName, elementStructPath);
         break;
       }
       if (elementKnown && vectorInfo.kind == LocalInfo::Kind::Vector &&
@@ -407,7 +407,7 @@ bool registerRealCallOwnedParameters(
     if (!parameterHasTransform(param, "copy") && !parameterHasTransform(param, "move")) {
       continue;
     }
-    auto ownedIt = bodyLocals.find(param.name);
+    auto ownedIt = bodyLocals.find(param.name());
     // An owned sum (a spawned call's): the body owns its active payload and destroys it, unless it is moved on.
     if (ownedIt != bodyLocals.end() && ownedIt->second.kind == LocalInfo::Kind::Value &&
         !ownedIt->second.structTypeName.empty() && findOwnedSumDefinition) {

@@ -192,8 +192,8 @@ std::string inferBuiltinCollectionReceiverPath(
     return "";
   };
 
-  if (expr.kind == Expr::Kind::Name) {
-    auto fieldIt = knownFields.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto fieldIt = knownFields.find(expr.name());
     if (fieldIt == knownFields.end()) {
       return "";
     }
@@ -204,7 +204,7 @@ std::string inferBuiltinCollectionReceiverPath(
     return normalizeBuiltinCollectionName(fieldType);
   }
 
-  if (expr.kind == Expr::Kind::Call) {
+  if (expr.kind() == Expr::Kind::Call) {
     std::string collectionName;
     if (getBuiltinCollectionName(expr, collectionName)) {
       return normalizeBuiltinCollectionName(collectionName);
@@ -379,15 +379,15 @@ std::string inferStructReturnPathFromDefinitionInternal(
                                     defMap,
                                     bindingInfo,
                                     bindingError)) {
-        knownLocalBindings[stmt.name] = std::move(bindingInfo);
+        knownLocalBindings[stmt.name()] = std::move(bindingInfo);
       }
       continue;
     }
     lastValueStmt = &stmt;
-    if (!isReturnCall(stmt) || stmt.args.size() != 1) {
+    if (!isReturnCall(stmt) || stmt.args().size() != 1) {
       continue;
     }
-    const std::string candidate = inferFromReturnValue(stmt.args.front(), knownLocalBindings);
+    const std::string candidate = inferFromReturnValue(stmt.args().front(), knownLocalBindings);
     if (candidate.empty()) {
       continue;
     }
@@ -415,8 +415,8 @@ std::string inferStructReturnPathFromExprInternal(
     const ExprStringFn &resolveStructLayoutExprPath,
     const std::unordered_map<std::string, const Definition *> &defMap,
     std::unordered_set<std::string> &visitedDefs) {
-  if (expr.kind == Expr::Kind::Name) {
-    auto fieldIt = knownFields.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    auto fieldIt = knownFields.find(expr.name());
     if (fieldIt == knownFields.end()) {
       return "";
     }
@@ -424,10 +424,10 @@ std::string inferStructReturnPathFromExprInternal(
     if ((fieldType == "Reference" || fieldType == "Pointer") && !fieldIt->second.typeTemplateArg.empty()) {
       fieldType = fieldIt->second.typeTemplateArg;
     }
-    const std::string resolved = resolveStructTypePath(fieldType, expr.namespacePrefix);
+    const std::string resolved = resolveStructTypePath(fieldType, expr.namespacePrefix());
     return structNames.count(resolved) > 0 ? resolved : "";
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return "";
   }
   if (isMatchCall(expr)) {
@@ -439,11 +439,11 @@ std::string inferStructReturnPathFromExprInternal(
     return inferStructReturnPathFromExprInternal(
         lowered, knownFields, structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap, visitedDefs);
   }
-  if (isIfCall(expr) && expr.args.size() == 3) {
-    const Expr *thenValue = getEnvelopeValueExpr(expr.args[1], true);
-    const Expr *elseValue = getEnvelopeValueExpr(expr.args[2], true);
-    const Expr &thenExpr = thenValue ? *thenValue : expr.args[1];
-    const Expr &elseExpr = elseValue ? *elseValue : expr.args[2];
+  if (isIfCall(expr) && expr.args().size() == 3) {
+    const Expr *thenValue = getEnvelopeValueExpr(expr.args()[1], true);
+    const Expr *elseValue = getEnvelopeValueExpr(expr.args()[2], true);
+    const Expr &thenExpr = thenValue ? *thenValue : expr.args()[1];
+    const Expr &elseExpr = elseValue ? *elseValue : expr.args()[2];
     const std::string thenPath = inferStructReturnPathFromExprInternal(
         thenExpr, knownFields, structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap, visitedDefs);
     if (thenPath.empty()) {
@@ -454,8 +454,8 @@ std::string inferStructReturnPathFromExprInternal(
     return thenPath == elsePath ? thenPath : "";
   }
   if (const Expr *valueExpr = getEnvelopeValueExpr(expr, false)) {
-    if (isReturnCall(*valueExpr) && !valueExpr->args.empty()) {
-      return inferStructReturnPathFromExprInternal(valueExpr->args.front(),
+    if (isReturnCall(*valueExpr) && !valueExpr->args().empty()) {
+      return inferStructReturnPathFromExprInternal(valueExpr->args().front(),
                                                    knownFields,
                                                    structNames,
                                                    resolveStructTypePath,
@@ -467,12 +467,13 @@ std::string inferStructReturnPathFromExprInternal(
         *valueExpr, knownFields, structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap, visitedDefs);
   }
   if (expr.isMethodCall) {
-    if (expr.args.empty()) {
+    if (expr.args().empty()) {
       return "";
     }
-    std::string receiverStruct = inferBuiltinCollectionReceiverPath(expr.args.front(), knownFields);
+    std::string receiverStruct =
+        inferBuiltinCollectionReceiverPath(expr.args().front(), knownFields);
     if (receiverStruct.empty()) {
-      receiverStruct = inferStructReturnPathFromExprInternal(expr.args.front(),
+      receiverStruct = inferStructReturnPathFromExprInternal(expr.args().front(),
                                                              knownFields,
                                                              structNames,
                                                              resolveStructTypePath,
@@ -483,11 +484,11 @@ std::string inferStructReturnPathFromExprInternal(
     if (receiverStruct.empty()) {
       return "";
     }
-    std::string rawMethodName = expr.name;
+    std::string rawMethodName = expr.name();
     if (!rawMethodName.empty() && rawMethodName.front() == '/') {
       rawMethodName.erase(rawMethodName.begin());
     }
-    const std::string methodName = normalizeCollectionMethodName(expr.name);
+    const std::string methodName = normalizeCollectionMethodName(expr.name());
     std::vector<std::string> candidates = collectionMethodPathCandidates(receiverStruct, methodName, rawMethodName);
     if ((collection_helpers::isCollectionFamilyRoot(receiverStruct, collection_helpers::CollectionFamily::Vector) || collection_helpers::isCollectionFamilyRoot(receiverStruct, collection_helpers::CollectionFamily::Array) || collection_helpers::isCollectionFamilyRoot(receiverStruct, collection_helpers::CollectionFamily::String)) &&
         (methodName == "at" || methodName == "at_unsafe")) {
@@ -512,19 +513,16 @@ std::string inferStructReturnPathFromExprInternal(
   }
 
   const std::string resolvedExprPath = resolveStructLayoutExprPath(expr);
-  if (isCollectionVectorConstructorPath(resolvedExprPath) &&
-      expr.templateArgs.size() == 1) {
-    const std::string specializedVector =
-        resolveSpecializedExperimentalVectorReturnPath(
-            std::string("Vector") + "<" +
-            trimTemplateTypeText(expr.templateArgs.front()) + ">");
+  if (isCollectionVectorConstructorPath(resolvedExprPath) && expr.templateArgs().size() == 1) {
+    const std::string specializedVector = resolveSpecializedExperimentalVectorReturnPath(
+        std::string("Vector") + "<" + trimTemplateTypeText(expr.templateArgs().front()) + ">");
     if (structNames.count(specializedVector) > 0) {
       return specializedVector;
     }
   }
 
   auto resolvedCandidates = collectionHelperPathCandidates(resolveStructLayoutExprPath(expr));
-  if (!expr.isMethodCall && !expr.args.empty()) {
+  if (!expr.isMethodCall && !expr.args().empty()) {
     std::string normalizedPath = resolveStructLayoutExprPath(expr);
     if (!normalizedPath.empty() && normalizedPath.front() != '/') {
       if (normalizedPath.rfind(vectorBuiltinStructNormalizedPath().substr(1) + "/", 0) == 0 ||
@@ -536,10 +534,11 @@ std::string inferStructReturnPathFromExprInternal(
       const std::string suffix = normalizedPath.substr(collectionMemberRoot("vector").size());
       if (suffix == "at" || suffix == "at_unsafe") {
         size_t receiverIndex = 0;
-        if (hasNamedArguments(expr.argNames)) {
+        if (hasNamedArguments(expr.argNames())) {
           bool foundValues = false;
-          for (size_t i = 0; i < expr.args.size(); ++i) {
-            if (i < expr.argNames.size() && expr.argNames[i].has_value() && *expr.argNames[i] == "values") {
+          for (size_t i = 0; i < expr.args().size(); ++i) {
+            if (i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+                *expr.argNames()[i] == "values") {
               receiverIndex = i;
               foundValues = true;
               break;
@@ -549,10 +548,11 @@ std::string inferStructReturnPathFromExprInternal(
             receiverIndex = 0;
           }
         }
-        if (receiverIndex < expr.args.size()) {
-          std::string receiverStruct = inferBuiltinCollectionReceiverPath(expr.args[receiverIndex], knownFields);
+        if (receiverIndex < expr.args().size()) {
+          std::string receiverStruct =
+              inferBuiltinCollectionReceiverPath(expr.args()[receiverIndex], knownFields);
           if (receiverStruct.empty()) {
-            receiverStruct = inferStructReturnPathFromExprInternal(expr.args[receiverIndex],
+            receiverStruct = inferStructReturnPathFromExprInternal(expr.args()[receiverIndex],
                                                                    knownFields,
                                                                    structNames,
                                                                    resolveStructTypePath,

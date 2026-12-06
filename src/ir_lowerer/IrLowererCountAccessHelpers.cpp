@@ -52,12 +52,12 @@ bool resolveEntryArgsParameter(const Definition &entryDef,
     error = "native backend entry parameter must be array<string>";
     return false;
   }
-  if (!param.args.empty()) {
+  if (!param.args().empty()) {
     error = "native backend does not allow entry parameter defaults";
     return false;
   }
   hasEntryArgsOut = true;
-  entryArgsNameOut = param.name;
+  entryArgsNameOut = param.name();
   return true;
 }
 

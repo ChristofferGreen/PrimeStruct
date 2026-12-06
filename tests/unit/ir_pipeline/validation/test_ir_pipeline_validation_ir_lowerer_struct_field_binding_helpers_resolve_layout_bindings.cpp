@@ -12,16 +12,16 @@ TEST_CASE("ir lowerer struct field binding helpers resolve layout bindings") {
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition holderDef;
@@ -44,16 +44,16 @@ TEST_CASE("ir lowerer struct field binding helpers resolve layout bindings") {
   };
 
   primec::Expr literalValue;
-  literalValue.kind = primec::Expr::Kind::Literal;
+  literalValue.setKind(primec::Expr::Kind::Literal);
   literalValue.intWidth = 64;
 
   primec::Expr explicitField;
-  explicitField.kind = primec::Expr::Kind::Call;
+  explicitField.setKind(primec::Expr::Kind::Call);
   explicitField.isBinding = true;
-  explicitField.name = "typed";
+  explicitField.setName("typed");
   primec::Transform explicitType;
   explicitType.name = "i32";
-  explicitField.transforms = {explicitType};
+  explicitField.mutableTransforms() = {explicitType};
   primec::ir_lowerer::LayoutFieldBinding binding;
   std::string error;
   CHECK(primec::ir_lowerer::resolveLayoutFieldBinding(holderDef,
@@ -69,10 +69,10 @@ TEST_CASE("ir lowerer struct field binding helpers resolve layout bindings") {
   CHECK(error.empty());
 
   primec::Expr primitiveField;
-  primitiveField.kind = primec::Expr::Kind::Call;
+  primitiveField.setKind(primec::Expr::Kind::Call);
   primitiveField.isBinding = true;
-  primitiveField.name = "count";
-  primitiveField.args = {literalValue};
+  primitiveField.setName("count");
+  primitiveField.mutableArgs() = {literalValue};
   binding = {};
   error.clear();
   CHECK(primec::ir_lowerer::resolveLayoutFieldBinding(holderDef,
@@ -88,14 +88,14 @@ TEST_CASE("ir lowerer struct field binding helpers resolve layout bindings") {
   CHECK(error.empty());
 
   primec::Expr makeCall;
-  makeCall.kind = primec::Expr::Kind::Call;
-  makeCall.name = "makeA";
+  makeCall.setKind(primec::Expr::Kind::Call);
+  makeCall.setName("makeA");
 
   primec::Expr structField;
-  structField.kind = primec::Expr::Kind::Call;
+  structField.setKind(primec::Expr::Kind::Call);
   structField.isBinding = true;
-  structField.name = "child";
-  structField.args = {makeCall};
+  structField.setName("child");
+  structField.mutableArgs() = {makeCall};
   binding = {};
   error.clear();
   CHECK(primec::ir_lowerer::resolveLayoutFieldBinding(holderDef,
@@ -111,9 +111,9 @@ TEST_CASE("ir lowerer struct field binding helpers resolve layout bindings") {
   CHECK(error.empty());
 
   primec::Expr missingArgField;
-  missingArgField.kind = primec::Expr::Kind::Call;
+  missingArgField.setKind(primec::Expr::Kind::Call);
   missingArgField.isBinding = true;
-  missingArgField.name = "badCount";
+  missingArgField.setName("badCount");
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::resolveLayoutFieldBinding(holderDef,
                                                             missingArgField,
@@ -127,14 +127,14 @@ TEST_CASE("ir lowerer struct field binding helpers resolve layout bindings") {
   CHECK(error == "omitted struct field envelope requires exactly one initializer: /pkg/Holder/badCount");
 
   primec::Expr unresolvedName;
-  unresolvedName.kind = primec::Expr::Kind::Name;
-  unresolvedName.name = "missing";
+  unresolvedName.setKind(primec::Expr::Kind::Name);
+  unresolvedName.setName("missing");
 
   primec::Expr unresolvedField;
-  unresolvedField.kind = primec::Expr::Kind::Call;
+  unresolvedField.setKind(primec::Expr::Kind::Call);
   unresolvedField.isBinding = true;
-  unresolvedField.name = "badType";
-  unresolvedField.args = {unresolvedName};
+  unresolvedField.setName("badType");
+  unresolvedField.mutableArgs() = {unresolvedName};
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::resolveLayoutFieldBinding(holderDef,
                                                             unresolvedField,
@@ -172,32 +172,32 @@ TEST_CASE("ir lowerer struct field binding helpers collect struct layout binding
   structS.transforms = {structTransform};
 
   primec::Expr typedField;
-  typedField.kind = primec::Expr::Kind::Call;
+  typedField.setKind(primec::Expr::Kind::Call);
   typedField.isBinding = true;
-  typedField.name = "typed";
+  typedField.setName("typed");
   primec::Transform typeI32;
   typeI32.name = "i32";
-  typedField.transforms = {typeI32};
+  typedField.mutableTransforms() = {typeI32};
 
   primec::Expr typedRef;
-  typedRef.kind = primec::Expr::Kind::Name;
-  typedRef.name = "typed";
+  typedRef.setKind(primec::Expr::Kind::Name);
+  typedRef.setName("typed");
 
   primec::Expr copiedField;
-  copiedField.kind = primec::Expr::Kind::Call;
+  copiedField.setKind(primec::Expr::Kind::Call);
   copiedField.isBinding = true;
-  copiedField.name = "copied";
-  copiedField.args = {typedRef};
+  copiedField.setName("copied");
+  copiedField.mutableArgs() = {typedRef};
 
   primec::Expr makeCall;
-  makeCall.kind = primec::Expr::Kind::Call;
-  makeCall.name = "makeA";
+  makeCall.setKind(primec::Expr::Kind::Call);
+  makeCall.setName("makeA");
 
   primec::Expr childField;
-  childField.kind = primec::Expr::Kind::Call;
+  childField.setKind(primec::Expr::Kind::Call);
   childField.isBinding = true;
-  childField.name = "child";
-  childField.args = {makeCall};
+  childField.setName("child");
+  childField.mutableArgs() = {makeCall};
 
   structS.statements = {typedField, copiedField, childField};
 
@@ -218,16 +218,16 @@ TEST_CASE("ir lowerer struct field binding helpers collect struct layout binding
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   std::unordered_map<std::string, std::vector<primec::ir_lowerer::LayoutFieldBinding>> fieldsByStruct;
@@ -254,9 +254,9 @@ TEST_CASE("ir lowerer struct field binding helpers collect struct layout binding
   badStruct.namespacePrefix = "/pkg";
   badStruct.transforms = {structTransform};
   primec::Expr badField;
-  badField.kind = primec::Expr::Kind::Call;
+  badField.setKind(primec::Expr::Kind::Call);
   badField.isBinding = true;
-  badField.name = "bad";
+  badField.setName("bad");
   badStruct.statements = {badField};
   badProgram.definitions = {badStruct};
 
@@ -298,21 +298,21 @@ TEST_CASE("ir lowerer struct field binding helpers collect layout bindings from 
   structS.transforms = {structTransform};
 
   primec::Expr typedField;
-  typedField.kind = primec::Expr::Kind::Call;
+  typedField.setKind(primec::Expr::Kind::Call);
   typedField.isBinding = true;
-  typedField.name = "typed";
+  typedField.setName("typed");
   primec::Transform typeI32;
   typeI32.name = "i32";
-  typedField.transforms = {typeI32};
+  typedField.mutableTransforms() = {typeI32};
 
   primec::Expr childCtor;
-  childCtor.kind = primec::Expr::Kind::Call;
-  childCtor.name = "/pkg/A";
+  childCtor.setKind(primec::Expr::Kind::Call);
+  childCtor.setName("/pkg/A");
   primec::Expr childField;
-  childField.kind = primec::Expr::Kind::Call;
+  childField.setKind(primec::Expr::Kind::Call);
   childField.isBinding = true;
-  childField.name = "child";
-  childField.args = {childCtor};
+  childField.setName("child");
+  childField.mutableArgs() = {childCtor};
 
   structS.statements = {typedField, childField};
   program.definitions = {structA, structS};
@@ -342,9 +342,9 @@ TEST_CASE("ir lowerer struct field binding helpers collect layout bindings from 
   badStruct.namespacePrefix = "/pkg";
   badStruct.transforms = {structTransform};
   primec::Expr badField;
-  badField.kind = primec::Expr::Kind::Call;
+  badField.setKind(primec::Expr::Kind::Call);
   badField.isBinding = true;
-  badField.name = "bad";
+  badField.setName("bad");
   badStruct.statements = {badField};
   badProgram.definitions = {badStruct};
 
@@ -387,16 +387,16 @@ TEST_CASE("ir lowerer struct return path helpers infer from definitions") {
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition makeA;
@@ -420,19 +420,19 @@ TEST_CASE("ir lowerer struct return path helpers infer from definitions") {
   mixed.namespacePrefix = "/pkg";
 
   primec::Expr callA;
-  callA.kind = primec::Expr::Kind::Call;
-  callA.name = "makeA";
+  callA.setKind(primec::Expr::Kind::Call);
+  callA.setName("makeA");
 
   primec::Expr callB = callA;
-  callB.name = "makeB";
+  callB.setName("makeB");
 
   primec::Expr retA;
-  retA.kind = primec::Expr::Kind::Call;
-  retA.name = "return";
-  retA.args = {callA};
+  retA.setKind(primec::Expr::Kind::Call);
+  retA.setName("return");
+  retA.mutableArgs() = {callA};
 
   primec::Expr retB = retA;
-  retB.args = {callB};
+  retB.mutableArgs() = {callB};
   mixed.statements = {retA, retB};
 
   std::unordered_map<std::string, const primec::Definition *> defMap = {
@@ -472,16 +472,16 @@ TEST_CASE("ir lowerer struct return path helpers infer from expressions") {
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition makeA;
@@ -516,14 +516,14 @@ TEST_CASE("ir lowerer struct return path helpers infer from expressions") {
   };
 
   primec::Expr receiverName;
-  receiverName.kind = primec::Expr::Kind::Name;
-  receiverName.name = "recv";
+  receiverName.setKind(primec::Expr::Kind::Name);
+  receiverName.setName("recv");
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
+  methodCall.setKind(primec::Expr::Kind::Call);
   methodCall.isMethodCall = true;
-  methodCall.name = "makeA";
-  methodCall.args = {receiverName};
+  methodCall.setName("makeA");
+  methodCall.mutableArgs() = {receiverName};
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(methodCall,
                                                           knownFields,
                                                           structNames,
@@ -532,19 +532,19 @@ TEST_CASE("ir lowerer struct return path helpers infer from expressions") {
                                                           defMap) == "/pkg/A");
 
   primec::Expr callA;
-  callA.kind = primec::Expr::Kind::Call;
-  callA.name = "makeA";
+  callA.setKind(primec::Expr::Kind::Call);
+  callA.setName("makeA");
   primec::Expr callB = callA;
-  callB.name = "makeB";
+  callB.setName("makeB");
 
   primec::Expr cond;
-  cond.kind = primec::Expr::Kind::BoolLiteral;
+  cond.setKind(primec::Expr::Kind::BoolLiteral);
   cond.boolValue = true;
 
   primec::Expr ifExpr;
-  ifExpr.kind = primec::Expr::Kind::Call;
-  ifExpr.name = "if";
-  ifExpr.args = {cond, callA, callA};
+  ifExpr.setKind(primec::Expr::Kind::Call);
+  ifExpr.setName("if");
+  ifExpr.mutableArgs() = {cond, callA, callA};
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(ifExpr,
                                                           knownFields,
                                                           structNames,
@@ -552,7 +552,7 @@ TEST_CASE("ir lowerer struct return path helpers infer from expressions") {
                                                           resolveStructLayoutExprPath,
                                                           defMap) == "/pkg/A");
 
-  ifExpr.args = {cond, callA, callB};
+  ifExpr.mutableArgs() = {cond, callA, callB};
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(ifExpr,
                                                           knownFields,
                                                           structNames,
@@ -572,16 +572,16 @@ TEST_CASE("ir lowerer struct return helpers reject vector alias canonical forwar
         typeName, namespacePrefix, structNames, importAliases);
   };
   const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
-    if (!expr.name.empty() && expr.name[0] == '/') {
-      return expr.name;
+    if (!expr.name().empty() && expr.name()[0] == '/') {
+      return expr.name();
     }
-    if (expr.name.find('/') != std::string::npos) {
-      return "/" + expr.name;
+    if (expr.name().find('/') != std::string::npos) {
+      return "/" + expr.name();
     }
-    if (!expr.namespacePrefix.empty()) {
-      return expr.namespacePrefix + "/" + expr.name;
+    if (!expr.namespacePrefix().empty()) {
+      return expr.namespacePrefix() + "/" + expr.name();
     }
-    return std::string("/pkg/") + expr.name;
+    return std::string("/pkg/") + expr.name();
   };
 
   primec::Definition canonicalAt;
@@ -607,18 +607,18 @@ TEST_CASE("ir lowerer struct return helpers reject vector alias canonical forwar
   const std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr indexLiteral;
-  indexLiteral.kind = primec::Expr::Kind::Literal;
+  indexLiteral.setKind(primec::Expr::Kind::Literal);
   indexLiteral.intWidth = 32;
-  indexLiteral.literalValue = 0;
+  indexLiteral.setLiteralValue(0);
 
   primec::Expr aliasAt;
-  aliasAt.kind = primec::Expr::Kind::Call;
-  aliasAt.name = "/vector/at";
-  aliasAt.args = {valuesName, indexLiteral};
+  aliasAt.setKind(primec::Expr::Kind::Call);
+  aliasAt.setName("/vector/at");
+  aliasAt.mutableArgs() = {valuesName, indexLiteral};
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(aliasAt,
                                                           knownFields,
                                                           structNames,
@@ -627,10 +627,10 @@ TEST_CASE("ir lowerer struct return helpers reject vector alias canonical forwar
                                                           defMap).empty());
 
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
+  methodCall.setKind(primec::Expr::Kind::Call);
   methodCall.isMethodCall = true;
-  methodCall.name = "/vector/tag";
-  methodCall.args = {aliasAt};
+  methodCall.setName("/vector/tag");
+  methodCall.mutableArgs() = {aliasAt};
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(methodCall,
                                                           knownFields,
                                                           structNames,
@@ -638,7 +638,7 @@ TEST_CASE("ir lowerer struct return helpers reject vector alias canonical forwar
                                                           resolveStructLayoutExprPath,
                                                           defMap).empty());
 
-  methodCall.name = "/std/collections/vector/missing";
+  methodCall.setName("/std/collections/vector/missing");
   CHECK(primec::ir_lowerer::inferStructReturnPathFromExpr(methodCall,
                                                           knownFields,
                                                           structNames,

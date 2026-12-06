@@ -6,8 +6,8 @@ TEST_CASE("ir lowerer inline param helper rejects variadic reference packs witho
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Literal;
-  firstArg.literalValue = 7;
+  firstArg.setKind(primec::Expr::Kind::Literal);
+  firstArg.setLiteralValue(7);
 
   int32_t nextLocal = 3;
   primec::ir_lowerer::LocalMap calleeLocals;
@@ -42,8 +42,8 @@ TEST_CASE("ir lowerer inline param helper rejects variadic pointer packs without
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Literal;
-  firstArg.literalValue = 7;
+  firstArg.setKind(primec::Expr::Kind::Literal);
+  firstArg.setLiteralValue(7);
 
   int32_t nextLocal = 3;
   primec::ir_lowerer::LocalMap calleeLocals;
@@ -78,46 +78,46 @@ TEST_CASE("ir lowerer inline param helper materializes pointer packs from borrow
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr sourceName;
-  sourceName.kind = primec::Expr::Kind::Name;
-  sourceName.name = "source";
+  sourceName.setKind(primec::Expr::Kind::Name);
+  sourceName.setName("source");
 
   primec::Expr indexZero;
-  indexZero.kind = primec::Expr::Kind::Literal;
-  indexZero.literalValue = 0;
+  indexZero.setKind(primec::Expr::Kind::Literal);
+  indexZero.setLiteralValue(0);
   primec::Expr indexOne;
-  indexOne.kind = primec::Expr::Kind::Literal;
-  indexOne.literalValue = 1;
+  indexOne.setKind(primec::Expr::Kind::Literal);
+  indexOne.setLiteralValue(1);
   primec::Expr indexTwo;
-  indexTwo.kind = primec::Expr::Kind::Literal;
-  indexTwo.literalValue = 2;
+  indexTwo.setKind(primec::Expr::Kind::Literal);
+  indexTwo.setLiteralValue(2);
 
   primec::Expr firstAccess;
-  firstAccess.kind = primec::Expr::Kind::Call;
-  firstAccess.name = "at";
-  firstAccess.args = {sourceName, indexZero};
+  firstAccess.setKind(primec::Expr::Kind::Call);
+  firstAccess.setName("at");
+  firstAccess.mutableArgs() = {sourceName, indexZero};
   primec::Expr secondAccess;
-  secondAccess.kind = primec::Expr::Kind::Call;
-  secondAccess.name = "at";
+  secondAccess.setKind(primec::Expr::Kind::Call);
+  secondAccess.setName("at");
   secondAccess.isMethodCall = true;
-  secondAccess.args = {sourceName, indexOne};
+  secondAccess.mutableArgs() = {sourceName, indexOne};
   primec::Expr thirdAccess;
-  thirdAccess.kind = primec::Expr::Kind::Call;
-  thirdAccess.name = "at_unsafe";
+  thirdAccess.setKind(primec::Expr::Kind::Call);
+  thirdAccess.setName("at_unsafe");
   thirdAccess.isMethodCall = true;
-  thirdAccess.args = {sourceName, indexTwo};
+  thirdAccess.mutableArgs() = {sourceName, indexTwo};
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Call;
-  firstArg.name = "location";
-  firstArg.args = {firstAccess};
+  firstArg.setKind(primec::Expr::Kind::Call);
+  firstArg.setName("location");
+  firstArg.mutableArgs() = {firstAccess};
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Call;
-  secondArg.name = "location";
-  secondArg.args = {secondAccess};
+  secondArg.setKind(primec::Expr::Kind::Call);
+  secondArg.setName("location");
+  secondArg.mutableArgs() = {secondAccess};
   primec::Expr thirdArg;
-  thirdArg.kind = primec::Expr::Kind::Call;
-  thirdArg.name = "location";
-  thirdArg.args = {thirdAccess};
+  thirdArg.setKind(primec::Expr::Kind::Call);
+  thirdArg.setName("location");
+  thirdArg.mutableArgs() = {thirdAccess};
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo sourceInfo;
@@ -167,13 +167,13 @@ TEST_CASE("ir lowerer inline param helper materializes pointer packs from borrow
               [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return true; },
           .emitExpr =
               [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
-                if (arg.args.empty()) {
+                if (arg.args().empty()) {
                   return false;
                 }
-                const primec::Expr &access = arg.args.front();
-                const uint64_t marker = access.name == "at_unsafe" ? 92u
-                                        : access.isMethodCall      ? 91u
-                                                                   : 90u;
+                const primec::Expr &access = arg.args().front();
+                const uint64_t marker = access.name() == "at_unsafe" ? 92u
+                                        : access.isMethodCall        ? 91u
+                                                                     : 90u;
                 instructions.push_back({primec::IrOpcode::LoadLocal, marker});
                 return true;
               },
@@ -189,8 +189,8 @@ TEST_CASE("ir lowerer inline param helper materializes pointer packs from borrow
                  primec::ir_lowerer::LocalInfo &infoOut,
                  std::string &infoError) {
                 infoOut = {};
-                if (argExpr.kind != primec::Expr::Kind::Call ||
-                    (argExpr.name != "at" && argExpr.name != "at_unsafe")) {
+                if (argExpr.kind() != primec::Expr::Kind::Call ||
+                    (argExpr.name() != "at" && argExpr.name() != "at_unsafe")) {
                   infoError = "expected borrowed pack access";
                   return false;
                 }
@@ -221,8 +221,8 @@ TEST_CASE("ir lowerer inline param helper materializes mixed variadic forwarding
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Literal;
-  firstArg.literalValue = 99;
+  firstArg.setKind(primec::Expr::Kind::Literal);
+  firstArg.setLiteralValue(99);
   primec::Expr spreadArg = primec::validation_test_support::makeSpreadNameExpr("source");
 
   primec::ir_lowerer::LocalMap callerLocals;
@@ -324,11 +324,11 @@ TEST_CASE("ir lowerer inline param helper materializes string variadic args pack
   std::string error;
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::StringLiteral;
-  firstArg.stringValue = "alpha";
+  firstArg.setKind(primec::Expr::Kind::StringLiteral);
+  firstArg.setStringValue("alpha");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::StringLiteral;
-  secondArg.stringValue = "beta";
+  secondArg.setKind(primec::Expr::Kind::StringLiteral);
+  secondArg.setStringValue("beta");
   const std::vector<const primec::Expr *> packedArgs = {&firstArg, &secondArg};
 
   REQUIRE(primec::ir_lowerer::emitInlineDefinitionCallParameters(
@@ -355,7 +355,7 @@ TEST_CASE("ir lowerer inline param helper materializes string variadic args pack
                   int32_t &indexOut,
                   bool &argvCheckedOut) {
                 sourceOut = primec::ir_lowerer::LocalInfo::StringSource::TableIndex;
-                indexOut = (arg.stringValue == "alpha") ? 11 : 17;
+                indexOut = (arg.stringValue() == "alpha") ? 11 : 17;
                 argvCheckedOut = true;
                 instructions.push_back(
                     {primec::IrOpcode::PushI32, static_cast<uint64_t>(indexOut)});
@@ -406,11 +406,11 @@ TEST_CASE("ir lowerer inline param helper materializes vector variadic args pack
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   int32_t nextLocal = 3;
   primec::ir_lowerer::LocalMap calleeLocals;
@@ -436,7 +436,7 @@ TEST_CASE("ir lowerer inline param helper materializes vector variadic args pack
       error,
       [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
         instructions.push_back(
-            {primec::IrOpcode::LoadLocal, static_cast<uint64_t>(arg.name == "left" ? 21 : 22)});
+            {primec::IrOpcode::LoadLocal, static_cast<uint64_t>(arg.name() == "left" ? 21 : 22)});
         return true;
       }));
 
@@ -469,11 +469,11 @@ TEST_CASE("ir lowerer inline param helper materializes array variadic args packs
   primec::Expr valuesParam = primec::validation_test_support::makeBindingNameExpr("values");
 
   primec::Expr firstArg;
-  firstArg.kind = primec::Expr::Kind::Name;
-  firstArg.name = "left";
+  firstArg.setKind(primec::Expr::Kind::Name);
+  firstArg.setName("left");
   primec::Expr secondArg;
-  secondArg.kind = primec::Expr::Kind::Name;
-  secondArg.name = "right";
+  secondArg.setKind(primec::Expr::Kind::Name);
+  secondArg.setName("right");
 
   int32_t nextLocal = 3;
   primec::ir_lowerer::LocalMap calleeLocals;
@@ -499,7 +499,7 @@ TEST_CASE("ir lowerer inline param helper materializes array variadic args packs
       error,
       [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
         instructions.push_back(
-            {primec::IrOpcode::LoadLocal, static_cast<uint64_t>(arg.name == "left" ? 21 : 22)});
+            {primec::IrOpcode::LoadLocal, static_cast<uint64_t>(arg.name() == "left" ? 21 : 22)});
         return true;
       }));
 

@@ -13,10 +13,10 @@ namespace {
 
 Expr makeCallExpr(const std::string &name, Expr arg) {
   Expr call;
-  call.kind = Expr::Kind::Call;
-  call.name = name;
-  call.args.push_back(std::move(arg));
-  call.argNames.push_back(std::nullopt);
+  call.setKind(Expr::Kind::Call);
+  call.setName(name);
+  call.mutableArgs().push_back(std::move(arg));
+  call.mutableArgNames().push_back(std::nullopt);
   return call;
 }
 
@@ -45,12 +45,12 @@ bool emitReflectionCloneHelper(ReflectionGeneratedHelperContext &context) {
   helper.parameters.push_back(makeTypeBinding("value", context.def.fullPath, helper.namespacePrefix));
 
   Expr cloneCall;
-  cloneCall.kind = Expr::Kind::Call;
+  cloneCall.setKind(Expr::Kind::Call);
   cloneCall.isBraceConstructor = true;
-  cloneCall.name = context.def.fullPath;
+  cloneCall.setName(context.def.fullPath);
   for (const auto &fieldName : context.fieldNames) {
-    cloneCall.args.push_back(makeFieldAccessExpr("value", fieldName));
-    cloneCall.argNames.push_back(std::nullopt);
+    cloneCall.mutableArgs().push_back(makeFieldAccessExpr("value", fieldName));
+    cloneCall.mutableArgNames().push_back(std::nullopt);
   }
   helper.returnExpr = std::move(cloneCall);
   helper.hasReturnStatement = true;

@@ -511,27 +511,33 @@ private:
   }
 
   bool rewriteExpr(Expr &expr, const std::string &scope, const std::set<std::string> &shadow) {
-    if (!rewriteTransforms(expr.transforms, scope, shadow)) {
+    if (!expr.transforms().empty() && !rewriteTransforms(expr.mutableTransforms(), scope, shadow)) {
       return false;
     }
-    if (expr.kind == Expr::Kind::Call && expr.isBraceConstructor && !expr.isBinding) {
-      if (!rewriteTypeName(expr.name, expr.templateArgs, expr.templateArgDetails, scope, shadow)) {
+    if (expr.kind() == Expr::Kind::Call && expr.isBraceConstructor && !expr.isBinding) {
+      if (!rewriteTypeName(expr.mutableName(),
+                           expr.mutableTemplateArgs(),
+                           expr.mutableTemplateArgDetails(),
+                           scope,
+                           shadow)) {
         return false;
       }
-    } else if (!rewriteArgs(expr.templateArgs, expr.templateArgDetails, scope, shadow)) {
+    } else if ((!expr.templateArgs().empty() || !expr.templateArgDetails().empty()) &&
+               !rewriteArgs(
+                   expr.mutableTemplateArgs(), expr.mutableTemplateArgDetails(), scope, shadow)) {
       return false;
     }
-    for (Expr &arg : expr.args) {
+    for (Expr &arg : expr.mutableArgsSpan()) {
       if (!rewriteExpr(arg, scope, shadow)) {
         return false;
       }
     }
-    for (Expr &arg : expr.bodyArguments) {
+    for (Expr &arg : expr.mutableBodyArgumentsSpan()) {
       if (!rewriteExpr(arg, scope, shadow)) {
         return false;
       }
     }
-    for (Expr &init : expr.lambdaInitCaptures) {
+    for (Expr &init : expr.mutableLambdaInitCapturesSpan()) {
       if (!rewriteExpr(init, scope, shadow)) {
         return false;
       }

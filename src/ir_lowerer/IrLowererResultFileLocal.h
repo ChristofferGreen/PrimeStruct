@@ -22,8 +22,9 @@ namespace primec::ir_lowerer {
 namespace result_helpers_file_local {
 
 inline bool isResultBuiltinCall(const Expr &expr, const std::string &name, size_t argCount) {
-  return expr.kind == Expr::Kind::Call && expr.name == name && expr.args.size() == argCount &&
-         !expr.args.empty() && expr.args.front().kind == Expr::Kind::Name && expr.args.front().name == "Result";
+  return expr.kind() == Expr::Kind::Call && expr.name() == name && expr.args().size() == argCount &&
+         !expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
+         expr.args().front().name() == "Result";
 }
 
 inline void assignSemanticResultError(std::string *errorOut, const std::string &message) {
@@ -33,17 +34,17 @@ inline void assignSemanticResultError(std::string *errorOut, const std::string &
 }
 
 inline std::string describeSemanticResultCall(const Expr &expr) {
-  return expr.name.empty() ? "<call>" : expr.name;
+  return expr.name().empty() ? "<call>" : expr.name();
 }
 
 inline std::string resolveScopedExprPath(const Expr &expr) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return {};
   }
-  if (!expr.namespacePrefix.empty()) {
-    return expr.namespacePrefix + "/" + expr.name;
+  if (!expr.namespacePrefix().empty()) {
+    return expr.namespacePrefix() + "/" + expr.name();
   }
-  return expr.name;
+  return expr.name();
 }
 
 inline bool isSemanticFileHandleTypeText(const std::string &typeText) {

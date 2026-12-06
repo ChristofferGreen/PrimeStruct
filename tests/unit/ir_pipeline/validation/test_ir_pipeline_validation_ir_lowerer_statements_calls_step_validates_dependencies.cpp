@@ -4,8 +4,8 @@ TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
 TEST_CASE("ir lowerer statements/calls step validates dependencies") {
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Name;
-  stmt.name = "value";
+  stmt.setKind(primec::Expr::Kind::Name);
+  stmt.setName("value");
 
   primec::ir_lowerer::LocalMap locals;
   std::vector<primec::IrInstruction> instructions;
@@ -101,8 +101,8 @@ TEST_CASE("ir lowerer statements entry-statement step appends source ranges") {
   function.instructions.push_back({primec::IrOpcode::PushI32, 1});
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Literal;
-  stmt.literalValue = 7;
+  stmt.setKind(primec::Expr::Kind::Literal);
+  stmt.setLiteralValue(7);
   stmt.sourceLine = 42;
   stmt.sourceColumn = 8;
 
@@ -114,7 +114,7 @@ TEST_CASE("ir lowerer statements entry-statement step appends source ranges") {
           .function = &function,
           .emitStatement = [&](const primec::Expr &entryStmt) {
             ++emitCalls;
-            CHECK(entryStmt.literalValue == 7);
+            CHECK(entryStmt.literalValue() == 7);
             function.instructions.push_back({primec::IrOpcode::PushI32, 7});
             return true;
           },
@@ -182,8 +182,8 @@ TEST_CASE("ir lowerer inline-call statement step appends source ranges") {
   function.instructions.push_back({primec::IrOpcode::PushI32, 1});
 
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Literal;
-  stmt.literalValue = 9;
+  stmt.setKind(primec::Expr::Kind::Literal);
+  stmt.setLiteralValue(9);
   stmt.sourceLine = 30;
   stmt.sourceColumn = 6;
 
@@ -195,7 +195,7 @@ TEST_CASE("ir lowerer inline-call statement step appends source ranges") {
           .function = &function,
           .emitStatement = [&](const primec::Expr &inlineStmt) {
             ++emitCalls;
-            CHECK(inlineStmt.literalValue == 9);
+            CHECK(inlineStmt.literalValue() == 9);
             function.instructions.push_back({primec::IrOpcode::PushI32, 9});
             return true;
           },
@@ -339,11 +339,11 @@ TEST_CASE("ir lowerer inline-call active-context step runs statements and cleanu
   primec::Definition callee;
   callee.fullPath = "/callee";
   primec::Expr firstStmt;
-  firstStmt.kind = primec::Expr::Kind::Literal;
-  firstStmt.literalValue = 1;
+  firstStmt.setKind(primec::Expr::Kind::Literal);
+  firstStmt.setLiteralValue(1);
   callee.statements.push_back(firstStmt);
   primec::Expr secondStmt = firstStmt;
-  secondStmt.literalValue = 2;
+  secondStmt.setLiteralValue(2);
   callee.statements.push_back(secondStmt);
 
   bool active = false;
@@ -412,8 +412,8 @@ TEST_CASE("ir lowerer inline-call active-context step restores context on failur
   primec::Definition callee;
   callee.fullPath = "/callee";
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Literal;
-  stmt.literalValue = 1;
+  stmt.setKind(primec::Expr::Kind::Literal);
+  stmt.setLiteralValue(1);
   callee.statements.push_back(stmt);
 
   bool active = false;

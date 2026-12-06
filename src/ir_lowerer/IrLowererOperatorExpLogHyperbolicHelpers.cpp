@@ -29,7 +29,7 @@ emitExpOperatorExpr(const Expr &expr,
   int32_t tempSum = allocTempLocal();
   int32_t tempIter = allocTempLocal();
 
-  if (!emitExpr(expr.args.front(), localsIn)) {
+  if (!emitExpr(expr.args().front(), localsIn)) {
     return OperatorArcHyperbolicEmitResult::Error;
   }
   fe.store(tempX);
@@ -85,7 +85,7 @@ emitLogOperatorExpr(const Expr &expr,
   int32_t tempOut = allocTempLocal();
   int32_t tempK = allocTempLocal();
 
-  if (!emitExpr(expr.args.front(), localsIn)) {
+  if (!emitExpr(expr.args().front(), localsIn)) {
     return OperatorArcHyperbolicEmitResult::Error;
   }
   fe.store(tempX);
@@ -184,7 +184,7 @@ emitHyperbolicOperatorExpr(const Expr &expr,
   int32_t tempExpPos = allocTempLocal();
   int32_t tempExpNeg = allocTempLocal();
 
-  if (!emitExpr(expr.args.front(), localsIn)) {
+  if (!emitExpr(expr.args().front(), localsIn)) {
     return OperatorArcHyperbolicEmitResult::Error;
   }
   fe.store(tempX);
@@ -240,7 +240,7 @@ emitArcHyperbolicBuiltinExpr(const Expr &expr,
   }
   fe.useFloatKind(argKind);
   int32_t tempX = allocTempLocal();
-  if (!emitExpr(expr.args.front(), localsIn)) {
+  if (!emitExpr(expr.args().front(), localsIn)) {
     return OperatorArcHyperbolicEmitResult::Error;
   }
   fe.store(tempX);

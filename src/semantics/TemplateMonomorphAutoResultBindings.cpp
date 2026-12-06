@@ -40,14 +40,14 @@ bool sumIsVisible(const InferenceScope &scope) {
 }
 
 bool isResultCall(const Expr &expr, const char *name, size_t argCount) {
-  if (expr.kind != Expr::Kind::Call || !expr.isMethodCall || expr.name != name ||
-      expr.args.size() != argCount || !expr.templateArgs.empty() || expr.hasBodyArguments ||
-      !expr.bodyArguments.empty()) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.name() != name ||
+      expr.args().size() != argCount || !expr.templateArgs().empty() || expr.hasBodyArguments ||
+      !expr.bodyArguments().empty()) {
     return false;
   }
-  const Expr &receiver = expr.args.front();
-  return receiver.kind == Expr::Kind::Name &&
-         semantics::normalizeBindingTypeName(receiver.name) == "Result";
+  const Expr &receiver = expr.args().front();
+  return receiver.kind() == Expr::Kind::Name &&
+         semantics::normalizeBindingTypeName(receiver.name()) == "Result";
 }
 
 // `Result<T, E>` or `Result<E>` as written in a `return<...>` transform.
@@ -123,48 +123,48 @@ void collectReturnedExprs(const std::vector<Expr> &statements,
                           const InferenceScope &scope,
                           std::vector<std::pair<const Expr *, LocalTypeMap>> &returned) {
   for (const Expr &stmt : statements) {
-    if (stmt.kind != Expr::Kind::Call) {
+    if (stmt.kind() != Expr::Kind::Call) {
       continue;
     }
     if (semantics::isReturnCall(stmt)) {
-      if (stmt.args.size() == 1) {
-        returned.emplace_back(&stmt.args.front(), locals);
+      if (stmt.args().size() == 1) {
+        returned.emplace_back(&stmt.args().front(), locals);
       }
       continue;
     }
     if (stmt.isBinding) {
       semantics::BindingInfo info;
       if (extractExplicitBindingType(stmt, info) && info.typeName != "auto") {
-        locals[stmt.name] = info;
-      } else if (stmt.args.size() == 1 && inferBindingTypeForMonomorph(stmt.args.front(),
-                                                                       scope.params,
-                                                                       locals,
-                                                                       scope.allowMathBare,
-                                                                       scope.ctx,
-                                                                       info)) {
-        locals[stmt.name] = info;
+        locals[stmt.name()] = info;
+      } else if (stmt.args().size() == 1 && inferBindingTypeForMonomorph(stmt.args().front(),
+                                                                         scope.params,
+                                                                         locals,
+                                                                         scope.allowMathBare,
+                                                                         scope.ctx,
+                                                                         info)) {
+        locals[stmt.name()] = info;
       }
       continue;
     }
     // `if(...) { return(...) }`: the branches are bodies of their own; their bindings stay inside.
-    for (const Expr &arg : stmt.args) {
-      if (arg.kind == Expr::Kind::Call && !arg.bodyArguments.empty()) {
-        collectReturnedExprs(arg.bodyArguments, locals, scope, returned);
+    for (const Expr &arg : stmt.args()) {
+      if (arg.kind() == Expr::Kind::Call && !arg.bodyArguments().empty()) {
+        collectReturnedExprs(arg.bodyArguments(), locals, scope, returned);
       }
     }
-    collectReturnedExprs(stmt.bodyArguments, locals, scope, returned);
+    collectReturnedExprs(stmt.bodyArguments(), locals, scope, returned);
   }
 }
 
 std::optional<LocalTypeMap>
 lambdaLocals(const Expr &lambda, const LocalTypeMap &locals, const InferenceScope &scope) {
   LocalTypeMap lambdaScope = locals;
-  for (const Expr &param : lambda.args) {
+  for (const Expr &param : lambda.args()) {
     semantics::BindingInfo info;
     if (!extractExplicitBindingType(param, info) || info.typeName == "auto") {
       return std::nullopt;
     }
-    lambdaScope[param.name] = info;
+    lambdaScope[param.name()] = info;
   }
   (void)scope;
   return lambdaScope;
@@ -183,7 +183,7 @@ std::optional<ResultParts> lambdaReturnParts(const Expr &lambda,
     return std::nullopt;
   }
   std::vector<std::pair<const Expr *, LocalTypeMap>> returned;
-  collectReturnedExprs(lambda.bodyArguments, *bodyLocals, scope, returned);
+  collectReturnedExprs(lambda.bodyArguments(), *bodyLocals, scope, returned);
   if (returned.empty()) {
     return std::nullopt;
   }
@@ -219,8 +219,8 @@ std::optional<ResultParts> lambdaReturnParts(const Expr &lambda,
 
 std::optional<ResultParts>
 resultPartsOf(const Expr &expr, const LocalTypeMap &locals, const InferenceScope &scope) {
-  if (expr.kind == Expr::Kind::Name) {
-    const auto localIt = locals.find(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    const auto localIt = locals.find(expr.name());
     if (localIt == locals.end()) {
       return std::nullopt;
     }
@@ -233,13 +233,13 @@ resultPartsOf(const Expr &expr, const LocalTypeMap &locals, const InferenceScope
     }
     ResultParts parts;
     parts.errorType = errorType;
-    if (expr.args.size() == 1) {
+    if (expr.args().size() == 1) {
       parts.hasValue = false;
       return parts;
     }
     semantics::BindingInfo payload;
     if (!inferBindingTypeForMonomorph(
-            expr.args.back(), scope.params, locals, scope.allowMathBare, scope.ctx, payload)) {
+            expr.args().back(), scope.params, locals, scope.allowMathBare, scope.ctx, payload)) {
       return std::nullopt;
     }
     parts.valueType = bindingTypeToString(payload);
@@ -252,11 +252,12 @@ resultPartsOf(const Expr &expr, const LocalTypeMap &locals, const InferenceScope
   if (!isMap && !isResultCall(expr, "and_then", 3)) {
     return std::nullopt;
   }
-  const std::optional<ResultParts> source = resultPartsOf(expr.args[1], locals, scope);
+  const std::optional<ResultParts> source = resultPartsOf(expr.args()[1], locals, scope);
   if (!source.has_value() || !source->hasValue) {
     return std::nullopt;
   }
-  const std::optional<ResultParts> mapped = lambdaReturnParts(expr.args[2], locals, scope, !isMap);
+  const std::optional<ResultParts> mapped =
+      lambdaReturnParts(expr.args()[2], locals, scope, !isMap);
   if (!mapped.has_value() || !mapped->hasValue) {
     return std::nullopt;
   }
@@ -274,11 +275,11 @@ void materializeAutoResultBindingType(Expr &binding,
                                       const std::string &namespacePrefix,
                                       bool allowMathBare,
                                       Context &ctx) {
-  if (!binding.isBinding || binding.args.size() != 1) {
+  if (!binding.isBinding || binding.args().size() != 1) {
     return;
   }
   Transform *autoTransform = nullptr;
-  for (Transform &transform : binding.transforms) {
+  for (Transform &transform : binding.mutableTransformsSpan()) {
     if (transform.name == "auto" && transform.templateArgs.empty() && transform.arguments.empty()) {
       autoTransform = &transform;
     }
@@ -286,7 +287,7 @@ void materializeAutoResultBindingType(Expr &binding,
   if (autoTransform == nullptr) {
     return;
   }
-  const Expr &initializer = binding.args.front();
+  const Expr &initializer = binding.args().front();
   if (!isResultCall(initializer, "ok", 1) && !isResultCall(initializer, "ok", 2) &&
       !isResultCall(initializer, "map", 3) && !isResultCall(initializer, "and_then", 3)) {
     return;
@@ -302,23 +303,23 @@ void materializeAutoResultBindingType(Expr &binding,
   }
   // The source of a combinator is a stdlib sum too: a packed `Result.ok(x)` there is written as the sum helper.
   if ((isResultCall(initializer, "map", 3) || isResultCall(initializer, "and_then", 3)) &&
-      isResultCall(initializer.args[1], "ok", 2)) {
+      isResultCall(initializer.args()[1], "ok", 2)) {
     const std::optional<ResultParts> sourceParts =
-        resultPartsOf(initializer.args[1], locals, scope);
+        resultPartsOf(initializer.args()[1], locals, scope);
     if (!sourceParts.has_value() || !sourceParts->hasValue) {
       return;
     }
-    Expr &source = binding.args.front().args[1];
+    Expr &source = binding.mutableArgs().front().mutableArgs()[1];
     Expr sumOk;
-    sumOk.kind = Expr::Kind::Call;
-    sumOk.name = "/std/result/ok";
-    sumOk.sourceName = source.sourceName;
+    sumOk.setKind(Expr::Kind::Call);
+    sumOk.setName("/std/result/ok");
+    sumOk.setSourceName(source.sourceName());
     sumOk.sourceLine = source.sourceLine;
     sumOk.sourceColumn = source.sourceColumn;
-    sumOk.namespacePrefix = source.namespacePrefix;
-    sumOk.templateArgs = {sourceParts->valueType, sourceParts->errorType};
-    sumOk.args.push_back(source.args.back());
-    sumOk.argNames.push_back(std::nullopt);
+    sumOk.setNamespacePrefix(source.namespacePrefix());
+    sumOk.mutableTemplateArgs() = {sourceParts->valueType, sourceParts->errorType};
+    sumOk.mutableArgs().push_back(source.args().back());
+    sumOk.mutableArgNames().push_back(std::nullopt);
     source = std::move(sumOk);
   }
   autoTransform->name = "Result";

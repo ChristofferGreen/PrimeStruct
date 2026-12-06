@@ -303,8 +303,8 @@ struct TypeCheckerTestHarness {
 
 Expr intLiteral(uint64_t value) {
   Expr expr;
-  expr.kind = Expr::Kind::Literal;
-  expr.literalValue = value;
+  expr.setKind(Expr::Kind::Literal);
+  expr.setLiteralValue(value);
   expr.intWidth = 32;
   expr.isUnsigned = false;
   return expr;
@@ -325,9 +325,9 @@ TEST_CASE("TypeChecker runs semantic passes directly without SemanticsValidator"
   Expr retVal = intLiteral(7);
   helper.returnExpr = retVal;
   Expr helperRet;
-  helperRet.kind = Expr::Kind::Call;
-  helperRet.name = "return";
-  helperRet.args.push_back(retVal);
+  helperRet.setKind(Expr::Kind::Call);
+  helperRet.setName("return");
+  helperRet.mutableArgs().push_back(retVal);
   helper.statements.push_back(helperRet);
   helper.hasReturnStatement = true;
 
@@ -339,13 +339,13 @@ TEST_CASE("TypeChecker runs semantic passes directly without SemanticsValidator"
   mainReturn.templateArgs = {"i32"};
   mainDef.transforms.push_back(mainReturn);
   Expr callCompute;
-  callCompute.kind = Expr::Kind::Call;
-  callCompute.name = "compute";
+  callCompute.setKind(Expr::Kind::Call);
+  callCompute.setName("compute");
   mainDef.returnExpr = callCompute;
   Expr mainRet;
-  mainRet.kind = Expr::Kind::Call;
-  mainRet.name = "return";
-  mainRet.args.push_back(callCompute);
+  mainRet.setKind(Expr::Kind::Call);
+  mainRet.setName("return");
+  mainRet.mutableArgs().push_back(callCompute);
   mainDef.statements.push_back(mainRet);
   mainDef.hasReturnStatement = true;
 
@@ -370,9 +370,9 @@ TEST_CASE("TypeChecker reports diagnostics on missing entry or mismatched return
   Expr badRetVal = intLiteral(42);
   mainDef.returnExpr = badRetVal;
   Expr mainRet;
-  mainRet.kind = Expr::Kind::Call;
-  mainRet.name = "return";
-  mainRet.args.push_back(badRetVal);
+  mainRet.setKind(Expr::Kind::Call);
+  mainRet.setName("return");
+  mainRet.mutableArgs().push_back(badRetVal);
   mainDef.statements.push_back(mainRet);
   mainDef.hasReturnStatement = true;
 

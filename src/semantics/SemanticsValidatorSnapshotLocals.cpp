@@ -29,7 +29,7 @@ void TypeChecker::forEachLocalAwareSnapshotCall(
                                    const Expr &bindingExpr,
                                    BindingInfo &bindingOut) {
     const std::string namespacePrefix =
-        bindingExpr.namespacePrefix.empty() ? def.namespacePrefix : bindingExpr.namespacePrefix;
+        bindingExpr.namespacePrefix().empty() ? def.namespacePrefix : bindingExpr.namespacePrefix();
     std::optional<std::string> restrictType;
     if (!withPreservedError([&]() {
           return parseBindingInfo(bindingExpr,
@@ -47,11 +47,11 @@ void TypeChecker::forEachLocalAwareSnapshotCall(
     }
     const bool hasExplicitType = hasExplicitBindingTypeTransform(bindingExpr);
     const bool explicitAutoType = hasExplicitType && normalizeBindingTypeName(bindingOut.typeName) == "auto";
-    if (bindingExpr.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
+    if (bindingExpr.args().size() == 1 && (!hasExplicitType || explicitAutoType)) {
       BindingInfo inferred = bindingOut;
       if (withPreservedError([&]() {
             return inference_.inferBindingTypeFromInitializer(
-                bindingExpr.args.front(), defParams, activeLocals, inferred, &bindingExpr);
+                bindingExpr.args().front(), defParams, activeLocals, inferred, &bindingExpr);
           })) {
         bindingOut = std::move(inferred);
       }
@@ -94,31 +94,31 @@ void TypeChecker::forEachLocalAwareSnapshotCall(
                   LocalBindingScope &scope) {
     (void)scope;
     if (expr.isBinding) {
-      for (const auto &arg : expr.args) {
+      for (const auto &arg : expr.args()) {
         LocalBindingScope argScope(state_, activeLocals);
         visitExpr(def, defParams, arg, activeLocals, argScope);
       }
-      if (!expr.bodyArguments.empty()) {
+      if (!expr.bodyArguments().empty()) {
         LocalBindingScope bodyScope(state_, activeLocals);
-        visitExprSequence(def, defParams, expr.bodyArguments, activeLocals, bodyScope);
+        visitExprSequence(def, defParams, expr.bodyArguments(), activeLocals, bodyScope);
       }
 
       BindingInfo binding;
       if (inferBindingForLocals(def, defParams, activeLocals, expr, binding)) {
-        inference_.insertLocalBinding(activeLocals, expr.name, std::move(binding));
+        inference_.insertLocalBinding(activeLocals, expr.name(), std::move(binding));
       }
       return;
     }
 
-    if (expr.kind == Expr::Kind::Call) {
+    if (expr.kind() == Expr::Kind::Call) {
       visitor(def, defParams, expr, activeLocals);
     }
 
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       LocalBindingScope argScope(state_, activeLocals);
       visitExpr(def, defParams, arg, activeLocals, argScope);
     }
-    if (isPickCall(expr) && !expr.bodyArguments.empty()) {
+    if (isPickCall(expr) && !expr.bodyArguments().empty()) {
       // Each arm sees its own payload binding, as the arm's validation does.
       std::vector<std::pair<std::string, BindingInfo>> payloadBindings;
       withPreservedError([&]() {
@@ -126,23 +126,23 @@ void TypeChecker::forEachLocalAwareSnapshotCall(
             expr,
             defParams,
             activeLocals,
-            expr.namespacePrefix.empty() ? def.namespacePrefix : expr.namespacePrefix);
+            expr.namespacePrefix().empty() ? def.namespacePrefix : expr.namespacePrefix());
         return true;
       });
-      for (size_t armIndex = 0; armIndex < expr.bodyArguments.size(); ++armIndex) {
+      for (size_t armIndex = 0; armIndex < expr.bodyArguments().size(); ++armIndex) {
         LocalBindingScope armScope(state_, activeLocals);
         if (armIndex < payloadBindings.size() && !payloadBindings[armIndex].first.empty()) {
           inference_.insertLocalBinding(activeLocals,
                                         payloadBindings[armIndex].first,
                                         std::move(payloadBindings[armIndex].second));
         }
-        visitExpr(def, defParams, expr.bodyArguments[armIndex], activeLocals, armScope);
+        visitExpr(def, defParams, expr.bodyArguments()[armIndex], activeLocals, armScope);
       }
       return;
     }
-    if (!expr.bodyArguments.empty()) {
+    if (!expr.bodyArguments().empty()) {
       LocalBindingScope bodyScope(state_, activeLocals);
-      visitExprSequence(def, defParams, expr.bodyArguments, activeLocals, bodyScope);
+      visitExprSequence(def, defParams, expr.bodyArguments(), activeLocals, bodyScope);
     }
   };
 
@@ -165,15 +165,15 @@ void TypeChecker::forEachLocalAwareSnapshotCall(
     const auto &defParams = paramsIt->second;
 
     for (const auto &param : def.parameters) {
-      for (const auto &arg : param.args) {
+      for (const auto &arg : param.args()) {
         ActiveLocalBindings paramLocals;
         LocalBindingScope paramScope(state_, paramLocals);
         visitExpr(def, defParams, arg, paramLocals, paramScope);
       }
-      if (!param.bodyArguments.empty()) {
+      if (!param.bodyArguments().empty()) {
         ActiveLocalBindings paramLocals;
         LocalBindingScope paramScope(state_, paramLocals);
-        visitExprSequence(def, defParams, param.bodyArguments, paramLocals, paramScope);
+        visitExprSequence(def, defParams, param.bodyArguments(), paramLocals, paramScope);
       }
     }
 
@@ -215,7 +215,7 @@ void TypeChecker::ensureQuerySnapshotFactCaches() {
     }
     QueryFactSnapshotEntry factEntry{
         def.fullPath,
-        expr.name,
+        expr.name(),
         queryData.resolvedPath,
         expr.sourceLine,
         expr.sourceColumn,
@@ -249,41 +249,42 @@ void TypeChecker::ensureQuerySnapshotFactCaches() {
     }
   };
 
-  forEachLocalAwareSnapshotCall([&](const Definition &def,
-                                    const std::vector<ParameterInfo> &defParams,
-                                    const Expr &expr,
-                                    const std::unordered_map<std::string, BindingInfo> &activeLocals) {
-    if (!isSimpleCallName(expr, "pick") || expr.args.size() != 1 ||
-        (!expr.hasBodyArguments && expr.bodyArguments.empty())) {
-      return;
-    }
-    const Expr &target = expr.args.front();
-    if (target.kind != Expr::Kind::Call) {
-      return;
-    }
-    QuerySnapshotData queryData;
-    if (!inference_.inferQuerySnapshotData(defParams, activeLocals, target, queryData)) {
-      return;
-    }
-    if (queryData.resolvedPath.empty()) {
-      return;
-    }
-    appendQueryFactSnapshotIfMissing(QueryFactSnapshotEntry{
-        def.fullPath,
-        target.name,
-        queryData.resolvedPath,
-        target.sourceLine,
-        target.sourceColumn,
-        queryData.typeText,
-        queryData.binding,
-        queryData.receiverBinding,
-        queryData.resultInfo.isResult,
-        queryData.resultInfo.isResult && queryData.resultInfo.hasValue,
-        queryData.resultInfo.valueType,
-        queryData.resultInfo.errorType,
-        target.semanticNodeId,
-    });
-  });
+  forEachLocalAwareSnapshotCall(
+      [&](const Definition &def,
+          const std::vector<ParameterInfo> &defParams,
+          const Expr &expr,
+          const std::unordered_map<std::string, BindingInfo> &activeLocals) {
+        if (!isSimpleCallName(expr, "pick") || expr.args().size() != 1 ||
+            (!expr.hasBodyArguments && expr.bodyArguments().empty())) {
+          return;
+        }
+        const Expr &target = expr.args().front();
+        if (target.kind() != Expr::Kind::Call) {
+          return;
+        }
+        QuerySnapshotData queryData;
+        if (!inference_.inferQuerySnapshotData(defParams, activeLocals, target, queryData)) {
+          return;
+        }
+        if (queryData.resolvedPath.empty()) {
+          return;
+        }
+        appendQueryFactSnapshotIfMissing(QueryFactSnapshotEntry{
+            def.fullPath,
+            target.name(),
+            queryData.resolvedPath,
+            target.sourceLine,
+            target.sourceColumn,
+            queryData.typeText,
+            queryData.binding,
+            queryData.receiverBinding,
+            queryData.resultInfo.isResult,
+            queryData.resultInfo.isResult && queryData.resultInfo.hasValue,
+            queryData.resultInfo.valueType,
+            queryData.resultInfo.errorType,
+            target.semanticNodeId,
+        });
+      });
 
   snapshot_detail::sortSnapshotEntries<snapshot_detail::QueryFactTraits>(queryFactSnapshotCache_);
   queryFactSnapshotCacheValid_ = true;
@@ -314,7 +315,7 @@ void TypeChecker::ensureCallAndTrySnapshotFactCaches(bool includeTryValues,
           !callData.resolvedPath.empty() && !callData.binding.typeName.empty()) {
         callBindingSnapshotCache_.push_back(CallBindingSnapshotEntry{
             def.fullPath,
-            expr.name,
+            expr.name(),
             std::move(callData.resolvedPath),
             expr.sourceLine,
             expr.sourceColumn,

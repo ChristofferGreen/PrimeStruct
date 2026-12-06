@@ -87,13 +87,13 @@ bool NameResolver::isBuiltinBlockCall(const Expr &expr) const {
 }
 
 bool NameResolver::isEnvelopeValueExpr(const Expr &expr, bool allowAnyName) const {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall) {
     return false;
   }
-  if (!expr.args.empty() || !expr.templateArgs.empty() || hasNamedArguments(expr.argNames)) {
+  if (!expr.args().empty() || !expr.templateArgs().empty() || hasNamedArguments(expr.argNames())) {
     return false;
   }
-  if (!expr.hasBodyArguments && expr.bodyArguments.empty()) {
+  if (!expr.hasBodyArguments && expr.bodyArguments().empty()) {
     return false;
   }
   return allowAnyName || isBuiltinBlockCall(expr);
@@ -105,15 +105,15 @@ const Expr *NameResolver::getEnvelopeValueExpr(const Expr &expr, bool allowAnyNa
   }
 
   const Expr *valueExpr = nullptr;
-  for (const auto &bodyExpr : expr.bodyArguments) {
+  for (const auto &bodyExpr : expr.bodyArguments()) {
     if (bodyExpr.isBinding) {
       if (isSyntheticBlockValueBinding(bodyExpr)) {
-        valueExpr = &bodyExpr.args.front();
+        valueExpr = &bodyExpr.args().front();
       }
       continue;
     }
-    if (isReturnCall(bodyExpr) && bodyExpr.args.size() == 1) {
-      valueExpr = &bodyExpr.args.front();
+    if (isReturnCall(bodyExpr) && bodyExpr.args().size() == 1) {
+      valueExpr = &bodyExpr.args().front();
       break;
     }
     valueExpr = &bodyExpr;
@@ -122,14 +122,14 @@ const Expr *NameResolver::getEnvelopeValueExpr(const Expr &expr, bool allowAnyNa
 }
 
 std::string NameResolver::formatUnknownCallTarget(const Expr &expr) const {
-  if (!isSlashlessKeyValueHelperName(expr.name)) {
-    if (expr.sourceIsMethodCall && expr.name.find('/') != std::string::npos) {
-      return expr.name.substr(expr.name.find_last_of('/') + 1);
+  if (!isSlashlessKeyValueHelperName(expr.name())) {
+    if (expr.sourceIsMethodCall && expr.name().find('/') != std::string::npos) {
+      return expr.name().substr(expr.name().find_last_of('/') + 1);
     }
-    return expr.name;
+    return expr.name();
   }
   const std::string resolved = resolveCalleePath(expr);
-  return resolved.empty() ? expr.name : resolved;
+  return resolved.empty() ? expr.name() : resolved;
 }
 
 std::string NameResolver::diagnosticCallTargetPath(const std::string &path) const {

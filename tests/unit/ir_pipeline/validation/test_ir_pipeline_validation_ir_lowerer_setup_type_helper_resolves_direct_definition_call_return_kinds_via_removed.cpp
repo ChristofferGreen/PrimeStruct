@@ -52,15 +52,15 @@ TEST_CASE("ir lowerer setup type helper rejects removed map alias return-kind fa
   };
 
   primec::Expr countCall;
-  countCall.kind = primec::Expr::Kind::Call;
-  countCall.name = "/map/count";
+  countCall.setKind(primec::Expr::Kind::Call);
+  countCall.setName("/map/count");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool definitionMatched = false;
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       countCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -69,15 +69,15 @@ TEST_CASE("ir lowerer setup type helper rejects removed map alias return-kind fa
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr containsCall;
-  containsCall.kind = primec::Expr::Kind::Call;
-  containsCall.name = "/map/contains";
+  containsCall.setKind(primec::Expr::Kind::Call);
+  containsCall.setName("/map/contains");
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   definitionMatched = false;
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       containsCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -86,15 +86,15 @@ TEST_CASE("ir lowerer setup type helper rejects removed map alias return-kind fa
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr tryAtCall;
-  tryAtCall.kind = primec::Expr::Kind::Call;
-  tryAtCall.name = "/map/tryAt";
+  tryAtCall.setKind(primec::Expr::Kind::Call);
+  tryAtCall.setName("/map/tryAt");
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   definitionMatched = false;
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       tryAtCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -103,15 +103,15 @@ TEST_CASE("ir lowerer setup type helper rejects removed map alias return-kind fa
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr atCall;
-  atCall.kind = primec::Expr::Kind::Call;
-  atCall.name = "/map/at";
+  atCall.setKind(primec::Expr::Kind::Call);
+  atCall.setName("/map/at");
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   definitionMatched = false;
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       atCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -152,15 +152,15 @@ TEST_CASE("ir lowerer setup type helper rejects canonical map count fallback whi
   };
 
   primec::Expr countCall;
-  countCall.kind = primec::Expr::Kind::Call;
-  countCall.name = "/std/collections/map/count";
+  countCall.setKind(primec::Expr::Kind::Call);
+  countCall.setName("/std/collections/map/count");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool definitionMatched = false;
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       countCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -169,15 +169,15 @@ TEST_CASE("ir lowerer setup type helper rejects canonical map count fallback whi
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr atUnsafeCall;
-  atUnsafeCall.kind = primec::Expr::Kind::Call;
-  atUnsafeCall.name = "/map/at_unsafe";
+  atUnsafeCall.setKind(primec::Expr::Kind::Call);
+  atUnsafeCall.setName("/map/at_unsafe");
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   definitionMatched = false;
   CHECK(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       atUnsafeCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -218,15 +218,15 @@ TEST_CASE("ir lowerer setup type helper rejects canonical map contains fallback 
   };
 
   primec::Expr containsCall;
-  containsCall.kind = primec::Expr::Kind::Call;
-  containsCall.name = "/std/collections/map/contains";
+  containsCall.setKind(primec::Expr::Kind::Call);
+  containsCall.setName("/std/collections/map/contains");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool definitionMatched = false;
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       containsCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -235,15 +235,15 @@ TEST_CASE("ir lowerer setup type helper rejects canonical map contains fallback 
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr atUnsafeCall;
-  atUnsafeCall.kind = primec::Expr::Kind::Call;
-  atUnsafeCall.name = "/map/at_unsafe";
+  atUnsafeCall.setKind(primec::Expr::Kind::Call);
+  atUnsafeCall.setName("/map/at_unsafe");
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   definitionMatched = false;
   CHECK(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       atUnsafeCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -284,15 +284,15 @@ TEST_CASE("ir lowerer setup type helper rejects canonical map tryAt fallback whi
   };
 
   primec::Expr tryAtCall;
-  tryAtCall.kind = primec::Expr::Kind::Call;
-  tryAtCall.name = "/std/collections/map/tryAt";
+  tryAtCall.setKind(primec::Expr::Kind::Call);
+  tryAtCall.setName("/std/collections/map/tryAt");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool definitionMatched = false;
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       tryAtCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -301,15 +301,15 @@ TEST_CASE("ir lowerer setup type helper rejects canonical map tryAt fallback whi
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr atUnsafeCall;
-  atUnsafeCall.kind = primec::Expr::Kind::Call;
-  atUnsafeCall.name = "/map/at_unsafe";
+  atUnsafeCall.setKind(primec::Expr::Kind::Call);
+  atUnsafeCall.setName("/map/at_unsafe");
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   definitionMatched = false;
   CHECK(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       atUnsafeCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -379,8 +379,8 @@ TEST_CASE("ir lowerer setup type helper prefers canonical direct map count-like 
                                  primec::ir_lowerer::LocalInfo::ValueKind expectedKind,
                                  const std::string &resolvedPath) {
     primec::Expr callExpr;
-    callExpr.kind = primec::Expr::Kind::Call;
-    callExpr.name = callName;
+    callExpr.setKind(primec::Expr::Kind::Call);
+    callExpr.setName(callName);
 
     primec::ir_lowerer::LocalInfo::ValueKind kindOut =
         primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -431,16 +431,16 @@ TEST_CASE("ir lowerer setup type helper rejects canonical map constructor fallba
   };
 
   primec::Expr ctorCall;
-  ctorCall.kind = primec::Expr::Kind::Call;
-  ctorCall.name = "/std/collections/map/map";
-  ctorCall.templateArgs = {"i32", "i32"};
+  ctorCall.setKind(primec::Expr::Kind::Call);
+  ctorCall.setName("/std/collections/map/map");
+  ctorCall.mutableTemplateArgs() = {"i32", "i32"};
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool definitionMatched = false;
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       ctorCall,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -475,15 +475,15 @@ TEST_CASE("ir lowerer setup type helper rejects canonical return-info forwarding
   };
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "/vector/count";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("/vector/count");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool definitionMatched = false;
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       callExpr,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       false,
       kindOut,
@@ -496,7 +496,7 @@ TEST_CASE("ir lowerer setup type helper rejects canonical return-info forwarding
   CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
       callExpr,
       defMap,
-      [](const primec::Expr &expr) { return expr.name; },
+      [](const primec::Expr &expr) { return expr.name(); },
       getReturnInfo,
       true,
       kindOut,
@@ -512,8 +512,8 @@ TEST_CASE("ir lowerer setup type helper skips unmatched direct definition call r
   defMap.emplace("/pkg/value", &directDef);
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "value";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("value");
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
   bool definitionMatched = true;
@@ -564,13 +564,13 @@ TEST_CASE("ir lowerer setup type helper resolves count call method return kinds"
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
 
   primec::Expr countCall;
-  countCall.kind = primec::Expr::Kind::Call;
-  countCall.name = "count";
-  countCall.args.push_back(receiverExpr);
+  countCall.setKind(primec::Expr::Kind::Call);
+  countCall.setName("count");
+  countCall.mutableArgs().push_back(receiverExpr);
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool methodResolved = false;
@@ -627,17 +627,17 @@ TEST_CASE("ir lowerer setup type helper defers bare access call method return ki
   };
 
   primec::Expr receiverExpr;
-  receiverExpr.kind = primec::Expr::Kind::Name;
-  receiverExpr.name = "items";
+  receiverExpr.setKind(primec::Expr::Kind::Name);
+  receiverExpr.setName("items");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   indexExpr.intWidth = 32;
-  indexExpr.literalValue = 1;
+  indexExpr.setLiteralValue(1);
 
   primec::Expr atCall;
-  atCall.kind = primec::Expr::Kind::Call;
-  atCall.name = "at";
-  atCall.args = {receiverExpr, indexExpr};
+  atCall.setKind(primec::Expr::Kind::Call);
+  atCall.setName("at");
+  atCall.mutableArgs() = {receiverExpr, indexExpr};
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   bool methodResolved = false;
@@ -655,7 +655,7 @@ TEST_CASE("ir lowerer setup type helper defers bare access call method return ki
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr atUnsafeCall = atCall;
-  atUnsafeCall.name = "at_unsafe";
+  atUnsafeCall.setName("at_unsafe");
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   methodResolved = false;
   CHECK_FALSE(primec::ir_lowerer::resolveCountMethodCallReturnKind(

@@ -47,20 +47,21 @@ LayoutFieldBinding layoutFieldBindingFromSemanticProduct(
 } // namespace
 
 const Expr *getEnvelopeValueExpr(const Expr &candidate, bool allowAnyName) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
     return nullptr;
   }
-  if (!candidate.args.empty() || !candidate.templateArgs.empty() || hasNamedArguments(candidate.argNames)) {
+  if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
+      hasNamedArguments(candidate.argNames())) {
     return nullptr;
   }
-  if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
+  if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
     return nullptr;
   }
   if (!allowAnyName && !isBlockCall(candidate)) {
     return nullptr;
   }
   const Expr *valueExpr = nullptr;
-  for (const auto &bodyExpr : candidate.bodyArguments) {
+  for (const auto &bodyExpr : candidate.bodyArguments()) {
     if (bodyExpr.isBinding) {
       continue;
     }
@@ -71,8 +72,8 @@ const Expr *getEnvelopeValueExpr(const Expr &candidate, bool allowAnyName) {
 
 bool extractExplicitLayoutFieldBinding(const Expr &expr, LayoutFieldBinding &bindingOut) {
   bindingOut = {};
-  bindingOut.name = expr.name;
-  for (const auto &transform : expr.transforms) {
+  bindingOut.name = expr.name();
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
     }
@@ -103,58 +104,58 @@ bool inferPrimitiveFieldBinding(const Expr &initializer,
                                 LayoutFieldBinding &bindingOut) {
   std::function<bool(const Expr &, LayoutFieldBinding &)> infer;
   infer = [&](const Expr &expr, LayoutFieldBinding &out) -> bool {
-    if (expr.kind == Expr::Kind::Literal) {
+    if (expr.kind() == Expr::Kind::Literal) {
       out.typeName = expr.integerTypeName();
       out.typeTemplateArg.clear();
       return true;
     }
-    if (expr.kind == Expr::Kind::BoolLiteral) {
+    if (expr.kind() == Expr::Kind::BoolLiteral) {
       out.typeName = "bool";
       out.typeTemplateArg.clear();
       return true;
     }
-    if (expr.kind == Expr::Kind::FloatLiteral) {
+    if (expr.kind() == Expr::Kind::FloatLiteral) {
       out.typeName = expr.floatWidth == 64 ? "f64" : "f32";
       out.typeTemplateArg.clear();
       return true;
     }
-    if (expr.kind == Expr::Kind::StringLiteral) {
+    if (expr.kind() == Expr::Kind::StringLiteral) {
       out.typeName = "string";
       out.typeTemplateArg.clear();
       return true;
     }
-    if (expr.kind == Expr::Kind::Name) {
-      auto fieldIt = knownFields.find(expr.name);
+    if (expr.kind() == Expr::Kind::Name) {
+      auto fieldIt = knownFields.find(expr.name());
       if (fieldIt != knownFields.end()) {
         out = fieldIt->second;
         return true;
       }
       return false;
     }
-    if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isFieldAccess) {
+    if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isFieldAccess) {
       return false;
     }
-    if (expr.hasBodyArguments && expr.args.empty()) {
+    if (expr.hasBodyArguments && expr.args().empty()) {
       const Expr *valueExpr = getEnvelopeValueExpr(expr, false);
       return valueExpr != nullptr && infer(*valueExpr, out);
     }
     std::string collection;
     if (getBuiltinCollectionName(expr, collection)) {
       if ((collection == "array" || collection == "vector" || collection == "Buffer") &&
-          expr.templateArgs.size() == 1) {
+          expr.templateArgs().size() == 1) {
         out.typeName = collection;
-        out.typeTemplateArg = expr.templateArgs.front();
+        out.typeTemplateArg = expr.templateArgs().front();
         return true;
       }
-      if (collection == "map" && expr.templateArgs.size() == 2) {
+      if (collection == "map" && expr.templateArgs().size() == 2) {
         out.typeName = "map";
-        out.typeTemplateArg = joinTemplateArgsText(expr.templateArgs);
+        out.typeTemplateArg = joinTemplateArgsText(expr.templateArgs());
         return true;
       }
       return false;
     }
-    if (getBuiltinConvertName(expr) && expr.templateArgs.size() == 1) {
-      const std::string &target = expr.templateArgs.front();
+    if (getBuiltinConvertName(expr) && expr.templateArgs().size() == 1) {
+      const std::string &target = expr.templateArgs().front();
       out.typeName = (target == "int") ? "i32" : target;
       out.typeTemplateArg.clear();
       return out.typeName == "i32" || out.typeName == "i64" || out.typeName == "u64" || out.typeName == "u8" ||
@@ -181,20 +182,24 @@ bool resolveLayoutFieldBinding(
   if (extractExplicitLayoutFieldBinding(expr, bindingOut)) {
     return true;
   }
-  bindingOut.name = expr.name;
+  bindingOut.name = expr.name();
 
-  const std::string fieldPath = def.fullPath + "/" + expr.name;
-  if (expr.args.size() != 1) {
+  const std::string fieldPath = def.fullPath + "/" + expr.name();
+  if (expr.args().size() != 1) {
     errorOut = "omitted struct field envelope requires exactly one initializer: " + fieldPath;
     return false;
   }
 
-  if (inferPrimitiveFieldBinding(expr.args.front(), knownFields, bindingOut)) {
+  if (inferPrimitiveFieldBinding(expr.args().front(), knownFields, bindingOut)) {
     return true;
   }
 
-  std::string inferredStruct = inferStructReturnPathFromExpr(
-      expr.args.front(), knownFields, structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap);
+  std::string inferredStruct = inferStructReturnPathFromExpr(expr.args().front(),
+                                                             knownFields,
+                                                             structNames,
+                                                             resolveStructTypePath,
+                                                             resolveStructLayoutExprPath,
+                                                             defMap);
   if (!inferredStruct.empty()) {
     bindingOut.typeName = std::move(inferredStruct);
     bindingOut.typeTemplateArg.clear();
@@ -253,7 +258,7 @@ bool collectStructLayoutFieldBindings(
           return false;
         }
       }
-      knownFields[stmt.name] = binding;
+      knownFields[stmt.name()] = binding;
       fields.push_back(std::move(binding));
     }
     if (useSemanticProductFields && semanticIndex != semanticFields.size()) {
@@ -319,7 +324,7 @@ bool resolveStructLayoutFieldBinding(
     if (fieldIndex >= fieldBindings.size()) {
       return false;
     }
-    if (stmt.name == fieldName) {
+    if (stmt.name() == fieldName) {
       bindingOut = fieldBindings[fieldIndex];
       return true;
     }

@@ -102,7 +102,7 @@ std::string resolveStructLikeExprPathForTemplatedVectorFallback(const Expr &expr
                                                                 const std::string &namespacePrefix,
                                                                 const Context &ctx,
                                                                 bool allowMathBare) {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding) {
     return {};
   }
   std::string resolved;
@@ -113,16 +113,18 @@ std::string resolveStructLikeExprPathForTemplatedVectorFallback(const Expr &expr
   } else {
     resolved = resolveCalleePath(expr, namespacePrefix, ctx);
   }
-  if (!expr.isMethodCall && expr.templateArgs.size() == 1) {
+  if (!expr.isMethodCall && expr.templateArgs().size() == 1) {
     const std::string experimentalPath = experimentalVectorConstructorInferencePath(resolved);
     if (!experimentalPath.empty() && ctx.sourceDefs.count(experimentalPath) > 0) {
-      return semantics::legacyExperimentalVectorCompatibilityTypeText(semantics::joinTemplateArgs(expr.templateArgs));
+      return semantics::legacyExperimentalVectorCompatibilityTypeText(
+          semantics::joinTemplateArgs(expr.templateArgs()));
     }
     if (isCollectionVectorConstructorHelperPath(resolved)) {
-      return semantics::legacyExperimentalVectorCompatibilityTypeText(semantics::joinTemplateArgs(expr.templateArgs));
+      return semantics::legacyExperimentalVectorCompatibilityTypeText(
+          semantics::joinTemplateArgs(expr.templateArgs()));
     }
   }
-  if (!expr.isMethodCall && expr.templateArgs.empty()) {
+  if (!expr.isMethodCall && expr.templateArgs().empty()) {
     const std::string experimentalVectorPath = experimentalVectorConstructorInferencePath(resolved);
     if (!experimentalVectorPath.empty() && ctx.sourceDefs.count(experimentalVectorPath) > 0) {
       const auto defIt = ctx.sourceDefs.find(resolved);
@@ -334,10 +336,10 @@ bool inferDefinitionReturnBindingForTemplatedFallback(const Definition &def,
   defParams.reserve(def.parameters.size());
   for (const auto &paramExpr : def.parameters) {
     semantics::ParameterInfo paramInfo;
-    paramInfo.name = paramExpr.name;
+    paramInfo.name = paramExpr.name();
     extractExplicitBindingType(paramExpr, paramInfo.binding);
-    if (paramExpr.args.size() == 1) {
-      paramInfo.defaultExpr = &paramExpr.args.front();
+    if (paramExpr.args().size() == 1) {
+      paramInfo.defaultExpr = &paramExpr.args().front();
     }
     defParams.push_back(std::move(paramInfo));
   }
@@ -349,23 +351,25 @@ bool inferDefinitionReturnBindingForTemplatedFallback(const Definition &def,
     if (stmt.isBinding) {
       semantics::BindingInfo binding;
       if (extractExplicitBindingType(stmt, binding)) {
-        if (binding.typeName == "auto" && stmt.args.size() == 1 &&
-            inferBindingTypeForMonomorph(stmt.args.front(), defParams, locals, allowMathBare, ctx, binding)) {
-          locals[stmt.name] = binding;
+        if (binding.typeName == "auto" && stmt.args().size() == 1 &&
+            inferBindingTypeForMonomorph(
+                stmt.args().front(), defParams, locals, allowMathBare, ctx, binding)) {
+          locals[stmt.name()] = binding;
         } else {
-          locals[stmt.name] = binding;
+          locals[stmt.name()] = binding;
         }
-      } else if (stmt.args.size() == 1 &&
-                 inferBindingTypeForMonomorph(stmt.args.front(), defParams, locals, allowMathBare, ctx, binding)) {
-        locals[stmt.name] = binding;
+      } else if (stmt.args().size() == 1 &&
+                 inferBindingTypeForMonomorph(
+                     stmt.args().front(), defParams, locals, allowMathBare, ctx, binding)) {
+        locals[stmt.name()] = binding;
       }
       continue;
     }
     if (semantics::isReturnCall(stmt)) {
-      if (stmt.args.size() != 1) {
+      if (stmt.args().size() != 1) {
         return false;
       }
-      valueExpr = &stmt.args.front();
+      valueExpr = &stmt.args().front();
       sawReturn = true;
       continue;
     }
@@ -387,7 +391,7 @@ std::string inferExprTypeTextForTemplatedVectorFallback(const Expr &expr,
                                                         const std::string &namespacePrefix,
                                                         const Context &ctx,
                                                         bool allowMathBare) {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding) {
     return {};
   }
   std::string builtinCollection;
@@ -395,18 +399,18 @@ std::string inferExprTypeTextForTemplatedVectorFallback(const Expr &expr,
     const std::string keyValueCollectionAlias = semantics::mapCollectionAliasToken();
     if ((builtinCollection == "array" || builtinCollection == "vector" ||
          isTemplateMonomorphSoaReceiverType(builtinCollection)) &&
-        expr.templateArgs.size() == 1) {
-      return builtinCollection + "<" + expr.templateArgs.front() + ">";
+        expr.templateArgs().size() == 1) {
+      return builtinCollection + "<" + expr.templateArgs().front() + ">";
     }
-    if (!keyValueCollectionAlias.empty() &&
-        builtinCollection == keyValueCollectionAlias &&
-        expr.templateArgs.size() == 2) {
-      return keyValueCollectionAlias + "<" + expr.templateArgs.front() + ", " +
-             expr.templateArgs[1] + ">";
+    if (!keyValueCollectionAlias.empty() && builtinCollection == keyValueCollectionAlias &&
+        expr.templateArgs().size() == 2) {
+      return keyValueCollectionAlias + "<" + expr.templateArgs().front() + ", " +
+             expr.templateArgs()[1] + ">";
     }
   }
-  if (!expr.isBinding && expr.args.size() == 1 &&
-      (semantics::isSimpleCallName(expr, "count") || semantics::isSimpleCallName(expr, "capacity"))) {
+  if (!expr.isBinding && expr.args().size() == 1 &&
+      (semantics::isSimpleCallName(expr, "count") ||
+       semantics::isSimpleCallName(expr, "capacity"))) {
     return "i32";
   }
   std::string resolved;
@@ -428,10 +432,10 @@ std::string inferExprTypeTextForTemplatedVectorFallback(const Expr &expr,
   std::unordered_set<std::string> allowedParams(resolvedDef.templateArgs.begin(),
                                                 resolvedDef.templateArgs.end());
   SubstMap returnTypeMapping;
-  if (expr.templateArgs.size() == resolvedDef.templateArgs.size()) {
-    returnTypeMapping.reserve(expr.templateArgs.size());
-    for (size_t i = 0; i < expr.templateArgs.size(); ++i) {
-      returnTypeMapping.emplace(resolvedDef.templateArgs[i], expr.templateArgs[i]);
+  if (expr.templateArgs().size() == resolvedDef.templateArgs.size()) {
+    returnTypeMapping.reserve(expr.templateArgs().size());
+    for (size_t i = 0; i < expr.templateArgs().size(); ++i) {
+      returnTypeMapping.emplace(resolvedDef.templateArgs[i], expr.templateArgs()[i]);
     }
   }
   for (const auto &transform : defIt->second.transforms) {
@@ -473,9 +477,10 @@ bool inferTemplatedFallbackQueryStateAdapter(const Expr &expr,
     return false;
   }
 
-  if (expr.kind == Expr::Kind::Call && expr.isMethodCall && !expr.args.empty()) {
+  if (expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.args().empty()) {
     semantics::BindingInfo receiverBinding;
-    if (inferBindingTypeForMonomorph(expr.args.front(), params, locals, allowMathBare, ctx, receiverBinding) &&
+    if (inferBindingTypeForMonomorph(
+            expr.args().front(), params, locals, allowMathBare, ctx, receiverBinding) &&
         !receiverBinding.typeName.empty()) {
       out.receiverBinding = std::move(receiverBinding);
     }
@@ -539,21 +544,22 @@ bool shouldPreferTemplatedVectorFallbackForTypeMismatch(const Definition &def,
   callParams.reserve(def.parameters.size());
   for (const auto &paramExpr : def.parameters) {
     semantics::ParameterInfo param;
-    param.name = paramExpr.name;
+    param.name = paramExpr.name();
     extractExplicitBindingType(paramExpr, param.binding);
-    if (paramExpr.args.size() == 1) {
-      param.defaultExpr = &paramExpr.args.front();
+    if (paramExpr.args().size() == 1) {
+      param.defaultExpr = &paramExpr.args().front();
     }
     callParams.push_back(std::move(param));
   }
   std::vector<const Expr *> ordered;
   std::string orderError;
-  if (!semantics::buildOrderedArguments(callParams, expr.args, expr.argNames, ordered, orderError)) {
+  if (!semantics::buildOrderedArguments(
+          callParams, expr.args(), expr.argNames(), ordered, orderError)) {
     return false;
   }
   std::unordered_set<const Expr *> explicitArgs;
-  explicitArgs.reserve(expr.args.size());
-  for (const auto &arg : expr.args) {
+  explicitArgs.reserve(expr.args().size());
+  for (const auto &arg : expr.args()) {
     explicitArgs.insert(&arg);
   }
   for (size_t i = 0; i < callParams.size(); ++i) {
@@ -661,7 +667,7 @@ std::string preferVectorStdlibImplicitTemplatePath(const Expr &expr,
                                                    bool allowMathBare,
                                                    Context &ctx,
                                                    const std::string &namespacePrefix) {
-  if (!expr.templateArgs.empty()) {
+  if (!expr.templateArgs().empty()) {
     return path;
   }
   const auto defIt = ctx.sourceDefs.find(path);
@@ -698,17 +704,17 @@ std::string preferVectorStdlibImplicitTemplatePath(const Expr &expr,
   if (pathBase.rfind(publicSoaPrefix, 0) == 0 &&
       (pathBase == semantics::publicSoaHelperTargetPath("push") ||
        pathBase == semantics::publicSoaHelperTargetPath("reserve")) &&
-      !expr.args.empty()) {
+      !expr.args().empty()) {
     auto inferFirstArgFamily = [&]() -> std::string {
       semantics::BindingInfo receiverBinding;
       std::string receiverTypeText;
-      if (inferBindingTypeForMonomorph(expr.args.front(), params, locals,
-                                       allowMathBare, ctx, receiverBinding)) {
+      if (inferBindingTypeForMonomorph(
+              expr.args().front(), params, locals, allowMathBare, ctx, receiverBinding)) {
         receiverTypeText = bindingTypeToString(receiverBinding);
       }
       if (receiverTypeText.empty()) {
         receiverTypeText = inferExprTypeTextForTemplatedVectorFallback(
-            expr.args.front(), locals, namespacePrefix, ctx, allowMathBare);
+            expr.args().front(), locals, namespacePrefix, ctx, allowMathBare);
       }
       receiverTypeText = semantics::normalizeBindingTypeName(receiverTypeText);
       std::string base;

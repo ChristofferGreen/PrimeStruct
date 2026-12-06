@@ -67,15 +67,17 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
   std::string *const inferenceError = input.error;
   const auto *semanticProgram = stateInOut.semanticProgram;
   const auto *semanticIndex = stateInOut.semanticIndex;
-  stateInOut.inferExprKind = [defMap, resolveExprPath, inferenceError, semanticProgram, semanticIndex, &stateInOut](
-                                 const Expr &expr, const LocalMap &localsIn) -> LocalInfo::ValueKind {
-    if (!expr.isMethodCall && expr.kind == Expr::Kind::Call && !expr.args.empty()) {
+  stateInOut.inferExprKind =
+      [defMap, resolveExprPath, inferenceError, semanticProgram, semanticIndex, &stateInOut](
+          const Expr &expr, const LocalMap &localsIn) -> LocalInfo::ValueKind {
+    if (!expr.isMethodCall && expr.kind() == Expr::Kind::Call && !expr.args().empty()) {
       std::string canonicalKeyValueHelperName;
       std::string borrowedKeyValueHelperName;
       const bool hasBorrowedKeyValueHelperAlias =
           resolveBorrowedKeyValueHelperAliasName(expr, borrowedKeyValueHelperName);
       if (resolveKeyValueHelperAliasName(expr, canonicalKeyValueHelperName) &&
-          (!stateInOut.resolveDefinitionCall || stateInOut.resolveDefinitionCall(expr) == nullptr) &&
+          (!stateInOut.resolveDefinitionCall ||
+           stateInOut.resolveDefinitionCall(expr) == nullptr) &&
           !hasBorrowedKeyValueHelperAlias &&
           (canonicalKeyValueHelperName == "count" || canonicalKeyValueHelperName == "contains" ||
            canonicalKeyValueHelperName == "tryAt" || canonicalKeyValueHelperName == "at" ||
@@ -84,13 +86,13 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           !(isExplicitKeyValueHelperFallbackPath(expr) &&
             (canonicalKeyValueHelperName == "at" || canonicalKeyValueHelperName == "at_unsafe" ||
              canonicalKeyValueHelperName == "tryAt")) &&
-          ((expr.name.find('/') != std::string::npos) || !expr.namespacePrefix.empty() ||
-           !expr.templateArgs.empty())) {
+          ((expr.name().find('/') != std::string::npos) || !expr.namespacePrefix().empty() ||
+           !expr.templateArgs().empty())) {
         Expr rewrittenExpr = expr;
-        rewrittenExpr.name = canonicalKeyValueHelperName;
-        rewrittenExpr.namespacePrefix.clear();
+        rewrittenExpr.setName(canonicalKeyValueHelperName);
+        rewrittenExpr.mutableNamespacePrefix().clear();
         rewrittenExpr.semanticNodeId = 0;
-        rewrittenExpr.templateArgs.clear();
+        rewrittenExpr.mutableTemplateArgs().clear();
         return stateInOut.inferExprKind(rewrittenExpr, localsIn);
       }
     }
@@ -99,8 +101,8 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         return nullptr;
       }
       std::string path = resolveExprPath(candidate);
-      if (path.empty() && !candidate.name.empty()) {
-        path = candidate.name;
+      if (path.empty() && !candidate.name().empty()) {
+        path = candidate.name();
         if (!path.empty() && path.front() != '/') {
           path.insert(path.begin(), '/');
         }
@@ -126,7 +128,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
               candidate, semanticProgram, semanticIndex)) {
         return false;
       }
-      if (candidate.name != "ok") {
+      if (candidate.name() != "ok") {
         return true;
       }
       ResultExprInfo resultInfo;
@@ -178,13 +180,13 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           return false;
         }
       }
-      if (tryExpr.kind != Expr::Kind::Call || tryExpr.args.size() != 1) {
+      if (tryExpr.kind() != Expr::Kind::Call || tryExpr.args().size() != 1) {
         if (!semanticTryFactError.empty()) {
           *inferenceError = semanticTryFactError;
         }
         return false;
       }
-      const Expr &resultExpr = tryExpr.args.front();
+      const Expr &resultExpr = tryExpr.args().front();
       bool hasSemanticFileHandleCall = false;
       if (inferInferenceSemanticFileHandleCallKind(
               resultExpr, semanticProgram, semanticIndex, kindOut, hasSemanticFileHandleCall)) {
@@ -216,18 +218,19 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       auto resolveCallReceiverCollectionValueKind = [&](const Expr &receiverExpr,
                                                         LocalInfo::ValueKind &receiverKindOut) -> bool {
         receiverKindOut = LocalInfo::ValueKind::Unknown;
-        if (receiverExpr.kind != Expr::Kind::Call) {
+        if (receiverExpr.kind() != Expr::Kind::Call) {
           return false;
         }
         std::string collectionName;
         if (getBuiltinCollectionName(receiverExpr, collectionName)) {
-          if ((collectionName == "array" || collectionName == "vector" || collectionName == "soa") &&
-              receiverExpr.templateArgs.size() == 1) {
-            receiverKindOut = valueKindFromTypeName(receiverExpr.templateArgs.front());
+          if ((collectionName == "array" || collectionName == "vector" ||
+               collectionName == "soa") &&
+              receiverExpr.templateArgs().size() == 1) {
+            receiverKindOut = valueKindFromTypeName(receiverExpr.templateArgs().front());
             return receiverKindOut != LocalInfo::ValueKind::Unknown;
           }
-          if (collectionName == "map" && receiverExpr.templateArgs.size() == 2) {
-            receiverKindOut = valueKindFromTypeName(receiverExpr.templateArgs.back());
+          if (collectionName == "map" && receiverExpr.templateArgs().size() == 2) {
+            receiverKindOut = valueKindFromTypeName(receiverExpr.templateArgs().back());
             return receiverKindOut != LocalInfo::ValueKind::Unknown;
           }
         }
@@ -235,8 +238,8 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           return false;
         }
         std::string receiverPath = resolveExprPath(receiverExpr);
-        if (receiverPath.empty() && !receiverExpr.name.empty()) {
-          receiverPath = receiverExpr.name;
+        if (receiverPath.empty() && !receiverExpr.name().empty()) {
+          receiverPath = receiverExpr.name();
           if (!receiverPath.empty() && receiverPath.front() != '/') {
             receiverPath.insert(receiverPath.begin(), '/');
           }
@@ -263,8 +266,8 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         }
         return false;
       };
-      if (resultExpr.kind == Expr::Kind::Name) {
-        auto it = localsIn.find(resultExpr.name);
+      if (resultExpr.kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(resultExpr.name());
         if (it != localsIn.end() && it->second.isResult) {
           kindOut = it->second.resultHasValue ? it->second.resultValueKind : LocalInfo::ValueKind::Int32;
           return true;
@@ -274,7 +277,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         }
         return false;
       }
-      if (resultExpr.kind == Expr::Kind::Call) {
+      if (resultExpr.kind() == Expr::Kind::Call) {
         if (inferSemanticResultMethodKind(resultExpr, kindOut)) {
           return true;
         }
@@ -289,19 +292,20 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         // instead of silently resolving a stale local's claim.
         std::string accessName;
         if (semanticProgram != nullptr && getBuiltinArrayAccessName(resultExpr, accessName) &&
-            resultExpr.args.size() == 2 && resultExpr.args.front().kind == Expr::Kind::Name) {
-          auto it = localsIn.find(resultExpr.args.front().name);
+            resultExpr.args().size() == 2 && resultExpr.args().front().kind() == Expr::Kind::Name) {
+          auto it = localsIn.find(resultExpr.args().front().name());
           if (it != localsIn.end() && it->second.isArgsPack && it->second.isResult) {
             kindOut = it->second.resultHasValue ? it->second.resultValueKind : LocalInfo::ValueKind::Int32;
             return true;
           }
         }
         if (semanticProgram != nullptr && isSimpleCallName(resultExpr, "dereference") &&
-            resultExpr.args.size() == 1) {
-          const Expr &targetExpr = resultExpr.args.front();
-          if (targetExpr.kind == Expr::Kind::Call && getBuiltinArrayAccessName(targetExpr, accessName) &&
-              targetExpr.args.size() == 2 && targetExpr.args.front().kind == Expr::Kind::Name) {
-            auto it = localsIn.find(targetExpr.args.front().name);
+            resultExpr.args().size() == 1) {
+          const Expr &targetExpr = resultExpr.args().front();
+          if (targetExpr.kind() == Expr::Kind::Call &&
+              getBuiltinArrayAccessName(targetExpr, accessName) && targetExpr.args().size() == 2 &&
+              targetExpr.args().front().kind() == Expr::Kind::Name) {
+            auto it = localsIn.find(targetExpr.args().front().name());
             if (it != localsIn.end() && it->second.isArgsPack && it->second.isResult &&
                 (it->second.argsPackElementKind == LocalInfo::Kind::Reference ||
                  it->second.argsPackElementKind == LocalInfo::Kind::Pointer)) {
@@ -323,13 +327,13 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
               return nullptr;
             }
             std::string path = resolveExprPath(candidate);
-            if (path.empty() && !candidate.name.empty()) {
-              path = candidate.name;
+            if (path.empty() && !candidate.name().empty()) {
+              path = candidate.name();
               if (!path.empty() && path.front() != '/') {
                 path.insert(path.begin(), '/');
               }
             }
-            if (path.empty() || isBuiltinFileHandleCall(candidate.templateArgs.size(), path)) {
+            if (path.empty() || isBuiltinFileHandleCall(candidate.templateArgs().size(), path)) {
               return nullptr;
             }
             auto defIt = defMap->find(path);
@@ -350,7 +354,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           }
         }
       }
-      if (resultExpr.kind != Expr::Kind::Call) {
+      if (resultExpr.kind() != Expr::Kind::Call) {
         if (!semanticTryFactError.empty()) {
           *inferenceError = semanticTryFactError;
         }
@@ -358,10 +362,9 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       }
       const bool resultIsMapContainsCall = isMapContainsCallName(resultExpr);
       const bool resultIsMapTryAtCall = isMapTryAtCallName(resultExpr);
-      if ((resultIsMapContainsCall || resultIsMapTryAtCall) &&
-          !resultExpr.args.empty()) {
+      if ((resultIsMapContainsCall || resultIsMapTryAtCall) && !resultExpr.args().empty()) {
         bool hasSemanticKeyValueReceiver = false;
-        if (inferDispatchSetupSemanticKeyValueReceiverKind(resultExpr.args.front(),
+        if (inferDispatchSetupSemanticKeyValueReceiverKind(resultExpr.args().front(),
                                                            resultIsMapContainsCall,
                                                            semanticProgram,
                                                            semanticIndex,
@@ -373,17 +376,19 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           return true;
         }
       }
-      if (isMapContainsCallName(resultExpr) && !resultExpr.args.empty()) {
+      if (isMapContainsCallName(resultExpr) && !resultExpr.args().empty()) {
         LocalInfo::ValueKind receiverCollectionKind = LocalInfo::ValueKind::Unknown;
-        if (resolveCallReceiverCollectionValueKind(resultExpr.args.front(), receiverCollectionKind) &&
+        if (resolveCallReceiverCollectionValueKind(resultExpr.args().front(),
+                                                   receiverCollectionKind) &&
             receiverCollectionKind != LocalInfo::ValueKind::Unknown) {
           kindOut = LocalInfo::ValueKind::Bool;
           return true;
         }
       }
-      if (isMapTryAtCallName(resultExpr) && !resultExpr.args.empty()) {
+      if (isMapTryAtCallName(resultExpr) && !resultExpr.args().empty()) {
         LocalInfo::ValueKind receiverCollectionKind = LocalInfo::ValueKind::Unknown;
-        if (resolveCallReceiverCollectionValueKind(resultExpr.args.front(), receiverCollectionKind) &&
+        if (resolveCallReceiverCollectionValueKind(resultExpr.args().front(),
+                                                   receiverCollectionKind) &&
             receiverCollectionKind != LocalInfo::ValueKind::Unknown) {
           kindOut = receiverCollectionKind;
           return true;
@@ -401,11 +406,11 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         kindOut = LocalInfo::ValueKind::Int64;
         return true;
       }
-      if (resultExpr.isMethodCall && !resultExpr.args.empty()) {
-        const Expr &receiverExpr = resultExpr.args.front();
+      if (resultExpr.isMethodCall && !resultExpr.args().empty()) {
+        const Expr &receiverExpr = resultExpr.args().front();
         bool hasSemanticFileHandleReceiver = false;
         if (inferInferenceSemanticFileHandleMethodKind(receiverExpr,
-                                                       resultExpr.name,
+                                                       resultExpr.name(),
                                                        semanticProgram,
                                                        semanticIndex,
                                                        kindOut,
@@ -414,7 +419,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         }
         bool hasSemanticFileHandleTarget = false;
         if (inferInferenceSemanticDereferencedFileHandleMethodKind(receiverExpr,
-                                                                   resultExpr.name,
+                                                                   resultExpr.name(),
                                                                    semanticProgram,
                                                                    semanticIndex,
                                                                    kindOut,
@@ -422,7 +427,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           return true;
         }
         bool hasSemanticFileErrorReceiver = false;
-        if (resultExpr.name == "why" &&
+        if (resultExpr.name() == "why" &&
             inferInferenceSemanticFileErrorWhyKind(receiverExpr,
                                                    semanticProgram,
                                                    semanticIndex,
@@ -431,7 +436,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           return true;
         }
         bool hasSemanticFileErrorTarget = false;
-        if (resultExpr.name == "why" &&
+        if (resultExpr.name() == "why" &&
             inferInferenceSemanticDereferencedFileErrorWhyKind(receiverExpr,
                                                                semanticProgram,
                                                                semanticIndex,
@@ -444,36 +449,39 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           return true;
         }
       }
-      if (resultExpr.isMethodCall && !resultExpr.args.empty() && resultExpr.args.front().kind == Expr::Kind::Name) {
-        const Expr &receiverExpr = resultExpr.args.front();
-        auto it = localsIn.find(receiverExpr.name);
+      if (resultExpr.isMethodCall && !resultExpr.args().empty() &&
+          resultExpr.args().front().kind() == Expr::Kind::Name) {
+        const Expr &receiverExpr = resultExpr.args().front();
+        auto it = localsIn.find(receiverExpr.name());
         if (it != localsIn.end() && it->second.isFileHandle) {
-          if (resultExpr.name == "write" || resultExpr.name == "write_line" || resultExpr.name == "write_byte" ||
-              resultExpr.name == "write_bytes" || resultExpr.name == "flush" || resultExpr.name == "close") {
+          if (resultExpr.name() == "write" || resultExpr.name() == "write_line" ||
+              resultExpr.name() == "write_byte" || resultExpr.name() == "write_bytes" ||
+              resultExpr.name() == "flush" || resultExpr.name() == "close") {
             kindOut = LocalInfo::ValueKind::Int32;
             return true;
           }
         }
-        std::string receiverPath = receiverExpr.name;
-        if (!receiverExpr.namespacePrefix.empty()) {
-          receiverPath = receiverExpr.namespacePrefix + "/" + receiverExpr.name;
+        std::string receiverPath = receiverExpr.name();
+        if (!receiverExpr.namespacePrefix().empty()) {
+          receiverPath = receiverExpr.namespacePrefix() + "/" + receiverExpr.name();
         }
-        if ((receiverExpr.name == "FileError" || receiverPath == "/std/file/FileError") &&
-            resultExpr.name == "why") {
+        if ((receiverExpr.name() == "FileError" || receiverPath == "/std/file/FileError") &&
+            resultExpr.name() == "why") {
           kindOut = LocalInfo::ValueKind::String;
           return true;
         }
-        if (receiverExpr.name == "Result") {
-          if (resultExpr.name == "ok") {
-            kindOut = resultExpr.args.size() > 1 ? stateInOut.inferExprKind(resultExpr.args[1], localsIn)
-                                                 : LocalInfo::ValueKind::Int32;
+        if (receiverExpr.name() == "Result") {
+          if (resultExpr.name() == "ok") {
+            kindOut = resultExpr.args().size() > 1
+                          ? stateInOut.inferExprKind(resultExpr.args()[1], localsIn)
+                          : LocalInfo::ValueKind::Int32;
             return true;
           }
-          if (resultExpr.name == "error") {
+          if (resultExpr.name() == "error") {
             kindOut = LocalInfo::ValueKind::Bool;
             return true;
           }
-          if (resultExpr.name == "why") {
+          if (resultExpr.name() == "why") {
             kindOut = LocalInfo::ValueKind::String;
             return true;
           }
@@ -488,26 +496,29 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       // which every real compiled program has, matching the same
       // un-annotated/no-semantics-at-all unit scenarios that must defer
       // here instead of silently resolving a stale local's claim.
-      if (semanticProgram != nullptr && resultExpr.isMethodCall && !resultExpr.args.empty() &&
-          isIndexedArgsPackFileHandleReceiver(resultExpr.args.front(), localsIn)) {
-        if (resultExpr.name == "write" || resultExpr.name == "write_line" || resultExpr.name == "write_byte" ||
-            resultExpr.name == "write_bytes" || resultExpr.name == "flush" || resultExpr.name == "close") {
+      if (semanticProgram != nullptr && resultExpr.isMethodCall && !resultExpr.args().empty() &&
+          isIndexedArgsPackFileHandleReceiver(resultExpr.args().front(), localsIn)) {
+        if (resultExpr.name() == "write" || resultExpr.name() == "write_line" ||
+            resultExpr.name() == "write_byte" || resultExpr.name() == "write_bytes" ||
+            resultExpr.name() == "flush" || resultExpr.name() == "close") {
           kindOut = LocalInfo::ValueKind::Int32;
           return true;
         }
       }
-      if (semanticProgram != nullptr && resultExpr.isMethodCall && !resultExpr.args.empty() &&
-          isIndexedBorrowedArgsPackFileHandleReceiver(resultExpr.args.front(), localsIn)) {
-        if (resultExpr.name == "write" || resultExpr.name == "write_line" || resultExpr.name == "write_byte" ||
-            resultExpr.name == "write_bytes" || resultExpr.name == "flush" || resultExpr.name == "close") {
+      if (semanticProgram != nullptr && resultExpr.isMethodCall && !resultExpr.args().empty() &&
+          isIndexedBorrowedArgsPackFileHandleReceiver(resultExpr.args().front(), localsIn)) {
+        if (resultExpr.name() == "write" || resultExpr.name() == "write_line" ||
+            resultExpr.name() == "write_byte" || resultExpr.name() == "write_bytes" ||
+            resultExpr.name() == "flush" || resultExpr.name() == "close") {
           kindOut = LocalInfo::ValueKind::Int32;
           return true;
         }
       }
-      if (semanticProgram != nullptr && resultExpr.isMethodCall && !resultExpr.args.empty() &&
-          isIndexedPointerArgsPackFileHandleReceiver(resultExpr.args.front(), localsIn)) {
-        if (resultExpr.name == "write" || resultExpr.name == "write_line" || resultExpr.name == "write_byte" ||
-            resultExpr.name == "write_bytes" || resultExpr.name == "flush" || resultExpr.name == "close") {
+      if (semanticProgram != nullptr && resultExpr.isMethodCall && !resultExpr.args().empty() &&
+          isIndexedPointerArgsPackFileHandleReceiver(resultExpr.args().front(), localsIn)) {
+        if (resultExpr.name() == "write" || resultExpr.name() == "write_line" ||
+            resultExpr.name() == "write_byte" || resultExpr.name() == "write_bytes" ||
+            resultExpr.name() == "flush" || resultExpr.name() == "close") {
           kindOut = LocalInfo::ValueKind::Int32;
           return true;
         }
@@ -549,233 +560,222 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
     if (stateInOut.inferLiteralOrNameExprKind(expr, localsIn, literalOrNameKind)) {
       return literalOrNameKind;
     }
-    switch (expr.kind) {
-      case Expr::Kind::Call: {
-        std::string accessNameForCanonicalKeyValueOverride;
-        if (getBuiltinArrayAccessName(expr, accessNameForCanonicalKeyValueOverride) &&
-            expr.args.size() == 2 &&
-            (accessNameForCanonicalKeyValueOverride == "at" ||
-             accessNameForCanonicalKeyValueOverride == "at_unsafe")) {
-          LocalInfo::ValueKind keyValueValueKind = LocalInfo::ValueKind::Unknown;
-          ReturnInfo accessReturnInfo;
-          auto resolveAccessReceiverKeyValueValueKind =
-              [&](const Expr &receiverExpr,
-                  LocalInfo::ValueKind &receiverKeyValueValueKindOut) {
-                receiverKeyValueValueKindOut = LocalInfo::ValueKind::Unknown;
-                std::string semanticReceiverTypeText;
-                LocalInfo::ValueKind semanticKeyValueKeyKind =
-                    LocalInfo::ValueKind::Unknown;
-                LocalInfo::ValueKind semanticKeyValueValueKind =
-                    LocalInfo::ValueKind::Unknown;
-                if (resolveInferenceSemanticReceiverTypeText(
-                        receiverExpr, semanticProgram, semanticIndex, semanticReceiverTypeText) &&
-                    inferDispatchSetupKeyValueKindsFromTypeText(semanticReceiverTypeText,
-                                                                semanticKeyValueKeyKind,
-                                                                semanticKeyValueValueKind)) {
-                  receiverKeyValueValueKindOut = semanticKeyValueValueKind;
-                  return receiverKeyValueValueKindOut !=
-                         LocalInfo::ValueKind::Unknown;
-                }
-                if (receiverExpr.kind == Expr::Kind::Name) {
-                  auto localIt = localsIn.find(receiverExpr.name);
-                  if (localIt != localsIn.end() &&
-                      localIt->second.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
-                      localIt->second.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
-                    receiverKeyValueValueKindOut = localIt->second.keyValueValueKind;
-                    return receiverKeyValueValueKindOut !=
-                           LocalInfo::ValueKind::Unknown;
-                  }
-                }
-                if (receiverExpr.kind == Expr::Kind::Call &&
-                    stateInOut.getReturnInfo && resolveExprPath) {
-                  ReturnInfo receiverReturnInfo;
-                  if (stateInOut.getReturnInfo(resolveExprPath(receiverExpr),
-                                               receiverReturnInfo) &&
-                      receiverReturnInfo.returnsArray) {
-                    receiverKeyValueValueKindOut = receiverReturnInfo.kind;
-                    return receiverKeyValueValueKindOut !=
-                           LocalInfo::ValueKind::Unknown;
-                  }
-                }
-                return false;
-              };
-          auto semanticCallableReturnsString = [&](const std::string &path) {
-            if (semanticProgram == nullptr) {
-              return false;
-            }
-            const auto *summary =
-                findSemanticProductCallableSummary(semanticProgram, path);
-            if (summary == nullptr) {
-              return false;
-            }
-            std::string returnKind = summary->returnKind;
-            if (summary->returnKindId != InvalidSymbolId) {
-              const std::string resolvedReturnKind =
-                  std::string(semanticProgramResolveCallTargetString(
-                      *semanticProgram, summary->returnKindId));
-              if (!resolvedReturnKind.empty()) {
-                returnKind = resolvedReturnKind;
+    switch (expr.kind()) {
+    case Expr::Kind::Call: {
+      std::string accessNameForCanonicalKeyValueOverride;
+      if (getBuiltinArrayAccessName(expr, accessNameForCanonicalKeyValueOverride) &&
+          expr.args().size() == 2 &&
+          (accessNameForCanonicalKeyValueOverride == "at" ||
+           accessNameForCanonicalKeyValueOverride == "at_unsafe")) {
+        LocalInfo::ValueKind keyValueValueKind = LocalInfo::ValueKind::Unknown;
+        ReturnInfo accessReturnInfo;
+        auto resolveAccessReceiverKeyValueValueKind =
+            [&](const Expr &receiverExpr, LocalInfo::ValueKind &receiverKeyValueValueKindOut) {
+              receiverKeyValueValueKindOut = LocalInfo::ValueKind::Unknown;
+              std::string semanticReceiverTypeText;
+              LocalInfo::ValueKind semanticKeyValueKeyKind = LocalInfo::ValueKind::Unknown;
+              LocalInfo::ValueKind semanticKeyValueValueKind = LocalInfo::ValueKind::Unknown;
+              if (resolveInferenceSemanticReceiverTypeText(
+                      receiverExpr, semanticProgram, semanticIndex, semanticReceiverTypeText) &&
+                  inferDispatchSetupKeyValueKindsFromTypeText(semanticReceiverTypeText,
+                                                              semanticKeyValueKeyKind,
+                                                              semanticKeyValueValueKind)) {
+                receiverKeyValueValueKindOut = semanticKeyValueValueKind;
+                return receiverKeyValueValueKindOut != LocalInfo::ValueKind::Unknown;
               }
+              if (receiverExpr.kind() == Expr::Kind::Name) {
+                auto localIt = localsIn.find(receiverExpr.name());
+                if (localIt != localsIn.end() &&
+                    localIt->second.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
+                    localIt->second.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
+                  receiverKeyValueValueKindOut = localIt->second.keyValueValueKind;
+                  return receiverKeyValueValueKindOut != LocalInfo::ValueKind::Unknown;
+                }
+              }
+              if (receiverExpr.kind() == Expr::Kind::Call && stateInOut.getReturnInfo &&
+                  resolveExprPath) {
+                ReturnInfo receiverReturnInfo;
+                if (stateInOut.getReturnInfo(resolveExprPath(receiverExpr), receiverReturnInfo) &&
+                    receiverReturnInfo.returnsArray) {
+                  receiverKeyValueValueKindOut = receiverReturnInfo.kind;
+                  return receiverKeyValueValueKindOut != LocalInfo::ValueKind::Unknown;
+                }
+              }
+              return false;
+            };
+        auto semanticCallableReturnsString = [&](const std::string &path) {
+          if (semanticProgram == nullptr) {
+            return false;
+          }
+          const auto *summary = findSemanticProductCallableSummary(semanticProgram, path);
+          if (summary == nullptr) {
+            return false;
+          }
+          std::string returnKind = summary->returnKind;
+          if (summary->returnKindId != InvalidSymbolId) {
+            const std::string resolvedReturnKind = std::string(
+                semanticProgramResolveCallTargetString(*semanticProgram, summary->returnKindId));
+            if (!resolvedReturnKind.empty()) {
+              returnKind = resolvedReturnKind;
             }
-            return trimTemplateTypeText(returnKind) == "string";
-          };
-          if (resolveAccessReceiverKeyValueValueKind(expr.args.front(),
-                                                     keyValueValueKind) &&
-              keyValueValueKind != LocalInfo::ValueKind::String) {
-            const std::string canonicalAccessPath =
-                canonicalKeyValueHelperPathForDispatchSetup(
-                    accessNameForCanonicalKeyValueOverride);
-            if (!canonicalAccessPath.empty() &&
-                ((stateInOut.getReturnInfo &&
-                  stateInOut.getReturnInfo(canonicalAccessPath,
-                                           accessReturnInfo) &&
-                  !accessReturnInfo.returnsVoid &&
-                  !accessReturnInfo.returnsArray &&
-                  accessReturnInfo.kind == LocalInfo::ValueKind::String) ||
-                 semanticCallableReturnsString(canonicalAccessPath))) {
-              return LocalInfo::ValueKind::String;
-            }
           }
-        }
-
-        // A builtin comparison (not a user operator definition) is always a bool; classify it
-        // before the semantic fact lookups, which key on node ids that inlined helper bodies
-        // can share with other expressions.
-        std::string builtinComparisonName;
-        if (!expr.isMethodCall && getBuiltinComparisonName(expr, builtinComparisonName) &&
-            (!stateInOut.resolveDefinitionCall ||
-             stateInOut.resolveDefinitionCall(expr) == nullptr)) {
-          return LocalInfo::ValueKind::Bool;
-        }
-
-        std::string semanticExprTypeText;
-        if (resolveInferenceSemanticReceiverTypeText(
-                expr, semanticProgram, semanticIndex, semanticExprTypeText)) {
-          const LocalInfo::ValueKind semanticExprKind =
-              valueKindFromTypeName(semanticExprTypeText);
-          if (semanticExprKind != LocalInfo::ValueKind::Unknown) {
-            return semanticExprKind;
-          }
-        }
-
-        LocalInfo::ValueKind semanticBindingKind = LocalInfo::ValueKind::Unknown;
-        if (inferDispatchSetupSemanticBindingFactKind(
-                expr, semanticProgram, semanticIndex, semanticBindingKind)) {
-          return semanticBindingKind;
-        }
-
-        if (isSimpleCallName(expr, "try") && expr.args.size() == 1) {
-          LocalInfo::ValueKind tryValueKind = LocalInfo::ValueKind::Unknown;
-          if (resolveTryValueKind(expr, tryValueKind)) {
-            return tryValueKind;
-          }
-          if (!inferenceError->empty()) {
-            return LocalInfo::ValueKind::Unknown;
-          }
-        }
-
-        if (expr.isMethodCall && !expr.args.empty() && expr.name == "why") {
-          bool hasSemanticFileErrorReceiver = false;
-          LocalInfo::ValueKind semanticFileErrorWhyKind = LocalInfo::ValueKind::Unknown;
-          if (inferInferenceSemanticFileErrorWhyKind(expr.args.front(),
-                                                     semanticProgram,
-                                                     semanticIndex,
-                                                     semanticFileErrorWhyKind,
-                                                     hasSemanticFileErrorReceiver)) {
-            return semanticFileErrorWhyKind;
-          }
-          bool hasSemanticFileErrorTarget = false;
-          if (inferInferenceSemanticDereferencedFileErrorWhyKind(expr.args.front(),
-                                                                 semanticProgram,
-                                                                 semanticIndex,
-                                                                 semanticFileErrorWhyKind,
-                                                                 hasSemanticFileErrorTarget)) {
-            return semanticFileErrorWhyKind;
-          }
-          if (hasSemanticFileErrorReceiver) {
-            return LocalInfo::ValueKind::Unknown;
-          }
-          if (hasSemanticFileErrorTarget) {
-            return LocalInfo::ValueKind::Unknown;
-          }
-        }
-
-        if (expr.isMethodCall && !expr.args.empty() && expr.args.front().kind == Expr::Kind::Name) {
-          const Expr &receiverExpr = expr.args.front();
-          std::string receiverPath = receiverExpr.name;
-          if (!receiverExpr.namespacePrefix.empty()) {
-            receiverPath = receiverExpr.namespacePrefix + "/" + receiverExpr.name;
-          }
-          if ((receiverExpr.name == "FileError" || receiverPath == "/std/file/FileError") &&
-              expr.name == "why") {
+          return trimTemplateTypeText(returnKind) == "string";
+        };
+        if (resolveAccessReceiverKeyValueValueKind(expr.args().front(), keyValueValueKind) &&
+            keyValueValueKind != LocalInfo::ValueKind::String) {
+          const std::string canonicalAccessPath =
+              canonicalKeyValueHelperPathForDispatchSetup(accessNameForCanonicalKeyValueOverride);
+          if (!canonicalAccessPath.empty() &&
+              ((stateInOut.getReturnInfo &&
+                stateInOut.getReturnInfo(canonicalAccessPath, accessReturnInfo) &&
+                !accessReturnInfo.returnsVoid && !accessReturnInfo.returnsArray &&
+                accessReturnInfo.kind == LocalInfo::ValueKind::String) ||
+               semanticCallableReturnsString(canonicalAccessPath))) {
             return LocalInfo::ValueKind::String;
           }
-          if (receiverExpr.name == "Result") {
-            LocalInfo::ValueKind semanticResultMethodKind = LocalInfo::ValueKind::Unknown;
-            if (inferSemanticResultMethodKind(expr, semanticResultMethodKind)) {
-              return semanticResultMethodKind;
-            }
-            if (expr.name == "ok") {
-              return expr.args.size() > 1 ? stateInOut.inferExprKind(expr.args[1], localsIn)
-                                          : LocalInfo::ValueKind::Int32;
-            }
-            if (expr.name == "error") {
-              return LocalInfo::ValueKind::Bool;
-            }
-            if (expr.name == "why") {
-              return LocalInfo::ValueKind::String;
-            }
-          }
         }
+      }
 
-        LocalInfo::ValueKind callBaseKind = LocalInfo::ValueKind::Unknown;
-        if (stateInOut.inferCallExprBaseKind(expr, localsIn, callBaseKind)) {
-          return callBaseKind;
+      // A builtin comparison (not a user operator definition) is always a bool; classify it
+      // before the semantic fact lookups, which key on node ids that inlined helper bodies
+      // can share with other expressions.
+      std::string builtinComparisonName;
+      if (!expr.isMethodCall && getBuiltinComparisonName(expr, builtinComparisonName) &&
+          (!stateInOut.resolveDefinitionCall ||
+           stateInOut.resolveDefinitionCall(expr) == nullptr)) {
+        return LocalInfo::ValueKind::Bool;
+      }
+
+      std::string semanticExprTypeText;
+      if (resolveInferenceSemanticReceiverTypeText(
+              expr, semanticProgram, semanticIndex, semanticExprTypeText)) {
+        const LocalInfo::ValueKind semanticExprKind = valueKindFromTypeName(semanticExprTypeText);
+        if (semanticExprKind != LocalInfo::ValueKind::Unknown) {
+          return semanticExprKind;
         }
-        std::string builtinOperatorName;
-        if ((getBuiltinComparisonName(expr, builtinOperatorName) ||
-             getBuiltinOperatorName(expr, builtinOperatorName))) {
-          LocalInfo::ValueKind operatorFallbackKind = LocalInfo::ValueKind::Unknown;
-          if (stateInOut.inferCallExprOperatorFallbackKind(expr, localsIn, operatorFallbackKind)) {
-            return operatorFallbackKind;
-          }
+      }
+
+      LocalInfo::ValueKind semanticBindingKind = LocalInfo::ValueKind::Unknown;
+      if (inferDispatchSetupSemanticBindingFactKind(
+              expr, semanticProgram, semanticIndex, semanticBindingKind)) {
+        return semanticBindingKind;
+      }
+
+      if (isSimpleCallName(expr, "try") && expr.args().size() == 1) {
+        LocalInfo::ValueKind tryValueKind = LocalInfo::ValueKind::Unknown;
+        if (resolveTryValueKind(expr, tryValueKind)) {
+          return tryValueKind;
         }
-        LocalInfo::ValueKind callReturnKind = LocalInfo::ValueKind::Unknown;
-        const auto callReturnResolution = stateInOut.inferCallExprDirectReturnKind(expr, localsIn, callReturnKind);
-        if (callReturnResolution == CallExpressionReturnKindResolution::Resolved) {
-          return callReturnKind;
-        }
-        LocalInfo::ValueKind callFallbackKind = LocalInfo::ValueKind::Unknown;
-        if (stateInOut.inferCallExprCountAccessGpuFallbackKind(expr, localsIn, callFallbackKind)) {
-          return callFallbackKind;
-        }
-        // Deliberately no further inline `count(access(...))` resolution
-        // here: `inferCallExprCountAccessGpuFallbackKind` above is the
-        // sole authoritative answer for this shape (it already covers the
-        // structural Name/Call/templateArgs cases an earlier inline
-        // duplicate re-derived here). When it reports "not resolved", the
-        // dispatch must return Unknown rather than quietly re-deriving an
-        // answer from semantic facts or raw locals - see TODO-5302 round 7
-        // (docs/failing_tests.md) for the bug this duplicate caused.
-        if (callReturnResolution == CallExpressionReturnKindResolution::MatchedButUnsupported) {
+        if (!inferenceError->empty()) {
           return LocalInfo::ValueKind::Unknown;
         }
+      }
+
+      if (expr.isMethodCall && !expr.args().empty() && expr.name() == "why") {
+        bool hasSemanticFileErrorReceiver = false;
+        LocalInfo::ValueKind semanticFileErrorWhyKind = LocalInfo::ValueKind::Unknown;
+        if (inferInferenceSemanticFileErrorWhyKind(expr.args().front(),
+                                                   semanticProgram,
+                                                   semanticIndex,
+                                                   semanticFileErrorWhyKind,
+                                                   hasSemanticFileErrorReceiver)) {
+          return semanticFileErrorWhyKind;
+        }
+        bool hasSemanticFileErrorTarget = false;
+        if (inferInferenceSemanticDereferencedFileErrorWhyKind(expr.args().front(),
+                                                               semanticProgram,
+                                                               semanticIndex,
+                                                               semanticFileErrorWhyKind,
+                                                               hasSemanticFileErrorTarget)) {
+          return semanticFileErrorWhyKind;
+        }
+        if (hasSemanticFileErrorReceiver) {
+          return LocalInfo::ValueKind::Unknown;
+        }
+        if (hasSemanticFileErrorTarget) {
+          return LocalInfo::ValueKind::Unknown;
+        }
+      }
+
+      if (expr.isMethodCall && !expr.args().empty() &&
+          expr.args().front().kind() == Expr::Kind::Name) {
+        const Expr &receiverExpr = expr.args().front();
+        std::string receiverPath = receiverExpr.name();
+        if (!receiverExpr.namespacePrefix().empty()) {
+          receiverPath = receiverExpr.namespacePrefix() + "/" + receiverExpr.name();
+        }
+        if ((receiverExpr.name() == "FileError" || receiverPath == "/std/file/FileError") &&
+            expr.name() == "why") {
+          return LocalInfo::ValueKind::String;
+        }
+        if (receiverExpr.name() == "Result") {
+          LocalInfo::ValueKind semanticResultMethodKind = LocalInfo::ValueKind::Unknown;
+          if (inferSemanticResultMethodKind(expr, semanticResultMethodKind)) {
+            return semanticResultMethodKind;
+          }
+          if (expr.name() == "ok") {
+            return expr.args().size() > 1 ? stateInOut.inferExprKind(expr.args()[1], localsIn)
+                                          : LocalInfo::ValueKind::Int32;
+          }
+          if (expr.name() == "error") {
+            return LocalInfo::ValueKind::Bool;
+          }
+          if (expr.name() == "why") {
+            return LocalInfo::ValueKind::String;
+          }
+        }
+      }
+
+      LocalInfo::ValueKind callBaseKind = LocalInfo::ValueKind::Unknown;
+      if (stateInOut.inferCallExprBaseKind(expr, localsIn, callBaseKind)) {
+        return callBaseKind;
+      }
+      std::string builtinOperatorName;
+      if ((getBuiltinComparisonName(expr, builtinOperatorName) ||
+           getBuiltinOperatorName(expr, builtinOperatorName))) {
         LocalInfo::ValueKind operatorFallbackKind = LocalInfo::ValueKind::Unknown;
         if (stateInOut.inferCallExprOperatorFallbackKind(expr, localsIn, operatorFallbackKind)) {
           return operatorFallbackKind;
         }
-        LocalInfo::ValueKind controlFlowKind = LocalInfo::ValueKind::Unknown;
-        if (stateInOut.inferCallExprControlFlowFallbackKind(expr, localsIn, *inferenceError, controlFlowKind)) {
-          return controlFlowKind;
-        }
-        LocalInfo::ValueKind pointerFallbackKind = LocalInfo::ValueKind::Unknown;
-        if (stateInOut.inferCallExprPointerFallbackKind(expr, localsIn, pointerFallbackKind)) {
-          return pointerFallbackKind;
-        }
+      }
+      LocalInfo::ValueKind callReturnKind = LocalInfo::ValueKind::Unknown;
+      const auto callReturnResolution =
+          stateInOut.inferCallExprDirectReturnKind(expr, localsIn, callReturnKind);
+      if (callReturnResolution == CallExpressionReturnKindResolution::Resolved) {
+        return callReturnKind;
+      }
+      LocalInfo::ValueKind callFallbackKind = LocalInfo::ValueKind::Unknown;
+      if (stateInOut.inferCallExprCountAccessGpuFallbackKind(expr, localsIn, callFallbackKind)) {
+        return callFallbackKind;
+      }
+      // Deliberately no further inline `count(access(...))` resolution
+      // here: `inferCallExprCountAccessGpuFallbackKind` above is the
+      // sole authoritative answer for this shape (it already covers the
+      // structural Name/Call/templateArgs cases an earlier inline
+      // duplicate re-derived here). When it reports "not resolved", the
+      // dispatch must return Unknown rather than quietly re-deriving an
+      // answer from semantic facts or raw locals - see TODO-5302 round 7
+      // (docs/failing_tests.md) for the bug this duplicate caused.
+      if (callReturnResolution == CallExpressionReturnKindResolution::MatchedButUnsupported) {
         return LocalInfo::ValueKind::Unknown;
       }
-      default:
-        return LocalInfo::ValueKind::Unknown;
+      LocalInfo::ValueKind operatorFallbackKind = LocalInfo::ValueKind::Unknown;
+      if (stateInOut.inferCallExprOperatorFallbackKind(expr, localsIn, operatorFallbackKind)) {
+        return operatorFallbackKind;
+      }
+      LocalInfo::ValueKind controlFlowKind = LocalInfo::ValueKind::Unknown;
+      if (stateInOut.inferCallExprControlFlowFallbackKind(
+              expr, localsIn, *inferenceError, controlFlowKind)) {
+        return controlFlowKind;
+      }
+      LocalInfo::ValueKind pointerFallbackKind = LocalInfo::ValueKind::Unknown;
+      if (stateInOut.inferCallExprPointerFallbackKind(expr, localsIn, pointerFallbackKind)) {
+        return pointerFallbackKind;
+      }
+      return LocalInfo::ValueKind::Unknown;
+    }
+    default:
+      return LocalInfo::ValueKind::Unknown;
     }
   };
   return true;

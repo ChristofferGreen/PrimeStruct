@@ -16,26 +16,26 @@ void indent(std::ostringstream &out, int depth) {
 void printTransforms(std::ostringstream &out, const std::vector<Transform> &transforms);
 
 bool isReturnCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
-  return isSingleSegmentName(expr.name, call_names::Return);
+  return isSingleSegmentName(expr.name(), call_names::Return);
 }
 
 void printExpr(std::ostringstream &out, const Expr &expr) {
   if (expr.isSpread) {
     out << "[spread] ";
   }
-  switch (expr.kind) {
+  switch (expr.kind()) {
   case Expr::Kind::Literal:
     if (!expr.isUnsigned && expr.intWidth == 32) {
-      out << static_cast<int64_t>(expr.literalValue);
+      out << static_cast<int64_t>(expr.literalValue());
     } else {
       if (expr.isUnsigned) {
-        out << expr.literalValue;
+        out << expr.literalValue();
         out << (expr.intWidth == 64 ? "u64" : "u8");
       } else {
-        out << static_cast<int64_t>(expr.literalValue);
+        out << static_cast<int64_t>(expr.literalValue());
         out << (expr.intWidth == 64 ? "i64" : "i32");
       }
     }
@@ -44,80 +44,80 @@ void printExpr(std::ostringstream &out, const Expr &expr) {
     out << (expr.boolValue ? "true" : "false");
     break;
   case Expr::Kind::FloatLiteral:
-    out << expr.floatValue << (expr.floatWidth == 64 ? "f64" : "f32");
+    out << expr.floatValue() << (expr.floatWidth == 64 ? "f64" : "f32");
     break;
   case Expr::Kind::StringLiteral:
-    out << expr.stringValue;
+    out << expr.stringValue();
     break;
   case Expr::Kind::Name:
-    if (!expr.transforms.empty()) {
-      printTransforms(out, expr.transforms);
+    if (!expr.transforms().empty()) {
+      printTransforms(out, expr.transforms());
     }
-    out << expr.name;
+    out << expr.name();
     break;
   case Expr::Kind::Call:
-    if (expr.isMethodCall && !expr.args.empty()) {
-      printExpr(out, expr.args.front());
-      out << "." << expr.name;
+    if (expr.isMethodCall && !expr.args().empty()) {
+      printExpr(out, expr.args().front());
+      out << "." << expr.name();
       if (expr.isFieldAccess) {
         break;
       }
-      if (!expr.templateArgs.empty()) {
+      if (!expr.templateArgs().empty()) {
         out << "<";
-        for (size_t i = 0; i < expr.templateArgs.size(); ++i) {
+        for (size_t i = 0; i < expr.templateArgs().size(); ++i) {
           if (i > 0) {
             out << ", ";
           }
-          out << expr.templateArgs[i];
+          out << expr.templateArgs()[i];
         }
         out << ">";
       }
       out << "(";
-      for (size_t i = 1; i < expr.args.size(); ++i) {
+      for (size_t i = 1; i < expr.args().size(); ++i) {
         if (i > 1) {
           out << ", ";
         }
-        if (i < expr.argNames.size() && expr.argNames[i].has_value()) {
-          out << "[" << *expr.argNames[i] << "] ";
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value()) {
+          out << "[" << *expr.argNames()[i] << "] ";
         }
-        printExpr(out, expr.args[i]);
+        printExpr(out, expr.args()[i]);
       }
       out << ")";
     } else {
-      if (!expr.transforms.empty()) {
-        printTransforms(out, expr.transforms);
+      if (!expr.transforms().empty()) {
+        printTransforms(out, expr.transforms());
       }
-      out << expr.name;
-      if (!expr.templateArgs.empty()) {
+      out << expr.name();
+      if (!expr.templateArgs().empty()) {
         out << "<";
-        for (size_t i = 0; i < expr.templateArgs.size(); ++i) {
+        for (size_t i = 0; i < expr.templateArgs().size(); ++i) {
           if (i > 0) {
             out << ", ";
           }
-          out << expr.templateArgs[i];
+          out << expr.templateArgs()[i];
         }
         out << ">";
       }
       const bool useBraces = expr.isBinding;
       out << (useBraces ? "{" : "(");
-      for (size_t i = 0; i < expr.args.size(); ++i) {
+      for (size_t i = 0; i < expr.args().size(); ++i) {
         if (i > 0) {
           out << ", ";
         }
-        if (i < expr.argNames.size() && expr.argNames[i].has_value()) {
-          out << "[" << *expr.argNames[i] << "] ";
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value()) {
+          out << "[" << *expr.argNames()[i] << "] ";
         }
-        printExpr(out, expr.args[i]);
+        printExpr(out, expr.args()[i]);
       }
       out << (useBraces ? "}" : ")");
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       out << " { ";
-      for (size_t i = 0; i < expr.bodyArguments.size(); ++i) {
+      for (size_t i = 0; i < expr.bodyArguments().size(); ++i) {
         if (i > 0) {
           out << ", ";
         }
-        printExpr(out, expr.bodyArguments[i]);
+        printExpr(out, expr.bodyArguments()[i]);
       }
       out << " }";
     }
@@ -190,15 +190,15 @@ void printTemplateArgs(std::ostringstream &out,
 }
 
 void printParameter(std::ostringstream &out, const Expr &param) {
-  printTransforms(out, param.transforms);
-  out << param.name;
-  if (!param.args.empty()) {
+  printTransforms(out, param.transforms());
+  out << param.name();
+  if (!param.args().empty()) {
     out << "(";
-    for (size_t i = 0; i < param.args.size(); ++i) {
+    for (size_t i = 0; i < param.args().size(); ++i) {
       if (i > 0) {
         out << ", ";
       }
-      printExpr(out, param.args[i]);
+      printExpr(out, param.args()[i]);
     }
     out << ")";
   }
@@ -221,9 +221,9 @@ void printDefinition(std::ostringstream &out, const Definition &def, int depth) 
     indent(out, depth + 1);
     if (isReturnCall(stmt)) {
       out << "return";
-      if (!stmt.args.empty()) {
+      if (!stmt.args().empty()) {
         out << " ";
-        printExpr(out, stmt.args.front());
+        printExpr(out, stmt.args().front());
       }
     } else {
       printExpr(out, stmt);

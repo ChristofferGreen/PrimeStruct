@@ -93,16 +93,16 @@ TEST_CASE("lowerer collection spelling helpers come from the classifier") {
   CHECK(primec::classifierArrayVectorCompatibilitySuffixAllowed("insert"));
 
   primec::Expr call;
-  call.kind = primec::Expr::Kind::Call;
-  call.name = "count";
+  call.setKind(primec::Expr::Kind::Call);
+  call.setName("count");
   CHECK(primec::ir_lowerer::resolveScopedCallPath(call) == "count");
-  call.namespacePrefix = "/";
+  call.setNamespacePrefix("/");
   CHECK(primec::ir_lowerer::resolveScopedCallPath(call) == "/count");
-  call.namespacePrefix = "/ns";
+  call.setNamespacePrefix("/ns");
   CHECK(primec::ir_lowerer::resolveScopedCallPath(call) == "/ns/count");
-  call.namespacePrefix = "/ns/";
+  call.setNamespacePrefix("/ns/");
   CHECK(primec::ir_lowerer::resolveScopedCallPath(call) == "/ns/count");
-  call.name = "a/count";
+  call.setName("a/count");
   CHECK(primec::ir_lowerer::resolveScopedCallPath(call) == "a/count");
 }
 

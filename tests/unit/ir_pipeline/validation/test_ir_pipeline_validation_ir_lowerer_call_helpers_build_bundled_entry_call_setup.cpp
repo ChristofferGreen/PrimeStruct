@@ -11,8 +11,8 @@ TEST_CASE("ir lowerer call helpers build bundled entry call setup") {
   entryDef.fullPath = "/entry";
   entryDef.namespacePrefix = "";
   primec::Expr tailCall;
-  tailCall.kind = primec::Expr::Kind::Call;
-  tailCall.name = "callee";
+  tailCall.setKind(primec::Expr::Kind::Call);
+  tailCall.setName("callee");
   entryDef.statements = {tailCall};
 
   const std::unordered_map<std::string, const primec::Definition *> defMap = {
@@ -34,9 +34,9 @@ TEST_CASE("ir lowerer call helpers build bundled entry call setup") {
   CHECK_FALSE(nonVoidSetup.hasTailExecution);
 
   primec::Expr returnCall;
-  returnCall.kind = primec::Expr::Kind::Call;
-  returnCall.name = "return";
-  returnCall.args = {tailCall};
+  returnCall.setKind(primec::Expr::Kind::Call);
+  returnCall.setName("return");
+  returnCall.mutableArgs() = {tailCall};
   entryDef.statements = {returnCall};
   const auto returnSetup = primec::ir_lowerer::buildEntryCallResolutionSetup(
       entryDef, false, defMap, importAliases);
@@ -45,27 +45,27 @@ TEST_CASE("ir lowerer call helpers build bundled entry call setup") {
 
 TEST_CASE("ir lowerer call helpers order positional named and default args") {
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "demo";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("demo");
   primec::Expr argA;
-  argA.kind = primec::Expr::Kind::Literal;
-  argA.literalValue = 1;
+  argA.setKind(primec::Expr::Kind::Literal);
+  argA.setLiteralValue(1);
   primec::Expr argC;
-  argC.kind = primec::Expr::Kind::Literal;
-  argC.literalValue = 3;
-  callExpr.args = {argA, argC};
-  callExpr.argNames = {std::nullopt, std::make_optional<std::string>("c")};
+  argC.setKind(primec::Expr::Kind::Literal);
+  argC.setLiteralValue(3);
+  callExpr.mutableArgs() = {argA, argC};
+  callExpr.mutableArgNames() = {std::nullopt, std::make_optional<std::string>("c")};
 
   primec::Expr paramA;
-  paramA.name = "a";
+  paramA.setName("a");
   primec::Expr paramB;
-  paramB.name = "b";
+  paramB.setName("b");
   primec::Expr defaultB;
-  defaultB.kind = primec::Expr::Kind::Literal;
-  defaultB.literalValue = 2;
-  paramB.args.push_back(defaultB);
+  defaultB.setKind(primec::Expr::Kind::Literal);
+  defaultB.setLiteralValue(2);
+  paramB.mutableArgs().push_back(defaultB);
   primec::Expr paramC;
-  paramC.name = "c";
+  paramC.setName("c");
   const std::vector<primec::Expr> params = {paramA, paramB, paramC};
 
   std::vector<const primec::Expr *> ordered;
@@ -74,30 +74,30 @@ TEST_CASE("ir lowerer call helpers order positional named and default args") {
   CHECK(error.empty());
   REQUIRE(ordered.size() == 3);
   REQUIRE(ordered[0] != nullptr);
-  CHECK(ordered[0]->literalValue == 1);
+  CHECK(ordered[0]->literalValue() == 1);
   REQUIRE(ordered[1] != nullptr);
-  CHECK(ordered[1]->literalValue == 2);
+  CHECK(ordered[1]->literalValue() == 2);
   REQUIRE(ordered[2] != nullptr);
-  CHECK(ordered[2]->literalValue == 3);
+  CHECK(ordered[2]->literalValue() == 3);
 }
 
 TEST_CASE("ir lowerer call helpers skip empty brace block placeholders") {
   primec::Expr emptyBlock;
-  emptyBlock.kind = primec::Expr::Kind::Call;
-  emptyBlock.name = "block";
+  emptyBlock.setKind(primec::Expr::Kind::Call);
+  emptyBlock.setName("block");
   emptyBlock.hasBodyArguments = true;
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "demo";
-  callExpr.args = {emptyBlock};
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("demo");
+  callExpr.mutableArgs() = {emptyBlock};
 
   primec::Expr param;
-  param.name = "field";
+  param.setName("field");
   primec::Expr defaultValue;
-  defaultValue.kind = primec::Expr::Kind::Literal;
-  defaultValue.literalValue = 7;
-  param.args.push_back(defaultValue);
+  defaultValue.setKind(primec::Expr::Kind::Literal);
+  defaultValue.setLiteralValue(7);
+  param.mutableArgs().push_back(defaultValue);
   const std::vector<primec::Expr> params = {param};
 
   std::vector<const primec::Expr *> ordered;
@@ -107,25 +107,25 @@ TEST_CASE("ir lowerer call helpers skip empty brace block placeholders") {
   CHECK(error.empty());
   REQUIRE(ordered.size() == 1);
   REQUIRE(ordered[0] != nullptr);
-  CHECK(ordered[0]->literalValue == 7);
+  CHECK(ordered[0]->literalValue() == 7);
 }
 
 TEST_CASE("ir lowerer call helpers skip empty brace blocks before packed args") {
   primec::Expr emptyBlock;
-  emptyBlock.kind = primec::Expr::Kind::Call;
-  emptyBlock.name = "block";
+  emptyBlock.setKind(primec::Expr::Kind::Call);
+  emptyBlock.setName("block");
   emptyBlock.hasBodyArguments = true;
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "demo";
-  callExpr.args = {emptyBlock};
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("demo");
+  callExpr.mutableArgs() = {emptyBlock};
 
   primec::Expr packedParam;
-  packedParam.name = "values";
+  packedParam.setName("values");
   primec::Transform argsTransform;
   argsTransform.name = "args";
-  packedParam.transforms.push_back(argsTransform);
+  packedParam.mutableTransforms().push_back(argsTransform);
 
   std::vector<const primec::Expr *> ordered;
   std::vector<const primec::Expr *> packedArgs;
@@ -142,16 +142,16 @@ TEST_CASE("ir lowerer call helpers skip empty brace blocks before packed args") 
 
 TEST_CASE("ir lowerer call helpers reject unknown named arg") {
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "demo";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("demo");
   primec::Expr arg;
-  arg.kind = primec::Expr::Kind::Literal;
-  arg.literalValue = 1;
-  callExpr.args = {arg};
-  callExpr.argNames = {std::make_optional<std::string>("missing")};
+  arg.setKind(primec::Expr::Kind::Literal);
+  arg.setLiteralValue(1);
+  callExpr.mutableArgs() = {arg};
+  callExpr.mutableArgNames() = {std::make_optional<std::string>("missing")};
 
   primec::Expr param;
-  param.name = "a";
+  param.setName("a");
   const std::vector<primec::Expr> params = {param};
 
   std::vector<const primec::Expr *> ordered;
@@ -223,8 +223,8 @@ TEST_CASE("ir lowerer call helpers classify struct definitions") {
 
   primec::Definition mixedDef = implicitStruct;
   primec::Expr callStmt;
-  callStmt.kind = primec::Expr::Kind::Call;
-  callStmt.name = "doThing";
+  callStmt.setKind(primec::Expr::Kind::Call);
+  callStmt.setName("doThing");
   callStmt.isBinding = false;
   mixedDef.statements.push_back(callStmt);
   CHECK_FALSE(primec::ir_lowerer::isStructDefinition(mixedDef));
@@ -340,13 +340,13 @@ TEST_CASE("ir lowerer struct type helpers append layout fields from bindings") {
   primec::Expr firstField = primec::validation_test_support::makeBindingNameExpr("a");
 
   primec::Expr nonBindingStmt;
-  nonBindingStmt.kind = primec::Expr::Kind::Call;
-  nonBindingStmt.name = "noop";
+  nonBindingStmt.setKind(primec::Expr::Kind::Call);
+  nonBindingStmt.setName("noop");
 
   primec::Expr secondField = primec::validation_test_support::makeBindingNameExpr("b");
   primec::Transform staticTransform;
   staticTransform.name = "static";
-  secondField.transforms.push_back(staticTransform);
+  secondField.mutableTransforms().push_back(staticTransform);
 
   primec::Expr thirdField = primec::validation_test_support::makeBindingNameExpr("c");
 
@@ -421,61 +421,61 @@ TEST_CASE("ir lowerer struct type helpers resolve setup import paths") {
   };
 
   primec::Expr scopedExpr;
-  scopedExpr.kind = primec::Expr::Kind::Name;
-  scopedExpr.name = "Thing";
-  scopedExpr.namespacePrefix = "/pkg/sub";
+  scopedExpr.setKind(primec::Expr::Kind::Name);
+  scopedExpr.setName("Thing");
+  scopedExpr.setNamespacePrefix("/pkg/sub");
   CHECK(primec::ir_lowerer::resolveStructLayoutExprPathFromScope(
             scopedExpr, defMap, importAliases) == "/pkg/Thing");
 
   primec::Expr aliasExpr = scopedExpr;
-  aliasExpr.name = "Thing";
-  aliasExpr.namespacePrefix = "/other";
+  aliasExpr.setName("Thing");
+  aliasExpr.setNamespacePrefix("/other");
   CHECK(primec::ir_lowerer::resolveStructLayoutExprPathFromScope(
             aliasExpr, defMap, importAliases) == "/pkg/Thing");
 
   primec::Expr rootExpr;
-  rootExpr.kind = primec::Expr::Kind::Name;
-  rootExpr.name = "root";
+  rootExpr.setKind(primec::Expr::Kind::Name);
+  rootExpr.setName("root");
   CHECK(primec::ir_lowerer::resolveStructLayoutExprPathFromScope(
             rootExpr, defMap, importAliases) == "/root");
 
   primec::Expr unresolvedExpr;
-  unresolvedExpr.kind = primec::Expr::Kind::Name;
-  unresolvedExpr.name = "missing";
-  unresolvedExpr.namespacePrefix = "/pkg";
+  unresolvedExpr.setKind(primec::Expr::Kind::Name);
+  unresolvedExpr.setName("missing");
+  unresolvedExpr.setNamespacePrefix("/pkg");
   CHECK(primec::ir_lowerer::resolveStructLayoutExprPathFromScope(
             unresolvedExpr, defMap, importAliases) == "/pkg/missing");
 
   primec::Expr suffixExpr;
-  suffixExpr.kind = primec::Expr::Kind::Name;
-  suffixExpr.name = "Thing";
-  suffixExpr.namespacePrefix = "/pkg/Thing";
+  suffixExpr.setKind(primec::Expr::Kind::Name);
+  suffixExpr.setName("Thing");
+  suffixExpr.setNamespacePrefix("/pkg/Thing");
   CHECK(primec::ir_lowerer::resolveStructLayoutExprPathFromScope(
             suffixExpr, defMap, importAliases) == "/pkg/Thing");
 
   primec::Expr absoluteExpr;
-  absoluteExpr.kind = primec::Expr::Kind::Name;
-  absoluteExpr.name = "/explicit/Thing";
+  absoluteExpr.setKind(primec::Expr::Kind::Name);
+  absoluteExpr.setName("/explicit/Thing");
   CHECK(primec::ir_lowerer::resolveStructLayoutExprPathFromScope(
             absoluteExpr, defMap, importAliases) == "/explicit/Thing");
 
   primec::Expr slashExpr;
-  slashExpr.kind = primec::Expr::Kind::Name;
-  slashExpr.name = "pkg/Thing";
+  slashExpr.setKind(primec::Expr::Kind::Name);
+  slashExpr.setName("pkg/Thing");
   CHECK(primec::ir_lowerer::resolveStructLayoutExprPathFromScope(
             slashExpr, defMap, importAliases) == "/pkg/Thing");
 
   primec::Expr slashlessCanonicalMapAliasExpr;
-  slashlessCanonicalMapAliasExpr.kind = primec::Expr::Kind::Name;
-  slashlessCanonicalMapAliasExpr.name = "MapCountAlias";
+  slashlessCanonicalMapAliasExpr.setKind(primec::Expr::Kind::Name);
+  slashlessCanonicalMapAliasExpr.setName("MapCountAlias");
   CHECK(primec::ir_lowerer::resolveStructLayoutExprPathFromScope(
             slashlessCanonicalMapAliasExpr, defMap, importAliases) ==
         "std/collections/map/count");
 
   primec::Expr slashlessMapAliasExpr;
-  slashlessMapAliasExpr.kind = primec::Expr::Kind::Name;
-  slashlessMapAliasExpr.name = "MapAtAlias";
-  slashlessMapAliasExpr.namespacePrefix = "/pkg";
+  slashlessMapAliasExpr.setKind(primec::Expr::Kind::Name);
+  slashlessMapAliasExpr.setName("MapAtAlias");
+  slashlessMapAliasExpr.setNamespacePrefix("/pkg");
   CHECK(primec::ir_lowerer::resolveStructLayoutExprPathFromScope(
             slashlessMapAliasExpr, defMap, importAliases) == "map/at");
 }
@@ -484,28 +484,28 @@ TEST_CASE("ir lowerer struct field binding helpers resolve envelope values") {
   primec::Expr bindingExpr = primec::validation_test_support::makeBindingNameExpr("tmp");
 
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::Literal;
-  literalExpr.literalValue = 7;
+  literalExpr.setKind(primec::Expr::Kind::Literal);
+  literalExpr.setLiteralValue(7);
 
   primec::Expr blockCall;
-  blockCall.kind = primec::Expr::Kind::Call;
-  blockCall.name = "block";
+  blockCall.setKind(primec::Expr::Kind::Call);
+  blockCall.setName("block");
   blockCall.hasBodyArguments = true;
-  blockCall.bodyArguments = {bindingExpr, literalExpr};
+  blockCall.mutableBodyArguments() = {bindingExpr, literalExpr};
 
   const primec::Expr *valueExpr =
       primec::ir_lowerer::getEnvelopeValueExpr(blockCall, false);
   REQUIRE(valueExpr != nullptr);
-  CHECK(valueExpr->kind == primec::Expr::Kind::Literal);
-  CHECK(valueExpr->literalValue == 7);
+  CHECK(valueExpr->kind() == primec::Expr::Kind::Literal);
+  CHECK(valueExpr->literalValue() == 7);
 
   primec::Expr notBlock = blockCall;
-  notBlock.name = "custom";
+  notBlock.setName("custom");
   CHECK(primec::ir_lowerer::getEnvelopeValueExpr(notBlock, false) == nullptr);
   CHECK(primec::ir_lowerer::getEnvelopeValueExpr(notBlock, true) != nullptr);
 
   primec::Expr withArgs = blockCall;
-  withArgs.args.push_back(literalExpr);
+  withArgs.mutableArgs().push_back(literalExpr);
   CHECK(primec::ir_lowerer::getEnvelopeValueExpr(withArgs, false) == nullptr);
 }
 
@@ -516,55 +516,55 @@ TEST_CASE("ir lowerer struct field binding helpers infer primitive bindings") {
   primec::ir_lowerer::LayoutFieldBinding inferred;
 
   primec::Expr literalExpr;
-  literalExpr.kind = primec::Expr::Kind::Literal;
+  literalExpr.setKind(primec::Expr::Kind::Literal);
   literalExpr.intWidth = 64;
   CHECK(primec::ir_lowerer::inferPrimitiveFieldBinding(
       literalExpr, knownFields, inferred));
   CHECK(inferred.typeName == "i64");
 
   primec::Expr nameExpr;
-  nameExpr.kind = primec::Expr::Kind::Name;
-  nameExpr.name = "existing";
+  nameExpr.setKind(primec::Expr::Kind::Name);
+  nameExpr.setName("existing");
   CHECK(primec::ir_lowerer::inferPrimitiveFieldBinding(
       nameExpr, knownFields, inferred));
   CHECK(inferred.typeName == "i64");
 
   primec::Expr arrayCall;
-  arrayCall.kind = primec::Expr::Kind::Call;
-  arrayCall.name = "array";
-  arrayCall.templateArgs = {"f32"};
+  arrayCall.setKind(primec::Expr::Kind::Call);
+  arrayCall.setName("array");
+  arrayCall.mutableTemplateArgs() = {"f32"};
   CHECK(primec::ir_lowerer::inferPrimitiveFieldBinding(
       arrayCall, knownFields, inferred));
   CHECK(inferred.typeName == "array");
   CHECK(inferred.typeTemplateArg == "f32");
 
   primec::Expr mapCall;
-  mapCall.kind = primec::Expr::Kind::Call;
-  mapCall.name = "map";
-  mapCall.templateArgs = {"i32", "bool"};
+  mapCall.setKind(primec::Expr::Kind::Call);
+  mapCall.setName("map");
+  mapCall.mutableTemplateArgs() = {"i32", "bool"};
   CHECK(primec::ir_lowerer::inferPrimitiveFieldBinding(
       mapCall, knownFields, inferred));
   CHECK(inferred.typeName == "map");
   CHECK(inferred.typeTemplateArg == "i32, bool");
 
   primec::Expr convertCall;
-  convertCall.kind = primec::Expr::Kind::Call;
-  convertCall.name = "convert";
-  convertCall.templateArgs = {"int"};
+  convertCall.setKind(primec::Expr::Kind::Call);
+  convertCall.setName("convert");
+  convertCall.mutableTemplateArgs() = {"int"};
   CHECK(primec::ir_lowerer::inferPrimitiveFieldBinding(
       convertCall, knownFields, inferred));
   CHECK(inferred.typeName == "i32");
 
   primec::Expr unsupportedConvert = convertCall;
-  unsupportedConvert.templateArgs = {"Widget"};
+  unsupportedConvert.mutableTemplateArgs() = {"Widget"};
   CHECK_FALSE(primec::ir_lowerer::inferPrimitiveFieldBinding(
       unsupportedConvert, knownFields, inferred));
 
   primec::Expr envelopeCall;
-  envelopeCall.kind = primec::Expr::Kind::Call;
-  envelopeCall.name = "block";
+  envelopeCall.setKind(primec::Expr::Kind::Call);
+  envelopeCall.setName("block");
   envelopeCall.hasBodyArguments = true;
-  envelopeCall.bodyArguments = {literalExpr};
+  envelopeCall.mutableBodyArguments() = {literalExpr};
   CHECK(primec::ir_lowerer::inferPrimitiveFieldBinding(
       envelopeCall, knownFields, inferred));
   CHECK(inferred.typeName == "i64");
@@ -579,7 +579,7 @@ TEST_CASE("ir lowerer struct field binding helpers extract explicit envelopes") 
   publicTransform.name = "public";
   primec::Transform typeTransform;
   typeTransform.name = "i32";
-  typedExpr.transforms = {effectTransform, publicTransform, typeTransform};
+  typedExpr.mutableTransforms() = {effectTransform, publicTransform, typeTransform};
 
   primec::ir_lowerer::LayoutFieldBinding binding;
   CHECK(primec::ir_lowerer::extractExplicitLayoutFieldBinding(typedExpr, binding));
@@ -590,7 +590,7 @@ TEST_CASE("ir lowerer struct field binding helpers extract explicit envelopes") 
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"f32"};
-  templatedExpr.transforms = {publicTransform, arrayTransform};
+  templatedExpr.mutableTransforms() = {publicTransform, arrayTransform};
   CHECK(primec::ir_lowerer::extractExplicitLayoutFieldBinding(templatedExpr, binding));
   CHECK(binding.typeName == "array");
   CHECK(binding.typeTemplateArg == "f32");
@@ -599,7 +599,7 @@ TEST_CASE("ir lowerer struct field binding helpers extract explicit envelopes") 
   primec::Transform canonicalMapTransform;
   canonicalMapTransform.name = "/std/collections/map";
   canonicalMapTransform.templateArgs = {"i32", "bool"};
-  canonicalMapExpr.transforms = {publicTransform, canonicalMapTransform};
+  canonicalMapExpr.mutableTransforms() = {publicTransform, canonicalMapTransform};
   CHECK(primec::ir_lowerer::extractExplicitLayoutFieldBinding(canonicalMapExpr, binding));
   CHECK(binding.typeName == "map");
   CHECK(binding.typeTemplateArg == "i32, bool");
@@ -608,7 +608,7 @@ TEST_CASE("ir lowerer struct field binding helpers extract explicit envelopes") 
   primec::Transform experimentalSoaTransform;
   experimentalSoaTransform.name = "SoaVector";
   experimentalSoaTransform.templateArgs = {"Particle"};
-  experimentalSoaExpr.transforms = {publicTransform, experimentalSoaTransform};
+  experimentalSoaExpr.mutableTransforms() = {publicTransform, experimentalSoaTransform};
   CHECK(primec::ir_lowerer::extractExplicitLayoutFieldBinding(experimentalSoaExpr, binding));
   CHECK(binding.typeName == "SoaVector");
   CHECK(binding.typeTemplateArg == "Particle");
@@ -617,7 +617,7 @@ TEST_CASE("ir lowerer struct field binding helpers extract explicit envelopes") 
   primec::Transform specializedSoaTransform;
   specializedSoaTransform.name =
       "/std/collections/soa/SoaVector__Particle";
-  specializedSoaExpr.transforms = {publicTransform, specializedSoaTransform};
+  specializedSoaExpr.mutableTransforms() = {publicTransform, specializedSoaTransform};
   CHECK(primec::ir_lowerer::extractExplicitLayoutFieldBinding(specializedSoaExpr, binding));
   CHECK(binding.typeName ==
         "/std/collections/soa/SoaVector__Particle");
@@ -627,7 +627,7 @@ TEST_CASE("ir lowerer struct field binding helpers extract explicit envelopes") 
   primec::Transform alignTransform;
   alignTransform.name = "align_bytes";
   alignTransform.arguments = {"16"};
-  qualifierOnlyExpr.transforms = {publicTransform, alignTransform};
+  qualifierOnlyExpr.mutableTransforms() = {publicTransform, alignTransform};
   CHECK_FALSE(primec::ir_lowerer::extractExplicitLayoutFieldBinding(
       qualifierOnlyExpr, binding));
 }

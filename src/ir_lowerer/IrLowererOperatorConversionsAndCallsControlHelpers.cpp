@@ -34,7 +34,8 @@ bool emitConversionsAndCallsControlExprTail(
     std::string &error) {
   handled = true;
   if (isBlockCall(expr) && expr.hasBodyArguments) {
-    if (!expr.args.empty() || !expr.templateArgs.empty() || hasNamedArguments(expr.argNames)) {
+    if (!expr.args().empty() || !expr.templateArgs().empty() ||
+        hasNamedArguments(expr.argNames())) {
       error = "block expression does not accept arguments";
       return false;
     }
@@ -42,7 +43,7 @@ bool emitConversionsAndCallsControlExprTail(
       error = "block arguments require a definition target: " + resolveExprPath(expr);
       return false;
     }
-    if (expr.bodyArguments.empty()) {
+    if (expr.bodyArguments().empty()) {
       error = "block expression requires a value";
       return false;
     }
@@ -53,16 +54,17 @@ bool emitConversionsAndCallsControlExprTail(
       if (!emitExpr(valueExpr, blockLocals)) {
         return false;
       }
-      if (valueExpr.kind == Expr::Kind::Name && localsIn.find(valueExpr.name) == localsIn.end()) {
-        emitReleaseDropFlag(blockLocals, valueExpr.name, [&](IrOpcode op, uint64_t imm) {
+      if (valueExpr.kind() == Expr::Kind::Name &&
+          localsIn.find(valueExpr.name()) == localsIn.end()) {
+        emitReleaseDropFlag(blockLocals, valueExpr.name(), [&](IrOpcode op, uint64_t imm) {
           instructions.push_back({op, imm});
         });
       }
       return true;
     };
-    for (size_t i = 0; i < expr.bodyArguments.size(); ++i) {
-      const Expr &bodyStmt = expr.bodyArguments[i];
-      const bool isLast = (i + 1 == expr.bodyArguments.size());
+    for (size_t i = 0; i < expr.bodyArguments().size(); ++i) {
+      const Expr &bodyStmt = expr.bodyArguments()[i];
+      const bool isLast = (i + 1 == expr.bodyArguments().size());
       if (bodyStmt.isBinding) {
         if (isLast) {
           error = "block expression must end with an expression";
@@ -74,11 +76,11 @@ bool emitConversionsAndCallsControlExprTail(
         continue;
       }
       if (isReturnCall(bodyStmt)) {
-        if (bodyStmt.args.size() != 1) {
+        if (bodyStmt.args().size() != 1) {
           error = "return requires a value in block expression";
           return false;
         }
-        return emitBlockValue(bodyStmt.args.front());
+        return emitBlockValue(bodyStmt.args().front());
       }
       if (isLast) {
         return emitBlockValue(bodyStmt);
@@ -100,27 +102,27 @@ bool emitConversionsAndCallsControlExprTail(
   }
 
   if (isIfCall(expr)) {
-    if (expr.args.size() != 3) {
+    if (expr.args().size() != 3) {
       error = "if requires condition, then, else";
       return false;
     }
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       error = "if does not accept trailing block arguments";
       return false;
     }
 
-    const Expr &cond = expr.args[0];
-    const Expr &thenArg = expr.args[1];
-    const Expr &elseArg = expr.args[2];
+    const Expr &cond = expr.args()[0];
+    const Expr &thenArg = expr.args()[1];
+    const Expr &elseArg = expr.args()[2];
     auto isIfBlockEnvelope = [&](const Expr &candidate) -> bool {
-      if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+      if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
         return false;
       }
-      if (!candidate.args.empty() || !candidate.templateArgs.empty() ||
-          hasNamedArguments(candidate.argNames)) {
+      if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
+          hasNamedArguments(candidate.argNames())) {
         return false;
       }
-      if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
+      if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
         return false;
       }
       return true;
@@ -147,9 +149,9 @@ bool emitConversionsAndCallsControlExprTail(
       LocalMap branchLocals = localsBase;
       bool sawValue = false;
       LocalInfo::ValueKind lastKind = LocalInfo::ValueKind::Unknown;
-      for (const auto &bodyExpr : candidate.bodyArguments) {
+      for (const auto &bodyExpr : candidate.bodyArguments()) {
         if (bodyExpr.isBinding) {
-          if (bodyExpr.args.size() != 1) {
+          if (bodyExpr.args().size() != 1) {
             return LocalInfo::ValueKind::Unknown;
           }
           LocalInfo info;
@@ -159,11 +161,11 @@ bool emitConversionsAndCallsControlExprTail(
           LocalInfo::ValueKind valueKind = LocalInfo::ValueKind::Unknown;
           if (hasExplicitBindingTypeTransform(bodyExpr)) {
             valueKind = bindingValueKind(bodyExpr, info.kind);
-          } else if (bodyExpr.args.size() == 1 && info.kind == LocalInfo::Kind::Value) {
-            valueKind = inferRecoveredExprKind(bodyExpr.args.front(), branchLocals);
+          } else if (bodyExpr.args().size() == 1 && info.kind == LocalInfo::Kind::Value) {
+            valueKind = inferRecoveredExprKind(bodyExpr.args().front(), branchLocals);
             if (valueKind == LocalInfo::ValueKind::Unknown) {
               std::string inferredStruct =
-                  inferStructExprPath(bodyExpr.args.front(), branchLocals);
+                  inferStructExprPath(bodyExpr.args().front(), branchLocals);
               if (!inferredStruct.empty()) {
                 info.structTypeName = inferredStruct;
               } else {
@@ -175,24 +177,22 @@ bool emitConversionsAndCallsControlExprTail(
           applyStructArrayInfo(bodyExpr, info);
           applyStructValueInfo(bodyExpr, info);
           if (info.structTypeName.empty() && info.kind == LocalInfo::Kind::Value &&
-              info.valueKind == LocalInfo::ValueKind::Unknown &&
-              bodyExpr.args.size() == 1) {
-            std::string inferredStruct =
-                inferStructExprPath(bodyExpr.args.front(), branchLocals);
+              info.valueKind == LocalInfo::ValueKind::Unknown && bodyExpr.args().size() == 1) {
+            std::string inferredStruct = inferStructExprPath(bodyExpr.args().front(), branchLocals);
             if (!inferredStruct.empty()) {
               info.structTypeName = inferredStruct;
             } else {
               info.valueKind = LocalInfo::ValueKind::Int32;
             }
           }
-          branchLocals.emplace(bodyExpr.name, info);
+          branchLocals.emplace(bodyExpr.name(), info);
           continue;
         }
         if (isReturnCall(bodyExpr)) {
-          if (bodyExpr.args.size() != 1) {
+          if (bodyExpr.args().size() != 1) {
             return LocalInfo::ValueKind::Unknown;
           }
-          return inferRecoveredExprKind(bodyExpr.args.front(), branchLocals);
+          return inferRecoveredExprKind(bodyExpr.args().front(), branchLocals);
         }
         sawValue = true;
         lastKind = inferRecoveredExprKind(bodyExpr, branchLocals);
@@ -205,15 +205,15 @@ bool emitConversionsAndCallsControlExprTail(
       const Expr *valueExpr = &candidate;
       if (isIfBlockEnvelope(candidate)) {
         valueExpr = nullptr;
-        for (const auto &bodyExpr : candidate.bodyArguments) {
+        for (const auto &bodyExpr : candidate.bodyArguments()) {
           if (bodyExpr.isBinding) {
             continue;
           }
           if (isReturnCall(bodyExpr)) {
-            if (bodyExpr.args.size() != 1) {
+            if (bodyExpr.args().size() != 1) {
               return info;
             }
-            valueExpr = &bodyExpr.args.front();
+            valueExpr = &bodyExpr.args().front();
             break;
           }
           valueExpr = &bodyExpr;
@@ -224,7 +224,7 @@ bool emitConversionsAndCallsControlExprTail(
       }
       Expr syntheticBinding;
       syntheticBinding.isBinding = true;
-      syntheticBinding.args.push_back(*valueExpr);
+      syntheticBinding.mutableArgs().push_back(*valueExpr);
       return inferStatementBindingTypeInfo(syntheticBinding,
                                            *valueExpr,
                                            localsBase,
@@ -262,7 +262,7 @@ bool emitConversionsAndCallsControlExprTail(
       if (!isIfBlockEnvelope(candidate)) {
         return emitExpr(candidate, localsBase);
       }
-      if (candidate.bodyArguments.empty()) {
+      if (candidate.bodyArguments().empty()) {
         error = "if branch blocks must produce a value";
         return false;
       }
@@ -271,9 +271,9 @@ bool emitConversionsAndCallsControlExprTail(
       auto leaveScope = [&]() { exitScopedBlock(); };
 
       LocalMap branchLocals = localsBase;
-      for (size_t i = 0; i < candidate.bodyArguments.size(); ++i) {
-        const Expr &bodyStmt = candidate.bodyArguments[i];
-        const bool isLast = (i + 1 == candidate.bodyArguments.size());
+      for (size_t i = 0; i < candidate.bodyArguments().size(); ++i) {
+        const Expr &bodyStmt = candidate.bodyArguments()[i];
+        const bool isLast = (i + 1 == candidate.bodyArguments().size());
         if (bodyStmt.isBinding) {
           if (isLast) {
             error = "if branch blocks must end with an expression";
@@ -287,12 +287,12 @@ bool emitConversionsAndCallsControlExprTail(
           continue;
         }
         if (isReturnCall(bodyStmt)) {
-          if (bodyStmt.args.size() != 1) {
+          if (bodyStmt.args().size() != 1) {
             error = "return requires a value in if branch";
             leaveScope();
             return false;
           }
-          bool ok = emitExpr(bodyStmt.args.front(), branchLocals);
+          bool ok = emitExpr(bodyStmt.args().front(), branchLocals);
           leaveScope();
           return ok;
         }
@@ -337,12 +337,12 @@ bool emitConversionsAndCallsControlExprTail(
     LocalInfo::ValueKind resultKind = LocalInfo::ValueKind::Unknown;
     // The struct a branch yields: its one value expression, when the block declares no locals of its own.
     auto branchStructPath = [&](const Expr &candidate, const LocalMap &localsBase) -> std::string {
-      if (candidate.bodyArguments.size() != 1 || candidate.bodyArguments.front().isBinding) {
+      if (candidate.bodyArguments().size() != 1 || candidate.bodyArguments().front().isBinding) {
         return {};
       }
-      const Expr &valueExpr = candidate.bodyArguments.front();
-      return inferStructExprPath(isReturnCall(valueExpr) && valueExpr.args.size() == 1
-                                     ? valueExpr.args.front()
+      const Expr &valueExpr = candidate.bodyArguments().front();
+      return inferStructExprPath(isReturnCall(valueExpr) && valueExpr.args().size() == 1
+                                     ? valueExpr.args().front()
                                      : valueExpr,
                                  localsBase);
     };

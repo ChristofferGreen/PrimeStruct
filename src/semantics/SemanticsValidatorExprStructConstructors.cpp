@@ -12,9 +12,8 @@ namespace primec::semantics {
 namespace {
 
 bool isConstructorBlockArgument(const Expr &expr) {
-  return expr.kind == Expr::Kind::Call && expr.name == "block" &&
-         expr.hasBodyArguments && expr.args.empty() &&
-         expr.templateArgs.empty() && !hasNamedArguments(expr.argNames);
+  return expr.kind() == Expr::Kind::Call && expr.name() == "block" && expr.hasBodyArguments &&
+         expr.args().empty() && expr.templateArgs().empty() && !hasNamedArguments(expr.argNames());
 }
 
 bool normalizeConstructorBlockArgument(
@@ -23,20 +22,20 @@ bool normalizeConstructorBlockArgument(
     std::vector<std::optional<std::string>> &normalizedArgNames,
     const std::vector<Expr> *&constructorArgs,
     const std::vector<std::optional<std::string>> *&constructorArgNames) {
-  if (expr.args.size() != 1 || expr.argNames.size() != 1 ||
-      expr.argNames.front().has_value()) {
+  if (expr.args().size() != 1 || expr.argNames().size() != 1 ||
+      expr.argNames().front().has_value()) {
     return false;
   }
-  const Expr &blockArg = expr.args.front();
+  const Expr &blockArg = expr.args().front();
   if (!isConstructorBlockArgument(blockArg)) {
     return false;
   }
-  for (const Expr &bodyArg : blockArg.bodyArguments) {
+  for (const Expr &bodyArg : blockArg.bodyArguments()) {
     if (bodyArg.isBinding) {
       return false;
     }
   }
-  normalizedArgs = blockArg.bodyArguments;
+  normalizedArgs = blockArg.bodyArguments();
   normalizedArgNames.assign(normalizedArgs.size(), std::nullopt);
   constructorArgs = &normalizedArgs;
   constructorArgNames = &normalizedArgNames;
@@ -115,7 +114,7 @@ bool TypeCheckerExprs::validateExprResolvedStructConstructorCall(
   if (!context.zeroArgDiagnostic->empty()) {
     return failStructConstructorDiagnostic(*context.zeroArgDiagnostic);
   }
-  if (!expr.isBraceConstructor && hasNamedArguments(expr.argNames)) {
+  if (!expr.isBraceConstructor && hasNamedArguments(expr.argNames())) {
     return failStructConstructorDiagnostic(
         "struct construction requires braces: " + *context.diagnosticResolved);
   }
@@ -124,7 +123,7 @@ bool TypeCheckerExprs::validateExprResolvedStructConstructorCall(
   std::vector<const Expr *> fieldStatements;
   fieldParams.reserve(context.resolvedDefinition->statements.size());
   auto isStaticField = [](const Expr &stmt) -> bool {
-    for (const auto &transform : stmt.transforms) {
+    for (const auto &transform : stmt.transforms()) {
       if (transform.name == "static") {
         return true;
       }
@@ -145,12 +144,12 @@ bool TypeCheckerExprs::validateExprResolvedStructConstructorCall(
       continue;
     }
     ParameterInfo field;
-    field.name = stmt.name;
+    field.name = stmt.name();
     if (!inference_.resolveStructFieldBinding(*context.resolvedDefinition, stmt, field.binding)) {
       return false;
     }
-    if (stmt.args.size() == 1) {
-      field.defaultExpr = &stmt.args.front();
+    if (stmt.args().size() == 1) {
+      field.defaultExpr = &stmt.args().front();
     } else {
       hasMissingDefaults = true;
     }
@@ -168,7 +167,7 @@ bool TypeCheckerExprs::validateExprResolvedStructConstructorCall(
     }
   }
 
-  if (hasMissingDefaults && expr.args.empty() && !hasNamedArguments(expr.argNames)) {
+  if (hasMissingDefaults && expr.args().empty() && !hasNamedArguments(expr.argNames())) {
     if (inference_.hasStructZeroArgConstructor(resolved)) {
       handledOut = true;
       return true;
@@ -177,9 +176,8 @@ bool TypeCheckerExprs::validateExprResolvedStructConstructorCall(
 
   std::vector<Expr> normalizedBraceArgs;
   std::vector<std::optional<std::string>> normalizedBraceArgNames;
-  const std::vector<Expr> *constructorArgs = &expr.args;
-  const std::vector<std::optional<std::string>> *constructorArgNames =
-      &expr.argNames;
+  const std::vector<Expr> *constructorArgs = &expr.args();
+  const std::vector<std::optional<std::string>> *constructorArgNames = &expr.argNames();
   (void)normalizeConstructorBlockArgument(expr,
                                           normalizedBraceArgs,
                                           normalizedBraceArgNames,
@@ -255,7 +253,7 @@ bool TypeCheckerExprs::validateExprResolvedStructConstructorCall(
     if (isPrivateFieldBinding(*fieldStatements[argIndex])) {
       const std::string &accessPath = state_.currentValidationState.context.definitionPath;
       if (!isPrivateFieldAccessible(resolved,
-                                    accessPath.empty() ? expr.namespacePrefix : accessPath)) {
+                                    accessPath.empty() ? expr.namespacePrefix() : accessPath)) {
         return failStructConstructorDiagnostic(privateFieldDiagnostic(resolved, fieldParam.name));
       }
     }

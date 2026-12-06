@@ -32,23 +32,23 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic File call facts
 
   auto makeFileCallExpr = [](uint64_t semanticNodeId) {
     primec::Expr pathExpr;
-    pathExpr.kind = primec::Expr::Kind::StringLiteral;
-    pathExpr.stringValue = "tmp.txt";
+    pathExpr.setKind(primec::Expr::Kind::StringLiteral);
+    pathExpr.setStringValue("tmp.txt");
 
     primec::Expr fileExpr;
-    fileExpr.kind = primec::Expr::Kind::Call;
-    fileExpr.name = "File";
-    fileExpr.templateArgs = {"Read"};
-    fileExpr.args = {pathExpr};
+    fileExpr.setKind(primec::Expr::Kind::Call);
+    fileExpr.setName("File");
+    fileExpr.mutableTemplateArgs() = {"Read"};
+    fileExpr.mutableArgs() = {pathExpr};
     fileExpr.semanticNodeId = semanticNodeId;
     return fileExpr;
   };
 
   auto makeTryExpr = [](primec::Expr operand) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "try";
-    expr.args = {std::move(operand)};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("try");
+    expr.mutableArgs() = {std::move(operand)};
     return expr;
   };
 
@@ -197,10 +197,10 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic Result method f
                                           const primec::ir_lowerer::LocalMap &locals,
                                           Kind &kindOut) {
       kindOut = Kind::Unknown;
-      if (expr.kind != primec::Expr::Kind::Name) {
+      if (expr.kind() != primec::Expr::Kind::Name) {
         return false;
       }
-      auto it = locals.find(expr.name);
+      auto it = locals.find(expr.name());
       if (it == locals.end() || it->second.kind != primec::ir_lowerer::LocalInfo::Kind::Value) {
         return false;
       }
@@ -259,16 +259,16 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic Result method f
 
   auto makeNameExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeCallExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
@@ -277,22 +277,22 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic Result method f
                                   std::vector<primec::Expr> args,
                                   uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = methodName;
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(methodName);
     expr.isMethodCall = true;
     expr.semanticNodeId = semanticNodeId;
-    expr.args = {makeNameExpr("Result", 0)};
+    expr.mutableArgs() = {makeNameExpr("Result", 0)};
     for (auto &arg : args) {
-      expr.args.push_back(std::move(arg));
+      expr.mutableArgs().push_back(std::move(arg));
     }
     return expr;
   };
 
   auto makeTryExpr = [](primec::Expr operand) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "try";
-    expr.args = {std::move(operand)};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("try");
+    expr.mutableArgs() = {std::move(operand)};
     return expr;
   };
 
@@ -358,8 +358,9 @@ TEST_CASE("ir lowerer inference expr-kind dispatch setup validates dependencies"
 
 TEST_CASE("ir lowerer inference expr-kind call-fallback setup wires callback") {
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.inferBufferElementKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-    if (expr.kind == primec::Expr::Kind::Name && expr.name == "buf") {
+  state.inferBufferElementKind = [](const primec::Expr &expr,
+                                    const primec::ir_lowerer::LocalMap &) {
+    if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "buf") {
       return primec::ir_lowerer::LocalInfo::ValueKind::Float32;
     }
     return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -371,18 +372,23 @@ TEST_CASE("ir lowerer inference expr-kind call-fallback setup wires callback") {
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallFallbackSetup(
       {
-          .isArrayCountCall = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-            return expr.kind == primec::Expr::Kind::Call && expr.name == "count";
-          },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .inferStructExprPath = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-            if (expr.kind == primec::Expr::Kind::Name && expr.name == "holder") {
-              return std::string{"/pkg/Holder"};
-            }
-            return std::string{};
-          },
+          .isArrayCountCall =
+              [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+                return expr.kind() == primec::Expr::Kind::Call && expr.name() == "count";
+              },
+          .isStringCountCall = [](const primec::Expr &,
+                                  const primec::ir_lowerer::LocalMap &) { return false; },
+          .isVectorCapacityCall = [](const primec::Expr &,
+                                     const primec::ir_lowerer::LocalMap &) { return false; },
+          .isEntryArgsName = [](const primec::Expr &,
+                                const primec::ir_lowerer::LocalMap &) { return false; },
+          .inferStructExprPath =
+              [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+                if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "holder") {
+                  return std::string{"/pkg/Holder"};
+                }
+                return std::string{};
+              },
           .resolveStructFieldSlot =
               [](const std::string &structPath,
                  const std::string &fieldName,
@@ -408,57 +414,57 @@ TEST_CASE("ir lowerer inference expr-kind call-fallback setup wires callback") {
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   primec::Expr countExpr;
-  countExpr.kind = primec::Expr::Kind::Call;
-  countExpr.name = "count";
+  countExpr.setKind(primec::Expr::Kind::Call);
+  countExpr.setName("count");
   CHECK(state.inferCallExprCountAccessGpuFallbackKind(countExpr, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
   primec::Expr arrayNameExpr;
-  arrayNameExpr.kind = primec::Expr::Kind::Name;
-  arrayNameExpr.name = "arr";
+  arrayNameExpr.setKind(primec::Expr::Kind::Name);
+  arrayNameExpr.setName("arr");
   primec::Expr indexExpr;
-  indexExpr.kind = primec::Expr::Kind::Literal;
+  indexExpr.setKind(primec::Expr::Kind::Literal);
   primec::Expr accessExpr;
-  accessExpr.kind = primec::Expr::Kind::Call;
-  accessExpr.name = "at";
-  accessExpr.args.push_back(arrayNameExpr);
-  accessExpr.args.push_back(indexExpr);
+  accessExpr.setKind(primec::Expr::Kind::Call);
+  accessExpr.setName("at");
+  accessExpr.mutableArgs().push_back(arrayNameExpr);
+  accessExpr.mutableArgs().push_back(indexExpr);
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK_FALSE(
       state.inferCallExprCountAccessGpuFallbackKind(accessExpr, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr bufferNameExpr;
-  bufferNameExpr.kind = primec::Expr::Kind::Name;
-  bufferNameExpr.name = "buf";
+  bufferNameExpr.setKind(primec::Expr::Kind::Name);
+  bufferNameExpr.setName("buf");
   primec::Expr bufferLoadExpr;
-  bufferLoadExpr.kind = primec::Expr::Kind::Call;
-  bufferLoadExpr.name = "buffer_load";
-  bufferLoadExpr.args.push_back(bufferNameExpr);
-  bufferLoadExpr.args.push_back(indexExpr);
+  bufferLoadExpr.setKind(primec::Expr::Kind::Call);
+  bufferLoadExpr.setName("buffer_load");
+  bufferLoadExpr.mutableArgs().push_back(bufferNameExpr);
+  bufferLoadExpr.mutableArgs().push_back(indexExpr);
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprCountAccessGpuFallbackKind(bufferLoadExpr, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Float32);
 
   primec::Expr holderExpr;
-  holderExpr.kind = primec::Expr::Kind::Name;
-  holderExpr.name = "holder";
+  holderExpr.setKind(primec::Expr::Kind::Name);
+  holderExpr.setName("holder");
   primec::Expr valuesFieldExpr;
-  valuesFieldExpr.kind = primec::Expr::Kind::Call;
-  valuesFieldExpr.name = "values";
+  valuesFieldExpr.setKind(primec::Expr::Kind::Call);
+  valuesFieldExpr.setName("values");
   valuesFieldExpr.isFieldAccess = true;
-  valuesFieldExpr.args.push_back(holderExpr);
+  valuesFieldExpr.mutableArgs().push_back(holderExpr);
   primec::Expr mapCountExpr;
-  mapCountExpr.kind = primec::Expr::Kind::Call;
-  mapCountExpr.name = "count";
-  mapCountExpr.args.push_back(valuesFieldExpr);
+  mapCountExpr.setKind(primec::Expr::Kind::Call);
+  mapCountExpr.setName("count");
+  mapCountExpr.mutableArgs().push_back(valuesFieldExpr);
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprCountAccessGpuFallbackKind(mapCountExpr, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
   primec::Expr unknownExpr;
-  unknownExpr.kind = primec::Expr::Kind::Call;
-  unknownExpr.name = "noop";
+  unknownExpr.setKind(primec::Expr::Kind::Call);
+  unknownExpr.setName("noop");
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
   CHECK_FALSE(state.inferCallExprCountAccessGpuFallbackKind(unknownExpr, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
@@ -489,7 +495,7 @@ TEST_CASE("ir lowerer inference expr-kind call-fallback setup validates dependen
 TEST_CASE("ir lowerer inference expr-kind call-operator fallback setup wires callback") {
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   state.inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-    if (expr.kind == primec::Expr::Kind::FloatLiteral) {
+    if (expr.kind() == primec::Expr::Kind::FloatLiteral) {
       return primec::ir_lowerer::LocalInfo::ValueKind::Float64;
     }
     return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
@@ -518,33 +524,33 @@ TEST_CASE("ir lowerer inference expr-kind call-operator fallback setup wires cal
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
 
   primec::Expr comparisonExpr;
-  comparisonExpr.kind = primec::Expr::Kind::Call;
-  comparisonExpr.name = "less_than";
+  comparisonExpr.setKind(primec::Expr::Kind::Call);
+  comparisonExpr.setName("less_than");
   CHECK(state.inferCallExprOperatorFallbackKind(comparisonExpr, primec::ir_lowerer::LocalMap{}, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Bool);
 
   primec::Expr floatArg;
-  floatArg.kind = primec::Expr::Kind::FloatLiteral;
+  floatArg.setKind(primec::Expr::Kind::FloatLiteral);
   floatArg.floatWidth = 64;
   primec::Expr mathExpr;
-  mathExpr.kind = primec::Expr::Kind::Call;
-  mathExpr.name = "std/math/abs";
-  mathExpr.args.push_back(floatArg);
+  mathExpr.setKind(primec::Expr::Kind::Call);
+  mathExpr.setName("std/math/abs");
+  mathExpr.mutableArgs().push_back(floatArg);
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprOperatorFallbackKind(mathExpr, primec::ir_lowerer::LocalMap{}, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Float64);
 
   primec::Expr convertExpr;
-  convertExpr.kind = primec::Expr::Kind::Call;
-  convertExpr.name = "convert";
-  convertExpr.templateArgs.push_back("u64");
+  convertExpr.setKind(primec::Expr::Kind::Call);
+  convertExpr.setName("convert");
+  convertExpr.mutableTemplateArgs().push_back("u64");
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprOperatorFallbackKind(convertExpr, primec::ir_lowerer::LocalMap{}, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::UInt64);
 
   primec::Expr unknownExpr;
-  unknownExpr.kind = primec::Expr::Kind::Call;
-  unknownExpr.name = "noop";
+  unknownExpr.setKind(primec::Expr::Kind::Call);
+  unknownExpr.setName("noop");
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
   CHECK_FALSE(state.inferCallExprOperatorFallbackKind(unknownExpr, primec::ir_lowerer::LocalMap{}, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
@@ -588,10 +594,10 @@ TEST_CASE("ir lowerer inference expr-kind call-control-flow fallback setup wires
   std::unordered_map<std::string, const primec::Definition *> defMap;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   state.inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-    if (expr.kind == primec::Expr::Kind::BoolLiteral) {
+    if (expr.kind() == primec::Expr::Kind::BoolLiteral) {
       return primec::ir_lowerer::LocalInfo::ValueKind::Bool;
     }
-    if (expr.kind == primec::Expr::Kind::Literal) {
+    if (expr.kind() == primec::Expr::Kind::Literal) {
       return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
     }
     return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -628,21 +634,21 @@ TEST_CASE("ir lowerer inference expr-kind call-control-flow fallback setup wires
   CHECK(static_cast<bool>(state.inferCallExprControlFlowFallbackKind));
 
   primec::Expr conditionExpr;
-  conditionExpr.kind = primec::Expr::Kind::BoolLiteral;
+  conditionExpr.setKind(primec::Expr::Kind::BoolLiteral);
   conditionExpr.boolValue = true;
 
   primec::Expr thenExpr;
-  thenExpr.kind = primec::Expr::Kind::Literal;
+  thenExpr.setKind(primec::Expr::Kind::Literal);
 
   primec::Expr elseExpr;
-  elseExpr.kind = primec::Expr::Kind::Literal;
+  elseExpr.setKind(primec::Expr::Kind::Literal);
 
   primec::Expr ifExpr;
-  ifExpr.kind = primec::Expr::Kind::Call;
-  ifExpr.name = "if";
-  ifExpr.args.push_back(conditionExpr);
-  ifExpr.args.push_back(thenExpr);
-  ifExpr.args.push_back(elseExpr);
+  ifExpr.setKind(primec::Expr::Kind::Call);
+  ifExpr.setName("if");
+  ifExpr.mutableArgs().push_back(conditionExpr);
+  ifExpr.mutableArgs().push_back(thenExpr);
+  ifExpr.mutableArgs().push_back(elseExpr);
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprControlFlowFallbackKind(ifExpr, primec::ir_lowerer::LocalMap{}, error, kindOut));
@@ -650,8 +656,8 @@ TEST_CASE("ir lowerer inference expr-kind call-control-flow fallback setup wires
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
   primec::Expr unknownExpr;
-  unknownExpr.kind = primec::Expr::Kind::Call;
-  unknownExpr.name = "noop";
+  unknownExpr.setKind(primec::Expr::Kind::Call);
+  unknownExpr.setName("noop");
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
   CHECK_FALSE(state.inferCallExprControlFlowFallbackKind(unknownExpr, primec::ir_lowerer::LocalMap{}, error, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
@@ -690,8 +696,9 @@ TEST_CASE("ir lowerer inference expr-kind call-control-flow fallback setup valid
 
 TEST_CASE("ir lowerer inference expr-kind call-pointer fallback setup wires callback") {
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.inferPointerTargetKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
-    if (expr.kind == primec::Expr::Kind::Name && expr.name == "ptr") {
+  state.inferPointerTargetKind = [](const primec::Expr &expr,
+                                    const primec::ir_lowerer::LocalMap &) {
+    if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "ptr") {
       return primec::ir_lowerer::LocalInfo::ValueKind::Int64;
     }
     return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -706,21 +713,21 @@ TEST_CASE("ir lowerer inference expr-kind call-pointer fallback setup wires call
   CHECK(static_cast<bool>(state.inferCallExprPointerFallbackKind));
 
   primec::Expr pointerExpr;
-  pointerExpr.kind = primec::Expr::Kind::Name;
-  pointerExpr.name = "ptr";
+  pointerExpr.setKind(primec::Expr::Kind::Name);
+  pointerExpr.setName("ptr");
 
   primec::Expr dereferenceExpr;
-  dereferenceExpr.kind = primec::Expr::Kind::Call;
-  dereferenceExpr.name = "dereference";
-  dereferenceExpr.args.push_back(pointerExpr);
+  dereferenceExpr.setKind(primec::Expr::Kind::Call);
+  dereferenceExpr.setName("dereference");
+  dereferenceExpr.mutableArgs().push_back(pointerExpr);
 
   primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprPointerFallbackKind(dereferenceExpr, primec::ir_lowerer::LocalMap{}, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr unknownExpr;
-  unknownExpr.kind = primec::Expr::Kind::Call;
-  unknownExpr.name = "noop";
+  unknownExpr.setKind(primec::Expr::Kind::Call);
+  unknownExpr.setName("noop");
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
   CHECK_FALSE(state.inferCallExprPointerFallbackKind(unknownExpr, primec::ir_lowerer::LocalMap{}, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
@@ -789,8 +796,8 @@ TEST_CASE("ir lowerer return/calls setup validates dependencies") {
 
 TEST_CASE("ir lowerer statements/calls step emits assign-or-expr fallback") {
   primec::Expr stmt;
-  stmt.kind = primec::Expr::Kind::Name;
-  stmt.name = "value";
+  stmt.setKind(primec::Expr::Kind::Name);
+  stmt.setName("value");
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo valueInfo;
@@ -814,7 +821,7 @@ TEST_CASE("ir lowerer statements/calls step emits assign-or-expr fallback") {
           .emitExpr =
               [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
                 ++emitExprCalls;
-                auto it = localsIn.find(expr.name);
+                auto it = localsIn.find(expr.name());
                 if (it == localsIn.end()) {
                   return false;
                 }

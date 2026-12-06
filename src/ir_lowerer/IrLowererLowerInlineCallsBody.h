@@ -1,7 +1,7 @@
     if (isCollectionVectorConstructor(callee.fullPath)) {
       const std::string constructorCollectionName("vector");
       auto extractCollectionParameterTypeName = [](const Expr &paramExpr) {
-        for (const auto &transform : paramExpr.transforms) {
+        for (const auto &transform : paramExpr.transforms()) {
           if (transform.name == "mut" || transform.name == "public" ||
               transform.name == "private" || transform.name == "static" ||
               transform.name == "ctor_only" || transform.name == "shared" ||
@@ -57,54 +57,50 @@
         return std::string{};
       };
       Expr collectionLiteralExpr = callExpr;
-      collectionLiteralExpr.name = constructorCollectionName;
-      collectionLiteralExpr.namespacePrefix.clear();
+      collectionLiteralExpr.setName(constructorCollectionName);
+      collectionLiteralExpr.mutableNamespacePrefix().clear();
       collectionLiteralExpr.isMethodCall = false;
       collectionLiteralExpr.semanticNodeId = 0;
-      if (collectionLiteralExpr.templateArgs.empty() && !callee.parameters.empty()) {
+      if (collectionLiteralExpr.templateArgs().empty() && !callee.parameters.empty()) {
         const std::string elementType =
             extractCollectionParameterTypeName(callee.parameters.front());
         if (!elementType.empty()) {
-          collectionLiteralExpr.templateArgs = {elementType};
+          collectionLiteralExpr.mutableTemplateArgs() = {elementType};
         }
       }
-      if (collectionLiteralExpr.templateArgs.empty()) {
+      if (collectionLiteralExpr.templateArgs().empty()) {
         const std::string elementType =
             extractCollectionReturnElementTypeName(callee);
         if (!elementType.empty()) {
-          collectionLiteralExpr.templateArgs = {elementType};
+          collectionLiteralExpr.mutableTemplateArgs() = {elementType};
         }
       }
       std::string collectionName;
       if (getBuiltinCollectionName(collectionLiteralExpr, collectionName) &&
           collectionName == constructorCollectionName) {
-        if (collectionLiteralExpr.templateArgs.size() != 1 &&
-            !collectionLiteralExpr.args.empty()) {
+        if (collectionLiteralExpr.templateArgs().size() != 1 &&
+            !collectionLiteralExpr.args().empty()) {
           error = "collection literal requires exactly one template argument";
           return false;
         }
         LocalInfo::ValueKind elemKind =
-            collectionLiteralExpr.templateArgs.size() == 1
-                ? valueKindFromTypeName(collectionLiteralExpr.templateArgs.front())
+            collectionLiteralExpr.templateArgs().size() == 1
+                ? valueKindFromTypeName(collectionLiteralExpr.templateArgs().front())
                 : LocalInfo::ValueKind::Unknown;
-        if (elemKind == LocalInfo::ValueKind::Unknown &&
-            !collectionLiteralExpr.args.empty()) {
-          elemKind =
-              inferExprKind(collectionLiteralExpr.args.front(), callerLocals);
+        if (elemKind == LocalInfo::ValueKind::Unknown && !collectionLiteralExpr.args().empty()) {
+          elemKind = inferExprKind(collectionLiteralExpr.args().front(), callerLocals);
         }
-        if (elemKind == LocalInfo::ValueKind::Unknown &&
-            !collectionLiteralExpr.args.empty()) {
+        if (elemKind == LocalInfo::ValueKind::Unknown && !collectionLiteralExpr.args().empty()) {
           error =
               "native backend only supports numeric/bool/string collection literals";
           return false;
         }
-        if (collectionLiteralExpr.args.size() >
+        if (collectionLiteralExpr.args().size() >
             static_cast<size_t>(std::numeric_limits<int32_t>::max())) {
           error = "collection literal too large for native backend";
           return false;
         }
-        const int32_t literalCount =
-            static_cast<int32_t>(collectionLiteralExpr.args.size());
+        const int32_t literalCount = static_cast<int32_t>(collectionLiteralExpr.args().size());
         StructSlotLayoutInfo vectorLayout;
         std::string vectorStructPath =
             inferStructExprPath(callExpr, callerLocals);
@@ -137,9 +133,8 @@
                                literalCount != 0,
                                packedBytes);
 
-        for (size_t argIndex = 0; argIndex < collectionLiteralExpr.args.size();
-             ++argIndex) {
-          const Expr &argExpr = collectionLiteralExpr.args[argIndex];
+        for (size_t argIndex = 0; argIndex < collectionLiteralExpr.args().size(); ++argIndex) {
+          const Expr &argExpr = collectionLiteralExpr.args()[argIndex];
           function.instructions.push_back(
               {IrOpcode::LoadLocal,
                static_cast<uint64_t>(baseLocal + vectorSlots.data)});
@@ -187,11 +182,11 @@
         return true;
       }
     }
-    if (callExpr.args.size() == 1 && callExpr.args.front().kind == Expr::Kind::Name) {
+    if (callExpr.args().size() == 1 && callExpr.args().front().kind() == Expr::Kind::Name) {
       // `field_count` and `field_capacity` of a `Vector` read one field of the receiver record, which a local
       // of this frame holds by address: load that field instead of expanding the accessor body.
       const std::string_view accessorField = vectorFieldAccessorField(callee);
-      const auto receiverIt = callerLocals.find(callExpr.args.front().name);
+      const auto receiverIt = callerLocals.find(callExpr.args().front().name());
       StructSlotLayoutInfo accessorLayout;
       const size_t ownerEnd = callee.fullPath.find_last_of('/');
       if (!accessorField.empty() && receiverIt != callerLocals.end() &&
@@ -221,15 +216,15 @@
         }
       }
     }
-    if (callExpr.args.size() == 1 &&
+    if (callExpr.args().size() == 1 &&
         (isInternalSoaMetadataInlineHelper(callee.fullPath, "field_count") ||
          isInternalSoaMetadataInlineHelper(callee.fullPath, "field_capacity") ||
          (isInternalSoaMetadataOwner(callee.fullPath) &&
           (callLeafName(callExpr) == "field_count" ||
            callLeafName(callExpr) == "field_capacity")))) {
-      const Expr &receiver = callExpr.args.front();
-      if (receiver.kind == Expr::Kind::Name) {
-        auto localIt = callerLocals.find(receiver.name);
+      const Expr &receiver = callExpr.args().front();
+      if (receiver.kind() == Expr::Kind::Name) {
+        auto localIt = callerLocals.find(receiver.name());
         if (localIt != callerLocals.end()) {
           function.instructions.push_back(
               {IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index)});
@@ -249,14 +244,14 @@
       function.instructions.push_back({IrOpcode::LoadIndirect, 0});
       return true;
     }
-    if (callExpr.args.size() == 2 &&
+    if (callExpr.args().size() == 2 &&
         (isInternalSoaMetadataInlineHelper(callee.fullPath, "set_field_count") ||
          isInternalSoaMetadataInlineHelper(callee.fullPath, "set_field_capacity") ||
          (isInternalSoaMetadataOwner(callee.fullPath) &&
           (callLeafName(callExpr) == "set_field_count" ||
            callLeafName(callExpr) == "set_field_capacity")))) {
-      const Expr &receiver = callExpr.args.front();
-      const Expr &value = callExpr.args[1];
+      const Expr &receiver = callExpr.args().front();
+      const Expr &value = callExpr.args()[1];
       auto emitBoundsTrapIfStackTrue = [&]() {
         const size_t okJump = function.instructions.size();
         function.instructions.push_back({IrOpcode::JumpIfZero, 0});
@@ -264,8 +259,8 @@
         function.instructions[okJump].imm = function.instructions.size();
       };
       auto emitReceiverAddress = [&](uint64_t slotOffset) {
-        if (receiver.kind == Expr::Kind::Name) {
-          auto localIt = callerLocals.find(receiver.name);
+        if (receiver.kind() == Expr::Kind::Name) {
+          auto localIt = callerLocals.find(receiver.name());
           if (localIt != callerLocals.end()) {
             function.instructions.push_back(
                 {IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index)});
@@ -512,8 +507,8 @@
     bool argumentsFromCallSite = callSetup.insertedInlineStackEntry;
     auto writtenAtCallSite = [&](const Expr *arg) {
       return arg == nullptr ||
-             (!callExpr.args.empty() && !std::less<const Expr *>{}(arg, callExpr.args.data()) &&
-              std::less<const Expr *>{}(arg, callExpr.args.data() + callExpr.args.size()));
+             (!callExpr.args().empty() && !std::less<const Expr *>{}(arg, callExpr.args().data()) &&
+              std::less<const Expr *>{}(arg, callExpr.args().data() + callExpr.args().size()));
     };
     for (const Expr *arg : orderedArgs) {
       argumentsFromCallSite = argumentsFromCallSite && writtenAtCallSite(arg);
@@ -616,17 +611,16 @@
                                       std::string &infoError) -> bool {
               const Expr *targetExpr = &argExpr;
               for (size_t peelSteps = 0; peelSteps < 8; ++peelSteps) {
-                if (targetExpr->kind != Expr::Kind::Call ||
-                    targetExpr->args.size() != 1 ||
+                if (targetExpr->kind() != Expr::Kind::Call || targetExpr->args().size() != 1 ||
                     (!isSimpleCallName(*targetExpr, "location") &&
                      !isSimpleCallName(*targetExpr, "dereference"))) {
                   break;
                 }
-                targetExpr = &targetExpr->args.front();
+                targetExpr = &targetExpr->args().front();
               }
 
-              if (targetExpr->kind == Expr::Kind::Name) {
-                auto existingIt = localsForInference.find(targetExpr->name);
+              if (targetExpr->kind() == Expr::Kind::Name) {
+                auto existingIt = localsForInference.find(targetExpr->name());
                 if (existingIt != localsForInference.end()) {
                   infoOut = existingIt->second;
                   return true;
@@ -723,7 +717,7 @@
       // (a constructor or a call returning one) or `move(x)`, which the callee takes over; a fresh vector passed
       // to a read-only parameter belongs to the callee too. The callee's scope frees it
       // (docs/spec/value-lifecycle.md, Ownership).
-      if (const auto vectorIt = calleeLocals.find(param.name);
+      if (const auto vectorIt = calleeLocals.find(param.name());
           !fileScopeStack.empty() && argExpr != nullptr && vectorIt != calleeLocals.end() &&
           vectorIt->second.kind == LocalInfo::Kind::Vector && !vectorIt->second.isSoaVector) {
         // `block() { seed }` given to a `move` parameter is a copy of the place `seed`, not a hand-over.
@@ -749,7 +743,7 @@
                     resolveDefinitionCall, resolveMethodCallDefinition, callerLocals));
         std::string elementStructPath;
         bool elementKnown = false;
-        for (const auto &transform : param.transforms) {
+        for (const auto &transform : param.transforms()) {
           if (transform.templateArgs.size() != 1 ||
               normalizeCollectionBindingTypeName(transform.name) != "vector") {
             continue;
@@ -757,7 +751,7 @@
           // A struct, a builtin vector ("/vector<E>") or a scalar element.
           elementKnown = ir_lowerer::resolveBuiltinVectorElementStructPath(
               transform.templateArgs.front(),
-              param.namespacePrefix,
+              param.namespacePrefix(),
               [&](const std::string &typeName,
                   const std::string &namespacePrefix,
                   std::string &pathOut) {
@@ -851,7 +845,7 @@
       }
       // An `args<T>` pack of a struct with a `Destroy` helper owns its elements (the call site copied places into
       // it and took temporaries over): the callee's body destroys them, first element first, when it ends.
-      if (const auto packIt = calleeLocals.find(param.name);
+      if (const auto packIt = calleeLocals.find(param.name());
           !fileScopeStack.empty() && packIt != calleeLocals.end() && packIt->second.isArgsPack &&
           packIt->second.argsPackElementKind == LocalInfo::Kind::Value &&
           !packIt->second.structTypeName.empty() && packIt->second.argsPackElementCount > 0 &&
@@ -893,7 +887,7 @@
       if (ownedParam && addressAbiCallImm.has_value()) {
         continue;
       }
-      auto ownedIt = calleeLocals.find(param.name);
+      auto ownedIt = calleeLocals.find(param.name());
       // A sum nobody else owns (a call result or a constructor) or one handed to a `move` parameter is the
       // callee's: its active payload is destroyed when the callee's body ends.
       if ((temporaryArg || ir_lowerer::parameterHasTransform(param, "move")) &&

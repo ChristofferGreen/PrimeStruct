@@ -118,8 +118,8 @@ bool hasVisibleExperimentalSoaSamePathHelper(const Program &program,
       return true;
     }
     const bool declaresPublicSoaReceiver = std::any_of(
-        receiverParam.transforms.begin(),
-        receiverParam.transforms.end(),
+        receiverParam.transforms().begin(),
+        receiverParam.transforms().end(),
         [](const Transform &transform) {
           return semantics::normalizeBindingTypeName(transform.name) == "soa" &&
                  transform.templateArgs.size() == 1;
@@ -171,24 +171,24 @@ bool hasVisibleRootExperimentalSoaHelper(const Program &program,
 
 std::vector<std::string> candidateDefinitionPaths(const Expr &expr, const std::string &definitionNamespace) {
   std::vector<std::string> candidatePaths;
-  if (!expr.name.empty() && expr.name.front() == '/') {
-    candidatePaths.push_back(expr.name);
+  if (!expr.name().empty() && expr.name().front() == '/') {
+    candidatePaths.push_back(expr.name());
     return candidatePaths;
   }
   if (expr.isMethodCall) {
-    if (!expr.namespacePrefix.empty()) {
-      candidatePaths.push_back(expr.namespacePrefix + "/" + expr.name);
+    if (!expr.namespacePrefix().empty()) {
+      candidatePaths.push_back(expr.namespacePrefix() + "/" + expr.name());
     }
     return candidatePaths;
   }
-  if (!expr.namespacePrefix.empty()) {
-    candidatePaths.push_back(expr.namespacePrefix + "/" + expr.name);
+  if (!expr.namespacePrefix().empty()) {
+    candidatePaths.push_back(expr.namespacePrefix() + "/" + expr.name());
   }
   if (!definitionNamespace.empty()) {
-    candidatePaths.push_back(definitionNamespace + "/" + expr.name);
+    candidatePaths.push_back(definitionNamespace + "/" + expr.name());
   }
-  candidatePaths.push_back("/" + expr.name);
-  candidatePaths.push_back(expr.name);
+  candidatePaths.push_back("/" + expr.name());
+  candidatePaths.push_back(expr.name());
   return candidatePaths;
 }
 
@@ -251,9 +251,9 @@ bool validateBuiltinSoaHelperReturnMetadataStatements(
                                                     error)) {
       return false;
     }
-    if (!stmt.bodyArguments.empty()) {
+    if (!stmt.bodyArguments().empty()) {
       auto bodyBindings = bindings;
-      if (!validateBuiltinSoaHelperReturnMetadataStatements(stmt.bodyArguments,
+      if (!validateBuiltinSoaHelperReturnMetadataStatements(stmt.bodyArguments(),
                                                             soaCollectionReturnDefinitions,
                                                             structPaths,
                                                             reflectedStructPaths,
@@ -265,7 +265,7 @@ bool validateBuiltinSoaHelperReturnMetadataStatements(
     }
     if (stmt.isBinding) {
       if (auto binding = extractParsedBindingInfo(stmt, &structPaths); binding.has_value()) {
-        bindings[stmt.name] = *binding;
+        bindings[stmt.name()] = *binding;
       }
     }
   }
@@ -280,7 +280,7 @@ bool validateBuiltinSoaHelperReturnMetadataExpr(
     const std::unordered_map<std::string, semantics::BindingInfo> &bindings,
     const std::string &definitionNamespace,
     std::string &error) {
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     if (!validateBuiltinSoaHelperReturnMetadataExpr(arg,
                                                     soaCollectionReturnDefinitions,
                                                     structPaths,
@@ -291,7 +291,7 @@ bool validateBuiltinSoaHelperReturnMetadataExpr(
       return false;
     }
   }
-  for (const Expr &bodyArg : expr.bodyArguments) {
+  for (const Expr &bodyArg : expr.bodyArguments()) {
     if (!validateBuiltinSoaHelperReturnMetadataExpr(bodyArg,
                                                     soaCollectionReturnDefinitions,
                                                     structPaths,
@@ -302,27 +302,27 @@ bool validateBuiltinSoaHelperReturnMetadataExpr(
       return false;
     }
   }
-  if (expr.kind != Expr::Kind::Call || expr.args.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.args().empty()) {
     return true;
   }
-  const std::string helperName = builtinSoaCountHelperName(expr.name).empty()
-                                     ? builtinSoaAccessHelperName(expr.name)
-                                     : builtinSoaCountHelperName(expr.name);
+  const std::string helperName = builtinSoaCountHelperName(expr.name()).empty()
+                                     ? builtinSoaAccessHelperName(expr.name())
+                                     : builtinSoaCountHelperName(expr.name());
   if (helperName.empty()) {
     return true;
   }
   if (collection_helpers::isRefHelperName(helperName)) {
     return true;
   }
-  const bool helperArityMatches =
-      (collection_helpers::isCountHelperName(helperName)) ? expr.args.size() == 1
-                                                           : expr.args.size() == 2;
-  if (!helperArityMatches || !expr.templateArgs.empty() ||
-      semantics::hasNamedArguments(expr.argNames) || expr.hasBodyArguments) {
+  const bool helperArityMatches = (collection_helpers::isCountHelperName(helperName))
+                                      ? expr.args().size() == 1
+                                      : expr.args().size() == 2;
+  if (!helperArityMatches || !expr.templateArgs().empty() ||
+      semantics::hasNamedArguments(expr.argNames()) || expr.hasBodyArguments) {
     return true;
   }
-  const Expr &receiver = expr.args.front();
-  if (receiver.kind != Expr::Kind::Call || receiver.isBinding) {
+  const Expr &receiver = expr.args().front();
+  if (receiver.kind() != Expr::Kind::Call || receiver.isBinding) {
     return true;
   }
   if (!receiver.isMethodCall) {
@@ -330,11 +330,11 @@ bool validateBuiltinSoaHelperReturnMetadataExpr(
   }
   auto appendMethodReceiverCandidatePath =
       [&](const Expr &callExpr, std::vector<std::string> &candidatePaths) {
-        if (!callExpr.isMethodCall || callExpr.args.empty() ||
-            callExpr.args.front().kind != Expr::Kind::Name) {
+        if (!callExpr.isMethodCall || callExpr.args().empty() ||
+            callExpr.args().front().kind() != Expr::Kind::Name) {
           return;
         }
-        auto bindingIt = bindings.find(callExpr.args.front().name);
+        auto bindingIt = bindings.find(callExpr.args().front().name());
         if (bindingIt == bindings.end()) {
           return;
         }
@@ -345,7 +345,7 @@ bool validateBuiltinSoaHelperReturnMetadataExpr(
         if (receiverTypePath.empty()) {
           return;
         }
-        candidatePaths.push_back(receiverTypePath + "/" + callExpr.name);
+        candidatePaths.push_back(receiverTypePath + "/" + callExpr.name());
       };
   const BuiltinSoaReturnInfo *returnInfo = nullptr;
   std::vector<std::string> receiverCandidatePaths =
@@ -418,7 +418,7 @@ bool validateBuiltinSoaHelperReturnMetadataRequirements(Program &program,
     std::unordered_map<std::string, semantics::BindingInfo> bindings;
     for (const Expr &param : def.parameters) {
       if (auto binding = extractParsedBindingInfo(param, &structPaths); binding.has_value()) {
-        bindings[param.name] = *binding;
+        bindings[param.name()] = *binding;
       }
     }
     if (!validateBuiltinSoaHelperReturnMetadataStatements(def.statements,
@@ -452,14 +452,13 @@ std::optional<semantics::BindingInfo> extractParsedBindingInfo(
   semantics::BindingInfo binding;
   std::optional<std::string> restrictType;
   std::string parseError;
-  if (!semantics::parseBindingInfo(
-          expr,
-          expr.namespacePrefix,
-          structTypes != nullptr ? *structTypes : emptyStructTypes,
-          emptyImportAliases,
-          binding,
-          restrictType,
-          parseError)) {
+  if (!semantics::parseBindingInfo(expr,
+                                   expr.namespacePrefix(),
+                                   structTypes != nullptr ? *structTypes : emptyStructTypes,
+                                   emptyImportAliases,
+                                   binding,
+                                   restrictType,
+                                   parseError)) {
     return std::nullopt;
   }
   return binding;
@@ -471,11 +470,11 @@ std::optional<semantics::BindingInfo> extractParsedOrExperimentalSoaBindingInfo(
   if (auto parsed = extractParsedBindingInfo(expr, structTypes); parsed.has_value()) {
     const std::string normalizedType =
         semantics::normalizeBindingTypeName(parsed->typeName);
-    if (expr.isBinding && normalizedType == "auto" && expr.args.size() == 1) {
-      const Expr &initializer = expr.args.front();
-      if (initializer.kind == Expr::Kind::Call && !initializer.isBinding &&
-          !initializer.templateArgs.empty()) {
-        std::string initPath = initializer.name;
+    if (expr.isBinding && normalizedType == "auto" && expr.args().size() == 1) {
+      const Expr &initializer = expr.args().front();
+      if (initializer.kind() == Expr::Kind::Call && !initializer.isBinding &&
+          !initializer.templateArgs().empty()) {
+        std::string initPath = initializer.name();
         if (!initPath.empty() && initPath.front() != '/') {
           initPath.insert(initPath.begin(), '/');
         }
@@ -496,7 +495,7 @@ std::optional<semantics::BindingInfo> extractParsedOrExperimentalSoaBindingInfo(
             initPath == collection_paths::memberPath(collection_paths::kExperimentalSoaVectorFolder, "soaVectorFromAos")) {
           semantics::BindingInfo inferred = *parsed;
           inferred.typeName = "SoaVector";
-          inferred.typeTemplateArg = initializer.templateArgs.front();
+          inferred.typeTemplateArg = initializer.templateArgs().front();
           return inferred;
         }
       }
@@ -702,34 +701,33 @@ std::vector<std::string> candidatePathsForExprCall(
     const std::unordered_map<std::string, semantics::BindingInfo> *bindings,
     const std::unordered_set<std::string> *structPaths) {
   std::vector<std::string> candidatePaths;
-  if (callExpr.isMethodCall && !callExpr.args.empty() && bindings != nullptr && structPaths != nullptr &&
-      callExpr.args.front().kind == Expr::Kind::Name) {
-    const Expr &receiver = callExpr.args.front();
-    auto bindingIt = bindings->find(receiver.name);
+  if (callExpr.isMethodCall && !callExpr.args().empty() && bindings != nullptr &&
+      structPaths != nullptr && callExpr.args().front().kind() == Expr::Kind::Name) {
+    const Expr &receiver = callExpr.args().front();
+    auto bindingIt = bindings->find(receiver.name());
     if (bindingIt != bindings->end()) {
       const std::string receiverNamespace =
-          !receiver.namespacePrefix.empty() ? receiver.namespacePrefix : definitionNamespace;
+          !receiver.namespacePrefix().empty() ? receiver.namespacePrefix() : definitionNamespace;
       const std::string receiverStructPath = resolveStructReceiverPathFromBinding(
           bindingIt->second, receiverNamespace, *structPaths);
       if (!receiverStructPath.empty()) {
-        candidatePaths.push_back(receiverStructPath + "/" + callExpr.name);
+        candidatePaths.push_back(receiverStructPath + "/" + callExpr.name());
       }
     }
   }
-  if (callExpr.isMethodCall && !callExpr.args.empty() && structPaths != nullptr &&
-      callExpr.args.front().kind == Expr::Kind::Call) {
+  if (callExpr.isMethodCall && !callExpr.args().empty() && structPaths != nullptr &&
+      callExpr.args().front().kind() == Expr::Kind::Call) {
     // Struct-literal / constructor receivers (Holder{}.cloneValues()):
     // resolve the constructor name to a struct path so the member helper
     // definition is a candidate - otherwise chained soa helper methods on
     // such receivers never reach the method desugar and their canonical
     // targets stay unmaterialized in lowering.
-    const Expr &receiver = callExpr.args.front();
-    if (!receiver.name.empty()) {
-      std::string receiverPath = receiver.name;
+    const Expr &receiver = callExpr.args().front();
+    if (!receiver.name().empty()) {
+      std::string receiverPath = receiver.name();
       if (receiverPath.front() != '/') {
-        std::string prefix = !receiver.namespacePrefix.empty()
-                                 ? receiver.namespacePrefix
-                                 : definitionNamespace;
+        std::string prefix =
+            !receiver.namespacePrefix().empty() ? receiver.namespacePrefix() : definitionNamespace;
         if (!prefix.empty() && prefix.front() != '/') {
           prefix.insert(prefix.begin(), '/');
         }
@@ -737,35 +735,35 @@ std::vector<std::string> candidatePathsForExprCall(
                                       : prefix + "/" + receiverPath;
       }
       if (structPaths->count(receiverPath) > 0) {
-        candidatePaths.push_back(receiverPath + "/" + callExpr.name);
+        candidatePaths.push_back(receiverPath + "/" + callExpr.name());
       }
     }
   }
-  if (!callExpr.name.empty() && callExpr.name.front() == '/') {
-    candidatePaths.push_back(callExpr.name);
+  if (!callExpr.name().empty() && callExpr.name().front() == '/') {
+    candidatePaths.push_back(callExpr.name());
     return candidatePaths;
   }
   if (callExpr.isMethodCall) {
-    if (!callExpr.namespacePrefix.empty()) {
-      candidatePaths.push_back(callExpr.namespacePrefix + "/" + callExpr.name);
+    if (!callExpr.namespacePrefix().empty()) {
+      candidatePaths.push_back(callExpr.namespacePrefix() + "/" + callExpr.name());
     }
     return candidatePaths;
   }
-  if (!callExpr.namespacePrefix.empty()) {
-    candidatePaths.push_back(callExpr.namespacePrefix + "/" + callExpr.name);
+  if (!callExpr.namespacePrefix().empty()) {
+    candidatePaths.push_back(callExpr.namespacePrefix() + "/" + callExpr.name());
   }
   if (!definitionNamespace.empty()) {
-    candidatePaths.push_back(definitionNamespace + "/" + callExpr.name);
+    candidatePaths.push_back(definitionNamespace + "/" + callExpr.name());
   }
-  candidatePaths.push_back("/" + callExpr.name);
-  candidatePaths.push_back(callExpr.name);
+  candidatePaths.push_back("/" + callExpr.name());
+  candidatePaths.push_back(callExpr.name());
   return candidatePaths;
 }
 
 Expr canonicalizeResolvedCallPath(const Expr &callExpr, const std::string &resolvedPath) {
   Expr rewritten = callExpr;
-  rewritten.name = resolvedPath;
-  rewritten.namespacePrefix.clear();
+  rewritten.setName(resolvedPath);
+  rewritten.mutableNamespacePrefix().clear();
   rewritten.isMethodCall = false;
   rewritten.isFieldAccess = false;
   return rewritten;

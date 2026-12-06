@@ -37,24 +37,23 @@ bool getArrayVectorAccessClassifierName(const Expr &expr,
   if (getBuiltinArrayAccessName(expr, accessNameOut)) {
     return true;
   }
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall ||
-      !expr.namespacePrefix.empty() || expr.name.find('/') != std::string::npos ||
-      expr.args.size() != 2) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || !expr.namespacePrefix().empty() ||
+      expr.name().find('/') != std::string::npos || expr.args().size() != 2) {
     return false;
   }
-  if (expr.name != "at" && expr.name != "at_unsafe") {
+  if (expr.name() != "at" && expr.name() != "at_unsafe") {
     return false;
   }
-  accessNameOut = expr.name;
+  accessNameOut = expr.name();
   return true;
 }
 
 bool isSoaVectorTargetImpl(const Expr &target, const LocalMap &localsIn) {
   auto isWrappedSoaVectorLocal = [&](const Expr &candidate, bool fromArgsPack) {
-    if (candidate.kind != Expr::Kind::Name) {
+    if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
-    auto it = localsIn.find(candidate.name);
+    auto it = localsIn.find(candidate.name());
     if (it == localsIn.end() || !it->second.isSoaVector) {
       return false;
     }
@@ -62,28 +61,28 @@ bool isSoaVectorTargetImpl(const Expr &target, const LocalMap &localsIn) {
     return (kind == LocalInfo::Kind::Reference && it->second.referenceToVector) ||
            (kind == LocalInfo::Kind::Pointer && it->second.pointerToVector);
   };
-  if (target.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(target.name);
+  if (target.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(target.name());
     return it != localsIn.end() && it->second.isSoaVector;
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     std::string collection;
     if (getBuiltinCollectionName(target, collection) &&
         collection == soa_paths::legacySoaFolder()) {
-      return target.templateArgs.size() == 1;
+      return target.templateArgs().size() == 1;
     }
-    if (!target.isMethodCall && isSimpleCallName(target, "to_soa") && target.args.size() == 1) {
-      return isVectorTargetImpl(target.args.front(), localsIn);
+    if (!target.isMethodCall && isSimpleCallName(target, "to_soa") && target.args().size() == 1) {
+      return isVectorTargetImpl(target.args().front(), localsIn);
     }
-    if (isSimpleCallName(target, "dereference") && target.args.size() == 1) {
-      const Expr &derefTarget = target.args.front();
+    if (isSimpleCallName(target, "dereference") && target.args().size() == 1) {
+      const Expr &derefTarget = target.args().front();
       if (isWrappedSoaVectorLocal(derefTarget, false)) {
         return true;
       }
       std::string accessName;
       if (getArrayVectorAccessClassifierName(derefTarget, accessName) &&
-          derefTarget.args.size() == 2 &&
-          isWrappedSoaVectorLocal(derefTarget.args.front(), true)) {
+          derefTarget.args().size() == 2 &&
+          isWrappedSoaVectorLocal(derefTarget.args().front(), true)) {
         return true;
       }
     }
@@ -100,8 +99,8 @@ bool isPublicOrCompatibilitySoaToAosCall(const Expr &target) {
 }
 
 bool isVectorTargetImpl(const Expr &target, const LocalMap &localsIn) {
-  if (target.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(target.name);
+  if (target.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(target.name());
     return it != localsIn.end() && !it->second.isSoaVector &&
            (it->second.kind == LocalInfo::Kind::Vector ||
             (it->second.kind == LocalInfo::Kind::Value &&
@@ -111,13 +110,13 @@ bool isVectorTargetImpl(const Expr &target, const LocalMap &localsIn) {
             (it->second.kind == LocalInfo::Kind::Pointer &&
              it->second.pointerToVector));
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     std::string collection;
     if (getBuiltinCollectionName(target, collection) && collection == "vector") {
-      return target.templateArgs.size() == 1;
+      return target.templateArgs().size() == 1;
     }
     if (isPublicOrCompatibilitySoaToAosCall(target)) {
-      return isSoaVectorTargetImpl(target.args.front(), localsIn);
+      return isSoaVectorTargetImpl(target.args().front(), localsIn);
     }
   }
   return false;
@@ -126,10 +125,10 @@ bool isVectorTargetImpl(const Expr &target, const LocalMap &localsIn) {
 } // namespace
 
 bool isExplicitArrayCountName(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
-  std::string normalized = expr.name;
+  std::string normalized = expr.name();
   if (!normalized.empty() && normalized.front() == '/') {
     normalized.erase(normalized.begin());
   }
@@ -141,7 +140,8 @@ bool isVectorCountTarget(const Expr &target, const LocalMap &localsIn) {
 }
 
 bool isDereferencedCollectionCountTarget(const Expr &, const Expr &target, const LocalMap &localsIn) {
-  if (!(target.kind == Expr::Kind::Call && isSimpleCallName(target, "dereference") && target.args.size() == 1)) {
+  if (!(target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
+        target.args().size() == 1)) {
     return false;
   }
 
@@ -168,17 +168,17 @@ bool isDereferencedCollectionCountTarget(const Expr &, const Expr &target, const
     return true;
   };
 
-  const Expr &derefTarget = target.args.front();
-  if (derefTarget.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(derefTarget.name);
+  const Expr &derefTarget = target.args().front();
+  if (derefTarget.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(derefTarget.name());
     return it != localsIn.end() && isSupportedDereferenceTarget(it->second, false);
   }
 
   std::string accessName;
-  if (derefTarget.kind == Expr::Kind::Call &&
+  if (derefTarget.kind() == Expr::Kind::Call &&
       getArrayVectorAccessClassifierName(derefTarget, accessName) &&
-      derefTarget.args.size() == 2 && derefTarget.args.front().kind == Expr::Kind::Name) {
-    auto it = localsIn.find(derefTarget.args.front().name);
+      derefTarget.args().size() == 2 && derefTarget.args().front().kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(derefTarget.args().front().name());
     return it != localsIn.end() && it->second.isArgsPack && isSupportedDereferenceTarget(it->second, true);
   }
 
@@ -196,13 +196,13 @@ bool resolveKeyValueHelperAliasName(const Expr &expr, std::string &helperNameOut
 }
 
 bool isUnqualifiedCollectionBuiltinName(const Expr &expr, const char *name) {
-  if (expr.kind != Expr::Kind::Call || name == nullptr || expr.name != name) {
+  if (expr.kind() != Expr::Kind::Call || name == nullptr || expr.name() != name) {
     return false;
   }
-  if (expr.name.find('/') != std::string::npos) {
+  if (expr.name().find('/') != std::string::npos) {
     return false;
   }
-  if (expr.namespacePrefix.empty()) {
+  if (expr.namespacePrefix().empty()) {
     return true;
   }
   // TODO-5247: `expr.namespacePrefix` reflects the *enclosing definition's*
@@ -228,7 +228,7 @@ bool isUnqualifiedCollectionBuiltinName(const Expr &expr, const char *name) {
   // parameter, e.g. `count(values)`) - never for a field access, method
   // receiver, or any other expression shape, which must keep going through
   // their own dedicated classification paths unchanged.
-  return expr.args.size() == 1 && expr.args.front().kind == Expr::Kind::Name;
+  return expr.args().size() == 1 && expr.args().front().kind() == Expr::Kind::Name;
 }
 
 namespace {
@@ -262,13 +262,11 @@ bool isInternalSoaMetadataOwner(std::string_view path) {
 
 bool isCollectionVectorConstructor(std::string_view path) {
   std::string_view leaf;
-  const std::string canonicalVectorRoot = "/std/collections/vector/";
   const std::string vectorModulePrefix =
       collection_paths::modulePrefix(collection_paths::kVectorFolder);
   const std::string experimentalVectorRoot = vectorBackingMemberRoot();
-  for (std::string_view prefix : {std::string_view(canonicalVectorRoot),
-                                  std::string_view(vectorModulePrefix),
-                                  std::string_view(experimentalVectorRoot)}) {
+  for (std::string_view prefix :
+       {std::string_view(vectorModulePrefix), std::string_view(experimentalVectorRoot)}) {
     if (path.rfind(prefix, 0) == 0) {
       leaf = path.substr(prefix.size());
       break;
@@ -281,16 +279,17 @@ bool isCollectionVectorConstructor(std::string_view path) {
   if (suffix != std::string_view::npos) {
     leaf = leaf.substr(0, suffix);
   }
-  for (std::string_view candidate : {"vector",
-                                     "vectorNew",
-                                     "vectorSingle",
-                                     "vectorPair",
-                                     "vectorTriple",
-                                     "vectorQuad",
-                                     "vectorQuint",
-                                     "vectorSext",
-                                     "vectorSept",
-                                     "vectorOct"}) {
+  const std::string newConstructor = std::string(collection_paths::kVectorFolder) + "New";
+  for (std::string_view candidate : {collection_paths::kVectorFolder,
+                                     std::string_view(newConstructor),
+                                     std::string_view("vectorSingle"),
+                                     std::string_view("vectorPair"),
+                                     std::string_view("vectorTriple"),
+                                     std::string_view("vectorQuad"),
+                                     std::string_view("vectorQuint"),
+                                     std::string_view("vectorSext"),
+                                     std::string_view("vectorSept"),
+                                     std::string_view("vectorOct")}) {
     if (leaf == candidate) {
       return true;
     }

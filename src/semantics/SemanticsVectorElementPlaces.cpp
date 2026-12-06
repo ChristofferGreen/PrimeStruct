@@ -43,12 +43,12 @@ bool vectorHelperSpecialization(std::string_view path,
 }
 
 const std::string &calleePath(const Expr &expr) {
-  return expr.resolvedCallPath.empty() ? expr.name : expr.resolvedCallPath;
+  return expr.resolvedCallPath().empty() ? expr.name() : expr.resolvedCallPath();
 }
 
 const ElementReadHelper *elementReadHelper(const Expr &expr, std::string_view &suffixOut) {
-  if (expr.kind != Expr::Kind::Call || expr.isFieldAccess || expr.isMethodCall || expr.isBinding ||
-      expr.args.size() != 2) {
+  if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess || expr.isMethodCall ||
+      expr.isBinding || expr.args().size() != 2) {
     return nullptr;
   }
   for (const ElementReadHelper &helper : ElementReadHelpers) {
@@ -60,7 +60,7 @@ const ElementReadHelper *elementReadHelper(const Expr &expr, std::string_view &s
 }
 
 bool isFieldRead(const Expr &expr) {
-  return expr.kind == Expr::Kind::Call && expr.isFieldAccess && expr.args.size() == 1;
+  return expr.kind() == Expr::Kind::Call && expr.isFieldAccess && expr.args().size() == 1;
 }
 
 std::string siteKey(const std::string &definitionPath, const Expr &elementRead) {
@@ -72,8 +72,8 @@ void retargetToPlaceHelper(Expr &read, const ElementReadHelper &helper, std::str
   std::string placePath(VectorHelperPrefix);
   placePath += helper.place;
   placePath += suffix;
-  read.name = placePath;
-  read.resolvedCallPath = placePath;
+  read.setName(placePath);
+  read.setResolvedCallPath(placePath);
 }
 
 // `values[i] = x` is `assign(at(values, i), x)`: the target becomes `*vectorElementRef(values, i)`, an assignment
@@ -81,10 +81,10 @@ void retargetToPlaceHelper(Expr &read, const ElementReadHelper &helper, std::str
 void rewriteAssignedElement(const std::string &definitionPath,
                             Expr &assign,
                             const VectorElementPlaceSites &sites) {
-  if (!isAssignCall(assign) || assign.args.size() != 2) {
+  if (!isAssignCall(assign) || assign.args().size() != 2) {
     return;
   }
-  Expr &target = assign.args.front();
+  Expr &target = assign.mutableArgs().front();
   std::string_view suffix;
   const ElementReadHelper *helper = elementReadHelper(target, suffix);
   if (helper == nullptr || !sites.containsAssignedElement(definitionPath, target)) {
@@ -92,15 +92,15 @@ void rewriteAssignedElement(const std::string &definitionPath,
   }
   retargetToPlaceHelper(target, *helper, suffix);
   Expr dereference = target;
-  dereference.args.clear();
-  dereference.argNames.clear();
-  dereference.templateArgs.clear();
-  dereference.templateArgDetails.clear();
-  dereference.name = "dereference";
-  dereference.sourceName.clear();
-  dereference.resolvedCallPath.clear();
+  dereference.mutableArgs().clear();
+  dereference.mutableArgNames().clear();
+  dereference.mutableTemplateArgs().clear();
+  dereference.mutableTemplateArgDetails().clear();
+  dereference.setName("dereference");
+  dereference.mutableSourceName().clear();
+  dereference.mutableResolvedCallPath().clear();
   dereference.semanticNodeId = 0;
-  dereference.args.push_back(std::move(target));
+  dereference.mutableArgs().push_back(std::move(target));
   target = std::move(dereference);
 }
 
@@ -108,10 +108,10 @@ void rewriteExpr(const std::string &definitionPath,
                  Expr &expr,
                  const VectorElementPlaceSites &sites) {
   rewriteAssignedElement(definitionPath, expr, sites);
-  for (Expr &arg : expr.args) {
+  for (Expr &arg : expr.mutableArgsSpan()) {
     rewriteExpr(definitionPath, arg, sites);
   }
-  for (Expr &arg : expr.bodyArguments) {
+  for (Expr &arg : expr.mutableBodyArgumentsSpan()) {
     rewriteExpr(definitionPath, arg, sites);
   }
   std::string_view suffix;
@@ -159,10 +159,10 @@ void noteVectorElementPlaces(const std::string &definitionPath,
                              VectorElementPlaceSites &sites) {
   const Expr *current = &place;
   bool writtenThrough = placeIsWholeValue;
-  while (current->kind == Expr::Kind::Call && !current->args.empty()) {
+  while (current->kind() == Expr::Kind::Call && !current->args().empty()) {
     if (isFieldRead(*current)) {
       // A field of the element: the element is what the write goes through.
-    } else if (!current->isFieldAccess && !current->isMethodCall && current->args.size() == 2) {
+    } else if (!current->isFieldAccess && !current->isMethodCall && current->args().size() == 2) {
       if (isStdlibVectorElementRead(*current)) {
         if (writtenThrough) {
           sites.add(definitionPath, *current);
@@ -175,7 +175,7 @@ void noteVectorElementPlaces(const std::string &definitionPath,
       return;
     }
     writtenThrough = true;
-    current = &current->args.front();
+    current = &current->args().front();
   }
 }
 

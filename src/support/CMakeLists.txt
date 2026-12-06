@@ -23,6 +23,7 @@ set(PRIMESTRUCT_SUPPORT_SOURCES
   StdlibSurfaceRegistry.cpp
   StdlibSurfaceScan.cpp
   ${CMAKE_SOURCE_DIR}/src/frontend/SymbolInterner.cpp
+  ${CMAKE_SOURCE_DIR}/src/frontend/TypeTable.cpp
   Json.cpp
   TempPaths.cpp
   TransformRules.cpp

@@ -388,8 +388,8 @@ bool resolveResultExprInfo(const Expr &expr,
     }
     return false;
   };
-  if (expr.kind == Expr::Kind::Name) {
-    const LocalResultInfo local = lookupLocalFn(expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    const LocalResultInfo local = lookupLocalFn(expr.name());
     if (local.found && local.isResult) {
       out.isResult = true;
       out.hasValue = local.resultHasValue;
@@ -404,7 +404,7 @@ bool resolveResultExprInfo(const Expr &expr,
     return false;
   }
 
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
 
@@ -420,13 +420,14 @@ bool resolveResultExprInfo(const Expr &expr,
     }
   }
 
-  if (!expr.args.empty()) {
-    if (expr.args.front().kind == Expr::Kind::Name) {
-      if (expr.args.front().name == "Result" && expr.name == "ok") {
+  if (!expr.args().empty()) {
+    if (expr.args().front().kind() == Expr::Kind::Name) {
+      if (expr.args().front().name() == "Result" && expr.name() == "ok") {
         out.isResult = true;
-        out.hasValue = (expr.args.size() > 1);
-        if (out.hasValue && expr.args.size() == 2) {
-          const Definition *valueDef = resolveDefinitionCall ? resolveDefinitionCall(expr.args[1]) : nullptr;
+        out.hasValue = (expr.args().size() > 1);
+        if (out.hasValue && expr.args().size() == 2) {
+          const Definition *valueDef =
+              resolveDefinitionCall ? resolveDefinitionCall(expr.args()[1]) : nullptr;
           if (valueDef != nullptr && isStructDefinition(*valueDef)) {
             out.valueStructType = valueDef->fullPath;
           }
@@ -436,12 +437,13 @@ bool resolveResultExprInfo(const Expr &expr,
     }
   }
 
-  if (expr.isMethodCall && !expr.args.empty()) {
-    if (expr.args.front().kind == Expr::Kind::Name) {
-      const LocalResultInfo local = lookupLocalFn(expr.args.front().name);
+  if (expr.isMethodCall && !expr.args().empty()) {
+    if (expr.args().front().kind() == Expr::Kind::Name) {
+      const LocalResultInfo local = lookupLocalFn(expr.args().front().name());
       if (local.found && local.isFileHandle) {
-        if (expr.name == "write" || expr.name == "write_line" || expr.name == "write_byte" || expr.name == "read_byte" ||
-            expr.name == "write_bytes" || expr.name == "flush" || expr.name == "close") {
+        if (expr.name() == "write" || expr.name() == "write_line" || expr.name() == "write_byte" ||
+            expr.name() == "read_byte" || expr.name() == "write_bytes" || expr.name() == "flush" ||
+            expr.name() == "close") {
           out.isResult = true;
           out.hasValue = false;
           out.errorType = "FileError";
@@ -588,15 +590,16 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
     if (getBuiltinArrayAccessName(candidate, accessNameOut)) {
       return true;
     }
-    if (candidate.kind != Expr::Kind::Call || candidate.args.size() != 2 ||
-        candidate.args.front().kind != Expr::Kind::Name || !candidate.namespacePrefix.empty()) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 2 ||
+        candidate.args().front().kind() != Expr::Kind::Name ||
+        !candidate.namespacePrefix().empty()) {
       return false;
     }
-    auto localIt = localsIn.find(candidate.args.front().name);
+    auto localIt = localsIn.find(candidate.args().front().name());
     if (localIt == localsIn.end() || !localIt->second.isArgsPack || !localIt->second.isResult) {
       return false;
     }
-    std::string rawName = candidate.name;
+    std::string rawName = candidate.name();
     if (!rawName.empty() && rawName.front() == '/') {
       rawName.erase(rawName.begin());
     }
@@ -610,8 +613,8 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
     return false;
   };
   std::string accessName;
-  if (getResultArgsPackAccessName(expr, accessName) && expr.args.size() == 2 &&
-      expr.args.front().kind == Expr::Kind::Name) {
+  if (getResultArgsPackAccessName(expr, accessName) && expr.args().size() == 2 &&
+      expr.args().front().kind() == Expr::Kind::Name) {
     bool hasSemanticQuery = false;
     if (resolveSemanticQueryResultInfoWithPresence(
             expr, semanticProgram, semanticIndex, errorOut, out, hasSemanticQuery)) {
@@ -620,8 +623,8 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
     if (hasSemanticQuery) {
       return false;
     }
-    const LocalResultInfo local = lookupLocal(expr.args.front().name);
-    auto localIt = localsIn.find(expr.args.front().name);
+    const LocalResultInfo local = lookupLocal(expr.args().front().name());
+    auto localIt = localsIn.find(expr.args().front().name());
     if (local.found && local.isResult && localIt != localsIn.end() && localIt->second.isArgsPack) {
       out.isResult = true;
       out.hasValue = local.resultHasValue;
@@ -634,9 +637,9 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
       return true;
     }
   }
-  if (isSimpleCallName(expr, "dereference") && expr.args.size() == 1) {
-    const Expr &targetExpr = expr.args.front();
-    if (targetExpr.kind == Expr::Kind::Name) {
+  if (isSimpleCallName(expr, "dereference") && expr.args().size() == 1) {
+    const Expr &targetExpr = expr.args().front();
+    if (targetExpr.kind() == Expr::Kind::Name) {
       bool hasSemanticTargetBinding = false;
       if (resolveSemanticBindingResultInfoWithPresence(
               targetExpr,
@@ -645,7 +648,7 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
               out,
               hasSemanticTargetBinding,
               true)) {
-        auto localIt = localsIn.find(targetExpr.name);
+        auto localIt = localsIn.find(targetExpr.name());
         if (localIt != localsIn.end() &&
             (localIt->second.kind == LocalInfo::Kind::Reference ||
              localIt->second.kind == LocalInfo::Kind::Pointer)) {
@@ -656,16 +659,17 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
       if (hasSemanticTargetBinding) {
         return false;
       }
-      auto localIt = localsIn.find(targetExpr.name);
+      auto localIt = localsIn.find(targetExpr.name());
       if (localIt != localsIn.end() &&
           (localIt->second.kind == LocalInfo::Kind::Reference ||
            localIt->second.kind == LocalInfo::Kind::Pointer) &&
-          applyLocalResultInfo(lookupLocal(targetExpr.name))) {
+          applyLocalResultInfo(lookupLocal(targetExpr.name()))) {
         return true;
       }
     }
-    if (targetExpr.kind == Expr::Kind::Call && getResultArgsPackAccessName(targetExpr, accessName) &&
-        targetExpr.args.size() == 2 && targetExpr.args.front().kind == Expr::Kind::Name) {
+    if (targetExpr.kind() == Expr::Kind::Call &&
+        getResultArgsPackAccessName(targetExpr, accessName) && targetExpr.args().size() == 2 &&
+        targetExpr.args().front().kind() == Expr::Kind::Name) {
       bool hasSemanticTargetQuery = false;
       if (resolveSemanticQueryResultInfoWithPresence(targetExpr,
                                                      semanticProgram,
@@ -679,8 +683,8 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
       if (hasSemanticTargetQuery) {
         return false;
       }
-      const LocalResultInfo local = lookupLocal(targetExpr.args.front().name);
-      auto localIt = localsIn.find(targetExpr.args.front().name);
+      const LocalResultInfo local = lookupLocal(targetExpr.args().front().name());
+      auto localIt = localsIn.find(targetExpr.args().front().name());
       if (local.found && local.isResult && localIt != localsIn.end() && localIt->second.isArgsPack &&
           (localIt->second.argsPackElementKind == LocalInfo::Kind::Reference ||
            localIt->second.argsPackElementKind == LocalInfo::Kind::Pointer)) {
@@ -696,20 +700,19 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
       }
     }
   }
-  if (isIfCall(expr) && expr.args.size() == 3) {
+  if (isIfCall(expr) && expr.args().size() == 3) {
     auto resolveBranchResultInfo = [&](const Expr &branchExpr, ResultExprInfo &branchOut) {
       if (isInlineBodyValueEnvelope(branchExpr, resolveDefinitionCallFn)) {
-        return resolveBodyResultExprInfo(
-            branchExpr.bodyArguments,
-            localsIn,
-            resolveMethodCallFn,
-            resolveDefinitionCallFn,
-            lookupReturnInfoFn,
-            inferExprKindFn,
-            branchOut,
-            semanticProgram,
-            semanticIndex,
-            errorOut);
+        return resolveBodyResultExprInfo(branchExpr.bodyArguments(),
+                                         localsIn,
+                                         resolveMethodCallFn,
+                                         resolveDefinitionCallFn,
+                                         lookupReturnInfoFn,
+                                         inferExprKindFn,
+                                         branchOut,
+                                         semanticProgram,
+                                         semanticIndex,
+                                         errorOut);
       }
       return resolveResultExprInfoFromLocals(
           branchExpr,
@@ -726,37 +729,43 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
 
     ResultExprInfo thenResultInfo;
     ResultExprInfo elseResultInfo;
-    if (!resolveBranchResultInfo(expr.args[1], thenResultInfo) || !resolveBranchResultInfo(expr.args[2], elseResultInfo)) {
+    if (!resolveBranchResultInfo(expr.args()[1], thenResultInfo) ||
+        !resolveBranchResultInfo(expr.args()[2], elseResultInfo)) {
       return false;
     }
     return mergeControlFlowResultInfos(thenResultInfo, elseResultInfo, out);
   }
   if (isInlineBodyBlockEnvelope(expr, resolveDefinitionCallFn)) {
-    return resolveBodyResultExprInfo(
-        expr.bodyArguments,
-        localsIn,
-        resolveMethodCallFn,
-        resolveDefinitionCallFn,
-        lookupReturnInfoFn,
-        inferExprKindFn,
-        out,
-        semanticProgram,
-        semanticIndex,
-        errorOut);
+    return resolveBodyResultExprInfo(expr.bodyArguments(),
+                                     localsIn,
+                                     resolveMethodCallFn,
+                                     resolveDefinitionCallFn,
+                                     lookupReturnInfoFn,
+                                     inferExprKindFn,
+                                     out,
+                                     semanticProgram,
+                                     semanticIndex,
+                                     errorOut);
   }
-  if (expr.kind == Expr::Kind::Call && !expr.args.empty() &&
-      expr.args.front().kind == Expr::Kind::Name && expr.args.front().name == "Result" && expr.name == "ok") {
+  if (expr.kind() == Expr::Kind::Call && !expr.args().empty() &&
+      expr.args().front().kind() == Expr::Kind::Name && expr.args().front().name() == "Result" &&
+      expr.name() == "ok") {
     out.isResult = true;
-    out.hasValue = (expr.args.size() > 1);
-    if (out.hasValue && expr.args.size() == 2) {
-      applyDirectResultValueMetadata(
-          expr.args[1], localsIn, resolveDefinitionCallFn, inferExprKindFn, semanticProgram, semanticIndex, out);
+    out.hasValue = (expr.args().size() > 1);
+    if (out.hasValue && expr.args().size() == 2) {
+      applyDirectResultValueMetadata(expr.args()[1],
+                                     localsIn,
+                                     resolveDefinitionCallFn,
+                                     inferExprKindFn,
+                                     semanticProgram,
+                                     semanticIndex,
+                                     out);
     }
     return true;
   }
   if (isResultBuiltinCall(expr, "map", 3)) {
     ResultExprInfo sourceResultInfo;
-    if (!resolveResultExprInfoFromLocals(expr.args[1],
+    if (!resolveResultExprInfoFromLocals(expr.args()[1],
                                          localsIn,
                                          resolveMethodCallFn,
                                          resolveDefinitionCallFn,
@@ -766,27 +775,27 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
                                          semanticProgram,
                                          semanticIndex,
                                          errorOut) ||
-        !sourceResultInfo.isResult || !sourceResultInfo.hasValue || !expr.args[2].isLambda || expr.args[2].args.size() != 1) {
+        !sourceResultInfo.isResult || !sourceResultInfo.hasValue || !expr.args()[2].isLambda ||
+        expr.args()[2].args().size() != 1) {
       return false;
     }
 
     LocalMap lambdaLocals = localsIn;
     LocalInfo paramInfo;
     applyResultValueInfoToLocal(sourceResultInfo, paramInfo);
-    lambdaLocals[expr.args[2].args.front().name] = paramInfo;
+    lambdaLocals[expr.args()[2].args().front().name()] = paramInfo;
 
     const Expr *mappedValueExpr = nullptr;
-    if (!resolveResultLambdaValueExprForMetadata(
-            expr.args[2],
-            lambdaLocals,
-            resolveMethodCallFn,
-            resolveDefinitionCallFn,
-            lookupReturnInfoFn,
-            inferExprKindFn,
-            mappedValueExpr,
-            semanticProgram,
-            semanticIndex,
-            errorOut)) {
+    if (!resolveResultLambdaValueExprForMetadata(expr.args()[2],
+                                                 lambdaLocals,
+                                                 resolveMethodCallFn,
+                                                 resolveDefinitionCallFn,
+                                                 lookupReturnInfoFn,
+                                                 inferExprKindFn,
+                                                 mappedValueExpr,
+                                                 semanticProgram,
+                                                 semanticIndex,
+                                                 errorOut)) {
       return false;
     }
 
@@ -803,7 +812,7 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
   }
   if (isResultBuiltinCall(expr, "and_then", 3)) {
     ResultExprInfo sourceResultInfo;
-    if (!resolveResultExprInfoFromLocals(expr.args[1],
+    if (!resolveResultExprInfoFromLocals(expr.args()[1],
                                          localsIn,
                                          resolveMethodCallFn,
                                          resolveDefinitionCallFn,
@@ -813,27 +822,27 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
                                          semanticProgram,
                                          semanticIndex,
                                          errorOut) ||
-        !sourceResultInfo.isResult || !sourceResultInfo.hasValue || !expr.args[2].isLambda || expr.args[2].args.size() != 1) {
+        !sourceResultInfo.isResult || !sourceResultInfo.hasValue || !expr.args()[2].isLambda ||
+        expr.args()[2].args().size() != 1) {
       return false;
     }
 
     LocalMap lambdaLocals = localsIn;
     LocalInfo paramInfo;
     applyResultValueInfoToLocal(sourceResultInfo, paramInfo);
-    lambdaLocals[expr.args[2].args.front().name] = paramInfo;
+    lambdaLocals[expr.args()[2].args().front().name()] = paramInfo;
 
     const Expr *chainedResultExpr = nullptr;
-    if (!resolveResultLambdaValueExprForMetadata(
-            expr.args[2],
-            lambdaLocals,
-            resolveMethodCallFn,
-            resolveDefinitionCallFn,
-            lookupReturnInfoFn,
-            inferExprKindFn,
-            chainedResultExpr,
-            semanticProgram,
-            semanticIndex,
-            errorOut)) {
+    if (!resolveResultLambdaValueExprForMetadata(expr.args()[2],
+                                                 lambdaLocals,
+                                                 resolveMethodCallFn,
+                                                 resolveDefinitionCallFn,
+                                                 lookupReturnInfoFn,
+                                                 inferExprKindFn,
+                                                 chainedResultExpr,
+                                                 semanticProgram,
+                                                 semanticIndex,
+                                                 errorOut)) {
       return false;
     }
 
@@ -870,7 +879,7 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
   if (isResultBuiltinCall(expr, "map2", 4)) {
     ResultExprInfo leftResultInfo;
     ResultExprInfo rightResultInfo;
-    if (!resolveResultExprInfoFromLocals(expr.args[1],
+    if (!resolveResultExprInfoFromLocals(expr.args()[1],
                                          localsIn,
                                          resolveMethodCallFn,
                                          resolveDefinitionCallFn,
@@ -880,7 +889,7 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
                                          semanticProgram,
                                          semanticIndex,
                                          errorOut) ||
-        !resolveResultExprInfoFromLocals(expr.args[2],
+        !resolveResultExprInfoFromLocals(expr.args()[2],
                                          localsIn,
                                          resolveMethodCallFn,
                                          resolveDefinitionCallFn,
@@ -890,8 +899,9 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
                                          semanticProgram,
                                          semanticIndex,
                                          errorOut) ||
-        !leftResultInfo.isResult || !leftResultInfo.hasValue || !rightResultInfo.isResult || !rightResultInfo.hasValue ||
-        !expr.args[3].isLambda || expr.args[3].args.size() != 2) {
+        !leftResultInfo.isResult || !leftResultInfo.hasValue || !rightResultInfo.isResult ||
+        !rightResultInfo.hasValue || !expr.args()[3].isLambda ||
+        expr.args()[3].args().size() != 2) {
       return false;
     }
 
@@ -903,24 +913,23 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
     LocalMap lambdaLocals = localsIn;
     LocalInfo leftParamInfo;
     applyResultValueInfoToLocal(leftResultInfo, leftParamInfo);
-    lambdaLocals[expr.args[3].args.front().name] = leftParamInfo;
+    lambdaLocals[expr.args()[3].args().front().name()] = leftParamInfo;
 
     LocalInfo rightParamInfo;
     applyResultValueInfoToLocal(rightResultInfo, rightParamInfo);
-    lambdaLocals[expr.args[3].args[1].name] = rightParamInfo;
+    lambdaLocals[expr.args()[3].args()[1].name()] = rightParamInfo;
 
     const Expr *mappedValueExpr = nullptr;
-    if (!resolveResultLambdaValueExprForMetadata(
-            expr.args[3],
-            lambdaLocals,
-            resolveMethodCallFn,
-            resolveDefinitionCallFn,
-            lookupReturnInfoFn,
-            inferExprKindFn,
-            mappedValueExpr,
-            semanticProgram,
-            semanticIndex,
-            errorOut)) {
+    if (!resolveResultLambdaValueExprForMetadata(expr.args()[3],
+                                                 lambdaLocals,
+                                                 resolveMethodCallFn,
+                                                 resolveDefinitionCallFn,
+                                                 lookupReturnInfoFn,
+                                                 inferExprKindFn,
+                                                 mappedValueExpr,
+                                                 semanticProgram,
+                                                 semanticIndex,
+                                                 errorOut)) {
       return false;
     }
 
@@ -945,7 +954,7 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
       out = semanticInfo;
     }
   };
-  if (expr.kind == Expr::Kind::Call && expr.isMethodCall && expr.name == "tryAt") {
+  if (expr.kind() == Expr::Kind::Call && expr.isMethodCall && expr.name() == "tryAt") {
     auto assignTryAtMapResultInfo = [&](LocalInfo::ValueKind valueKind) {
       if (valueKind == LocalInfo::ValueKind::Unknown) {
         return false;
@@ -957,12 +966,13 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
       preferSemanticTryAtStructValue();
       return true;
     };
-    const auto methodTargetInfo = resolveCollectionPairTypeInfo(expr.args.front(), localsIn, inferCallKeyValueTargetInfo);
+    const auto methodTargetInfo =
+        resolveCollectionPairTypeInfo(expr.args().front(), localsIn, inferCallKeyValueTargetInfo);
     if (methodTargetInfo.isKeyValueTarget && assignTryAtMapResultInfo(methodTargetInfo.keyValueValueKind)) {
       return true;
     }
-    if (expr.args.front().kind == Expr::Kind::Call) {
-      const Expr &receiverExpr = expr.args.front();
+    if (expr.args().front().kind() == Expr::Kind::Call) {
+      const Expr &receiverExpr = expr.args().front();
       const Definition *receiverDef = receiverExpr.isMethodCall ? resolveMethod(receiverExpr)
                                                                 : resolveDefinitionCallFn(receiverExpr);
       if (receiverDef != nullptr) {
@@ -990,8 +1000,9 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
       return true;
     }
   }
-  if (expr.kind == Expr::Kind::Call && !expr.args.empty() && isMapTryAtCallName(expr)) {
-    const auto targetInfo = resolveCollectionPairTypeInfo(expr.args.front(), localsIn, inferCallKeyValueTargetInfo);
+  if (expr.kind() == Expr::Kind::Call && !expr.args().empty() && isMapTryAtCallName(expr)) {
+    const auto targetInfo =
+        resolveCollectionPairTypeInfo(expr.args().front(), localsIn, inferCallKeyValueTargetInfo);
     if (targetInfo.isKeyValueTarget && targetInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
       out.isResult = true;
       out.hasValue = true;
@@ -1001,8 +1012,8 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
       return true;
     }
   }
-  if (expr.kind == Expr::Kind::Call && semanticProgram != nullptr &&
-      semanticIndex != nullptr && expr.semanticNodeId != 0) {
+  if (expr.kind() == Expr::Kind::Call && semanticProgram != nullptr && semanticIndex != nullptr &&
+      expr.semanticNodeId != 0) {
     const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticIndex, expr);
     if (queryFact == nullptr) {
       assignSemanticResultError(
@@ -1027,7 +1038,7 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
     }
     return true;
   }
-  if (expr.kind == Expr::Kind::Name) {
+  if (expr.kind() == Expr::Kind::Name) {
     bool hasSemanticBinding = false;
     if (resolveSemanticBindingResultInfoWithPresence(
             expr, semanticProgram, semanticIndex, out, hasSemanticBinding)) {

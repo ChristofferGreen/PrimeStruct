@@ -229,7 +229,7 @@ std::string NameResolver::resolveCalleePath(const Expr &expr) const {
       if (state_.defMap.count(resolvedPath) == 0 && state_.defMap.count(aliasPath) > 0) {
         return aliasPath;
       }
-      if (requirePositionalBuiltinAlias && !hasNamedArguments(expr.argNames) &&
+      if (requirePositionalBuiltinAlias && !hasNamedArguments(expr.argNames()) &&
           state_.defMap.count(resolvedPath) > 0) {
         return aliasPath;
       }
@@ -340,14 +340,14 @@ std::string NameResolver::resolveCalleePath(const Expr &expr) const {
     return nullptr;
   };
 
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return "";
   }
-  if (expr.name.front() == '/') {
-    return rewriteCanonicalCollectionConstructorPath(expr.name);
+  if (expr.name().front() == '/') {
+    return rewriteCanonicalCollectionConstructorPath(expr.name());
   }
-  if (expr.name.find('/') != std::string::npos) {
-    return rewriteCanonicalCollectionConstructorPath(rootedPathForName(expr.name));
+  if (expr.name().find('/') != std::string::npos) {
+    return rewriteCanonicalCollectionConstructorPath(rootedPathForName(expr.name()));
   }
 
   std::string pointerBuiltinName;
@@ -355,14 +355,13 @@ std::string NameResolver::resolveCalleePath(const Expr &expr) const {
     return "/" + pointerBuiltinName;
   }
   if (activeDefinition != nullptr && !activeDefinition->fullPath.empty()) {
-    const std::string localDefinitionPath =
-        joinedPath(activeDefinition->fullPath, expr.name);
+    const std::string localDefinitionPath = joinedPath(activeDefinition->fullPath, expr.name());
     if (hasDefinitionFamilyPath(localDefinitionPath)) {
       return rewriteCanonicalCollectionConstructorPath(localDefinitionPath);
     }
   }
-  if (!expr.namespacePrefix.empty()) {
-    const std::string normalizedPrefix = normalizedPrefixPath(expr.namespacePrefix);
+  if (!expr.namespacePrefix().empty()) {
+    const std::string normalizedPrefix = normalizedPrefixPath(expr.namespacePrefix());
     // Removed-name membership delegates to the single authoritative sets
     // in primec/support/CollectionSpellingClassifier.h (decision D2).
     auto isRemovedKeyValueCompatibilityHelper = [](std::string_view helperName) {
@@ -373,35 +372,35 @@ std::string NameResolver::resolveCalleePath(const Expr &expr) const {
                                         ? std::string_view(normalizedPrefix)
                                         : std::string_view(normalizedPrefix).substr(lastSlash + 1);
     if (suffix == "FileError") {
-      const std::string preferred = preferredFileErrorHelperTarget(expr.name);
+      const std::string preferred = preferredFileErrorHelperTarget(expr.name());
       if (!preferred.empty()) {
         return preferred;
       }
     }
     if (suffix == "ImageError") {
-      const std::string preferred = preferredImageErrorHelperTarget(expr.name);
+      const std::string preferred = preferredImageErrorHelperTarget(expr.name());
       if (!preferred.empty()) {
         return preferred;
       }
     }
     if (suffix == "ContainerError") {
-      const std::string preferred = preferredContainerErrorHelperTarget(expr.name);
+      const std::string preferred = preferredContainerErrorHelperTarget(expr.name());
       if (!preferred.empty()) {
         return preferred;
       }
     }
     if (suffix == "GfxError") {
-      const std::string preferred = preferredGfxErrorHelperTarget(expr.name, normalizedPrefix);
+      const std::string preferred = preferredGfxErrorHelperTarget(expr.name(), normalizedPrefix);
       if (!preferred.empty()) {
         return preferred;
       }
     }
-    if (suffix == expr.name && hasDefinitionFamilyPath(normalizedPrefix)) {
+    if (suffix == expr.name() && hasDefinitionFamilyPath(normalizedPrefix)) {
       return normalizedPrefix;
     }
     std::string prefix = normalizedPrefix;
     while (!prefix.empty()) {
-      const std::string candidate = joinedPath(prefix, expr.name);
+      const std::string candidate = joinedPath(prefix, expr.name());
       if (hasDefinitionFamilyPath(candidate)) {
         return candidate;
       }
@@ -412,15 +411,15 @@ std::string NameResolver::resolveCalleePath(const Expr &expr) const {
       prefix = prefix.substr(0, slash);
     }
     if (isCanonicalVectorCompatibilityNamespace(normalizedPrefix) &&
-        classifierRemovedVectorCompatibilityHelper(expr.name)) {
-      return normalizedPrefix + "/" + expr.name;
+        classifierRemovedVectorCompatibilityHelper(expr.name())) {
+      return normalizedPrefix + "/" + expr.name();
     }
     if (isKeyValueHelperNamespacePrefix(normalizedPrefix) &&
-        isRemovedKeyValueCompatibilityHelper(expr.name)) {
-      return normalizedPrefix + "/" + expr.name;
+        isRemovedKeyValueCompatibilityHelper(expr.name())) {
+      return normalizedPrefix + "/" + expr.name();
     }
-    if (isKeyValueHelperNamespacePrefix(normalizedPrefix) && expr.name == "map") {
-      const std::string constructorPath = joinedPath(normalizedPrefix, expr.name);
+    if (isKeyValueHelperNamespacePrefix(normalizedPrefix) && expr.name() == "map") {
+      const std::string constructorPath = joinedPath(normalizedPrefix, expr.name());
       if (hasDefinitionFamilyPath(constructorPath) ||
           hasDeclaredDefinitionPath(constructorPath) ||
           hasImportedDefinitionPath(constructorPath)) {
@@ -428,29 +427,29 @@ std::string NameResolver::resolveCalleePath(const Expr &expr) const {
       }
       return {};
     }
-    if (const std::string *importAlias = lookupScopedImportAlias(expr.name);
+    if (const std::string *importAlias = lookupScopedImportAlias(expr.name());
         importAlias != nullptr) {
       return rewriteCanonicalCollectionConstructorPath(*importAlias);
     }
-    const std::string root = rootedPathForName(expr.name);
+    const std::string root = rootedPathForName(expr.name());
     if (hasDefinitionFamilyPath(root)) {
       return rewriteCanonicalCollectionConstructorPath(root);
     }
-    return rewriteCanonicalCollectionConstructorPath(joinedPath(normalizedPrefix, expr.name));
+    return rewriteCanonicalCollectionConstructorPath(joinedPath(normalizedPrefix, expr.name()));
   }
 
-  const std::string root = rootedPathForName(expr.name);
+  const std::string root = rootedPathForName(expr.name());
   if (hasDefinitionFamilyPath(root)) {
     return rewriteCanonicalCollectionConstructorPath(root);
   }
   // A method call names a method or a callable field of its receiver (`holder.step(1i32)` with a struct `Step`
   // beside it), never a struct by another case.
   if (const std::string caseInsensitiveRoot =
-          expr.isMethodCall ? std::string() : caseInsensitiveRootStructPathForName(expr.name);
+          expr.isMethodCall ? std::string() : caseInsensitiveRootStructPathForName(expr.name());
       !caseInsensitiveRoot.empty() && hasDefinitionFamilyPath(caseInsensitiveRoot)) {
     return rewriteCanonicalCollectionConstructorPath(caseInsensitiveRoot);
   }
-  if (const std::string *importAlias = lookupScopedImportAlias(expr.name);
+  if (const std::string *importAlias = lookupScopedImportAlias(expr.name());
       importAlias != nullptr) {
     const std::string constructorAlias =
         metadataBackedKeyValueConstructorAliasRewritePath(*importAlias);
@@ -466,9 +465,8 @@ std::string NameResolver::resolveCalleePath(const Expr &expr) const {
   std::string accessName;
   if ((getBuiltinArrayAccessName(expr, accessName) &&
        (accessName == "at" || accessName == "at_unsafe")) ||
-      (expr.namespacePrefix.empty() &&
-       (expr.name == "at" || expr.name == "at_unsafe") &&
-       (accessName = expr.name, true))) {
+      (expr.namespacePrefix().empty() && (expr.name() == "at" || expr.name() == "at_unsafe") &&
+       (accessName = expr.name(), true))) {
     const primec::StdlibSurfaceMetadata *metadata =
         keyValueHelperSurfaceMetadataLocal();
     if (metadata != nullptr) {
@@ -482,7 +480,7 @@ std::string NameResolver::resolveCalleePath(const Expr &expr) const {
     }
   }
 
-  if (const std::string *importAlias = lookupScopedImportAlias(expr.name);
+  if (const std::string *importAlias = lookupScopedImportAlias(expr.name());
       importAlias != nullptr) {
     return rewriteCanonicalCollectionConstructorPath(*importAlias);
   }

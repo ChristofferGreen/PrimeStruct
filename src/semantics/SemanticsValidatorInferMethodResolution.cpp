@@ -59,10 +59,10 @@ bool NameResolver::resolveInferMethodCallPath(
   const auto &resolveKeyValueTarget =
       builtinCollectionDispatchResolvers.resolveMapTarget;
 
-  if (expr.args.empty()) {
+  if (expr.args().empty()) {
     return false;
   }
-  const Expr &receiver = expr.args.front();
+  const Expr &receiver = expr.args().front();
   std::string typeName;
   std::string typeTemplateArg;
   auto normalizeMethodName = [this](const std::string &name) {
@@ -208,21 +208,25 @@ bool NameResolver::resolveInferMethodCallPath(
   std::string explicitRemovedMethodPath;
   if (hasScopedOwner) {
     const SymbolId methodNameKey = callTargetResolutionScratch_.keyInterner.intern(methodName);
-    const SymbolId namespaceKey = callTargetResolutionScratch_.keyInterner.intern(expr.namespacePrefix);
+    const SymbolId namespaceKey =
+        callTargetResolutionScratch_.keyInterner.intern(expr.namespacePrefix());
     if (methodNameKey != InvalidSymbolId && namespaceKey != InvalidSymbolId) {
       const CallTargetResolutionScratch::SymbolPairKey cacheKey{methodNameKey, namespaceKey};
       if (const auto cacheIt = callTargetResolutionScratch_.explicitRemovedMethodPathCache.find(cacheKey);
           cacheIt != callTargetResolutionScratch_.explicitRemovedMethodPathCache.end()) {
         explicitRemovedMethodPath = cacheIt->second;
       } else {
-        explicitRemovedMethodPath = explicitRemovedCollectionMethodPath(methodName, expr.namespacePrefix);
+        explicitRemovedMethodPath =
+            explicitRemovedCollectionMethodPath(methodName, expr.namespacePrefix());
         callTargetResolutionScratch_.explicitRemovedMethodPathCache.emplace(cacheKey, explicitRemovedMethodPath);
       }
     } else {
-      explicitRemovedMethodPath = explicitRemovedCollectionMethodPath(methodName, expr.namespacePrefix);
+      explicitRemovedMethodPath =
+          explicitRemovedCollectionMethodPath(methodName, expr.namespacePrefix());
     }
   } else {
-    explicitRemovedMethodPath = explicitRemovedCollectionMethodPath(methodName, expr.namespacePrefix);
+    explicitRemovedMethodPath =
+        explicitRemovedCollectionMethodPath(methodName, expr.namespacePrefix());
   }
   if (!removedRootMapMethodDiagnostic(expr).empty() &&
       !hasDeclaredDefinitionPath(explicitRemovedMethodPath)) {
@@ -473,7 +477,7 @@ bool NameResolver::resolveInferMethodCallPath(
       }
     }
     const std::string lookupNamespace =
-        !soaReceiver.namespacePrefix.empty() ? soaReceiver.namespacePrefix : currentNamespace;
+        !soaReceiver.namespacePrefix().empty() ? soaReceiver.namespacePrefix() : currentNamespace;
     const std::string elementStructPath = primec::semantics::resolveStructTypePath(
         normalizedElemType, lookupNamespace, state_.structNames);
     if (elementStructPath.empty()) {
@@ -485,14 +489,14 @@ bool NameResolver::resolveInferMethodCallPath(
     }
     for (const auto &stmt : structIt->second->statements) {
       const bool isStaticBinding = [&]() {
-        for (const auto &transform : stmt.transforms) {
+        for (const auto &transform : stmt.transforms()) {
           if (transform.name == "static") {
             return true;
           }
         }
         return false;
       }();
-      if (!stmt.isBinding || isStaticBinding || stmt.name != normalizedMethodName) {
+      if (!stmt.isBinding || isStaticBinding || stmt.name() != normalizedMethodName) {
         continue;
       }
       if (hasVisibleSoaHelperTargetForCurrentImports(normalizedMethodName)) {
@@ -561,8 +565,10 @@ bool NameResolver::resolveInferMethodCallPath(
                                                             collection_helpers::kRootedSoa);
     return true;
   };
-  auto setIndexedArgsPackKeyValueMethodTarget = [&](const Expr &receiverExpr, const std::string &helperName) -> bool {
-    if (receiverExpr.kind != Expr::Kind::Call || receiverExpr.isBinding || receiverExpr.args.size() != 2) {
+  auto setIndexedArgsPackKeyValueMethodTarget = [&](const Expr &receiverExpr,
+                                                    const std::string &helperName) -> bool {
+    if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isBinding ||
+        receiverExpr.args().size() != 2) {
       return false;
     }
     std::string accessName;
@@ -590,12 +596,11 @@ bool NameResolver::resolveInferMethodCallPath(
     return true;
   };
   auto shouldPreferStructReturnMethodTargetForCall = [&](const Expr &receiverExpr) {
-    return receiverExpr.kind == Expr::Kind::Call &&
-           !receiverExpr.isBinding &&
+    return receiverExpr.kind() == Expr::Kind::Call && !receiverExpr.isBinding &&
            receiverExpr.isFieldAccess;
   };
 
-  if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
+  if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
     std::string resolvedType = resolveCalleePath(receiver);
     if (!resolvedType.empty() && state_.structNames.count(resolvedType) > 0) {
       resolvedOut = joinMethodTarget(resolvedType, normalizedMethodName);
@@ -627,7 +632,7 @@ bool NameResolver::resolveInferMethodCallPath(
         return true;
       }
       const std::string resolvedReceiverType =
-          resolveMethodStructTypePath(normalizedReceiverType, receiver.namespacePrefix);
+          resolveMethodStructTypePath(normalizedReceiverType, receiver.namespacePrefix());
       if (!resolvedReceiverType.empty()) {
         if (redirectConcreteExperimentalSoaMethodTarget(resolvedReceiverType)) {
           return true;
@@ -673,16 +678,16 @@ bool NameResolver::resolveInferMethodCallPath(
       return true;
     }
   }
-  if (receiver.kind == Expr::Kind::Call && !receiver.isBinding &&
+  if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding &&
       shouldPreferStructReturnMethodTargetForCall(receiver)) {
     std::string inferredStructPath = host_.inferStructReturnPath(receiver, params, locals);
     if (!inferredStructPath.empty() && state_.structNames.count(inferredStructPath) > 0) {
       resolvedOut = joinMethodTarget(inferredStructPath, normalizedMethodName);
       return true;
     }
-  } else if (receiver.kind == Expr::Kind::Call && !receiver.isBinding &&
-             receiver.isMethodCall && !receiver.args.empty()) {
-    std::string receiverHelperName = receiver.name;
+  } else if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding && receiver.isMethodCall &&
+             !receiver.args().empty()) {
+    std::string receiverHelperName = receiver.name();
     if (!receiverHelperName.empty() && receiverHelperName.front() == '/') {
       receiverHelperName.erase(receiverHelperName.begin());
     }
@@ -694,7 +699,7 @@ bool NameResolver::resolveInferMethodCallPath(
     std::string keyType;
     std::string valueType;
     if (isCanonicalKeyValueAccessMethodName(receiverHelperName) &&
-        resolveKeyValueTarget(receiver.args.front(), keyType, valueType)) {
+        resolveKeyValueTarget(receiver.args().front(), keyType, valueType)) {
       const std::string resolvedReceiver =
           preferredKeyValueMethodTargetForCall(params, locals, receiver, receiverHelperName);
       auto defIt = state_.defMap.find(resolvedReceiver);
@@ -728,22 +733,21 @@ bool NameResolver::resolveInferMethodCallPath(
       return !resolvedOut.empty();
     }
   }
-  if (receiver.kind == Expr::Kind::Call) {
+  if (receiver.kind() == Expr::Kind::Call) {
     std::string receiverCollectionTypePath;
     if (resolveCallCollectionTypePath(receiver, params, locals, receiverCollectionTypePath) &&
         resolveCollectionMethodFromTypePath(receiverCollectionTypePath)) {
       return true;
     }
   }
-  if (receiver.kind == Expr::Kind::Name &&
-      findParamBinding(params, receiver.name) == nullptr &&
-      locals.find(receiver.name) == locals.end()) {
+  if (receiver.kind() == Expr::Kind::Name && findParamBinding(params, receiver.name()) == nullptr &&
+      locals.find(receiver.name()) == locals.end()) {
     std::string resolvedReceiverPath;
-    const std::string rootReceiverPath = rootedPathFragment(receiver.name);
+    const std::string rootReceiverPath = rootedPathFragment(receiver.name());
     if (state_.defMap.find(rootReceiverPath) != state_.defMap.end()) {
       resolvedReceiverPath = rootReceiverPath;
     } else {
-      auto importIt = importAliases_.find(receiver.name);
+      auto importIt = importAliases_.find(receiver.name());
       if (importIt != importAliases_.end()) {
         resolvedReceiverPath = importIt->second;
       }
@@ -755,7 +759,8 @@ bool NameResolver::resolveInferMethodCallPath(
       resolvedOut = joinMethodTarget(resolvedReceiverPath, normalizedMethodName);
       return true;
     }
-    const std::string resolvedType = resolveMethodStructTypePath(receiver.name, receiver.namespacePrefix);
+    const std::string resolvedType =
+        resolveMethodStructTypePath(receiver.name(), receiver.namespacePrefix());
     if (!resolvedType.empty()) {
       resolvedOut = joinMethodTarget(resolvedType, normalizedMethodName);
       return true;
@@ -955,12 +960,12 @@ bool NameResolver::resolveInferMethodCallPath(
       return true;
     }
   }
-  if (receiver.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name)) {
+  if (receiver.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name())) {
       typeName = paramBinding->typeName;
       typeTemplateArg = paramBinding->typeTemplateArg;
     } else {
-      auto it = locals.find(receiver.name);
+      auto it = locals.find(receiver.name());
       if (it != locals.end()) {
         typeName = it->second.typeName;
         typeTemplateArg = it->second.typeTemplateArg;
@@ -969,7 +974,7 @@ bool NameResolver::resolveInferMethodCallPath(
   }
   if (typeName.empty()) {
     std::string receiverTypeText;
-    if (receiver.kind == Expr::Kind::Call &&
+    if (receiver.kind() == Expr::Kind::Call &&
         host_.inferQueryExprTypeText(receiver, params, locals, receiverTypeText) &&
         !receiverTypeText.empty()) {
       const std::string normalizedReceiverType = normalizeBindingTypeName(receiverTypeText);
@@ -983,7 +988,7 @@ bool NameResolver::resolveInferMethodCallPath(
     }
   }
   if (typeName.empty()) {
-    if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
+    if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
       typeName = inferPointerLikeCallReturnType(receiver, params, locals);
     }
   }
@@ -1002,7 +1007,7 @@ bool NameResolver::resolveInferMethodCallPath(
       typeName = inferred;
     }
   }
-  if (typeName.empty() && receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
+  if (typeName.empty() && receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
     BindingInfo callBinding;
     const std::string resolvedReceiverPath = resolveCalleePath(receiver);
     auto resolveReceiverCandidates = [&](auto &resolvedCandidates) {
@@ -1041,31 +1046,31 @@ bool NameResolver::resolveInferMethodCallPath(
       resolveReceiverCandidates(resolvedCandidates);
     }
   }
-  if (receiver.kind == Expr::Kind::Name && receiver.name == "FileError" &&
+  if (receiver.kind() == Expr::Kind::Name && receiver.name() == "FileError" &&
       (normalizedMethodName == "why" || normalizedMethodName == "is_eof" ||
        normalizedMethodName == "eof" || normalizedMethodName == "status" ||
        normalizedMethodName == "result")) {
     resolvedOut = preferredFileErrorHelperTarget(normalizedMethodName);
     return !resolvedOut.empty();
   }
-  if (receiver.kind == Expr::Kind::Name && receiver.name == "ImageError" &&
+  if (receiver.kind() == Expr::Kind::Name && receiver.name() == "ImageError" &&
       (normalizedMethodName == "why" || normalizedMethodName == "status" ||
        normalizedMethodName == "result")) {
     resolvedOut = preferredImageErrorHelperTarget(normalizedMethodName);
     return !resolvedOut.empty();
   }
-  if (receiver.kind == Expr::Kind::Name && receiver.name == "ContainerError" &&
+  if (receiver.kind() == Expr::Kind::Name && receiver.name() == "ContainerError" &&
       (normalizedMethodName == "why" || normalizedMethodName == "status" ||
        normalizedMethodName == "result")) {
     resolvedOut = preferredContainerErrorHelperTarget(normalizedMethodName);
     return !resolvedOut.empty();
   }
-  if (receiver.kind == Expr::Kind::Name && receiver.name == "GfxError" &&
+  if (receiver.kind() == Expr::Kind::Name && receiver.name() == "GfxError" &&
       (normalizedMethodName == "why" || normalizedMethodName == "status" ||
        normalizedMethodName == "result")) {
-    resolvedOut =
-        preferredGfxErrorHelperTarget(normalizedMethodName,
-                                      resolveMethodStructTypePath(receiver.name, receiver.namespacePrefix));
+    resolvedOut = preferredGfxErrorHelperTarget(
+        normalizedMethodName,
+        resolveMethodStructTypePath(receiver.name(), receiver.namespacePrefix()));
     if (!resolvedOut.empty()) {
       return true;
     }
@@ -1099,7 +1104,7 @@ bool NameResolver::resolveInferMethodCallPath(
   }
   if (typeMatches(typeName, "File") &&
       (normalizedMethodName == "write" || normalizedMethodName == "write_line") &&
-      expr.args.size() > 10) {
+      expr.args().size() > 10) {
     resolvedOut = "/file/" + normalizedMethodName;
     return returnWithMethodTargetMemo(true);
   }
@@ -1124,9 +1129,8 @@ bool NameResolver::resolveInferMethodCallPath(
   if (typeMatches(typeName, "GfxError") &&
       (normalizedMethodName == "why" || normalizedMethodName == "status" ||
        normalizedMethodName == "result")) {
-    resolvedOut =
-        preferredGfxErrorHelperTarget(normalizedMethodName,
-                                      resolveMethodStructTypePath(typeName, expr.namespacePrefix));
+    resolvedOut = preferredGfxErrorHelperTarget(
+        normalizedMethodName, resolveMethodStructTypePath(typeName, expr.namespacePrefix()));
     if (!resolvedOut.empty()) {
       return returnWithMethodTargetMemo(true);
     }
@@ -1143,7 +1147,7 @@ bool NameResolver::resolveInferMethodCallPath(
     }
   }
   if (typeName == "Pointer" || typeName == "Reference") {
-    if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       resolvedOut = joinMethodTarget(rootedPathFragment(typeName), normalizedMethodName);
       return returnWithMethodTargetMemo(true);
     }
@@ -1153,9 +1157,9 @@ bool NameResolver::resolveInferMethodCallPath(
     resolvedOut = joinMethodTarget(rootedPathFragment(normalizeBindingTypeName(typeName)), normalizedMethodName);
     return returnWithMethodTargetMemo(true);
   }
-  std::string resolvedType = resolveMethodStructTypePath(typeName, expr.namespacePrefix);
+  std::string resolvedType = resolveMethodStructTypePath(typeName, expr.namespacePrefix());
   if (resolvedType.empty()) {
-    resolvedType = resolveTypePath(typeName, expr.namespacePrefix);
+    resolvedType = resolveTypePath(typeName, expr.namespacePrefix());
   }
   if (redirectConcreteExperimentalSoaMethodTarget(resolvedType)) {
     return returnWithMethodTargetMemo(true);

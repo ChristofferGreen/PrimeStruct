@@ -184,11 +184,11 @@ void appendPickPayloadLocal([[maybe_unused]] ExprRewriteContext &rc,
                             const Expr &arm,
                             LocalTypeMap &armLocals) {
 
-  if (!variant.hasPayload || arm.args.size() != 1) {
+  if (!variant.hasPayload || arm.args().size() != 1) {
     return;
   }
-  const Expr &payloadBinder = arm.args.front();
-  if (payloadBinder.kind != Expr::Kind::Name || payloadBinder.name.empty()) {
+  const Expr &payloadBinder = arm.args().front();
+  if (payloadBinder.kind() != Expr::Kind::Name || payloadBinder.name().empty()) {
     return;
   }
   semantics::BindingInfo payloadInfo;
@@ -196,7 +196,7 @@ void appendPickPayloadLocal([[maybe_unused]] ExprRewriteContext &rc,
   if (!variant.payloadTemplateArgs.empty()) {
     payloadInfo.typeTemplateArg = semantics::joinTemplateArgs(variant.payloadTemplateArgs);
   }
-  armLocals[payloadBinder.name] = std::move(payloadInfo);
+  armLocals[payloadBinder.name()] = std::move(payloadInfo);
 }
 
 void recordBodyBindingLocal(ExprRewriteContext &rc, Expr &bodyExpr, LocalTypeMap &bodyLocals) {
@@ -206,19 +206,19 @@ void recordBodyBindingLocal(ExprRewriteContext &rc, Expr &bodyExpr, LocalTypeMap
 
   semantics::BindingInfo info;
   if (extractExplicitBindingType(bodyExpr, info)) {
-    if (info.typeName == "auto" && bodyExpr.args.size() == 1 &&
+    if (info.typeName == "auto" && bodyExpr.args().size() == 1 &&
         inferBindingTypeForMonomorph(
-            bodyExpr.args.front(), params, bodyLocals, allowMathBare, ctx, info)) {
-      bodyLocals[bodyExpr.name] = info;
+            bodyExpr.args().front(), params, bodyLocals, allowMathBare, ctx, info)) {
+      bodyLocals[bodyExpr.name()] = info;
     } else {
-      bodyLocals[bodyExpr.name] = info;
+      bodyLocals[bodyExpr.name()] = info;
     }
     return;
   }
-  if (bodyExpr.isBinding && bodyExpr.args.size() == 1 &&
+  if (bodyExpr.isBinding && bodyExpr.args().size() == 1 &&
       inferBindingTypeForMonomorph(
-          bodyExpr.args.front(), params, bodyLocals, allowMathBare, ctx, info)) {
-    bodyLocals[bodyExpr.name] = info;
+          bodyExpr.args().front(), params, bodyLocals, allowMathBare, ctx, info)) {
+    bodyLocals[bodyExpr.name()] = info;
   }
 }
 

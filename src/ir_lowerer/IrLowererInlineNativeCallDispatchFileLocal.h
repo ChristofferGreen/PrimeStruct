@@ -100,26 +100,26 @@ inline bool isCanonicalPublishedInlineKeyValueHelperPath(std::string_view path) 
 }
 
 inline std::string resolveInlineCallPathWithoutFallbackProbes(const Expr &expr) {
-  if (!expr.name.empty() && expr.name.front() == '/') {
-    return expr.name;
+  if (!expr.name().empty() && expr.name().front() == '/') {
+    return expr.name();
   }
-  if (!expr.namespacePrefix.empty()) {
-    std::string scoped = expr.namespacePrefix;
+  if (!expr.namespacePrefix().empty()) {
+    std::string scoped = expr.namespacePrefix();
     if (!scoped.empty() && scoped.front() != '/') {
       scoped.insert(scoped.begin(), '/');
     }
-    return scoped + "/" + expr.name;
+    return scoped + "/" + expr.name();
   }
-  return expr.name;
+  return expr.name();
 }
 
 inline bool isSemanticBarePublishedKeyValueHelperCall(const Expr &expr,
                                                std::string_view helperName) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.semanticNodeId == 0 ||
-      !expr.namespacePrefix.empty() || expr.name.empty() || expr.name.front() == '/') {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.semanticNodeId == 0 ||
+      !expr.namespacePrefix().empty() || expr.name().empty() || expr.name().front() == '/') {
     return false;
   }
-  if (expr.name == helperName) {
+  if (expr.name() == helperName) {
     return true;
   }
   std::string accessName;
@@ -131,7 +131,7 @@ inline bool resolveExplicitSamePathKeyValueCountLikeDefinitionCall(
     const Definition &callee,
     std::string &helperNameOut) {
   helperNameOut.clear();
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
   const std::string rawPath = resolveInlineCallPathWithoutFallbackProbes(expr);
@@ -162,7 +162,7 @@ inline bool resolveExplicitSamePathKeyValueCountLikeDefinitionCall(
 }
 
 inline bool isDirectKeyValueAccessHelperCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
   std::string helperName;
@@ -179,7 +179,7 @@ inline bool isExplicitDirectKeyValueAccessHelperCall(const Expr &expr) {
 }
 
 inline bool isExplicitRemovedKeyValueAccessHelperCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
   const std::string originalPath = resolveInlineCallPathWithoutFallbackProbes(expr);
@@ -209,14 +209,11 @@ inline bool isSemanticBarePreferredKeyValueHelperDefinitionCall(const Expr &expr
 
 inline bool isBareDirectWrapperKeyValueAccessDefinitionCall(const Expr &expr) {
   const bool isBareAccessHelper =
-      expr.kind == Expr::Kind::Call && !expr.isMethodCall &&
-      expr.namespacePrefix.empty() &&
+      expr.kind() == Expr::Kind::Call && !expr.isMethodCall && expr.namespacePrefix().empty() &&
       (isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe"));
-  return expr.kind == Expr::Kind::Call && !expr.isMethodCall &&
-         isBareAccessHelper &&
-         !isExplicitDirectKeyValueAccessHelperCall(expr) &&
-         !expr.args.empty() &&
-         expr.args.front().kind == Expr::Kind::Call;
+  return expr.kind() == Expr::Kind::Call && !expr.isMethodCall && isBareAccessHelper &&
+         !isExplicitDirectKeyValueAccessHelperCall(expr) && !expr.args().empty() &&
+         expr.args().front().kind() == Expr::Kind::Call;
 }
 
 inline bool prefersBuiltinCountFallbackOverRemovedShadow(
@@ -224,8 +221,8 @@ inline bool prefersBuiltinCountFallbackOverRemovedShadow(
     const Definition &callee,
     const std::function<bool(const Expr &)> &isArrayCountCall,
     const std::function<bool(const Expr &)> &isStringCountCall) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.name != "count" ||
-      !expr.namespacePrefix.empty() || expr.args.size() != 1) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.name() != "count" ||
+      !expr.namespacePrefix().empty() || expr.args().size() != 1) {
     return false;
   }
   if (callee.fullPath == collection_helpers::kRootedArrayCount) {
@@ -269,11 +266,11 @@ inline bool keepsBuiltinInlineReturnForPublishedKeyValueHelper(std::string_view 
 inline bool isTypeNamespaceMethodCallForInlineEmit(const Expr &callExpr,
                                             const Definition &callee,
                                             const LocalMap &callerLocals) {
-  if (!callExpr.isMethodCall || callExpr.args.empty()) {
+  if (!callExpr.isMethodCall || callExpr.args().empty()) {
     return false;
   }
-  const Expr &receiver = callExpr.args.front();
-  if (receiver.kind != Expr::Kind::Name || callerLocals.count(receiver.name) > 0) {
+  const Expr &receiver = callExpr.args().front();
+  if (receiver.kind() != Expr::Kind::Name || callerLocals.count(receiver.name()) > 0) {
     return false;
   }
   const size_t methodSlash = callee.fullPath.find_last_of('/');
@@ -284,19 +281,19 @@ inline bool isTypeNamespaceMethodCallForInlineEmit(const Expr &callExpr,
   const size_t receiverSlash = receiverPath.find_last_of('/');
   const std::string receiverTypeName =
       receiverSlash == std::string::npos ? receiverPath : receiverPath.substr(receiverSlash + 1);
-  return receiverTypeName == receiver.name;
+  return receiverTypeName == receiver.name();
 }
 
 inline Expr makeInlineEmitDirectTypeNamespaceCall(const Expr &callExpr, const Definition &callee) {
   Expr directCallExpr = callExpr;
-  directCallExpr.name = callee.fullPath;
-  directCallExpr.namespacePrefix.clear();
+  directCallExpr.setName(callee.fullPath);
+  directCallExpr.mutableNamespacePrefix().clear();
   directCallExpr.isMethodCall = false;
-  if (!directCallExpr.args.empty()) {
-    directCallExpr.args.erase(directCallExpr.args.begin());
+  if (!directCallExpr.args().empty()) {
+    directCallExpr.mutableArgs().erase(directCallExpr.args().begin());
   }
-  if (!directCallExpr.argNames.empty()) {
-    directCallExpr.argNames.erase(directCallExpr.argNames.begin());
+  if (!directCallExpr.argNames().empty()) {
+    directCallExpr.mutableArgNames().erase(directCallExpr.argNames().begin());
   }
   return directCallExpr;
 }

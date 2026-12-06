@@ -28,32 +28,37 @@ bool isTaskSpawnTransformName(const std::string &name) {
 }
 
 Expr withoutTaskSpawnTransform(Expr expr) {
-  expr.transforms.erase(std::remove_if(expr.transforms.begin(),
-                                       expr.transforms.end(),
-                                       [](const Transform &transform) {
-                                         return isTaskSpawnTransformName(transform.name);
-                                       }),
-                        expr.transforms.end());
+  if (expr.transforms().empty()) {
+    return expr;
+  }
+  auto &transforms = expr.mutableTransforms();
+  transforms.erase(std::remove_if(transforms.begin(),
+                                  transforms.end(),
+                                  [](const Transform &transform) {
+                                    return isTaskSpawnTransformName(transform.name);
+                                  }),
+                   transforms.end());
   return expr;
 }
 
 bool hasTaskSpawnTransform(const Expr &expr) {
   return std::any_of(
-      expr.transforms.begin(), expr.transforms.end(), [](const Transform &transform) {
+      expr.transforms().begin(), expr.transforms().end(), [](const Transform &transform) {
         return isTaskSpawnTransformName(transform.name);
       });
 }
 
 bool isStdlibTupleConstructorExpr(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall || expr.isFieldAccess) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall ||
+      expr.isFieldAccess) {
     return false;
   }
-  const std::string normalized = normalizeBindingTypeName(expr.name);
+  const std::string normalized = normalizeBindingTypeName(expr.name());
   return normalized == "/std/tuple/tuple" || normalized.rfind("/std/tuple/tuple__t", 0) == 0;
 }
 
 bool isMultiWaitTupleMaterializationExpr(const Expr &expr) {
-  std::string sourceName = expr.sourceName.empty() ? expr.name : expr.sourceName;
+  std::string sourceName = expr.sourceName().empty() ? expr.name() : expr.sourceName();
   if (!sourceName.empty() && sourceName.front() == '/') {
     sourceName.erase(sourceName.begin());
   }
@@ -69,7 +74,7 @@ struct TaskCarrierInitializer {
 TaskCarrierInitializer taskCarrierInitializer(const Expr &expr) {
   bool hasNamedArg = false;
   bool hasSpawnLabel = false;
-  for (const auto &argName : expr.argNames) {
+  for (const auto &argName : expr.argNames()) {
     if (!argName.has_value()) {
       continue;
     }
@@ -80,17 +85,17 @@ TaskCarrierInitializer taskCarrierInitializer(const Expr &expr) {
     }
     return {.malformed = true};
   }
-  if (hasNamedArg && (!hasSpawnLabel || expr.args.size() != 1 || expr.argNames.size() != 1 ||
-                      expr.hasBodyArguments || !expr.bodyArguments.empty())) {
+  if (hasNamedArg && (!hasSpawnLabel || expr.args().size() != 1 || expr.argNames().size() != 1 ||
+                      expr.hasBodyArguments || !expr.bodyArguments().empty())) {
     return {.malformed = true};
   }
 
   const Expr *initializer = nullptr;
-  if (expr.args.size() == 1 && !expr.hasBodyArguments && expr.bodyArguments.empty()) {
-    initializer = &expr.args.front();
-  } else if (expr.args.empty() && expr.hasBodyArguments && expr.bodyArguments.size() == 1) {
-    initializer = &expr.bodyArguments.front();
-  } else if (expr.args.empty() && !expr.hasBodyArguments && expr.bodyArguments.empty()) {
+  if (expr.args().size() == 1 && !expr.hasBodyArguments && expr.bodyArguments().empty()) {
+    initializer = &expr.args().front();
+  } else if (expr.args().empty() && expr.hasBodyArguments && expr.bodyArguments().size() == 1) {
+    initializer = &expr.bodyArguments().front();
+  } else if (expr.args().empty() && !expr.hasBodyArguments && expr.bodyArguments().empty()) {
     return {};
   } else {
     return {.malformed = true};
@@ -104,11 +109,11 @@ TaskCarrierInitializer taskCarrierInitializer(const Expr &expr) {
 } // namespace
 
 bool BorrowChecker::exprHasExecutionTransform(const Expr &expr, std::string_view name) const {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding) {
     return false;
   }
   return std::any_of(
-      expr.transforms.begin(), expr.transforms.end(), [&](const Transform &transform) {
+      expr.transforms().begin(), expr.transforms().end(), [&](const Transform &transform) {
         return name == "spawn" ? isTaskSpawnTransformName(transform.name) : transform.name == name;
       });
 }
@@ -118,13 +123,13 @@ bool BorrowChecker::isTaskSpawnExpr(const Expr &expr) const {
 }
 
 bool BorrowChecker::isTaskWaitExpr(const Expr &expr) const {
-  return expr.kind == Expr::Kind::Call && !expr.isBinding && !expr.isMethodCall &&
-         !expr.isFieldAccess && expr.transforms.empty() && isSimpleCallName(expr, "wait");
+  return expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.isMethodCall &&
+         !expr.isFieldAccess && expr.transforms().empty() && isSimpleCallName(expr, "wait");
 }
 
 bool BorrowChecker::isTaskTypeCarrierExpr(const Expr &expr) const {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall || expr.isFieldAccess ||
-      !expr.transforms.empty() || !isSimpleCallName(expr, "Task")) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall ||
+      expr.isFieldAccess || !expr.transforms().empty() || !isSimpleCallName(expr, "Task")) {
     return false;
   }
   // The handle carrier is always written `Task<T>`. A bare `Task` names the
@@ -132,8 +137,8 @@ bool BorrowChecker::isTaskTypeCarrierExpr(const Expr &expr) const {
   // "User types named like builtin types").
   return spellingNamesBuiltinGenericType(
       "Task",
-      expr.templateArgs.size(),
-      !resolveStructTypePath("Task", expr.namespacePrefix, host_.structNames).empty());
+      expr.templateArgs().size(),
+      !resolveStructTypePath("Task", expr.namespacePrefix(), host_.structNames).empty());
 }
 
 bool BorrowChecker::isTaskBinding(const BindingInfo &binding, std::string *resultTypeOut) const {
@@ -251,15 +256,16 @@ bool BorrowChecker::inferTaskSpawnBinding(
   if (isTaskTypeCarrierExpr(expr)) {
     TaskCarrierInitializer initializer = taskCarrierInitializer(expr);
     if (initializer.malformed || initializer.expr == nullptr || !initializer.hasSpawnMarker ||
-        initializer.expr->kind != Expr::Kind::Call || initializer.expr->isBinding ||
-        expr.templateArgs.size() != 1) {
+        initializer.expr->kind() != Expr::Kind::Call || initializer.expr->isBinding ||
+        expr.templateArgs().size() != 1) {
       return false;
     }
     Expr spawnedCall = withoutTaskSpawnTransform(*initializer.expr);
     BindingInfo inferredTaskBinding;
     if (!inferTaskSpawnCallBinding(spawnedCall, params, locals, inferredTaskBinding) ||
-        !host_.errorTypesMatch(
-            expr.templateArgs.front(), inferredTaskBinding.typeTemplateArg, expr.namespacePrefix)) {
+        !host_.errorTypesMatch(expr.templateArgs().front(),
+                               inferredTaskBinding.typeTemplateArg,
+                               expr.namespacePrefix())) {
       return false;
     }
     bindingOut = std::move(inferredTaskBinding);
@@ -276,16 +282,16 @@ bool BorrowChecker::inferTaskWaitBinding(const Expr &expr,
                                          const std::vector<ParameterInfo> &params,
                                          const std::unordered_map<std::string, BindingInfo> &locals,
                                          BindingInfo &bindingOut) const {
-  if (!isTaskWaitExpr(expr) || expr.args.empty()) {
+  if (!isTaskWaitExpr(expr) || expr.args().empty()) {
     return false;
   }
   std::vector<std::string> resultTypes;
-  resultTypes.reserve(expr.args.size());
-  for (const Expr &arg : expr.args) {
-    if (arg.kind != Expr::Kind::Name) {
+  resultTypes.reserve(expr.args().size());
+  for (const Expr &arg : expr.args()) {
+    if (arg.kind() != Expr::Kind::Name) {
       return false;
     }
-    const BindingInfo *taskBinding = findBinding(params, locals, arg.name);
+    const BindingInfo *taskBinding = findBinding(params, locals, arg.name());
     std::string resultType;
     if (taskBinding == nullptr || !isTaskBinding(*taskBinding, &resultType)) {
       return false;
@@ -325,7 +331,7 @@ bool BorrowChecker::validateTaskSpawnExpr(
     const Expr &expr,
     const std::vector<Expr> *enclosingStatements,
     size_t statementIndex) const {
-  for (const Transform &transform : expr.transforms) {
+  for (const Transform &transform : expr.transforms()) {
     if (!isTaskSpawnTransformName(transform.name)) {
       continue;
     }
@@ -353,14 +359,14 @@ bool BorrowChecker::validateTaskSpawnCall(
   }
   // A spawn argument is copied into the task, as in any call, so a `mut` binding is an ordinary argument; what may
   // cross is decided by type below. A task handle is rejected by name first: its state is tracked per spawning frame.
-  for (const Expr &arg : spawnedCall.args) {
-    if (arg.kind != Expr::Kind::Name) {
+  for (const Expr &arg : spawnedCall.args()) {
+    if (arg.kind() != Expr::Kind::Name) {
       continue;
     }
-    const BindingInfo *binding = findBinding(params, locals, arg.name);
+    const BindingInfo *binding = findBinding(params, locals, arg.name());
     if (binding != nullptr && isTaskBinding(*binding)) {
       return host_.failExprDiagnostic(
-          arg, "task handles cannot be captured by spawned task: " + arg.name);
+          arg, "task handles cannot be captured by spawned task: " + arg.name());
     }
   }
 
@@ -481,14 +487,14 @@ SendableTypeLookup BorrowChecker::sendableTypeLookup() const {
 }
 
 bool BorrowChecker::validateFunctionBoxSendable(const Expr &expr) const {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall || expr.isFieldAccess ||
-      expr.args.size() != 1) {
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall ||
+      expr.isFieldAccess || expr.args().size() != 1) {
     return true;
   }
-  const size_t slash = expr.name.find_last_of('/');
+  const size_t slash = expr.name().find_last_of('/');
   const std::string_view leaf = slash == std::string::npos
-                                    ? std::string_view(expr.name)
-                                    : std::string_view(expr.name).substr(slash + 1);
+                                    ? std::string_view(expr.name())
+                                    : std::string_view(expr.name()).substr(slash + 1);
   if (leaf.rfind("__fn_box", 0) != 0) {
     return true;
   }
@@ -524,14 +530,14 @@ bool BorrowChecker::validateTaskSpawnArgumentsSendable(
       !concretePath.empty()) {
     calleePath = concretePath;
   }
-  if (spawnedCall.isMethodCall && !spawnedCall.args.empty()) {
+  if (spawnedCall.isMethodCall && !spawnedCall.args().empty()) {
     std::string methodPath;
     bool isBuiltin = false;
     if (host_.resolveMethodTarget(params,
                                   locals,
-                                  spawnedCall.namespacePrefix,
-                                  spawnedCall.args.front(),
-                                  spawnedCall.name,
+                                  spawnedCall.namespacePrefix(),
+                                  spawnedCall.args().front(),
+                                  spawnedCall.name(),
                                   methodPath,
                                   isBuiltin) &&
         !isBuiltin) {
@@ -552,12 +558,12 @@ bool BorrowChecker::validateTaskSpawnArgumentsSendable(
                                                                    : defIt->second->namespacePrefix;
   }();
   size_t positional = 0;
-  for (size_t argIndex = 0; argIndex < spawnedCall.args.size(); ++argIndex) {
-    const Expr &arg = spawnedCall.args[argIndex];
+  for (size_t argIndex = 0; argIndex < spawnedCall.args().size(); ++argIndex) {
+    const Expr &arg = spawnedCall.args()[argIndex];
     const ParameterInfo *param = nullptr;
-    if (argIndex < spawnedCall.argNames.size() && spawnedCall.argNames[argIndex].has_value()) {
+    if (argIndex < spawnedCall.argNames().size() && spawnedCall.argNames()[argIndex].has_value()) {
       for (const ParameterInfo &candidate : calleeParams) {
-        if (candidate.name == *spawnedCall.argNames[argIndex]) {
+        if (candidate.name == *spawnedCall.argNames()[argIndex]) {
           param = &candidate;
           break;
         }
@@ -571,7 +577,7 @@ bool BorrowChecker::validateTaskSpawnArgumentsSendable(
       continue;
     }
     const bool isPlace =
-        arg.kind == Expr::Kind::Name || (arg.kind == Expr::Kind::Call && arg.isFieldAccess);
+        arg.kind() == Expr::Kind::Name || (arg.kind() == Expr::Kind::Call && arg.isFieldAccess);
     // A method's receiver is the struct itself: its `Reference<Self>` is how the method sees it, not a value the
     // spawner hands over.
     const bool isReceiver = param == &calleeParams.front() && param->name == "this";
@@ -621,22 +627,23 @@ bool BorrowChecker::validateTaskWaitExpr(const std::vector<ParameterInfo> &param
   if (!host_.requireEffect("task")) {
     return host_.failExprDiagnostic(expr, "wait requires task effect");
   }
-  if (expr.args.empty() || hasNamedArguments(expr.argNames) || expr.hasBodyArguments ||
-      !expr.bodyArguments.empty() || !expr.templateArgs.empty()) {
+  if (expr.args().empty() || hasNamedArguments(expr.argNames()) || expr.hasBodyArguments ||
+      !expr.bodyArguments().empty() || !expr.templateArgs().empty()) {
     return host_.failExprDiagnostic(expr, "wait requires at least one task handle");
   }
-  for (const Expr &arg : expr.args) {
-    if (arg.kind != Expr::Kind::Name) {
+  for (const Expr &arg : expr.args()) {
+    if (arg.kind() != Expr::Kind::Name) {
       return host_.failExprDiagnostic(arg, "wait requires a task handle binding");
     }
-    const BindingInfo *binding = findBinding(params, locals, arg.name);
+    const BindingInfo *binding = findBinding(params, locals, arg.name());
     std::string resultType;
     if (binding == nullptr || !isTaskBinding(*binding, &resultType)) {
       return host_.failExprDiagnostic(arg, "wait requires a task handle binding");
     }
-    auto stateIt = state.taskHandles.find(arg.name);
+    auto stateIt = state.taskHandles.find(arg.name());
     if (stateIt == state.taskHandles.end()) {
-      stateIt = state.taskHandles.emplace(arg.name, TaskHandleState{resultType, true, false}).first;
+      stateIt =
+          state.taskHandles.emplace(arg.name(), TaskHandleState{resultType, true, false}).first;
     }
     // A method call validates its receiver once to resolve the target and again as the call's first
     // argument: the same `wait` expression seen again is that second look, not a second wait.
@@ -646,7 +653,7 @@ bool BorrowChecker::validateTaskWaitExpr(const std::vector<ParameterInfo> &param
       continue;
     }
     if (stateIt->second.waited || !stateIt->second.live) {
-      return host_.failExprDiagnostic(arg, "task handle already waited: " + arg.name);
+      return host_.failExprDiagnostic(arg, "task handle already waited: " + arg.name());
     }
     stateIt->second.live = false;
     stateIt->second.waited = true;
@@ -662,7 +669,7 @@ bool BorrowChecker::validateTaskTypeCarrierExpr(
     const Expr &expr,
     const std::vector<Expr> *enclosingStatements,
     size_t statementIndex) const {
-  if (expr.templateArgs.size() != 1) {
+  if (expr.templateArgs().size() != 1) {
     return host_.failExprDiagnostic(expr, "Task requires exactly one template argument");
   }
   TaskCarrierInitializer initializer = taskCarrierInitializer(expr);
@@ -670,7 +677,7 @@ bool BorrowChecker::validateTaskTypeCarrierExpr(
     return true;
   }
   if (initializer.malformed || initializer.expr == nullptr || !initializer.hasSpawnMarker ||
-      initializer.expr->kind != Expr::Kind::Call || initializer.expr->isBinding) {
+      initializer.expr->kind() != Expr::Kind::Call || initializer.expr->isBinding) {
     return host_.failExprDiagnostic(expr, "Task<T> carrier only accepts a spawn initializer");
   }
   Expr spawnedCall = withoutTaskSpawnTransform(*initializer.expr);
@@ -680,8 +687,9 @@ bool BorrowChecker::validateTaskTypeCarrierExpr(
   }
   BindingInfo inferredTaskBinding;
   if (!inferTaskSpawnCallBinding(spawnedCall, params, locals, inferredTaskBinding) ||
-      !host_.errorTypesMatch(
-          expr.templateArgs.front(), inferredTaskBinding.typeTemplateArg, expr.namespacePrefix)) {
+      !host_.errorTypesMatch(expr.templateArgs().front(),
+                             inferredTaskBinding.typeTemplateArg,
+                             expr.namespacePrefix())) {
     return host_.failExprDiagnostic(expr, "Task<T> initializer type mismatch");
   }
   return true;
@@ -706,28 +714,30 @@ bool BorrowChecker::validateTaskHandleEscapeExpr(
   if (isTaskWaitExpr(expr) || isMultiWaitTupleMaterializationExpr(expr)) {
     return true;
   }
-  if (expr.kind == Expr::Kind::Name) {
-    const BindingInfo *binding = findBinding(params, locals, expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    const BindingInfo *binding = findBinding(params, locals, expr.name());
     if (binding != nullptr && isTaskBinding(*binding)) {
       return host_.failExprDiagnostic(
-          expr, "task handles cannot escape their spawning function: " + expr.name);
+          expr, "task handles cannot escape their spawning function: " + expr.name());
     }
     return true;
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return true;
   }
   if (isTaskTypeCarrierExpr(expr) || isTaskSpawnExpr(expr)) {
     return host_.failExprDiagnostic(diagnosticExpr.sourceLine > 0 ? diagnosticExpr : expr,
                                     "task handles cannot escape their spawning function");
   }
-  if (isIfCall(expr) && expr.args.size() == 3) {
-    const Expr *thenValue = host_.getIfBlockEnvelopeValueExpr(expr.args[1]);
-    const Expr *elseValue = host_.getIfBlockEnvelopeValueExpr(expr.args[2]);
-    return validateTaskHandleEscapeExpr(
-               params, locals, thenValue != nullptr ? *thenValue : expr.args[1], diagnosticExpr) &&
+  if (isIfCall(expr) && expr.args().size() == 3) {
+    const Expr *thenValue = host_.getIfBlockEnvelopeValueExpr(expr.args()[1]);
+    const Expr *elseValue = host_.getIfBlockEnvelopeValueExpr(expr.args()[2]);
+    return validateTaskHandleEscapeExpr(params,
+                                        locals,
+                                        thenValue != nullptr ? *thenValue : expr.args()[1],
+                                        diagnosticExpr) &&
            validateTaskHandleEscapeExpr(
-               params, locals, elseValue != nullptr ? *elseValue : expr.args[2], diagnosticExpr);
+               params, locals, elseValue != nullptr ? *elseValue : expr.args()[2], diagnosticExpr);
   }
   if (isMatchCall(expr)) {
     Expr expanded;
@@ -739,22 +749,22 @@ bool BorrowChecker::validateTaskHandleEscapeExpr(
   if (const Expr *valueExpr = host_.getEnvelopeValueExpr(expr, true)) {
     return validateTaskHandleEscapeExpr(params, locals, *valueExpr, diagnosticExpr);
   }
-  if (expr.isFieldAccess && expr.args.size() == 1) {
+  if (expr.isFieldAccess && expr.args().size() == 1) {
     BindingInfo fieldBinding;
     const bool resolved = host_.runWithPreservedDiagnostic([&]() {
       return host_.resolveExprStructFieldBinding(
-          params, locals, expr.args.front(), expr.name, fieldBinding);
+          params, locals, expr.args().front(), expr.name(), fieldBinding);
     });
     if (resolved && isTaskBinding(fieldBinding)) {
       return host_.failExprDiagnostic(diagnosticExpr.sourceLine > 0 ? diagnosticExpr : expr,
                                       "task handles cannot escape their spawning function");
     }
-    return validateTaskHandleEscapeExpr(params, locals, expr.args.front(), diagnosticExpr);
+    return validateTaskHandleEscapeExpr(params, locals, expr.args().front(), diagnosticExpr);
   }
-  if (isSimpleCallName(expr, "assign") && expr.args.size() == 2) {
-    return validateTaskHandleEscapeExpr(params, locals, expr.args[1], diagnosticExpr);
+  if (isSimpleCallName(expr, "assign") && expr.args().size() == 2) {
+    return validateTaskHandleEscapeExpr(params, locals, expr.args()[1], diagnosticExpr);
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     if (!validateTaskHandleEscapeExpr(params, locals, arg, diagnosticExpr)) {
       return false;
     }
@@ -773,7 +783,7 @@ bool BorrowChecker::validateTaskHandleArgumentEscapes(
   if (isMultiWaitTupleMaterializationExpr(expr)) {
     return validateTaskWaitExpr(params, locals, expr, state);
   }
-  for (const Expr &arg : expr.args) {
+  for (const Expr &arg : expr.args()) {
     if (!validateTaskHandleEscapeExpr(params, locals, arg, arg)) {
       return false;
     }

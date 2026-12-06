@@ -65,11 +65,11 @@ bool resolveKeyValueHelperMemberName(std::string_view path,
 } // namespace
 
 bool isAssignCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string name;
-  if (!readSingleSegmentName(expr.name, name)) {
+  if (!readSingleSegmentName(expr.name(), name)) {
     return false;
   }
   return name == "assign";
@@ -88,7 +88,7 @@ static bool decideSemanticsCollectionMember(const std::string &name,
 }
 
 bool isSimpleCallName(const Expr &expr, const char *nameToMatch) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   // The spelling's resolution is a pure function of the name, memoized per compilation because the front end
@@ -96,8 +96,8 @@ bool isSimpleCallName(const Expr &expr, const char *nameToMatch) {
   static const SimpleCallPolicy policy{false, true, true, decideSemanticsCollectionMember};
   const SimpleCallResolution &resolution = CompileContext::memoizedSimpleCall(
       CompileContext::current().nameClassifiers.simpleCallNames,
-      {std::string_view("s", 1), expr.name},
-      [&] { return resolveSimpleCallName(expr.name, {}, policy); });
+      {std::string_view("s", 1), expr.name()},
+      [&] { return resolveSimpleCallName(expr.name(), {}, policy); });
   return resolution.hasSimpleName &&
          resolution.simpleName ==
              (nameToMatch == nullptr ? std::string_view() : std::string_view(nameToMatch));
@@ -114,7 +114,7 @@ bool isMatchCall(const Expr &expr) {
 bool isPickCall(const Expr &expr) {
   return !expr.isMethodCall && !expr.isFieldAccess &&
          isSimpleCallName(expr, call_names::Pick.data()) &&
-         (expr.hasBodyArguments || !expr.bodyArguments.empty());
+         (expr.hasBodyArguments || !expr.bodyArguments().empty());
 }
 
 bool isReturnCall(const Expr &expr) {
@@ -146,93 +146,94 @@ bool lowerMatchToIf(const Expr &expr, Expr &out, std::string &error) {
     out = expr;
     return true;
   }
-  if (hasNamedArguments(expr.argNames)) {
+  if (hasNamedArguments(expr.argNames())) {
     error = "named arguments not supported for builtin calls";
     return false;
   }
-  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+  if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
     error = "match does not accept trailing block arguments";
     return false;
   }
-  if (expr.args.size() < 3) {
+  if (expr.args().size() < 3) {
     error = "match requires value, cases, else";
     return false;
   }
   auto isBlockEnvelope = [&](const Expr &candidate, size_t expectedArgs) -> bool {
-    if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
-    if (candidate.args.size() != expectedArgs) {
+    if (candidate.args().size() != expectedArgs) {
       return false;
     }
-    if (!candidate.templateArgs.empty() || hasNamedArguments(candidate.argNames)) {
+    if (!candidate.templateArgs().empty() || hasNamedArguments(candidate.argNames())) {
       return false;
     }
-    if (!candidate.hasBodyArguments && candidate.bodyArguments.empty()) {
+    if (!candidate.hasBodyArguments && candidate.bodyArguments().empty()) {
       return false;
     }
     return true;
   };
   auto wrapInBlockEnvelope = [&](const Expr &value) -> Expr {
     Expr block;
-    block.kind = Expr::Kind::Call;
-    block.name = "else";
-    block.namespacePrefix = expr.namespacePrefix;
+    block.setKind(Expr::Kind::Call);
+    block.setName("else");
+    block.setNamespacePrefix(expr.namespacePrefix());
     block.hasBodyArguments = true;
-    block.bodyArguments = {value};
+    block.mutableBodyArguments() = {value};
     return block;
   };
-  if (expr.args.size() == 3 && isBlockEnvelope(expr.args[1], 0) && isBlockEnvelope(expr.args[2], 0)) {
+  if (expr.args().size() == 3 && isBlockEnvelope(expr.args()[1], 0) &&
+      isBlockEnvelope(expr.args()[2], 0)) {
     Expr ifCall;
-    ifCall.kind = Expr::Kind::Call;
-    ifCall.name = "if";
-    ifCall.namespacePrefix = expr.namespacePrefix;
-    ifCall.transforms = expr.transforms;
-    ifCall.args = {expr.args[0], expr.args[1], expr.args[2]};
-    ifCall.argNames = {std::nullopt, std::nullopt, std::nullopt};
+    ifCall.setKind(Expr::Kind::Call);
+    ifCall.setName("if");
+    ifCall.setNamespacePrefix(expr.namespacePrefix());
+    ifCall.mutableTransforms() = expr.transforms();
+    ifCall.mutableArgs() = {expr.args()[0], expr.args()[1], expr.args()[2]};
+    ifCall.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
     out = std::move(ifCall);
     return true;
   }
 
-  const Expr &elseArg = expr.args.back();
+  const Expr &elseArg = expr.args().back();
   if (!isBlockEnvelope(elseArg, 0)) {
     error = "match requires final else block";
     return false;
   }
-  for (size_t i = 1; i + 1 < expr.args.size(); ++i) {
-    if (!isBlockEnvelope(expr.args[i], 1)) {
+  for (size_t i = 1; i + 1 < expr.args().size(); ++i) {
+    if (!isBlockEnvelope(expr.args()[i], 1)) {
       error = "match cases require pattern and block";
       return false;
     }
   }
 
   Expr currentElse = elseArg;
-  for (size_t i = expr.args.size() - 1; i-- > 1;) {
-    const Expr &caseExpr = expr.args[i];
+  for (size_t i = expr.args().size() - 1; i-- > 1;) {
+    const Expr &caseExpr = expr.args()[i];
     Expr branch = caseExpr;
-    branch.args.clear();
-    branch.argNames.clear();
+    branch.mutableArgs().clear();
+    branch.mutableArgNames().clear();
     Expr cond;
-    cond.kind = Expr::Kind::Call;
-    cond.name = "equal";
-    cond.namespacePrefix = expr.namespacePrefix;
-    cond.args = {expr.args[0], caseExpr.args.front()};
-    cond.argNames = {std::nullopt, std::nullopt};
+    cond.setKind(Expr::Kind::Call);
+    cond.setName("equal");
+    cond.setNamespacePrefix(expr.namespacePrefix());
+    cond.mutableArgs() = {expr.args()[0], caseExpr.args().front()};
+    cond.mutableArgNames() = {std::nullopt, std::nullopt};
 
     Expr ifCall;
-    ifCall.kind = Expr::Kind::Call;
-    ifCall.name = "if";
-    ifCall.namespacePrefix = expr.namespacePrefix;
+    ifCall.setKind(Expr::Kind::Call);
+    ifCall.setName("if");
+    ifCall.setNamespacePrefix(expr.namespacePrefix());
     Expr elseBranch = currentElse;
     if (!isBlockEnvelope(elseBranch, 0)) {
       elseBranch = wrapInBlockEnvelope(currentElse);
     }
-    ifCall.args = {std::move(cond), std::move(branch), std::move(elseBranch)};
-    ifCall.argNames = {std::nullopt, std::nullopt, std::nullopt};
+    ifCall.mutableArgs() = {std::move(cond), std::move(branch), std::move(elseBranch)};
+    ifCall.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
     currentElse = std::move(ifCall);
   }
-  currentElse.transforms = expr.transforms;
-  currentElse.namespacePrefix = expr.namespacePrefix;
+  currentElse.mutableTransforms() = expr.transforms();
+  currentElse.setNamespacePrefix(expr.namespacePrefix());
   out = std::move(currentElse);
   return true;
 }
@@ -266,28 +267,28 @@ bool getPrintBuiltin(const Expr &expr, PrintBuiltin &out) {
 }
 
 bool getPathSpaceBuiltin(const Expr &expr, PathSpaceBuiltin &out) {
-  if (!expr.isMethodCall && expr.namespacePrefix.empty() && isSimpleCallName(expr, "notify")) {
+  if (!expr.isMethodCall && expr.namespacePrefix().empty() && isSimpleCallName(expr, "notify")) {
     out.target = PathSpaceTarget::Notify;
     out.name = "notify";
     out.requiredEffect = "pathspace_notify";
     out.argumentCount = 2;
     return true;
   }
-  if (!expr.isMethodCall && expr.namespacePrefix.empty() && isSimpleCallName(expr, "insert")) {
+  if (!expr.isMethodCall && expr.namespacePrefix().empty() && isSimpleCallName(expr, "insert")) {
     out.target = PathSpaceTarget::Insert;
     out.name = "insert";
     out.requiredEffect = "pathspace_insert";
     out.argumentCount = 2;
     return true;
   }
-  if (!expr.isMethodCall && expr.namespacePrefix.empty() && isSimpleCallName(expr, "take")) {
+  if (!expr.isMethodCall && expr.namespacePrefix().empty() && isSimpleCallName(expr, "take")) {
     out.target = PathSpaceTarget::Take;
     out.name = "take";
     out.requiredEffect = "pathspace_take";
     out.argumentCount = 1;
     return true;
   }
-  if (!expr.isMethodCall && expr.namespacePrefix.empty() && isSimpleCallName(expr, "bind")) {
+  if (!expr.isMethodCall && expr.namespacePrefix().empty() && isSimpleCallName(expr, "bind")) {
     out.target = PathSpaceTarget::Bind;
     out.name = "bind";
     out.requiredEffect = "pathspace_bind";

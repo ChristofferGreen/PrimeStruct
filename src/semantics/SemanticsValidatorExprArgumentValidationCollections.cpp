@@ -33,14 +33,14 @@ bool isCanonicalKeyValueAccessResolvedPath(const std::string &path) {
 bool getCanonicalKeyValueAccessBuiltinName(const Expr &candidate,
                                            std::string &helperOut) {
   helperOut.clear();
-  if (candidate.kind != Expr::Kind::Call || candidate.name.empty() ||
-      candidate.args.size() != 2) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.name().empty() ||
+      candidate.args().size() != 2) {
     return false;
   }
   if (getBuiltinArrayAccessName(candidate, helperOut)) {
     return true;
   }
-  std::string normalizedName = candidate.name;
+  std::string normalizedName = candidate.name();
   if (!normalizedName.empty() && normalizedName.front() == '/') {
     normalizedName.erase(normalizedName.begin());
   }
@@ -122,7 +122,7 @@ bool isSpecializedExperimentalMapBackingStructPath(std::string structPath) {
 } // namespace
 
 bool NameResolver::isBuiltinCollectionLiteralExpr(const Expr &candidate) const {
-  if (candidate.kind != Expr::Kind::Call) {
+  if (candidate.kind() != Expr::Kind::Call) {
     return false;
   }
   if (state_.defMap.find(resolveCalleePath(candidate)) != state_.defMap.end()) {
@@ -138,14 +138,14 @@ bool NameResolver::isStringExprForArgumentValidation(
       dispatchResolvers.resolveStringTarget(arg)) {
     return true;
   }
-  if (arg.kind == Expr::Kind::Call) {
+  if (arg.kind() == Expr::Kind::Call) {
     const std::string resolvedPath = resolveCalleePath(arg);
     const std::string resolvedBasePath = stripGeneratedHelperSuffix(resolvedPath);
     auto methodKeyValueAccessDefinitionReturnsString = [&]() {
-      if (arg.args.size() != 2) {
+      if (arg.args().size() != 2) {
         return false;
       }
-      std::string helperName = arg.name;
+      std::string helperName = arg.name();
       if (!helperName.empty() && helperName.front() == '/') {
         helperName.erase(helperName.begin());
       }
@@ -164,9 +164,9 @@ bool NameResolver::isStringExprForArgumentValidation(
       std::string valueType;
       bool receiverIsKeyValue =
           dispatchResolvers.resolveMapTarget != nullptr &&
-          dispatchResolvers.resolveMapTarget(arg.args.front(), keyType, valueType);
-      if (!receiverIsKeyValue && arg.args.front().kind == Expr::Kind::Call) {
-        const std::string receiverPath = resolveCalleePath(arg.args.front());
+          dispatchResolvers.resolveMapTarget(arg.args().front(), keyType, valueType);
+      if (!receiverIsKeyValue && arg.args().front().kind() == Expr::Kind::Call) {
+        const std::string receiverPath = resolveCalleePath(arg.args().front());
         auto receiverDefIt = state_.defMap.find(receiverPath);
         if (receiverDefIt != state_.defMap.end() && receiverDefIt->second != nullptr) {
           std::string receiverReturnType;
@@ -203,10 +203,10 @@ bool NameResolver::isStringExprForArgumentValidation(
       return true;
     }
     auto methodVectorAccessDefinitionReturnsString = [&]() {
-      if (arg.args.size() != 2) {
+      if (arg.args().size() != 2) {
         return false;
       }
-      std::string helperName = arg.name;
+      std::string helperName = arg.name();
       if (!helperName.empty() && helperName.front() == '/') {
         helperName.erase(helperName.begin());
       }
@@ -220,7 +220,7 @@ bool NameResolver::isStringExprForArgumentValidation(
       }
       std::string elemType;
       if (dispatchResolvers.resolveVectorTarget == nullptr ||
-          !dispatchResolvers.resolveVectorTarget(arg.args.front(), elemType)) {
+          !dispatchResolvers.resolveVectorTarget(arg.args().front(), elemType)) {
         return false;
       }
       const std::string canonicalAtUnsafe =
@@ -258,19 +258,17 @@ bool NameResolver::isStringExprForArgumentValidation(
         isStdNamespacedVectorCompatibilityHelperPath(resolvedPath, "at_unsafe") ||
         isExplicitKeyValueAccessPath;
     std::string accessName;
-    if (treatAsBuiltinAccess &&
-        getCanonicalKeyValueAccessBuiltinName(arg, accessName) &&
-        arg.args.size() == 2) {
+    if (treatAsBuiltinAccess && getCanonicalKeyValueAccessBuiltinName(arg, accessName) &&
+        arg.args().size() == 2) {
       std::string keyValueValueType;
       std::string experimentalKeyValueKeyType;
       std::string experimentalKeyValueValueType;
       if (dispatchResolvers.resolveKeyValueTarget != nullptr &&
-          dispatchResolvers.resolveKeyValueTarget(arg.args.front(),
-                                                         experimentalKeyValueKeyType,
-                                                         experimentalKeyValueValueType)) {
+          dispatchResolvers.resolveKeyValueTarget(
+              arg.args().front(), experimentalKeyValueKeyType, experimentalKeyValueValueType)) {
         return false;
       }
-      if (resolveKeyValueValueType(arg.args.front(), dispatchResolvers, keyValueValueType) &&
+      if (resolveKeyValueValueType(arg.args().front(), dispatchResolvers, keyValueValueType) &&
           normalizeBindingTypeName(keyValueValueType) == "string") {
         return true;
       }
@@ -326,9 +324,9 @@ bool NameResolver::extractExperimentalKeyValueFieldTypesFromStructPath(
     } else if (!extractCollectionVectorElementType(fieldBinding, elemType)) {
       continue;
     }
-    if (fieldExpr.name == "keys") {
+    if (fieldExpr.name() == "keys") {
       keyTypeOut = elemType;
-    } else if (fieldExpr.name == "payloads") {
+    } else if (fieldExpr.name() == "payloads") {
       valueTypeOut = elemType;
     }
   }
@@ -346,7 +344,7 @@ bool NameResolver::extractCollectionVectorElementTypeFromStructPath(
     return false;
   }
   for (const auto &fieldExpr : defIt->second->statements) {
-    if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+    if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
       continue;
     }
     BindingInfo fieldBinding;
@@ -453,7 +451,7 @@ bool NameResolver::extractExperimentalSoaVectorElementTypeFromStructPath(
     return false;
   }
   for (const auto &fieldExpr : defIt->second->statements) {
-    if (!fieldExpr.isBinding || fieldExpr.name != "storage") {
+    if (!fieldExpr.isBinding || fieldExpr.name() != "storage") {
       continue;
     }
     BindingInfo fieldBinding;
@@ -506,7 +504,7 @@ bool NameResolver::extractExperimentalSoaColumnElementTypeFromStructPath(
     return false;
   }
   for (const auto &fieldExpr : defIt->second->statements) {
-    if (!fieldExpr.isBinding || fieldExpr.name != "data") {
+    if (!fieldExpr.isBinding || fieldExpr.name() != "data") {
       continue;
     }
     BindingInfo fieldBinding;
@@ -637,7 +635,7 @@ bool NameResolver::resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
   if (resolveDirectReceiver(target, elemTypeOut)) {
     return true;
   }
-  if (target.kind != Expr::Kind::Name) {
+  if (target.kind() != Expr::Kind::Name) {
     return false;
   }
 
@@ -658,10 +656,10 @@ bool NameResolver::resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
     return extractExperimentalSoaVectorElementType(binding, elemTypeOut);
   };
 
-  if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
     return extractBorrowedBinding(*paramBinding);
   }
-  if (auto it = locals.find(target.name); it != locals.end()) {
+  if (auto it = locals.find(target.name()); it != locals.end()) {
     return extractBorrowedBinding(it->second);
   }
   return false;
@@ -680,7 +678,7 @@ bool NameResolver::resolveSoaVectorOrExperimentalBorrowedReceiver(
           target, params, locals, resolveDirectReceiver, elemTypeOut)) {
     return true;
   }
-  if (target.kind != Expr::Kind::Call) {
+  if (target.kind() != Expr::Kind::Call) {
     return false;
   }
 
@@ -689,7 +687,7 @@ bool NameResolver::resolveSoaVectorOrExperimentalBorrowedReceiver(
             valueExpr, params, locals, resolveDirectReceiver, elemTypeOut)) {
       return true;
     }
-    if (valueExpr.kind != Expr::Kind::Call || valueExpr.isBinding) {
+    if (valueExpr.kind() != Expr::Kind::Call || valueExpr.isBinding) {
       return false;
     }
     std::string inferredTypeText;
@@ -700,17 +698,14 @@ bool NameResolver::resolveSoaVectorOrExperimentalBorrowedReceiver(
            resolveExperimentalBorrowedSoaTypeText(inferredTypeText, elemTypeOut);
   };
 
-  if (!target.isBinding && isSimpleCallName(target, "location") &&
-      target.args.size() == 1) {
-    return resolveValueExpr(target.args.front());
+  if (!target.isBinding && isSimpleCallName(target, "location") && target.args().size() == 1) {
+    return resolveValueExpr(target.args().front());
   }
-  if (!target.isBinding && isSimpleCallName(target, "dereference") &&
-      target.args.size() == 1) {
-    const Expr &borrowedExpr = target.args.front();
-    return borrowedExpr.kind == Expr::Kind::Call && !borrowedExpr.isBinding &&
-           isSimpleCallName(borrowedExpr, "location") &&
-           borrowedExpr.args.size() == 1 &&
-           resolveValueExpr(borrowedExpr.args.front());
+  if (!target.isBinding && isSimpleCallName(target, "dereference") && target.args().size() == 1) {
+    const Expr &borrowedExpr = target.args().front();
+    return borrowedExpr.kind() == Expr::Kind::Call && !borrowedExpr.isBinding &&
+           isSimpleCallName(borrowedExpr, "location") && borrowedExpr.args().size() == 1 &&
+           resolveValueExpr(borrowedExpr.args().front());
   }
 
   std::string inferredTypeText;

@@ -24,7 +24,7 @@ TEST_CASE("ir lowerer struct layout helpers compute uncached diagnostics") {
   structAlign.arguments = {"2"};
   alignDef.transforms = {structAlign};
   primec::Expr wideField = mismatchField;
-  wideField.name = "wide";
+  wideField.setName("wide");
   alignDef.statements = {wideField};
 
   const std::vector<primec::ir_lowerer::LayoutFieldBinding> wideBindings = {
@@ -316,7 +316,7 @@ TEST_CASE("ir lowerer struct layout helpers classify layout transforms") {
   privateTransform.name = "private";
   primec::Transform staticTransform;
   staticTransform.name = "static";
-  podField.transforms = {podTransform, privateTransform, staticTransform};
+  podField.mutableTransforms() = {podTransform, privateTransform, staticTransform};
   CHECK(primec::ir_lowerer::fieldCategory(podField) == primec::IrStructFieldCategory::Pod);
   CHECK(primec::ir_lowerer::fieldVisibility(podField) == primec::IrStructVisibility::Private);
   CHECK(primec::ir_lowerer::isStaticField(podField));
@@ -326,27 +326,27 @@ TEST_CASE("ir lowerer struct layout helpers classify layout transforms") {
   handleTransform.name = "handle";
   primec::Transform gpuLaneTransform;
   gpuLaneTransform.name = "gpu_lane";
-  handleField.transforms = {gpuLaneTransform, handleTransform};
+  handleField.mutableTransforms() = {gpuLaneTransform, handleTransform};
   CHECK(primec::ir_lowerer::fieldCategory(handleField) == primec::IrStructFieldCategory::Handle);
 
   primec::Expr publicField;
   primec::Transform publicTransform;
   publicTransform.name = "public";
-  publicField.transforms = {privateTransform, publicTransform};
+  publicField.mutableTransforms() = {privateTransform, publicTransform};
   CHECK(primec::ir_lowerer::fieldVisibility(publicField) == primec::IrStructVisibility::Public);
   CHECK_FALSE(primec::ir_lowerer::isStaticField(publicField));
 }
 
 TEST_CASE("ir lowerer call helpers build this params and collect struct fields") {
   primec::Expr thisParam = primec::ir_lowerer::makeStructHelperThisParam("/pkg/MyStruct", true);
-  CHECK(thisParam.kind == primec::Expr::Kind::Name);
+  CHECK(thisParam.kind() == primec::Expr::Kind::Name);
   CHECK(thisParam.isBinding);
-  CHECK(thisParam.name == "this");
-  REQUIRE(thisParam.transforms.size() == 2);
-  CHECK(thisParam.transforms[0].name == "Reference");
-  REQUIRE(thisParam.transforms[0].templateArgs.size() == 1);
-  CHECK(thisParam.transforms[0].templateArgs[0] == "/pkg/MyStruct");
-  CHECK(thisParam.transforms[1].name == "mut");
+  CHECK(thisParam.name() == "this");
+  REQUIRE(thisParam.transforms().size() == 2);
+  CHECK(thisParam.transforms()[0].name == "Reference");
+  REQUIRE(thisParam.transforms()[0].templateArgs.size() == 1);
+  CHECK(thisParam.transforms()[0].templateArgs[0] == "/pkg/MyStruct");
+  CHECK(thisParam.transforms()[1].name == "mut");
 
   primec::Definition structDef;
   structDef.fullPath = "/pkg/MyStruct";
@@ -354,10 +354,10 @@ TEST_CASE("ir lowerer call helpers build this params and collect struct fields")
   primec::Expr instanceField = primec::validation_test_support::makeBindingNameExpr("value");
 
   primec::Expr staticField = instanceField;
-  staticField.name = "globalValue";
+  staticField.setName("globalValue");
   primec::Transform staticTransform;
   staticTransform.name = "static";
-  staticField.transforms.push_back(staticTransform);
+  staticField.mutableTransforms().push_back(staticTransform);
 
   structDef.statements = {instanceField, staticField};
   std::vector<primec::Expr> collectedFields;
@@ -366,13 +366,13 @@ TEST_CASE("ir lowerer call helpers build this params and collect struct fields")
       structDef, collectedFields, error));
   CHECK(error.empty());
   REQUIRE(collectedFields.size() == 1);
-  CHECK(collectedFields[0].name == "value");
+  CHECK(collectedFields[0].name() == "value");
   CHECK_FALSE(primec::ir_lowerer::isStaticFieldBinding(collectedFields[0]));
   CHECK(primec::ir_lowerer::isStaticFieldBinding(staticField));
 
   primec::Expr invalidStatement;
-  invalidStatement.kind = primec::Expr::Kind::Call;
-  invalidStatement.name = "oops";
+  invalidStatement.setKind(primec::Expr::Kind::Call);
+  invalidStatement.setName("oops");
   invalidStatement.isBinding = false;
   structDef.statements.push_back(invalidStatement);
   CHECK_FALSE(primec::ir_lowerer::collectInstanceStructFieldParams(
@@ -393,7 +393,7 @@ TEST_CASE("ir lowerer call helpers build inline call parameter lists") {
       freeDef, structNames, paramsOut, error));
   CHECK(error.empty());
   REQUIRE(paramsOut.size() == 1);
-  CHECK(paramsOut[0].name == "x");
+  CHECK(paramsOut[0].name() == "x");
 
   primec::Definition helperDef;
   helperDef.isNested = true;
@@ -405,11 +405,11 @@ TEST_CASE("ir lowerer call helpers build inline call parameter lists") {
   REQUIRE(primec::ir_lowerer::buildInlineCallParameterList(
       helperDef, structNames, paramsOut, error));
   REQUIRE(paramsOut.size() == 2);
-  CHECK(paramsOut[0].name == "this");
-  REQUIRE(paramsOut[0].transforms.size() == 2);
-  CHECK(paramsOut[0].transforms[0].name == "Reference");
-  CHECK(paramsOut[0].transforms[1].name == "mut");
-  CHECK(paramsOut[1].name == "x");
+  CHECK(paramsOut[0].name() == "this");
+  REQUIRE(paramsOut[0].transforms().size() == 2);
+  CHECK(paramsOut[0].transforms()[0].name == "Reference");
+  CHECK(paramsOut[0].transforms()[1].name == "mut");
+  CHECK(paramsOut[1].name() == "x");
 
   primec::Transform staticTransform;
   staticTransform.name = "static";
@@ -417,7 +417,7 @@ TEST_CASE("ir lowerer call helpers build inline call parameter lists") {
   REQUIRE(primec::ir_lowerer::buildInlineCallParameterList(
       helperDef, structNames, paramsOut, error));
   REQUIRE(paramsOut.size() == 1);
-  CHECK(paramsOut[0].name == "x");
+  CHECK(paramsOut[0].name() == "x");
 
   primec::Definition structDef;
   structDef.fullPath = "/pkg/MyStruct";
@@ -426,17 +426,17 @@ TEST_CASE("ir lowerer call helpers build inline call parameter lists") {
   structDef.transforms.push_back(structTransform);
   primec::Expr instanceField = primec::validation_test_support::makeBindingNameExpr("value");
   primec::Expr staticField = instanceField;
-  staticField.name = "cached";
-  staticField.transforms.push_back(staticTransform);
+  staticField.setName("cached");
+  staticField.mutableTransforms().push_back(staticTransform);
   structDef.statements = {instanceField, staticField};
   REQUIRE(primec::ir_lowerer::buildInlineCallParameterList(
       structDef, structNames, paramsOut, error));
   REQUIRE(paramsOut.size() == 1);
-  CHECK(paramsOut[0].name == "value");
+  CHECK(paramsOut[0].name() == "value");
 
   primec::Expr invalidStmt;
-  invalidStmt.kind = primec::Expr::Kind::Call;
-  invalidStmt.name = "oops";
+  invalidStmt.setKind(primec::Expr::Kind::Call);
+  invalidStmt.setName("oops");
   invalidStmt.isBinding = false;
   structDef.statements.push_back(invalidStmt);
   CHECK_FALSE(primec::ir_lowerer::buildInlineCallParameterList(
@@ -459,16 +459,16 @@ TEST_CASE("ir lowerer call helpers build inline call ordered arguments") {
   helperDef.parameters.push_back(valueParam);
 
   primec::Expr receiverArg;
-  receiverArg.kind = primec::Expr::Kind::Name;
-  receiverArg.name = "obj";
+  receiverArg.setKind(primec::Expr::Kind::Name);
+  receiverArg.setName("obj");
   primec::Expr valueArg;
-  valueArg.kind = primec::Expr::Kind::Literal;
-  valueArg.literalValue = 42;
+  valueArg.setKind(primec::Expr::Kind::Literal);
+  valueArg.setLiteralValue(42);
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "doThing";
-  callExpr.args = {receiverArg, valueArg};
-  callExpr.argNames = {std::nullopt, std::nullopt};
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("doThing");
+  callExpr.mutableArgs() = {receiverArg, valueArg};
+  callExpr.mutableArgNames() = {std::nullopt, std::nullopt};
   const primec::ir_lowerer::LocalMap callerLocals;
 
   REQUIRE(primec::ir_lowerer::buildInlineCallOrderedArguments(
@@ -483,19 +483,19 @@ TEST_CASE("ir lowerer call helpers build inline call ordered arguments") {
       error));
   CHECK(error.empty());
   REQUIRE(paramsOut.size() == 2);
-  CHECK(paramsOut[0].name == "this");
-  CHECK(paramsOut[1].name == "value");
+  CHECK(paramsOut[0].name() == "this");
+  CHECK(paramsOut[1].name() == "value");
   CHECK(packedArgs.empty());
   CHECK(packedParamIndex == paramsOut.size());
   REQUIRE(orderedArgs.size() == 2);
   REQUIRE(orderedArgs[0] != nullptr);
   REQUIRE(orderedArgs[1] != nullptr);
-  CHECK(orderedArgs[0]->name == "obj");
-  CHECK(orderedArgs[1]->literalValue == 42);
+  CHECK(orderedArgs[0]->name() == "obj");
+  CHECK(orderedArgs[1]->literalValue() == 42);
 
   primec::Expr badCall = callExpr;
-  badCall.args = {valueArg};
-  badCall.argNames = {std::nullopt};
+  badCall.mutableArgs() = {valueArg};
+  badCall.mutableArgNames() = {std::nullopt};
   CHECK_FALSE(primec::ir_lowerer::buildInlineCallOrderedArguments(
       badCall,
       helperDef,
@@ -527,22 +527,22 @@ TEST_CASE("ir lowerer call helpers collect packed variadic inline call arguments
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("i32");
-  valuesParam.transforms.push_back(std::move(argsTransform));
+  valuesParam.mutableTransforms().push_back(std::move(argsTransform));
   helperDef.parameters.push_back(valuesParam);
 
   primec::Expr headArg;
-  headArg.kind = primec::Expr::Kind::Literal;
-  headArg.literalValue = 10;
+  headArg.setKind(primec::Expr::Kind::Literal);
+  headArg.setLiteralValue(10);
   primec::Expr firstPackedArg;
-  firstPackedArg.kind = primec::Expr::Kind::Literal;
-  firstPackedArg.literalValue = 20;
+  firstPackedArg.setKind(primec::Expr::Kind::Literal);
+  firstPackedArg.setLiteralValue(20);
   primec::Expr spreadPackedArg = primec::validation_test_support::makeSpreadNameExpr("rest");
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "collect";
-  callExpr.args = {headArg, firstPackedArg, spreadPackedArg};
-  callExpr.argNames = {std::nullopt, std::nullopt, std::nullopt};
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("collect");
+  callExpr.mutableArgs() = {headArg, firstPackedArg, spreadPackedArg};
+  callExpr.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
   const primec::ir_lowerer::LocalMap callerLocals;
 
   REQUIRE(primec::ir_lowerer::buildInlineCallOrderedArguments(
@@ -550,15 +550,15 @@ TEST_CASE("ir lowerer call helpers collect packed variadic inline call arguments
   CHECK(error.empty());
   REQUIRE(orderedArgs.size() == 2u);
   REQUIRE(orderedArgs[0] != nullptr);
-  CHECK(orderedArgs[0]->literalValue == 10u);
+  CHECK(orderedArgs[0]->literalValue() == 10u);
   CHECK(orderedArgs[1] == nullptr);
   CHECK(packedParamIndex == 1u);
   REQUIRE(packedArgs.size() == 2u);
   CHECK(packedArgs[0] != nullptr);
-  CHECK(packedArgs[0]->literalValue == 20u);
+  CHECK(packedArgs[0]->literalValue() == 20u);
   CHECK(packedArgs[1] != nullptr);
   CHECK(packedArgs[1]->isSpread);
-  CHECK(packedArgs[1]->name == "rest");
+  CHECK(packedArgs[1]->name() == "rest");
 }
 
 TEST_CASE("ir lowerer call helpers resolve inferred map receiver methods") {
@@ -602,8 +602,8 @@ TEST_CASE("ir lowerer call helpers emit resolved inline definition call") {
   using Result = primec::ir_lowerer::ResolvedInlineCallResult;
 
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "work";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("work");
 
   primec::Definition callee;
   callee.fullPath = "/pkg/work";
@@ -615,7 +615,7 @@ TEST_CASE("ir lowerer call helpers emit resolved inline definition call") {
             &callee,
             [&](const primec::Expr &resolvedExpr, const primec::Definition &resolvedCallee) {
               ++emitCalls;
-              CHECK(resolvedExpr.name == "work");
+              CHECK(resolvedExpr.name() == "work");
               CHECK(resolvedCallee.fullPath == "/pkg/work");
               return true;
             },
@@ -633,12 +633,12 @@ TEST_CASE("ir lowerer call helpers emit resolved inline definition call") {
             error) == Result::NoCallee);
 
   primec::Expr bodyArgExpr;
-  bodyArgExpr.kind = primec::Expr::Kind::Literal;
+  bodyArgExpr.setKind(primec::Expr::Kind::Literal);
   bodyArgExpr.intWidth = 32;
-  bodyArgExpr.literalValue = 5;
+  bodyArgExpr.setLiteralValue(5);
   primec::Expr callWithBodyArgs = callExpr;
   callWithBodyArgs.hasBodyArguments = true;
-  callWithBodyArgs.bodyArguments.push_back(bodyArgExpr);
+  callWithBodyArgs.mutableBodyArguments().push_back(bodyArgExpr);
   error.clear();
   CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
             callWithBodyArgs,

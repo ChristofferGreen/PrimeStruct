@@ -13,9 +13,8 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
     return diagnostics_.failExprDiagnostic(fieldStmt, std::move(message));
   };
   if (isCompileTimeTypeBinding(fieldStmt)) {
-    return failStructFieldDiagnostic("type binding is not a struct field: " +
-                                     structDef.fullPath + "/" +
-                                     fieldStmt.name);
+    return failStructFieldDiagnostic("type binding is not a struct field: " + structDef.fullPath +
+                                     "/" + fieldStmt.name());
   }
   auto bindingTypeText = [](const BindingInfo &binding) {
     if (binding.typeTemplateArg.empty()) {
@@ -24,7 +23,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
     return binding.typeName + "<" + binding.typeTemplateArg + ">";
   };
   auto isStaticFieldLocal = [](const Expr &stmt) {
-    for (const auto &transform : stmt.transforms) {
+    for (const auto &transform : stmt.transforms()) {
       if (transform.name == "static") {
         return true;
       }
@@ -33,49 +32,45 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
   };
   std::unordered_map<std::string, BindingInfo> priorFieldLocals;
   std::unordered_map<std::string, std::string> priorTypeLocals;
-  auto resolveNamedConcreteType = [&](const Expr &namedType,
-                                      std::string &resolvedTypeOut) -> bool {
-    if (namedType.kind != Expr::Kind::Name || namedType.name == "auto") {
+  auto resolveNamedConcreteType = [&](const Expr &namedType, std::string &resolvedTypeOut) -> bool {
+    if (namedType.kind() != Expr::Kind::Name || namedType.name() == "auto") {
       return false;
     }
-    if (auto typeLocalIt = priorTypeLocals.find(namedType.name);
+    if (auto typeLocalIt = priorTypeLocals.find(namedType.name());
         typeLocalIt != priorTypeLocals.end()) {
       resolvedTypeOut = typeLocalIt->second;
       return true;
     }
-    if (isPrimitiveBindingTypeName(namedType.name)) {
-      resolvedTypeOut = normalizeBindingTypeName(namedType.name);
+    if (isPrimitiveBindingTypeName(namedType.name())) {
+      resolvedTypeOut = normalizeBindingTypeName(namedType.name());
       return true;
     }
     resolvedTypeOut =
-        resolveStructTypePath(namedType.name, structDef.namespacePrefix, state_.structNames);
+        resolveStructTypePath(namedType.name(), structDef.namespacePrefix, state_.structNames);
     if (resolvedTypeOut.empty()) {
-      auto importIt = nameResolver_.importAliases().find(namedType.name);
+      auto importIt = nameResolver_.importAliases().find(namedType.name());
       if (importIt != nameResolver_.importAliases().end() &&
           (state_.structNames.count(importIt->second) > 0 ||
            state_.sumNames.count(importIt->second) > 0)) {
         resolvedTypeOut = importIt->second;
       }
     }
-    if (resolvedTypeOut.empty() && state_.sumNames.count(namedType.name) > 0) {
-      resolvedTypeOut = namedType.name;
+    if (resolvedTypeOut.empty() && state_.sumNames.count(namedType.name()) > 0) {
+      resolvedTypeOut = namedType.name();
     }
-    if (resolvedTypeOut.empty() && !namedType.name.empty() && namedType.name.front() == '/' &&
-        (state_.structNames.count(namedType.name) > 0 ||
-         state_.sumNames.count(namedType.name) > 0)) {
-      resolvedTypeOut = namedType.name;
+    if (resolvedTypeOut.empty() && !namedType.name().empty() && namedType.name().front() == '/' &&
+        (state_.structNames.count(namedType.name()) > 0 ||
+         state_.sumNames.count(namedType.name()) > 0)) {
+      resolvedTypeOut = namedType.name();
     }
     return !resolvedTypeOut.empty();
   };
-  auto resolveTypeofSymbol = [&](const Expr &typeofExpr,
-                                 std::string &resolvedTypeOut) -> bool {
-    if (typeofExpr.templateArgs.size() != 1 ||
-        typeofExpr.templateArgDetails.size() != 1 ||
-        typeofExpr.templateArgDetails.front().text !=
-            typeofExpr.templateArgs.front()) {
+  auto resolveTypeofSymbol = [&](const Expr &typeofExpr, std::string &resolvedTypeOut) -> bool {
+    if (typeofExpr.templateArgs().size() != 1 || typeofExpr.templateArgDetails().size() != 1 ||
+        typeofExpr.templateArgDetails().front().text != typeofExpr.templateArgs().front()) {
       return false;
     }
-    const std::string &symbol = typeofExpr.templateArgs.front();
+    const std::string &symbol = typeofExpr.templateArgs().front();
     auto fieldIt = priorFieldLocals.find(symbol);
     if (fieldIt != priorFieldLocals.end()) {
       resolvedTypeOut = bindingTypeText(fieldIt->second);
@@ -90,21 +85,20 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
   };
   auto resolveTypeBindingInitializer = [&](const Expr &typeStmt,
                                            std::string &resolvedTypeOut) -> bool {
-    if (typeStmt.args.size() != 1) {
+    if (typeStmt.args().size() != 1) {
       return false;
     }
-    const Expr *typeExpr = &typeStmt.args.front();
-    const Expr &initializer = typeStmt.args.front();
-    if (initializer.kind == Expr::Kind::Call &&
-        initializer.name == "block" && initializer.hasBodyArguments &&
-        initializer.args.empty() && initializer.templateArgs.empty() &&
-        !hasNamedArguments(initializer.argNames)) {
-      if (initializer.bodyArguments.size() != 1) {
+    const Expr *typeExpr = &typeStmt.args().front();
+    const Expr &initializer = typeStmt.args().front();
+    if (initializer.kind() == Expr::Kind::Call && initializer.name() == "block" &&
+        initializer.hasBodyArguments && initializer.args().empty() &&
+        initializer.templateArgs().empty() && !hasNamedArguments(initializer.argNames())) {
+      if (initializer.bodyArguments().size() != 1) {
         return false;
       }
-      typeExpr = &initializer.bodyArguments.front();
+      typeExpr = &initializer.bodyArguments().front();
     }
-    if (typeExpr->kind == Expr::Kind::Call && typeExpr->name == "typeof") {
+    if (typeExpr->kind() == Expr::Kind::Call && typeExpr->name() == "typeof") {
       return resolveTypeofSymbol(*typeExpr, resolvedTypeOut);
     }
     return resolveNamedConcreteType(*typeExpr, resolvedTypeOut);
@@ -162,7 +156,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
                            restrictType,
                            parseError,
                            &state_.sumNames)) {
-        priorFieldLocals[param.name] = std::move(binding);
+        priorFieldLocals[param.name()] = std::move(binding);
       }
     }
     for (const Expr &stmt : parent.statements) {
@@ -176,7 +170,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
       if (isCompileTimeTypeBinding(stmt)) {
         std::string resolvedType;
         if (resolveTypeBindingInitializer(stmt, resolvedType)) {
-          priorTypeLocals[stmt.name] = std::move(resolvedType);
+          priorTypeLocals[stmt.name()] = std::move(resolvedType);
         }
         continue;
       }
@@ -192,7 +186,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
                            parseError,
                            &state_.sumNames,
                            &priorTypeLocals)) {
-        priorFieldLocals[stmt.name] = std::move(binding);
+        priorFieldLocals[stmt.name()] = std::move(binding);
       }
     }
   };
@@ -207,7 +201,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
     if (isCompileTimeTypeBinding(stmt)) {
       std::string resolvedType;
       if (resolveTypeBindingInitializer(stmt, resolvedType)) {
-        priorTypeLocals[stmt.name] = std::move(resolvedType);
+        priorTypeLocals[stmt.name()] = std::move(resolvedType);
       }
       continue;
     }
@@ -225,9 +219,9 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
                          &priorTypeLocals) &&
         hasExplicitBindingTypeTransform(stmt) &&
         normalizeBindingTypeName(previousBinding.typeName) != "auto") {
-      priorFieldLocals[stmt.name] = std::move(previousBinding);
+      priorFieldLocals[stmt.name()] = std::move(previousBinding);
     } else if (resolveStructFieldBinding(structDef, stmt, previousBinding)) {
-      priorFieldLocals[stmt.name] = std::move(previousBinding);
+      priorFieldLocals[stmt.name()] = std::move(previousBinding);
     }
   }
   std::optional<std::string> restrictType;
@@ -260,8 +254,8 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
     }
     return true;
   }
-  const std::string fieldPath = structDef.fullPath + "/" + fieldStmt.name;
-  if (fieldStmt.args.size() != 1) {
+  const std::string fieldPath = structDef.fullPath + "/" + fieldStmt.name();
+  if (fieldStmt.args().size() != 1) {
     return failStructFieldDiagnostic(
         "omitted struct field envelope requires exactly one initializer: " +
         fieldPath);
@@ -272,10 +266,9 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
   std::function<bool(const Expr &, BindingInfo &)> inferIdentityWrappedInitializer;
   inferIdentityWrappedInitializer = [&](const Expr &candidate,
                                         BindingInfo &wrappedBinding) -> bool {
-    if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall ||
-        candidate.isBinding || candidate.args.size() != 1 ||
-        hasNamedArguments(candidate.argNames) || candidate.hasBodyArguments ||
-        !candidate.bodyArguments.empty()) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.isBinding ||
+        candidate.args().size() != 1 || hasNamedArguments(candidate.argNames()) ||
+        candidate.hasBodyArguments || !candidate.bodyArguments().empty()) {
       return false;
     }
     const std::string resolvedPath = nameResolver_.resolveCalleePath(candidate);
@@ -314,20 +307,20 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
         returnType != normalizeBindingTypeName(paramBinding.typeName)) {
       return false;
     }
-    if (inferBindingTypeFromInitializer(candidate.args.front(), noParams, noLocals,
-                                        wrappedBinding)) {
+    if (inferBindingTypeFromInitializer(
+            candidate.args().front(), noParams, noLocals, wrappedBinding)) {
       return true;
     }
-    if (tryInferBindingTypeFromInitializer(candidate.args.front(),
+    if (tryInferBindingTypeFromInitializer(candidate.args().front(),
                                            noParams,
                                            noLocals,
                                            wrappedBinding,
                                            nameResolver_.hasAnyMathImport())) {
       return true;
     }
-    return inferIdentityWrappedInitializer(candidate.args.front(), wrappedBinding);
+    return inferIdentityWrappedInitializer(candidate.args().front(), wrappedBinding);
   };
-  if (inferBindingTypeFromInitializer(fieldStmt.args.front(), noParams, noLocals, inferred)) {
+  if (inferBindingTypeFromInitializer(fieldStmt.args().front(), noParams, noLocals, inferred)) {
     if (!(inferred.typeName == "array" && inferred.typeTemplateArg.empty())) {
       bindingOut = std::move(inferred);
       if (!validateBuiltinComparableKeyType(
@@ -337,8 +330,11 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
       return true;
     }
   }
-  if (tryInferBindingTypeFromInitializer(
-          fieldStmt.args.front(), noParams, noLocals, inferred, nameResolver_.hasAnyMathImport())) {
+  if (tryInferBindingTypeFromInitializer(fieldStmt.args().front(),
+                                         noParams,
+                                         noLocals,
+                                         inferred,
+                                         nameResolver_.hasAnyMathImport())) {
     if (!(inferred.typeName == "array" && inferred.typeTemplateArg.empty())) {
       bindingOut = std::move(inferred);
       if (!validateBuiltinComparableKeyType(
@@ -348,7 +344,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
       return true;
     }
   }
-  if (inferIdentityWrappedInitializer(fieldStmt.args.front(), inferred)) {
+  if (inferIdentityWrappedInitializer(fieldStmt.args().front(), inferred)) {
     if (!(inferred.typeName == "array" && inferred.typeTemplateArg.empty())) {
       bindingOut = std::move(inferred);
       if (!validateBuiltinComparableKeyType(
@@ -358,8 +354,8 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
       return true;
     }
   }
-  if (inferExprReturnKind(fieldStmt.args.front(), noParams, noLocals) == ReturnKind::Array) {
-    std::string structPath = inferStructReturnPath(fieldStmt.args.front(), noParams, noLocals);
+  if (inferExprReturnKind(fieldStmt.args().front(), noParams, noLocals) == ReturnKind::Array) {
+    std::string structPath = inferStructReturnPath(fieldStmt.args().front(), noParams, noLocals);
     if (!structPath.empty()) {
       bindingOut.typeName = std::move(structPath);
       bindingOut.typeTemplateArg.clear();
@@ -398,7 +394,7 @@ bool TypeCheckerInference::validateSoaVectorElementFieldEnvelopes(
     return true;
   }
   auto hasStaticTransform = [](const Expr &stmt) -> bool {
-    for (const auto &transform : stmt.transforms) {
+    for (const auto &transform : stmt.transforms()) {
       if (transform.name == "static") {
         return true;
       }
@@ -424,7 +420,7 @@ bool TypeCheckerInference::validateSoaVectorElementFieldEnvelopes(
         activeStructs.erase(structDef.fullPath);
         return false;
       }
-      const std::string fieldPath = pathPrefix + "/" + fieldStmt.name;
+      const std::string fieldPath = pathPrefix + "/" + fieldStmt.name();
       const std::string normalizedFieldType = normalizeBindingTypeName(fieldBinding.typeName);
       if (normalizedFieldType == "string" || fieldBinding.typeName == "Pointer" ||
           fieldBinding.typeName == "Reference" || !fieldBinding.typeTemplateArg.empty()) {

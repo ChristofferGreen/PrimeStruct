@@ -7,13 +7,13 @@ namespace primec::ir_lowerer {
 namespace {
 
 std::string resolveScopedExprPath(const Expr &expr) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return {};
   }
-  if (!expr.namespacePrefix.empty()) {
-    return expr.namespacePrefix + "/" + expr.name;
+  if (!expr.namespacePrefix().empty()) {
+    return expr.namespacePrefix() + "/" + expr.name();
   }
-  return expr.name;
+  return expr.name();
 }
 
 bool resolveBuiltinAccessName(const Expr &expr, std::string &accessNameOut) {
@@ -93,34 +93,34 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
     return FileConstructorCallEmitResult::NotMatched;
   }
   // A bare `File{...}` names the program's own struct of that name; only `File<Mode>(path)` opens a file.
-  if (!spellingNamesBuiltinGenericType("File", expr.templateArgs.size(), true)) {
+  if (!spellingNamesBuiltinGenericType("File", expr.templateArgs().size(), true)) {
     return FileConstructorCallEmitResult::NotMatched;
   }
-  if (expr.templateArgs.size() != 1) {
+  if (expr.templateArgs().size() != 1) {
     error = "File requires exactly one template argument";
     return FileConstructorCallEmitResult::Error;
   }
-  if (expr.args.size() != 1) {
+  if (expr.args().size() != 1) {
     error = "File requires exactly one path argument";
     return FileConstructorCallEmitResult::Error;
   }
 
-  const Expr &pathExpr = expr.args.front();
-  if (pathExpr.kind == Expr::Kind::StringLiteral) {
+  const Expr &pathExpr = expr.args().front();
+  if (pathExpr.kind() == Expr::Kind::StringLiteral) {
     int32_t stringIndex = -1;
     size_t length = 0;
     if (resolveStringTableTarget(pathExpr, localsIn, stringIndex, length)) {
-      if (!emitFileOpenCall(expr.templateArgs.front(), stringIndex, emitInstruction, error)) {
+      if (!emitFileOpenCall(expr.templateArgs().front(), stringIndex, emitInstruction, error)) {
         return FileConstructorCallEmitResult::Error;
       }
       return FileConstructorCallEmitResult::Emitted;
     }
   }
 
-  if (pathExpr.kind == Expr::Kind::Call) {
+  if (pathExpr.kind() == Expr::Kind::Call) {
     std::string accessName;
-    if (getBuiltinArrayAccessName(pathExpr, accessName) && !pathExpr.args.empty() &&
-        isEntryArgsName(pathExpr.args.front(), localsIn)) {
+    if (getBuiltinArrayAccessName(pathExpr, accessName) && !pathExpr.args().empty() &&
+        isEntryArgsName(pathExpr.args().front(), localsIn)) {
       error = "native backend only supports File() with string literals or literal-backed bindings";
       return FileConstructorCallEmitResult::Error;
     }
@@ -135,7 +135,7 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
   int32_t stringIndex = -1;
   size_t length = 0;
   if (resolveStringTableTarget(pathExpr, localsIn, stringIndex, length)) {
-    if (!emitFileOpenCall(expr.templateArgs.front(), stringIndex, emitInstruction, error)) {
+    if (!emitFileOpenCall(expr.templateArgs().front(), stringIndex, emitInstruction, error)) {
       return FileConstructorCallEmitResult::Error;
     }
     return FileConstructorCallEmitResult::Emitted;
@@ -143,7 +143,7 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
 
   if (pathKind == LocalInfo::ValueKind::String) {
     IrOpcode dynamicOp = IrOpcode::FileOpenReadDynamic;
-    if (!resolveDynamicFileOpenModeOpcode(expr.templateArgs.front(), dynamicOp)) {
+    if (!resolveDynamicFileOpenModeOpcode(expr.templateArgs().front(), dynamicOp)) {
       error = "File requires Read, Write, or Append mode";
       return FileConstructorCallEmitResult::Error;
     }
@@ -154,12 +154,12 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
     return FileConstructorCallEmitResult::Emitted;
   }
 
-  if (pathExpr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(pathExpr.name);
+  if (pathExpr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(pathExpr.name());
     if (it != localsIn.end() && it->second.valueKind == LocalInfo::ValueKind::String &&
         it->second.stringSource == LocalInfo::StringSource::RuntimeIndex) {
       IrOpcode dynamicOp = IrOpcode::FileOpenReadDynamic;
-      if (!resolveDynamicFileOpenModeOpcode(expr.templateArgs.front(), dynamicOp)) {
+      if (!resolveDynamicFileOpenModeOpcode(expr.templateArgs().front(), dynamicOp)) {
         error = "File requires Read, Write, or Append mode";
         return FileConstructorCallEmitResult::Error;
       }
@@ -214,7 +214,7 @@ bool emitFileWriteStep(const Expr &arg,
                        const ExprPredicateFn &emitExpr,
                        const EmitInstructionFn &emitInstruction,
                        std::string &error) {
-  if (arg.kind == Expr::Kind::StringLiteral) {
+  if (arg.kind() == Expr::Kind::StringLiteral) {
     int32_t stringIndex = -1;
     size_t length = 0;
     if (resolveStringTableTarget(arg, stringIndex, length)) {
@@ -272,19 +272,19 @@ bool emitFileWriteCall(const Expr &expr,
   const int32_t errorLocal = allocTempLocal();
   emitInstruction(IrOpcode::PushI32, 0);
   emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(errorLocal));
-  for (size_t i = 1; i < expr.args.size(); ++i) {
+  for (size_t i = 1; i < expr.args().size(); ++i) {
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal));
     emitInstruction(IrOpcode::PushI64, 0);
     emitInstruction(IrOpcode::CmpEqI64, 0);
     const size_t skipIndex = getInstructionCount();
     emitInstruction(IrOpcode::JumpIfZero, 0);
-    if (!emitWriteStep(expr.args[i], errorLocal)) {
+    if (!emitWriteStep(expr.args()[i], errorLocal)) {
       return false;
     }
     const size_t afterIndex = getInstructionCount();
     patchInstructionImm(skipIndex, static_cast<int32_t>(afterIndex));
   }
-  if (expr.name == "write_line") {
+  if (expr.name() == "write_line") {
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal));
     emitInstruction(IrOpcode::PushI64, 0);
     emitInstruction(IrOpcode::CmpEqI64, 0);
@@ -305,12 +305,12 @@ bool emitFileWriteByteCall(const Expr &expr,
                            const ExprPredicateFn &emitExpr,
                            const EmitInstructionFn &emitInstruction,
                            std::string &error) {
-  if (expr.args.size() != 2) {
+  if (expr.args().size() != 2) {
     error = "write_byte requires exactly one argument";
     return false;
   }
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(handleIndex));
-  if (!emitExpr(expr.args[1])) {
+  if (!emitExpr(expr.args()[1])) {
     return false;
   }
   emitInstruction(IrOpcode::FileWriteByte, 0);
@@ -325,15 +325,15 @@ bool emitFileReadByteCall(const Expr &expr,
                           const SizeProviderFn &getInstructionCount,
                           const PatchInstructionImmForWriteFn &patchInstructionImm,
                           std::string &error) {
-  if (expr.args.size() != 2) {
+  if (expr.args().size() != 2) {
     error = "read_byte requires exactly one argument";
     return false;
   }
-  if (expr.args[1].kind != Expr::Kind::Name) {
+  if (expr.args()[1].kind() != Expr::Kind::Name) {
     error = "read_byte requires mutable integer binding";
     return false;
   }
-  auto it = localsIn.find(expr.args[1].name);
+  auto it = localsIn.find(expr.args()[1].name());
   if (it == localsIn.end() || !it->second.isMutable) {
     error = "read_byte requires mutable integer binding";
     return false;
@@ -396,11 +396,11 @@ bool emitFileWriteBytesCall(const Expr &expr,
                             const SizeProviderFn &getInstructionCount,
                             const PatchInstructionImmForWriteFn &patchInstructionImm,
                             std::string &error) {
-  if (expr.args.size() != 2) {
+  if (expr.args().size() != 2) {
     error = "write_bytes requires exactly one argument";
     return false;
   }
-  return emitFileWriteBytesLoop(expr.args[1],
+  return emitFileWriteBytesLoop(expr.args()[1],
                                 handleIndex,
                                 emitExpr,
                                 allocTempLocal,
@@ -481,36 +481,36 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     const SizeProviderFn &getInstructionCount,
     const PatchInstructionImmForWriteFn &patchInstructionImm,
     std::string &error) {
-  if (!expr.isMethodCall || expr.args.empty()) {
+  if (!expr.isMethodCall || expr.args().empty()) {
     return FileHandleMethodCallEmitResult::NotMatched;
   }
-  if ((expr.name == "write" || expr.name == "write_line" || expr.name == "close") && shouldBypassBuiltin &&
-      shouldBypassBuiltin(expr, localsIn)) {
+  if ((expr.name() == "write" || expr.name() == "write_line" || expr.name() == "close") &&
+      shouldBypassBuiltin && shouldBypassBuiltin(expr, localsIn)) {
     return FileHandleMethodCallEmitResult::NotMatched;
   }
   int32_t handleIndex = -1;
-  const Expr &receiverExpr = expr.args.front();
-  if (receiverExpr.kind == Expr::Kind::Name) {
-    auto it = localsIn.find(receiverExpr.name);
+  const Expr &receiverExpr = expr.args().front();
+  if (receiverExpr.kind() == Expr::Kind::Name) {
+    auto it = localsIn.find(receiverExpr.name());
     if (it == localsIn.end() || !it->second.isFileHandle) {
       return FileHandleMethodCallEmitResult::NotMatched;
     }
     handleIndex = it->second.index;
-  } else if (receiverExpr.kind == Expr::Kind::Call && isSimpleCallName(receiverExpr, "dereference") &&
-             receiverExpr.args.size() == 1) {
-    const Expr &targetExpr = receiverExpr.args.front();
+  } else if (receiverExpr.kind() == Expr::Kind::Call &&
+             isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args().size() == 1) {
+    const Expr &targetExpr = receiverExpr.args().front();
     bool isIndirectFileHandle = false;
-    if (targetExpr.kind == Expr::Kind::Name) {
-      auto it = localsIn.find(targetExpr.name);
+    if (targetExpr.kind() == Expr::Kind::Name) {
+      auto it = localsIn.find(targetExpr.name());
       isIndirectFileHandle =
           it != localsIn.end() &&
           (it->second.kind == LocalInfo::Kind::Reference || it->second.kind == LocalInfo::Kind::Pointer) &&
           it->second.isFileHandle;
-    } else if (targetExpr.kind == Expr::Kind::Call) {
+    } else if (targetExpr.kind() == Expr::Kind::Call) {
       std::string accessName;
-      if (resolveBuiltinAccessName(targetExpr, accessName) && targetExpr.args.size() == 2 &&
-          targetExpr.args.front().kind == Expr::Kind::Name) {
-        auto it = localsIn.find(targetExpr.args.front().name);
+      if (resolveBuiltinAccessName(targetExpr, accessName) && targetExpr.args().size() == 2 &&
+          targetExpr.args().front().kind() == Expr::Kind::Name) {
+        auto it = localsIn.find(targetExpr.args().front().name());
         isIndirectFileHandle =
             it != localsIn.end() && it->second.isArgsPack && it->second.isFileHandle &&
             (it->second.argsPackElementKind == LocalInfo::Kind::Reference ||
@@ -525,13 +525,13 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     }
     handleIndex = allocTempLocal();
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(handleIndex));
-  } else if (receiverExpr.kind == Expr::Kind::Call) {
+  } else if (receiverExpr.kind() == Expr::Kind::Call) {
     std::string accessName;
-    if (!resolveBuiltinAccessName(receiverExpr, accessName) || receiverExpr.args.size() != 2 ||
-        receiverExpr.args.front().kind != Expr::Kind::Name) {
+    if (!resolveBuiltinAccessName(receiverExpr, accessName) || receiverExpr.args().size() != 2 ||
+        receiverExpr.args().front().kind() != Expr::Kind::Name) {
       return FileHandleMethodCallEmitResult::NotMatched;
     }
-    auto it = localsIn.find(receiverExpr.args.front().name);
+    auto it = localsIn.find(receiverExpr.args().front().name());
     if (it == localsIn.end() || !it->second.isArgsPack || !it->second.isFileHandle) {
       return FileHandleMethodCallEmitResult::NotMatched;
     }
@@ -539,9 +539,9 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     Expr derefExpr;
     if (it->second.argsPackElementKind == LocalInfo::Kind::Reference ||
         it->second.argsPackElementKind == LocalInfo::Kind::Pointer) {
-      derefExpr.kind = Expr::Kind::Call;
-      derefExpr.name = "dereference";
-      derefExpr.args.push_back(receiverExpr);
+      derefExpr.setKind(Expr::Kind::Call);
+      derefExpr.setName("dereference");
+      derefExpr.mutableArgs().push_back(receiverExpr);
       materializedReceiverExpr = &derefExpr;
     } else if (it->second.argsPackElementKind != LocalInfo::Kind::Value) {
       return FileHandleMethodCallEmitResult::NotMatched;
@@ -569,7 +569,7 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
         error);
   };
 
-  if (expr.name == "write" || expr.name == "write_line") {
+  if (expr.name() == "write" || expr.name() == "write_line") {
     if (!emitFileWriteCall(expr,
                            handleIndex,
                            emitWriteStep,
@@ -581,7 +581,7 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     }
     return FileHandleMethodCallEmitResult::Emitted;
   }
-  if (expr.name == "write_byte") {
+  if (expr.name() == "write_byte") {
     if (!emitFileWriteByteCall(expr,
                                handleIndex,
                                [&](const Expr &valueExpr) { return emitExpr(valueExpr, localsIn); },
@@ -591,7 +591,7 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     }
     return FileHandleMethodCallEmitResult::Emitted;
   }
-  if (expr.name == "read_byte") {
+  if (expr.name() == "read_byte") {
     if (!emitFileReadByteCall(expr,
                               localsIn,
                               handleIndex,
@@ -604,7 +604,7 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     }
     return FileHandleMethodCallEmitResult::Emitted;
   }
-  if (expr.name == "write_bytes") {
+  if (expr.name() == "write_bytes") {
     if (!emitFileWriteBytesCall(expr,
                                 handleIndex,
                                 [&](const Expr &valueExpr) { return emitExpr(valueExpr, localsIn); },
@@ -617,11 +617,11 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     }
     return FileHandleMethodCallEmitResult::Emitted;
   }
-  if (expr.name == "flush") {
+  if (expr.name() == "flush") {
     emitFileFlushCall(handleIndex, emitInstruction);
     return FileHandleMethodCallEmitResult::Emitted;
   }
-  if (expr.name == "close") {
+  if (expr.name() == "close") {
     emitFileCloseCall(handleIndex, allocTempLocal, emitInstruction);
     return FileHandleMethodCallEmitResult::Emitted;
   }

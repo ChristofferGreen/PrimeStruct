@@ -553,15 +553,15 @@ main() {
 
   auto makeName = [](const std::string &name) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     return expr;
   };
   auto makeCall = [](const std::string &name, std::vector<primec::Expr> args, bool isMethodCall = false) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = name;
-    expr.args = std::move(args);
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(name);
+    expr.mutableArgs() = std::move(args);
     expr.isMethodCall = isMethodCall;
     return expr;
   };
@@ -686,11 +686,11 @@ main() {
   returnLeft.semanticNodeId = 900001;
 
   primec::Expr map2Lambda;
-  map2Lambda.kind = primec::Expr::Kind::Call;
+  map2Lambda.setKind(primec::Expr::Kind::Call);
   map2Lambda.isLambda = true;
   map2Lambda.hasBodyArguments = true;
-  map2Lambda.args = {leftParam, rightParam};
-  map2Lambda.bodyArguments = {returnLeft};
+  map2Lambda.mutableArgs() = {leftParam, rightParam};
+  map2Lambda.mutableBodyArguments() = {returnLeft};
   // Same reasoning as returnLeft above: a lambda-literal Call node has an
   // empty `name`, which resolves to a bare "/" path that never matches a
   // published definition family target either - nonzero id only.
@@ -732,7 +732,7 @@ main() {
   map2Call.semanticNodeId = 900005;
   registerMethodCallTarget(map2Call.semanticNodeId, "/result/map2");
 
-  consumeIt->parameters.front().args = {map2Call};
+  consumeIt->parameters.front().mutableArgs() = {map2Call};
 
   primec::IrLowerer lowerer;
   primec::IrModule module;

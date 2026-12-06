@@ -198,7 +198,7 @@ TEST_CASE("vm execution kernel avoids runtime-only dependencies") {
                        std::istreambuf_iterator<char>());
   };
   const std::filesystem::path repoRoot =
-      std::filesystem::exists(std::filesystem::path("src"))
+      std::filesystem::exists(std::filesystem::path("src/semantics/SemanticsValidator.cpp"))
           ? std::filesystem::path(".")
           : std::filesystem::path("..");
   const std::filesystem::path headerPath =

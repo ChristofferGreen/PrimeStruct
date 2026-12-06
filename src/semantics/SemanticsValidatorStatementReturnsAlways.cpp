@@ -21,7 +21,7 @@ using namespace statementReturnsHelpers;
 bool TypeCheckerStatements::statementAlwaysReturns(const Expr &stmt) {
   auto branchAlwaysReturns = [&](const Expr &branch) -> bool {
     if (nameResolver_.isEnvelopeValueExpr(branch, true)) {
-      return blockAlwaysReturns(branch.bodyArguments) ||
+      return blockAlwaysReturns(branch.bodyArguments()) ||
              nameResolver_.getEnvelopeValueExpr(branch, true) != nullptr;
     }
     return statementAlwaysReturns(branch);
@@ -38,20 +38,20 @@ bool TypeCheckerStatements::statementAlwaysReturns(const Expr &stmt) {
     }
     return statementAlwaysReturns(expanded);
   }
-  if (isIfCall(stmt) && stmt.args.size() == 3) {
-    return branchAlwaysReturns(stmt.args[1]) && branchAlwaysReturns(stmt.args[2]);
+  if (isIfCall(stmt) && stmt.args().size() == 3) {
+    return branchAlwaysReturns(stmt.args()[1]) && branchAlwaysReturns(stmt.args()[2]);
   }
   if (nameResolver_.getEnvelopeValueExpr(stmt, false) != nullptr) {
     return true;
   }
   if (nameResolver_.isBuiltinBlockCall(stmt) && stmt.hasBodyArguments) {
-    return blockAlwaysReturns(stmt.bodyArguments);
+    return blockAlwaysReturns(stmt.bodyArguments());
   }
-  if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
-      !stmt.isBraceConstructor && !stmt.isLambda && !stmt.name.empty()) {
+  if (stmt.kind() == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
+      !stmt.isBraceConstructor && !stmt.isLambda && !stmt.name().empty()) {
     // A call to a never-returning definition terminates this control path.
     const std::string resolved = nameResolver_.resolveCalleePath(stmt);
-    const auto defIt = state_.defMap.find(resolved.empty() ? stmt.name : resolved);
+    const auto defIt = state_.defMap.find(resolved.empty() ? stmt.name() : resolved);
     if (defIt != state_.defMap.end() && defIt->second != nullptr &&
         definitionHasNeverReturn(*defIt->second)) {
       return true;

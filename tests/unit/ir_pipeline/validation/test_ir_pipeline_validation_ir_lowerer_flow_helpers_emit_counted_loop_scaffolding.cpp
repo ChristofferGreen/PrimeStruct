@@ -86,11 +86,11 @@ TEST_CASE("ir lowerer flow helpers emit counted loop scaffolding") {
 
 TEST_CASE("ir lowerer flow helpers emit body statements") {
   primec::Expr firstStmt;
-  firstStmt.kind = primec::Expr::Kind::Name;
-  firstStmt.name = "first";
+  firstStmt.setKind(primec::Expr::Kind::Name);
+  firstStmt.setName("first");
   primec::Expr secondStmt;
-  secondStmt.kind = primec::Expr::Kind::Name;
-  secondStmt.name = "second";
+  secondStmt.setKind(primec::Expr::Kind::Name);
+  secondStmt.setName("second");
 
   std::vector<std::string> seen;
   primec::ir_lowerer::LocalMap locals;
@@ -98,8 +98,8 @@ TEST_CASE("ir lowerer flow helpers emit body statements") {
       {firstStmt, secondStmt},
       locals,
       [&](const primec::Expr &stmt, primec::ir_lowerer::LocalMap &bodyLocals) {
-        seen.push_back(stmt.name);
-        if (stmt.name == "first") {
+        seen.push_back(stmt.name());
+        if (stmt.name() == "first") {
           primec::ir_lowerer::LocalInfo temp;
           temp.index = 5;
           bodyLocals.emplace("temp", temp);
@@ -116,8 +116,8 @@ TEST_CASE("ir lowerer flow helpers emit body statements") {
       {firstStmt, secondStmt},
       locals,
       [&](const primec::Expr &stmt, primec::ir_lowerer::LocalMap &) {
-        seen.push_back(stmt.name);
-        return stmt.name != "second";
+        seen.push_back(stmt.name());
+        return stmt.name() != "second";
       }));
   REQUIRE(seen.size() == 2);
   CHECK(seen[0] == "first");
@@ -126,8 +126,8 @@ TEST_CASE("ir lowerer flow helpers emit body statements") {
 
 TEST_CASE("ir lowerer flow helpers emit body statements with file scope") {
   primec::Expr bodyStmt;
-  bodyStmt.kind = primec::Expr::Kind::Name;
-  bodyStmt.name = "body";
+  bodyStmt.setKind(primec::Expr::Kind::Name);
+  bodyStmt.setName("body");
 
   primec::ir_lowerer::LocalMap locals;
   std::vector<std::string> events;
@@ -178,12 +178,12 @@ TEST_CASE("ir lowerer flow helpers declare for-condition bindings") {
   using Kind = primec::ir_lowerer::LocalInfo::Kind;
 
   primec::Expr initExpr;
-  initExpr.kind = primec::Expr::Kind::Literal;
+  initExpr.setKind(primec::Expr::Kind::Literal);
   initExpr.intWidth = 32;
-  initExpr.literalValue = 1;
+  initExpr.setLiteralValue(1);
 
   primec::Expr bindingExpr = primec::validation_test_support::makeBindingNameExpr("cond");
-  bindingExpr.args = {initExpr};
+  bindingExpr.mutableArgs() = {initExpr};
 
   primec::ir_lowerer::LocalMap locals;
   int32_t nextLocal = 7;
@@ -209,7 +209,7 @@ TEST_CASE("ir lowerer flow helpers declare for-condition bindings") {
   CHECK(it->second.valueKind == ValueKind::Int32);
 
   primec::Expr structBindingExpr = bindingExpr;
-  structBindingExpr.name = "cond_struct";
+  structBindingExpr.setName("cond_struct");
   CHECK(primec::ir_lowerer::declareForConditionBinding(
       structBindingExpr,
       locals,
@@ -245,7 +245,7 @@ TEST_CASE("ir lowerer flow helpers declare for-condition bindings") {
   CHECK(error == "binding redefines existing name: cond");
 
   primec::Expr badArityExpr = bindingExpr;
-  badArityExpr.args.clear();
+  badArityExpr.mutableArgs().clear();
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::declareForConditionBinding(
       badArityExpr,
@@ -268,20 +268,20 @@ TEST_CASE("ir lowerer flow helpers recover bool for comparison-backed for-condit
   using Kind = primec::ir_lowerer::LocalInfo::Kind;
 
   primec::Expr lhs;
-  lhs.kind = primec::Expr::Kind::Literal;
+  lhs.setKind(primec::Expr::Kind::Literal);
   lhs.intWidth = 32;
-  lhs.literalValue = 1;
+  lhs.setLiteralValue(1);
 
   primec::Expr rhs = lhs;
-  rhs.literalValue = 0;
+  rhs.setLiteralValue(0);
 
   primec::Expr comparisonExpr;
-  comparisonExpr.kind = primec::Expr::Kind::Call;
-  comparisonExpr.name = "less_than";
-  comparisonExpr.args = {lhs, rhs};
+  comparisonExpr.setKind(primec::Expr::Kind::Call);
+  comparisonExpr.setName("less_than");
+  comparisonExpr.mutableArgs() = {lhs, rhs};
 
   primec::Expr bindingExpr = primec::validation_test_support::makeBindingNameExpr("cond_bool");
-  bindingExpr.args = {comparisonExpr};
+  bindingExpr.mutableArgs() = {comparisonExpr};
 
   primec::ir_lowerer::LocalMap locals;
   int32_t nextLocal = 9;
@@ -309,12 +309,12 @@ TEST_CASE("ir lowerer flow helpers recover bool for comparison-backed for-condit
 
 TEST_CASE("ir lowerer flow helpers init for-condition bindings") {
   primec::Expr initExpr;
-  initExpr.kind = primec::Expr::Kind::Literal;
+  initExpr.setKind(primec::Expr::Kind::Literal);
   initExpr.intWidth = 32;
-  initExpr.literalValue = 9;
+  initExpr.setLiteralValue(9);
 
   primec::Expr bindingExpr = primec::validation_test_support::makeBindingNameExpr("cond");
-  bindingExpr.args = {initExpr};
+  bindingExpr.mutableArgs() = {initExpr};
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo info;
@@ -340,7 +340,7 @@ TEST_CASE("ir lowerer flow helpers init for-condition bindings") {
   CHECK(instructions[0].imm == 13);
 
   primec::Expr missingBindingExpr = bindingExpr;
-  missingBindingExpr.name = "missing";
+  missingBindingExpr.setName("missing");
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::emitForConditionBindingInit(
       missingBindingExpr,
@@ -351,7 +351,7 @@ TEST_CASE("ir lowerer flow helpers init for-condition bindings") {
   CHECK(error == "binding missing local: missing");
 
   primec::Expr badArityExpr = bindingExpr;
-  badArityExpr.args.clear();
+  badArityExpr.mutableArgs().clear();
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::emitForConditionBindingInit(
       badArityExpr,

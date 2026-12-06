@@ -68,39 +68,39 @@ std::string resolveCallPathFromPublishedLookups(const Expr &expr,
   if (semanticProgram == nullptr) {
     return resolveCallPathWithoutSemanticFallbackProbes(expr);
   }
-  if (!expr.name.empty() && expr.name.front() == '/') {
-    return expr.name;
+  if (!expr.name().empty() && expr.name().front() == '/') {
+    return expr.name();
   }
-  if (!expr.namespacePrefix.empty()) {
-    std::string scoped = expr.namespacePrefix;
+  if (!expr.namespacePrefix().empty()) {
+    std::string scoped = expr.namespacePrefix();
     if (!scoped.empty() && scoped.front() != '/') {
       scoped.insert(scoped.begin(), '/');
     }
-    scoped += "/" + expr.name;
+    scoped += "/" + expr.name();
     if (semanticProgramLookupPublishedDefinition(*semanticProgram, scoped) != nullptr) {
       return scoped;
     }
     if (const auto importAliasTargetPathId =
-            semanticProgramLookupPublishedImportAliasTargetPathId(*semanticProgram, expr.name);
+            semanticProgramLookupPublishedImportAliasTargetPathId(*semanticProgram, expr.name());
         importAliasTargetPathId.has_value()) {
       return normalizeMapImportAliasPath(
           std::string(semanticProgramResolveCallTargetString(*semanticProgram,
                                                              *importAliasTargetPathId)));
     }
-    const std::string root = "/" + expr.name;
+    const std::string root = "/" + expr.name();
     if (semanticProgramLookupPublishedDefinition(*semanticProgram, root) != nullptr) {
       return root;
     }
     return scoped;
   }
   if (const auto importAliasTargetPathId =
-          semanticProgramLookupPublishedImportAliasTargetPathId(*semanticProgram, expr.name);
+          semanticProgramLookupPublishedImportAliasTargetPathId(*semanticProgram, expr.name());
       importAliasTargetPathId.has_value()) {
     return normalizeMapImportAliasPath(
         std::string(
             semanticProgramResolveCallTargetString(*semanticProgram, *importAliasTargetPathId)));
   }
-  return "/" + expr.name;
+  return "/" + expr.name();
 }
 
 bool isResidualSoaBridgeHelperName(std::string_view helperName) {
@@ -171,7 +171,7 @@ const Definition *preferExplicitExperimentalVectorHelperDefinition(
     const Expr &expr,
     const std::string &resolvedPath,
     const std::unordered_map<std::string, const Definition *> &defMap) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall ||
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall ||
       resolvedPath.rfind(experimentalCollectionSpecializedTypePrefix("vector", "Vector"), 0) != 0) {
     return nullptr;
   }
@@ -198,17 +198,17 @@ const Definition *preferExplicitExperimentalVectorHelperDefinition(
 }
 
 std::string resolveCallPathWithoutSemanticFallbackProbes(const Expr &expr) {
-  if (!expr.name.empty() && expr.name[0] == '/') {
-    return expr.name;
+  if (!expr.name().empty() && expr.name()[0] == '/') {
+    return expr.name();
   }
-  if (!expr.namespacePrefix.empty()) {
-    std::string scoped = expr.namespacePrefix;
+  if (!expr.namespacePrefix().empty()) {
+    std::string scoped = expr.namespacePrefix();
     if (!scoped.empty() && scoped.front() != '/') {
       scoped.insert(scoped.begin(), '/');
     }
-    return scoped + "/" + expr.name;
+    return scoped + "/" + expr.name();
   }
-  return "/" + expr.name;
+  return "/" + expr.name();
 }
 
 } // namespace
@@ -218,7 +218,7 @@ const Definition *resolveDefinitionCall(const Expr &callExpr,
                                         const ExprStringFn &resolveExprPath,
                                         const SemanticProgram *semanticProgram) {
   (void)semanticProgram;
-  if (callExpr.kind != Expr::Kind::Call || callExpr.isBinding || callExpr.isMethodCall ||
+  if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding || callExpr.isMethodCall ||
       !resolveExprPath) {
     return nullptr;
   }
@@ -233,7 +233,7 @@ const Definition *resolveDefinitionCall(const Expr &callExpr,
       resolvedDef != nullptr) {
     if (isStructDefinition(*resolvedDef) &&
         (!isStructConstructorCallShape(callExpr) ||
-         isBuiltinFileHandleCall(callExpr.templateArgs.size(), resolved))) {
+         isBuiltinFileHandleCall(callExpr.templateArgs().size(), resolved))) {
       return nullptr;
     }
     return resolvedDef;
@@ -259,7 +259,7 @@ const Definition *resolveDefinitionCall(const Expr &callExpr,
         rawDef != nullptr) {
       if (isStructDefinition(*rawDef) &&
           (!isStructConstructorCallShape(callExpr) ||
-           isBuiltinFileHandleCall(callExpr.templateArgs.size(), rawPath))) {
+           isBuiltinFileHandleCall(callExpr.templateArgs().size(), rawPath))) {
         return nullptr;
       }
       return rawDef;
@@ -327,7 +327,7 @@ bool validateSemanticProductDirectCallCoverage(
   };
 
   validateExpr = [&](const std::string &scopePath, const Expr &expr) {
-    if (expr.kind == Expr::Kind::Call && !expr.isMethodCall) {
+    if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall) {
       if (expr.semanticNodeId == 0) {
         error = "missing semantic-product direct-call semantic id: " +
                 describeSyntaxCallSite({scopePath, &expr});
@@ -407,8 +407,8 @@ bool validateSemanticProductDirectCallCoverage(
         const std::string resolvedPath = resolveCallPathFromPublishedLookups(expr, semanticProgram);
         if (!isBridgeHelperCall(semanticProgram, expr, resolvedPath) &&
             !resolvesToPublishedDefinitionFamilyTarget(semanticProgram, resolvedPath)) {
-          return validateExprs(scopePath, expr.args) &&
-                 validateExprs(scopePath, expr.bodyArguments);
+          return validateExprs(scopePath, expr.args()) &&
+                 validateExprs(scopePath, expr.bodyArguments());
         }
         return requireSemanticProductCallTarget(
             {
@@ -420,8 +420,7 @@ bool validateSemanticProductDirectCallCoverage(
             error);
       }
     }
-    return validateExprs(scopePath, expr.args) &&
-           validateExprs(scopePath, expr.bodyArguments);
+    return validateExprs(scopePath, expr.args()) && validateExprs(scopePath, expr.bodyArguments());
   };
 
   for (const auto &def : program.definitions) {
@@ -472,7 +471,7 @@ bool validateSemanticProductBridgePathCoverage(
   };
 
   validateExpr = [&](const std::string &scopePath, const Expr &expr) {
-    if (expr.kind == Expr::Kind::Call && !expr.isMethodCall) {
+    if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall) {
       const auto publishedChoiceId =
           semanticProgramLookupPublishedBridgePathChoiceId(*semanticProgram,
                                                            expr.semanticNodeId);
@@ -546,8 +545,8 @@ bool validateSemanticProductBridgePathCoverage(
                                           expr,
                                           SemanticProductCallTargetKind::BridgePathChoice,
                                           bridgeTarget)) {
-        return validateExprs(scopePath, expr.args) &&
-               validateExprs(scopePath, expr.bodyArguments);
+        return validateExprs(scopePath, expr.args()) &&
+               validateExprs(scopePath, expr.bodyArguments());
       }
       SemanticProductCallTarget directTarget;
       const bool hasDirectTarget = lookupSemanticProductCallTarget(
@@ -573,8 +572,7 @@ bool validateSemanticProductBridgePathCoverage(
             error);
       }
     }
-    return validateExprs(scopePath, expr.args) &&
-           validateExprs(scopePath, expr.bodyArguments);
+    return validateExprs(scopePath, expr.args()) && validateExprs(scopePath, expr.bodyArguments());
   };
 
   for (const auto &def : program.definitions) {
@@ -624,8 +622,7 @@ bool validateSemanticProductMethodCallCoverage(const Program &program,
   };
 
   validateExpr = [&](const std::string &scopePath, const Expr &expr) {
-    if (expr.kind == Expr::Kind::Call && expr.isMethodCall &&
-        !expr.isFieldAccess) {
+    if (expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.isFieldAccess) {
       if (expr.semanticNodeId == 0) {
         error = "missing semantic-product method-call semantic id: " +
                 describeSyntaxCallSite({scopePath, &expr});
@@ -718,8 +715,7 @@ bool validateSemanticProductMethodCallCoverage(const Program &program,
         return false;
       }
     }
-    return validateExprs(scopePath, expr.args) &&
-           validateExprs(scopePath, expr.bodyArguments);
+    return validateExprs(scopePath, expr.args()) && validateExprs(scopePath, expr.bodyArguments());
   };
 
   for (const auto &def : program.definitions) {
@@ -794,7 +790,7 @@ ExprStringFn makeResolveCallPathFromScope(
         return bridgeTarget.resolvedPath;
       }
     }
-    if (semanticProgram != nullptr && expr.kind == Expr::Kind::Call) {
+    if (semanticProgram != nullptr && expr.kind() == Expr::Kind::Call) {
       if (expr.isMethodCall) {
         SemanticProductCallTarget methodTarget;
         if (lookupSemanticProductCallTarget(semanticMeaning,
@@ -849,39 +845,39 @@ std::string resolveCallPathFromScope(
     const Expr &expr,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases) {
-  if (!expr.name.empty() && expr.name[0] == '/') {
-    return expr.name;
+  if (!expr.name().empty() && expr.name()[0] == '/') {
+    return expr.name();
   }
-  if (!expr.namespacePrefix.empty()) {
-    std::string scoped = expr.namespacePrefix;
+  if (!expr.namespacePrefix().empty()) {
+    std::string scoped = expr.namespacePrefix();
     if (!scoped.empty() && scoped.front() != '/') {
       scoped.insert(scoped.begin(), '/');
     }
-    scoped += "/" + expr.name;
+    scoped += "/" + expr.name();
     if (defMap.count(scoped) > 0) {
       return scoped;
     }
-    auto importIt = importAliases.find(expr.name);
+    auto importIt = importAliases.find(expr.name());
     if (importIt != importAliases.end()) {
       return normalizeMapImportAliasPath(importIt->second);
     }
-    const std::string root = "/" + expr.name;
+    const std::string root = "/" + expr.name();
     if (defMap.count(root) > 0) {
       return root;
     }
     return scoped;
   }
-  auto importIt = importAliases.find(expr.name);
+  auto importIt = importAliases.find(expr.name());
   if (importIt != importAliases.end()) {
     return normalizeMapImportAliasPath(importIt->second);
   }
-  return "/" + expr.name;
+  return "/" + expr.name();
 }
 
 bool isTailCallCandidate(const Expr &expr,
                          const std::unordered_map<std::string, const Definition *> &defMap,
                          const ExprStringFn &resolveExprPath) {
-  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || !resolveExprPath) {
+  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || !resolveExprPath) {
     return false;
   }
   const std::string targetPath = resolveExprPath(expr);
@@ -895,8 +891,8 @@ bool hasTailExecutionCandidate(const std::vector<Expr> &statements,
     return false;
   }
   const Expr &lastStmt = statements.back();
-  if (isReturnCall(lastStmt) && lastStmt.args.size() == 1) {
-    return isTailCallCandidateFn(lastStmt.args.front());
+  if (isReturnCall(lastStmt) && lastStmt.args().size() == 1) {
+    return isTailCallCandidateFn(lastStmt.args().front());
   }
   return definitionReturnsVoid && isTailCallCandidateFn(lastStmt);
 }

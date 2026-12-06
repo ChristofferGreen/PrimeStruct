@@ -66,7 +66,7 @@ inline bool resolveSpecializedExperimentalSoaVectorStructPathFromTypeText(
 inline std::string describeBindingSite(const std::string &scopePath,
                                 const std::string &siteKind,
                                 const Expr &expr) {
-  const std::string displayName = expr.name.empty() ? "<unnamed>" : expr.name;
+  const std::string displayName = expr.name().empty() ? "<unnamed>" : expr.name();
   return scopePath + " -> " + siteKind + " " + displayName;
 }
 
@@ -315,18 +315,18 @@ inline std::string arrayExtentBindingResolvedPath(std::string_view scopePath,
 }
 
 inline std::optional<int64_t> arrayExtentSignedLiteralValue(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Literal || expr.isUnsigned) {
+  if (expr.kind() != Expr::Kind::Literal || expr.isUnsigned) {
     return std::nullopt;
   }
   if (expr.intWidth == 64) {
-    return static_cast<int64_t>(expr.literalValue);
+    return static_cast<int64_t>(expr.literalValue());
   }
-  return static_cast<int32_t>(expr.literalValue);
+  return static_cast<int32_t>(expr.literalValue());
 }
 
 inline std::string arrayExtentOperandText(const Expr &expr) {
-  if (expr.kind == Expr::Kind::Name) {
-    return expr.name;
+  if (expr.kind() == Expr::Kind::Name) {
+    return expr.name();
   }
   if (const auto literal = arrayExtentSignedLiteralValue(expr)) {
     return std::to_string(*literal);
@@ -340,9 +340,9 @@ inline void collectArrayExtentExpressionsForBindings(
     std::unordered_map<std::string, std::string> &extentExpressionsByResolvedPath) {
   for (const Expr &expr : exprs) {
     collectArrayExtentExpressionsForBindings(
-        scopePath, expr.args, extentExpressionsByResolvedPath);
+        scopePath, expr.args(), extentExpressionsByResolvedPath);
     collectArrayExtentExpressionsForBindings(
-        scopePath, expr.bodyArguments, extentExpressionsByResolvedPath);
+        scopePath, expr.bodyArguments(), extentExpressionsByResolvedPath);
   }
 }
 

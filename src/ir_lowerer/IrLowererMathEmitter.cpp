@@ -41,11 +41,11 @@ bool checkUnaryFloatArgument(const Expr &expr,
                              const LocalMap &locals,
                              LocalInfo::ValueKind &argKind,
                              std::string &error) {
-  if (expr.args.size() != 1) {
+  if (expr.args().size() != 1) {
     error = name + " requires exactly one argument";
     return false;
   }
-  argKind = inferExprKind(expr.args.front(), locals);
+  argKind = inferExprKind(expr.args().front(), locals);
   if (!isFloatValueKind(argKind)) {
     error = name + " requires float argument";
     return false;
@@ -60,7 +60,7 @@ bool argsMixSignedAndUnsigned(const std::vector<Expr> &args,
   bool sawSigned = false;
   for (const auto &arg : args) {
     LocalInfo::ValueKind kind = inferExprKind(arg, locals);
-    if (arg.kind == Expr::Kind::Literal && arg.isUnsigned) {
+    if (arg.kind() == Expr::Kind::Literal && arg.isUnsigned) {
       sawUnsigned = true;
     }
     if (kind == LocalInfo::ValueKind::UInt64 || kind == LocalInfo::ValueKind::UInt8) {

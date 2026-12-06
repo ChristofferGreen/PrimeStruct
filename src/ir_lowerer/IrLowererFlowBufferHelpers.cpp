@@ -73,25 +73,25 @@ bool resolveBufferInitInfo(const Expr &expr,
                            const std::function<LocalInfo::ValueKind(const std::string &)> &resolveValueKind,
                            BufferInitInfo &out,
                            std::string &error) {
-  if (expr.templateArgs.size() != 1) {
+  if (expr.templateArgs().size() != 1) {
     error = "buffer requires exactly one template argument";
     return false;
   }
-  if (expr.args.size() != 1) {
+  if (expr.args().size() != 1) {
     error = "buffer requires exactly one argument";
     return false;
   }
-  if (expr.args.front().kind != Expr::Kind::Literal || expr.args.front().isUnsigned ||
-      expr.args.front().intWidth == 64) {
+  if (expr.args().front().kind() != Expr::Kind::Literal || expr.args().front().isUnsigned ||
+      expr.args().front().intWidth == 64) {
     error = "buffer requires constant i32 size";
     return false;
   }
-  const int64_t count64 = static_cast<int64_t>(expr.args.front().literalValue);
+  const int64_t count64 = static_cast<int64_t>(expr.args().front().literalValue());
   if (count64 < 0 || count64 > std::numeric_limits<int32_t>::max()) {
     error = "buffer size out of range";
     return false;
   }
-  const LocalInfo::ValueKind elemKind = resolveValueKind(expr.templateArgs.front());
+  const LocalInfo::ValueKind elemKind = resolveValueKind(expr.templateArgs().front());
   if (elemKind == LocalInfo::ValueKind::Unknown || elemKind == LocalInfo::ValueKind::String) {
     error = "buffer requires numeric/bool element type";
     return false;
@@ -117,18 +117,18 @@ bool resolveBufferLoadInfo(
     const std::function<LocalInfo::ValueKind(const Expr &)> &inferExprKind,
     BufferLoadInfo &out,
     std::string &error) {
-  if (expr.args.size() != 2) {
+  if (expr.args().size() != 2) {
     error = "buffer_load requires buffer and index";
     return false;
   }
 
   LocalInfo::ValueKind elemKind = LocalInfo::ValueKind::Unknown;
-  const std::optional<LocalInfo::ValueKind> localKind = resolveBufferElemKind(expr.args[0]);
+  const std::optional<LocalInfo::ValueKind> localKind = resolveBufferElemKind(expr.args()[0]);
   if (localKind.has_value()) {
     elemKind = *localKind;
-  } else if (expr.args[0].kind == Expr::Kind::Call) {
-    if (isSimpleCallName(expr.args[0], "buffer") && expr.args[0].templateArgs.size() == 1) {
-      elemKind = resolveValueKind(expr.args[0].templateArgs.front());
+  } else if (expr.args()[0].kind() == Expr::Kind::Call) {
+    if (isSimpleCallName(expr.args()[0], "buffer") && expr.args()[0].templateArgs().size() == 1) {
+      elemKind = resolveValueKind(expr.args()[0].templateArgs().front());
     }
   }
   if (elemKind == LocalInfo::ValueKind::Unknown || elemKind == LocalInfo::ValueKind::String) {
@@ -136,7 +136,7 @@ bool resolveBufferLoadInfo(
     return false;
   }
 
-  const LocalInfo::ValueKind indexKind = normalizeIndexKind(inferExprKind(expr.args[1]));
+  const LocalInfo::ValueKind indexKind = normalizeIndexKind(inferExprKind(expr.args()[1]));
   if (!isSupportedIndexKind(indexKind)) {
     error = "buffer_load requires integer index";
     return false;
@@ -153,13 +153,13 @@ bool emitBufferLoadCall(const Expr &expr,
                         const std::function<int32_t()> &allocTempLocal,
                         const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
   const int32_t ptrLocal = allocTempLocal();
-  if (!emitExpr(expr.args[0])) {
+  if (!emitExpr(expr.args()[0])) {
     return false;
   }
   emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
 
   const int32_t indexLocal = allocTempLocal();
-  if (!emitExpr(expr.args[1])) {
+  if (!emitExpr(expr.args()[1])) {
     return false;
   }
   emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
@@ -213,22 +213,22 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
                       inferSemanticBufferElementKind(bufferExpr, semanticProductTargets)) {
                 return *semanticKind;
               }
-              if (bufferExpr.kind == Expr::Kind::Name) {
-                auto it = localsIn.find(bufferExpr.name);
+              if (bufferExpr.kind() == Expr::Kind::Name) {
+                auto it = localsIn.find(bufferExpr.name());
                 if (it == localsIn.end() || it->second.kind != LocalInfo::Kind::Buffer) {
                   return std::nullopt;
                 }
                 return it->second.valueKind;
               }
-              if (bufferExpr.kind == Expr::Kind::Call && isSimpleCallName(bufferExpr, "dereference") &&
-                  bufferExpr.args.size() == 1) {
-                const Expr &targetExpr = bufferExpr.args.front();
-                if (targetExpr.kind == Expr::Kind::Name) {
+              if (bufferExpr.kind() == Expr::Kind::Call &&
+                  isSimpleCallName(bufferExpr, "dereference") && bufferExpr.args().size() == 1) {
+                const Expr &targetExpr = bufferExpr.args().front();
+                if (targetExpr.kind() == Expr::Kind::Name) {
                   if (const auto semanticKind =
                           inferSemanticBufferElementKind(targetExpr, semanticProductTargets)) {
                     return *semanticKind;
                   }
-                  auto it = localsIn.find(targetExpr.name);
+                  auto it = localsIn.find(targetExpr.name());
                   if (it != localsIn.end() &&
                       ((it->second.kind == LocalInfo::Kind::Reference && it->second.referenceToBuffer) ||
                        (it->second.kind == LocalInfo::Kind::Pointer && it->second.pointerToBuffer))) {
@@ -236,11 +236,11 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
                   }
                 }
                 std::string derefAccessName;
-                if (targetExpr.kind == Expr::Kind::Call &&
+                if (targetExpr.kind() == Expr::Kind::Call &&
                     getBuiltinArrayAccessName(targetExpr, derefAccessName) &&
-                    targetExpr.args.size() == 2 &&
-                    targetExpr.args.front().kind == Expr::Kind::Name) {
-                  auto it = localsIn.find(targetExpr.args.front().name);
+                    targetExpr.args().size() == 2 &&
+                    targetExpr.args().front().kind() == Expr::Kind::Name) {
+                  auto it = localsIn.find(targetExpr.args().front().name());
                   if (it != localsIn.end() && it->second.isArgsPack &&
                       ((it->second.argsPackElementKind == LocalInfo::Kind::Reference &&
                         it->second.referenceToBuffer) ||
@@ -251,11 +251,11 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
                 }
               }
               std::string accessName;
-              if (bufferExpr.kind == Expr::Kind::Call &&
+              if (bufferExpr.kind() == Expr::Kind::Call &&
                   getBuiltinArrayAccessName(bufferExpr, accessName) &&
-                  bufferExpr.args.size() == 2 &&
-                  bufferExpr.args.front().kind == Expr::Kind::Name) {
-                auto it = localsIn.find(bufferExpr.args.front().name);
+                  bufferExpr.args().size() == 2 &&
+                  bufferExpr.args().front().kind() == Expr::Kind::Name) {
+                auto it = localsIn.find(bufferExpr.args().front().name());
                 if (it != localsIn.end() && it->second.isArgsPack &&
                     it->second.argsPackElementKind == LocalInfo::Kind::Buffer) {
                   return it->second.valueKind;

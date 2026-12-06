@@ -22,7 +22,7 @@ std::string joinTemplateArgs(const std::vector<std::string> &args) {
 
 std::string bindingTypeName(const Expr &expr) {
   std::string typeName;
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "mut" || transform.name == "copy" || transform.name == "move" ||
         transform.name == "restrict" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" ||
@@ -66,10 +66,10 @@ std::string bindingTypeName(const Expr &expr) {
 }
 
 bool isAssignCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
-  std::string name = expr.name;
+  std::string name = expr.name();
   if (!name.empty() && name[0] == '/') {
     name.erase(0, 1);
   }
@@ -83,17 +83,17 @@ bool isAssignCall(const Expr &expr) {
 }
 
 bool isReturnCall(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
-  return isSingleSegmentName(expr.name, call_names::Return);
+  return isSingleSegmentName(expr.name(), call_names::Return);
 }
 
 bool isSimpleCallName(const Expr &expr, const char *nameToMatch) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
-  return matchSimpleCallName(expr.name,
+  return matchSimpleCallName(expr.name(),
                              {},
                              nameToMatch == nullptr ? std::string_view()
                                                     : std::string_view(nameToMatch),
@@ -105,11 +105,11 @@ bool isIfCall(const Expr &expr) {
 }
 
 bool getBuiltinComparisonName(const Expr &expr, std::string &out) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string name;
-  if (!readSingleSegmentName(expr.name, name)) {
+  if (!readSingleSegmentName(expr.name(), name)) {
     return false;
   }
   if (name == "greater_than" || name == "less_than" || name == "equal" || name == "not_equal" ||
@@ -121,11 +121,11 @@ bool getBuiltinComparisonName(const Expr &expr, std::string &out) {
 }
 
 bool getBuiltinOperatorName(const Expr &expr, std::string &out) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string name;
-  if (!readSingleSegmentName(expr.name, name)) {
+  if (!readSingleSegmentName(expr.name(), name)) {
     return false;
   }
   if (name == "plus" || name == "minus" || name == "multiply" || name == "divide" || name == "negate") {
@@ -136,31 +136,31 @@ bool getBuiltinOperatorName(const Expr &expr, std::string &out) {
 }
 
 bool getBuiltinClampName(const Expr &expr, std::string &out) {
-  return expr.kind == Expr::Kind::Call && !expr.name.empty() &&
-         classifyMathName(expr.name, out, {true}, MathFamily::Clamp);
+  return expr.kind() == Expr::Kind::Call && !expr.name().empty() &&
+         classifyMathName(expr.name(), out, {true}, MathFamily::Clamp);
 }
 
 bool getBuiltinMinMaxName(const Expr &expr, std::string &out) {
-  return expr.kind == Expr::Kind::Call && !expr.name.empty() &&
-         classifyMathName(expr.name, out, {true}, MathFamily::MinMax);
+  return expr.kind() == Expr::Kind::Call && !expr.name().empty() &&
+         classifyMathName(expr.name(), out, {true}, MathFamily::MinMax);
 }
 
 bool getBuiltinAbsSignName(const Expr &expr, std::string &out) {
-  return expr.kind == Expr::Kind::Call && !expr.name.empty() &&
-         classifyMathName(expr.name, out, {true}, MathFamily::AbsSign);
+  return expr.kind() == Expr::Kind::Call && !expr.name().empty() &&
+         classifyMathName(expr.name(), out, {true}, MathFamily::AbsSign);
 }
 
 bool getBuiltinSaturateName(const Expr &expr, std::string &out) {
-  return expr.kind == Expr::Kind::Call && !expr.name.empty() &&
-         classifyMathName(expr.name, out, {true}, MathFamily::Saturate);
+  return expr.kind() == Expr::Kind::Call && !expr.name().empty() &&
+         classifyMathName(expr.name(), out, {true}, MathFamily::Saturate);
 }
 
 bool getBuiltinConvertName(const Expr &expr, std::string &out) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string name;
-  if (!readSingleSegmentName(expr.name, name)) {
+  if (!readSingleSegmentName(expr.name(), name)) {
     return false;
   }
   if (name == "convert") {

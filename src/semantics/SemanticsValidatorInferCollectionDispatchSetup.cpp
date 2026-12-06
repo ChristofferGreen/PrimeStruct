@@ -123,8 +123,8 @@ void TypeCheckerInference::prepareInferCollectionDispatchSetup(
   auto getCanonicalKeyValueAccessHelperNameForDispatch =
       [&](const Expr &candidate, std::string &helperNameOut) -> bool {
         helperNameOut.clear();
-        if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall ||
-            candidate.args.size() != 2 || candidate.name.empty()) {
+        if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
+            candidate.args().size() != 2 || candidate.name().empty()) {
           return false;
         }
         if (getBuiltinArrayAccessName(candidate, helperNameOut)) {
@@ -139,18 +139,18 @@ void TypeCheckerInference::prepareInferCollectionDispatchSetup(
           helperNameOut = resolvedKeyValueHelperName;
           return true;
         }
-        std::string namespacePrefix = candidate.namespacePrefix;
+        std::string namespacePrefix = candidate.namespacePrefix();
         if (!namespacePrefix.empty() && namespacePrefix.front() == '/') {
           namespacePrefix.erase(namespacePrefix.begin());
         }
         if (namespacePrefix == canonicalKeyValueHelperNamespace() &&
-            isCanonicalKeyValueAccessHelperName(candidate.name)) {
-          helperNameOut = candidate.name;
+            isCanonicalKeyValueAccessHelperName(candidate.name())) {
+          helperNameOut = candidate.name();
           return true;
         }
-        if (candidate.name.find('/') == std::string::npos &&
-            isCanonicalKeyValueAccessHelperName(candidate.name)) {
-          helperNameOut = candidate.name;
+        if (candidate.name().find('/') == std::string::npos &&
+            isCanonicalKeyValueAccessHelperName(candidate.name())) {
+          helperNameOut = candidate.name();
           return true;
         }
         return false;
@@ -175,7 +175,7 @@ void TypeCheckerInference::prepareInferCollectionDispatchSetup(
       !expr.isMethodCall && nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity") &&
       stdNamespacedVectorCapacityHelperAvailableForInfer;
   const bool isInferBuiltinSingleArgCapacityLike =
-      isInferBuiltinCapacityLike && expr.args.size() == 1;
+      isInferBuiltinCapacityLike && expr.args().size() == 1;
   setupOut.isStdNamespacedVectorAccessSpelling =
       setupOut.hasBuiltinAccessSpelling && !expr.isMethodCall &&
       (isStdNamespacedVectorCompatibilityHelperPath(resolvedCalleePath, "at") ||
@@ -201,19 +201,19 @@ void TypeCheckerInference::prepareInferCollectionDispatchSetup(
       isKeyValueAccessCompatibilityPath(resolved) &&
       !isKeyValueNamespacedAccessCompatibilityCall;
   setupOut.shouldAllowStdAccessCompatibilityFallback = false;
-  if (setupOut.isStdNamespacedVectorAccessSpelling && expr.args.size() == 2) {
+  if (setupOut.isStdNamespacedVectorAccessSpelling && expr.args().size() == 2) {
     size_t receiverIndex = 0;
-    if (hasNamedArguments(expr.argNames)) {
-      for (size_t i = 0; i < expr.args.size(); ++i) {
-        if (i < expr.argNames.size() && expr.argNames[i].has_value() &&
-            *expr.argNames[i] == "values") {
+    if (hasNamedArguments(expr.argNames())) {
+      for (size_t i = 0; i < expr.args().size(); ++i) {
+        if (i < expr.argNames().size() && expr.argNames()[i].has_value() &&
+            *expr.argNames()[i] == "values") {
           receiverIndex = i;
           break;
         }
       }
     }
-    if (receiverIndex < expr.args.size()) {
-      const Expr &receiverExpr = expr.args[receiverIndex];
+    if (receiverIndex < expr.args().size()) {
+      const Expr &receiverExpr = expr.args()[receiverIndex];
       std::string elemType;
       const bool isNonVectorCompatibilityReceiver =
           (builtinCollectionDispatchResolvers.resolveArgsPackAccessTarget != nullptr &&
@@ -272,7 +272,7 @@ void TypeCheckerInference::prepareInferCollectionDispatchSetup(
   };
 
   setupOut.builtinCollectionCountCapacityDispatchContext.isCountLike =
-      nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "count") && expr.args.size() == 1 &&
+      nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "count") && expr.args().size() == 1 &&
       !nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(
           expr, builtinCollectionDispatchResolvers) &&
       (!isStdNamespacedVectorCountCall || shouldBuiltinValidateStdNamespacedVectorCountCall);
@@ -287,7 +287,7 @@ void TypeCheckerInference::prepareInferCollectionDispatchSetup(
 
   const bool hasResolvedDefinition = state_.defMap.find(resolved) != state_.defMap.end();
   const std::string normalizedCallName = [&]() {
-    std::string normalized = expr.name;
+    std::string normalized = expr.name();
     if (!normalized.empty() && normalized.front() == '/') {
       normalized.erase(normalized.begin());
     }
@@ -313,7 +313,7 @@ void TypeCheckerInference::prepareInferCollectionDispatchSetup(
 
   const bool isDirectBuiltinCountCapacityCountCall =
       !expr.isMethodCall && nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "count") &&
-      !expr.args.empty() &&
+      !expr.args().empty() &&
       !nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(
           expr, builtinCollectionDispatchResolvers) &&
       (!isStdNamespacedVectorCountCall || shouldBuiltinValidateStdNamespacedVectorCountCall) &&
@@ -328,10 +328,9 @@ void TypeCheckerInference::prepareInferCollectionDispatchSetup(
   setupOut.builtinCollectionDirectCountCapacityContext.countHelperName =
       setupOut.builtinCollectionCountCapacityDispatchContext.countHelperName;
   setupOut.builtinCollectionDirectCountCapacityContext.isDirectCountSingleArg =
-      isDirectBuiltinCountCapacityCountCall && expr.args.size() == 1;
+      isDirectBuiltinCountCapacityCountCall && expr.args().size() == 1;
   setupOut.builtinCollectionDirectCountCapacityContext.isDirectCapacityCall =
-      isInferBuiltinCapacityLike &&
-      !expr.args.empty() &&
+      isInferBuiltinCapacityLike && !expr.args().empty() &&
       inferBuiltinCapacityCallTargetsDirectReceiver;
   setupOut.builtinCollectionDirectCountCapacityContext
       .isDirectCapacitySingleArg =

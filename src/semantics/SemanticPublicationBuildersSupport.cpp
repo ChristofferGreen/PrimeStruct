@@ -288,23 +288,23 @@ std::string scanTransformsForSoftwareNumeric(const std::vector<Transform> &trans
 }
 
 std::string scanExprForSoftwareNumeric(const Expr &expr) {
-  std::string found = scanTransformsForSoftwareNumeric(expr.transforms);
+  std::string found = scanTransformsForSoftwareNumeric(expr.transforms());
   if (!found.empty()) {
     return found;
   }
-  for (const auto &arg : expr.templateArgs) {
+  for (const auto &arg : expr.templateArgs()) {
     found = findSoftwareNumericType(arg);
     if (!found.empty()) {
       return found;
     }
   }
-  for (const auto &arg : expr.args) {
+  for (const auto &arg : expr.args()) {
     found = scanExprForSoftwareNumeric(arg);
     if (!found.empty()) {
       return found;
     }
   }
-  for (const auto &arg : expr.bodyArguments) {
+  for (const auto &arg : expr.bodyArguments()) {
     found = scanExprForSoftwareNumeric(arg);
     if (!found.empty()) {
       return found;
@@ -314,18 +314,17 @@ std::string scanExprForSoftwareNumeric(const Expr &expr) {
 }
 
 std::string scanExprForRuntimeReflectionQuery(const Expr &expr) {
-  if (expr.kind == Expr::Kind::Call &&
-      (isReflectionMetadataQueryPath(expr.name) ||
-       isRuntimeReflectionPath(expr.name))) {
-    return expr.name;
+  if (expr.kind() == Expr::Kind::Call &&
+      (isReflectionMetadataQueryPath(expr.name()) || isRuntimeReflectionPath(expr.name()))) {
+    return expr.name();
   }
-  for (const auto &arg : expr.args) {
+  for (const auto &arg : expr.args()) {
     std::string found = scanExprForRuntimeReflectionQuery(arg);
     if (!found.empty()) {
       return found;
     }
   }
-  for (const auto &arg : expr.bodyArguments) {
+  for (const auto &arg : expr.bodyArguments()) {
     std::string found = scanExprForRuntimeReflectionQuery(arg);
     if (!found.empty()) {
       return found;

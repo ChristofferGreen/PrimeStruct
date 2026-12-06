@@ -40,13 +40,13 @@ struct EffectTestHarness {
         paramsByDef,
         structNames,
         [](const Expr &expr) {
-          if (expr.name.rfind('/', 0) == 0) {
-            return expr.name;
+          if (expr.name().rfind('/', 0) == 0) {
+            return expr.name();
           }
-          if (!expr.namespacePrefix.empty() && expr.namespacePrefix != "/") {
-            return expr.namespacePrefix + "/" + expr.name;
+          if (!expr.namespacePrefix().empty() && expr.namespacePrefix() != "/") {
+            return expr.namespacePrefix() + "/" + expr.name();
           }
-          return "/" + expr.name;
+          return "/" + expr.name();
         },
         [this](const Expr &, std::string message) {
           diagnostics.push_back(std::move(message));
@@ -127,10 +127,10 @@ TEST_CASE("EffectChecker validates capabilities and execution subsets") {
   CHECK(harness.diagnostics.back() == "capability requires matching effect on /worker: heap_alloc");
 
   Expr callExpr;
-  callExpr.kind = Expr::Kind::Call;
-  callExpr.name = "step";
-  callExpr.transforms = {makeTransform("effects", {"file_read"}),
-                         makeTransform("capabilities", {"file_read"})};
+  callExpr.setKind(Expr::Kind::Call);
+  callExpr.setName("step");
+  callExpr.mutableTransforms() = {makeTransform("effects", {"file_read"}),
+                                  makeTransform("capabilities", {"file_read"})};
   std::unordered_set<std::string> resolvedExecutionEffects;
   CHECK(checker.resolveExecutionEffects(callExpr, activeEffects, resolvedExecutionEffects));
   CHECK(resolvedExecutionEffects == std::unordered_set<std::string>{"file_read"});
@@ -142,7 +142,7 @@ TEST_CASE("EffectChecker validates capabilities and execution subsets") {
   }
 
   harness.diagnostics.clear();
-  callExpr.transforms = {makeTransform("effects", {"gpu_dispatch"})};
+  callExpr.mutableTransforms() = {makeTransform("effects", {"gpu_dispatch"})};
   CHECK_FALSE(checker.resolveExecutionEffects(callExpr, activeEffects, resolvedExecutionEffects));
   REQUIRE(harness.diagnostics.size() == 1);
   CHECK(harness.diagnostics.back() ==
@@ -181,8 +181,8 @@ TEST_CASE("EffectChecker validates callee effects and records effect demand grap
   EffectCallerContext caller{callerActive, callerDef.fullPath, &callerDef, nullptr};
 
   Expr callExpr;
-  callExpr.kind = Expr::Kind::Call;
-  callExpr.name = "writer";
+  callExpr.setKind(Expr::Kind::Call);
+  callExpr.setName("writer");
   CHECK_FALSE(checker.validateCalleeEffects(callExpr, harness.program.definitions[1], caller));
   REQUIRE(harness.diagnostics.size() == 1);
   CHECK(harness.diagnostics.back() == "/writer requires heap_alloc effect in /caller");
@@ -230,13 +230,13 @@ TEST_CASE("EffectChecker checks function box effects and EffectCeiling integrati
   REQUIRE(checker.initializeDefaultEffects({"io_out"}, {"io_out"}));
 
   Expr fnRef;
-  fnRef.kind = Expr::Kind::Name;
-  fnRef.name = "/Closure";
+  fnRef.setKind(Expr::Kind::Name);
+  fnRef.setName("/Closure");
 
   Expr boxCall;
-  boxCall.kind = Expr::Kind::Call;
-  boxCall.name = "/__fn_box_0";
-  boxCall.args = {fnRef};
+  boxCall.setKind(Expr::Kind::Call);
+  boxCall.setName("/__fn_box_0");
+  boxCall.mutableArgs() = {fnRef};
 
   const std::unordered_set<std::string> activeEffects = {"io_out"};
   EffectCallerContext caller{activeEffects, "/main", nullptr, nullptr};
@@ -250,8 +250,8 @@ TEST_CASE("EffectChecker checks function box effects and EffectCeiling integrati
   mainDef.fullPath = "/main";
   mainDef.transforms = {makeTransform("effects", {"file_write"})};
   Expr callNode;
-  callNode.kind = Expr::Kind::Call;
-  callNode.name = "helper";
+  callNode.setKind(Expr::Kind::Call);
+  callNode.setName("helper");
   callNode.sourceLine = 10;
   mainDef.statements = {callNode};
 

@@ -33,15 +33,20 @@ void rewriteExperimentalAssignTargetValue(Expr &callExpr,
                                           const std::string &namespacePrefix,
                                           Context &ctx,
                                           RewriteTargetValueFn &&rewriteTargetValueForType) {
-  if (!semantics::isAssignCall(callExpr) || callExpr.args.size() != 2) {
+  if (!semantics::isAssignCall(callExpr) || callExpr.args().size() != 2) {
     return;
   }
   std::string targetTypeText;
-  if (!resolveExperimentalConstructorTargetTypeText(
-          callExpr.args.front(), params, locals, allowMathBare, namespacePrefix, ctx, targetTypeText)) {
+  if (!resolveExperimentalConstructorTargetTypeText(callExpr.args().front(),
+                                                    params,
+                                                    locals,
+                                                    allowMathBare,
+                                                    namespacePrefix,
+                                                    ctx,
+                                                    targetTypeText)) {
     return;
   }
-  (void)rewriteTargetValueForType(targetTypeText, callExpr.args[1]);
+  (void)rewriteTargetValueForType(targetTypeText, callExpr.mutableArgs()[1]);
 }
 
 template <typename RewriteTargetValueFn>
@@ -52,15 +57,20 @@ void rewriteExperimentalInitTargetValue(Expr &callExpr,
                                         const std::string &namespacePrefix,
                                         Context &ctx,
                                         RewriteTargetValueFn &&rewriteTargetValueForType) {
-  if (!semantics::isSimpleCallName(callExpr, "init") || callExpr.args.size() != 2) {
+  if (!semantics::isSimpleCallName(callExpr, "init") || callExpr.args().size() != 2) {
     return;
   }
   std::string targetTypeText;
-  if (!resolveExperimentalConstructorTargetTypeText(
-          callExpr.args.front(), params, locals, allowMathBare, namespacePrefix, ctx, targetTypeText)) {
+  if (!resolveExperimentalConstructorTargetTypeText(callExpr.args().front(),
+                                                    params,
+                                                    locals,
+                                                    allowMathBare,
+                                                    namespacePrefix,
+                                                    ctx,
+                                                    targetTypeText)) {
     return;
   }
-  (void)rewriteTargetValueForType(targetTypeText, callExpr.args[1]);
+  (void)rewriteTargetValueForType(targetTypeText, callExpr.mutableArgs()[1]);
 }
 
 } // namespace primec

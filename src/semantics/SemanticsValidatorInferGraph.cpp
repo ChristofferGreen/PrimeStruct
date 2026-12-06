@@ -418,27 +418,27 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
         graphLocalAutoBindingKey(def.fullPath, sourceLine, sourceColumn);
     const bool isStructFieldOmittedEnvelope = state_.structNames.count(def.fullPath) > 0 &&
                                               !hasExplicitBindingTypeTransform(bindingExpr) &&
-                                              bindingExpr.args.size() == 1;
+                                              bindingExpr.args().size() == 1;
     if (isStructFieldOmittedEnvelope) {
       return true;
     }
-    if (bindingExpr.args.size() != 1) {
+    if (bindingExpr.args().size() != 1) {
       return dependencyCountFind(bindingKey) != nullptr;
     }
-    const Expr &initializer = bindingExpr.args.front();
-    if (initializer.kind != Expr::Kind::Call || initializer.isBinding) {
+    const Expr &initializer = bindingExpr.args().front();
+    if (initializer.kind() != Expr::Kind::Call || initializer.isBinding) {
       return true;
     }
     if (isIfCall(initializer) || isMatchCall(initializer) ||
         nameResolver_.isBuiltinBlockCall(initializer)) {
       return true;
     }
-    if (initializer.isMethodCall && !initializer.args.empty()) {
-      const Expr &receiver = initializer.args.front();
-      if (receiver.kind == Expr::Kind::Name &&
-          normalizeBindingTypeName(receiver.name) == "Result" &&
-          (initializer.name == "map" || initializer.name == "and_then" ||
-           initializer.name == "map2")) {
+    if (initializer.isMethodCall && !initializer.args().empty()) {
+      const Expr &receiver = initializer.args().front();
+      if (receiver.kind() == Expr::Kind::Name &&
+          normalizeBindingTypeName(receiver.name()) == "Result" &&
+          (initializer.name() == "map" || initializer.name() == "and_then" ||
+           initializer.name() == "map2")) {
         return true;
       }
     }
@@ -455,7 +455,7 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
                                    const Expr &bindingExpr,
                                    BindingInfo &bindingOut) {
     const std::string namespacePrefix =
-        bindingExpr.namespacePrefix.empty() ? def.namespacePrefix : bindingExpr.namespacePrefix;
+        bindingExpr.namespacePrefix().empty() ? def.namespacePrefix : bindingExpr.namespacePrefix();
     std::optional<std::string> restrictType;
     if (!withPreservedError([&]() {
           return parseBindingInfo(bindingExpr,
@@ -471,11 +471,11 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
     }
     const bool hasExplicitType = hasExplicitBindingTypeTransform(bindingExpr);
     const bool explicitAutoType = hasExplicitType && normalizeBindingTypeName(bindingOut.typeName) == "auto";
-    if (bindingExpr.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
+    if (bindingExpr.args().size() == 1 && (!hasExplicitType || explicitAutoType)) {
       BindingInfo inferred = bindingOut;
       if (withPreservedError([&]() {
             return inferBindingTypeFromInitializer(
-                bindingExpr.args.front(), defParams, activeLocals, inferred, &bindingExpr);
+                bindingExpr.args().front(), defParams, activeLocals, inferred, &bindingExpr);
           })) {
         bindingOut = std::move(inferred);
       }
@@ -488,7 +488,7 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
         *restrictType, bindingOut.typeName, bindingOut.typeTemplateArg, hasTemplate, namespacePrefix);
   };
   auto isLocalAutoCandidate = [&](const Expr &bindingExpr) {
-    for (const auto &transform : bindingExpr.transforms) {
+    for (const auto &transform : bindingExpr.transforms()) {
       if (transform.name == "effects" || transform.name == "capabilities") {
         continue;
       }
@@ -521,22 +521,22 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
     if (expr.isBinding) {
       // The value of a binding that is initialized by a block (a unit arm of a value `pick`) is a local of that
       // block, so the block's scope stays open until the binding's type is inferred.
-      const bool blockInitializer = expr.args.size() == 1 &&
-                                    nameResolver_.isBuiltinBlockCall(expr.args.front()) &&
-                                    expr.args.front().hasBodyArguments;
+      const bool blockInitializer = expr.args().size() == 1 &&
+                                    nameResolver_.isBuiltinBlockCall(expr.args().front()) &&
+                                    expr.args().front().hasBodyArguments;
       std::optional<ActiveLocalBindings::Scope> initializerBlockScope;
       if (blockInitializer) {
         initializerBlockScope.emplace(activeLocals);
-        visitExprSequence(def, defParams, expr.args.front().bodyArguments, activeLocals);
+        visitExprSequence(def, defParams, expr.args().front().bodyArguments(), activeLocals);
       } else {
-        for (const auto &arg : expr.args) {
+        for (const auto &arg : expr.args()) {
           ActiveLocalBindings::Scope argScope(activeLocals);
           visitExpr(def, defParams, arg, activeLocals);
         }
       }
-      if (!expr.bodyArguments.empty()) {
+      if (!expr.bodyArguments().empty()) {
         ActiveLocalBindings::Scope bodyScope(activeLocals);
-        visitExprSequence(def, defParams, expr.bodyArguments, activeLocals);
+        visitExprSequence(def, defParams, expr.bodyArguments(), activeLocals);
       }
 
       BindingInfo binding;
@@ -553,13 +553,13 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
         GraphLocalAutoFacts &fact = factIt->second;
         fact.hasBinding = true;
         fact.binding = binding;
-        const Expr *initializerAnalysisExpr = expr.args.size() == 1 ? &expr.args.front() : nullptr;
-        if (initializerAnalysisExpr != nullptr &&
-            !initializerAnalysisExpr->isMethodCall &&
-            initializerAnalysisExpr->args.size() == 1 &&
-            initializerAnalysisExpr->templateArgs.empty() &&
+        const Expr *initializerAnalysisExpr =
+            expr.args().size() == 1 ? &expr.args().front() : nullptr;
+        if (initializerAnalysisExpr != nullptr && !initializerAnalysisExpr->isMethodCall &&
+            initializerAnalysisExpr->args().size() == 1 &&
+            initializerAnalysisExpr->templateArgs().empty() &&
             !initializerAnalysisExpr->hasBodyArguments &&
-            initializerAnalysisExpr->bodyArguments.empty()) {
+            initializerAnalysisExpr->bodyArguments().empty()) {
           std::string initializerWrapperPath =
               nameResolver_.preferredCollectionHelperResolvedPath(*initializerAnalysisExpr);
           if (initializerWrapperPath.empty()) {
@@ -577,7 +577,7 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
           }
           if (isSimpleCallName(*initializerAnalysisExpr, "try") ||
               initializerWrapperPath == "/Result/ok") {
-            initializerAnalysisExpr = &initializerAnalysisExpr->args.front();
+            initializerAnalysisExpr = &initializerAnalysisExpr->args().front();
           }
         }
         CallSnapshotData initializerCallData;
@@ -603,7 +603,7 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
           fact.initializerBinding = BindingInfo{};
         }
         if (initializerAnalysisExpr != nullptr &&
-            initializerAnalysisExpr->kind == Expr::Kind::Call &&
+            initializerAnalysisExpr->kind() == Expr::Kind::Call &&
             !initializerAnalysisExpr->isMethodCall) {
           std::string directCallResolvedPath = inferredInitializerResolvedPath;
           if (directCallResolvedPath.empty()) {
@@ -644,18 +644,17 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
           fact.directCallReturnKind = ReturnKind::Unknown;
         }
         if (initializerAnalysisExpr != nullptr &&
-            initializerAnalysisExpr->kind == Expr::Kind::Call &&
-            initializerAnalysisExpr->isMethodCall &&
-            !initializerAnalysisExpr->args.empty() &&
-            !initializerAnalysisExpr->name.empty()) {
+            initializerAnalysisExpr->kind() == Expr::Kind::Call &&
+            initializerAnalysisExpr->isMethodCall && !initializerAnalysisExpr->args().empty() &&
+            !initializerAnalysisExpr->name().empty()) {
           std::string resolvedMethodTarget;
           bool isBuiltinMethod = false;
           if (withPreservedError([&]() {
                 return nameResolver_.resolveMethodTarget(defParams,
                                                          activeLocals.bindings,
-                                                         initializerAnalysisExpr->namespacePrefix,
-                                                         initializerAnalysisExpr->args.front(),
-                                                         initializerAnalysisExpr->name,
+                                                         initializerAnalysisExpr->namespacePrefix(),
+                                                         initializerAnalysisExpr->args().front(),
+                                                         initializerAnalysisExpr->name(),
                                                          resolvedMethodTarget,
                                                          isBuiltinMethod);
               }) &&
@@ -697,8 +696,9 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
           fact.querySnapshot = QuerySnapshotData{};
         }
         LocalAutoTrySnapshotData initializerTryValue;
-        if (expr.args.size() == 1 &&
-            inferTrySnapshotData(def, defParams, activeLocals.bindings, expr.args.front(), initializerTryValue)) {
+        if (expr.args().size() == 1 &&
+            inferTrySnapshotData(
+                def, defParams, activeLocals.bindings, expr.args().front(), initializerTryValue)) {
           fact.hasTryValue = true;
           fact.tryValue = std::move(initializerTryValue);
         } else {
@@ -707,7 +707,7 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
         }
       }
       initializerBlockScope.reset();
-      activeLocals.addBinding(expr.name, std::move(binding));
+      activeLocals.addBinding(expr.name(), std::move(binding));
       return;
     }
 
@@ -720,65 +720,65 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
       }
     }
 
-    if (isIfCall(expr) && expr.args.size() == 3) {
+    if (isIfCall(expr) && expr.args().size() == 3) {
       {
         ActiveLocalBindings::Scope conditionScope(activeLocals);
-        visitExpr(def, defParams, expr.args.front(), activeLocals);
+        visitExpr(def, defParams, expr.args().front(), activeLocals);
       }
       {
         ActiveLocalBindings::Scope thenScope(activeLocals);
-        visitExpr(def, defParams, expr.args[1], activeLocals);
+        visitExpr(def, defParams, expr.args()[1], activeLocals);
       }
       {
         ActiveLocalBindings::Scope elseScope(activeLocals);
-        visitExpr(def, defParams, expr.args[2], activeLocals);
+        visitExpr(def, defParams, expr.args()[2], activeLocals);
       }
       return;
     }
 
-    if ((isLoopCall(expr) || isWhileCall(expr)) && expr.args.size() == 2) {
+    if ((isLoopCall(expr) || isWhileCall(expr)) && expr.args().size() == 2) {
       ActiveLocalBindings::Scope loopScope(activeLocals);
-      visitExpr(def, defParams, expr.args.front(), activeLocals);
-      visitExpr(def, defParams, expr.args[1], activeLocals);
+      visitExpr(def, defParams, expr.args().front(), activeLocals);
+      visitExpr(def, defParams, expr.args()[1], activeLocals);
       return;
     }
 
-    if (isForCall(expr) && expr.args.size() == 4) {
+    if (isForCall(expr) && expr.args().size() == 4) {
       ActiveLocalBindings::Scope loopScope(activeLocals);
-      visitExpr(def, defParams, expr.args[0], activeLocals);
-      if (expr.args[1].isBinding) {
-        visitExpr(def, defParams, expr.args[1], activeLocals);
+      visitExpr(def, defParams, expr.args()[0], activeLocals);
+      if (expr.args()[1].isBinding) {
+        visitExpr(def, defParams, expr.args()[1], activeLocals);
       } else {
         ActiveLocalBindings::Scope indexScope(activeLocals);
-        visitExpr(def, defParams, expr.args[1], activeLocals);
+        visitExpr(def, defParams, expr.args()[1], activeLocals);
       }
       {
         ActiveLocalBindings::Scope limitScope(activeLocals);
-        visitExpr(def, defParams, expr.args[2], activeLocals);
+        visitExpr(def, defParams, expr.args()[2], activeLocals);
       }
-      visitExpr(def, defParams, expr.args[3], activeLocals);
+      visitExpr(def, defParams, expr.args()[3], activeLocals);
       return;
     }
 
     if (isRepeatCall(expr)) {
       ActiveLocalBindings::Scope repeatScope(activeLocals);
-      visitExprSequence(def, defParams, expr.bodyArguments, activeLocals);
+      visitExprSequence(def, defParams, expr.bodyArguments(), activeLocals);
       return;
     }
 
     if (nameResolver_.isBuiltinBlockCall(expr) && expr.hasBodyArguments) {
       ActiveLocalBindings::Scope blockScope(activeLocals);
-      visitExprSequence(def, defParams, expr.bodyArguments, activeLocals);
+      visitExprSequence(def, defParams, expr.bodyArguments(), activeLocals);
       return;
     }
 
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       ActiveLocalBindings::Scope argScope(activeLocals);
       visitExpr(def, defParams, arg, activeLocals);
     }
-    if (!expr.bodyArguments.empty()) {
+    if (!expr.bodyArguments().empty()) {
       ActiveLocalBindings::Scope bodyScope(activeLocals);
-      visitExprSequence(def, defParams, expr.bodyArguments, activeLocals);
+      visitExprSequence(def, defParams, expr.bodyArguments(), activeLocals);
     }
   };
 
@@ -793,13 +793,13 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
     const auto &defParams = paramsIt->second;
 
     for (const auto &param : def.parameters) {
-      for (const auto &arg : param.args) {
+      for (const auto &arg : param.args()) {
         ActiveLocalBindings paramLocals;
         visitExpr(def, defParams, arg, paramLocals);
       }
-      if (!param.bodyArguments.empty()) {
+      if (!param.bodyArguments().empty()) {
         ActiveLocalBindings paramLocals;
-        visitExprSequence(def, defParams, param.bodyArguments, paramLocals);
+        visitExprSequence(def, defParams, param.bodyArguments(), paramLocals);
       }
     }
 
@@ -967,10 +967,11 @@ bool TypeCheckerInference::inferDefinitionReturnKindGraphStep(const Definition &
     }
     if (!componentHasCycle) {
       for (const Expr &stmt : def.statements) {
-        if (stmt.kind == Expr::Kind::Call && stmt.name == "return" && stmt.args.size() == 1 &&
-            stmt.args.front().kind == Expr::Kind::Call && stmt.args.front().name == "location") {
+        if (stmt.kind() == Expr::Kind::Call && stmt.name() == "return" && stmt.args().size() == 1 &&
+            stmt.args().front().kind() == Expr::Kind::Call &&
+            stmt.args().front().name() == "location") {
           return diagnostics_.failExprDiagnostic(
-              stmt.args.front(),
+              stmt.args().front(),
               "unable to infer return type on " + def.fullPath +
                   " (location of a Reference parameter has no inferable type; "
                   "declare the return type, or return the value)");

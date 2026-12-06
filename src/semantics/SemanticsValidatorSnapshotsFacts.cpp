@@ -113,7 +113,7 @@ TypeChecker::structFieldMetadataSnapshotForSemanticProduct() {
 
       entries.push_back(StructFieldMetadataSnapshotEntry{
           def.fullPath,
-          stmt.name,
+          stmt.name(),
           fieldIndex,
           stmt.sourceLine,
           stmt.sourceColumn,
@@ -166,7 +166,7 @@ TypeChecker::sumVariantMetadataSnapshotForSemanticProduct() const {
       int sourceLine = variant.sourceLine;
       int sourceColumn = variant.sourceColumn;
       for (const auto &stmt : def.statements) {
-        if (!stmt.isBinding || stmt.name != variant.name) {
+        if (!stmt.isBinding || stmt.name() != variant.name) {
           continue;
         }
         semanticNodeId = stmt.semanticNodeId;
@@ -233,7 +233,7 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
                                    const Expr &bindingExpr,
                                    BindingInfo &bindingOut) {
     const std::string namespacePrefix =
-        bindingExpr.namespacePrefix.empty() ? def.fullPath : bindingExpr.namespacePrefix;
+        bindingExpr.namespacePrefix().empty() ? def.fullPath : bindingExpr.namespacePrefix();
     std::optional<std::string> restrictType;
     if (!withPreservedError([&]() {
           return parseBindingInfo(bindingExpr,
@@ -251,11 +251,11 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
     }
     const bool hasExplicitType = hasExplicitBindingTypeTransform(bindingExpr);
     const bool explicitAutoType = hasExplicitType && normalizeBindingTypeName(bindingOut.typeName) == "auto";
-    if (bindingExpr.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
+    if (bindingExpr.args().size() == 1 && (!hasExplicitType || explicitAutoType)) {
       BindingInfo inferred = bindingOut;
       if (withPreservedError([&]() {
             return inference_.inferBindingTypeFromInitializer(
-                bindingExpr.args.front(), defParams, activeLocals, inferred, &bindingExpr);
+                bindingExpr.args().front(), defParams, activeLocals, inferred, &bindingExpr);
           })) {
         bindingOut = std::move(inferred);
       }
@@ -305,13 +305,13 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
                   LocalBindingScope &scope) {
     (void)scope;
     if (expr.isBinding) {
-      for (const auto &arg : expr.args) {
+      for (const auto &arg : expr.args()) {
         LocalBindingScope argScope(state_, activeLocals);
         visitExpr(def, defParams, arg, activeLocals, argScope);
       }
-      if (!expr.bodyArguments.empty()) {
+      if (!expr.bodyArguments().empty()) {
         LocalBindingScope bodyScope(state_, activeLocals);
-        visitExprSequence(def, defParams, expr.bodyArguments, activeLocals, bodyScope);
+        visitExprSequence(def, defParams, expr.bodyArguments(), activeLocals, bodyScope);
       }
 
       BindingInfo binding;
@@ -319,27 +319,27 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
         entries.push_back(BindingFactSnapshotEntry{
             def.fullPath,
             "local",
-            expr.name,
+            expr.name(),
             {},
             expr.sourceLine,
             expr.sourceColumn,
             binding,
             expr.semanticNodeId,
         });
-        inference_.insertLocalBinding(activeLocals, expr.name, std::move(binding));
+        inference_.insertLocalBinding(activeLocals, expr.name(), std::move(binding));
       }
       return;
     }
 
-    if (expr.kind == Expr::Kind::Name && expr.semanticNodeId != 0) {
-      if (const BindingInfo *binding = findBinding(defParams, activeLocals, expr.name);
+    if (expr.kind() == Expr::Kind::Name && expr.semanticNodeId != 0) {
+      if (const BindingInfo *binding = findBinding(defParams, activeLocals, expr.name());
           binding != nullptr) {
-        const bool isLocal = activeLocals.find(expr.name) != activeLocals.end();
+        const bool isLocal = activeLocals.find(expr.name()) != activeLocals.end();
         entries.push_back(BindingFactSnapshotEntry{
             def.fullPath,
             isLocal ? "local-reference" : "parameter-reference",
-            expr.name,
-            fallbackSnapshotBindingResolvedPath(def.fullPath, expr.name),
+            expr.name(),
+            fallbackSnapshotBindingResolvedPath(def.fullPath, expr.name()),
             expr.sourceLine,
             expr.sourceColumn,
             *binding,
@@ -349,14 +349,14 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
       return;
     }
 
-    if (expr.kind == Expr::Kind::Call) {
+    if (expr.kind() == Expr::Kind::Call) {
       CallSnapshotData callData;
       if (inference_.inferCallSnapshotData(defParams, activeLocals, expr, callData) &&
           !callData.binding.typeName.empty()) {
         entries.push_back(BindingFactSnapshotEntry{
             def.fullPath,
             "temporary",
-            expr.name,
+            expr.name(),
             std::move(callData.resolvedPath),
             expr.sourceLine,
             expr.sourceColumn,
@@ -366,11 +366,11 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
       }
     }
 
-    for (const auto &arg : expr.args) {
+    for (const auto &arg : expr.args()) {
       LocalBindingScope argScope(state_, activeLocals);
       visitExpr(def, defParams, arg, activeLocals, argScope);
     }
-    if (isPickCall(expr) && !expr.bodyArguments.empty()) {
+    if (isPickCall(expr) && !expr.bodyArguments().empty()) {
       // Each arm sees its own payload binding, as the arm's validation does.
       std::vector<std::pair<std::string, BindingInfo>> payloadBindings;
       withPreservedError([&]() {
@@ -378,23 +378,23 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
             expr,
             defParams,
             activeLocals,
-            expr.namespacePrefix.empty() ? def.namespacePrefix : expr.namespacePrefix);
+            expr.namespacePrefix().empty() ? def.namespacePrefix : expr.namespacePrefix());
         return true;
       });
-      for (size_t armIndex = 0; armIndex < expr.bodyArguments.size(); ++armIndex) {
+      for (size_t armIndex = 0; armIndex < expr.bodyArguments().size(); ++armIndex) {
         LocalBindingScope armScope(state_, activeLocals);
         if (armIndex < payloadBindings.size() && !payloadBindings[armIndex].first.empty()) {
           inference_.insertLocalBinding(activeLocals,
                                         payloadBindings[armIndex].first,
                                         std::move(payloadBindings[armIndex].second));
         }
-        visitExpr(def, defParams, expr.bodyArguments[armIndex], activeLocals, armScope);
+        visitExpr(def, defParams, expr.bodyArguments()[armIndex], activeLocals, armScope);
       }
       return;
     }
-    if (!expr.bodyArguments.empty()) {
+    if (!expr.bodyArguments().empty()) {
       LocalBindingScope bodyScope(state_, activeLocals);
-      visitExprSequence(def, defParams, expr.bodyArguments, activeLocals, bodyScope);
+      visitExprSequence(def, defParams, expr.bodyArguments(), activeLocals, bodyScope);
     }
   };
 
@@ -499,11 +499,10 @@ std::vector<ArrayExtentFactSnapshotEntry> TypeChecker::arrayExtentFactSnapshotFo
           const Expr &expr,
           const std::unordered_map<std::string, BindingInfo> &activeLocals) {
         const Expr *target = arrayExtentCountTarget(expr);
-        if (target == nullptr || target->kind != Expr::Kind::Name) {
+        if (target == nullptr || target->kind() != Expr::Kind::Name) {
           return;
         }
-        const BindingInfo *targetBinding =
-            findBinding(defParams, activeLocals, target->name);
+        const BindingInfo *targetBinding = findBinding(defParams, activeLocals, target->name());
         if (targetBinding == nullptr) {
           return;
         }
@@ -513,15 +512,15 @@ std::vector<ArrayExtentFactSnapshotEntry> TypeChecker::arrayExtentFactSnapshotFo
         }
 
         const std::string resolvedPath =
-            fallbackSnapshotBindingResolvedPath(def.fullPath, target->name);
+            fallbackSnapshotBindingResolvedPath(def.fullPath, target->name());
         ArrayExtentFactSnapshotEntry entry;
         entry.scopePath = def.fullPath;
         entry.siteKind = "count-expression";
-        entry.targetName = target->name;
+        entry.targetName = target->name();
         entry.targetResolvedPath = resolvedPath;
         entry.binding = *targetBinding;
         entry.elementTypeText = shape.elementTypeText;
-        entry.extentExpression = "count(" + target->name + ")";
+        entry.extentExpression = "count(" + target->name() + ")";
         entry.isReference = shape.isReference;
         if (const auto staticExtent = staticExtentsByResolvedPath.find(resolvedPath);
             staticExtent != staticExtentsByResolvedPath.end()) {

@@ -8,7 +8,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch infers try from indexed map t
                                         const primec::ir_lowerer::LocalMap &,
                                         primec::ir_lowerer::LocalInfo::ValueKind &kindOut) {
     kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-    if (expr.kind == primec::Expr::Kind::Literal) {
+    if (expr.kind() == primec::Expr::Kind::Literal) {
       kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
       return true;
     }
@@ -84,52 +84,52 @@ TEST_CASE("ir lowerer inference expr-kind dispatch infers try from indexed map t
 
   auto makeNameExpr = [](const std::string &name) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     return expr;
   };
   auto makeLiteralExpr = [](int64_t value) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Literal;
+    expr.setKind(primec::Expr::Kind::Literal);
     expr.intWidth = 32;
-    expr.literalValue = value;
+    expr.setLiteralValue(value);
     return expr;
   };
   auto makeAtExpr = [&](const std::string &packName) {
     primec::Expr atExpr;
-    atExpr.kind = primec::Expr::Kind::Call;
-    atExpr.name = "at";
-    atExpr.args = {makeNameExpr(packName), makeLiteralExpr(0)};
+    atExpr.setKind(primec::Expr::Kind::Call);
+    atExpr.setName("at");
+    atExpr.mutableArgs() = {makeNameExpr(packName), makeLiteralExpr(0)};
     return atExpr;
   };
   auto makeTryExpr = [](primec::Expr resultExpr) {
     primec::Expr tryExpr;
-    tryExpr.kind = primec::Expr::Kind::Call;
-    tryExpr.name = "try";
-    tryExpr.args = {std::move(resultExpr)};
+    tryExpr.setKind(primec::Expr::Kind::Call);
+    tryExpr.setName("try");
+    tryExpr.mutableArgs() = {std::move(resultExpr)};
     return tryExpr;
   };
 
   primec::Expr helperTryAtExpr;
-  helperTryAtExpr.kind = primec::Expr::Kind::Call;
-  helperTryAtExpr.name = "/std/collections/map/tryAt";
-  helperTryAtExpr.args = {makeAtExpr("maps"), makeLiteralExpr(3)};
+  helperTryAtExpr.setKind(primec::Expr::Kind::Call);
+  helperTryAtExpr.setName("/std/collections/map/tryAt");
+  helperTryAtExpr.mutableArgs() = {makeAtExpr("maps"), makeLiteralExpr(3)};
   CHECK(state.inferExprKind(makeTryExpr(helperTryAtExpr), locals) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
   primec::Expr borrowedMethodTryAtExpr;
-  borrowedMethodTryAtExpr.kind = primec::Expr::Kind::Call;
-  borrowedMethodTryAtExpr.name = "tryAt";
+  borrowedMethodTryAtExpr.setKind(primec::Expr::Kind::Call);
+  borrowedMethodTryAtExpr.setName("tryAt");
   borrowedMethodTryAtExpr.isMethodCall = true;
-  borrowedMethodTryAtExpr.args = {makeAtExpr("mapRefs"), makeLiteralExpr(3)};
+  borrowedMethodTryAtExpr.mutableArgs() = {makeAtExpr("mapRefs"), makeLiteralExpr(3)};
   CHECK(state.inferExprKind(makeTryExpr(borrowedMethodTryAtExpr), locals) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
   primec::Expr pointerMethodTryAtExpr;
-  pointerMethodTryAtExpr.kind = primec::Expr::Kind::Call;
-  pointerMethodTryAtExpr.name = "tryAt";
+  pointerMethodTryAtExpr.setKind(primec::Expr::Kind::Call);
+  pointerMethodTryAtExpr.setName("tryAt");
   pointerMethodTryAtExpr.isMethodCall = true;
-  pointerMethodTryAtExpr.args = {makeAtExpr("mapPtrs"), makeLiteralExpr(3)};
+  pointerMethodTryAtExpr.mutableArgs() = {makeAtExpr("mapPtrs"), makeLiteralExpr(3)};
   CHECK(state.inferExprKind(makeTryExpr(pointerMethodTryAtExpr), locals) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 }
@@ -271,53 +271,53 @@ TEST_CASE("ir lowerer inference expr-kind dispatch rejects stale indexed map val
   locals.emplace("values", staleMapInfo);
 
   primec::Expr valuesName;
-  valuesName.kind = primec::Expr::Kind::Name;
-  valuesName.name = "values";
+  valuesName.setKind(primec::Expr::Kind::Name);
+  valuesName.setName("values");
 
   primec::Expr keyExpr;
-  keyExpr.kind = primec::Expr::Kind::Literal;
+  keyExpr.setKind(primec::Expr::Kind::Literal);
   keyExpr.intWidth = 32;
-  keyExpr.literalValue = 0;
+  keyExpr.setLiteralValue(0);
 
   primec::Expr accessExpr;
-  accessExpr.kind = primec::Expr::Kind::Call;
-  accessExpr.name = "at";
+  accessExpr.setKind(primec::Expr::Kind::Call);
+  accessExpr.setName("at");
   accessExpr.semanticNodeId = 7301;
-  accessExpr.args = {valuesName, keyExpr};
+  accessExpr.mutableArgs() = {valuesName, keyExpr};
 
   primec::Expr countExpr;
-  countExpr.kind = primec::Expr::Kind::Call;
-  countExpr.name = "count";
-  countExpr.args = {accessExpr};
+  countExpr.setKind(primec::Expr::Kind::Call);
+  countExpr.setName("count");
+  countExpr.mutableArgs() = {accessExpr};
 
   CHECK(state.inferExprKind(countExpr, locals) == Kind::Unknown);
 
   accessExpr.semanticNodeId = 7302;
-  countExpr.args = {accessExpr};
+  countExpr.mutableArgs() = {accessExpr};
   CHECK(state.inferExprKind(countExpr, locals) == Kind::Unknown);
 
   accessExpr.semanticNodeId = 0;
-  countExpr.args = {accessExpr};
+  countExpr.mutableArgs() = {accessExpr};
   CHECK(state.inferExprKind(countExpr, locals) == Kind::Unknown);
 
   valuesName.semanticNodeId = 7303;
-  accessExpr.args = {valuesName, keyExpr};
-  countExpr.args = {accessExpr};
+  accessExpr.mutableArgs() = {valuesName, keyExpr};
+  countExpr.mutableArgs() = {accessExpr};
   CHECK(state.inferExprKind(countExpr, locals) == Kind::Unknown);
 
   valuesName.semanticNodeId = 7304;
-  accessExpr.args = {valuesName, keyExpr};
-  countExpr.args = {accessExpr};
+  accessExpr.mutableArgs() = {valuesName, keyExpr};
+  countExpr.mutableArgs() = {accessExpr};
   CHECK(state.inferExprKind(countExpr, locals) == Kind::Unknown);
 
   valuesName.semanticNodeId = 7305;
-  accessExpr.args = {valuesName, keyExpr};
-  countExpr.args = {accessExpr};
+  accessExpr.mutableArgs() = {valuesName, keyExpr};
+  countExpr.mutableArgs() = {accessExpr};
   CHECK(state.inferExprKind(countExpr, locals) == Kind::Unknown);
 
   valuesName.semanticNodeId = 0;
-  accessExpr.args = {valuesName, keyExpr};
-  countExpr.args = {accessExpr};
+  accessExpr.mutableArgs() = {valuesName, keyExpr};
+  countExpr.mutableArgs() = {accessExpr};
   CHECK(state.inferExprKind(countExpr, locals) == Kind::Unknown);
 }
 
@@ -436,33 +436,33 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic map receiver fa
 
   auto makeNameExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeLiteralExpr = [] {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Literal;
+    expr.setKind(primec::Expr::Kind::Literal);
     expr.intWidth = 32;
-    expr.literalValue = 7;
+    expr.setLiteralValue(7);
     return expr;
   };
 
   auto makeMapCallExpr = [&](const std::string &name, primec::Expr receiver) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = name;
-    expr.args = {std::move(receiver), makeLiteralExpr()};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(name);
+    expr.mutableArgs() = {std::move(receiver), makeLiteralExpr()};
     return expr;
   };
 
   auto makeTryExpr = [](primec::Expr operand) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "try";
-    expr.args = {std::move(operand)};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("try");
+    expr.mutableArgs() = {std::move(operand)};
     return expr;
   };
 
@@ -671,50 +671,50 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic try operand Res
 
   auto makeNameExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeLiteralExpr = [] {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Literal;
+    expr.setKind(primec::Expr::Kind::Literal);
     expr.intWidth = 32;
-    expr.literalValue = 0;
+    expr.setLiteralValue(0);
     return expr;
   };
 
   auto makeCallExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeAtExpr = [&](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "at";
-    expr.args = {makeNameExpr(name, 0), makeLiteralExpr()};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("at");
+    expr.mutableArgs() = {makeNameExpr(name, 0), makeLiteralExpr()};
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeDereferenceExpr = [](primec::Expr target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "dereference";
-    expr.args = {std::move(target)};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("dereference");
+    expr.mutableArgs() = {std::move(target)};
     return expr;
   };
 
   auto makeTryExpr = [](primec::Expr operand) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "try";
-    expr.args = {std::move(operand)};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("try");
+    expr.mutableArgs() = {std::move(operand)};
     return expr;
   };
 
@@ -861,8 +861,8 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic name facts befo
 
   auto makeNameExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
@@ -889,10 +889,10 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic name facts befo
                                           const primec::ir_lowerer::LocalMap &locals,
                                           Kind &kindOut) {
       kindOut = Kind::Unknown;
-      if (expr.kind != primec::Expr::Kind::Name) {
+      if (expr.kind() != primec::Expr::Kind::Name) {
         return false;
       }
-      const auto it = locals.find(expr.name);
+      const auto it = locals.find(expr.name());
       if (it == locals.end()) {
         return true;
       }
@@ -1110,51 +1110,51 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic method receiver
 
   auto makeNameExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Name;
-    expr.name = name;
+    expr.setKind(primec::Expr::Kind::Name);
+    expr.setName(name);
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeLiteralExpr = [] {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Literal;
+    expr.setKind(primec::Expr::Kind::Literal);
     expr.intWidth = 32;
-    expr.literalValue = 0;
+    expr.setLiteralValue(0);
     return expr;
   };
 
   auto makeAtExpr = [&](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "at";
-    expr.args = {makeNameExpr(name, 0), makeLiteralExpr()};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("at");
+    expr.mutableArgs() = {makeNameExpr(name, 0), makeLiteralExpr()};
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
 
   auto makeDereferenceExpr = [](primec::Expr target) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "dereference";
-    expr.args = {std::move(target)};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("dereference");
+    expr.mutableArgs() = {std::move(target)};
     return expr;
   };
 
   auto makeMethodExpr = [](const std::string &methodName, primec::Expr receiver) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = methodName;
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName(methodName);
     expr.isMethodCall = true;
-    expr.args = {std::move(receiver)};
+    expr.mutableArgs() = {std::move(receiver)};
     return expr;
   };
 
   auto makeTryExpr = [](primec::Expr operand) {
     primec::Expr expr;
-    expr.kind = primec::Expr::Kind::Call;
-    expr.name = "try";
-    expr.args = {std::move(operand)};
+    expr.setKind(primec::Expr::Kind::Call);
+    expr.setName("try");
+    expr.mutableArgs() = {std::move(operand)};
     return expr;
   };
 

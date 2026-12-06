@@ -13,9 +13,9 @@ TEST_CASE("missing return statement fails") {
 TEST_CASE("method calls require a receiver") {
   primec::Program program;
   primec::Expr methodCall;
-  methodCall.kind = primec::Expr::Kind::Call;
+  methodCall.setKind(primec::Expr::Kind::Call);
   methodCall.isMethodCall = true;
-  methodCall.name = "count";
+  methodCall.setName("count");
   primec::Expr returnCall = makeCall("/return", {methodCall});
   program.definitions.push_back(
       makeDefinition("/main", {makeTransform("return", std::string("int"))}, {returnCall}));
@@ -61,9 +61,9 @@ main() {
                              });
   REQUIRE(mainIt != program.definitions.end());
   REQUIRE(mainIt->returnExpr.has_value());
-  CHECK(mainIt->returnExpr->kind == primec::Expr::Kind::Call);
-  CHECK(mainIt->returnExpr->name == "answer");
-  CHECK(mainIt->returnExpr->args.empty());
+  CHECK(mainIt->returnExpr->kind() == primec::Expr::Kind::Call);
+  CHECK(mainIt->returnExpr->name() == "answer");
+  CHECK(mainIt->returnExpr->args().empty());
 }
 
 TEST_CASE("bare zero-arg statement rewrites to call") {
@@ -92,9 +92,9 @@ main() {
                              });
   REQUIRE(mainIt != program.definitions.end());
   REQUIRE(mainIt->statements.size() >= 2);
-  CHECK(mainIt->statements.front().kind == primec::Expr::Kind::Call);
-  CHECK(mainIt->statements.front().name == "tick");
-  CHECK(mainIt->statements.front().args.empty());
+  CHECK(mainIt->statements.front().kind() == primec::Expr::Kind::Call);
+  CHECK(mainIt->statements.front().name() == "tick");
+  CHECK(mainIt->statements.front().args().empty());
 }
 
 TEST_CASE("local binding shadows bare zero-arg expression") {
@@ -137,8 +137,8 @@ main() {
                              });
   REQUIRE(mainIt != program.definitions.end());
   REQUIRE(mainIt->returnExpr.has_value());
-  CHECK(mainIt->returnExpr->kind == primec::Expr::Kind::Name);
-  CHECK(mainIt->returnExpr->name == "answer");
+  CHECK(mainIt->returnExpr->kind() == primec::Expr::Kind::Name);
+  CHECK(mainIt->returnExpr->name() == "answer");
 }
 
 TEST_CASE("bare zero-arg import alias ambiguity rejects deterministically") {
@@ -239,11 +239,10 @@ main() {
                                return def.fullPath == "/main";
                              });
   REQUIRE(mainIt != program.definitions.end());
-  CHECK(std::none_of(mainIt->statements.begin(),
-                     mainIt->statements.end(),
-                     [](const primec::Expr &stmt) {
-                       return stmt.isBinding && stmt.name == "ValueT";
-                     }));
+  CHECK(std::none_of(
+      mainIt->statements.begin(), mainIt->statements.end(), [](const primec::Expr &stmt) {
+        return stmt.isBinding && stmt.name() == "ValueT";
+      }));
   CHECK(std::none_of(semanticProgram.bindingFacts.begin(),
                      semanticProgram.bindingFacts.end(),
                      [](const primec::SemanticProgramBindingFact &fact) {
@@ -284,11 +283,10 @@ main() {
                                return def.fullPath == "/main";
                              });
   REQUIRE(mainIt != program.definitions.end());
-  CHECK(std::none_of(mainIt->statements.begin(),
-                     mainIt->statements.end(),
-                     [](const primec::Expr &stmt) {
-                       return stmt.isBinding && stmt.name == "ValueT";
-                     }));
+  CHECK(std::none_of(
+      mainIt->statements.begin(), mainIt->statements.end(), [](const primec::Expr &stmt) {
+        return stmt.isBinding && stmt.name() == "ValueT";
+      }));
   CHECK(std::none_of(semanticProgram.bindingFacts.begin(),
                      semanticProgram.bindingFacts.end(),
                      [](const primec::SemanticProgramBindingFact &fact) {
@@ -875,7 +873,7 @@ TEST_CASE("parameters reject block arguments") {
   primec::Program program;
   primec::Expr param = makeParameter("value");
   param.hasBodyArguments = true;
-  param.bodyArguments = {makeLiteral(1)};
+  param.mutableBodyArguments() = {makeLiteral(1)};
   program.definitions.push_back(makeDefinition(
       "/main", {makeTransform("return", std::string("int"))}, {makeCall("/return", {makeLiteral(1)})}, {param}));
   std::string error;
@@ -886,7 +884,7 @@ TEST_CASE("parameters reject block arguments") {
 TEST_CASE("call argument name count mismatch fails") {
   primec::Program program;
   primec::Expr call = makeCall("callee", {makeLiteral(1)});
-  call.argNames = {std::string("a"), std::string("b")};
+  call.mutableArgNames() = {std::string("a"), std::string("b")};
   program.definitions.push_back(makeDefinition(
       "/main", {makeTransform("return", std::string("int"))}, {makeCall("/return", {call})}));
   std::string error;
@@ -900,7 +898,7 @@ TEST_CASE("positional arguments may follow named arguments") {
       makeDefinition("/callee", {makeTransform("return", std::string("int"))}, {makeCall("/return", {makeLiteral(1)})},
                      {makeParameter("a"), makeParameter("b")}));
   primec::Expr call = makeCall("/callee", {makeLiteral(1), makeLiteral(2)});
-  call.argNames = {std::string("a"), std::nullopt};
+  call.mutableArgNames() = {std::string("a"), std::nullopt};
   program.definitions.push_back(makeDefinition(
       "/main", {makeTransform("return", std::string("int"))}, {makeCall("/return", {call})}));
   std::string error;
@@ -922,7 +920,7 @@ TEST_CASE("assign requires exactly two arguments") {
 TEST_CASE("convert requires exactly one argument") {
   primec::Program program;
   primec::Expr convertCall = makeCall("convert");
-  convertCall.templateArgs = {"int"};
+  convertCall.mutableTemplateArgs() = {"int"};
   program.definitions.push_back(makeDefinition(
       "/main", {makeTransform("return", std::string("int"))}, {makeCall("/return", {convertCall})}));
   std::string error;
@@ -933,7 +931,7 @@ TEST_CASE("convert requires exactly one argument") {
 TEST_CASE("array literal requires exactly one template argument") {
   primec::Program program;
   primec::Expr arrayCall = makeCall("array", {makeLiteral(1)});
-  arrayCall.templateArgs = {"i32", "i32"};
+  arrayCall.mutableTemplateArgs() = {"i32", "i32"};
   program.definitions.push_back(makeDefinition(
       "/main", {makeTransform("return", std::string("int"))}, {makeCall("/return", {arrayCall})}));
   std::string error;
@@ -1041,9 +1039,9 @@ TEST_CASE("execution arguments accept collection literals") {
       {makeParameter("items"), makeParameter("pairs")}));
 
   primec::Expr arrayCall = makeCall("array", {makeLiteral(1), makeLiteral(2)});
-  arrayCall.templateArgs = {"i32"};
+  arrayCall.mutableTemplateArgs() = {"i32"};
   primec::Expr mapCall = makeCall("map", {makeLiteral(1), makeLiteral(10), makeLiteral(2), makeLiteral(20)});
-  mapCall.templateArgs = {"i32", "i32"};
+  mapCall.mutableTemplateArgs() = {"i32", "i32"};
 
   primec::Execution exec;
   exec.fullPath = "/task";

@@ -62,7 +62,7 @@ bool emitFloatLiteral(std::vector<IrInstruction> &instructions,
                       const Expr &expr,
                       std::string &error) {
   char *end = nullptr;
-  const char *text = expr.floatValue.c_str();
+  const char *text = expr.floatValue().c_str();
   double value = std::strtod(text, &end);
   if (end == text || (end && *end != '\0')) {
     error = "invalid float literal";
@@ -121,11 +121,11 @@ UnaryPassthroughCallResult tryEmitUnaryPassthroughCall(
   if (!isSimpleCallName(expr, callName)) {
     return UnaryPassthroughCallResult::NotMatched;
   }
-  if (expr.args.size() != 1) {
+  if (expr.args().size() != 1) {
     error = std::string(callName) + " requires exactly one argument";
     return UnaryPassthroughCallResult::Error;
   }
-  if (!emitExpr(expr.args.front())) {
+  if (!emitExpr(expr.args().front())) {
     return UnaryPassthroughCallResult::Error;
   }
   return UnaryPassthroughCallResult::Emitted;

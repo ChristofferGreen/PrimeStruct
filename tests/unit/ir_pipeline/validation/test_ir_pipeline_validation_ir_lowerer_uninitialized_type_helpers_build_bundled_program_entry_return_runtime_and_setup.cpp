@@ -49,11 +49,11 @@ TEST_CASE(
   entryDef.fullPath = "/main";
   entryDef.namespacePrefix = "";
   primec::Expr entryParam;
-  entryParam.name = "argv";
+  entryParam.setName("argv");
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"string"};
-  entryParam.transforms.push_back(arrayTransform);
+  entryParam.mutableTransforms().push_back(arrayTransform);
   entryDef.parameters.push_back(entryParam);
   program.definitions.push_back(entryDef);
 
@@ -91,8 +91,8 @@ TEST_CASE(
   CHECK(setupWithMath.entryReturnConfig.returnsVoid);
 
   primec::Expr mathCall;
-  mathCall.kind = primec::Expr::Kind::Call;
-  mathCall.name = "sin";
+  mathCall.setKind(primec::Expr::Kind::Call);
+  mathCall.setName("sin");
   std::string builtinName;
   CHECK(setupWithMath.runtimeEntrySetupMathTypeStructAndUninitializedResolutionSetup
             .entrySetupMathTypeStructAndUninitializedResolutionSetup
@@ -191,11 +191,11 @@ TEST_CASE("ir lowerer setup locals helper unpacks orchestration adapters") {
   entryDef.fullPath = "/main";
   entryDef.namespacePrefix = "";
   primec::Expr entryParam;
-  entryParam.name = "argv";
+  entryParam.setName("argv");
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"string"};
-  entryParam.transforms.push_back(arrayTransform);
+  entryParam.mutableTransforms().push_back(arrayTransform);
   entryDef.parameters.push_back(entryParam);
   program.definitions.push_back(entryDef);
 
@@ -240,8 +240,8 @@ TEST_CASE("ir lowerer setup locals helper unpacks orchestration adapters") {
   CHECK_FALSE(unpacked.entryCallOnErrorSetup.hasTailExecution);
 
   primec::Expr mathCall;
-  mathCall.kind = primec::Expr::Kind::Call;
-  mathCall.name = "sin";
+  mathCall.setKind(primec::Expr::Kind::Call);
+  mathCall.setName("sin");
   std::string builtinName;
   CHECK(unpacked.setupMathResolvers.getMathBuiltinName(mathCall, builtinName));
   CHECK(builtinName == "sin");
@@ -272,7 +272,7 @@ TEST_CASE("ir lowerer on_error helpers reject unknown handler") {
       transforms,
       "",
       "/main",
-      [](const primec::Expr &expr) { return std::string("/") + expr.name; },
+      [](const primec::Expr &expr) { return std::string("/") + expr.name(); },
       [](const std::string &) { return false; },
       out,
       error));
@@ -455,22 +455,22 @@ TEST_CASE("ir lowerer setup type helper resolves method receiver call targets") 
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr arrayCall;
-  arrayCall.kind = primec::Expr::Kind::Call;
-  arrayCall.name = "array";
-  arrayCall.templateArgs = {"i32"};
+  arrayCall.setKind(primec::Expr::Kind::Call);
+  arrayCall.setName("array");
+  arrayCall.mutableTemplateArgs() = {"i32"};
   CHECK(primec::ir_lowerer::resolveMethodReceiverTypeNameFromCallExpr(arrayCall, ValueKind::Unknown) == "array");
 
   primec::Expr vectorCall;
-  vectorCall.kind = primec::Expr::Kind::Call;
-  vectorCall.name = "vector";
-  vectorCall.templateArgs = {"i32"};
+  vectorCall.setKind(primec::Expr::Kind::Call);
+  vectorCall.setName("vector");
+  vectorCall.mutableTemplateArgs() = {"i32"};
   CHECK(primec::ir_lowerer::resolveMethodReceiverTypeNameFromCallExpr(vectorCall, ValueKind::Unknown) ==
         "vector");
 
   primec::Expr mapCall;
-  mapCall.kind = primec::Expr::Kind::Call;
-  mapCall.name = "map";
-  mapCall.templateArgs = {"i32", "i64"};
+  mapCall.setKind(primec::Expr::Kind::Call);
+  mapCall.setName("map");
+  mapCall.mutableTemplateArgs() = {"i32", "i64"};
   CHECK(primec::ir_lowerer::resolveMethodReceiverTypeNameFromCallExpr(mapCall, ValueKind::Unknown) == "map");
 
   // resolveMethodReceiverTypeNameFromCallExpr's Buffer-constructor
@@ -482,31 +482,31 @@ TEST_CASE("ir lowerer setup type helper resolves method receiver call targets") 
   // resolveExprPath mock, matching how a real caller's scope-aware path
   // resolver would answer for these two specific call shapes.
   auto resolveBufferExprPath = [](const primec::Expr &expr) -> std::string {
-    if (expr.name != "Buffer") {
+    if (expr.name() != "Buffer") {
       return "";
     }
-    if (expr.namespacePrefix.empty()) {
+    if (expr.namespacePrefix().empty()) {
       return "Buffer";
     }
-    return expr.namespacePrefix + "/Buffer";
+    return expr.namespacePrefix() + "/Buffer";
   };
 
   primec::Expr bufferCall;
-  bufferCall.kind = primec::Expr::Kind::Call;
-  bufferCall.name = "Buffer";
-  bufferCall.templateArgs = {"i32"};
+  bufferCall.setKind(primec::Expr::Kind::Call);
+  bufferCall.setName("Buffer");
+  bufferCall.mutableTemplateArgs() = {"i32"};
   CHECK(primec::ir_lowerer::resolveMethodReceiverTypeNameFromCallExpr(
             bufferCall, ValueKind::Unknown, resolveBufferExprPath) == "Buffer");
 
   primec::Expr scopedBufferCall = bufferCall;
-  scopedBufferCall.namespacePrefix = "/std/gfx";
+  scopedBufferCall.setNamespacePrefix("/std/gfx");
   CHECK(primec::ir_lowerer::resolveMethodReceiverTypeNameFromCallExpr(
             scopedBufferCall, ValueKind::Unknown, resolveBufferExprPath) == "Buffer");
 
   primec::Expr soaVectorCall;
-  soaVectorCall.kind = primec::Expr::Kind::Call;
-  soaVectorCall.name = "soa";
-  soaVectorCall.templateArgs = {"Particle"};
+  soaVectorCall.setKind(primec::Expr::Kind::Call);
+  soaVectorCall.setName("soa");
+  soaVectorCall.mutableTemplateArgs() = {"Particle"};
   CHECK(primec::ir_lowerer::resolveMethodReceiverTypeNameFromCallExpr(soaVectorCall, ValueKind::Unknown) ==
         "soa");
 }
@@ -515,23 +515,23 @@ TEST_CASE("ir lowerer setup type helper falls back for method receiver call targ
   using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
   primec::Expr invalidArrayCall;
-  invalidArrayCall.kind = primec::Expr::Kind::Call;
-  invalidArrayCall.name = "array";
-  invalidArrayCall.templateArgs = {};
+  invalidArrayCall.setKind(primec::Expr::Kind::Call);
+  invalidArrayCall.setName("array");
+  invalidArrayCall.mutableTemplateArgs() = {};
   CHECK(primec::ir_lowerer::resolveMethodReceiverTypeNameFromCallExpr(invalidArrayCall, ValueKind::Int64) ==
         "i64");
 
   primec::Expr userCall;
-  userCall.kind = primec::Expr::Kind::Call;
-  userCall.name = "/pkg/make";
+  userCall.setKind(primec::Expr::Kind::Call);
+  userCall.setName("/pkg/make");
   CHECK(primec::ir_lowerer::resolveMethodReceiverTypeNameFromCallExpr(userCall, ValueKind::Float32) == "f32");
   CHECK(primec::ir_lowerer::resolveMethodReceiverTypeNameFromCallExpr(userCall, ValueKind::Unknown).empty());
 }
 
 TEST_CASE("ir lowerer setup type helper resolves method receiver struct paths from call expressions") {
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "Ctor";
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("Ctor");
 
   const std::unordered_set<std::string> structNames = {
       "/pkg/Ctor",
@@ -553,15 +553,15 @@ TEST_CASE("ir lowerer setup type helper resolves method receiver struct paths fr
   CHECK(primec::ir_lowerer::resolveMethodReceiverStructTypePathFromCallExpr(
             receiverCall, "/not-struct/Ctor", importAliases, structNames) == "/imports/Ctor");
 
-  receiverCall.name = "MapCanonicalAlias";
+  receiverCall.setName("MapCanonicalAlias");
   CHECK(primec::ir_lowerer::resolveMethodReceiverStructTypePathFromCallExpr(
             receiverCall, "/not-struct/MapCanonicalAlias", importAliases, structNames) == "/std/collections/map/at");
 
-  receiverCall.name = "MapCompatAlias";
+  receiverCall.setName("MapCompatAlias");
   CHECK(primec::ir_lowerer::resolveMethodReceiverStructTypePathFromCallExpr(
             receiverCall, "/not-struct/MapCompatAlias", importAliases, structNames) == "/map/at");
 
-  receiverCall.name = "Ctor";
+  receiverCall.setName("Ctor");
   CHECK(primec::ir_lowerer::resolveMethodReceiverStructTypePathFromCallExpr(
             receiverCall, "std/collections/map/at", importAliases, structNames) == "/std/collections/map/at");
   CHECK(primec::ir_lowerer::resolveMethodReceiverStructTypePathFromCallExpr(
@@ -570,7 +570,7 @@ TEST_CASE("ir lowerer setup type helper resolves method receiver struct paths fr
   const std::unordered_set<std::string> canonicalOnlyStructNames = {
       "/std/collections/map/at",
   };
-  receiverCall.name = "MapCompatAlias";
+  receiverCall.setName("MapCompatAlias");
   CHECK(primec::ir_lowerer::resolveMethodReceiverStructTypePathFromCallExpr(
             receiverCall, "/not-struct/MapCompatAlias", importAliases, canonicalOnlyStructNames)
         .empty());
@@ -578,7 +578,7 @@ TEST_CASE("ir lowerer setup type helper resolves method receiver struct paths fr
   const std::unordered_set<std::string> compatOnlyStructNames = {
       "/map/at",
   };
-  receiverCall.name = "MapCanonicalAlias";
+  receiverCall.setName("MapCanonicalAlias");
   CHECK(primec::ir_lowerer::resolveMethodReceiverStructTypePathFromCallExpr(
             receiverCall, "/not-struct/MapCanonicalAlias", importAliases, compatOnlyStructNames)
         .empty());
@@ -586,7 +586,7 @@ TEST_CASE("ir lowerer setup type helper resolves method receiver struct paths fr
   const std::unordered_set<std::string> canonicalOnlyCountRefStructNames = {
       "/std/collections/map/count_ref",
   };
-  receiverCall.name = "MapCompatCountRefAlias";
+  receiverCall.setName("MapCompatCountRefAlias");
   CHECK(primec::ir_lowerer::resolveMethodReceiverStructTypePathFromCallExpr(
             receiverCall, "/not-struct/MapCompatCountRefAlias", importAliases, canonicalOnlyCountRefStructNames)
         .empty());
@@ -594,7 +594,7 @@ TEST_CASE("ir lowerer setup type helper resolves method receiver struct paths fr
   const std::unordered_set<std::string> compatOnlyCountRefStructNames = {
       "/map/count_ref",
   };
-  receiverCall.name = "MapCanonicalCountRefAlias";
+  receiverCall.setName("MapCanonicalCountRefAlias");
   CHECK(primec::ir_lowerer::resolveMethodReceiverStructTypePathFromCallExpr(
             receiverCall, "/not-struct/MapCanonicalCountRefAlias", importAliases, compatOnlyCountRefStructNames)
         .empty());
@@ -602,8 +602,8 @@ TEST_CASE("ir lowerer setup type helper resolves method receiver struct paths fr
 
 TEST_CASE("ir lowerer setup type helper keeps direct map access unsafe receiver paths separated") {
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "MapCompatAlias";
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("MapCompatAlias");
 
   const std::unordered_map<std::string, std::string> importAliases = {
       {"MapCanonicalAlias", "std/collections/map/at_unsafe"},
@@ -620,7 +620,7 @@ TEST_CASE("ir lowerer setup type helper keeps direct map access unsafe receiver 
   const std::unordered_set<std::string> compatOnlyStructNames = {
       "/map/at_unsafe",
   };
-  receiverCall.name = "MapCanonicalAlias";
+  receiverCall.setName("MapCanonicalAlias");
   CHECK(primec::ir_lowerer::resolveMethodReceiverStructTypePathFromCallExpr(
             receiverCall, "/not-struct/MapCanonicalAlias", importAliases, compatOnlyStructNames)
         .empty());
@@ -628,8 +628,8 @@ TEST_CASE("ir lowerer setup type helper keeps direct map access unsafe receiver 
 
 TEST_CASE("ir lowerer setup type helper rejects non-struct method receiver call paths") {
   primec::Expr receiverCall;
-  receiverCall.kind = primec::Expr::Kind::Call;
-  receiverCall.name = "Ctor";
+  receiverCall.setKind(primec::Expr::Kind::Call);
+  receiverCall.setName("Ctor");
 
   const std::unordered_set<std::string> structNames = {"/pkg/Ctor"};
   const std::unordered_map<std::string, std::string> importAliases = {{"Ctor", "/imports/Ctor"}};

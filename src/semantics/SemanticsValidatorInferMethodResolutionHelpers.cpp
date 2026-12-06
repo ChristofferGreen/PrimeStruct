@@ -522,8 +522,8 @@ std::string NameResolver::preferredKeyValueMethodTargetForCall(
     return isWrappedKeyValueTypeText(bindingTypeText(binding));
   };
   auto isWrappedArgsPackAccess = [&](const Expr &candidate) {
-    if (candidate.kind != Expr::Kind::Call || candidate.isBinding ||
-        candidate.args.size() != 2) {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding ||
+        candidate.args().size() != 2) {
       return false;
     }
     std::string accessName;
@@ -531,27 +531,25 @@ std::string NameResolver::preferredKeyValueMethodTargetForCall(
       return false;
     }
     const Expr *accessReceiver = resolveBuiltinAccessReceiverExpr(candidate);
-    if (accessReceiver == nullptr || accessReceiver->kind != Expr::Kind::Name) {
+    if (accessReceiver == nullptr || accessReceiver->kind() != Expr::Kind::Name) {
       return false;
     }
     std::string elemType;
-    if (const BindingInfo *paramBinding =
-            findParamBinding(params, accessReceiver->name)) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, accessReceiver->name())) {
       return getArgsPackElementType(*paramBinding, elemType) &&
              isWrappedKeyValueTypeText(elemType);
     }
-    auto localIt = locals.find(accessReceiver->name);
+    auto localIt = locals.find(accessReceiver->name());
     return localIt != locals.end() &&
            getArgsPackElementType(localIt->second, elemType) &&
            isWrappedKeyValueTypeText(elemType);
   };
   auto isWrappedKeyValueReceiver = [&](const Expr &candidate) {
-    if (candidate.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding =
-              findParamBinding(params, candidate.name)) {
+    if (candidate.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name())) {
         return isWrappedKeyValueBinding(*paramBinding);
       }
-      auto localIt = locals.find(candidate.name);
+      auto localIt = locals.find(candidate.name());
       return localIt != locals.end() && isWrappedKeyValueBinding(localIt->second);
     }
     if (isWrappedArgsPackAccess(candidate)) {
@@ -625,11 +623,11 @@ std::string NameResolver::preferredBufferMethodTargetForCall(
   };
   auto resolveBufferStructPath = [&](const Expr &candidate) -> std::string {
     std::string candidateTypeText;
-    if (candidate.kind == Expr::Kind::Name) {
-      if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name)) {
+    if (candidate.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name())) {
         candidateTypeText = paramBinding->typeName;
       } else {
-        auto localIt = locals.find(candidate.name);
+        auto localIt = locals.find(candidate.name());
         if (localIt != locals.end()) {
           candidateTypeText = localIt->second.typeName;
         }
@@ -644,7 +642,7 @@ std::string NameResolver::preferredBufferMethodTargetForCall(
       return {};
     }
     return resolveMethodStructTypePath(normalizeBindingTypeName(candidateTypeText),
-                                       candidate.namespacePrefix);
+                                       candidate.namespacePrefix());
   };
   const StdlibSurfaceMetadata *metadata =
       findStdlibSurfaceMetadata(StdlibSurfaceId::GfxBufferHelpers);

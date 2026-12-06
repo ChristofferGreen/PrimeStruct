@@ -87,22 +87,22 @@ bool resolveStringTableTarget(const Expr &expr,
                               const SemanticProductIndex *semanticIndex) {
   stringIndexOut = -1;
   lengthOut = 0;
-  if (expr.kind == Expr::Kind::StringLiteral) {
+  if (expr.kind() == Expr::Kind::StringLiteral) {
     std::string decoded;
-    if (!parseLowererStringLiteral(expr.stringValue, decoded, error)) {
+    if (!parseLowererStringLiteral(expr.stringValue(), decoded, error)) {
       return false;
     }
     stringIndexOut = internString(decoded);
     lengthOut = decoded.size();
     return true;
   }
-  if (expr.kind == Expr::Kind::Name) {
+  if (expr.kind() == Expr::Kind::Name) {
     const SemanticStringAccessTargetKind semanticStringKind =
         classifyAccessTargetSemanticStringKind(expr, semanticProgram, semanticIndex);
     if (semanticStringKind == SemanticStringAccessTargetKind::NonString) {
       return false;
     }
-    auto it = localsIn.find(expr.name);
+    auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       return false;
     }
@@ -111,7 +111,7 @@ bool resolveStringTableTarget(const Expr &expr,
       return false;
     }
     if (it->second.stringIndex < 0) {
-      error = "native backend missing string table data for: " + expr.name;
+      error = "native backend missing string table data for: " + expr.name();
       return false;
     }
     if (static_cast<size_t>(it->second.stringIndex) >= stringTable.size()) {

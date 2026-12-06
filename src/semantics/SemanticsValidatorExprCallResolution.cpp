@@ -162,25 +162,24 @@ std::string NameResolver::resolveExprConcreteCallPath(
     return primec::resolveStdlibSurfaceMemberName(*metadata, path) == "entry";
   };
   auto explicitCallPath = [](const Expr &callExpr) -> std::string {
-    if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall ||
-        callExpr.name.empty()) {
+    if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall || callExpr.name().empty()) {
       return {};
     }
-    if (callExpr.name.front() == '/') {
-      return callExpr.name;
+    if (callExpr.name().front() == '/') {
+      return callExpr.name();
     }
-    std::string prefix = callExpr.namespacePrefix;
+    std::string prefix = callExpr.namespacePrefix();
     if (!prefix.empty() && prefix.front() != '/') {
       prefix.insert(prefix.begin(), '/');
     }
     if (prefix.empty()) {
-      return "/" + callExpr.name;
+      return "/" + callExpr.name();
     }
-    return prefix + "/" + callExpr.name;
+    return prefix + "/" + callExpr.name();
   };
   const std::string directExplicitCallPath = explicitCallPath(expr);
   auto isKeyValueEntryConstructorExpr = [&](const Expr &argExpr) {
-    if (argExpr.kind != Expr::Kind::Call || argExpr.isMethodCall) {
+    if (argExpr.kind() != Expr::Kind::Call || argExpr.isMethodCall) {
       return false;
     }
     const std::string resolvedArgPath = resolveCalleePath(argExpr);
@@ -200,7 +199,7 @@ std::string NameResolver::resolveExprConcreteCallPath(
     return out;
   };
   const std::string templateHashSuffix = [&]() {
-    if (expr.templateArgs.empty()) {
+    if (expr.templateArgs().empty()) {
       return std::string{};
     }
     auto isUnsignedIntegerArgText = [](std::string_view text) {
@@ -229,26 +228,49 @@ std::string NameResolver::resolveExprConcreteCallPath(
       return true;
     };
     auto isIntegerTemplateArg = [&](size_t index) {
-      if (index < expr.templateArgDetails.size() &&
-          expr.templateArgDetails[index].text == expr.templateArgs[index]) {
-        return expr.templateArgDetails[index].kind == TemplateArgumentKind::Integer;
+      if (index < expr.templateArgDetails().size() &&
+          expr.templateArgDetails()[index].text == expr.templateArgs()[index]) {
+        return expr.templateArgDetails()[index].kind == TemplateArgumentKind::Integer;
       }
-      return isUnsignedIntegerArgText(expr.templateArgs[index]);
+      return isUnsignedIntegerArgText(expr.templateArgs()[index]);
     };
     std::ostringstream canonical;
-    for (size_t i = 0; i < expr.templateArgs.size(); ++i) {
+    for (size_t i = 0; i < expr.templateArgs().size(); ++i) {
       if (i > 0) {
         canonical << ",";
       }
       canonical << (isIntegerTemplateArg(i) ? "int:" : "type:")
-                << stripWhitespace(expr.templateArgs[i]);
+                << stripWhitespace(expr.templateArgs()[i]);
     }
     std::ostringstream out;
     out << std::hex << nameHash(canonical.str());
     return out.str();
   }();
+  auto templateArgsMatchSpecialization = [&](const Definition &specDef) {
+    if (specDef.instanceTemplateArgs.empty()) {
+      return true;
+    }
+    if (specDef.instanceTemplateArgs.size() != expr.templateArgs().size()) {
+      return false;
+    }
+    for (size_t i = 0; i < expr.templateArgs().size(); ++i) {
+      const std::string expectedArg =
+          normalizeBindingTypeName(stripWhitespace(expr.templateArgs()[i]));
+      const std::string actualArg =
+          normalizeBindingTypeName(stripWhitespace(specDef.instanceTemplateArgs[i]));
+      if (expectedArg == actualArg) {
+        continue;
+      }
+      const std::string resolvedExpected = resolveTypePath(expectedArg, expr.namespacePrefix());
+      const std::string resolvedActual = resolveTypePath(actualArg, specDef.namespacePrefix);
+      if (resolvedExpected.empty() || resolvedExpected != resolvedActual) {
+        return false;
+      }
+    }
+    return true;
+  };
   auto specializedPathForBase = [&](const std::string &basePath) {
-    if (expr.templateArgs.empty()) {
+    if (expr.templateArgs().empty()) {
       return std::string{};
     }
     const std::string specializationPrefixText = specializationPrefix(basePath);
@@ -263,7 +285,15 @@ std::string NameResolver::resolveExprConcreteCallPath(
     if (specializationIt == uniqueSpecializationPathByBase_.end()) {
       return std::string{};
     }
-    return pathExists(specializationIt->second) ? specializationIt->second : std::string{};
+    if (!pathExists(specializationIt->second)) {
+      return std::string{};
+    }
+    if (const auto defIt = state_.defMap.find(specializationIt->second);
+        defIt != state_.defMap.end() && defIt->second != nullptr &&
+        !templateArgsMatchSpecialization(*defIt->second)) {
+      return std::string{};
+    }
+    return specializationIt->second;
   };
   auto stripSamePathSoaSpecializationSuffix = [](std::string path) {
     const size_t lastSlash = path.find_last_of('/');
@@ -315,26 +345,26 @@ std::string NameResolver::resolveExprConcreteCallPath(
 
   const bool hasTemplateOverloads = hasOverloadFamily(candidatePath);
   const bool isTypeNamespaceCall = isTypeNamespaceMethodCall(params, locals, expr, candidatePath);
-  if (!expr.isMethodCall && expr.namespacePrefix.empty() &&
-      expr.name.find('/') == std::string::npos && expr.args.size() == 1 &&
-      !hasNamedArguments(expr.argNames) && expr.templateArgs.empty() &&
-      !expr.hasBodyArguments && expr.bodyArguments.empty()) {
+  if (!expr.isMethodCall && expr.namespacePrefix().empty() &&
+      expr.name().find('/') == std::string::npos && expr.args().size() == 1 &&
+      !hasNamedArguments(expr.argNames()) && expr.templateArgs().empty() &&
+      !expr.hasBodyArguments && expr.bodyArguments().empty()) {
     auto primitiveReceiverTypeName = [&](const Expr &receiver) -> std::string {
-      if (receiver.kind == Expr::Kind::Literal) {
+      if (receiver.kind() == Expr::Kind::Literal) {
         return "i32";
       }
-      if (receiver.kind == Expr::Kind::BoolLiteral) {
+      if (receiver.kind() == Expr::Kind::BoolLiteral) {
         return "bool";
       }
-      if (receiver.kind == Expr::Kind::FloatLiteral) {
+      if (receiver.kind() == Expr::Kind::FloatLiteral) {
         return "f64";
       }
-      if (receiver.kind != Expr::Kind::Name) {
+      if (receiver.kind() != Expr::Kind::Name) {
         return {};
       }
-      const BindingInfo *binding = findParamBinding(params, receiver.name);
+      const BindingInfo *binding = findParamBinding(params, receiver.name());
       if (binding == nullptr) {
-        const auto localIt = locals.find(receiver.name);
+        const auto localIt = locals.find(receiver.name());
         if (localIt != locals.end()) {
           binding = &localIt->second;
         }
@@ -353,19 +383,18 @@ std::string NameResolver::resolveExprConcreteCallPath(
       }
       return {};
     };
-    const std::string receiverTypeName =
-        primitiveReceiverTypeName(expr.args.front());
+    const std::string receiverTypeName = primitiveReceiverTypeName(expr.args().front());
     if (!receiverTypeName.empty()) {
-      const std::string methodStylePath = "/" + receiverTypeName + "/" + expr.name;
+      const std::string methodStylePath = "/" + receiverTypeName + "/" + expr.name();
       if (hasDefinitionFamilyPath(methodStylePath)) {
         return methodStylePath;
       }
     }
     const BindingInfo *collectionBinding = nullptr;
-    if (expr.args.front().kind == Expr::Kind::Name) {
-      collectionBinding = findParamBinding(params, expr.args.front().name);
+    if (expr.args().front().kind() == Expr::Kind::Name) {
+      collectionBinding = findParamBinding(params, expr.args().front().name());
       if (collectionBinding == nullptr) {
-        const auto localIt = locals.find(expr.args.front().name);
+        const auto localIt = locals.find(expr.args().front().name());
         if (localIt != locals.end()) {
           collectionBinding = &localIt->second;
         }
@@ -378,10 +407,13 @@ std::string NameResolver::resolveExprConcreteCallPath(
       }
       const std::string collectionPath =
           inferMethodCollectionTypePathFromTypeText(collectionTypeText);
-      if ((collection_helpers::isCollectionFamilyRoot(collectionPath, collection_helpers::CollectionFamily::Array) || collection_helpers::isCollectionFamilyRoot(collectionPath, collection_helpers::CollectionFamily::String)) &&
-          (expr.name == "count" || expr.name == "capacity" ||
-           expr.name == "at" || expr.name == "at_unsafe")) {
-        const std::string collectionHelperPath = collectionPath + "/" + expr.name;
+      if ((collection_helpers::isCollectionFamilyRoot(
+               collectionPath, collection_helpers::CollectionFamily::Array) ||
+           collection_helpers::isCollectionFamilyRoot(
+               collectionPath, collection_helpers::CollectionFamily::String)) &&
+          (expr.name() == "count" || expr.name() == "capacity" || expr.name() == "at" ||
+           expr.name() == "at_unsafe")) {
+        const std::string collectionHelperPath = collectionPath + "/" + expr.name();
         if (hasDefinitionFamilyPath(collectionHelperPath)) {
           return collectionHelperPath;
         }
@@ -389,10 +421,9 @@ std::string NameResolver::resolveExprConcreteCallPath(
     }
   }
   const bool hasExplicitReceiverBinding =
-      expr.isMethodCall && !expr.args.empty() &&
-      expr.args.front().kind == Expr::Kind::Name &&
-      (findParamBinding(params, expr.args.front().name) != nullptr ||
-       locals.count(expr.args.front().name) > 0);
+      expr.isMethodCall && !expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
+      (findParamBinding(params, expr.args().front().name()) != nullptr ||
+       locals.count(expr.args().front().name()) > 0);
   const std::string keyValueConstructorBasePath = [&]() -> std::string {
     const auto *metadata = keyValueConstructorSurfaceMetadataLocal();
     if (metadata == nullptr) {
@@ -416,13 +447,12 @@ std::string NameResolver::resolveExprConcreteCallPath(
     return {};
   }();
   const bool usesTemplatedKeyValueConstructor =
-      !keyValueConstructorBasePath.empty() && !expr.templateArgs.empty();
+      !keyValueConstructorBasePath.empty() && !expr.templateArgs().empty();
   const bool usesFlatKeyValueConstructorArgs =
-      usesTemplatedKeyValueConstructor &&
-      expr.args.size() % 2 == 0;
+      usesTemplatedKeyValueConstructor && expr.args().size() % 2 == 0;
   const bool usesEntryKeyValueConstructorArgs =
-      !expr.args.empty() &&
-      std::all_of(expr.args.begin(), expr.args.end(), [&](const Expr &arg) {
+      !expr.args().empty() &&
+      std::all_of(expr.args().begin(), expr.args().end(), [&](const Expr &arg) {
         return isKeyValueEntryConstructorExpr(arg);
       });
   const bool hasVisibleKeyValueConstructorHelper =
@@ -440,20 +470,21 @@ std::string NameResolver::resolveExprConcreteCallPath(
       appendIfMissing(baseCandidates, keyValueConstructorBasePath);
     }
     if (hasTemplateOverloads) {
-      if (isTypeNamespaceCall && !expr.args.empty()) {
-        appendIfMissing(baseCandidates, overloadCandidatePath(candidatePath, expr.args.size() - 1));
+      if (isTypeNamespaceCall && !expr.args().empty()) {
+        appendIfMissing(baseCandidates,
+                        overloadCandidatePath(candidatePath, expr.args().size() - 1));
       } else if (expr.isMethodCall) {
         const size_t parameterCount =
-            hasExplicitReceiverBinding ? expr.args.size() : expr.args.size() + 1;
+            hasExplicitReceiverBinding ? expr.args().size() : expr.args().size() + 1;
         appendIfMissing(baseCandidates, overloadCandidatePath(candidatePath, parameterCount));
       } else {
-        appendIfMissing(baseCandidates, overloadCandidatePath(candidatePath, expr.args.size()));
+        appendIfMissing(baseCandidates, overloadCandidatePath(candidatePath, expr.args().size()));
       }
     }
     appendIfMissing(baseCandidates, candidatePath);
   };
   auto resolveFromBaseCandidates = [&](const auto &baseCandidates) {
-    if (!expr.templateArgs.empty()) {
+    if (!expr.templateArgs().empty()) {
       if (const std::string preferredTemplateBearingSamePathCandidate =
               canonicalSamePathSoaHelperBase(candidatePath);
           !preferredTemplateBearingSamePathCandidate.empty() &&
@@ -536,7 +567,7 @@ std::string NameResolver::resolveExprConcreteCallPath(
       return preferredMethodLikeSamePathSoaHelperCandidate;
     }
     const auto preferredDirectToAosSamePathHelperCandidate = [&]() -> std::string {
-      if (expr.isMethodCall || !expr.templateArgs.empty()) {
+      if (expr.isMethodCall || !expr.templateArgs().empty()) {
         return {};
       }
       if ((candidatePath == "/to_aos" || candidatePath == "/to_aos_ref") &&

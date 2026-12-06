@@ -43,17 +43,17 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     std::string &error,
     const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryStructCopySource) {
   auto resolveCollectionExprDirectPath = [&](const Expr &candidate) {
-    if (!candidate.name.empty() && candidate.name.front() == '/') {
-      return candidate.name;
+    if (!candidate.name().empty() && candidate.name().front() == '/') {
+      return candidate.name();
     }
-    if (!candidate.namespacePrefix.empty()) {
-      std::string scoped = candidate.namespacePrefix;
+    if (!candidate.namespacePrefix().empty()) {
+      std::string scoped = candidate.namespacePrefix();
       if (!scoped.empty() && scoped.front() != '/') {
         scoped.insert(scoped.begin(), '/');
       }
-      return scoped + "/" + candidate.name;
+      return scoped + "/" + candidate.name();
     }
-    return candidate.name;
+    return candidate.name();
   };
   auto resolveCollectionExprDirectDefinition = [&](const Expr &candidate) -> const Definition * {
     auto findDirectHelperDefinition = [&](const std::string &path) -> const Definition * {
@@ -92,9 +92,9 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     if (getExperimentalVectorConstructorElementTypeAlias(candidate,
                                                          experimentalVectorElementType)) {
       Expr rewrittenVectorCtor = candidate;
-      rewrittenVectorCtor.name = experimentalCollectionMemberPath("vector", "vector");
-      rewrittenVectorCtor.namespacePrefix.clear();
-      rewrittenVectorCtor.templateArgs = {experimentalVectorElementType};
+      rewrittenVectorCtor.setName(experimentalCollectionMemberPath("vector", "vector"));
+      rewrittenVectorCtor.mutableNamespacePrefix().clear();
+      rewrittenVectorCtor.mutableTemplateArgs() = {experimentalVectorElementType};
       if (const Definition *vectorCtor =
               findDirectHelperDefinition(resolveCollectionExprDirectPath(rewrittenVectorCtor))) {
         return vectorCtor;
@@ -180,7 +180,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
            resolvePublishedLateCollectionConstructorName(candidate, metadata->id, memberNameOut);
   };
   auto isEntryArgsPackKeyValueConstructorExpr = [&](const Expr &callExpr) {
-    if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall) {
+    if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
       return false;
     }
     std::string constructorName;
@@ -189,7 +189,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       return false;
     }
     bool hasSpreadArg = false;
-    for (const auto &argExpr : callExpr.args) {
+    for (const auto &argExpr : callExpr.args()) {
       if (argExpr.isSpread) {
         hasSpreadArg = true;
         break;
@@ -205,7 +205,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     return false;
   }
   auto rewriteExplicitBuiltinKeyValueHelperExpr = [&](const Expr &callExpr, Expr &rewrittenExpr) {
-    if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall || callExpr.args.empty()) {
+    if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall || callExpr.args().empty()) {
       return false;
     }
     const auto *metadata = keyValueHelperSurfaceMetadataForLowerEmitExpr();
@@ -230,7 +230,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
          helperName != "insert")) {
       return false;
     }
-    if (callExpr.namespacePrefix.empty() && callExpr.name == helperName) {
+    if (callExpr.namespacePrefix().empty() && callExpr.name() == helperName) {
       return false;
     }
     const std::string directHelperPath = resolveCollectionExprDirectPath(callExpr);
@@ -248,9 +248,9 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       return false;
     }
     rewrittenExpr = callExpr;
-    rewrittenExpr.name = helperName;
-    rewrittenExpr.namespacePrefix.clear();
-    rewrittenExpr.templateArgs.clear();
+    rewrittenExpr.setName(helperName);
+    rewrittenExpr.mutableNamespacePrefix().clear();
+    rewrittenExpr.mutableTemplateArgs().clear();
     return true;
   };
   Expr rewrittenExplicitBuiltinKeyValueHelperExpr;
@@ -258,7 +258,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     return emitExpr(rewrittenExplicitBuiltinKeyValueHelperExpr, localsIn);
   }
   auto rejectCanonicalVectorTemporaryReceiverExpr = [&](const Expr &callExpr) -> bool {
-    if (callExpr.kind != Expr::Kind::Call || callExpr.args.empty()) {
+    if (callExpr.kind() != Expr::Kind::Call || callExpr.args().empty()) {
       return false;
     }
 
@@ -275,17 +275,17 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           helperName = helperName.substr(lastSlash + 1);
         }
       }
-      receiverExpr = &callExpr.args.front();
-    } else if (callExpr.args.size() == 2 && getBuiltinArrayAccessName(callExpr, helperName)) {
-      receiverExpr = &callExpr.args.front();
+      receiverExpr = &callExpr.args().front();
+    } else if (callExpr.args().size() == 2 && getBuiltinArrayAccessName(callExpr, helperName)) {
+      receiverExpr = &callExpr.args().front();
     } else {
       if (!resolvePublishedLateVectorMemberName(callExpr, helperName)) {
         return false;
       }
-      receiverExpr = &callExpr.args.front();
+      receiverExpr = &callExpr.args().front();
     }
 
-    if (receiverExpr == nullptr || receiverExpr->kind != Expr::Kind::Call) {
+    if (receiverExpr == nullptr || receiverExpr->kind() != Expr::Kind::Call) {
       return false;
     }
     if (helperName != "count" && helperName != "capacity" && helperName != "at" &&
@@ -318,7 +318,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     return false;
   }
   auto emitMaterializedCollectionReceiverExpr = [&](const Expr &callExpr) -> std::optional<bool> {
-    if (callExpr.kind != Expr::Kind::Call || callExpr.args.empty()) {
+    if (callExpr.kind() != Expr::Kind::Call || callExpr.args().empty()) {
       return std::nullopt;
     }
     std::string helperName;
@@ -379,9 +379,9 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           helperName = helperName.substr(lastSlash + 1);
         }
       }
-      receiverExpr = &callExpr.args.front();
-    } else if (getBuiltinArrayAccessName(callExpr, helperName) && callExpr.args.size() == 2) {
-      receiverExpr = &callExpr.args.front();
+      receiverExpr = &callExpr.args().front();
+    } else if (getBuiltinArrayAccessName(callExpr, helperName) && callExpr.args().size() == 2) {
+      receiverExpr = &callExpr.args().front();
     } else if ((matchesDirectHelperName(callExpr, "count") ||
                 matchesDirectHelperName(callExpr, "at") ||
                 matchesDirectHelperName(callExpr, "at_unsafe") ||
@@ -389,7 +389,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
                 matchesDirectHelperName(callExpr, "tryAt") ||
                 matchesDirectHelperName(callExpr, "insert") ||
                 matchesDirectHelperName(callExpr, "capacity")) &&
-               !callExpr.args.empty()) {
+               !callExpr.args().empty()) {
       if (!resolveMaterializedCollectionHelperName(callExpr, helperName)) {
         helperName = resolveCollectionExprDirectPath(callExpr);
         if (!helperName.empty() && helperName.front() == '/') {
@@ -417,12 +417,12 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           helperName = "insert";
         }
       }
-      receiverExpr = &callExpr.args.front();
+      receiverExpr = &callExpr.args().front();
     } else {
       return std::nullopt;
     }
 
-    if (receiverExpr == nullptr || receiverExpr->kind != Expr::Kind::Call) {
+    if (receiverExpr == nullptr || receiverExpr->kind() != Expr::Kind::Call) {
       return std::nullopt;
     }
     std::string collectionName;
@@ -445,7 +445,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         &callResolutionAdapters.semanticProductTargets.semanticIndex;
     if (!resolvedCollectionFromDef) {
       auto isKeyValueAccessValueCall = [&](const Expr &candidateExpr) {
-        if (candidateExpr.kind != Expr::Kind::Call || candidateExpr.isMethodCall) {
+        if (candidateExpr.kind() != Expr::Kind::Call || candidateExpr.isMethodCall) {
           return false;
         }
         std::string keyValueHelperAlias;
@@ -538,15 +538,16 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         if (getBuiltinArrayAccessName(candidate, accessNameOut)) {
           return true;
         }
-        if (candidate.kind != Expr::Kind::Call || candidate.args.size() != 2 ||
-            candidate.args.front().kind != Expr::Kind::Name || !candidate.namespacePrefix.empty()) {
+        if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 2 ||
+            candidate.args().front().kind() != Expr::Kind::Name ||
+            !candidate.namespacePrefix().empty()) {
           return false;
         }
-        auto localIt = localsIn.find(candidate.args.front().name);
+        auto localIt = localsIn.find(candidate.args().front().name());
         if (localIt == localsIn.end() || !localIt->second.isArgsPack) {
           return false;
         }
-        std::string rawName = candidate.name;
+        std::string rawName = candidate.name();
         if (!rawName.empty() && rawName.front() == '/') {
           rawName.erase(rawName.begin());
         }
@@ -559,10 +560,11 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         }
         return false;
       };
-      if (valueExpr.kind == Expr::Kind::Call &&
-          getMaterializedArgsPackAccessName(valueExpr, accessName) && valueExpr.args.size() == 2) {
+      if (valueExpr.kind() == Expr::Kind::Call &&
+          getMaterializedArgsPackAccessName(valueExpr, accessName) &&
+          valueExpr.args().size() == 2) {
         const auto targetInfo =
-            ir_lowerer::resolveArrayVectorAccessTargetInfo(valueExpr.args.front(),
+            ir_lowerer::resolveArrayVectorAccessTargetInfo(valueExpr.args().front(),
                                                            localsIn,
                                                            {},
                                                            lateCollectionSemanticProgram,
@@ -578,8 +580,8 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         if (isStructArgsPackAccess || isDirectMapArgsPackAccess) {
           return ir_lowerer::emitArrayVectorIndexedAccess(
               accessName,
-              valueExpr.args.front(),
-              valueExpr.args[1],
+              valueExpr.args().front(),
+              valueExpr.args()[1],
               localsIn,
               [&](const Expr &indexExpr, const LocalMap &indexLocals) {
                 return inferExprKind(indexExpr, indexLocals);
@@ -695,12 +697,12 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
 
     Expr rewrittenExpr = callExpr;
     Expr rewrittenReceiver;
-    rewrittenReceiver.kind = Expr::Kind::Name;
-    rewrittenReceiver.name = "__collection_receiver_" + std::to_string(materializedInfo.index);
-    rewrittenExpr.args.front() = rewrittenReceiver;
+    rewrittenReceiver.setKind(Expr::Kind::Name);
+    rewrittenReceiver.setName("__collection_receiver_" + std::to_string(materializedInfo.index));
+    rewrittenExpr.mutableArgs().front() = rewrittenReceiver;
 
     ir_lowerer::LocalMap rewrittenLocals = localsIn;
-    rewrittenLocals.emplace(rewrittenReceiver.name, materializedInfo);
+    rewrittenLocals.emplace(rewrittenReceiver.mutableName(), materializedInfo);
     return emitExpr(rewrittenExpr, rewrittenLocals);
   };
   if (const auto materializedReceiverResult = emitMaterializedCollectionReceiverExpr(expr);
@@ -708,7 +710,8 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     return *materializedReceiverResult;
   }
   auto rewriteBareKeyValueAccessMethodExpr = [&](const Expr &callExpr, Expr &rewrittenExpr) {
-    if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall || callExpr.args.size() != 2) {
+    if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall ||
+        callExpr.args().size() != 2) {
       return false;
     }
     std::string accessName;
@@ -732,9 +735,9 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         return false;
       }
     }
-    if (callExpr.args.front().kind != Expr::Kind::Call) {
+    if (callExpr.args().front().kind() != Expr::Kind::Call) {
       const auto targetInfo = ir_lowerer::resolveCollectionPairTypeInfo(
-          callExpr.args.front(),
+          callExpr.args().front(),
           localsIn,
           {},
           semanticProgram,
@@ -747,7 +750,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       return true;
     }
     ir_lowerer::CollectionPairTypeInfo targetInfoOut;
-    const Definition *callee = resolveCollectionExprDirectDefinition(callExpr.args.front());
+    const Definition *callee = resolveCollectionExprDirectDefinition(callExpr.args().front());
     if (callee == nullptr) {
       return false;
     }

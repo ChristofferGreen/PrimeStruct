@@ -26,9 +26,9 @@ bool buildCallableDefinitionCallContext(
     std::string &error) {
   definitionLocals.clear();
   callExpr = Expr{};
-  callExpr.kind = Expr::Kind::Call;
-  callExpr.name = def.fullPath;
-  callExpr.namespacePrefix = def.namespacePrefix;
+  callExpr.setKind(Expr::Kind::Call);
+  callExpr.setName(def.fullPath);
+  callExpr.setNamespacePrefix(def.namespacePrefix);
 
   bool isComputeDefinition = false;
   for (const auto &transform : def.transforms) {
@@ -131,13 +131,13 @@ bool buildCallableDefinitionCallContext(
     if (!resolveStructLayoutForLocal(thisInfo)) {
       return false;
     }
-    definitionLocals.emplace(thisParam.name, thisInfo);
+    definitionLocals.emplace(thisParam.mutableName(), thisInfo);
 
     Expr argExpr;
-    argExpr.kind = Expr::Kind::Name;
-    argExpr.name = thisParam.name;
-    callExpr.args.push_back(std::move(argExpr));
-    callExpr.argNames.push_back(std::nullopt);
+    argExpr.setKind(Expr::Kind::Name);
+    argExpr.setName(thisParam.name());
+    callExpr.mutableArgs().push_back(std::move(argExpr));
+    callExpr.mutableArgNames().push_back(std::nullopt);
   }
 
   for (const auto &param : def.parameters) {
@@ -158,13 +158,13 @@ bool buildCallableDefinitionCallContext(
       error = "native backend requires typed parameters on " + def.fullPath;
       return false;
     }
-    definitionLocals.emplace(param.name, info);
+    definitionLocals.emplace(param.name(), info);
 
     Expr argExpr;
-    argExpr.kind = Expr::Kind::Name;
-    argExpr.name = param.name;
-    callExpr.args.push_back(std::move(argExpr));
-    callExpr.argNames.push_back(std::nullopt);
+    argExpr.setKind(Expr::Kind::Name);
+    argExpr.setName(param.name());
+    callExpr.mutableArgs().push_back(std::move(argExpr));
+    callExpr.mutableArgNames().push_back(std::nullopt);
   }
   return true;
 }
@@ -175,14 +175,14 @@ namespace {
 size_t countReturnStatements(const std::vector<Expr> &statements) {
   size_t count = 0;
   for (const Expr &stmt : statements) {
-    if (stmt.kind != Expr::Kind::Call) {
+    if (stmt.kind() != Expr::Kind::Call) {
       continue;
     }
-    if (!stmt.isBinding && stmt.name == "return") {
+    if (!stmt.isBinding && stmt.name() == "return") {
       ++count;
     }
-    count += countReturnStatements(stmt.args);
-    count += countReturnStatements(stmt.bodyArguments);
+    count += countReturnStatements(stmt.args());
+    count += countReturnStatements(stmt.bodyArguments());
   }
   return count;
 }
@@ -219,13 +219,13 @@ emitEntryCallableExecutionWithCleanup(const Definition &entryDef,
   }
   if (!sawReturn && entryDef.returnExpr.has_value()) {
     Expr returnStmt;
-    returnStmt.kind = Expr::Kind::Call;
-    returnStmt.name = "return";
-    returnStmt.namespacePrefix = entryDef.namespacePrefix;
+    returnStmt.setKind(Expr::Kind::Call);
+    returnStmt.setName("return");
+    returnStmt.setNamespacePrefix(entryDef.namespacePrefix);
     returnStmt.sourceLine = entryDef.returnExpr->sourceLine;
     returnStmt.sourceColumn = entryDef.returnExpr->sourceColumn;
-    returnStmt.args.push_back(*entryDef.returnExpr);
-    returnStmt.argNames.push_back(std::nullopt);
+    returnStmt.mutableArgs().push_back(*entryDef.returnExpr);
+    returnStmt.mutableArgNames().push_back(std::nullopt);
     if (!emitStatement(returnStmt)) {
       return EntryCallableExecutionResult::Error;
     }
@@ -238,7 +238,7 @@ emitEntryCallableExecutionWithCleanup(const Definition &entryDef,
       return false;
     }
     const Expr &last = entryDef.statements.back();
-    if (last.kind != Expr::Kind::Call || last.isBinding || last.name != "return" ||
+    if (last.kind() != Expr::Kind::Call || last.isBinding || last.name() != "return" ||
         instructions.empty()) {
       return false;
     }

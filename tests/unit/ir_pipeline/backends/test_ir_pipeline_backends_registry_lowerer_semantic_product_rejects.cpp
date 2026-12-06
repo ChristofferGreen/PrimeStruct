@@ -10,12 +10,12 @@ TEST_CASE("semantic-product local-auto call paths accept specialized direct call
   mainDef.fullPath = "/main";
   primec::Expr selected;
   selected.isBinding = true;
-  selected.name = "selected";
+  selected.setName("selected");
   selected.semanticNodeId = 47;
   primec::Expr initializer;
-  initializer.kind = primec::Expr::Kind::Call;
-  initializer.name = "wrapValues";
-  selected.args.push_back(initializer);
+  initializer.setKind(primec::Expr::Kind::Call);
+  initializer.setName("wrapValues");
+  selected.mutableArgs().push_back(initializer);
   mainDef.statements.push_back(selected);
   program.definitions.push_back(mainDef);
 
@@ -60,12 +60,12 @@ TEST_CASE("semantic-product local-auto call paths accept overloaded specialized 
   mainDef.fullPath = "/main";
   primec::Expr selected;
   selected.isBinding = true;
-  selected.name = "selected";
+  selected.setName("selected");
   selected.semanticNodeId = 47;
   primec::Expr initializer;
-  initializer.kind = primec::Expr::Kind::Call;
-  initializer.name = "wrapValues";
-  selected.args.push_back(initializer);
+  initializer.setKind(primec::Expr::Kind::Call);
+  initializer.setName("wrapValues");
+  selected.mutableArgs().push_back(initializer);
   mainDef.statements.push_back(selected);
   program.definitions.push_back(mainDef);
 
@@ -100,8 +100,8 @@ TEST_CASE("ir preparation rejects semantic-product local-auto path fallback in p
   calleeDef.fullPath = "/callee";
   calleeDef.semanticNodeId = 183;
   primec::Expr calleeReturnExpr;
-  calleeReturnExpr.kind = primec::Expr::Kind::Literal;
-  calleeReturnExpr.literalValue = 1;
+  calleeReturnExpr.setKind(primec::Expr::Kind::Literal);
+  calleeReturnExpr.setLiteralValue(1);
   calleeReturnExpr.intWidth = 32;
   calleeDef.returnExpr = calleeReturnExpr;
   program.definitions.push_back(calleeDef);
@@ -110,14 +110,14 @@ TEST_CASE("ir preparation rejects semantic-product local-auto path fallback in p
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 181;
   primec::Expr initCall;
-  initCall.kind = primec::Expr::Kind::Call;
-  initCall.name = "callee";
+  initCall.setKind(primec::Expr::Kind::Call);
+  initCall.setName("callee");
   initCall.semanticNodeId = 182;
   primec::Expr localBinding;
   localBinding.isBinding = true;
-  localBinding.name = "selected";
+  localBinding.setName("selected");
   localBinding.semanticNodeId = 184;
-  localBinding.args.push_back(initCall);
+  localBinding.mutableArgs().push_back(initCall);
   mainDef.statements.push_back(localBinding);
   program.definitions.push_back(mainDef);
 
@@ -352,11 +352,11 @@ TEST_CASE("ir lowerer rejects missing semantic-product entry parameter facts") {
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 81;
   primec::Expr entryParam;
-  entryParam.name = "argv";
+  entryParam.setName("argv");
   primec::Transform arrayTransform;
   arrayTransform.name = "array";
   arrayTransform.templateArgs = {"string"};
-  entryParam.transforms.push_back(arrayTransform);
+  entryParam.mutableTransforms().push_back(arrayTransform);
   mainDef.parameters.push_back(entryParam);
   program.definitions.push_back(mainDef);
 
@@ -610,8 +610,8 @@ TEST_CASE("ir lowerer rejects invalid semantic-product callable summary path id"
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 8202;
   primec::Expr returnExpr;
-  returnExpr.kind = primec::Expr::Kind::Literal;
-  returnExpr.literalValue = 1;
+  returnExpr.setKind(primec::Expr::Kind::Literal);
+  returnExpr.setLiteralValue(1);
   returnExpr.intWidth = 32;
   mainDef.returnExpr = returnExpr;
   program.definitions.push_back(mainDef);
@@ -914,8 +914,8 @@ TEST_CASE("ir lowerer rejects incomplete semantic-product query facts") {
   queryReturnTransform.templateArgs.push_back("i32");
   mainDef.transforms.push_back(queryReturnTransform);
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "lookup";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("lookup");
   callExpr.semanticNodeId = 83;
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
@@ -987,8 +987,8 @@ TEST_CASE("ir lowerer rejects missing semantic-product query resolved path id") 
   primec::Definition mainDef;
   mainDef.fullPath = "/main";
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "lookup";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("lookup");
   callExpr.semanticNodeId = 8301;
   mainDef.statements.push_back(callExpr);
   program.definitions.push_back(mainDef);
@@ -1059,19 +1059,19 @@ TEST_CASE("ir lowerer rejects stale semantic-product query facts") {
   mainDef.fullPath = "/main";
   mainDef.semanticNodeId = 83020;
   primec::Expr callExpr;
-  callExpr.kind = primec::Expr::Kind::Call;
-  callExpr.name = "plus";
+  callExpr.setKind(primec::Expr::Kind::Call);
+  callExpr.setName("plus");
   callExpr.semanticNodeId = 8302;
   primec::Expr leftArg;
-  leftArg.kind = primec::Expr::Kind::Literal;
-  leftArg.literalValue = 1;
+  leftArg.setKind(primec::Expr::Kind::Literal);
+  leftArg.setLiteralValue(1);
   leftArg.intWidth = 32;
   primec::Expr rightArg;
-  rightArg.kind = primec::Expr::Kind::Literal;
-  rightArg.literalValue = 2;
+  rightArg.setKind(primec::Expr::Kind::Literal);
+  rightArg.setLiteralValue(2);
   rightArg.intWidth = 32;
-  callExpr.args.push_back(leftArg);
-  callExpr.args.push_back(rightArg);
+  callExpr.mutableArgs().push_back(leftArg);
+  callExpr.mutableArgs().push_back(rightArg);
   mainDef.returnExpr = callExpr;
   program.definitions.push_back(mainDef);
 

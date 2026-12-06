@@ -44,17 +44,16 @@ std::string stripNumericSeparators(const std::string &text) {
 }
 
 void markBareTypeofTemplateArgAsSymbol(Expr &call) {
-  if (call.name != "typeof" || call.templateArgs.size() != 1 ||
-      call.templateArgDetails.size() != 1 ||
-      call.templateArgDetails.front().text != call.templateArgs.front()) {
+  if (call.name() != "typeof" || call.templateArgs().size() != 1 ||
+      call.templateArgDetails().size() != 1 ||
+      call.templateArgDetails().front().text != call.templateArgs().front()) {
     return;
   }
   std::string ignoredError;
-  if (!validateIdentifierText(call.templateArgs.front(), ignoredError)) {
+  if (!validateIdentifierText(call.templateArgs().front(), ignoredError)) {
     return;
   }
-  call.templateArgDetails.front() =
-      TemplateArgument::symbol(call.templateArgs.front());
+  call.mutableTemplateArgDetails().front() = TemplateArgument::symbol(call.templateArgs().front());
 }
 } // namespace
 
@@ -72,8 +71,8 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
     if (target.sourceColumn == 0 && startColumn > 0) {
       target.sourceColumn = startColumn;
     }
-    if (target.sourceName.empty() && !target.name.empty()) {
-      target.sourceName = target.name;
+    if (target.sourceName().empty() && !target.name().empty()) {
+      target.setSourceName(target.name());
     }
   };
 
@@ -143,52 +142,53 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
   };
   auto isLikelyTypeBraceConstructor = [&](const Expr &call,
                                           bool hasExplicitTemplateList = false) -> bool {
-    if (call.name.empty()) {
+    if (call.name().empty()) {
       return false;
     }
-    if (call.name.find('/') != std::string::npos || !call.templateArgs.empty() ||
+    if (call.name().find('/') != std::string::npos || !call.templateArgs().empty() ||
         hasExplicitTemplateList) {
       return true;
     }
-    return std::isupper(static_cast<unsigned char>(call.name.front())) != 0;
+    return std::isupper(static_cast<unsigned char>(call.name().front())) != 0;
   };
   auto parseBraceConstructor = [&](Expr &call, Expr &out) -> bool {
     call.isBraceConstructor = true;
-    if (call.templateArgs.empty() && isPrimitiveBraceType(call.name)) {
-      call.templateArgs.push_back(call.name);
-      call.name = "convert";
+    if (call.templateArgs().empty() && isPrimitiveBraceType(call.name())) {
+      call.mutableTemplateArgs().push_back(call.name());
+      call.setName("convert");
     }
-    if (tryParseBraceConstructorArgumentList(call.args, call.argNames, namespacePrefix)) {
+    if (tryParseBraceConstructorArgumentList(
+            call.mutableArgs(), call.mutableArgNames(), namespacePrefix)) {
       // For empty argument lists in non-collection brace constructors, use block form
-      if (call.args.empty() && !isCollectionBraceType(call.name)) {
+      if (call.args().empty() && !isCollectionBraceType(call.name())) {
         Expr block;
-        block.kind = Expr::Kind::Call;
-        block.name = "block";
-        block.namespacePrefix = namespacePrefix;
+        block.setKind(Expr::Kind::Call);
+        block.setName("block");
+        block.setNamespacePrefix(namespacePrefix);
         block.hasBodyArguments = true;
         // Block has empty body arguments
-        call.args.push_back(std::move(block));
-        call.argNames.push_back(std::nullopt);
+        call.mutableArgs().push_back(std::move(block));
+        call.mutableArgNames().push_back(std::nullopt);
       }
       out = std::move(call);
       return true;
     }
     Expr block;
-    block.kind = Expr::Kind::Call;
-    block.name = "block";
-    block.namespacePrefix = namespacePrefix;
+    block.setKind(Expr::Kind::Call);
+    block.setName("block");
+    block.setNamespacePrefix(namespacePrefix);
     block.hasBodyArguments = true;
-    if (!parseValueBlock(block.bodyArguments, namespacePrefix)) {
+    if (!parseValueBlock(block.mutableBodyArguments(), namespacePrefix)) {
       return false;
     }
-    if (isCollectionBraceType(call.name)) {
-      call.args = std::move(block.bodyArguments);
-      call.argNames.assign(call.args.size(), std::nullopt);
+    if (isCollectionBraceType(call.name())) {
+      call.mutableArgs() = std::move(block.mutableBodyArguments());
+      call.mutableArgNames().assign(call.args().size(), std::nullopt);
       out = std::move(call);
       return true;
     }
-    call.args.push_back(std::move(block));
-    call.argNames.push_back(std::nullopt);
+    call.mutableArgs().push_back(std::move(block));
+    call.mutableArgNames().push_back(std::nullopt);
     out = std::move(call);
     return true;
   };
@@ -269,36 +269,38 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         }
       }
       Expr call;
-      call.kind = Expr::Kind::Call;
-      call.name = name.text;
-      call.sourceName = name.text;
-      call.namespacePrefix = namespacePrefix;
-      call.templateArgs = std::move(templateArgs);
-      call.templateArgDetails = std::move(templateArgDetails);
-      call.transforms = std::move(transforms);
+      call.setKind(Expr::Kind::Call);
+      call.setName(name.text);
+      call.setSourceName(name.text);
+      call.setNamespacePrefix(namespacePrefix);
+      call.mutableTemplateArgs() = std::move(templateArgs);
+      call.mutableTemplateArgDetails() = std::move(templateArgDetails);
+      call.mutableTransforms() = std::move(transforms);
       if (match(TokenKind::LParen)) {
         expect(TokenKind::LParen, "expected '(' after identifier");
-        if (!parseCallArgumentList(call.args, call.argNames, namespacePrefix)) {
+        if (!parseCallArgumentList(call.mutableArgs(), call.mutableArgNames(), namespacePrefix)) {
           return false;
         }
-        if (!validateNamedArgumentOrdering(call.argNames)) {
+        if (!validateNamedArgumentOrdering(call.argNames())) {
           return false;
         }
         if (!expect(TokenKind::RParen, "expected ')' to close call")) {
           return false;
         }
         if (match(TokenKind::LBrace)) {
-          if (!allowSurfaceSyntax_ && isSurfaceControlFlowBody(call.name)) {
+          if (!allowSurfaceSyntax_ && isSurfaceControlFlowBody(call.name())) {
             return fail("control-flow body sugar requires canonical call form");
           }
           call.hasBodyArguments = true;
-          if (call.name == "block") {
-            if (!parseValueBlock(call.bodyArguments, namespacePrefix)) {
+          if (call.name() == "block") {
+            if (!parseValueBlock(call.mutableBodyArguments(), namespacePrefix)) {
               return false;
             }
           } else {
-            pickArmListPending_ = call.name == "pick";
-            if (!parseBraceExprList(call.bodyArguments, namespacePrefix, allowSingleBranchIfStatementBlocks_)) {
+            pickArmListPending_ = call.name() == "pick";
+            if (!parseBraceExprList(call.mutableBodyArguments(),
+                                    namespacePrefix,
+                                    allowSingleBranchIfStatementBlocks_)) {
               return false;
             }
           }
@@ -307,20 +309,20 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         return true;
       }
       if (match(TokenKind::LBrace)) {
-        if (hasTransformNamed(call.transforms, "spawn")) {
+        if (hasTransformNamed(call.transforms(), "spawn")) {
           return fail("spawn transform is only valid on executions");
         }
-        if (!bindingTransforms &&
-            (!allowBareBindings_ || isPrimitiveBraceType(call.name) ||
-             isCollectionBraceType(call.name) ||
-             isLikelyTypeBraceConstructor(call, hasExplicitTemplateList))) {
+        if (!bindingTransforms && (!allowBareBindings_ || isPrimitiveBraceType(call.name()) ||
+                                   isCollectionBraceType(call.name()) ||
+                                   isLikelyTypeBraceConstructor(call, hasExplicitTemplateList))) {
           return parseBraceConstructor(call, out);
         }
-        if (!call.templateArgs.empty()) {
+        if (!call.templateArgs().empty()) {
           return fail("template arguments require a call");
         }
         call.isBinding = true;
-        if (!parseBindingInitializerList(call.args, call.argNames, namespacePrefix)) {
+        if (!parseBindingInitializerList(
+                call.mutableArgs(), call.mutableArgNames(), namespacePrefix)) {
           return false;
         }
         if (!finalizeBindingInitializer(call)) {
@@ -330,7 +332,7 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         return true;
       }
       if (bindingTransforms) {
-        if (hasTransformNamed(call.transforms, "spawn")) {
+        if (hasTransformNamed(call.transforms(), "spawn")) {
           return fail("spawn transform is only valid on executions");
         }
         call.isBinding = true;
@@ -344,7 +346,7 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
       if (number.kind == TokenKind::End) {
         return false;
       }
-      out.namespacePrefix = namespacePrefix;
+      out.setNamespacePrefix(namespacePrefix);
       std::string text = number.text;
       int intWidth = 0;
       bool isUnsigned = false;
@@ -399,12 +401,12 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         if (!isValidFloatLiteral(text)) {
           return fail("invalid float literal");
         }
-        out.kind = Expr::Kind::FloatLiteral;
-        out.floatValue = text;
+        out.setKind(Expr::Kind::FloatLiteral);
+        out.setFloatValue(text);
         out.floatWidth = floatWidth;
         return true;
       }
-      out.kind = Expr::Kind::Literal;
+      out.setKind(Expr::Kind::Literal);
       text = text.substr(0, text.size() - suffixLen);
       text = stripNumericSeparators(text);
       if (text.empty()) {
@@ -451,7 +453,7 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
           if (intWidth == 8 && value > 0xFFull) {
             return fail("u8 literal out of range");
           }
-          out.literalValue = static_cast<uint64_t>(value);
+          out.setLiteralValue(static_cast<uint64_t>(value));
         } else {
           long long value = 0;
           if (negative) {
@@ -492,7 +494,7 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
               }
             }
           }
-          out.literalValue = static_cast<uint64_t>(value);
+          out.setLiteralValue(static_cast<uint64_t>(value));
         }
       } catch (const std::exception &) {
         return fail("invalid integer literal");
@@ -525,9 +527,9 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
       if (!allowSurfaceSyntax_ && normalized != text.text) {
         return fail("canonical string literal must use normalized escapes");
       }
-      out.kind = Expr::Kind::StringLiteral;
-      out.namespacePrefix = namespacePrefix;
-      out.stringValue = std::move(normalized);
+      out.setKind(Expr::Kind::StringLiteral);
+      out.setNamespacePrefix(namespacePrefix);
+      out.setStringValue(std::move(normalized));
       return true;
     }
     if (match(TokenKind::Identifier)) {
@@ -536,8 +538,8 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         return false;
       }
       if (name.text == "true" || name.text == "false") {
-        out.kind = Expr::Kind::BoolLiteral;
-        out.namespacePrefix = namespacePrefix;
+        out.setKind(Expr::Kind::BoolLiteral);
+        out.setNamespacePrefix(namespacePrefix);
         out.boolValue = name.text == "true";
         return true;
       }
@@ -567,22 +569,22 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         }
       }
       Expr call;
-      call.kind = Expr::Kind::Call;
-      call.name = name.text;
-      call.sourceName = name.text;
-      call.namespacePrefix = namespacePrefix;
-      call.templateArgs = std::move(templateArgs);
-      call.templateArgDetails = std::move(templateArgDetails);
+      call.setKind(Expr::Kind::Call);
+      call.setName(name.text);
+      call.setSourceName(name.text);
+      call.setNamespacePrefix(namespacePrefix);
+      call.mutableTemplateArgs() = std::move(templateArgs);
+      call.mutableTemplateArgDetails() = std::move(templateArgDetails);
       bool hasCallSyntax = false;
       bool sawParen = false;
       if (match(TokenKind::LParen)) {
         expect(TokenKind::LParen, "expected '(' after identifier");
         hasCallSyntax = true;
         sawParen = true;
-        if (!parseCallArgumentList(call.args, call.argNames, namespacePrefix)) {
+        if (!parseCallArgumentList(call.mutableArgs(), call.mutableArgNames(), namespacePrefix)) {
           return false;
         }
-        if (!validateNamedArgumentOrdering(call.argNames)) {
+        if (!validateNamedArgumentOrdering(call.argNames())) {
           return false;
         }
         if (!expect(TokenKind::RParen, "expected ')' to close call")) {
@@ -591,16 +593,17 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
       }
       if (match(TokenKind::LBrace)) {
         if (!sawParen) {
-          if (!allowBareBindings_ || isPrimitiveBraceType(call.name) ||
-              isCollectionBraceType(call.name) ||
+          if (!allowBareBindings_ || isPrimitiveBraceType(call.name()) ||
+              isCollectionBraceType(call.name()) ||
               isLikelyTypeBraceConstructor(call, hasExplicitTemplateList)) {
             return parseBraceConstructor(call, out);
           } else if (allowBareBindings_) {
-            if (!call.templateArgs.empty()) {
+            if (!call.templateArgs().empty()) {
               return fail("template arguments require a call");
             }
             call.isBinding = true;
-            if (!parseBindingInitializerList(call.args, call.argNames, namespacePrefix)) {
+            if (!parseBindingInitializerList(
+                    call.mutableArgs(), call.mutableArgNames(), namespacePrefix)) {
               return false;
             }
             if (!finalizeBindingInitializer(call)) {
@@ -612,18 +615,20 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
             return fail("call body requires parameter list");
           }
         } else {
-          if (!allowSurfaceSyntax_ && isSurfaceControlFlowBody(call.name)) {
+          if (!allowSurfaceSyntax_ && isSurfaceControlFlowBody(call.name())) {
             return fail("control-flow body sugar requires canonical call form");
           }
           hasCallSyntax = true;
           call.hasBodyArguments = true;
-          if (call.name == "block") {
-            if (!parseValueBlock(call.bodyArguments, namespacePrefix)) {
+          if (call.name() == "block") {
+            if (!parseValueBlock(call.mutableBodyArguments(), namespacePrefix)) {
               return false;
             }
           } else {
-            pickArmListPending_ = call.name == "pick";
-            if (!parseBraceExprList(call.bodyArguments, namespacePrefix, allowSingleBranchIfStatementBlocks_)) {
+            pickArmListPending_ = call.name() == "pick";
+            if (!parseBraceExprList(call.mutableBodyArguments(),
+                                    namespacePrefix,
+                                    allowSingleBranchIfStatementBlocks_)) {
               return false;
             }
           }
@@ -633,18 +638,18 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         out = std::move(call);
         return true;
       }
-      if (!call.templateArgs.empty()) {
-        if (call.name == "typeof") {
+      if (!call.templateArgs().empty()) {
+        if (call.name() == "typeof") {
           markBareTypeofTemplateArgAsSymbol(call);
           out = std::move(call);
           return true;
         }
         return fail("template arguments require a call");
       }
-      out.kind = Expr::Kind::Name;
-      out.name = name.text;
-      out.sourceName = name.text;
-      out.namespacePrefix = namespacePrefix;
+      out.setKind(Expr::Kind::Name);
+      out.setName(name.text);
+      out.setSourceName(name.text);
+      out.setNamespacePrefix(namespacePrefix);
       return true;
     }
     return fail("unexpected token in expression");
@@ -721,29 +726,31 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
       if (match(TokenKind::LParen)) {
         expect(TokenKind::LParen, "expected '(' after member name");
         Expr call;
-        call.kind = Expr::Kind::Call;
-        call.name = member.text;
-        call.sourceName = member.text;
-        call.namespacePrefix = namespacePrefix;
+        call.setKind(Expr::Kind::Call);
+        call.setName(member.text);
+        call.setSourceName(member.text);
+        call.setNamespacePrefix(namespacePrefix);
         call.isMethodCall = true;
         call.sourceIsMethodCall = true;
-        call.templateArgs = std::move(templateArgs);
-        call.templateArgDetails = std::move(templateArgDetails);
-        if (!parseCallArgumentList(call.args, call.argNames, namespacePrefix)) {
+        call.mutableTemplateArgs() = std::move(templateArgs);
+        call.mutableTemplateArgDetails() = std::move(templateArgDetails);
+        if (!parseCallArgumentList(call.mutableArgs(), call.mutableArgNames(), namespacePrefix)) {
           return false;
         }
-        if (!validateNamedArgumentOrdering(call.argNames)) {
+        if (!validateNamedArgumentOrdering(call.argNames())) {
           return false;
         }
         if (!expect(TokenKind::RParen, "expected ')' to close call")) {
           return false;
         }
-        call.args.insert(call.args.begin(), current);
-        call.argNames.insert(call.argNames.begin(), std::nullopt);
+        call.mutableArgs().insert(call.args().begin(), current);
+        call.mutableArgNames().insert(call.argNames().begin(), std::nullopt);
         if (match(TokenKind::LBrace)) {
           call.hasBodyArguments = true;
-          pickArmListPending_ = call.name == "pick";
-          if (!parseBraceExprList(call.bodyArguments, namespacePrefix, allowSingleBranchIfStatementBlocks_)) {
+          pickArmListPending_ = call.name() == "pick";
+          if (!parseBraceExprList(call.mutableBodyArguments(),
+                                  namespacePrefix,
+                                  allowSingleBranchIfStatementBlocks_)) {
             return false;
           }
         }
@@ -754,15 +761,15 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         return fail("template arguments require a call");
       }
       Expr access;
-      access.kind = Expr::Kind::Call;
-      access.name = member.text;
-      access.sourceName = member.text;
-      access.namespacePrefix = namespacePrefix;
+      access.setKind(Expr::Kind::Call);
+      access.setName(member.text);
+      access.setSourceName(member.text);
+      access.setNamespacePrefix(namespacePrefix);
       access.isMethodCall = true;
       access.sourceIsMethodCall = true;
       access.isFieldAccess = true;
-      access.args.push_back(current);
-      access.argNames.push_back(std::nullopt);
+      access.mutableArgs().push_back(current);
+      access.mutableArgNames().push_back(std::nullopt);
       current = std::move(access);
       continue;
     }
@@ -798,35 +805,36 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         return false;
       }
       Expr call;
-      call.kind = Expr::Kind::Call;
-      call.name = "at";
-      call.sourceName = "at";
-      call.namespacePrefix = namespacePrefix;
-      call.args.push_back(current);
-      call.args.push_back(std::move(indexExpr));
-      call.argNames.resize(call.args.size());
+      call.setKind(Expr::Kind::Call);
+      call.setName("at");
+      call.setSourceName("at");
+      call.setNamespacePrefix(namespacePrefix);
+      call.mutableArgs().push_back(current);
+      call.mutableArgs().push_back(std::move(indexExpr));
+      call.mutableArgNames().resize(call.args().size());
       current = std::move(call);
       if (match(TokenKind::LParen) && tokens_[pos_].line == tokens_[pos_ - 1].line) {
         // `handlers[i](x)`: calling an indexed callable is its `call` method.
         expect(TokenKind::LParen, "expected '('");
         Expr invoke;
-        invoke.kind = Expr::Kind::Call;
-        invoke.name = "call";
-        invoke.sourceName = "call";
-        invoke.namespacePrefix = namespacePrefix;
+        invoke.setKind(Expr::Kind::Call);
+        invoke.setName("call");
+        invoke.setSourceName("call");
+        invoke.setNamespacePrefix(namespacePrefix);
         invoke.isMethodCall = true;
         invoke.sourceIsMethodCall = true;
-        if (!parseCallArgumentList(invoke.args, invoke.argNames, namespacePrefix)) {
+        if (!parseCallArgumentList(
+                invoke.mutableArgs(), invoke.mutableArgNames(), namespacePrefix)) {
           return false;
         }
-        if (!validateNamedArgumentOrdering(invoke.argNames)) {
+        if (!validateNamedArgumentOrdering(invoke.argNames())) {
           return false;
         }
         if (!expect(TokenKind::RParen, "expected ')' to close call")) {
           return false;
         }
-        invoke.args.insert(invoke.args.begin(), current);
-        invoke.argNames.insert(invoke.argNames.begin(), std::nullopt);
+        invoke.mutableArgs().insert(invoke.args().begin(), current);
+        invoke.mutableArgNames().insert(invoke.argNames().begin(), std::nullopt);
         current = std::move(invoke);
       }
       continue;
@@ -834,12 +842,12 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
     if (match(TokenKind::Question)) {
       expect(TokenKind::Question, "expected '?'");
       Expr call;
-      call.kind = Expr::Kind::Call;
-      call.name = "try";
-      call.sourceName = "try";
-      call.namespacePrefix = namespacePrefix;
-      call.args.push_back(current);
-      call.argNames.push_back(std::nullopt);
+      call.setKind(Expr::Kind::Call);
+      call.setName("try");
+      call.setSourceName("try");
+      call.setNamespacePrefix(namespacePrefix);
+      call.mutableArgs().push_back(current);
+      call.mutableArgNames().push_back(std::nullopt);
       current = std::move(call);
       continue;
     }

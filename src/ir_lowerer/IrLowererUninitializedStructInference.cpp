@@ -100,8 +100,8 @@ const Expr *findForwardedReturnValueExpr(const Definition &definition) {
       continue;
     }
     valueExpr = &stmt;
-    if (isReturnCall(stmt) && stmt.args.size() == 1) {
-      return &stmt.args.front();
+    if (isReturnCall(stmt) && stmt.args().size() == 1) {
+      return &stmt.args().front();
     }
   }
   return valueExpr;
@@ -114,15 +114,15 @@ bool resolveForwardedReturnParameterName(const Definition &definition,
   if (valueExpr == nullptr) {
     return false;
   }
-  if (isReturnCall(*valueExpr) && valueExpr->args.size() == 1) {
-    valueExpr = &valueExpr->args.front();
+  if (isReturnCall(*valueExpr) && valueExpr->args().size() == 1) {
+    valueExpr = &valueExpr->args().front();
   }
-  if (valueExpr->kind != Expr::Kind::Name) {
+  if (valueExpr->kind() != Expr::Kind::Name) {
     return false;
   }
   for (const auto &parameter : definition.parameters) {
-    if (parameter.name == valueExpr->name) {
-      parameterNameOut = valueExpr->name;
+    if (parameter.name() == valueExpr->name()) {
+      parameterNameOut = valueExpr->name();
       return true;
     }
   }
@@ -132,18 +132,17 @@ bool resolveForwardedReturnParameterName(const Definition &definition,
 const Expr *resolveCallArgumentForParameter(const Expr &callExpr,
                                             const Definition &callee,
                                             const std::string &parameterName) {
-  for (size_t index = 0; index < callExpr.args.size(); ++index) {
-    if (index < callExpr.argNames.size() &&
-        callExpr.argNames[index].has_value() &&
-        *callExpr.argNames[index] == parameterName) {
-      return &callExpr.args[index];
+  for (size_t index = 0; index < callExpr.args().size(); ++index) {
+    if (index < callExpr.argNames().size() && callExpr.argNames()[index].has_value() &&
+        *callExpr.argNames()[index] == parameterName) {
+      return &callExpr.args()[index];
     }
   }
   for (size_t index = 0; index < callee.parameters.size(); ++index) {
-    if (callee.parameters[index].name != parameterName) {
+    if (callee.parameters[index].name() != parameterName) {
       continue;
     }
-    return index < callExpr.args.size() ? &callExpr.args[index] : nullptr;
+    return index < callExpr.args().size() ? &callExpr.args()[index] : nullptr;
   }
   return nullptr;
 }
@@ -243,7 +242,7 @@ std::string inferExperimentalSoaElementStructPathFromReceiverStruct(
   LayoutFieldBinding storageBinding;
   bool foundStorageBinding = false;
   for (const auto &stmt : defIt->second->statements) {
-    if (!stmt.isBinding || stmt.name != "storage") {
+    if (!stmt.isBinding || stmt.name() != "storage") {
       continue;
     }
     if (!extractExplicitLayoutFieldBinding(stmt, storageBinding)) {
@@ -273,7 +272,7 @@ std::string inferExperimentalSoaElementStructPathFromReceiverStruct(
   LayoutFieldBinding dataBinding;
   bool foundDataBinding = false;
   for (const auto &stmt : columnIt->second->statements) {
-    if (!stmt.isBinding || stmt.name != "data") {
+    if (!stmt.isBinding || stmt.name() != "data") {
       continue;
     }
     if (!extractExplicitLayoutFieldBinding(stmt, dataBinding)) {
@@ -381,7 +380,7 @@ std::string resolveSemanticTryValueStructPath(const Expr &expr,
                                               bool &hasSemanticTryFactOut) {
   hasSemanticTryFactOut = false;
   if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0 ||
-      expr.kind != Expr::Kind::Call || !isSimpleCallName(expr, "try")) {
+      expr.kind() != Expr::Kind::Call || !isSimpleCallName(expr, "try")) {
     return "";
   }
   const auto *tryFact = findSemanticProductTryFactBySemanticId(*semanticIndex, expr);
@@ -394,7 +393,8 @@ std::string resolveSemanticTryValueStructPath(const Expr &expr,
   if (valueTypeText.empty()) {
     return "";
   }
-  return inferUninitializedTargetStructPath(valueTypeText, expr.namespacePrefix, resolveStructTypeName);
+  return inferUninitializedTargetStructPath(
+      valueTypeText, expr.namespacePrefix(), resolveStructTypeName);
 }
 
 std::string resolveSemanticExprStructPath(const Expr &expr,
@@ -447,11 +447,12 @@ std::string resolveSemanticExprStructPath(const Expr &expr,
   }
   // The only read of a task handle is its wait (a name in a multi-wait tuple), whose value is the task's result.
   constexpr std::string_view TaskPrefix = "Task<";
-  if (expr.kind == Expr::Kind::Name && typeText.size() > TaskPrefix.size() &&
+  if (expr.kind() == Expr::Kind::Name && typeText.size() > TaskPrefix.size() &&
       typeText.compare(0, TaskPrefix.size(), TaskPrefix) == 0 && typeText.back() == '>') {
     typeText = typeText.substr(TaskPrefix.size(), typeText.size() - TaskPrefix.size() - 1);
   }
-  return inferUninitializedTargetStructPath(typeText, expr.namespacePrefix, resolveStructTypeName);
+  return inferUninitializedTargetStructPath(
+      typeText, expr.namespacePrefix(), resolveStructTypeName);
 }
 
 } // namespace
@@ -597,14 +598,14 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
     if (!nameStructPath.empty()) {
       return nameStructPath;
     }
-    if (exprIn.kind == Expr::Kind::Name) {
+    if (exprIn.kind() == Expr::Kind::Name) {
       std::string resolvedTypePath;
-      if (resolveStructTypeName(exprIn.name, exprIn.namespacePrefix, resolvedTypePath)) {
+      if (resolveStructTypeName(exprIn.name(), exprIn.namespacePrefix(), resolvedTypePath)) {
         return resolvedTypePath;
       }
       return "";
     }
-    if (exprIn.kind == Expr::Kind::Call) {
+    if (exprIn.kind() == Expr::Kind::Call) {
       const std::string scopedCallPath = resolveScopedCallPath(exprIn);
       const auto isBareOrInternalSoaHelper = [&](std::string_view helperName) {
         const std::string helperText(helperName);
@@ -614,10 +615,10 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
         return scopedCallPath == "/" + helperText ||
                scopedCallPath == collection_paths::modulePrefix(collection_paths::kInternalSoaStorageFolder) + helperText;
       };
-      if (!exprIn.isMethodCall && !exprIn.isFieldAccess &&
-          isSimpleCallName(exprIn, "pick") && exprIn.args.size() == 1 &&
-          (exprIn.hasBodyArguments || !exprIn.bodyArguments.empty())) {
-        const std::string sumStructPath = inferStructExprPath(exprIn.args.front(), localsInExpr);
+      if (!exprIn.isMethodCall && !exprIn.isFieldAccess && isSimpleCallName(exprIn, "pick") &&
+          exprIn.args().size() == 1 &&
+          (exprIn.hasBodyArguments || !exprIn.bodyArguments().empty())) {
+        const std::string sumStructPath = inferStructExprPath(exprIn.args().front(), localsInExpr);
         auto sumIt = defMap.find(sumStructPath);
         if (sumIt == defMap.end() || sumIt->second == nullptr ||
             !definitionHasTransform(*sumIt->second, "sum")) {
@@ -633,33 +634,36 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
           return nullptr;
         };
         auto isPayloadArm = [](const Expr &arm) {
-          const bool hasNamedArgs = std::any_of(
-              arm.argNames.begin(), arm.argNames.end(), [](const auto &argName) { return argName.has_value(); });
-          return arm.kind == Expr::Kind::Call && !arm.isBinding &&
-                 !arm.isMethodCall && !arm.isFieldAccess && arm.hasBodyArguments &&
-                 arm.templateArgs.empty() && !hasNamedArgs && arm.args.size() == 1 &&
-                 arm.args.front().kind == Expr::Kind::Name;
+          const bool hasNamedArgs =
+              std::any_of(arm.argNames().begin(), arm.argNames().end(), [](const auto &argName) {
+                return argName.has_value();
+              });
+          return arm.kind() == Expr::Kind::Call && !arm.isBinding && !arm.isMethodCall &&
+                 !arm.isFieldAccess && arm.hasBodyArguments && arm.templateArgs().empty() &&
+                 !hasNamedArgs && arm.args().size() == 1 &&
+                 arm.args().front().kind() == Expr::Kind::Name;
         };
         auto isUnitCallArm = [](const Expr &arm) {
-          const bool hasNamedArgs = std::any_of(
-              arm.argNames.begin(), arm.argNames.end(), [](const auto &argName) { return argName.has_value(); });
-          return arm.kind == Expr::Kind::Call && !arm.isBinding &&
-                 !arm.isMethodCall && !arm.isFieldAccess && arm.hasBodyArguments &&
-                 arm.templateArgs.empty() && !hasNamedArgs && arm.args.empty();
+          const bool hasNamedArgs =
+              std::any_of(arm.argNames().begin(), arm.argNames().end(), [](const auto &argName) {
+                return argName.has_value();
+              });
+          return arm.kind() == Expr::Kind::Call && !arm.isBinding && !arm.isMethodCall &&
+                 !arm.isFieldAccess && arm.hasBodyArguments && arm.templateArgs().empty() &&
+                 !hasNamedArgs && arm.args().empty();
         };
         auto isUnitBindingArm = [](const Expr &arm) {
-          return arm.kind == Expr::Kind::Call && arm.isBinding &&
-                 !arm.isMethodCall && !arm.isFieldAccess && !arm.name.empty() &&
-                 arm.transforms.empty() && arm.templateArgs.empty() &&
-                 !arm.hasBodyArguments && arm.bodyArguments.empty() &&
-                 arm.args.size() == 1 && arm.argNames.size() == 1 &&
-                 !arm.argNames.front().has_value();
+          return arm.kind() == Expr::Kind::Call && arm.isBinding && !arm.isMethodCall &&
+                 !arm.isFieldAccess && !arm.name().empty() && arm.transforms().empty() &&
+                 arm.templateArgs().empty() && !arm.hasBodyArguments &&
+                 arm.bodyArguments().empty() && arm.args().size() == 1 &&
+                 arm.argNames().size() == 1 && !arm.argNames().front().has_value();
         };
         auto armBodyExprs = [&](const Expr &arm) {
           std::vector<const Expr *> out;
           if (isPayloadArm(arm) || isUnitCallArm(arm)) {
-            out.reserve(arm.bodyArguments.size());
-            for (const Expr &bodyExpr : arm.bodyArguments) {
+            out.reserve(arm.bodyArguments().size());
+            for (const Expr &bodyExpr : arm.bodyArguments()) {
               out.push_back(&bodyExpr);
             }
             return out;
@@ -667,11 +671,11 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
           if (!isUnitBindingArm(arm)) {
             return out;
           }
-          const Expr &initializer = arm.args.front();
-          if (initializer.kind == Expr::Kind::Call && initializer.name == "block" &&
-              initializer.hasBodyArguments && initializer.args.empty()) {
-            out.reserve(initializer.bodyArguments.size());
-            for (const Expr &bodyExpr : initializer.bodyArguments) {
+          const Expr &initializer = arm.args().front();
+          if (initializer.kind() == Expr::Kind::Call && initializer.name() == "block" &&
+              initializer.hasBodyArguments && initializer.args().empty()) {
+            out.reserve(initializer.bodyArguments().size());
+            for (const Expr &bodyExpr : initializer.bodyArguments()) {
               out.push_back(&bodyExpr);
             }
             return out;
@@ -681,13 +685,13 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
         };
         std::string resultStructPath;
         bool sawAggregateResult = false;
-        for (const Expr &arm : exprIn.bodyArguments) {
+        for (const Expr &arm : exprIn.bodyArguments()) {
           const bool payloadArm = isPayloadArm(arm);
           const bool unitArm = isUnitCallArm(arm) || isUnitBindingArm(arm);
           if (!payloadArm && !unitArm) {
             return "";
           }
-          const SumVariant *variant = findSumVariantByName(arm.name);
+          const SumVariant *variant = findSumVariantByName(arm.name());
           if (variant == nullptr || variant->hasPayload != payloadArm) {
             return "";
           }
@@ -706,7 +710,7 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             payloadInfo.valueKind =
                 payloadStructPath.empty() ? LocalInfo::ValueKind::Unknown : LocalInfo::ValueKind::Int64;
             payloadInfo.structTypeName = payloadStructPath;
-            branchLocals.emplace(arm.args.front().name, payloadInfo);
+            branchLocals.emplace(arm.args().front().name(), payloadInfo);
           }
           const Expr *valueExpr = nullptr;
           bool sawReturn = false;
@@ -716,10 +720,10 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
               continue;
             }
             if (isSimpleCallName(bodyExpr, "return")) {
-              if (bodyExpr.args.size() != 1) {
+              if (bodyExpr.args().size() != 1) {
                 return "";
               }
-              valueExpr = &bodyExpr.args.front();
+              valueExpr = &bodyExpr.args().front();
               sawReturn = true;
               continue;
             }
@@ -745,69 +749,70 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
         }
         return sawAggregateResult ? resultStructPath : std::string{};
       }
-      if (!exprIn.isMethodCall && exprIn.args.empty() && exprIn.templateArgs.empty() &&
-          exprIn.bodyArguments.empty()) {
+      if (!exprIn.isMethodCall && exprIn.args().empty() && exprIn.templateArgs().empty() &&
+          exprIn.bodyArguments().empty()) {
         Expr syntheticNameExpr;
-        syntheticNameExpr.kind = Expr::Kind::Name;
-        syntheticNameExpr.name = exprIn.name;
-        syntheticNameExpr.namespacePrefix = exprIn.namespacePrefix;
+        syntheticNameExpr.setKind(Expr::Kind::Name);
+        syntheticNameExpr.setName(exprIn.name());
+        syntheticNameExpr.setNamespacePrefix(exprIn.namespacePrefix());
         const std::string localStructPath = inferStructPathFromNameExpr(syntheticNameExpr, localsInExpr);
         if (!localStructPath.empty()) {
           return localStructPath;
         }
       }
-      if (!exprIn.isMethodCall && exprIn.name == "uninitialized" && exprIn.args.empty() &&
-          exprIn.templateArgs.size() == 1) {
+      if (!exprIn.isMethodCall && exprIn.name() == "uninitialized" && exprIn.args().empty() &&
+          exprIn.templateArgs().size() == 1) {
         return inferUninitializedTargetStructPath(
-            exprIn.templateArgs.front(), exprIn.namespacePrefix, resolveStructTypeName);
+            exprIn.templateArgs().front(), exprIn.namespacePrefix(), resolveStructTypeName);
       }
       if (!exprIn.isMethodCall && !exprIn.isFieldAccess && exprIn.isBraceConstructor &&
-          !exprIn.name.empty()) {
-        std::string constructorType = trimTemplateTypeText(exprIn.name);
-        if (!exprIn.templateArgs.empty()) {
-          constructorType += "<" + joinTemplateArgsText(exprIn.templateArgs) + ">";
+          !exprIn.name().empty()) {
+        std::string constructorType = trimTemplateTypeText(exprIn.name());
+        if (!exprIn.templateArgs().empty()) {
+          constructorType += "<" + joinTemplateArgsText(exprIn.templateArgs()) + ">";
         }
         const std::string constructorStruct = inferUninitializedTargetStructPath(
-            constructorType, exprIn.namespacePrefix, resolveStructTypeName);
+            constructorType, exprIn.namespacePrefix(), resolveStructTypeName);
         if (!constructorStruct.empty()) {
           return constructorStruct;
         }
       }
-      if (!exprIn.isMethodCall && isBareOrInternalSoaHelper("location") && exprIn.args.size() == 1) {
-        return inferStructExprPath(exprIn.args.front(), localsInExpr);
+      if (!exprIn.isMethodCall && isBareOrInternalSoaHelper("location") &&
+          exprIn.args().size() == 1) {
+        return inferStructExprPath(exprIn.args().front(), localsInExpr);
       }
-      if (!exprIn.isMethodCall && isBareOrInternalSoaHelper("dereference") && exprIn.args.size() == 1) {
-        return inferStructExprPath(exprIn.args.front(), localsInExpr);
+      if (!exprIn.isMethodCall && isBareOrInternalSoaHelper("dereference") &&
+          exprIn.args().size() == 1) {
+        return inferStructExprPath(exprIn.args().front(), localsInExpr);
       }
-      if (!exprIn.isMethodCall && isSimpleCallName(exprIn, "try") && exprIn.args.size() == 1) {
+      if (!exprIn.isMethodCall && isSimpleCallName(exprIn, "try") && exprIn.args().size() == 1) {
         bool hasSemanticTryFact = false;
         const std::string semanticTryStruct = resolveSemanticTryValueStructPath(
             exprIn, semanticProgram, semanticIndex, resolveStructTypeName, hasSemanticTryFact);
         if (!semanticTryStruct.empty() || hasSemanticTryFact) {
           return semanticTryStruct;
         }
-        const Expr &resultExpr = exprIn.args.front();
-        if (resultExpr.kind == Expr::Kind::Name) {
-          auto localIt = localsInExpr.find(resultExpr.name);
+        const Expr &resultExpr = exprIn.args().front();
+        if (resultExpr.kind() == Expr::Kind::Name) {
+          auto localIt = localsInExpr.find(resultExpr.name());
           if (localIt != localsInExpr.end() && !localIt->second.resultValueStructType.empty()) {
             return localIt->second.resultValueStructType;
           }
         }
-        if (resultExpr.kind == Expr::Kind::Call && resultExpr.isMethodCall && resultExpr.args.size() == 2 &&
-            resultExpr.args.front().kind == Expr::Kind::Name && resultExpr.args.front().name == "Result" &&
-            resultExpr.name == "ok") {
-          return inferStructExprPath(resultExpr.args[1], localsInExpr);
+        if (resultExpr.kind() == Expr::Kind::Call && resultExpr.isMethodCall &&
+            resultExpr.args().size() == 2 && resultExpr.args().front().kind() == Expr::Kind::Name &&
+            resultExpr.args().front().name() == "Result" && resultExpr.name() == "ok") {
+          return inferStructExprPath(resultExpr.args()[1], localsInExpr);
         }
       }
-      if (!exprIn.isMethodCall && exprIn.templateArgs.size() == 2) {
+      if (!exprIn.isMethodCall && exprIn.templateArgs().size() == 2) {
         std::string collectionName;
         if (getBuiltinCollectionName(exprIn, collectionName) && collectionName == "map") {
           const std::string keyValueType =
-              "map<" + trimTemplateTypeText(exprIn.templateArgs.front()) + ", " +
-              trimTemplateTypeText(exprIn.templateArgs.back()) + ">";
-          const std::string inferredKeyValueStruct =
-              inferUninitializedTargetStructPath(keyValueType, exprIn.namespacePrefix,
-                                                 resolveStructTypeName);
+              "map<" + trimTemplateTypeText(exprIn.templateArgs().front()) + ", " +
+              trimTemplateTypeText(exprIn.templateArgs().back()) + ">";
+          const std::string inferredKeyValueStruct = inferUninitializedTargetStructPath(
+              keyValueType, exprIn.namespacePrefix(), resolveStructTypeName);
           if (!inferredKeyValueStruct.empty()) {
             return inferredKeyValueStruct;
           }
@@ -825,9 +830,8 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
           soa_paths::isLegacyOrCanonicalSoaHelperPath(canonicalSoaRefPath, collection_helpers::kRefRef);
       if ((isBareOrInternalSoaHelper("get") || isBareOrInternalSoaHelper("ref") ||
            isSoaGetLikeHelper || isSoaRefLikeHelper) &&
-          exprIn.args.size() == 2) {
-        const std::string receiverStruct = inferStructExprPath(exprIn.args.front(),
-                                                               localsInExpr);
+          exprIn.args().size() == 2) {
+        const std::string receiverStruct = inferStructExprPath(exprIn.args().front(), localsInExpr);
         const std::string elementStruct =
             inferExperimentalSoaElementStructPathFromReceiverStruct(
                 receiverStruct, defMap, resolveStructTypeName);
@@ -835,17 +839,18 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
           return elementStruct;
         }
       }
-      if (exprIn.isFieldAccess && exprIn.args.size() == 1) {
-        const std::string receiverStruct = inferStructExprPath(exprIn.args.front(), localsInExpr);
+      if (exprIn.isFieldAccess && exprIn.args().size() == 1) {
+        const std::string receiverStruct = inferStructExprPath(exprIn.args().front(), localsInExpr);
         if (!receiverStruct.empty()) {
           auto fieldIt = fieldIndex.find(receiverStruct);
           if (fieldIt != fieldIndex.end()) {
             for (const auto &field : fieldIt->second) {
-              if (!field.isStatic || field.name != exprIn.name) {
+              if (!field.isStatic || field.name != exprIn.name()) {
                 continue;
               }
               std::string staticFieldStruct;
-              if (resolveStructTypeName(field.typeName, exprIn.namespacePrefix, staticFieldStruct)) {
+              if (resolveStructTypeName(
+                      field.typeName, exprIn.namespacePrefix(), staticFieldStruct)) {
                 return staticFieldStruct;
               }
               return "";
@@ -858,19 +863,15 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
       const StdlibSurfaceMetadata *keyValueHelperMetadata =
           keyValueHelperSurfaceMetadataForUninitializedStructs();
       const bool isExplicitKeyValueArgsPackAt =
-          !exprIn.isMethodCall &&
-          keyValueHelperMetadata != nullptr &&
+          !exprIn.isMethodCall && keyValueHelperMetadata != nullptr &&
           resolvePublishedStdlibSurfaceExprMemberName(
-              exprIn,
-              keyValueHelperMetadata->id,
-              publishedKeyValueHelperName) &&
-          publishedKeyValueHelperName == "at" &&
-          exprIn.args.size() == 2;
-      if ((getBuiltinArrayAccessName(exprIn, accessName) && exprIn.args.size() == 2) ||
+              exprIn, keyValueHelperMetadata->id, publishedKeyValueHelperName) &&
+          publishedKeyValueHelperName == "at" && exprIn.args().size() == 2;
+      if ((getBuiltinArrayAccessName(exprIn, accessName) && exprIn.args().size() == 2) ||
           isExplicitKeyValueArgsPackAt) {
-        const Expr &accessReceiver = exprIn.args.front();
-        if (accessReceiver.kind == Expr::Kind::Name) {
-          auto receiverIt = localsInExpr.find(accessReceiver.name);
+        const Expr &accessReceiver = exprIn.args().front();
+        if (accessReceiver.kind() == Expr::Kind::Name) {
+          auto receiverIt = localsInExpr.find(accessReceiver.name());
           if (receiverIt != localsInExpr.end() && receiverIt->second.isArgsPack &&
               !receiverIt->second.isFileHandle &&
               !receiverIt->second.structTypeName.empty()) {
@@ -896,8 +897,7 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
           }
           return std::string{};
         };
-        if (exprIn.templateArgs.size() == 2 &&
-            [&]() {
+        if (exprIn.templateArgs().size() == 2 && [&]() {
               const StdlibSurfaceMetadata *metadata =
                   keyValueConstructorSurfaceMetadataForUninitializedStructs();
               return metadata != nullptr &&
@@ -905,11 +905,10 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
                                                              metadata->id);
             }()) {
           const std::string keyValueType =
-              "map<" + trimTemplateTypeText(exprIn.templateArgs.front()) + ", " +
-              trimTemplateTypeText(exprIn.templateArgs.back()) + ">";
-          const std::string templateStruct =
-              inferUninitializedTargetStructPath(keyValueType, exprIn.namespacePrefix,
-                                                 resolveStructTypeName);
+              "map<" + trimTemplateTypeText(exprIn.templateArgs().front()) + ", " +
+              trimTemplateTypeText(exprIn.templateArgs().back()) + ">";
+          const std::string templateStruct = inferUninitializedTargetStructPath(
+              keyValueType, exprIn.namespacePrefix(), resolveStructTypeName);
           if (!templateStruct.empty()) {
             return templateStruct;
           }
@@ -966,7 +965,7 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
                 continue;
               }
               std::string inferredReturnStruct = inferUninitializedTargetStructPath(
-                  candidateType, exprIn.namespacePrefix, resolveStructTypeName);
+                  candidateType, exprIn.namespacePrefix(), resolveStructTypeName);
               if (!inferredReturnStruct.empty()) {
                 return inferredReturnStruct;
               }
@@ -1023,10 +1022,10 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
           }
         }
       }
-      if (exprIn.isMethodCall && !exprIn.args.empty()) {
-        const std::string receiverStruct = inferStructExprPath(exprIn.args.front(), localsInExpr);
+      if (exprIn.isMethodCall && !exprIn.args().empty()) {
+        const std::string receiverStruct = inferStructExprPath(exprIn.args().front(), localsInExpr);
         if (!receiverStruct.empty()) {
-          const std::string methodPath = receiverStruct + "/" + exprIn.name;
+          const std::string methodPath = receiverStruct + "/" + exprIn.name();
           if (defMap.count(methodPath) > 0) {
             const std::string methodStruct = inferStructReturnPathFromDefinitionMapByCallTargetWithFieldIndex(
                 methodPath, defMap, resolveStructTypeName, resolveExprPath, fieldIndex);

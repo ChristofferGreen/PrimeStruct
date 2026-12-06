@@ -8,8 +8,8 @@ namespace {
 // argument ordering must skip it or zero-field struct constructors (e.g.
 // `tuple<>{}`) spuriously report an argument count mismatch.
 bool isEmptyBraceBlockArgument(const Expr &arg) {
-  return arg.kind == Expr::Kind::Call && arg.name == "block" &&
-         arg.args.empty() && arg.bodyArguments.empty() && arg.hasBodyArguments;
+  return arg.kind() == Expr::Kind::Call && arg.name() == "block" && arg.args().empty() &&
+         arg.bodyArguments().empty() && arg.hasBodyArguments;
 }
 
 size_t resolveNamedParamIndex(const std::vector<ParameterInfo> &params, const std::string &name) {

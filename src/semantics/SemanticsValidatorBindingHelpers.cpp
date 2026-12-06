@@ -62,33 +62,33 @@ bool TypeCheckerStatements::resolveStorageRootExpr(BindingContext &ctx,
                                                    const Expr &expr,
                                                    std::string &rootOut) {
 
-  if (expr.kind == Expr::Kind::Name) {
-    const BindingInfo *binding = resolveNamedBinding(ctx, expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    const BindingInfo *binding = resolveNamedBinding(ctx, expr.name());
     if (binding == nullptr) {
       return false;
     }
-    std::string aliasRoot = pointerAliasRootForBinding(expr.name, *binding);
+    std::string aliasRoot = pointerAliasRootForBinding(expr.name(), *binding);
     if (!aliasRoot.empty()) {
       rootOut = std::move(aliasRoot);
     } else {
-      rootOut = expr.name;
+      rootOut = expr.name();
     }
     return true;
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
   std::string builtinName;
   if (getBuiltinPointerName(expr, builtinName) && builtinName == "dereference" &&
-      expr.args.size() == 1) {
-    return resolvePointerRoot(ctx, expr.args.front(), rootOut);
+      expr.args().size() == 1) {
+    return resolvePointerRoot(ctx, expr.args().front(), rootOut);
   }
-  if (expr.isFieldAccess && expr.args.size() == 1) {
+  if (expr.isFieldAccess && expr.args().size() == 1) {
     std::string receiverRoot;
-    if (!resolveStorageRootExpr(ctx, expr.args.front(), receiverRoot) || receiverRoot.empty()) {
+    if (!resolveStorageRootExpr(ctx, expr.args().front(), receiverRoot) || receiverRoot.empty()) {
       return false;
     }
-    rootOut = receiverRoot + "." + expr.name;
+    rootOut = receiverRoot + "." + expr.name();
     return true;
   }
   return false;
@@ -100,32 +100,32 @@ bool TypeCheckerStatements::resolvePointerRoot(BindingContext &ctx,
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
 
-  if (expr.kind == Expr::Kind::Name) {
-    const BindingInfo *binding = resolveNamedBinding(ctx, expr.name);
+  if (expr.kind() == Expr::Kind::Name) {
+    const BindingInfo *binding = resolveNamedBinding(ctx, expr.name());
     if (binding == nullptr) {
       return false;
     }
-    rootOut = pointerAliasRootForBinding(expr.name, *binding);
+    rootOut = pointerAliasRootForBinding(expr.name(), *binding);
     if (rootOut.empty() && binding->typeName == "Pointer") {
-      rootOut = expr.name;
+      rootOut = expr.name();
     }
     return !rootOut.empty();
   }
-  if (expr.kind != Expr::Kind::Call) {
+  if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
   std::string builtinName;
   if (getBuiltinPointerName(expr, builtinName) && builtinName == "location" &&
-      expr.args.size() == 1) {
-    const Expr &target = expr.args.front();
-    if (target.kind == Expr::Kind::Name) {
-      const BindingInfo *binding = resolveNamedBinding(ctx, target.name);
+      expr.args().size() == 1) {
+    const Expr &target = expr.args().front();
+    if (target.kind() == Expr::Kind::Name) {
+      const BindingInfo *binding = resolveNamedBinding(ctx, target.name());
       if (binding != nullptr) {
-        std::string root = pointerAliasRootForBinding(target.name, *binding);
+        std::string root = pointerAliasRootForBinding(target.name(), *binding);
         if (!root.empty()) {
           rootOut = std::move(root);
         } else {
-          rootOut = target.name;
+          rootOut = target.name();
         }
         return true;
       }
@@ -133,21 +133,21 @@ bool TypeCheckerStatements::resolvePointerRoot(BindingContext &ctx,
     }
     return resolvePointerRoot(ctx, target, rootOut);
   }
-  if (expr.isFieldAccess && expr.args.size() == 1) {
+  if (expr.isFieldAccess && expr.args().size() == 1) {
     std::string receiverRoot;
-    if (!resolvePointerRoot(ctx, expr.args.front(), receiverRoot) || receiverRoot.empty()) {
+    if (!resolvePointerRoot(ctx, expr.args().front(), receiverRoot) || receiverRoot.empty()) {
       return false;
     }
-    rootOut = receiverRoot + "." + expr.name;
+    rootOut = receiverRoot + "." + expr.name();
     return true;
   }
   std::string opName;
   if (getBuiltinOperatorName(expr, opName) && (opName == "plus" || opName == "minus") &&
-      expr.args.size() == 2) {
-    if (isPointerLikeExpr(expr.args[1], params, locals)) {
+      expr.args().size() == 2) {
+    if (isPointerLikeExpr(expr.args()[1], params, locals)) {
       return false;
     }
-    return resolvePointerRoot(ctx, expr.args[0], rootOut);
+    return resolvePointerRoot(ctx, expr.args()[0], rootOut);
   }
   std::string resolvedCallPath = nameResolver_.preferredCollectionHelperResolvedPath(expr);
   if (resolvedCallPath.empty()) {
@@ -174,9 +174,9 @@ bool TypeCheckerStatements::resolvePointerRoot(BindingContext &ctx,
   };
   if ((isSoaColumnSlotUnsafe || isVectorSlotUnsafe ||
        isCanonicalVectorSlotUnsafe(resolvedCallPath)) &&
-      !expr.args.empty()) {
+      !expr.args().empty()) {
     std::string storageRoot;
-    if (!resolveStorageRootExpr(ctx, expr.args.front(), storageRoot) || storageRoot.empty()) {
+    if (!resolveStorageRootExpr(ctx, expr.args().front(), storageRoot) || storageRoot.empty()) {
       return false;
     }
     rootOut = storageRoot + ".data";
@@ -199,8 +199,8 @@ bool TypeCheckerStatements::resolvePointerRoot(BindingContext &ctx,
            normalizedName == "bufferOffsetBytesChecked" ||
            normalizedName == "bufferReinterpretFromBytes";
   };
-  if (isPointerRootPreservingCall(resolvedCallPath) && !expr.args.empty()) {
-    return resolvePointerRoot(ctx, expr.args.front(), rootOut);
+  if (isPointerRootPreservingCall(resolvedCallPath) && !expr.args().empty()) {
+    return resolvePointerRoot(ctx, expr.args().front(), rootOut);
   }
   auto defIt = state_.defMap.find(resolvedCallPath);
   if (defIt == state_.defMap.end() || defIt->second == nullptr) {
@@ -233,14 +233,14 @@ bool TypeCheckerStatements::resolvePointerRoot(BindingContext &ctx,
   std::string nestedArgError;
   std::vector<const Expr *> nestedOrderedArgs;
   if (!buildOrderedArguments(
-          nestedParams, expr.args, expr.argNames, nestedOrderedArgs, nestedArgError)) {
+          nestedParams, expr.args(), expr.argNames(), nestedOrderedArgs, nestedArgError)) {
     return false;
   }
   const Expr *returnedValueExpr = nullptr;
   const Definition &nestedDef = *defIt->second;
   for (const auto &stmtExpr : nestedDef.statements) {
-    if (isReturnCall(stmtExpr) && stmtExpr.args.size() == 1) {
-      returnedValueExpr = &stmtExpr.args.front();
+    if (isReturnCall(stmtExpr) && stmtExpr.args().size() == 1) {
+      returnedValueExpr = &stmtExpr.args().front();
     }
   }
   if (nestedDef.returnExpr.has_value()) {
@@ -250,35 +250,35 @@ bool TypeCheckerStatements::resolvePointerRoot(BindingContext &ctx,
     return false;
   }
   auto resolveNestedArgPointerRoot = [&](const Expr &nestedArg, std::string &nestedRootOut) {
-    if (nestedArg.kind == Expr::Kind::Name) {
+    if (nestedArg.kind() == Expr::Kind::Name) {
       for (size_t index = 0; index < nestedParams.size() && index < nestedOrderedArgs.size();
            ++index) {
-        if (nestedParams[index].name == nestedArg.name && nestedOrderedArgs[index] != nullptr) {
+        if (nestedParams[index].name == nestedArg.name() && nestedOrderedArgs[index] != nullptr) {
           return resolvePointerRoot(ctx, *nestedOrderedArgs[index], nestedRootOut);
         }
       }
     }
     return resolvePointerRoot(ctx, nestedArg, nestedRootOut);
   };
-  if (returnedValueExpr->kind == Expr::Kind::Name) {
+  if (returnedValueExpr->kind() == Expr::Kind::Name) {
     return resolveNestedArgPointerRoot(*returnedValueExpr, rootOut);
   }
-  if (returnedValueExpr->kind != Expr::Kind::Call) {
+  if (returnedValueExpr->kind() != Expr::Kind::Call) {
     return false;
   }
   std::string returnedOpName;
   if (getBuiltinOperatorName(*returnedValueExpr, returnedOpName) &&
       (returnedOpName == "plus" || returnedOpName == "minus") &&
-      returnedValueExpr->args.size() == 2) {
-    return resolveNestedArgPointerRoot(returnedValueExpr->args.front(), rootOut);
+      returnedValueExpr->args().size() == 2) {
+    return resolveNestedArgPointerRoot(returnedValueExpr->args().front(), rootOut);
   }
   std::string returnedCallPath =
       nameResolver_.preferredCollectionHelperResolvedPath(*returnedValueExpr);
   if (returnedCallPath.empty()) {
     returnedCallPath = nameResolver_.resolveCalleePath(*returnedValueExpr);
   }
-  if (isPointerRootPreservingCall(returnedCallPath) && !returnedValueExpr->args.empty()) {
-    return resolveNestedArgPointerRoot(returnedValueExpr->args.front(), rootOut);
+  if (isPointerRootPreservingCall(returnedCallPath) && !returnedValueExpr->args().empty()) {
+    return resolveNestedArgPointerRoot(returnedValueExpr->args().front(), rootOut);
   }
   return false;
 }
@@ -295,7 +295,7 @@ bool TypeCheckerStatements::isStandaloneSoaFieldViewInitializer(BindingContext &
       return true;
     }
   }
-  if (initializer.kind == Expr::Kind::Call) {
+  if (initializer.kind() == Expr::Kind::Call) {
     std::string resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(initializer);
     if (resolvedPath.empty()) {
       resolvedPath = nameResolver_.resolveCalleePath(initializer);
@@ -345,7 +345,7 @@ TypeCheckerStatements::validateAndRecordTargetTypedSumInitializer(BindingContext
   if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
     return false;
   }
-  inference_.insertLocalBinding(locals, stmt.name, std::move(info));
+  inference_.insertLocalBinding(locals, stmt.name(), std::move(info));
   return true;
 }
 
@@ -356,34 +356,34 @@ bool TypeCheckerStatements::isTargetTypedSumInitializerSyntax(BindingContext &ct
   auto &explicitAutoType = ctx.explicitAutoType;
   const Expr &initializer = *ctx.initializer;
 
-  if (initializer.kind == Expr::Kind::Call && isSimpleCallName(initializer, "move")) {
+  if (initializer.kind() == Expr::Kind::Call && isSimpleCallName(initializer, "move")) {
     return false;
   }
-  if (initializer.kind == Expr::Kind::Name) {
+  if (initializer.kind() == Expr::Kind::Name) {
     return hasExplicitType && !explicitAutoType &&
            nameResolver_.resolveSumDefinitionForTypeText(expectedBindingTypeText(info),
                                                          namespacePrefix) != nullptr;
   }
-  if (initializer.kind != Expr::Kind::Call) {
+  if (initializer.kind() != Expr::Kind::Call) {
     return false;
   }
   if (initializer.isBraceConstructor || isEmptyBuiltinBlockInitializer(initializer)) {
     return true;
   }
   return hasExplicitType && !explicitAutoType && !initializer.isMethodCall &&
-         !initializer.isFieldAccess && initializer.name == "block" &&
-         hasNamedArguments(initializer.argNames) &&
+         !initializer.isFieldAccess && initializer.name() == "block" &&
+         hasNamedArguments(initializer.argNames()) &&
          nameResolver_.resolveSumDefinitionForTypeText(expectedBindingTypeText(info),
                                                        namespacePrefix) != nullptr;
 }
 
 // An empty `block{}`-style call: no arguments, template arguments, names or body statements.
 bool TypeCheckerStatements::isEmptyBuiltinBlockInitializer(const Expr &candidate) {
-  if (!candidate.hasBodyArguments || !candidate.bodyArguments.empty()) {
+  if (!candidate.hasBodyArguments || !candidate.bodyArguments().empty()) {
     return false;
   }
-  if (!candidate.args.empty() || !candidate.templateArgs.empty() ||
-      hasNamedArguments(candidate.argNames)) {
+  if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
+      hasNamedArguments(candidate.argNames())) {
     return false;
   }
   return nameResolver_.isBuiltinBlockCall(candidate);

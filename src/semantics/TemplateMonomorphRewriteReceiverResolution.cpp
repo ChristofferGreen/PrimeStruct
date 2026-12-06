@@ -49,40 +49,40 @@ const Expr *collectionHelperReceiverExpr([[maybe_unused]] ExprRewriteContext &rc
                                          const Expr &candidate) {
 
   if (candidate.isMethodCall) {
-    return candidate.args.empty() ? nullptr : &candidate.args.front();
+    return candidate.args().empty() ? nullptr : &candidate.args().front();
   }
-  if (candidate.args.empty()) {
+  if (candidate.args().empty()) {
     return nullptr;
   }
-  if (semantics::hasNamedArguments(candidate.argNames)) {
-    for (size_t i = 0; i < candidate.args.size(); ++i) {
-      if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
-          *candidate.argNames[i] == "values") {
-        return &candidate.args[i];
+  if (semantics::hasNamedArguments(candidate.argNames())) {
+    for (size_t i = 0; i < candidate.args().size(); ++i) {
+      if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+          *candidate.argNames()[i] == "values") {
+        return &candidate.args()[i];
       }
     }
   }
-  return &candidate.args.front();
+  return &candidate.args().front();
 }
 
 Expr *mutableCollectionHelperReceiverExpr([[maybe_unused]] ExprRewriteContext &rc,
                                           Expr &candidate) {
 
   if (candidate.isMethodCall) {
-    return candidate.args.empty() ? nullptr : &candidate.args.front();
+    return candidate.args().empty() ? nullptr : &candidate.mutableArgs().front();
   }
-  if (candidate.args.empty()) {
+  if (candidate.args().empty()) {
     return nullptr;
   }
-  if (semantics::hasNamedArguments(candidate.argNames)) {
-    for (size_t i = 0; i < candidate.args.size(); ++i) {
-      if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
-          *candidate.argNames[i] == "values") {
-        return &candidate.args[i];
+  if (semantics::hasNamedArguments(candidate.argNames())) {
+    for (size_t i = 0; i < candidate.args().size(); ++i) {
+      if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+          *candidate.argNames()[i] == "values") {
+        return &candidate.mutableArgs()[i];
       }
     }
   }
-  return &candidate.args.front();
+  return &candidate.mutableArgs().front();
 }
 
 bool resolvesBuiltinKeyValueReceiver(ExprRewriteContext &rc, const Expr *receiverExpr) {
@@ -300,7 +300,7 @@ bool resolveExperimentalSoaVectorReceiverTemplateArgs(ExprRewriteContext &rc,
       inferFromTypeText(bindingTypeToString(receiverInfo))) {
     return true;
   }
-  if (receiverExpr->kind == Expr::Kind::Call && !receiverExpr->isBinding) {
+  if (receiverExpr->kind() == Expr::Kind::Call && !receiverExpr->isBinding) {
     std::vector<std::string> receiverCandidatePaths;
     auto appendReceiverCandidatePath = [&](const std::string &candidatePath) {
       if (!candidatePath.empty() &&
@@ -316,14 +316,14 @@ bool resolveExperimentalSoaVectorReceiverTemplateArgs(ExprRewriteContext &rc,
       }
     } else {
       appendReceiverCandidatePath(resolveCalleePath(*receiverExpr, namespacePrefix, ctx));
-      if (!receiverExpr->name.empty() && receiverExpr->name.front() == '/') {
-        appendReceiverCandidatePath(receiverExpr->name);
+      if (!receiverExpr->name().empty() && receiverExpr->name().front() == '/') {
+        appendReceiverCandidatePath(receiverExpr->name());
       } else {
-        if (!receiverExpr->namespacePrefix.empty()) {
-          appendReceiverCandidatePath(receiverExpr->namespacePrefix + "/" + receiverExpr->name);
+        if (!receiverExpr->namespacePrefix().empty()) {
+          appendReceiverCandidatePath(receiverExpr->namespacePrefix() + "/" + receiverExpr->name());
         }
-        appendReceiverCandidatePath("/" + receiverExpr->name);
-        appendReceiverCandidatePath(receiverExpr->name);
+        appendReceiverCandidatePath("/" + receiverExpr->name());
+        appendReceiverCandidatePath(receiverExpr->name());
       }
     }
     for (const std::string &receiverCandidatePath : receiverCandidatePaths) {
@@ -403,7 +403,7 @@ bool resolvesBorrowedExperimentalSoaVectorReceiver(ExprRewriteContext &rc,
       inferFromTypeText(bindingTypeToString(receiverInfo))) {
     return true;
   }
-  if (receiverExpr->kind == Expr::Kind::Call && !receiverExpr->isBinding) {
+  if (receiverExpr->kind() == Expr::Kind::Call && !receiverExpr->isBinding) {
     std::vector<std::string> receiverCandidatePaths;
     auto appendReceiverCandidatePath = [&](const std::string &candidatePath) {
       if (!candidatePath.empty() &&
@@ -419,14 +419,14 @@ bool resolvesBorrowedExperimentalSoaVectorReceiver(ExprRewriteContext &rc,
       }
     } else {
       appendReceiverCandidatePath(resolveCalleePath(*receiverExpr, namespacePrefix, ctx));
-      if (!receiverExpr->name.empty() && receiverExpr->name.front() == '/') {
-        appendReceiverCandidatePath(receiverExpr->name);
+      if (!receiverExpr->name().empty() && receiverExpr->name().front() == '/') {
+        appendReceiverCandidatePath(receiverExpr->name());
       } else {
-        if (!receiverExpr->namespacePrefix.empty()) {
-          appendReceiverCandidatePath(receiverExpr->namespacePrefix + "/" + receiverExpr->name);
+        if (!receiverExpr->namespacePrefix().empty()) {
+          appendReceiverCandidatePath(receiverExpr->namespacePrefix() + "/" + receiverExpr->name());
         }
-        appendReceiverCandidatePath("/" + receiverExpr->name);
-        appendReceiverCandidatePath(receiverExpr->name);
+        appendReceiverCandidatePath("/" + receiverExpr->name());
+        appendReceiverCandidatePath(receiverExpr->name());
       }
     }
     for (const std::string &receiverCandidatePath : receiverCandidatePaths) {
@@ -438,11 +438,11 @@ bool resolvesBorrowedExperimentalSoaVectorReceiver(ExprRewriteContext &rc,
         return true;
       }
     }
-    if (!receiverExpr->name.empty()) {
+    if (!receiverExpr->name().empty()) {
       for (const auto &[defPath, definition] : ctx.sourceDefs) {
         const size_t slash = defPath.find_last_of('/');
         const std::string leaf = slash == std::string::npos ? defPath : defPath.substr(slash + 1);
-        if (leaf == receiverExpr->name &&
+        if (leaf == receiverExpr->name() &&
             definitionReturnsBorrowedExperimentalSoaVector(definition)) {
           return true;
         }

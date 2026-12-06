@@ -897,26 +897,26 @@ TEST_CASE("ir lowerer struct type helpers apply struct value info") {
     return false;
   };
 
-  primec::Expr typedBinding;
-  typedBinding.namespacePrefix = "/pkg";
+  primec::Expr typedBinding(primec::Expr::Kind::Name);
+  typedBinding.setNamespacePrefix("/pkg");
   primec::Transform qualifier;
   qualifier.name = "mut";
-  typedBinding.transforms.push_back(qualifier);
+  typedBinding.mutableTransforms().push_back(qualifier);
   primec::Transform typed;
   typed.name = "Foo";
-  typedBinding.transforms.push_back(typed);
+  typedBinding.mutableTransforms().push_back(typed);
 
   primec::ir_lowerer::LocalInfo info;
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
   primec::ir_lowerer::applyStructValueInfoFromBinding(typedBinding, resolveStruct, info);
   CHECK(info.structTypeName == "/pkg/Foo");
 
-  primec::Expr pointerBinding;
-  pointerBinding.namespacePrefix = "/pkg";
+  primec::Expr pointerBinding(primec::Expr::Kind::Name);
+  pointerBinding.setNamespacePrefix("/pkg");
   primec::Transform pointerType;
   pointerType.name = "Pointer";
   pointerType.templateArgs = {"Foo"};
-  pointerBinding.transforms.push_back(pointerType);
+  pointerBinding.mutableTransforms().push_back(pointerType);
 
   primec::ir_lowerer::LocalInfo pointerInfo;
   pointerInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
@@ -942,11 +942,11 @@ TEST_CASE("ir lowerer struct type helpers build struct value info applier") {
   };
   auto applyStructValueInfo = primec::ir_lowerer::makeApplyStructValueInfoFromBinding(resolveStruct);
 
-  primec::Expr typedBinding;
-  typedBinding.namespacePrefix = "/pkg";
+  primec::Expr typedBinding(primec::Expr::Kind::Name);
+  typedBinding.setNamespacePrefix("/pkg");
   primec::Transform typed;
   typed.name = "Foo";
-  typedBinding.transforms.push_back(typed);
+  typedBinding.mutableTransforms().push_back(typed);
 
   primec::ir_lowerer::LocalInfo info;
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
@@ -963,11 +963,11 @@ TEST_CASE("ir lowerer struct type helpers build bundled struct-type resolution a
   REQUIRE(adapters.resolveStructTypeName("Foo", "/pkg", resolved));
   CHECK(resolved == "/pkg/Foo");
 
-  primec::Expr typedBinding;
-  typedBinding.namespacePrefix = "/pkg";
+  primec::Expr typedBinding(primec::Expr::Kind::Name);
+  typedBinding.setNamespacePrefix("/pkg");
   primec::Transform typed;
   typed.name = "Foo";
-  typedBinding.transforms.push_back(typed);
+  typedBinding.mutableTransforms().push_back(typed);
 
   primec::ir_lowerer::LocalInfo info;
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
@@ -989,11 +989,11 @@ TEST_CASE("ir lowerer struct type helpers build bundled setup-type and struct-ty
   CHECK(resolved == "/pkg/Foo");
   CHECK_FALSE(adapters.structTypeResolutionAdapters.resolveStructTypeName("Missing", "/pkg", resolved));
 
-  primec::Expr typedBinding;
-  typedBinding.namespacePrefix = "/pkg";
+  primec::Expr typedBinding(primec::Expr::Kind::Name);
+  typedBinding.setNamespacePrefix("/pkg");
   primec::Transform typed;
   typed.name = "Foo";
-  typedBinding.transforms.push_back(typed);
+  typedBinding.mutableTransforms().push_back(typed);
 
   primec::ir_lowerer::LocalInfo info;
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Value;

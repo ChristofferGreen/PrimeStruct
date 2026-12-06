@@ -71,12 +71,14 @@ bool TypeCheckerInference::recordDefinitionInferredReturn(
     }
     return normalizedBase + "<" + normalizeBindingTypeName(binding.typeTemplateArg) + ">";
   };
-  auto inferVisibleSoaFieldViewHelperBinding = [&](const Expr &candidate, BindingInfo &bindingOut) -> bool {
-    if (candidate.kind != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall ||
-        !candidate.namespacePrefix.empty() || candidate.args.size() != 1 || candidate.name.empty()) {
+  auto inferVisibleSoaFieldViewHelperBinding = [&](const Expr &candidate,
+                                                   BindingInfo &bindingOut) -> bool {
+    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall ||
+        !candidate.namespacePrefix().empty() || candidate.args().size() != 1 ||
+        candidate.name().empty()) {
       return false;
     }
-    std::string helperName = candidate.name;
+    std::string helperName = candidate.name();
     if (!helperName.empty() && helperName.front() == '/') {
       helperName.erase(helperName.begin());
     }
@@ -91,7 +93,7 @@ bool TypeCheckerInference::recordDefinitionInferredReturn(
     const std::string helperPath =
         nameResolver_.preferredSoaHelperTargetForCurrentImports(helperName);
     BindingInfo receiverBinding;
-    const Expr &receiver = candidate.args.front();
+    const Expr &receiver = candidate.args().front();
     if (!inferBindingTypeFromInitializer(receiver, defParams, activeLocals, receiverBinding)) {
       std::string receiverTypeText;
       if (!inferQueryExprTypeText(receiver, defParams, activeLocals, receiverTypeText) ||
@@ -110,7 +112,7 @@ bool TypeCheckerInference::recordDefinitionInferredReturn(
           auto &&containsDeferredKeyValueAliasInferenceRef) -> bool {
     std::string builtinAccessName;
     const std::string resolvedCandidatePath = nameResolver_.resolveCalleePath(candidate);
-    if (candidate.kind == Expr::Kind::Call && candidate.isMethodCall &&
+    if (candidate.kind() == Expr::Kind::Call && candidate.isMethodCall &&
         (getBuiltinArrayAccessName(candidate, builtinAccessName) ||
          isInferDefinitionCanonicalKeyValueAccessHelperPath(resolvedCandidatePath))) {
       if (builtinAccessName.empty()) {
@@ -120,13 +122,13 @@ bool TypeCheckerInference::recordDefinitionInferredReturn(
         return true;
       }
     }
-    for (const auto &arg : candidate.args) {
+    for (const auto &arg : candidate.args()) {
       if (containsDeferredKeyValueAliasInferenceRef(
               arg, containsDeferredKeyValueAliasInferenceRef)) {
         return true;
       }
     }
-    for (const auto &bodyExpr : candidate.bodyArguments) {
+    for (const auto &bodyExpr : candidate.bodyArguments()) {
       if (containsDeferredKeyValueAliasInferenceRef(
               bodyExpr, containsDeferredKeyValueAliasInferenceRef)) {
         return true;
@@ -283,7 +285,7 @@ bool TypeCheckerInference::inferDefinitionStatementReturns(
       if (!resolveStructFieldBinding(def, stmt, info)) {
         return false;
       }
-      insertLocalBinding(activeLocals, stmt.name, std::move(info));
+      insertLocalBinding(activeLocals, stmt.name(), std::move(info));
       return true;
     }
     const std::string bindingLookupNamespace =
@@ -302,8 +304,9 @@ bool TypeCheckerInference::inferDefinitionStatementReturns(
     }
     const bool hasExplicitType = hasExplicitBindingTypeTransform(stmt);
     const bool explicitAutoType = hasExplicitType && normalizeBindingTypeName(info.typeName) == "auto";
-    if (stmt.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
-      (void)inferBindingTypeFromInitializer(stmt.args.front(), defParams, activeLocals, info, &stmt);
+    if (stmt.args().size() == 1 && (!hasExplicitType || explicitAutoType)) {
+      (void)inferBindingTypeFromInitializer(
+          stmt.args().front(), defParams, activeLocals, info, &stmt);
     }
     if (restrictType.has_value()) {
       const bool hasTemplate = !info.typeTemplateArg.empty();
@@ -316,11 +319,11 @@ bool TypeCheckerInference::inferDefinitionStatementReturns(
             "restrict type does not match binding type");
       }
     }
-    insertLocalBinding(activeLocals, stmt.name, std::move(info));
+    insertLocalBinding(activeLocals, stmt.name(), std::move(info));
     return true;
   }
   if (isReturnCall(stmt)) {
-    const Expr *returnValue = stmt.args.empty() ? nullptr : &stmt.args.front();
+    const Expr *returnValue = stmt.args().empty() ? nullptr : &stmt.args().front();
     return recordDefinitionInferredReturn(def, returnValue, defParams, activeLocals, state);
   }
   if (isMatchCall(stmt)) {
@@ -340,47 +343,47 @@ bool TypeCheckerInference::inferDefinitionStatementReturns(
     }
     return true;
   };
-  if (isIfCall(stmt) && stmt.args.size() == 3) {
+  if (isIfCall(stmt) && stmt.args().size() == 3) {
     {
       LocalBindingScope thenScope(state_, activeLocals);
-      if (!inferStatementBody(stmt.args[1].bodyArguments, activeLocals)) {
+      if (!inferStatementBody(stmt.args()[1].bodyArguments(), activeLocals)) {
         return false;
       }
     }
     {
       LocalBindingScope elseScope(state_, activeLocals);
-      return inferStatementBody(stmt.args[2].bodyArguments, activeLocals);
+      return inferStatementBody(stmt.args()[2].bodyArguments(), activeLocals);
     }
   }
-  if (isLoopCall(stmt) && stmt.args.size() == 2) {
+  if (isLoopCall(stmt) && stmt.args().size() == 2) {
     LocalBindingScope loopScope(state_, activeLocals);
-    return inferStatementBody(stmt.args[1].bodyArguments, activeLocals);
+    return inferStatementBody(stmt.args()[1].bodyArguments(), activeLocals);
   }
-  if (isWhileCall(stmt) && stmt.args.size() == 2) {
+  if (isWhileCall(stmt) && stmt.args().size() == 2) {
     LocalBindingScope whileScope(state_, activeLocals);
-    return inferStatementBody(stmt.args[1].bodyArguments, activeLocals);
+    return inferStatementBody(stmt.args()[1].bodyArguments(), activeLocals);
   }
-  if (isForCall(stmt) && stmt.args.size() == 4) {
+  if (isForCall(stmt) && stmt.args().size() == 4) {
     LocalBindingScope loopScope(state_, activeLocals);
-    if (!inferDefinitionStatementReturns(def, defParams, stmt.args[0], activeLocals, state)) {
+    if (!inferDefinitionStatementReturns(def, defParams, stmt.args()[0], activeLocals, state)) {
       return false;
     }
-    if (stmt.args[1].isBinding &&
-        !inferDefinitionStatementReturns(def, defParams, stmt.args[1], activeLocals, state)) {
+    if (stmt.args()[1].isBinding &&
+        !inferDefinitionStatementReturns(def, defParams, stmt.args()[1], activeLocals, state)) {
       return false;
     }
-    if (!inferDefinitionStatementReturns(def, defParams, stmt.args[2], activeLocals, state)) {
+    if (!inferDefinitionStatementReturns(def, defParams, stmt.args()[2], activeLocals, state)) {
       return false;
     }
-    return inferStatementBody(stmt.args[3].bodyArguments, activeLocals);
+    return inferStatementBody(stmt.args()[3].bodyArguments(), activeLocals);
   }
   if (isRepeatCall(stmt)) {
     LocalBindingScope repeatScope(state_, activeLocals);
-    return inferStatementBody(stmt.bodyArguments, activeLocals);
+    return inferStatementBody(stmt.bodyArguments(), activeLocals);
   }
   if (isBlockCall(stmt) && stmt.hasBodyArguments) {
     LocalBindingScope blockScope(state_, activeLocals);
-    return inferStatementBody(stmt.bodyArguments, activeLocals);
+    return inferStatementBody(stmt.bodyArguments(), activeLocals);
   }
   return true;
 }

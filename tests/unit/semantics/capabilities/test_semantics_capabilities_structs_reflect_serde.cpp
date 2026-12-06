@@ -38,7 +38,7 @@ main() {
   }
   REQUIRE(generated != nullptr);
   REQUIRE(generated->parameters.size() == 1);
-  CHECK(generated->parameters.front().name == "value");
+  CHECK(generated->parameters.front().name() == "value");
 
   bool hasArrayReturn = false;
   for (const auto &transform : generated->transforms) {
@@ -50,28 +50,28 @@ main() {
   CHECK(hasArrayReturn);
   CHECK(generated->hasReturnStatement);
   REQUIRE(generated->returnExpr.has_value());
-  REQUIRE(generated->returnExpr->kind == primec::Expr::Kind::Call);
-  CHECK(generated->returnExpr->name == "array");
-  REQUIRE(generated->returnExpr->templateArgs.size() == 1);
-  CHECK(generated->returnExpr->templateArgs.front() == "u64");
-  REQUIRE(generated->returnExpr->args.size() == 3);
-  REQUIRE(generated->returnExpr->args[0].kind == primec::Expr::Kind::Literal);
-  CHECK(generated->returnExpr->args[0].isUnsigned);
-  CHECK(generated->returnExpr->args[0].intWidth == 64);
-  CHECK(generated->returnExpr->args[0].literalValue == 1ULL);
+  REQUIRE(generated->returnExpr->kind() == primec::Expr::Kind::Call);
+  CHECK(generated->returnExpr->name() == "array");
+  REQUIRE(generated->returnExpr->templateArgs().size() == 1);
+  CHECK(generated->returnExpr->templateArgs().front() == "u64");
+  REQUIRE(generated->returnExpr->args().size() == 3);
+  REQUIRE(generated->returnExpr->args()[0].kind() == primec::Expr::Kind::Literal);
+  CHECK(generated->returnExpr->args()[0].isUnsigned);
+  CHECK(generated->returnExpr->args()[0].intWidth == 64);
+  CHECK(generated->returnExpr->args()[0].literalValue() == 1ULL);
 
   const auto assertConvertField = [](const primec::Expr &expr, const std::string &fieldName) {
-    REQUIRE(expr.kind == primec::Expr::Kind::Call);
-    CHECK(expr.name == "convert");
-    REQUIRE(expr.templateArgs.size() == 1);
-    CHECK(expr.templateArgs.front() == "u64");
-    REQUIRE(expr.args.size() == 1);
-    REQUIRE(expr.args.front().kind == primec::Expr::Kind::Call);
-    CHECK(expr.args.front().isFieldAccess);
-    CHECK(expr.args.front().name == fieldName);
+    REQUIRE(expr.kind() == primec::Expr::Kind::Call);
+    CHECK(expr.name() == "convert");
+    REQUIRE(expr.templateArgs().size() == 1);
+    CHECK(expr.templateArgs().front() == "u64");
+    REQUIRE(expr.args().size() == 1);
+    REQUIRE(expr.args().front().kind() == primec::Expr::Kind::Call);
+    CHECK(expr.args().front().isFieldAccess);
+    CHECK(expr.args().front().name() == fieldName);
   };
-  assertConvertField(generated->returnExpr->args[1], "x");
-  assertConvertField(generated->returnExpr->args[2], "ok");
+  assertConvertField(generated->returnExpr->args()[1], "x");
+  assertConvertField(generated->returnExpr->args()[2], "ok");
 }
 
 TEST_CASE("generate Serialize for empty reflected struct returns version-only payload") {
@@ -103,13 +103,13 @@ main() {
   }
   REQUIRE(generated != nullptr);
   REQUIRE(generated->returnExpr.has_value());
-  REQUIRE(generated->returnExpr->kind == primec::Expr::Kind::Call);
-  CHECK(generated->returnExpr->name == "array");
-  REQUIRE(generated->returnExpr->args.size() == 1);
-  REQUIRE(generated->returnExpr->args[0].kind == primec::Expr::Kind::Literal);
-  CHECK(generated->returnExpr->args[0].isUnsigned);
-  CHECK(generated->returnExpr->args[0].intWidth == 64);
-  CHECK(generated->returnExpr->args[0].literalValue == 1ULL);
+  REQUIRE(generated->returnExpr->kind() == primec::Expr::Kind::Call);
+  CHECK(generated->returnExpr->name() == "array");
+  REQUIRE(generated->returnExpr->args().size() == 1);
+  REQUIRE(generated->returnExpr->args()[0].kind() == primec::Expr::Kind::Literal);
+  CHECK(generated->returnExpr->args()[0].isUnsigned);
+  CHECK(generated->returnExpr->args()[0].intWidth == 64);
+  CHECK(generated->returnExpr->args()[0].literalValue() == 1ULL);
 }
 
 TEST_CASE("generate Serialize ignores static fields") {
@@ -142,8 +142,8 @@ main() {
   }
   REQUIRE(generated != nullptr);
   REQUIRE(generated->returnExpr.has_value());
-  REQUIRE(generated->returnExpr->kind == primec::Expr::Kind::Call);
-  REQUIRE(generated->returnExpr->args.size() == 1);
+  REQUIRE(generated->returnExpr->kind() == primec::Expr::Kind::Call);
+  REQUIRE(generated->returnExpr->args().size() == 1);
 }
 
 TEST_CASE("generate Serialize rejects existing helper collision") {
@@ -218,16 +218,15 @@ main() {
   }
   REQUIRE(generated != nullptr);
   REQUIRE(generated->parameters.size() == 2);
-  CHECK(generated->parameters[0].name == "value");
-  CHECK(generated->parameters[1].name == "payload");
+  CHECK(generated->parameters[0].name() == "value");
+  CHECK(generated->parameters[1].name() == "payload");
 
-  const bool valueHasMut = std::any_of(generated->parameters[0].transforms.begin(),
-                                       generated->parameters[0].transforms.end(),
-                                       [](const primec::Transform &transform) {
-                                         return transform.name == "mut";
-                                       });
-  const bool payloadHasArrayType = std::any_of(generated->parameters[1].transforms.begin(),
-                                               generated->parameters[1].transforms.end(),
+  const bool valueHasMut =
+      std::any_of(generated->parameters[0].transforms().begin(),
+                  generated->parameters[0].transforms().end(),
+                  [](const primec::Transform &transform) { return transform.name == "mut"; });
+  const bool payloadHasArrayType = std::any_of(generated->parameters[1].transforms().begin(),
+                                               generated->parameters[1].transforms().end(),
                                                [](const primec::Transform &transform) {
                                                  return transform.name == "array" &&
                                                         transform.templateArgs.size() == 1 &&
@@ -246,12 +245,12 @@ main() {
   CHECK(hasResultReturn);
   CHECK(generated->hasReturnStatement);
   REQUIRE(generated->returnExpr.has_value());
-  CHECK(generated->returnExpr->kind == primec::Expr::Kind::Call);
+  CHECK(generated->returnExpr->kind() == primec::Expr::Kind::Call);
   CHECK(generated->returnExpr->isMethodCall);
-  CHECK(generated->returnExpr->name == "ok");
-  REQUIRE(generated->returnExpr->args.size() == 1);
-  CHECK(generated->returnExpr->args.front().kind == primec::Expr::Kind::Name);
-  CHECK(generated->returnExpr->args.front().name == "Result");
+  CHECK(generated->returnExpr->name() == "ok");
+  REQUIRE(generated->returnExpr->args().size() == 1);
+  CHECK(generated->returnExpr->args().front().kind() == primec::Expr::Kind::Name);
+  CHECK(generated->returnExpr->args().front().name() == "Result");
 
   // TODO-4766 fix: the payload-length check no longer nests a bare count()
   // call inside `not_equal(...)` (rejected by the backends in expression
@@ -259,38 +258,38 @@ main() {
   // statement first, shifting every statement index below by one.
   REQUIRE(generated->statements.size() == 5);
   REQUIRE(generated->statements[0].isBinding);
-  CHECK(generated->statements[0].name == "payloadCount");
-  REQUIRE(generated->statements[0].args.size() == 1);
-  REQUIRE(generated->statements[0].args[0].kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements[0].args[0].name == "count");
+  CHECK(generated->statements[0].name() == "payloadCount");
+  REQUIRE(generated->statements[0].args().size() == 1);
+  REQUIRE(generated->statements[0].args()[0].kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements[0].args()[0].name() == "count");
 
-  REQUIRE(generated->statements[1].kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements[1].name == "if");
-  REQUIRE(generated->statements[1].args.size() == 3);
-  REQUIRE(generated->statements[1].args[0].kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements[1].args[0].name == "not_equal");
+  REQUIRE(generated->statements[1].kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements[1].name() == "if");
+  REQUIRE(generated->statements[1].args().size() == 3);
+  REQUIRE(generated->statements[1].args()[0].kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements[1].args()[0].name() == "not_equal");
 
-  REQUIRE(generated->statements[2].kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements[2].name == "if");
-  REQUIRE(generated->statements[2].args.size() == 3);
-  REQUIRE(generated->statements[2].args[0].kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements[2].args[0].name == "not_equal");
+  REQUIRE(generated->statements[2].kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements[2].name() == "if");
+  REQUIRE(generated->statements[2].args().size() == 3);
+  REQUIRE(generated->statements[2].args()[0].kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements[2].args()[0].name() == "not_equal");
 
-  REQUIRE(generated->statements[3].kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements[3].name == "assign");
-  REQUIRE(generated->statements[3].args.size() == 2);
-  REQUIRE(generated->statements[3].args[1].kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements[3].args[1].name == "convert");
-  REQUIRE(generated->statements[3].args[1].templateArgs.size() == 1);
-  CHECK(generated->statements[3].args[1].templateArgs.front() == "i32");
+  REQUIRE(generated->statements[3].kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements[3].name() == "assign");
+  REQUIRE(generated->statements[3].args().size() == 2);
+  REQUIRE(generated->statements[3].args()[1].kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements[3].args()[1].name() == "convert");
+  REQUIRE(generated->statements[3].args()[1].templateArgs().size() == 1);
+  CHECK(generated->statements[3].args()[1].templateArgs().front() == "i32");
 
-  REQUIRE(generated->statements[4].kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements[4].name == "assign");
-  REQUIRE(generated->statements[4].args.size() == 2);
-  REQUIRE(generated->statements[4].args[1].kind == primec::Expr::Kind::Call);
-  CHECK(generated->statements[4].args[1].name == "convert");
-  REQUIRE(generated->statements[4].args[1].templateArgs.size() == 1);
-  CHECK(generated->statements[4].args[1].templateArgs.front() == "bool");
+  REQUIRE(generated->statements[4].kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements[4].name() == "assign");
+  REQUIRE(generated->statements[4].args().size() == 2);
+  REQUIRE(generated->statements[4].args()[1].kind() == primec::Expr::Kind::Call);
+  CHECK(generated->statements[4].args()[1].name() == "convert");
+  REQUIRE(generated->statements[4].args()[1].templateArgs().size() == 1);
+  CHECK(generated->statements[4].args()[1].templateArgs().front() == "bool");
 }
 
 TEST_CASE("generate Deserialize for empty reflected struct keeps version guards only") {

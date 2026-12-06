@@ -43,10 +43,11 @@ static inline std::string_view semanticTextOrFallback(const primec::SemanticProg
 }
 
 [[maybe_unused]] static inline const primec::Expr *findBindingStatementByName(const primec::Definition &definition, std::string_view name) {
-  const auto it =
-      std::find_if(definition.statements.begin(),
-                   definition.statements.end(),
-                   [name](const primec::Expr &statement) { return statement.isBinding && statement.name == name; });
+  const auto it = std::find_if(definition.statements.begin(),
+                               definition.statements.end(),
+                               [name](const primec::Expr &statement) {
+                                 return statement.isBinding && statement.name() == name;
+                               });
   return it == definition.statements.end() ? nullptr : &*it;
 }
 
@@ -55,12 +56,12 @@ const primec::Expr *findExprRecursive(const primec::Expr &expr, const Predicate 
   if (predicate(expr)) {
     return &expr;
   }
-  for (const auto &arg : expr.args) {
+  for (const auto &arg : expr.args()) {
     if (const primec::Expr *found = findExprRecursive(arg, predicate)) {
       return found;
     }
   }
-  for (const auto &bodyExpr : expr.bodyArguments) {
+  for (const auto &bodyExpr : expr.bodyArguments()) {
     if (const primec::Expr *found = findExprRecursive(bodyExpr, predicate)) {
       return found;
     }
@@ -73,12 +74,12 @@ primec::Expr *findExprRecursiveMutable(primec::Expr &expr, const Predicate &pred
   if (predicate(expr)) {
     return &expr;
   }
-  for (auto &arg : expr.args) {
+  for (auto &arg : expr.mutableArgsSpan()) {
     if (primec::Expr *found = findExprRecursiveMutable(arg, predicate)) {
       return found;
     }
   }
-  for (auto &bodyExpr : expr.bodyArguments) {
+  for (auto &bodyExpr : expr.mutableBodyArgumentsSpan()) {
     if (primec::Expr *found = findExprRecursiveMutable(bodyExpr, predicate)) {
       return found;
     }

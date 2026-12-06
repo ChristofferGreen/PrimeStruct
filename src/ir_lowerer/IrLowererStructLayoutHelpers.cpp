@@ -362,16 +362,16 @@ bool validateSemanticProductStructLayoutCoverage(const Program &program,
                        [&](const SemanticProgramStructFieldMetadata *fieldMetadata) {
                          return fieldMetadata != nullptr &&
                                 fieldMetadata->fieldIndex == fieldIndex &&
-                                fieldMetadata->fieldName == stmt.name;
+                                fieldMetadata->fieldName == stmt.name();
                        });
       if (semanticFieldIt == semanticFields.end()) {
-        errorOut = "missing semantic-product struct field metadata: " +
-                   def.fullPath + "/" + stmt.name;
+        errorOut =
+            "missing semantic-product struct field metadata: " + def.fullPath + "/" + stmt.name();
         return false;
       }
       if ((*semanticFieldIt)->bindingTypeText.empty()) {
-        errorOut = "missing semantic-product struct field binding type: " +
-                   def.fullPath + "/" + stmt.name;
+        errorOut = "missing semantic-product struct field binding type: " + def.fullPath + "/" +
+                   stmt.name();
         return false;
       }
       ++fieldIndex;
@@ -545,7 +545,7 @@ bool appendStructLayoutField(const std::string &structPath,
                              std::string &errorOut) {
   if (isStaticField(fieldExpr)) {
     IrStructField field;
-    field.name = fieldExpr.name;
+    field.name = fieldExpr.name();
     field.envelope = formatLayoutFieldEnvelope(binding);
     field.offsetBytes = 0;
     field.sizeBytes = 0;
@@ -565,8 +565,9 @@ bool appendStructLayoutField(const std::string &structPath,
 
   uint32_t explicitFieldAlign = 1;
   bool hasFieldAlign = false;
-  const std::string fieldContext = "field " + structPath + "/" + fieldExpr.name;
-  if (!extractAlignment(fieldExpr.transforms, fieldContext, explicitFieldAlign, hasFieldAlign, errorOut)) {
+  const std::string fieldContext = "field " + structPath + "/" + fieldExpr.name();
+  if (!extractAlignment(
+          fieldExpr.transforms(), fieldContext, explicitFieldAlign, hasFieldAlign, errorOut)) {
     return false;
   }
   if (hasFieldAlign && explicitFieldAlign < typeLayout.alignmentBytes) {
@@ -580,7 +581,7 @@ bool appendStructLayoutField(const std::string &structPath,
   const uint32_t alignedOffset = alignTo(offsetInOut, fieldAlign);
 
   IrStructField field;
-  field.name = fieldExpr.name;
+  field.name = fieldExpr.name();
   field.envelope = formatLayoutFieldEnvelope(binding);
   field.offsetBytes = alignedOffset;
   field.sizeBytes = typeLayout.sizeBytes;
@@ -607,7 +608,7 @@ IrStructFieldCategory fieldCategory(const Expr &expr) {
   bool hasPod = false;
   bool hasHandle = false;
   bool hasGpuLane = false;
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "pod") {
       hasPod = true;
     } else if (transform.name == "handle") {
@@ -630,7 +631,7 @@ IrStructFieldCategory fieldCategory(const Expr &expr) {
 
 IrStructVisibility fieldVisibility(const Expr &expr) {
   IrStructVisibility visibility = IrStructVisibility::Public;
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "public") {
       visibility = IrStructVisibility::Public;
     } else if (transform.name == "private") {
@@ -642,7 +643,7 @@ IrStructVisibility fieldVisibility(const Expr &expr) {
 
 bool isStaticField(const Expr &expr) {
   // A `ctor_only` field is not stored either: like a static field it has no slot in the struct.
-  for (const auto &transform : expr.transforms) {
+  for (const auto &transform : expr.transforms()) {
     if (transform.name == "static" || transform.name == "ctor_only") {
       return true;
     }

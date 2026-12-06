@@ -537,13 +537,13 @@ std::string NameResolver::keyValueNamespacedMethodCompatibilityPath(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const BuiltinCollectionDispatchResolverAdapters &adapters) {
-  if (candidate.kind != Expr::Kind::Call || !candidate.isMethodCall || candidate.name.empty() ||
-      candidate.args.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || !candidate.isMethodCall || candidate.name().empty() ||
+      candidate.args().empty()) {
     return "";
   }
   std::string helperName;
   if (!resolveExplicitPublishedKeyValueHelperExprMemberName(
-          candidate.name, candidate.namespacePrefix, helperName)) {
+          candidate.name(), candidate.namespacePrefix(), helperName)) {
     return "";
   }
   const BuiltinCollectionDispatchResolvers dispatchResolvers =
@@ -561,7 +561,7 @@ std::string NameResolver::keyValueNamespacedMethodCompatibilityPath(
   if (hasExplicitDefinitionFamilyPath(state_.program, state_.defMap, removedPath)) {
     return "";
   }
-  if (!resolveAnyKeyValueTarget(candidate.args.front())) {
+  if (!resolveAnyKeyValueTarget(candidate.args().front())) {
     return "";
   }
   return removedPath;

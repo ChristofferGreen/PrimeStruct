@@ -48,10 +48,12 @@ bool inferBindingTypeForMonomorph(const Expr &initializer,
                                   Context &ctx,
                                   semantics::BindingInfo &infoOut) {
   // `location(x)` is a `Pointer` to x's type (a `[ref x]` closure capture passes one to its factory).
-  if (initializer.kind == Expr::Kind::Call && !initializer.isMethodCall && initializer.name == "location" &&
-      initializer.args.size() == 1 && initializer.args.front().kind == Expr::Kind::Name) {
+  if (initializer.kind() == Expr::Kind::Call && !initializer.isMethodCall &&
+      initializer.name() == "location" && initializer.args().size() == 1 &&
+      initializer.args().front().kind() == Expr::Kind::Name) {
     semantics::BindingInfo pointee;
-    if (inferBindingTypeForMonomorph(initializer.args.front(), params, locals, allowMathBare, ctx, pointee)) {
+    if (inferBindingTypeForMonomorph(
+            initializer.args().front(), params, locals, allowMathBare, ctx, pointee)) {
       const std::string pointeeText = bindingTypeToString(pointee);
       if (!pointeeText.empty() && pointee.typeName != "Pointer" && pointee.typeName != "Reference") {
         infoOut = semantics::BindingInfo{};
@@ -62,11 +64,11 @@ bool inferBindingTypeForMonomorph(const Expr &initializer,
     }
   }
   // `move(x)` has x's type (a `[move x]` closure capture passes one to its factory).
-  if (initializer.kind == Expr::Kind::Call && !initializer.isMethodCall &&
-      initializer.name == "move" && initializer.args.size() == 1 &&
-      initializer.args.front().kind == Expr::Kind::Name &&
+  if (initializer.kind() == Expr::Kind::Call && !initializer.isMethodCall &&
+      initializer.name() == "move" && initializer.args().size() == 1 &&
+      initializer.args().front().kind() == Expr::Kind::Name &&
       inferBindingTypeForMonomorph(
-          initializer.args.front(), params, locals, allowMathBare, ctx, infoOut)) {
+          initializer.args().front(), params, locals, allowMathBare, ctx, infoOut)) {
     return true;
   }
   if (tryInferBindingTypeFromInitializer(initializer, params, locals, infoOut, allowMathBare)) {
@@ -74,17 +76,22 @@ bool inferBindingTypeForMonomorph(const Expr &initializer,
   }
   // `dereference(r)` of a `Reference<T>` has the type T (the stdlib `Vector` element reads through a `Reference`
   // see their receiver as the record).
-  if (initializer.kind == Expr::Kind::Call && !initializer.isMethodCall &&
-      initializer.args.size() == 1 && semantics::isSimpleCallName(initializer, "dereference") &&
-      resolveDereferenceBindingTarget(
-          initializer, params, locals, allowMathBare, initializer.namespacePrefix, ctx, infoOut)) {
+  if (initializer.kind() == Expr::Kind::Call && !initializer.isMethodCall &&
+      initializer.args().size() == 1 && semantics::isSimpleCallName(initializer, "dereference") &&
+      resolveDereferenceBindingTarget(initializer,
+                                      params,
+                                      locals,
+                                      allowMathBare,
+                                      initializer.namespacePrefix(),
+                                      ctx,
+                                      infoOut)) {
     return true;
   }
   if (resolveFieldBindingTarget(initializer,
                                 params,
                                 locals,
                                 allowMathBare,
-                                initializer.namespacePrefix,
+                                initializer.namespacePrefix(),
                                 ctx,
                                 infoOut)) {
     return true;
@@ -158,14 +165,14 @@ bool inferImplicitTemplateArgs(const Definition &def,
   std::unordered_map<std::string, std::vector<std::string>> inferredTypePacks;
   std::unordered_set<std::string> wrappedTemplateInferenceParams;
   wrappedTemplateInferenceParams.reserve(def.templateArgs.size());
-  if (!callExpr.templateArgs.empty()) {
-    if (callExpr.templateArgs.size() > def.templateArgs.size()) {
+  if (!callExpr.templateArgs().empty()) {
+    if (callExpr.templateArgs().size() > def.templateArgs.size()) {
       error = "template argument count mismatch for " + def.fullPath;
       return false;
     }
-    for (size_t i = 0; i < callExpr.templateArgs.size(); ++i) {
-      ResolvedType resolvedArg =
-          resolveTypeString(callExpr.templateArgs[i], mapping, allowedParams, namespacePrefix, ctx, error);
+    for (size_t i = 0; i < callExpr.templateArgs().size(); ++i) {
+      ResolvedType resolvedArg = resolveTypeString(
+          callExpr.templateArgs()[i], mapping, allowedParams, namespacePrefix, ctx, error);
       if (!error.empty()) {
         return false;
       }
@@ -208,18 +215,14 @@ bool inferImplicitTemplateArgs(const Definition &def,
   auto inferMethodReceiverTemplateArgs =
       [&](std::vector<std::string> &templateArgsOut) {
     templateArgsOut.clear();
-    if (!callExpr.isMethodCall || callExpr.args.empty() ||
-        def.parameters.empty() || def.templateArgs.empty()) {
+    if (!callExpr.isMethodCall || callExpr.args().empty() || def.parameters.empty() ||
+        def.templateArgs.empty()) {
       return false;
     }
     semantics::BindingInfo receiverInfo;
     semantics::BindingInfo receiverParamInfo;
-    if (!inferBindingTypeForMonomorph(callExpr.args.front(),
-                                      params,
-                                      locals,
-                                      allowMathBare,
-                                      ctx,
-                                      receiverInfo) ||
+    if (!inferBindingTypeForMonomorph(
+            callExpr.args().front(), params, locals, allowMathBare, ctx, receiverInfo) ||
         !extractExplicitBindingType(def.parameters.front(), receiverParamInfo)) {
       return false;
     }
@@ -257,7 +260,7 @@ bool inferImplicitTemplateArgs(const Definition &def,
         def.templateArgs,
         templateArgsOut);
   };
-  if (callExpr.templateArgs.empty()) {
+  if (callExpr.templateArgs().empty()) {
     std::vector<std::string> receiverTemplateArgs;
     if (inferMethodReceiverTemplateArgs(receiverTemplateArgs)) {
       outArgs = std::move(receiverTemplateArgs);
@@ -311,7 +314,7 @@ bool inferImplicitTemplateArgs(const Definition &def,
     }
     return found;
   };
-  if (callExpr.templateArgs.empty()) {
+  if (callExpr.templateArgs().empty()) {
     std::vector<std::string> sumOwnerTemplateArgs;
     if (inferSingleSumOwnerTemplateArgs(sumOwnerTemplateArgs)) {
       outArgs = std::move(sumOwnerTemplateArgs);
@@ -322,13 +325,12 @@ bool inferImplicitTemplateArgs(const Definition &def,
                                                  std::string &elemTypeOut) {
     elemTypeOut.clear();
     std::string accessName;
-    if (candidate.kind != Expr::Kind::Call ||
+    if (candidate.kind() != Expr::Kind::Call ||
         !semantics::getBuiltinArrayAccessName(candidate, accessName) ||
-        candidate.args.size() != 2 ||
-        candidate.args.front().kind != Expr::Kind::Name) {
+        candidate.args().size() != 2 || candidate.args().front().kind() != Expr::Kind::Name) {
       return false;
     }
-    const std::string &receiverName = candidate.args.front().name;
+    const std::string &receiverName = candidate.args().front().name();
     const semantics::BindingInfo *binding = nullptr;
     for (const auto &param : params) {
       if (param.name == receiverName) {
@@ -363,23 +365,20 @@ bool inferImplicitTemplateArgs(const Definition &def,
     if (receiverExpr == nullptr) {
       return false;
     }
-    if (receiverExpr->kind == Expr::Kind::Call) {
+    if (receiverExpr->kind() == Expr::Kind::Call) {
       const std::string resolvedReceiverPath =
           receiverExpr->isMethodCall ? std::string{}
                                      : resolveCalleePath(*receiverExpr, namespacePrefix, ctx);
-      if (((!receiverExpr->isMethodCall &&
-            semantics::isSimpleCallName(*receiverExpr, "to_soa")) ||
+      if (((!receiverExpr->isMethodCall && semantics::isSimpleCallName(*receiverExpr, "to_soa")) ||
            resolvedReceiverPath == "/to_soa") &&
-          receiverExpr->args.size() == 1 &&
-          inferBuiltinVectorTemplateArgFromExpr(receiverExpr->args.front(),
-                                                elemTypeOut)) {
+          receiverExpr->args().size() == 1 &&
+          inferBuiltinVectorTemplateArgFromExpr(receiverExpr->args().front(), elemTypeOut)) {
         return true;
       }
       if (semantics::isSimpleCallName(*receiverExpr, "dereference") &&
-          receiverExpr->args.size() == 1) {
+          receiverExpr->args().size() == 1) {
         std::string indexedElemType;
-        if (inferIndexedArgsPackElementTypeText(receiverExpr->args.front(),
-                                                indexedElemType) &&
+        if (inferIndexedArgsPackElementTypeText(receiverExpr->args().front(), indexedElemType) &&
             extractBuiltinSoaElementTypeText(indexedElemType, elemTypeOut)) {
           return true;
         }
@@ -393,12 +392,10 @@ bool inferImplicitTemplateArgs(const Definition &def,
     return false;
   };
   if (def.fullPath.rfind(templateMonomorphCompatibilitySoaHelperPrefix(), 0) == 0 &&
-      !def.templateArgs.empty() &&
-      inferred.count(def.templateArgs.front()) == 0 &&
-      !callExpr.args.empty()) {
+      !def.templateArgs.empty() && inferred.count(def.templateArgs.front()) == 0 &&
+      !callExpr.args().empty()) {
     std::string inferredSoaElemType;
-    if (inferBuiltinSoaTemplateArgFromReceiverExpr(&callExpr.args.front(),
-                                                   inferredSoaElemType)) {
+    if (inferBuiltinSoaTemplateArgFromReceiverExpr(&callExpr.args().front(), inferredSoaElemType)) {
       inferred.emplace(def.templateArgs.front(), std::move(inferredSoaElemType));
     }
   }
@@ -406,20 +403,20 @@ bool inferImplicitTemplateArgs(const Definition &def,
   callParams.reserve(def.parameters.size());
   for (const auto &paramExpr : def.parameters) {
     semantics::ParameterInfo param;
-    param.name = paramExpr.name;
+    param.name = paramExpr.name();
     extractExplicitBindingType(paramExpr, param.binding);
-    if (paramExpr.args.size() == 1) {
-      param.defaultExpr = &paramExpr.args.front();
+    if (paramExpr.args().size() == 1) {
+      param.defaultExpr = &paramExpr.args().front();
     }
     callParams.push_back(std::move(param));
   }
   auto isTypePackBindingParameter = [&](const Expr &param,
                                         std::string &packNameOut) {
     packNameOut.clear();
-    if (!param.isBinding || param.transforms.size() != 1) {
+    if (!param.isBinding || param.transforms().size() != 1) {
       return false;
     }
-    const Transform &transform = param.transforms.front();
+    const Transform &transform = param.transforms().front();
     if (!transform.isPackExpansion || !transform.templateArgs.empty() ||
         !transform.templateArgDetails.empty() || !transform.arguments.empty()) {
       return false;
@@ -470,14 +467,15 @@ bool inferImplicitTemplateArgs(const Definition &def,
            def.fullPath.substr(ownerSlash + 1, lastSlash - ownerSlash - 1);
   }();
   auto receiverArgMatchesLeadingParam = [&]() -> bool {
-    if (!hasLeadingReceiverParam || callExpr.args.empty() || callParams.empty()) {
+    if (!hasLeadingReceiverParam || callExpr.args().empty() || callParams.empty()) {
       return false;
     }
     semantics::BindingInfo receiverArgInfo;
-    if (!inferBindingTypeForMonomorph(callExpr.args.front(), params, locals, allowMathBare, ctx, receiverArgInfo)) {
+    if (!inferBindingTypeForMonomorph(
+            callExpr.args().front(), params, locals, allowMathBare, ctx, receiverArgInfo)) {
       if (!assignBindingFromTypeText(
               inferExprTypeTextForTemplatedVectorFallback(
-                  callExpr.args.front(), locals, namespacePrefix, ctx, allowMathBare),
+                  callExpr.args().front(), locals, namespacePrefix, ctx, allowMathBare),
               receiverArgInfo)) {
         return false;
       }
@@ -485,7 +483,7 @@ bool inferImplicitTemplateArgs(const Definition &def,
     return semantics::normalizeBindingTypeName(bindingTypeToString(receiverArgInfo)) ==
            semantics::normalizeBindingTypeName(bindingTypeToString(callParams.front().binding));
   };
-  if (hasLeadingReceiverParam && callExpr.args.size() + 1 == callParams.size() &&
+  if (hasLeadingReceiverParam && callExpr.args().size() + 1 == callParams.size() &&
       !receiverArgMatchesLeadingParam()) {
     // Some member-helper monomorphization paths have already stripped the
     // receiver value from the call arguments, so align the parameter view to
@@ -493,20 +491,22 @@ bool inferImplicitTemplateArgs(const Definition &def,
     callParams.erase(callParams.begin());
     paramIndexOffset = 1;
   } else if (callExpr.isMethodCall && !callParams.empty()) {
-    if (callExpr.args.size() == callParams.size() + 1) {
+    if (callExpr.args().size() == callParams.size() + 1) {
       // Method-call sugar prepends the receiver expression.
       callArgStart = 1;
     }
   }
   std::vector<Expr> reorderedArgs;
   std::vector<std::optional<std::string>> reorderedArgNames;
-  const std::vector<Expr> *orderedCallArgs = &callExpr.args;
-  const std::vector<std::optional<std::string>> *orderedCallArgNames = &callExpr.argNames;
+  const std::vector<Expr> *orderedCallArgs = &callExpr.args();
+  const std::vector<std::optional<std::string>> *orderedCallArgNames = &callExpr.argNames();
   if (callArgStart > 0) {
-    reorderedArgs.assign(callExpr.args.begin() + static_cast<std::ptrdiff_t>(callArgStart), callExpr.args.end());
-    if (!callExpr.argNames.empty()) {
-      reorderedArgNames.assign(callExpr.argNames.begin() + static_cast<std::ptrdiff_t>(callArgStart),
-                               callExpr.argNames.end());
+    reorderedArgs.assign(callExpr.args().begin() + static_cast<std::ptrdiff_t>(callArgStart),
+                         callExpr.args().end());
+    if (!callExpr.argNames().empty()) {
+      reorderedArgNames.assign(callExpr.argNames().begin() +
+                                   static_cast<std::ptrdiff_t>(callArgStart),
+                               callExpr.argNames().end());
     }
     orderedCallArgs = &reorderedArgs;
     orderedCallArgNames = &reorderedArgNames;
@@ -543,11 +543,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
   bool canConsumeImplicitInferenceFact = true;
   {
     std::ostringstream key;
-    key << implicitInferenceFactScopePath
-        << "|" << def.fullPath
-        << "|template:"
-        << semantics::joinTemplateArgs(callExpr.templateArgs)
-        << "|ordered:";
+    key << implicitInferenceFactScopePath << "|" << def.fullPath
+        << "|template:" << semantics::joinTemplateArgs(callExpr.templateArgs()) << "|ordered:";
     for (size_t argIndex = 0; argIndex < orderedArgs.size(); ++argIndex) {
       if (argIndex > 0) {
         key << ";";
@@ -627,7 +624,7 @@ bool inferImplicitTemplateArgs(const Definition &def,
         ctx.implicitTemplateArgFactsForTesting.push_back(
             semantics::ImplicitTemplateArgResolutionFactForTesting{
                 implicitInferenceFactScopePath,
-                callExpr.name,
+                callExpr.name(),
                 def.fullPath,
                 semantics::joinTemplateArgs(outArgs),
             });
@@ -642,8 +639,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
     if (!extractExplicitBindingType(param, paramInfo)) {
       continue;
     }
-    if (paramInfo.typeName == "auto" && param.args.size() == 1 &&
-        inferBindingTypeForMonomorph(param.args.front(), {}, {}, allowMathBare, ctx, paramInfo)) {
+    if (paramInfo.typeName == "auto" && param.args().size() == 1 &&
+        inferBindingTypeForMonomorph(param.args().front(), {}, {}, allowMathBare, ctx, paramInfo)) {
       // Auto parameters participate in implicit-template inference through
       // their default initializer shape.
     }
@@ -678,11 +675,12 @@ bool inferImplicitTemplateArgs(const Definition &def,
               !packedArgs.empty() && packedArgs.size() % 2 == 0) {
             bool anyPackedArgIsEntryShaped = false;
             for (const Expr *packedArgExpr : packedArgs) {
-              if (packedArgExpr != nullptr && packedArgExpr->kind == Expr::Kind::Call &&
+              if (packedArgExpr != nullptr && packedArgExpr->kind() == Expr::Kind::Call &&
                   !packedArgExpr->isMethodCall &&
-                  (packedArgExpr->name == "entry" ||
-                   (packedArgExpr->name.size() > 6 &&
-                    packedArgExpr->name.compare(packedArgExpr->name.size() - 6, 6, "/entry") == 0))) {
+                  (packedArgExpr->name() == "entry" ||
+                   (packedArgExpr->name().size() > 6 &&
+                    packedArgExpr->name().compare(packedArgExpr->name().size() - 6, 6, "/entry") ==
+                        0))) {
                 anyPackedArgIsEntryShaped = true;
                 break;
               }
@@ -782,8 +780,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
       argsToInfer = packedArgs;
     } else {
       const Expr *argExpr = callParamIndex < orderedArgs.size() ? orderedArgs[callParamIndex] : nullptr;
-      if (!argExpr && param.args.size() == 1) {
-        argExpr = &param.args.front();
+      if (!argExpr && param.args().size() == 1) {
+        argExpr = &param.args().front();
       }
       if (argExpr) {
         argsToInfer.push_back(argExpr);
@@ -860,8 +858,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
         return false;
       }
       const bool usesDefaultArgBinding =
-          !inferFromPackedArgs && callParamIndex >= orderedArgs.size() && param.args.size() == 1 &&
-          argExpr == &param.args.front();
+          !inferFromPackedArgs && callParamIndex >= orderedArgs.size() &&
+          param.args().size() == 1 && argExpr == &param.args().front();
       if (usesDefaultArgBinding) {
         argInfo = paramInfo;
       } else if (argExpr->isSpread) {
@@ -1122,7 +1120,7 @@ bool inferImplicitTemplateArgs(const Definition &def,
     ctx.implicitTemplateArgFactsForTesting.push_back(
         semantics::ImplicitTemplateArgResolutionFactForTesting{
             implicitInferenceFactScopePath,
-            callExpr.name,
+            callExpr.name(),
             def.fullPath,
             semantics::joinTemplateArgs(outArgs),
         });

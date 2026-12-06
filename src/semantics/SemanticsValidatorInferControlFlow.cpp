@@ -63,7 +63,7 @@ ReturnKind TypeCheckerInference::inferControlFlowExprReturnKind(
     return host_.inferPickExprReturnKind(expr, params, locals);
   }
 
-  if (isIfCall(expr) && expr.args.size() == 3) {
+  if (isIfCall(expr) && expr.args().size() == 3) {
     handled = true;
     std::unordered_map<std::string, BindingInfo> branchLocals = locals;
     auto inferBlockEnvelopeValue = [&](const Expr &candidate,
@@ -75,10 +75,10 @@ ReturnKind TypeCheckerInference::inferControlFlowExprReturnKind(
       LocalBindingScope branchScope(state_, branchLocals);
       const Expr *valueExpr = nullptr;
       bool sawReturn = false;
-      for (const auto &bodyExpr : candidate.bodyArguments) {
+      for (const auto &bodyExpr : candidate.bodyArguments()) {
         if (isSyntheticBlockValueBinding(bodyExpr)) {
           if (!sawReturn) {
-            valueExpr = &bodyExpr.args.front();
+            valueExpr = &bodyExpr.args().front();
           }
           continue;
         }
@@ -86,7 +86,7 @@ ReturnKind TypeCheckerInference::inferControlFlowExprReturnKind(
           BindingInfo binding;
           std::optional<std::string> restrictType;
           if (!parseBindingInfo(bodyExpr,
-                                candidate.namespacePrefix,
+                                candidate.namespacePrefix(),
                                 state_.structNames,
                                 nameResolver_.importAliases(),
                                 binding,
@@ -97,17 +97,18 @@ ReturnKind TypeCheckerInference::inferControlFlowExprReturnKind(
           }
           const bool hasExplicitType = hasExplicitBindingTypeTransform(bodyExpr);
           const bool explicitAutoType = hasExplicitType && normalizeBindingTypeName(binding.typeName) == "auto";
-          if (bodyExpr.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
-            (void)inferBindingTypeFromInitializer(bodyExpr.args.front(), params, branchLocals, binding, &bodyExpr);
+          if (bodyExpr.args().size() == 1 && (!hasExplicitType || explicitAutoType)) {
+            (void)inferBindingTypeFromInitializer(
+                bodyExpr.args().front(), params, branchLocals, binding, &bodyExpr);
           }
-          insertLocalBinding(branchLocals, bodyExpr.name, std::move(binding));
+          insertLocalBinding(branchLocals, bodyExpr.name(), std::move(binding));
           continue;
         }
         if (isReturnCall(bodyExpr)) {
-          if (bodyExpr.args.size() != 1) {
+          if (bodyExpr.args().size() != 1) {
             return false;
           }
-          valueExpr = &bodyExpr.args.front();
+          valueExpr = &bodyExpr.args().front();
           sawReturn = true;
           continue;
         }
@@ -124,8 +125,8 @@ ReturnKind TypeCheckerInference::inferControlFlowExprReturnKind(
 
     ReturnKind thenKind = ReturnKind::Unknown;
     ReturnKind elseKind = ReturnKind::Unknown;
-    if (!inferBlockEnvelopeValue(expr.args[1], thenKind) ||
-        !inferBlockEnvelopeValue(expr.args[2], elseKind)) {
+    if (!inferBlockEnvelopeValue(expr.args()[1], thenKind) ||
+        !inferBlockEnvelopeValue(expr.args()[2], elseKind)) {
       return ReturnKind::Unknown;
     }
 
@@ -137,21 +138,21 @@ ReturnKind TypeCheckerInference::inferControlFlowExprReturnKind(
 
   if (isBlockCall(expr) && expr.hasBodyArguments) {
     const std::string resolved = nameResolver_.resolveCalleePath(expr);
-    if (state_.defMap.find(resolved) == state_.defMap.end() && expr.args.empty() &&
-        expr.templateArgs.empty() && !hasNamedArguments(expr.argNames)) {
+    if (state_.defMap.find(resolved) == state_.defMap.end() && expr.args().empty() &&
+        expr.templateArgs().empty() && !hasNamedArguments(expr.argNames())) {
       handled = true;
-      if (expr.bodyArguments.empty()) {
+      if (expr.bodyArguments().empty()) {
         return ReturnKind::Unknown;
       }
       std::unordered_map<std::string, BindingInfo> blockLocals = locals;
       ReturnKind result = ReturnKind::Unknown;
       bool sawReturn = false;
-      for (const auto &bodyExpr : expr.bodyArguments) {
+      for (const auto &bodyExpr : expr.bodyArguments()) {
         if (bodyExpr.isBinding) {
           BindingInfo info;
           std::optional<std::string> restrictType;
           if (!parseBindingInfo(bodyExpr,
-                                bodyExpr.namespacePrefix,
+                                bodyExpr.namespacePrefix(),
                                 state_.structNames,
                                 nameResolver_.importAliases(),
                                 info,
@@ -160,8 +161,9 @@ ReturnKind TypeCheckerInference::inferControlFlowExprReturnKind(
                                 &state_.sumNames)) {
             return ReturnKind::Unknown;
           }
-          if (!hasExplicitBindingTypeTransform(bodyExpr) && bodyExpr.args.size() == 1) {
-            (void)inferBindingTypeFromInitializer(bodyExpr.args.front(), params, blockLocals, info, &bodyExpr);
+          if (!hasExplicitBindingTypeTransform(bodyExpr) && bodyExpr.args().size() == 1) {
+            (void)inferBindingTypeFromInitializer(
+                bodyExpr.args().front(), params, blockLocals, info, &bodyExpr);
           }
           if (restrictType.has_value()) {
             const bool hasTemplate = !info.typeTemplateArg.empty();
@@ -169,16 +171,16 @@ ReturnKind TypeCheckerInference::inferControlFlowExprReturnKind(
                                         info.typeName,
                                         info.typeTemplateArg,
                                         hasTemplate,
-                                        bodyExpr.namespacePrefix)) {
+                                        bodyExpr.namespacePrefix())) {
               return ReturnKind::Unknown;
             }
           }
-          insertLocalBinding(blockLocals, bodyExpr.name, std::move(info));
+          insertLocalBinding(blockLocals, bodyExpr.name(), std::move(info));
           continue;
         }
         if (isReturnCall(bodyExpr)) {
-          if (bodyExpr.args.size() == 1) {
-            result = inferExprReturnKind(bodyExpr.args.front(), params, blockLocals);
+          if (bodyExpr.args().size() == 1) {
+            result = inferExprReturnKind(bodyExpr.args().front(), params, blockLocals);
             sawReturn = true;
           }
           continue;

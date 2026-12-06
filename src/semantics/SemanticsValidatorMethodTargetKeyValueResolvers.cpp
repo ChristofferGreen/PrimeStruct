@@ -101,18 +101,18 @@ bool NameResolver::isWrappedKeyValueReceiver(
   auto isWrappedBinding = [&](const BindingInfo &binding) {
     return isWrappedKeyValueTypeText(bindingTypeText(binding));
   };
-  if (receiverExpr.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name)) {
+  if (receiverExpr.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name())) {
       return isWrappedBinding(*paramBinding);
     }
-    auto it = locals.find(receiverExpr.name);
+    auto it = locals.find(receiverExpr.name());
     return it != locals.end() && isWrappedBinding(it->second);
   }
   BindingInfo fieldBinding;
   if (resolveFieldBindingTarget(params, locals, receiverExpr, fieldBinding)) {
     return isWrappedBinding(fieldBinding);
   }
-  if (receiverExpr.kind == Expr::Kind::Call) {
+  if (receiverExpr.kind() == Expr::Kind::Call) {
     std::string indexedElemType;
     return resolveIndexedArgsPackElementType(receiverExpr, indexedElemType,
                                              resolveArgsPackAccessTarget) &&
@@ -127,11 +127,11 @@ bool NameResolver::isCanonicalKeyValueReceiver(
     const std::unordered_map<std::string, BindingInfo> &locals) {
   std::string keyType;
   std::string valueType;
-  if (receiverExpr.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name)) {
+  if (receiverExpr.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, receiverExpr.name())) {
       return extractAnyKeyValueTypes(*paramBinding, keyType, valueType);
     }
-    auto it = locals.find(receiverExpr.name);
+    auto it = locals.find(receiverExpr.name());
     return it != locals.end() &&
            extractAnyKeyValueTypes(it->second, keyType, valueType);
   }
@@ -139,7 +139,7 @@ bool NameResolver::isCanonicalKeyValueReceiver(
   if (resolveFieldBindingTarget(params, locals, receiverExpr, fieldBinding)) {
     return extractAnyKeyValueTypes(fieldBinding, keyType, valueType);
   }
-  if (receiverExpr.kind != Expr::Kind::Call) {
+  if (receiverExpr.kind() != Expr::Kind::Call) {
     return false;
   }
   std::string collectionTypePath;
@@ -165,11 +165,11 @@ bool NameResolver::resolveExperimentalKeyValueTarget(
     const std::unordered_map<std::string, BindingInfo> &locals) {
   keyTypeOut.clear();
   valueTypeOut.clear();
-  if (target.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (target.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       return extractExperimentalKeyValueFieldTypes(*paramBinding, keyTypeOut, valueTypeOut);
     }
-    auto it = locals.find(target.name);
+    auto it = locals.find(target.name());
     return it != locals.end() &&
            extractExperimentalKeyValueFieldTypes(it->second, keyTypeOut, valueTypeOut);
   }
@@ -177,7 +177,7 @@ bool NameResolver::resolveExperimentalKeyValueTarget(
   if (resolveFieldBindingTarget(params, locals, target, fieldBinding)) {
     return extractExperimentalKeyValueFieldTypes(fieldBinding, keyTypeOut, valueTypeOut);
   }
-  if (target.kind != Expr::Kind::Call) {
+  if (target.kind() != Expr::Kind::Call) {
     return false;
   }
   const std::string resolvedTarget = resolveCalleePath(target);
@@ -319,18 +319,18 @@ bool NameResolver::resolveKeyValueTarget(
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
   std::string keyType;
   std::string valueType;
-  if (target.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (target.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       return extractAnyKeyValueTypes(*paramBinding, keyType, valueType);
     }
-    auto it = locals.find(target.name);
+    auto it = locals.find(target.name());
     return it != locals.end() && extractAnyKeyValueTypes(it->second, keyType, valueType);
   }
   BindingInfo fieldBinding;
   if (resolveFieldBindingTarget(params, locals, target, fieldBinding)) {
     return extractAnyKeyValueTypes(fieldBinding, keyType, valueType);
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     std::string elemType;
     if ((resolveIndexedArgsPackElementType(target, elemType, resolveArgsPackAccessTarget) ||
          resolveDereferencedIndexedArgsPackElementType(target, elemType,
@@ -340,7 +340,7 @@ bool NameResolver::resolveKeyValueTarget(
       return true;
     }
     std::string accessName;
-    if (getBuiltinArrayAccessName(target, accessName) && target.args.size() == 2) {
+    if (getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2) {
       if (const Expr *accessReceiver = resolveBuiltinAccessReceiverExpr(target)) {
         if (resolveArgsPackAccessTarget(*accessReceiver, elemType) &&
             extractKeyValueCollectionTypesFromTypeText(elemType, keyType, valueType)) {
@@ -357,9 +357,8 @@ bool NameResolver::resolveKeyValueTarget(
         return true;
       }
       std::string collectionName;
-      if (getBuiltinCollectionName(target, collectionName) &&
-          collectionName == "map" &&
-          target.templateArgs.size() == 2) {
+      if (getBuiltinCollectionName(target, collectionName) && collectionName == "map" &&
+          target.templateArgs().size() == 2) {
         return true;
       }
       return true;
@@ -390,18 +389,18 @@ bool NameResolver::resolveMethodTargetKeyValueValueType(
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
   valueTypeOut.clear();
   std::string keyType;
-  if (target.kind == Expr::Kind::Name) {
-    if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
+  if (target.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
       return extractAnyKeyValueTypes(*paramBinding, keyType, valueTypeOut);
     }
-    auto it = locals.find(target.name);
+    auto it = locals.find(target.name());
     return it != locals.end() && extractAnyKeyValueTypes(it->second, keyType, valueTypeOut);
   }
   BindingInfo fieldBinding;
   if (resolveFieldBindingTarget(params, locals, target, fieldBinding)) {
     return extractAnyKeyValueTypes(fieldBinding, keyType, valueTypeOut);
   }
-  if (target.kind == Expr::Kind::Call) {
+  if (target.kind() == Expr::Kind::Call) {
     std::string elemType;
     if ((resolveIndexedArgsPackElementType(target, elemType, resolveArgsPackAccessTarget) ||
          resolveWrappedIndexedArgsPackElementType(target, elemType, resolveArgsPackAccessTarget) ||
@@ -422,10 +421,9 @@ bool NameResolver::resolveMethodTargetKeyValueValueType(
       return true;
     }
     std::string collectionName;
-    if (getBuiltinCollectionName(target, collectionName) &&
-        collectionName == "map" &&
-        target.templateArgs.size() == 2) {
-      valueTypeOut = target.templateArgs[1];
+    if (getBuiltinCollectionName(target, collectionName) && collectionName == "map" &&
+        target.templateArgs().size() == 2) {
+      valueTypeOut = target.templateArgs()[1];
       return true;
     }
     return false;
@@ -438,12 +436,12 @@ std::string NameResolver::getDirectKeyValueHelperCompatibilityPath(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
-  if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.name.empty()) {
+  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.name().empty()) {
     return "";
   }
   std::string helperName;
-  helperName = rootAliasKeyValueHelperNameForMethodTargets(
-      candidate.name, candidate.namespacePrefix);
+  helperName =
+      rootAliasKeyValueHelperNameForMethodTargets(candidate.name(), candidate.namespacePrefix());
   if (helperName.empty() || !isRemovedKeyValueCompatibilityHelper(helperName)) {
     return "";
   }
@@ -452,7 +450,7 @@ std::string NameResolver::getDirectKeyValueHelperCompatibilityPath(
   if (removedPath.empty()) {
     return "";
   }
-  if (state_.defMap.find(removedPath) != state_.defMap.end() || candidate.args.empty()) {
+  if (state_.defMap.find(removedPath) != state_.defMap.end() || candidate.args().empty()) {
     return "";
   }
   if (isCanonicalKeyValueAccessMethodName(helperName)) {
@@ -481,18 +479,18 @@ std::string NameResolver::getDirectKeyValueHelperCompatibilityPath(
     return removedPath;
   }
   size_t receiverIndex = 0;
-  if (hasNamedArguments(candidate.argNames)) {
-    for (size_t i = 0; i < candidate.args.size(); ++i) {
-      if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
-          *candidate.argNames[i] == "values") {
+  if (hasNamedArguments(candidate.argNames())) {
+    for (size_t i = 0; i < candidate.args().size(); ++i) {
+      if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+          *candidate.argNames()[i] == "values") {
         receiverIndex = i;
         break;
       }
     }
   }
-  return receiverIndex < candidate.args.size() &&
-             resolveKeyValueTarget(candidate.args[receiverIndex], params, locals,
-                                   resolveArgsPackAccessTarget)
+  return receiverIndex < candidate.args().size() &&
+                 resolveKeyValueTarget(
+                     candidate.args()[receiverIndex], params, locals, resolveArgsPackAccessTarget)
              ? removedPath
              : "";
 }
@@ -535,7 +533,8 @@ bool NameResolver::setIndexedArgsPackKeyValueMethodTarget(
     const std::unordered_map<std::string, BindingInfo> &locals,
     std::string &resolvedOut,
     bool &isBuiltinOut) {
-  if (receiverExpr.kind != Expr::Kind::Call || receiverExpr.isBinding || receiverExpr.args.size() != 2) {
+  if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isBinding ||
+      receiverExpr.args().size() != 2) {
     return false;
   }
   const std::function<bool(const Expr &, std::string &)> resolveArgsPackAccessTargetFn =

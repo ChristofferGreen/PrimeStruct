@@ -40,7 +40,7 @@ bool runLowerInlineCallActiveContextStep(const LowerInlineCallActiveContextStepI
     // `returnExpr` alone (no return statement) is a generated tail value and is lowered here.
     bool hasTopLevelReturn = false;
     for (const auto &stmt : input.callee->statements) {
-      if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && stmt.name == "return") {
+      if (stmt.kind() == Expr::Kind::Call && !stmt.isBinding && stmt.name() == "return") {
         hasTopLevelReturn = true;
         break;
       }
@@ -59,13 +59,13 @@ bool runLowerInlineCallActiveContextStep(const LowerInlineCallActiveContextStepI
     }
     if (success && implicitReturnExpr != nullptr) {
       Expr returnStmt;
-      returnStmt.kind = Expr::Kind::Call;
-      returnStmt.name = "return";
-      returnStmt.namespacePrefix = input.callee->namespacePrefix;
+      returnStmt.setKind(Expr::Kind::Call);
+      returnStmt.setName("return");
+      returnStmt.setNamespacePrefix(input.callee->namespacePrefix);
       returnStmt.sourceLine = implicitReturnExpr->sourceLine;
       returnStmt.sourceColumn = implicitReturnExpr->sourceColumn;
-      returnStmt.args.push_back(*implicitReturnExpr);
-      returnStmt.argNames.push_back(std::nullopt);
+      returnStmt.mutableArgs().push_back(*implicitReturnExpr);
+      returnStmt.mutableArgNames().push_back(std::nullopt);
       if (!input.emitInlineStatement(returnStmt)) {
         success = false;
       }

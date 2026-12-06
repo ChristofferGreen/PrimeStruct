@@ -105,9 +105,9 @@ bool matchesResolvedRootedPublishedCollectionMemberPath(
 }
 
 std::string rebuildScopedCollectionHelperPath(const Expr &expr) {
-  std::string normalized = expr.name;
-  if (!expr.namespacePrefix.empty() && normalized.find('/') == std::string::npos) {
-    std::string scopedPrefix = expr.namespacePrefix;
+  std::string normalized = expr.name();
+  if (!expr.namespacePrefix().empty() && normalized.find('/') == std::string::npos) {
+    std::string scopedPrefix = expr.namespacePrefix();
     if (!scopedPrefix.empty() && scopedPrefix.front() != '/') {
       scopedPrefix.insert(scopedPrefix.begin(), '/');
     }
@@ -150,7 +150,7 @@ bool resolveKeyValueSurfaceMemberToken(std::string_view memberToken,
 }
 
 bool isBorrowedKeyValueHelperSurface(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   const std::optional<StdlibSurfaceId> surfaceId = keyValueHelperSurfaceId();
@@ -377,7 +377,7 @@ std::string preferredGfxErrorHelperTarget(
 }
 
 bool resolveVectorHelperAliasName(const Expr &expr, std::string &helperNameOut) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return false;
   }
   std::string normalized = rebuildScopedCollectionHelperPath(expr);
@@ -471,16 +471,16 @@ bool resolveBorrowedKeyValueHelperAliasName(const Expr &expr, std::string &helpe
 }
 
 std::string resolveScopedCallPath(const Expr &expr) {
-  if (expr.name.find('/') != std::string::npos || expr.namespacePrefix.empty()) {
-    return expr.name;
+  if (expr.name().find('/') != std::string::npos || expr.namespacePrefix().empty()) {
+    return expr.name();
   }
-  if (expr.namespacePrefix == "/") {
-    return "/" + expr.name;
+  if (expr.namespacePrefix() == "/") {
+    return "/" + expr.name();
   }
-  if (expr.namespacePrefix.back() == '/') {
-    return expr.namespacePrefix + expr.name;
+  if (expr.namespacePrefix().back() == '/') {
+    return expr.namespacePrefix() + expr.name();
   }
-  return expr.namespacePrefix + "/" + expr.name;
+  return expr.namespacePrefix() + "/" + expr.name();
 }
 
 std::string stdCollectionsRoot(bool leadingSlash) {
@@ -741,17 +741,17 @@ bool isExplicitKeyValueContainsOrTryAtMethodPath(const std::string &methodName) 
 }
 
 bool isUnqualifiedCollectionBuiltinName(const Expr &expr, const char *name) {
-  if (expr.kind != Expr::Kind::Call || name == nullptr || expr.name != name) {
+  if (expr.kind() != Expr::Kind::Call || name == nullptr || expr.name() != name) {
     return false;
   }
-  if (!expr.namespacePrefix.empty()) {
+  if (!expr.namespacePrefix().empty()) {
     return false;
   }
-  return expr.name.find('/') == std::string::npos;
+  return expr.name().find('/') == std::string::npos;
 }
 
 bool isExplicitKeyValueHelperFallbackPath(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty() || expr.isMethodCall) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty() || expr.isMethodCall) {
     return false;
   }
   if (isBorrowedKeyValueHelperSurface(expr)) {
@@ -765,7 +765,7 @@ bool isExplicitKeyValueHelperFallbackPath(const Expr &expr) {
 }
 
 bool isExplicitKeyValueReceiverProbeHelperExpr(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string helperName;
@@ -786,7 +786,7 @@ bool isExplicitVectorAccessHelperPath(const std::string &path) {
 }
 
 bool isExplicitVectorAccessHelperExpr(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string helperName;
@@ -795,7 +795,7 @@ bool isExplicitVectorAccessHelperExpr(const Expr &expr) {
 }
 
 bool isExplicitVectorReceiverProbeHelperExpr(const Expr &expr) {
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
   std::string helperName;
@@ -811,18 +811,18 @@ bool blocksExplicitVectorReceiverProbeKindFallbackExpr(const Expr &expr) {
   if (expr.isMethodCall) {
     return true;
   }
-  if (!expr.name.empty() && expr.name.front() == '/') {
-    return isExplicitRemovedVectorMethodAliasPath(expr.name);
+  if (!expr.name().empty() && expr.name().front() == '/') {
+    return isExplicitRemovedVectorMethodAliasPath(expr.name());
   }
-  if (!expr.namespacePrefix.empty()) {
-    std::string scopedPath = expr.namespacePrefix;
+  if (!expr.namespacePrefix().empty()) {
+    std::string scopedPath = expr.namespacePrefix();
     if (!scopedPath.empty() && scopedPath.front() != '/') {
       scopedPath.insert(scopedPath.begin(), '/');
     }
-    scopedPath += "/" + expr.name;
+    scopedPath += "/" + expr.name();
     return isExplicitRemovedVectorMethodAliasPath(scopedPath);
   }
-  return isExplicitRemovedVectorMethodAliasPath(expr.name);
+  return isExplicitRemovedVectorMethodAliasPath(expr.name());
 }
 
 bool isAllowedResolvedMapDirectCallPath(const std::string &callPath, const std::string &resolvedPath) {
@@ -872,10 +872,10 @@ bool resolvePublishedStdlibSurfaceExprMemberName(const Expr &expr,
                                                  StdlibSurfaceId surfaceId,
                                                  std::string &memberNameOut) {
   memberNameOut.clear();
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
-  if (expr.namespacePrefix.empty() && expr.name.find('/') == std::string::npos) {
+  if (expr.namespacePrefix().empty() && expr.name().find('/') == std::string::npos) {
     return false;
   }
 
@@ -943,7 +943,7 @@ bool resolvePublishedStdlibSurfaceConstructorExprMemberName(const Expr &expr,
                                                             StdlibSurfaceId surfaceId,
                                                             std::string &memberNameOut) {
   memberNameOut.clear();
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
 
@@ -954,11 +954,11 @@ bool resolvePublishedStdlibSurfaceConstructorExprMemberName(const Expr &expr,
     return true;
   }
 
-  if (!expr.namespacePrefix.empty() || expr.name.find('/') != std::string::npos) {
+  if (!expr.namespacePrefix().empty() || expr.name().find('/') != std::string::npos) {
     return false;
   }
 
-  if (!resolvePublishedStdlibSurfaceMemberToken(expr.name, surfaceId, memberNameOut)) {
+  if (!resolvePublishedStdlibSurfaceMemberToken(expr.name(), surfaceId, memberNameOut)) {
     return false;
   }
   return memberNameOut != "map" && memberNameOut != "vector";
@@ -1023,7 +1023,7 @@ bool resolvePublishedSemanticStdlibSurfaceMemberName(const SemanticProgram *sema
                                                      StdlibSurfaceId surfaceId,
                                                      std::string &memberNameOut) {
   memberNameOut.clear();
-  if (semanticProgram == nullptr || expr.kind != Expr::Kind::Call) {
+  if (semanticProgram == nullptr || expr.kind() != Expr::Kind::Call) {
     return false;
   }
 
@@ -1122,7 +1122,7 @@ bool getNamespacedCollectionHelperName(const Expr &expr, std::string &collection
   collectionOut.clear();
   helperOut.clear();
 
-  if (expr.kind != Expr::Kind::Call || expr.name.empty()) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
 

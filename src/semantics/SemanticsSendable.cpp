@@ -34,7 +34,7 @@ bool isClosureStruct(const Definition &def) {
 }
 
 bool isStaticField(const Expr &fieldStmt) {
-  for (const Transform &transform : fieldStmt.transforms) {
+  for (const Transform &transform : fieldStmt.transforms()) {
     if (transform.name == "static" || transform.name == "ctor_only") {
       return true;
     }
@@ -122,8 +122,9 @@ public:
       if (!lookup_.fieldType(*def, fieldStmt, fieldType) || fieldType.empty()) {
         continue;
       }
-      segments_.push_back(closure ? "capture `" + fieldStmt.name + "`"
-                                  : "field `" + fieldStmt.name + "` of " + lookup_.display(def->fullPath));
+      segments_.push_back(closure ? "capture `" + fieldStmt.name() + "`"
+                                  : "field `" + fieldStmt.name() + "` of " +
+                                        lookup_.display(def->fullPath));
       std::optional<std::string> violation;
       if (assertedSendable) {
         // The struct owns what its pointers point to: check the pointee (through `uninitialized<T>`).

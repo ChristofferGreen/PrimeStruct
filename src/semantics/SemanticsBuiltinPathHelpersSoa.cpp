@@ -225,12 +225,12 @@ primec::BuiltinArrayAccessAliasResult semanticsKeyValueLookup(std::string_view n
 // classifier's `classifyBuiltinArrayAccessNameForSemantics` composition
 // bit-for-bit; the two are no longer separately maintained.
 static bool getBuiltinArrayAccessNameUncached(const Expr &expr, std::string &out) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return false;
   }
-  std::string name = expr.name;
-  if (!expr.namespacePrefix.empty() && name.find('/') == std::string::npos) {
-    std::string prefix = expr.namespacePrefix;
+  std::string name = expr.name();
+  if (!expr.namespacePrefix().empty() && name.find('/') == std::string::npos) {
+    std::string prefix = expr.namespacePrefix();
     if (!prefix.empty() && prefix.front() == '/') {
       prefix.erase(prefix.begin());
     }
@@ -239,7 +239,7 @@ static bool getBuiltinArrayAccessNameUncached(const Expr &expr, std::string &out
   if (!name.empty() && name[0] == '/') {
     name.erase(0, 1);
   }
-  std::string rawName = expr.name;
+  std::string rawName = expr.name();
   if (!rawName.empty() && rawName[0] == '/') {
     rawName.erase(0, 1);
   }
@@ -250,13 +250,13 @@ static bool getBuiltinArrayAccessNameUncached(const Expr &expr, std::string &out
 }
 
 bool getBuiltinArrayAccessName(const Expr &expr, std::string &out) {
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return false;
   }
   std::string key;
-  key.reserve(expr.name.size() + expr.namespacePrefix.size() + 2);
-  key.append(expr.name).push_back('\0');
-  key.append(expr.namespacePrefix);
+  key.reserve(expr.name().size() + expr.namespacePrefix().size() + 2);
+  key.append(expr.name()).push_back('\0');
+  key.append(expr.namespacePrefix());
   auto &cache = CompileContext::current().nameClassifiers.builtinArrayAccessNames;
   if (const auto it = cache.find(key); it != cache.end()) {
     if (it->second.first) {
@@ -276,7 +276,7 @@ bool getBuiltinArrayAccessName(const Expr &expr, std::string &out) {
 bool getNamespacedCollectionHelperName(const Expr &expr, std::string &collectionOut, std::string &helperOut) {
   collectionOut.clear();
   helperOut.clear();
-  if (expr.name.empty()) {
+  if (expr.name().empty()) {
     return false;
   }
   auto stripTemplateSpecializationSuffix = [](std::string value) {
@@ -286,9 +286,9 @@ bool getNamespacedCollectionHelperName(const Expr &expr, std::string &collection
     }
     return value;
   };
-  std::string normalized = expr.name;
-  if (!expr.namespacePrefix.empty() && normalized.find('/') == std::string::npos) {
-    std::string prefix = expr.namespacePrefix;
+  std::string normalized = expr.name();
+  if (!expr.namespacePrefix().empty() && normalized.find('/') == std::string::npos) {
+    std::string prefix = expr.namespacePrefix();
     if (!prefix.empty() && prefix.front() == '/') {
       prefix.erase(prefix.begin());
     }
