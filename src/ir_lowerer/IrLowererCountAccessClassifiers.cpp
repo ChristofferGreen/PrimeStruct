@@ -231,4 +231,71 @@ bool isUnqualifiedCollectionBuiltinName(const Expr &expr, const char *name) {
   return expr.args.size() == 1 && expr.args.front().kind == Expr::Kind::Name;
 }
 
+namespace {
+
+std::optional<std::string_view> internalSoaMetadataLeaf(std::string_view path) {
+  if (path.rfind(collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
+                                              collection_paths::kSoaColumnTypeName),
+                 0) != 0 &&
+      path.rfind(
+          collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "SoaFieldView"),
+          0) != 0) {
+    return std::nullopt;
+  }
+  const size_t slash = path.find_last_of('/');
+  std::string_view leaf = slash == std::string_view::npos ? path : path.substr(slash + 1);
+  const size_t suffix = leaf.find("__");
+  return suffix == std::string_view::npos ? leaf : leaf.substr(0, suffix);
+}
+
+} // namespace
+
+bool isInternalSoaMetadataInlineHelper(std::string_view path, std::string_view fieldName) {
+  const auto leaf = internalSoaMetadataLeaf(path);
+  return leaf.has_value() && *leaf == fieldName;
+}
+
+bool isInternalSoaMetadataOwner(std::string_view path) {
+  const auto leaf = internalSoaMetadataLeaf(path);
+  return leaf.has_value() && (*leaf == "SoaColumn" || *leaf == "SoaFieldView");
+}
+
+bool isCollectionVectorConstructor(std::string_view path) {
+  std::string_view leaf;
+  const std::string canonicalVectorRoot = "/std/collections/vector/";
+  const std::string vectorModulePrefix =
+      collection_paths::modulePrefix(collection_paths::kVectorFolder);
+  const std::string experimentalVectorRoot = vectorBackingMemberRoot();
+  for (std::string_view prefix : {std::string_view(canonicalVectorRoot),
+                                  std::string_view(vectorModulePrefix),
+                                  std::string_view(experimentalVectorRoot)}) {
+    if (path.rfind(prefix, 0) == 0) {
+      leaf = path.substr(prefix.size());
+      break;
+    }
+  }
+  if (leaf.empty()) {
+    return false;
+  }
+  const size_t suffix = leaf.find("__");
+  if (suffix != std::string_view::npos) {
+    leaf = leaf.substr(0, suffix);
+  }
+  for (std::string_view candidate : {"vector",
+                                     "vectorNew",
+                                     "vectorSingle",
+                                     "vectorPair",
+                                     "vectorTriple",
+                                     "vectorQuad",
+                                     "vectorQuint",
+                                     "vectorSext",
+                                     "vectorSept",
+                                     "vectorOct"}) {
+    if (leaf == candidate) {
+      return true;
+    }
+  }
+  return false;
+}
+
 } // namespace primec::ir_lowerer::count_access_detail

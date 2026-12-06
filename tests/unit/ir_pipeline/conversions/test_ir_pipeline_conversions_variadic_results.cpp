@@ -64,6 +64,7 @@ main() {
   )";
   std::string error;
   primec::IrModule module;
+  CAPTURE(error);
   REQUIRE(parseValidateAndLower(source, module, error));
   CHECK(error.empty());
 
@@ -143,6 +144,7 @@ main() {
 )";
   std::string error;
   primec::IrModule module;
+  CAPTURE(error);
   REQUIRE(parseValidateAndLower(source, module, error));
   CHECK(error.empty());
 
@@ -222,6 +224,7 @@ main() {
 )";
   std::string error;
   primec::IrModule module;
+  CAPTURE(error);
   REQUIRE(parseValidateAndLower(source, module, error));
   CHECK(error.empty());
 
@@ -282,6 +285,7 @@ main() {
   )";
   std::string error;
   primec::IrModule module;
+  CAPTURE(error);
   REQUIRE(parseValidateAndLower(source, module, error));
   CHECK(error.empty());
 
@@ -359,6 +363,7 @@ main() {
 )";
   std::string error;
   primec::IrModule module;
+  CAPTURE(error);
   REQUIRE(parseValidateAndLower(source, module, error));
   CHECK(error.empty());
 
@@ -436,6 +441,7 @@ main() {
 )";
   std::string error;
   primec::IrModule module;
+  CAPTURE(error);
   REQUIRE(parseValidateAndLower(source, module, error));
   CHECK(error.empty());
 
@@ -444,4 +450,153 @@ main() {
   REQUIRE(vm.execute(module, result, error));
   CHECK(error.empty());
   CHECK(result == 39);
+}
+
+TEST_CASE(
+    "ir lowerer balances operand stack on try error in packed Result inline sub-expressions") {
+  const std::string source = R"(import /std/math/*
+
+swallow_i32([i32] err) {}
+
+[return<i32>]
+left_val([i32] x) {
+  return(plus(x, 10i32))
+}
+
+[return<Result<i32, i32>>]
+maybe_ok([bool] fail) {
+  if(fail) {
+    return(multiply(7i64, 4294967296i64))
+  }
+  return(Result.ok(5i32))
+}
+
+[return<Result<i32, i32>> on_error<i32, /swallow_i32>]
+eval_inline_add([bool] fail) {
+  if(false) {
+    return(Result.ok(0i32))
+  }
+  return(Result.ok(plus(left_val(3i32), try(maybe_ok(fail)))))
+}
+
+[return<Result<i32, i32>> on_error<i32, /swallow_i32>]
+eval_inline_multiarg([bool] fail) {
+  return(Result.ok(clamp(try(maybe_ok(fail)), 1i32, 100i32)))
+}
+
+[return<Result<i32, i32>> on_error<i32, /swallow_i32>]
+eval_inline_trailing_try([bool] fail) {
+  return(Result.ok(clamp(4i32, 1i32, try(maybe_ok(fail)))))
+}
+
+[return<int> on_error<i32, /swallow_i32>]
+eval_ok_sum() {
+  [i32] a{try(eval_inline_add(false))}
+  [i32] b{try(eval_inline_multiarg(false))}
+  [i32] c{try(eval_inline_trailing_try(false))}
+  return(plus(a, plus(b, c)))
+}
+
+[return<int>]
+main() {
+  [i32] outer_ok{plus(1000i32, eval_ok_sum())}
+  [Result<i32, i32>] err1{eval_inline_add(true)}
+  [Result<i32, i32>] err2{eval_inline_trailing_try(true)}
+  [i32] e1{if(Result.error(err1), then() { 20i32 }, else() { 0i32 })}
+  [i32] e2{if(Result.error(err2), then() { 30i32 }, else() { 0i32 })}
+  return(plus(outer_ok, plus(e1, e2)))
+}
+)";
+  std::string error;
+  primec::IrModule module;
+  CAPTURE(error);
+  REQUIRE(parseValidateAndLower(source, module, error));
+  CHECK(error.empty());
+  REQUIRE(primec::validateIrModule(module, primec::IrValidationTarget::Vm, error));
+  REQUIRE(primec::validateIrModule(module, primec::IrValidationTarget::Native, error));
+
+  primec::Vm vm;
+  uint64_t result = 0;
+  REQUIRE(vm.execute(module, result, error));
+  CHECK(error.empty());
+  CHECK(result == 1077u);
+}
+
+TEST_CASE(
+    "ir lowerer balances operand stack on try error in stdlib Result sum inline sub-expressions") {
+  const std::string source = R"(import /std/math/*
+import /std/result/*
+
+[struct]
+ErrCode() {
+  [i32] code{0i32}
+}
+
+namespace ErrCode {
+  [return<string>]
+  why([ErrCode] err) {
+    return(if(equal(err.code, 9i32), then() { "bad"utf8 }, else() { "other"utf8 }))
+  }
+}
+
+swallow_err([ErrCode] err) {}
+
+[return<i32>]
+left_val([i32] x) {
+  return(plus(x, 20i32))
+}
+
+[return<Result<i32, ErrCode>>]
+maybe_sum([bool] fail) {
+  if(fail) {
+    return(/std/result/error<i32, ErrCode>(ErrCode{9i32}))
+  }
+  return(/std/result/ok<i32, ErrCode>(6i32))
+}
+
+[return<Result<i32, ErrCode>> on_error<ErrCode, /swallow_err>]
+inline_sum_add([bool] fail) {
+  if(false) {
+    return(/std/result/ok<i32, ErrCode>(0i32))
+  }
+  return(/std/result/ok<i32, ErrCode>(plus(left_val(5i32), try(maybe_sum(fail)))))
+}
+
+[return<int> on_error<ErrCode, /swallow_err>]
+inline_sum_int([bool] fail) {
+  if(false) {
+    return(0i32)
+  }
+  return(clamp(4i32, 1i32, try(maybe_sum(fail))))
+}
+
+[return<int> on_error<ErrCode, /swallow_err>]
+eval_ok() {
+  [i32] a{try(inline_sum_add(false))}
+  [i32] b{inline_sum_int(false)}
+  return(plus(a, b))
+}
+
+[return<int>]
+main() {
+  [i32] okTotal{plus(1000i32, eval_ok())}
+  [Result<i32, ErrCode>] rErr{inline_sum_add(true)}
+  [i32] e1{if(Result.error(rErr), then() { 50i32 }, else() { 0i32 })}
+  [i32] e2{inline_sum_int(true)}
+  return(plus(okTotal, plus(e1, e2)))
+}
+)";
+  std::string error;
+  primec::IrModule module;
+  CAPTURE(error);
+  REQUIRE(parseValidateAndLower(source, module, error));
+  CHECK(error.empty());
+  REQUIRE(primec::validateIrModule(module, primec::IrValidationTarget::Vm, error));
+  REQUIRE(primec::validateIrModule(module, primec::IrValidationTarget::Native, error));
+
+  primec::Vm vm;
+  uint64_t result = 0;
+  REQUIRE(vm.execute(module, result, error));
+  CHECK(error.empty());
+  CHECK(result == 1094u);
 }

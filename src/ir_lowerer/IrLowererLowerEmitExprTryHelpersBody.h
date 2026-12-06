@@ -352,6 +352,12 @@
                 function.instructions.push_back({IrOpcode::MulI64, 0});
               }
               function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal)});
+              ir_lowerer::emitInlineExitOperandStackPop(
+                  function,
+                  setupStage.outModule,
+                  &setupStage.placeholderCallPopsByInstruction,
+                  context.returnJumps,
+                  context.bodyStartInstructionIndex);
               size_t jumpIndex = function.instructions.size();
               function.instructions.push_back({IrOpcode::Jump, 0});
               context.returnJumps.push_back(jumpIndex);
@@ -775,6 +781,12 @@
                 emitNestedScopeCleanupForInlineExit(context);
                 function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
                 function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal)});
+                ir_lowerer::emitInlineExitOperandStackPop(
+                    function,
+                    setupStage.outModule,
+                    &setupStage.placeholderCallPopsByInstruction,
+                    context.returnJumps,
+                    context.bodyStartInstructionIndex);
                 size_t jumpIndex = function.instructions.size();
                 function.instructions.push_back({IrOpcode::Jump, 0});
                 context.returnJumps.push_back(jumpIndex);

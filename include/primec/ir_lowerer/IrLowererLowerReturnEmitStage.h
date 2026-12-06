@@ -36,6 +36,8 @@ struct LowerReturnEmitInlineContext {
   // Depth of the cleanup scope stack with the callee body's scope on top; a return from a
   // nested block cleans the scopes above it before jumping to the call's exit.
   size_t bodyScopeDepth = 0;
+  // Instruction index in the enclosing IrFunction where the inlined callee body begins.
+  size_t bodyStartInstructionIndex = 0;
 };
 
 using LowerReturnEmitStatementFn = std::function<bool(const Expr &, LocalMap &)>;

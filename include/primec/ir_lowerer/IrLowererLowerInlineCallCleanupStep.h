@@ -1,7 +1,10 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "primec/ir_lowerer/IrLowererStatementCallHelpers.h"
@@ -15,6 +18,22 @@ struct LowerInlineCallCleanupStepInput {
   ActionFn emitCurrentFileScopeCleanup;
   ActionFn popFileScope;
 };
+
+bool computeInlineBodyActiveOperandDepth(
+    const IrFunction &function,
+    const IrModule *module,
+    const std::unordered_map<size_t, uint32_t> *placeholderCallPopsByInstruction,
+    const std::vector<size_t> &returnJumps,
+    size_t bodyStartInstructionIndex,
+    size_t targetInstructionIndex,
+    size_t &depthOut);
+
+void emitInlineExitOperandStackPop(
+    IrFunction &function,
+    const IrModule *module,
+    const std::unordered_map<size_t, uint32_t> *placeholderCallPopsByInstruction,
+    const std::vector<size_t> &returnJumps,
+    size_t bodyStartInstructionIndex);
 
 bool runLowerInlineCallCleanupStep(const LowerInlineCallCleanupStepInput &input,
                                    std::string &errorOut);

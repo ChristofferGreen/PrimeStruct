@@ -666,5 +666,40 @@ TEST_CASE("ir lowerer inline-call context-setup step validates dependencies") {
   CHECK(error == "native backend missing inline-call context-setup step dependency: allocTempLocal");
 }
 
+TEST_CASE("ir lowerer inline body active operand depth tracks branches calls and exit jumps") {
+  primec::IrModule module;
+  primec::IrHostImport hostImport;
+  hostImport.name = "probe";
+  hostImport.parameters = {primec::IrHostValueKind::I32, primec::IrHostValueKind::I32};
+  hostImport.returnKind = primec::IrHostValueKind::I32;
+  module.hostImports.push_back(std::move(hostImport));
+
+  primec::IrFunction fn;
+  fn.instructions = {
+      {primec::IrOpcode::PushI32, 99},   // 0: outer caller operand (depth 0 inside inline body)
+      {primec::IrOpcode::PushI32, 1},    // 1: inline bodyStart (0 -> 1)
+      {primec::IrOpcode::JumpIfZero, 6}, // 2: 1 -> 0, branch to 6
+      {primec::IrOpcode::PushI32, 10},   // 3: 0 -> 1
+      {primec::IrOpcode::StoreLocal, 0}, // 4: 1 -> 0
+      {primec::IrOpcode::Jump, 0},       // 5: earlier returnJump (ignored)
+      {primec::IrOpcode::PushI32, 20},   // 6: 0 -> 1 (left on stack)
+      {primec::IrOpcode::PushI32, 30},   // 7: 1 -> 2 (left on stack)
+      {primec::IrOpcode::Call,
+       (uint64_t(1) << 32) | 0u},      // 8: placeholder Call (pops 2, pushes 1 -> depth 1)
+      {primec::IrOpcode::PushI32, 40}, // 9: 1 -> 2
+      {primec::IrOpcode::CallHost, 0}, // 10: pops 2, pushes 1 -> depth 1
+  };
+  const std::vector<size_t> returnJumps = {5u};
+  const std::unordered_map<size_t, uint32_t> placeholderPops = {{8u, 2u}};
+
+  size_t depth = 0;
+  REQUIRE(primec::ir_lowerer::computeInlineBodyActiveOperandDepth(
+      fn, &module, &placeholderPops, returnJumps, 1u, fn.instructions.size(), depth));
+  CHECK(depth == 1u);
+
+  primec::ir_lowerer::emitInlineExitOperandStackPop(fn, &module, &placeholderPops, returnJumps, 1u);
+  REQUIRE(fn.instructions.size() == 12u);
+  CHECK(fn.instructions.back().op == primec::IrOpcode::Pop);
+}
 
 TEST_SUITE_END();

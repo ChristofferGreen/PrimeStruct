@@ -94,6 +94,7 @@ struct PerBodyLoweringResetState {
   std::optional<OnErrorHandler> &currentOnError;
   std::optional<ResultReturnInfo> &currentReturnResult;
   int32_t &nextLocal;
+  std::unordered_map<size_t, uint32_t> &placeholderCallPopsByInstruction;
 
   void reset() {
     onErrorTempCounter = 0;
@@ -104,6 +105,7 @@ struct PerBodyLoweringResetState {
     currentOnError.reset();
     currentReturnResult.reset();
     nextLocal = 0;
+    placeholderCallPopsByInstruction.clear();
   }
 };
 
@@ -328,6 +330,7 @@ bool IrLowerer::lower(const Program &program,
                         currentOnError,
                         currentReturnResult,
                         nextLocal,
+                        setupStage.placeholderCallPopsByInstruction,
                     };
 
                     return ir_lowerer::runLowerStatementsCallsStage(

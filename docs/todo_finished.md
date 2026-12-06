@@ -2986,6 +2986,7 @@ are left unarchived.
 | TODO-6844 | Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-ins... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6845 | Post-validation AST mutations leave stale `const Expr *` pointers in `SemanticsValidator`, and recursive te... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6846 | `IrInliner` omits `FileReadByte` local-slot shifting and strips mid-function `Return*` with trailing code | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6847 | `try(...)` inside sub-expressions of inlined functions corrupts operand stack depth | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 
 <!-- INDEX-END -->
 

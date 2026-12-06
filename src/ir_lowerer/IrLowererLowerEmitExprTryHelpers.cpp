@@ -5,6 +5,7 @@
 #include "primec/ir_lowerer/IrLowererFlowHelpers.h"
 #include "primec/ir_lowerer/IrLowererHelpers.h"
 #include "primec/ir_lowerer/IrLowererInlineCallContextHelpers.h"
+#include "primec/ir_lowerer/IrLowererLowerInlineCallCleanupStep.h"
 #include "primec/ir_lowerer/IrLowererInlineParamHelpers.h"
 #include "primec/ir_lowerer/IrLowererInlineStructArgHelpers.h"
 #include "primec/ir_lowerer/IrLowererOnErrorHelpers.h"

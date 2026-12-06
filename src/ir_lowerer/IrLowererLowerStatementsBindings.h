@@ -558,6 +558,8 @@
               }
               const uint64_t reservation =
                   ir_lowerer::reserveTaskSpawnTarget(setupStage, *spawnedCallee);
+              setupStage.placeholderCallPopsByInstruction[function.instructions.size()] =
+                  static_cast<uint32_t>(taskArgs.size());
               function.instructions.push_back(
                   {IrOpcode::TaskSpawn, (uint64_t(1) << 32) | reservation});
               LocalInfo handleInfo;
@@ -776,6 +778,8 @@
             }
             const uint64_t reservation =
                 ir_lowerer::reserveTaskSpawnTarget(setupStage, *spawnedCallee);
+            setupStage.placeholderCallPopsByInstruction[function.instructions.size()] =
+                static_cast<uint32_t>(taskArguments.size()) + (site.resultSlots > 0 ? 1u : 0u);
             function.instructions.push_back(
                 {IrOpcode::TaskSpawn, (uint64_t(1) << 32) | reservation});
             site.handleLocal = nextLocal++;

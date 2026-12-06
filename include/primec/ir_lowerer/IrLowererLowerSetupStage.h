@@ -149,6 +149,9 @@ struct LowerSetupStageState {
     std::vector<int32_t> lentArgumentDropFlags;
   };
   std::vector<TaskSpawnSite> taskSpawnSites;
+  // Exact operand-stack pop counts for placeholder Call/CallVoid/TaskSpawn instructions
+  // in `function.instructions`, recorded while lowering the active function body.
+  std::unordered_map<size_t, uint32_t> placeholderCallPopsByInstruction;
   // --opt-report lines about lowering decisions (a spawned call that runs inline and why); null when not reported.
   std::vector<std::string> *loweringNotes = nullptr;
   // What each call site emitted per callee, for `--dump-stage inline-report` (IrModule::inlineReport).
