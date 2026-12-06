@@ -945,4 +945,383 @@ main() {
   CHECK(error.find("use-after-move: item was moved at") != std::string::npos);
 }
 
+TEST_CASE("slice loan checks catch labeled arguments to mut parameters and returns_borrow") {
+  const std::string header = R"(
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[effects(heap_alloc) return<void>]
+mutateSecond([String] untouched, [String mut] target) {
+  target.append("!")
+}
+
+[effects(none) return<StringView> returns_borrow<b>]
+pickSecond([StringView] a, [StringView] b) {
+  return(b.slice(0i32, 1i32))
+}
+)";
+
+  std::string error;
+  CHECK_FALSE(validateProgram(header + R"(
+[effects(heap_alloc) return<int>]
+main() {
+  [String] other{stringFrom("aa")}
+  [String mut] text{stringFrom("bb")}
+  [StringView] view{text.view()}
+  mutateSecond([target] text, [untouched] other)
+  return(view.count())
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(error.find("borrowed binding: text (root: text, sink: view)") != std::string::npos,
+                error);
+
+  error.clear();
+  CHECK(validateProgram(header + R"(
+[effects(heap_alloc) return<int>]
+main() {
+  [String] other{stringFrom("aa")}
+  [String mut] text{stringFrom("bb")}
+  [StringView] view{other.view()}
+  mutateSecond([target] text, [untouched] other)
+  return(view.count())
+}
+)",
+                        "/main",
+                        error));
+  CHECK(error.empty());
+
+  // Reordered labeled args to a `[returns_borrow<b>]` helper track the `b` argument's root.
+  error.clear();
+  CHECK_FALSE(validateProgram(header + R"(
+[effects(heap_alloc) return<int>]
+main() {
+  [String mut] left{stringFrom("ab")}
+  [String mut] right{stringFrom("cd")}
+  [StringView] chosen{pickSecond([b] right.view(), [a] left.view())}
+  right.append("x")
+  return(chosen.count())
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(error.find("borrowed binding: right (root: right, sink: chosen)") !=
+                    std::string::npos,
+                error);
+
+  error.clear();
+  CHECK(validateProgram(header + R"(
+[effects(heap_alloc) return<int>]
+main() {
+  [String mut] left{stringFrom("ab")}
+  [String mut] right{stringFrom("cd")}
+  [StringView] chosen{pickSecond([b] right.view(), [a] left.view())}
+  left.append("x")
+  return(chosen.count())
+}
+)",
+                        "/main",
+                        error));
+  CHECK(error.empty());
+}
+
+TEST_CASE("slice loan checks catch mutating methods and returns_borrow on method calls") {
+  const std::string header = R"(
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Holder() {
+  [String mut] text{stringFrom("hello")}
+
+  [mut effects(heap_alloc) return<void>]
+  bump() {
+    this.text.append("!")
+  }
+
+  [effects(none) return<StringView> returns_borrow<this>]
+  ownView([StringView] extra) {
+    return(this.text.view())
+  }
+
+  [effects(none) return<StringView> returns_borrow<extra>]
+  passView([StringView] extra) {
+    return(extra)
+  }
+}
+)";
+
+  std::string error;
+  CHECK_FALSE(validateProgram(header + R"(
+[effects(heap_alloc) return<int>]
+main() {
+  [Holder mut] holder{Holder{}}
+  [StringView] view{holder.text.view()}
+  holder.bump()
+  return(view.count())
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(error.find("borrowed binding: holder (root: holder, sink: view)") !=
+                    std::string::npos,
+                error);
+
+  error.clear();
+  CHECK_FALSE(validateProgram(header + R"(
+[effects(heap_alloc) return<int>]
+main() {
+  [Holder mut] holder{Holder{}}
+  [String mut] other{stringFrom("world")}
+  [StringView] v{holder.ownView(other.view())}
+  holder.bump()
+  return(v.count())
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(error.find("borrowed binding: holder (root: holder, sink: v)") != std::string::npos,
+                error);
+
+  error.clear();
+  CHECK(validateProgram(header + R"(
+[effects(heap_alloc) return<int>]
+main() {
+  [Holder mut] holder{Holder{}}
+  [String mut] other{stringFrom("world")}
+  [StringView] v{holder.passView([extra] other.view())}
+  holder.bump()
+  return(v.count())
+}
+)",
+                        "/main",
+                        error));
+  CHECK(error.empty());
+
+  error.clear();
+  CHECK_FALSE(validateProgram(header + R"(
+[effects(heap_alloc) return<int>]
+main() {
+  [Holder mut] holder{Holder{}}
+  [String mut] other{stringFrom("world")}
+  [StringView] v{holder.passView([extra] other.view())}
+  other.append("x")
+  return(v.count())
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(error.find("borrowed binding: other (root: other, sink: v)") != std::string::npos,
+                error);
+}
+
+TEST_CASE("slice loan checks catch template-specialized __t mutators") {
+  const std::string header = R"(
+import /std/collections/*
+import /std/collections/slice/*
+
+[effects(heap_alloc) return<void>]
+tweak<T>([Vector<T> mut] vec, [T] item) {
+  vectorPush<T>(vec, item)
+}
+)";
+
+  std::string error;
+  CHECK_FALSE(validateProgram(header + R"(
+[effects(heap_alloc) return<int>]
+main() {
+  [Vector<i32> mut] vec{vector<i32>(1i32, 2i32)}
+  [ReadSlice<i32>] view{/std/collections/vector/view<i32>(vec)}
+  vec.pop()
+  return(view.count())
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(error.find("borrowed binding: vec (root: vec, sink: view)") != std::string::npos,
+                error);
+
+  error.clear();
+  CHECK_FALSE(validateProgram(header + R"(
+[effects(heap_alloc) return<int>]
+main() {
+  [Vector<i32> mut] vec{vector<i32>(1i32, 2i32)}
+  [ReadSlice<i32>] view{/std/collections/vector/view<i32>(vec)}
+  vec.clear()
+  return(view.count())
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(error.find("borrowed binding: vec (root: vec, sink: view)") != std::string::npos,
+                error);
+
+  error.clear();
+  CHECK_FALSE(validateProgram(header + R"(
+[effects(heap_alloc) return<int>]
+main() {
+  [Vector<i32> mut] vec{vector<i32>(1i32, 2i32)}
+  [ReadSlice<i32>] view{/std/collections/vector/view<i32>(vec)}
+  tweak<i32>(vec, 3i32)
+  return(view.count())
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(error.find("borrowed binding: vec (root: vec, sink: view)") != std::string::npos,
+                error);
+}
+
+TEST_CASE("slice loan carriers key by full canonical path and detect pod handles") {
+  const std::string sourceNamespaced = R"(
+import /std/text/*
+import /std/text/view/*
+
+namespace a {
+  [struct]
+  Wrapper() {
+    [StringView] view{textOf("")}
+  }
+}
+
+namespace b {
+  [struct]
+  Wrapper() {
+    [i32] value{7i32}
+  }
+}
+
+[effects(none) return</b/Wrapper>]
+makeValue() {
+  [/b/Wrapper] w{/b/Wrapper{}}
+  return(w)
+}
+
+[return</a/Wrapper> effects(heap_alloc)]
+leakView() {
+  [String] s{stringFrom("abc")}
+  [/a/Wrapper] w{/a/Wrapper{[view] s.view()}}
+  return(w)
+}
+
+[effects(heap_alloc) return<int>]
+main() {
+  [/b/Wrapper] ok{makeValue()}
+  [/a/Wrapper] bad{leakView()}
+  return(plus(ok.value, bad.view.count()))
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(sourceNamespaced, "/main", error));
+  CHECK_MESSAGE(error.find("slice escapes via return (root: s) in /leakView") != std::string::npos,
+                error);
+
+  const std::string sourceGeneric = R"(
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+GenBox<T>() {
+  [T] value
+}
+
+[effects(none) return<GenBox<i32>>]
+makeIntBox() {
+  [GenBox<i32>] box{GenBox<i32>{[value] 5i32}}
+  return(box)
+}
+
+[return<GenBox<StringView>> effects(heap_alloc)]
+leakViewBox() {
+  [String] s{stringFrom("abc")}
+  [GenBox<StringView>] box{GenBox<StringView>{[value] s.view()}}
+  return(box)
+}
+
+[effects(heap_alloc) return<int>]
+main() {
+  [GenBox<i32>] ok{makeIntBox()}
+  [GenBox<StringView>] bad{leakViewBox()}
+  return(plus(ok.value, bad.value.count()))
+}
+)";
+  error.clear();
+  CHECK_FALSE(validateProgram(sourceGeneric, "/main", error));
+  CHECK_MESSAGE(
+      error.find("slice escapes via return (root: s) in /leakViewBox") != std::string::npos, error);
+
+  const std::string sourcePod = R"(
+import /std/text/*
+import /std/text/view/*
+
+[pod]
+PodCarrier() {
+  [StringView] view{textOf("")}
+}
+
+[effects(heap_alloc) return<int>]
+main() {
+  [String mut] s{stringFrom("pod")}
+  [PodCarrier] carrier{PodCarrier{[view] s.view()}}
+  s.append("x")
+  return(carrier.view.count())
+}
+)";
+  error.clear();
+  CHECK_FALSE(validateProgram(sourcePod, "/main", error));
+  CHECK_MESSAGE(error.find("borrowed binding: s (root: s, sink: carrier)") != std::string::npos,
+                error);
+}
+
+TEST_CASE("non-carrier namespace match can be returned without false slice loan errors") {
+  const std::string source = R"(
+import /std/text/*
+import /std/text/view/*
+
+namespace a {
+  [struct]
+  Wrapper() {
+    [StringView] view{textOf("")}
+  }
+}
+
+namespace b {
+  [struct]
+  Wrapper() {
+    [i32] value{7i32}
+  }
+}
+
+[effects(none) return</b/Wrapper>]
+makeValue() {
+  [/b/Wrapper] w{/b/Wrapper{}}
+  return(w)
+}
+
+[struct]
+GenBox<T>() {
+  [T] value
+}
+
+[effects(none) return<GenBox<i32>>]
+makeIntBox() {
+  [GenBox<i32>] box{GenBox<i32>{[value] 5i32}}
+  return(box)
+}
+
+[effects(none) return<int>]
+main() {
+  [/b/Wrapper] w{makeValue()}
+  [GenBox<i32>] b{makeIntBox()}
+  return(plus(w.value, b.value))
+}
+)";
+  std::string error;
+  CHECK(validateProgram(source, "/main", error));
+  CHECK(error.empty());
+}
+
 TEST_SUITE_END();

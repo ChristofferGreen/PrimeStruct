@@ -105,6 +105,9 @@ public:
   const VectorElementPlaceSites &vectorElementPlaceSites() const {
     return vectorElementPlaceSites_;
   }
+  const std::unordered_map<std::string, std::string> &importAliases() const {
+    return importAliases_;
+  }
   std::vector<TypeMetadataSnapshotEntry> typeMetadataSnapshotForSemanticProduct() const;
   std::vector<StructFieldMetadataSnapshotEntry> structFieldMetadataSnapshotForSemanticProduct();
   std::vector<SumTypeMetadataSnapshotEntry> sumTypeMetadataSnapshotForSemanticProduct() const;

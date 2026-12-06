@@ -295,6 +295,7 @@ set(PRIMESTRUCT_FRONTEND_SOURCES
   src/semantics/SemanticsValidateExperimentalSoaMethodRewrites.cpp
   src/semantics/SemanticsValidateExperimentalSoaMethodRewritesBorrowedHelpers.cpp
   src/semantics/SemanticsValidateConvertConstructors.cpp
+  src/semantics/SemanticsSliceLoanCallHelpers.cpp
   src/semantics/SemanticsValidateSliceLoans.cpp
   src/semantics/SemanticsBorrowedParameterMessages.cpp
   src/semantics/SemanticsFieldModifiers.cpp

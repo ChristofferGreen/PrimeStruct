@@ -8,13 +8,21 @@ namespace primec::semantics {
 
 namespace {
 
-// Whether the block's last statement is a `return`, so control does not fall out of it.
+// Whether the block ends control flow with `return`, so control does not fall out of it.
 bool branchEndsWithReturn(const Expr &block) {
-  if (block.bodyArguments.empty()) {
-    return false;
+  for (const Expr &stmt : block.bodyArguments) {
+    if (stmt.kind != Expr::Kind::Call || stmt.isBinding) {
+      continue;
+    }
+    if (stmt.name == "return" || stmt.name == "/return") {
+      return true;
+    }
+    if ((stmt.name == "if" || stmt.name == "/if") && stmt.args.size() == 3 &&
+        branchEndsWithReturn(stmt.args[1]) && branchEndsWithReturn(stmt.args[2])) {
+      return true;
+    }
   }
-  const Expr &last = block.bodyArguments.back();
-  return last.kind == Expr::Kind::Call && !last.isBinding && last.name == "return";
+  return false;
 }
 
 ReturnKind returnKindForStatementControlFlowBinding(const BindingInfo &binding) {
@@ -156,27 +164,43 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
       }
       return true;
     };
-    // Moves are tracked per path: each branch starts from the state before the `if`, and after it
-    // a binding is moved when a branch that falls through moved it.
+    // Moves and task-handle waits are tracked per path: each branch starts from the state before
+    // the `if`, checks any branch-local handles on fallthrough, and merges surviving handles.
     const std::unordered_set<std::string> movedBefore = currentValidationState_.movedBindings;
+    const auto taskHandlesBefore = currentValidationState_.taskHandles;
     if (!validateBranch(thenArg)) {
       return false;
     }
+    const bool thenReturns = branchEndsWithReturn(thenArg);
+    if (!thenReturns && !checkBranchLocalTaskHandles(
+                            taskHandlesBefore, currentValidationState_.taskHandles, thenArg)) {
+      return false;
+    }
+    const auto taskHandlesAfterThen = currentValidationState_.taskHandles;
     std::unordered_set<std::string> movedAfter;
-    if (!branchEndsWithReturn(thenArg)) {
+    if (!thenReturns) {
       movedAfter = currentValidationState_.movedBindings;
     }
     currentValidationState_.movedBindings = movedBefore;
+    currentValidationState_.taskHandles = taskHandlesBefore;
     if (!validateBranch(elseArg)) {
       return false;
     }
-    if (!branchEndsWithReturn(elseArg)) {
+    const bool elseReturns = branchEndsWithReturn(elseArg);
+    if (!elseReturns && !checkBranchLocalTaskHandles(
+                            taskHandlesBefore, currentValidationState_.taskHandles, elseArg)) {
+      return false;
+    }
+    const auto taskHandlesAfterElse = currentValidationState_.taskHandles;
+    if (!elseReturns) {
       movedAfter.insert(currentValidationState_.movedBindings.begin(),
                         currentValidationState_.movedBindings.end());
-    } else if (branchEndsWithReturn(thenArg)) {
+    } else if (thenReturns) {
       movedAfter = movedBefore;
     }
     currentValidationState_.movedBindings = std::move(movedAfter);
+    mergeIfTaskHandles(
+        taskHandlesBefore, taskHandlesAfterThen, thenReturns, taskHandlesAfterElse, elseReturns);
     return true;
   }
 

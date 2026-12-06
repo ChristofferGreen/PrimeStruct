@@ -256,8 +256,12 @@ PhaseStatus SemanticsValidator::checkBindingForm(BindingContext &ctx) {
       return ctx.done(false);
     }
     if (stmt.args.size() == 1 && stmt.args.front().kind == Expr::Kind::Call &&
-        isIfCall(stmt.args.front()) && !validateIfExpr(params, locals, stmt.args.front())) {
-      return ctx.done(false);
+        isIfCall(stmt.args.front())) {
+      const auto taskHandlesBeforeIfPrecheck = currentValidationState_.taskHandles;
+      if (!validateIfExpr(params, locals, stmt.args.front())) {
+        return ctx.done(false);
+      }
+      currentValidationState_.taskHandles = taskHandlesBeforeIfPrecheck;
     }
     if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, error_)) {
       return ctx.done(false);

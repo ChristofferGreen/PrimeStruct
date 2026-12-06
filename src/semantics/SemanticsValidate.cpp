@@ -324,7 +324,8 @@ bool runSemanticValidationManifestValidatorPass(
   }
   state.validationCounters = state.validator->validationCounters();
   eraseCompileTimeTypeBindings(state.program);
-  if (!semantics::validateSliceLoans(state.program, state.error)) {
+  if (!semantics::validateSliceLoans(
+          state.program, state.error, &state.validator->importAliases())) {
     return false;
   }
   state.validatorPassCompleted = true;

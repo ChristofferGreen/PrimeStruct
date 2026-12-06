@@ -49,7 +49,10 @@ ReturnKind SemanticsValidator::inferExprReturnKind(const Expr &expr,
       memoIt->second.localsRevision == localsRevision && memoIt->second.fingerprint == fingerprint) {
     return memoIt->second.kind;
   }
-  const ReturnKind inferred = inferExprReturnKindImpl(expr, params, locals);
+  const ReturnKind inferred = [&]() {
+    SuppressTaskHandleRecordingScope suppressTasks(currentValidationState_);
+    return inferExprReturnKindImpl(expr, params, locals);
+  }();
   inferExprReturnKindMemo_[memoKey] = ExprReturnKindMemoValue{inferred, localsRevision, fingerprint};
   return inferred;
 }

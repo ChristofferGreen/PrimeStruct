@@ -71,7 +71,13 @@ bool SemanticsValidator::validateIfExpr(const std::vector<ParameterInfo> &params
   }
 
   std::unordered_map<std::string, BindingInfo> branchLocals = locals;
-  auto validateBranchValueKind = [&](const Expr &branch, const char *label, ReturnKind &kindOut, bool &stringOut) -> bool {
+  const auto taskHandlesBefore = currentValidationState_.taskHandles;
+  using TaskHandleMap = std::unordered_map<std::string, ValidationState::TaskHandleState>;
+  auto validateBranchValueKind = [&](const Expr &branch,
+                                     const char *label,
+                                     ReturnKind &kindOut,
+                                     bool &stringOut,
+                                     TaskHandleMap &taskHandlesOut) -> bool {
     kindOut = ReturnKind::Unknown;
     stringOut = false;
     if (!isIfBlockEnvelope(branch)) {
@@ -82,6 +88,7 @@ bool SemanticsValidator::validateIfExpr(const std::vector<ParameterInfo> &params
                               std::string(label) + " block must produce a value");
     }
 
+    currentValidationState_.taskHandles = taskHandlesBefore;
     LocalBindingScope branchScope(*this, branchLocals);
     const Expr *valueExpr = nullptr;
     bool sawReturn = false;
@@ -226,6 +233,11 @@ bool SemanticsValidator::validateIfExpr(const std::vector<ParameterInfo> &params
         return failIfDiagnostic(*valueExpr, "if branches must produce a value");
       }
     }
+    if (!checkBranchLocalTaskHandles(
+            taskHandlesBefore, currentValidationState_.taskHandles, branch)) {
+      return false;
+    }
+    taskHandlesOut = std::move(currentValidationState_.taskHandles);
     return true;
   };
 
@@ -233,12 +245,15 @@ bool SemanticsValidator::validateIfExpr(const std::vector<ParameterInfo> &params
   ReturnKind elseKind = ReturnKind::Unknown;
   bool thenIsString = false;
   bool elseIsString = false;
-  if (!validateBranchValueKind(thenArg, "then", thenKind, thenIsString)) {
+  TaskHandleMap thenTaskHandles;
+  TaskHandleMap elseTaskHandles;
+  if (!validateBranchValueKind(thenArg, "then", thenKind, thenIsString, thenTaskHandles)) {
     return false;
   }
-  if (!validateBranchValueKind(elseArg, "else", elseKind, elseIsString)) {
+  if (!validateBranchValueKind(elseArg, "else", elseKind, elseIsString, elseTaskHandles)) {
     return false;
   }
+  mergeIfTaskHandles(taskHandlesBefore, thenTaskHandles, false, elseTaskHandles, false);
   if (thenIsString != elseIsString) {
     return failIfDiagnostic(expr, "if branches must return compatible types");
   }

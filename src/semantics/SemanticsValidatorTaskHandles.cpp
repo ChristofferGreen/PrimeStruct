@@ -726,6 +726,70 @@ void SemanticsValidator::recordTaskHandleBinding(const std::string &name,
       ValidationState::TaskHandleState{std::move(resultType), true, false};
 }
 
+bool SemanticsValidator::validateTaskHandleEscapeExpr(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &expr,
+    const Expr &diagnosticExpr) {
+  if (isTaskWaitExpr(expr) || is_multi_wait_tuple_materialization_expr(expr)) {
+    return true;
+  }
+  if (expr.kind == Expr::Kind::Name) {
+    const BindingInfo *binding = task_lookup_binding(params, locals, expr.name);
+    if (binding != nullptr && isTaskBinding(*binding)) {
+      return failExprDiagnostic(expr,
+                                "task handles cannot escape their spawning function: " + expr.name);
+    }
+    return true;
+  }
+  if (expr.kind != Expr::Kind::Call) {
+    return true;
+  }
+  if (isTaskTypeCarrierExpr(expr) || isTaskSpawnExpr(expr)) {
+    return failExprDiagnostic(diagnosticExpr.sourceLine > 0 ? diagnosticExpr : expr,
+                              "task handles cannot escape their spawning function");
+  }
+  if (isIfCall(expr) && expr.args.size() == 3) {
+    const Expr *thenValue = getIfBlockEnvelopeValueExpr(expr.args[1]);
+    const Expr *elseValue = getIfBlockEnvelopeValueExpr(expr.args[2]);
+    return validateTaskHandleEscapeExpr(
+               params, locals, thenValue != nullptr ? *thenValue : expr.args[1], diagnosticExpr) &&
+           validateTaskHandleEscapeExpr(
+               params, locals, elseValue != nullptr ? *elseValue : expr.args[2], diagnosticExpr);
+  }
+  if (isMatchCall(expr)) {
+    Expr expanded;
+    std::string matchError;
+    if (lowerMatchToIf(expr, expanded, matchError)) {
+      return validateTaskHandleEscapeExpr(params, locals, expanded, diagnosticExpr);
+    }
+  }
+  if (const Expr *valueExpr = getEnvelopeValueExpr(expr, true)) {
+    return validateTaskHandleEscapeExpr(params, locals, *valueExpr, diagnosticExpr);
+  }
+  if (expr.isFieldAccess && expr.args.size() == 1) {
+    BindingInfo fieldBinding;
+    std::string savedError = error_;
+    const bool resolved =
+        resolveStructFieldBinding(params, locals, expr.args.front(), expr.name, fieldBinding);
+    error_ = std::move(savedError);
+    if (resolved && isTaskBinding(fieldBinding)) {
+      return failExprDiagnostic(diagnosticExpr.sourceLine > 0 ? diagnosticExpr : expr,
+                                "task handles cannot escape their spawning function");
+    }
+    return validateTaskHandleEscapeExpr(params, locals, expr.args.front(), diagnosticExpr);
+  }
+  if (isSimpleCallName(expr, "assign") && expr.args.size() == 2) {
+    return validateTaskHandleEscapeExpr(params, locals, expr.args[1], diagnosticExpr);
+  }
+  for (const Expr &arg : expr.args) {
+    if (!validateTaskHandleEscapeExpr(params, locals, arg, diagnosticExpr)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 bool SemanticsValidator::validateTaskHandleArgumentEscapes(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -737,13 +801,8 @@ bool SemanticsValidator::validateTaskHandleArgumentEscapes(
     return validateTaskWaitExpr(params, locals, expr);
   }
   for (const Expr &arg : expr.args) {
-    if (arg.kind != Expr::Kind::Name) {
-      continue;
-    }
-    const BindingInfo *binding = task_lookup_binding(params, locals, arg.name);
-    if (binding != nullptr && isTaskBinding(*binding)) {
-      return failExprDiagnostic(
-          arg, "task handles cannot escape their spawning function: " + arg.name);
+    if (!validateTaskHandleEscapeExpr(params, locals, arg, arg)) {
+      return false;
     }
   }
   return true;
@@ -754,25 +813,76 @@ bool SemanticsValidator::validateTaskHandleReturnEscape(
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &returnExpr,
     const Expr &returnStmt) {
-  if (returnExpr.kind != Expr::Kind::Name) {
-    return true;
+  return validateTaskHandleEscapeExpr(params, locals, returnExpr, returnStmt);
+}
+
+bool SemanticsValidator::checkBranchLocalTaskHandles(
+    const std::unordered_map<std::string, ValidationState::TaskHandleState> &taskHandlesBefore,
+    const std::unordered_map<std::string, ValidationState::TaskHandleState> &branchTaskHandles,
+    const Expr &branchExpr) {
+  std::vector<std::string> liveNames;
+  for (const auto &[name, state] : branchTaskHandles) {
+    if (taskHandlesBefore.find(name) == taskHandlesBefore.end() && state.live) {
+      liveNames.push_back(name);
+    }
   }
-  const BindingInfo *binding =
-      task_lookup_binding(params, locals, returnExpr.name);
-  if (binding == nullptr || !isTaskBinding(*binding)) {
-    return true;
+  std::sort(liveNames.begin(), liveNames.end());
+  if (!liveNames.empty()) {
+    return failExprDiagnostic(branchExpr,
+                              "task handle must be waited before scope end: " + liveNames.front());
   }
-  return failExprDiagnostic(
-      returnStmt,
-      "task handles cannot escape their spawning function: " +
-          returnExpr.name);
+  return true;
+}
+
+void SemanticsValidator::mergeIfTaskHandles(
+    const std::unordered_map<std::string, ValidationState::TaskHandleState> &taskHandlesBefore,
+    const std::unordered_map<std::string, ValidationState::TaskHandleState> &thenTaskHandles,
+    bool thenReturns,
+    const std::unordered_map<std::string, ValidationState::TaskHandleState> &elseTaskHandles,
+    bool elseReturns) {
+  std::unordered_map<std::string, ValidationState::TaskHandleState> merged;
+  for (const auto &[name, beforeState] : taskHandlesBefore) {
+    if (thenReturns && elseReturns) {
+      ValidationState::TaskHandleState deadState = beforeState;
+      deadState.live = false;
+      deadState.waited = true;
+      merged.emplace(name, std::move(deadState));
+      continue;
+    }
+    const auto thenIt = thenTaskHandles.find(name);
+    const auto elseIt = elseTaskHandles.find(name);
+    const ValidationState::TaskHandleState &thenState =
+        thenIt != thenTaskHandles.end() ? thenIt->second : beforeState;
+    const ValidationState::TaskHandleState &elseState =
+        elseIt != elseTaskHandles.end() ? elseIt->second : beforeState;
+    if (thenReturns) {
+      merged.emplace(name, elseState);
+      continue;
+    }
+    if (elseReturns) {
+      merged.emplace(name, thenState);
+      continue;
+    }
+    ValidationState::TaskHandleState nextState = beforeState;
+    nextState.live = thenState.live || elseState.live;
+    nextState.waited = thenState.waited || elseState.waited;
+    if (thenState.waited) {
+      nextState.waitLine = thenState.waitLine;
+      nextState.waitColumn = thenState.waitColumn;
+    } else if (elseState.waited) {
+      nextState.waitLine = elseState.waitLine;
+      nextState.waitColumn = elseState.waitColumn;
+    }
+    merged.emplace(name, std::move(nextState));
+  }
+  currentValidationState_.taskHandles = std::move(merged);
 }
 
 bool SemanticsValidator::validateNoLiveTaskHandlesAtReturn(
     const Expr &returnStmt) {
   std::vector<std::string> liveNames;
   for (const auto &[name, state] : currentValidationState_.taskHandles) {
-    if (state.live && !state.waited) {
+    if (state.live) {
       liveNames.push_back(name);
     }
   }
@@ -788,7 +898,7 @@ bool SemanticsValidator::validateNoLiveTaskHandlesAtReturn(
 bool SemanticsValidator::validateNoLiveTaskHandlesAtDefinitionEnd() {
   std::vector<std::string> liveNames;
   for (const auto &[name, state] : currentValidationState_.taskHandles) {
-    if (state.live && !state.waited) {
+    if (state.live) {
       liveNames.push_back(name);
     }
   }

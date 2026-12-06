@@ -2983,6 +2983,7 @@ are left unarchived.
 | TODO-6841 | `[effects(none)]` is bypassed via `Function<...>` boxing, lambda calls, and `__lambda` function names | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6842 | `EffectCeiling` is bypassed by user code in `namespace std` and omits `file_write -> file_read` implication | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6843 | Loop-body borrow liveness omits post-loop statements and `inWriteTarget` hides `*p`/`arr[i]` reads | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6844 | Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-ins... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 
 <!-- INDEX-END -->
 

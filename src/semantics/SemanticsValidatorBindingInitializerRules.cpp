@@ -55,9 +55,12 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
   const bool isMoveInitializer = initializer.kind == Expr::Kind::Call &&
                                  !initializer.isMethodCall && !initializer.isFieldAccess &&
                                  isSimpleCallName(initializer, "move");
-  if (initializer.kind == Expr::Kind::Call && isIfCall(initializer) &&
-      !validateIfExpr(params, locals, initializer)) {
-    return ctx.done(false);
+  if (initializer.kind == Expr::Kind::Call && isIfCall(initializer)) {
+    const auto taskHandlesBeforeIfPrecheck = currentValidationState_.taskHandles;
+    if (!validateIfExpr(params, locals, initializer)) {
+      return ctx.done(false);
+    }
+    currentValidationState_.taskHandles = taskHandlesBeforeIfPrecheck;
   }
   BindingInfo prevalidatedComparableInfo = info;
   if (!hasExplicitType || explicitAutoType) {

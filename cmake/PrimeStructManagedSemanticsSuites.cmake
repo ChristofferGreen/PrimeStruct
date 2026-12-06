@@ -277,7 +277,7 @@ addPrimeStructManagedDoctestSuite(
 addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.calls_flow.effects"
   ${PrimeStructManagedSemanticsCommon}
-  TOTAL_CASES 163
+  TOTAL_CASES 167
   SHARD_PREFIX "calls_flow_effects"
 )
 
@@ -384,7 +384,7 @@ addPrimeStructManagedDoctestSuite(
   TARGET PrimeStruct_semantics_tests
   TIMEOUT 30
   LABEL "parallel-safe"
-  TOTAL_CASES 24
+  TOTAL_CASES 29
   CASES_PER_SHARD 3
 )
 

@@ -1462,4 +1462,328 @@ main() {
   CHECK(error.empty());
 }
 
+TEST_CASE("task handles waited in both if and else branches succeed") {
+  const std::string stmtWaitSource = R"(
+[effects(task), return<i32>]
+work([i32] value) {
+  return(value)
+}
+
+[effects(task), return<i32>]
+helper([bool] cond) {
+  [Task<i32>] t{[spawn] work(5i32)}
+  [i32 mut] out{0i32}
+  if(cond, then() {
+    assign(out, wait(t))
+  }, else() {
+    assign(out, wait(t))
+  })
+  return(out)
+}
+
+[effects(task), return<i32>]
+main() {
+  return(helper(true))
+}
+)";
+  std::string error;
+  CHECK_MESSAGE(validateProgram(stmtWaitSource, "/main", error), error);
+  CHECK(error.empty());
+
+  const std::string exprWaitSource = R"(
+[effects(task), return<i32>]
+work([i32] value) {
+  return(value)
+}
+
+[effects(task), return<i32>]
+helper([bool] cond) {
+  [Task<i32>] t{[spawn] work(5i32)}
+  [i32] out{if(cond, then() { wait(t) }, else() { wait(t) })}
+  return(out)
+}
+
+[effects(task), return<i32>]
+main() {
+  return(helper(false))
+}
+)";
+  error.clear();
+  CHECK_MESSAGE(validateProgram(exprWaitSource, "/main", error), error);
+  CHECK(error.empty());
+
+  const std::string bothReturnVoidSource = R"(
+[effects(task)]
+work() {
+}
+
+[effects(task), return<void>]
+helper([bool] cond) {
+  [Task<void>] t{[spawn] work()}
+  if(cond, then() {
+    wait(t)
+    return()
+  }, else() {
+    wait(t)
+    return()
+  })
+}
+
+[effects(task), return<i32>]
+main() {
+  helper(true)
+  return(0i32)
+}
+)";
+  error.clear();
+  CHECK_MESSAGE(validateProgram(bothReturnVoidSource, "/main", error), error);
+  CHECK(error.empty());
+}
+
+TEST_CASE("task handle waited in only one if/else branch is rejected") {
+  const std::string onlyThenWaited = R"(
+[effects(task), return<i32>]
+work([i32] value) {
+  return(value)
+}
+
+[effects(task), return<i32>]
+helper([bool] cond) {
+  [Task<i32>] t{[spawn] work(5i32)}
+  [i32 mut] out{0i32}
+  if(cond, then() {
+    assign(out, wait(t))
+  }, else() {
+    assign(out, 1i32)
+  })
+  return(out)
+}
+
+[effects(task), return<i32>]
+main() {
+  return(helper(true))
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(onlyThenWaited, "/main", error));
+  CHECK_MESSAGE(error.find("task handle must be waited before return: t") != std::string::npos,
+                error);
+
+  const std::string onlyElseWaitedExpr = R"(
+[effects(task), return<i32>]
+work([i32] value) {
+  return(value)
+}
+
+[effects(task), return<i32>]
+helper([bool] cond) {
+  [Task<i32>] t{[spawn] work(5i32)}
+  [i32] out{if(cond, then() { 1i32 }, else() { wait(t) })}
+  return(out)
+}
+
+[effects(task), return<i32>]
+main() {
+  return(helper(true))
+}
+)";
+  error.clear();
+  CHECK_FALSE(validateProgram(onlyElseWaitedExpr, "/main", error));
+  CHECK_MESSAGE(error.find("task handle must be waited before return: t") != std::string::npos,
+                error);
+
+  const std::string waitAfterPartialIf = R"(
+[effects(task), return<i32>]
+work([i32] value) {
+  return(value)
+}
+
+[effects(task), return<i32>]
+helper([bool] cond) {
+  [Task<i32>] t{[spawn] work(5i32)}
+  [i32 mut] out{0i32}
+  if(cond, then() {
+    assign(out, wait(t))
+  }, else() {
+    assign(out, 1i32)
+  })
+  return(plus(out, wait(t)))
+}
+
+[effects(task), return<i32>]
+main() {
+  return(helper(true))
+}
+)";
+  error.clear();
+  CHECK_FALSE(validateProgram(waitAfterPartialIf, "/main", error));
+  CHECK_MESSAGE(error.find("task handle already waited: t") != std::string::npos, error);
+}
+
+TEST_CASE("branch-local task handles must be waited before leaving branch scope") {
+  const std::string unwaitedBranchLocal = R"(
+[effects(task), return<i32>]
+work() {
+  return(5i32)
+}
+
+[effects(task), return<i32>]
+helper([bool] cond) {
+  if(cond, then() {
+    [Task<i32>] inner{[spawn] work()}
+  }, else() {
+  })
+  return(0i32)
+}
+
+[effects(task), return<i32>]
+main() {
+  return(helper(true))
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(unwaitedBranchLocal, "/main", error));
+  CHECK_MESSAGE(
+      error.find("task handle must be waited before scope end: inner") != std::string::npos, error);
+
+  const std::string waitedBranchLocal = R"(
+[effects(task), return<i32>]
+work() {
+  return(5i32)
+}
+
+[effects(task), return<i32>]
+helper([bool] cond) {
+  if(cond, then() {
+    [Task<i32>] inner{[spawn] work()}
+    wait(inner)
+  }, else() {
+    [Task<i32>] inner{[spawn] work()}
+    wait(inner)
+  })
+  return(0i32)
+}
+
+[effects(task), return<i32>]
+main() {
+  return(helper(true))
+}
+)";
+  error.clear();
+  CHECK_MESSAGE(validateProgram(waitedBranchLocal, "/main", error), error);
+  CHECK(error.empty());
+}
+
+TEST_CASE("task handles cannot escape through non-Name wrapper expressions") {
+  const std::string base = R"(
+[effects(task), return<i32>]
+work() {
+  return(7i32)
+}
+
+[struct]
+Holder() {
+  [i32] x{0i32}
+}
+
+[effects(none) return<void>]
+consume([Task<i32>] t) {
+}
+
+[effects(none) return<void>]
+consumeValue([i32] v) {
+}
+)";
+
+  std::string error;
+  CHECK_FALSE(validateProgram(base + R"(
+[effects(task), return<Task<i32>>]
+main() {
+  [Task<i32>] t{[spawn] work()}
+  return(move(t))
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(error.find("task handles cannot escape their spawning function: t") !=
+                    std::string::npos,
+                error);
+
+  error.clear();
+  CHECK_FALSE(validateProgram(base + R"(
+[effects(task), return<Task<i32>>]
+main() {
+  return([spawn] work())
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(
+      error.find("task handles cannot escape their spawning function") != std::string::npos, error);
+
+  error.clear();
+  CHECK_FALSE(validateProgram(base + R"(
+[effects(task), return<i32>]
+main() {
+  [Task<i32>] t{[spawn] work()}
+  consume(move(t))
+  return(wait(t))
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(error.find("task handles cannot escape their spawning function: t") !=
+                    std::string::npos,
+                error);
+
+  error.clear();
+  CHECK_FALSE(validateProgram(base + R"(
+[effects(task), return<i32>]
+main() {
+  consume(Task<i32>{[spawn] work()})
+  return(0i32)
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(
+      error.find("task handles cannot escape their spawning function") != std::string::npos, error);
+
+  error.clear();
+  CHECK_FALSE(validateProgram(base + R"(
+[effects(task), return<i32>]
+helper([bool] cond) {
+  [Task<i32>] a{[spawn] work()}
+  [Task<i32>] b{[spawn] work()}
+  consume(if(cond, then() { a }, else() { b }))
+  return(plus(wait(a), wait(b)))
+}
+
+[effects(task), return<i32>]
+main() {
+  return(helper(true))
+}
+)",
+                              "/main",
+                              error));
+  CHECK_MESSAGE(error.find("task handles cannot escape their spawning function: a") !=
+                    std::string::npos,
+                error);
+
+  // Consuming or returning `wait(t)` yields the task result, not the handle.
+  error.clear();
+  CHECK_MESSAGE(validateProgram(base + R"(
+[effects(task), return<i32>]
+main() {
+  [Task<i32>] t{[spawn] work()}
+  consumeValue(wait(t))
+  return(0i32)
+}
+)",
+                                "/main",
+                                error),
+                error);
+  CHECK(error.empty());
+}
+
 TEST_SUITE_END();

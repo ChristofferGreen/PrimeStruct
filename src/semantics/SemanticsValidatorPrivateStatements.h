@@ -147,6 +147,17 @@
       int waitColumn = 0;
     };
     std::unordered_map<std::string, TaskHandleState> taskHandles;
+    int taskHandleRecordingSuppressionDepth = 0;
+  };
+
+  struct SuppressTaskHandleRecordingScope {
+    ValidationState &state;
+    explicit SuppressTaskHandleRecordingScope(ValidationState &stateIn) : state(stateIn) {
+      ++state.taskHandleRecordingSuppressionDepth;
+    }
+    ~SuppressTaskHandleRecordingScope() {
+      --state.taskHandleRecordingSuppressionDepth;
+    }
   };
 
   struct BorrowContinuationScope {
@@ -224,6 +235,10 @@
                                    const std::vector<Expr> *enclosingStatements,
                                    size_t statementIndex);
   void recordTaskHandleBinding(const std::string &name, const BindingInfo &binding);
+  bool validateTaskHandleEscapeExpr(const std::vector<ParameterInfo> &params,
+                                    const std::unordered_map<std::string, BindingInfo> &locals,
+                                    const Expr &expr,
+                                    const Expr &diagnosticExpr);
   bool validateTaskHandleArgumentEscapes(const std::vector<ParameterInfo> &params,
                                          const std::unordered_map<std::string, BindingInfo> &locals,
                                          const Expr &expr);
@@ -231,6 +246,16 @@
                                       const std::unordered_map<std::string, BindingInfo> &locals,
                                       const Expr &returnExpr,
                                       const Expr &returnStmt);
+  bool checkBranchLocalTaskHandles(
+      const std::unordered_map<std::string, ValidationState::TaskHandleState> &taskHandlesBefore,
+      const std::unordered_map<std::string, ValidationState::TaskHandleState> &branchTaskHandles,
+      const Expr &branchExpr);
+  void mergeIfTaskHandles(
+      const std::unordered_map<std::string, ValidationState::TaskHandleState> &taskHandlesBefore,
+      const std::unordered_map<std::string, ValidationState::TaskHandleState> &thenTaskHandles,
+      bool thenReturns,
+      const std::unordered_map<std::string, ValidationState::TaskHandleState> &elseTaskHandles,
+      bool elseReturns);
   bool validateNoLiveTaskHandlesAtReturn(const Expr &returnStmt);
   bool validateNoLiveTaskHandlesAtDefinitionEnd();
 

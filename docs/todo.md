@@ -214,7 +214,6 @@ of sync with them.
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
-| TODO-6844 | Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-insensitive across `if`/`else` | ready | gemini-audit |
 | TODO-6845 | Post-validation AST mutations leave stale `const Expr *` pointers in `SemanticsValidator`, and recursive templates have no depth cap | ready | gemini-audit |
 | TODO-6846 | `IrInliner` omits `FileReadByte` local-slot shifting and strips mid-function `Return*` with trailing code | ready | gemini-audit |
 | TODO-6847 | `try(...)` inside sub-expressions of inlined functions corrupts operand stack depth | ready | gemini-audit |
@@ -254,7 +253,7 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6844 (gemini-audit): Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-insensitive across `if`/`else`
+- TODO-6845 (gemini-audit): Post-validation AST mutations leave stale `const Expr *` pointers in `SemanticsValidator`, and recursive templates have no depth cap
 - TODO-6846 (gemini-audit): `IrInliner` omits `FileReadByte` local-slot shifting and strips mid-function `Return*` with trailing code
 - TODO-6851 (gemini-audit): Lexer eats `foo//comment` as one identifier, mis-lexes number suffixes, and parser leaks `namespaceStack_` / misses transform separators
 - TODO-6870 (repo-architecture): Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py`
@@ -262,7 +261,7 @@ of sync with them.
 ### Immediate Next 10
 
 1. TODO-5603
-2. TODO-6844
+2. TODO-6845
 3. TODO-6846
 4. TODO-6851
 5. TODO-6870
@@ -287,7 +286,7 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6843 landed; TODO-6844, TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6844 landed; TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 - Repository architecture moonshot (`parallel_track: repo-architecture`, coordinates with `TODO-6868` and `TODO-6869`): Phase 0 hygiene (`TODO-6870` in Ready Now), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871`, `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` blocked on `TODO-6868`), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6868` and `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
 
 ### Execution Queue
@@ -1615,20 +1614,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the cause of the Up container with a 502 is named, and the deploy README says how to see a failed start (`docker logs`)
   - stop_rule: the deploy README and the container configuration.
   - repro: start the container on a course with a problem and read `docker ps` after a minute.
-
-- [~] TODO-6844: Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-insensitive across `if`/`else`
-  - owner: ai
-  - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-05
-  - created_at: 2026-12-05
-  - phase: Gemini independent audit (2026-12-05)
-  - parallel_track: gemini-audit
-  - scope: In `src/semantics/SemanticsValidateSliceLoans.cpp:186-250, 340-354`, `passesToMutableParameter` skips `expr.isMethodCall` and matches parameters strictly by positional index (ignoring `expr.argNames`), `mutatesRoot` uses `leafName` instead of `typeLeafName` (missing template-specialized `pop__t<hash>`, `clear__t<hash>`, etc.), and `collectCarriers` keys by bare leaf name and misses `[pod]`/`[handle]`/`[gpu_lane]` structs. Separately, `src/semantics/SemanticsValidatorStatementControlFlow.cpp:165-184` does not save/restore/merge `currentValidationState_.taskHandles` across `if`/`else` branches, and `SemanticsValidatorTaskHandles.cpp:738-767` only checks bare `Expr::Kind::Name` escapes.
-  - acceptance:
-    - slice loan checks catch mutations via labeled arguments, method calls, and template-specialized mutators (`__t<hash>`)
-    - waiting a `Task` handle in both `if` and `else` branches succeeds, while waiting in only one branch is rejected as unwaited on the other path
-    - full release gate green
-  - stop_rule: slice loan matching and branch-sensitive task-handle liveness only.
 
 - [~] TODO-6845: Post-validation AST mutations leave stale `const Expr *` pointers in `SemanticsValidator`, and recursive templates have no depth cap
   - owner: ai
