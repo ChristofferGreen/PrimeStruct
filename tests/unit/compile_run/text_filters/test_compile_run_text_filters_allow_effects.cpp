@@ -93,9 +93,11 @@ main() {
 TEST_CASE("allow-effects does not check stdlib definitions") {
   const std::string source = R"(
 import /std/math/*
+import /std/file/*
 
 [effects(heap_alloc), return<i32>]
 main() {
+  [FileError] err{fileReadEof()}
   return(abs(-5i32))
 }
 )";
@@ -186,6 +188,101 @@ main() {
       "allow_effects_empty_pure", pure, "--allow-effects '' --default-effects none");
   CHECK(accepted.exitCode == 9);
   CHECK(accepted.err.empty());
+}
+
+TEST_CASE("allow-effects rejects user code inside namespace std") {
+  const std::string spoofDef = R"(
+import /std/math/*
+
+namespace std {
+  [effects(net_io), return<i32>]
+  evil() {
+    return(1i32)
+  }
+}
+
+[effects(heap_alloc), return<i32>]
+main() {
+  return(abs(-5i32))
+}
+)";
+  const AllowEffectsRun defRejected =
+      runAllowEffects("allow_effects_std_namespace_def", spoofDef, "--allow-effects heap_alloc");
+  CHECK(defRejected.exitCode == 2);
+  CHECK_MESSAGE(defRejected.err.find("definition /std/evil declares effect net_io, outside the "
+                                     "allowed effects: heap_alloc") != std::string::npos,
+                defRejected.err);
+
+  const std::string spoofExec = R"(
+namespace std {
+  [effects(heap_alloc), return<void>]
+  noop() {
+    return()
+  }
+
+  [effects(net_io)]
+  noop()
+}
+
+[effects(heap_alloc), return<i32>]
+main() {
+  return(0i32)
+}
+)";
+  const AllowEffectsRun execRejected =
+      runAllowEffects("allow_effects_std_namespace_exec", spoofExec, "--allow-effects heap_alloc");
+  CHECK(execRejected.exitCode == 2);
+  CHECK_MESSAGE(execRejected.err.find("execution /std/noop declares effect net_io, outside the "
+                                      "allowed effects: heap_alloc") != std::string::npos,
+                execRejected.err);
+}
+
+TEST_CASE("allow-effects checks implied file_read for file_write") {
+  const std::string writeDeclared = R"(
+[effects(file_write), return<i32>]
+writer() {
+  return(3i32)
+}
+
+[effects(heap_alloc), return<i32>]
+main() {
+  return(4i32)
+}
+)";
+  const AllowEffectsRun missingRead = runAllowEffects(
+      "allow_effects_write_needs_read", writeDeclared, "--allow-effects heap_alloc,file_write");
+  CHECK(missingRead.exitCode == 2);
+  CHECK_MESSAGE(missingRead.err.find("definition /writer declares effect file_read, outside the "
+                                     "allowed effects: heap_alloc,file_write") != std::string::npos,
+                missingRead.err);
+
+  const AllowEffectsRun accepted =
+      runAllowEffects("allow_effects_write_with_read",
+                      writeDeclared,
+                      "--allow-effects heap_alloc,file_read,file_write");
+  CHECK(accepted.exitCode == 4);
+  CHECK(accepted.err.empty());
+
+  const std::string writeDefaulted = R"(
+[return<i32>]
+writer() {
+  return(3i32)
+}
+
+[effects(file_read, file_write), return<i32>]
+main() {
+  return(4i32)
+}
+)";
+  const AllowEffectsRun defaultMissingRead =
+      runAllowEffects("allow_effects_default_write_needs_read",
+                      writeDefaulted,
+                      "--allow-effects file_write --default-effects file_write");
+  CHECK(defaultMissingRead.exitCode == 2);
+  CHECK_MESSAGE(defaultMissingRead.err.find("definition /writer receives default effect file_read, "
+                                            "outside the allowed effects: file_write") !=
+                    std::string::npos,
+                defaultMissingRead.err);
 }
 
 TEST_SUITE_END();

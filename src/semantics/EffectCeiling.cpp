@@ -8,8 +8,15 @@
 namespace primec {
 namespace {
 
-bool is_stdlib_path(const std::string &path) {
-  return path == "/std" || path.rfind("/std/", 0) == 0;
+std::vector<std::string> expand_effect_implications(const std::vector<std::string> &effects) {
+  std::vector<std::string> expanded = effects;
+  auto contains = [&](std::string_view effectName) {
+    return std::find(expanded.begin(), expanded.end(), effectName) != expanded.end();
+  };
+  if (contains("file_write") && !contains("file_read")) {
+    expanded.push_back("file_read");
+  }
+  return expanded;
 }
 
 std::string join_list(const std::vector<std::string> &items) {
@@ -28,7 +35,7 @@ std::string join_list(const std::vector<std::string> &items) {
 
 bool is_type_definition(const Definition &def) {
   for (const auto &transform : def.transforms) {
-    if (transform.name == "sum") {
+    if (transform.name == "sum" || transform.name == "namespace") {
       return true;
     }
   }
@@ -63,7 +70,8 @@ void check_declaration(const CeilingInputs &in,
     }
     effects = &defaults;
   }
-  for (const auto &effect : *effects) {
+  const std::vector<std::string> expandedEffects = expand_effect_implications(*effects);
+  for (const auto &effect : expandedEffects) {
     if (std::find(in.allowed.begin(), in.allowed.end(), effect) != in.allowed.end()) {
       continue;
     }
@@ -89,8 +97,7 @@ findEffectCeilingViolations(const Program &program,
   std::vector<EffectCeilingViolation> violations;
   const CeilingInputs inputs{allowedEffects, violations};
   for (const auto &def : program.definitions) {
-    if (is_stdlib_path(def.fullPath) ||
-        (isTrustedLocation && isTrustedLocation(def.sourceLine, def.sourceColumn))) {
+    if (isTrustedLocation && isTrustedLocation(def.sourceLine, def.sourceColumn)) {
       continue;
     }
     const bool isEntry = def.fullPath == entryPath;
@@ -104,8 +111,7 @@ findEffectCeilingViolations(const Program &program,
                       def.sourceColumn);
   }
   for (const auto &exec : program.executions) {
-    if (is_stdlib_path(exec.fullPath) ||
-        (isTrustedLocation && isTrustedLocation(exec.sourceLine, exec.sourceColumn))) {
+    if (isTrustedLocation && isTrustedLocation(exec.sourceLine, exec.sourceColumn)) {
       continue;
     }
     check_declaration(inputs,

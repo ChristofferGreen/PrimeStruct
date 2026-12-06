@@ -2981,6 +2981,7 @@ are left unarchived.
 | TODO-6839 | VM host-call `Text` marshaling scans past the live byte region to the end of the arena | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6840 | Assignment type checking accepts mismatched generic structs, scalar/non-scalar mixes, and unchecked non-`Na... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6841 | `[effects(none)]` is bypassed via `Function<...>` boxing, lambda calls, and `__lambda` function names | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6842 | `EffectCeiling` is bypassed by user code in `namespace std` and omits `file_write -> file_read` implication | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 
 <!-- INDEX-END -->
 

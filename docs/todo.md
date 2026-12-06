@@ -214,7 +214,6 @@ of sync with them.
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
-| TODO-6842 | `EffectCeiling` is bypassed by user code in `namespace std` and omits `file_write -> file_read` implication | ready | gemini-audit |
 | TODO-6843 | Loop-body borrow liveness omits post-loop statements and `inWriteTarget` hides `*p`/`arr[i]` reads | ready | gemini-audit |
 | TODO-6844 | Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-insensitive across `if`/`else` | ready | gemini-audit |
 | TODO-6845 | Post-validation AST mutations leave stale `const Expr *` pointers in `SemanticsValidator`, and recursive templates have no depth cap | ready | gemini-audit |
@@ -246,16 +245,16 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6842 (gemini-audit): `EffectCeiling` is bypassed by user code in `namespace std` and omits `file_write -> file_read` implication
 - TODO-6843 (gemini-audit): Loop-body borrow liveness omits post-loop statements and `inWriteTarget` hides `*p`/`arr[i]` reads
+- TODO-6844 (gemini-audit): Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-insensitive across `if`/`else`
 - TODO-6846 (gemini-audit): `IrInliner` omits `FileReadByte` local-slot shifting and strips mid-function `Return*` with trailing code
 - TODO-6851 (gemini-audit): Lexer eats `foo//comment` as one identifier, mis-lexes number suffixes, and parser leaks `namespaceStack_` / misses transform separators
 
 ### Immediate Next 10
 
 1. TODO-5603
-2. TODO-6842
-3. TODO-6843
+2. TODO-6843
+3. TODO-6844
 4. TODO-6846
 5. TODO-6851
 
@@ -279,7 +278,7 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840, TODO-6841 landed; TODO-6842, TODO-6843, TODO-6844, TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6842 landed; TODO-6843, TODO-6844, TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 
 ### Execution Queue
 
@@ -1606,20 +1605,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the cause of the Up container with a 502 is named, and the deploy README says how to see a failed start (`docker logs`)
   - stop_rule: the deploy README and the container configuration.
   - repro: start the container on a course with a problem and read `docker ps` after a minute.
-
-- [~] TODO-6842: `EffectCeiling` is bypassed by user code in `namespace std` and omits `file_write -> file_read` implication
-  - owner: ai
-  - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-05
-  - created_at: 2026-12-05
-  - phase: Gemini independent audit (2026-12-05)
-  - parallel_track: gemini-audit
-  - scope: `src/semantics/EffectCeiling.cpp:11-13, 53-77` exempts any definition whose `fullPath` starts with `/std/` (letting user code declare `namespace std { [effects(net_io)] evil() {} }` to bypass `--effect-ceiling`), and `check_declaration` does not expand effect implications (`file_write` implies `file_read`). Exempt stdlib definitions by source provenance (`sourceUnit` / stdlib origin) rather than path prefix, and apply `expandEffectImplications` in `EffectCeiling`.
-  - acceptance:
-    - user code declaring a function inside `namespace std` is rejected when it exceeds the effect ceiling
-    - `EffectCeiling` checks expanded implied effects (e.g., `file_write` requires `file_read` to be permitted)
-    - full release gate green
-  - stop_rule: `EffectCeiling` provenance exemption and implication expansion only.
 
 - [~] TODO-6843: Loop-body borrow liveness omits post-loop statements and `inWriteTarget` hides `*p`/`arr[i]` reads
   - owner: ai

@@ -16,14 +16,15 @@ struct EffectCeilingViolation {
   int column = 0;
 };
 
-// Checks every definition and execution of user code (paths outside /std/)
-// against `allowedEffects`. A declaration is checked by its `[effects(...)]`
-// list; one without it by the default set it receives (`entryDefaultEffects`
-// for the entry definition, `defaultEffects` otherwise). A declaration for which `isTrustedLocation(line, column)`
-// is true (when given) is skipped like a /std path: the stdlib defines types outside /std, such as /File, and
-// those are as trusted as /std itself. Type definitions
-// (structs, sums, enums) are not callable and are skipped when they only
-// receive defaults. Violations are returned in program order.
+// Checks every definition and execution of user code against `allowedEffects`.
+// A declaration is checked by its `[effects(...)]` list (with effect
+// implications applied, e.g. `file_write` implies `file_read`); one without
+// it by the default set it receives (`entryDefaultEffects` for the entry
+// definition, `defaultEffects` otherwise). A declaration for which
+// `isTrustedLocation(line, column)` is true (when given, identifying stdlib
+// source provenance rather than namespace spelling) is skipped. Type
+// definitions (structs, sums, enums) are not callable and are skipped when they
+// only receive defaults. Violations are returned in program order.
 std::vector<EffectCeilingViolation>
 findEffectCeilingViolations(const Program &program,
                             const std::string &entryPath,
