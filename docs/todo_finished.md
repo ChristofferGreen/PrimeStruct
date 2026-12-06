@@ -2985,6 +2985,7 @@ are left unarchived.
 | TODO-6843 | Loop-body borrow liveness omits post-loop statements and `inWriteTarget` hides `*p`/`arr[i]` reads | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6844 | Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-ins... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6845 | Post-validation AST mutations leave stale `const Expr *` pointers in `SemanticsValidator`, and recursive te... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6846 | `IrInliner` omits `FileReadByte` local-slot shifting and strips mid-function `Return*` with trailing code | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 
 <!-- INDEX-END -->
 
