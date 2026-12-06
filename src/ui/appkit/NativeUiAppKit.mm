@@ -2329,20 +2329,92 @@ PSController *controller();
 @implementation PSRichListItemObj
 @end
 
+// View-based rich list cell and row views (styles: 0 = workspace_2line, 1 = sidebar_compact, 2 = repo_compact).
+@interface PSRichListCellView : NSTableCellView
+@property(nonatomic, weak) NSTextField *titleLabel;
+@property(nonatomic, weak) NSTextField *subtitleLabel;
+@property(nonatomic, weak) NSTextField *metaLabel;
+@property(nonatomic, weak) NSTextField *badgeLabel;
+@property(nonatomic) BOOL hasBadgePill;
+@end
+
+@implementation PSRichListCellView
+- (void)setBackgroundStyle:(NSBackgroundStyle)backgroundStyle {
+  [super setBackgroundStyle:backgroundStyle];
+  const BOOL emphasized = (backgroundStyle == NSBackgroundStyleEmphasized);
+  if (self.titleLabel != nil) {
+    self.titleLabel.textColor = emphasized ? NSColor.alternateSelectedControlTextColor : NSColor.labelColor;
+  }
+  if (self.subtitleLabel != nil) {
+    self.subtitleLabel.textColor =
+        emphasized ? [NSColor.alternateSelectedControlTextColor colorWithAlphaComponent:0.85]
+                   : NSColor.secondaryLabelColor;
+  }
+  if (self.metaLabel != nil) {
+    self.metaLabel.textColor =
+        emphasized ? [NSColor.alternateSelectedControlTextColor colorWithAlphaComponent:0.80]
+                   : NSColor.secondaryLabelColor;
+  }
+  if (self.badgeLabel != nil) {
+    self.badgeLabel.textColor =
+        emphasized ? [NSColor.alternateSelectedControlTextColor colorWithAlphaComponent:0.90]
+                   : NSColor.secondaryLabelColor;
+    if (self.hasBadgePill && self.badgeLabel.wantsLayer) {
+      self.badgeLabel.layer.backgroundColor =
+          (emphasized ? [NSColor.alternateSelectedControlTextColor colorWithAlphaComponent:0.22]
+                      : [NSColor.labelColor colorWithAlphaComponent:0.08])
+              .CGColor;
+    }
+  }
+}
+@end
+
+@interface PSSidebarTableRowView : NSTableRowView
+@end
+
+@implementation PSSidebarTableRowView
+- (NSBackgroundStyle)interiorBackgroundStyle {
+  return (self.selected && self.emphasized) ? NSBackgroundStyleEmphasized : NSBackgroundStyleNormal;
+}
+
+- (void)drawSelectionInRect:(NSRect)dirtyRect {
+  if (self.selectionHighlightStyle == NSTableViewSelectionHighlightStyleNone) {
+    return;
+  }
+  const NSRect pillRect = NSInsetRect(self.bounds, 0.0, 1.0);
+  NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:pillRect xRadius:6.0 yRadius:6.0];
+  NSColor *fill = self.emphasized ? NSColor.selectedContentBackgroundColor
+                                  : NSColor.unemphasizedSelectedContentBackgroundColor;
+  [fill setFill];
+  [path fill];
+}
+@end
+
 // View-based rich list model (styles: 0 = workspace_2line, 1 = sidebar_compact, 2 = repo_compact).
 @interface PSRichListModel : NSObject <NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate>
 @property(nonatomic, strong) NSMutableArray<PSRichListItemObj *> *items;
 @property(nonatomic, strong) NSMutableArray<NSArray<NSString *> *> *contextMenuItems;
 @property(nonatomic, weak) NSTableView *table;
+@property(nonatomic, strong) NSLayoutConstraint *heightConstraint;
 @property(nonatomic) uint64_t handle;
 @property(nonatomic) int32_t style;
 @property(nonatomic) NSInteger clickedRow;
 @property(nonatomic) BOOL quiet;
+- (void)updateCompactHeight;
 - (void)rowDoubleClicked:(id)sender;
 - (void)contextMenuAction:(NSMenuItem *)sender;
 @end
 
 @implementation PSRichListModel
+- (void)updateCompactHeight {
+  if (self.style != PS_UI_RICH_LIST_REPO_COMPACT || self.heightConstraint == nil) {
+    return;
+  }
+  const CGFloat count = static_cast<CGFloat>(self.items.count);
+  const CGFloat desired = std::max<CGFloat>(36.0, std::min<CGFloat>(220.0, count * 32.0 + 8.0));
+  self.heightConstraint.constant = desired;
+}
+
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView {
   return static_cast<NSInteger>(self.items.count);
 }
@@ -2357,12 +2429,19 @@ PSController *controller();
   return 56.0;
 }
 
+- (NSTableRowView *)tableView:(NSTableView *)tableView rowViewForRow:(NSInteger)row {
+  if (self.style == PS_UI_RICH_LIST_SIDEBAR_COMPACT) {
+    return [[PSSidebarTableRowView alloc] initWithFrame:NSZeroRect];
+  }
+  return nil;
+}
+
 - (NSView *)tableView:(NSTableView *)tableView viewForTableColumn:(NSTableColumn *)tableColumn row:(NSInteger)row {
   if (row < 0 || static_cast<NSUInteger>(row) >= self.items.count) {
     return nil;
   }
   PSRichListItemObj *item = self.items[static_cast<NSUInteger>(row)];
-  NSTableCellView *cell = [[NSTableCellView alloc] initWithFrame:NSZeroRect];
+  PSRichListCellView *cell = [[PSRichListCellView alloc] initWithFrame:NSZeroRect];
   cell.translatesAutoresizingMaskIntoConstraints = NO;
 
   NSColor *dotColor = nil;
@@ -2418,6 +2497,10 @@ PSController *controller();
     [cell addSubview:badgeLabel];
     [cell addSubview:metaLabel];
     cell.textField = titleLabel;
+    cell.titleLabel = titleLabel;
+    cell.subtitleLabel = subtitleLabel;
+    cell.badgeLabel = badgeLabel;
+    cell.metaLabel = metaLabel;
 
     [NSLayoutConstraint activateConstraints:@[
       [dot.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor constant:12],
@@ -2466,6 +2549,9 @@ PSController *controller();
     [cell addSubview:titleLabel];
     [cell addSubview:badgeLabel];
     cell.textField = titleLabel;
+    cell.titleLabel = titleLabel;
+    cell.badgeLabel = badgeLabel;
+    cell.hasBadgePill = (item.badge.length > 0);
 
     [NSLayoutConstraint activateConstraints:@[
       [dot.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor constant:10],
@@ -2513,6 +2599,9 @@ PSController *controller();
     [cell addSubview:subtitleLabel];
     [cell addSubview:badgeLabel];
     cell.textField = titleLabel;
+    cell.titleLabel = titleLabel;
+    cell.subtitleLabel = subtitleLabel;
+    cell.badgeLabel = badgeLabel;
 
     [NSLayoutConstraint activateConstraints:@[
       [dot.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor constant:10],
@@ -6049,7 +6138,9 @@ bool ps_ui_label_set_text(uint64_t label, const char *text) {
   if (info == nullptr || text == nullptr) {
     return false;
   }
-  [(NSTextField *)info->view setStringValue:toNSString(text)];
+  NSTextField *field = (NSTextField *)info->view;
+  field.stringValue = toNSString(text);
+  [field invalidateIntrinsicContentSize];
   return true;
 }
 
@@ -7582,8 +7673,9 @@ uint64_t ps_ui_rich_list_create(uint64_t parent, int32_t style) {
   table.intercellSpacing = NSMakeSize(0, 0);
   if (style == PS_UI_RICH_LIST_SIDEBAR_COMPACT) {
     table.backgroundColor = NSColor.clearColor;
+    table.selectionHighlightStyle = NSTableViewSelectionHighlightStyleRegular;
     if (@available(macOS 11.0, *)) {
-      table.style = NSTableViewStyleSourceList;
+      table.style = NSTableViewStylePlain;
     }
   } else {
     table.usesAlternatingRowBackgroundColors = NO;
@@ -7608,6 +7700,12 @@ uint64_t ps_ui_rich_list_create(uint64_t parent, int32_t style) {
   scroll.borderType = NSNoBorder;
   scroll.drawsBackground = (style != PS_UI_RICH_LIST_SIDEBAR_COMPACT);
   scroll.translatesAutoresizingMaskIntoConstraints = NO;
+  if (style == PS_UI_RICH_LIST_REPO_COMPACT) {
+    NSLayoutConstraint *heightConstraint = [scroll.heightAnchor constraintEqualToConstant:36.0];
+    heightConstraint.priority = NSLayoutPriorityRequired;
+    heightConstraint.active = YES;
+    model.heightConstraint = heightConstraint;
+  }
 
   const uint64_t handle = createControl(ControlInfo::Kind::RichList, scroll);
   model.handle = handle;
@@ -7626,6 +7724,7 @@ bool ps_ui_rich_list_clear(uint64_t list) {
   [model.items removeAllObjects];
   [model.table deselectAll:nil];
   [model.table reloadData];
+  [model updateCompactHeight];
   model.quiet = NO;
   return true;
 }
@@ -7652,6 +7751,7 @@ bool ps_ui_rich_list_add_item(uint64_t list,
   model.quiet = YES;
   [model.items addObject:item];
   [model.table reloadData];
+  [model updateCompactHeight];
   model.quiet = NO;
   return true;
 }
@@ -7798,6 +7898,14 @@ bool ps_ui_label_set_style(uint64_t label, int32_t style) {
   case PS_UI_LABEL_TITLE:
     field.font = [NSFont systemFontOfSize:18 weight:NSFontWeightBold];
     field.textColor = NSColor.labelColor;
+    field.lineBreakMode = NSLineBreakByTruncatingTail;
+    field.usesSingleLineMode = YES;
+    field.maximumNumberOfLines = 1;
+    [field setContentCompressionResistancePriority:NSLayoutPriorityRequired
+                                    forOrientation:NSLayoutConstraintOrientationVertical];
+    [field setContentHuggingPriority:NSLayoutPriorityRequired
+                      forOrientation:NSLayoutConstraintOrientationVertical];
+    [field sizeToFit];
     break;
   case PS_UI_LABEL_SECTION_HEADER:
     field.font = [NSFont systemFontOfSize:11 weight:NSFontWeightSemibold];
@@ -7823,6 +7931,7 @@ bool ps_ui_label_set_style(uint64_t label, int32_t style) {
   default:
     return false;
   }
+  [field invalidateIntrinsicContentSize];
   return true;
 }
 
