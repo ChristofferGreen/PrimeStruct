@@ -282,4 +282,34 @@ main() {
   CHECK(error.find("spread argument must be final") != std::string::npos);
 }
 
+TEST_CASE("namespace stack resets after error recovery") {
+  const std::string source = R"(
+namespace Broken {
+  [return<int>]
+  bad(
+}
+
+[return<int>]
+main() {
+  return(0i32)
+}
+)";
+  primec::Lexer lexer(source);
+  primec::Parser parser(lexer.tokenize());
+  primec::Program program;
+  std::string error;
+  primec::Parser::ErrorInfo errorInfo;
+  std::vector<primec::Parser::ErrorInfo> errorInfos;
+  CHECK_FALSE(parser.parse(program, error, &errorInfo, &errorInfos));
+  CHECK_FALSE(errorInfos.empty());
+  bool foundRootMain = false;
+  for (const auto &def : program.definitions) {
+    CHECK(def.fullPath != "/Broken/main");
+    if (def.fullPath == "/main") {
+      foundRootMain = true;
+    }
+  }
+  CHECK(foundRootMain);
+}
+
 TEST_SUITE_END();

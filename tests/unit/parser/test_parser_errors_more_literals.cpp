@@ -643,4 +643,49 @@ main() {
   CHECK_FALSE(parser.parse(program, error));
 }
 
+TEST_CASE("import in expression context fails instead of producing zero literal") {
+  for (const std::string &source : {
+           std::string("[return<int>]\nmain() {\n  return(import /std/math/*)\n}\n"),
+           std::string("[return<int>]\nmain() {\n  return(foo(import /std/math/*))\n}\n"),
+           std::string("[return<int>]\nmain() {\n  import /std/math/*\n  return(1i32)\n}\n"),
+       }) {
+    CAPTURE(source);
+    primec::Lexer lexer(source);
+    primec::Parser parser(lexer.tokenize());
+    primec::Program program;
+    std::string error;
+    CHECK_FALSE(parser.parse(program, error));
+    CHECK_MESSAGE(error.find("import statements are not expressions") != std::string::npos, error);
+  }
+}
+
+TEST_CASE("chained float and int suffix fails to parse") {
+  const std::string source = R"(
+[return<f32>]
+main() {
+  return(1.0fi32)
+}
+)";
+  primec::Lexer lexer(source);
+  primec::Parser parser(lexer.tokenize());
+  primec::Program program;
+  std::string error;
+  CHECK_FALSE(parser.parse(program, error));
+}
+
+TEST_CASE("empty exponent literal fails to parse") {
+  const std::string source = R"(
+[return<f32>]
+main() {
+  return(1e+)
+}
+)";
+  primec::Lexer lexer(source);
+  primec::Parser parser(lexer.tokenize());
+  primec::Program program;
+  std::string error;
+  CHECK_FALSE(parser.parse(program, error));
+  CHECK(error.find("invalid float literal") != std::string::npos);
+}
+
 TEST_SUITE_END();

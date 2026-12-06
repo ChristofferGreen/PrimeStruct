@@ -34,6 +34,7 @@ private:
   size_t pos_ = 0;
   int line_ = 1;
   int column_ = 1;
+  bool inImport_ = false;
 };
 
 } // namespace primec

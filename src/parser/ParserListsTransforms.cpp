@@ -348,7 +348,7 @@ bool Parser::parseTransformList(std::vector<Transform> &out) {
       }
       if (allowFullForms) {
         if (match(TokenKind::Identifier) || match(TokenKind::Number) || match(TokenKind::String) ||
-            match(TokenKind::LBracket)) {
+            match(TokenKind::LBracket) || match(TokenKind::LParen)) {
           continue;
         }
       } else {
@@ -443,6 +443,7 @@ bool Parser::parseTransformList(std::vector<Transform> &out) {
         if (!parseTransformGroup(name.text)) {
           return false;
         }
+        skipSeparators();
         continue;
       }
       return fail(name.text + " transform group requires parentheses");

@@ -397,4 +397,46 @@ main() {
   CHECK(transforms[0].arguments[0] == "at(fetch_values(1i32).count(), 2i32)");
 }
 
+TEST_CASE("parses text transform group followed by separator inside expression body") {
+  const std::string source = R"(
+[return<i32>]
+main() {
+  return(block() {
+    [text(operators), return<i32>]
+    helper() {
+      return(1i32)
+    }
+    helper()
+  })
+}
+)";
+  const auto program = parseProgram(source);
+  REQUIRE(program.definitions.size() == 1);
+  REQUIRE(program.definitions[0].returnExpr.has_value());
+  const auto &blockCall = *program.definitions[0].returnExpr;
+  REQUIRE(blockCall.bodyArguments.size() == 2);
+  const auto &helperExpr = blockCall.bodyArguments[0];
+  REQUIRE(helperExpr.transforms.size() == 2);
+  CHECK(helperExpr.transforms[0].name == "operators");
+  CHECK(helperExpr.transforms[0].phase == primec::TransformPhase::Text);
+  CHECK(helperExpr.transforms[1].name == "return");
+}
+
+TEST_CASE("parses semantic transform with parenthesized second argument") {
+  const std::string source = R"(
+[semantic(custom(1i32, (2i32))), return<i32>]
+main() {
+  return(1i32)
+}
+)";
+  const auto program = parseProgram(source);
+  REQUIRE(program.definitions.size() == 1);
+  REQUIRE(program.definitions[0].transforms.size() == 2);
+  CHECK(program.definitions[0].transforms[0].name == "custom");
+  CHECK(program.definitions[0].transforms[0].phase == primec::TransformPhase::Semantic);
+  REQUIRE(program.definitions[0].transforms[0].arguments.size() == 2);
+  CHECK(program.definitions[0].transforms[0].arguments[0] == "1i32");
+  CHECK(program.definitions[0].transforms[0].arguments[1] == "2i32");
+}
+
 TEST_SUITE_END();

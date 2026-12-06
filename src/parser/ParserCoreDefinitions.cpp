@@ -155,7 +155,18 @@ bool Parser::parseNamespace(std::vector<Definition> &defs, std::vector<Execution
   namespaceTransform.sourceLine = name.line;
   namespaceTransform.sourceColumn = name.column;
   namespaceDef.transforms.push_back(std::move(namespaceTransform));
+  struct NamespaceScopeGuard {
+    std::vector<std::string> &stack;
+    explicit NamespaceScopeGuard(std::vector<std::string> &stackIn) : stack(stackIn) {
+    }
+    ~NamespaceScopeGuard() {
+      if (!stack.empty()) {
+        stack.pop_back();
+      }
+    }
+  };
   namespaceStack_.push_back(name.text);
+  NamespaceScopeGuard namespaceGuard(namespaceStack_);
   while (!match(TokenKind::RBrace)) {
     if (match(TokenKind::End)) {
       return fail("unexpected end of file inside namespace block");
@@ -197,7 +208,6 @@ bool Parser::parseNamespace(std::vector<Definition> &defs, std::vector<Execution
     }
   }
   expect(TokenKind::RBrace, "expected '}'");
-  namespaceStack_.pop_back();
   // Members come first in the definition list, like the nested definitions of any other definition.
   defs.push_back(std::move(namespaceDef));
   return true;

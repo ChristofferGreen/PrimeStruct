@@ -29,6 +29,7 @@ bool Parser::parse(Program &program,
   if (errorInfos_ != nullptr) {
     errorInfos_->clear();
   }
+  namespaceStack_.clear();
   mathImportAll_ = false;
   mathImports_.clear();
   for (size_t scan = 0; scan < tokens_.size(); ++scan) {

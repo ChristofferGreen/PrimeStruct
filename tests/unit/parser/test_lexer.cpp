@@ -224,4 +224,90 @@ TEST_CASE("lexes unterminated block comment as invalid token") {
   CHECK(tokens[0].text.find("unterminated block comment") != std::string::npos);
 }
 
+TEST_CASE("stops non-slash identifiers before line and block comments") {
+  const auto lineCommentTokens = lex("foo//comment\nbar");
+  REQUIRE(lineCommentTokens.size() >= 3);
+  CHECK(lineCommentTokens[0].kind == primec::TokenKind::Identifier);
+  CHECK(lineCommentTokens[0].text == "foo");
+  CHECK(lineCommentTokens[1].kind == primec::TokenKind::Identifier);
+  CHECK(lineCommentTokens[1].text == "bar");
+  CHECK(lineCommentTokens[2].kind == primec::TokenKind::End);
+
+  const auto blockCommentTokens = lex("foo/*comment*/bar");
+  REQUIRE(blockCommentTokens.size() >= 3);
+  CHECK(blockCommentTokens[0].kind == primec::TokenKind::Identifier);
+  CHECK(blockCommentTokens[0].text == "foo");
+  CHECK(blockCommentTokens[1].kind == primec::TokenKind::Identifier);
+  CHECK(blockCommentTokens[1].text == "bar");
+
+  const auto slashBlockCommentTokens = lex("/foo/bar/*comment*/baz");
+  REQUIRE(slashBlockCommentTokens.size() >= 3);
+  CHECK(slashBlockCommentTokens[0].kind == primec::TokenKind::Identifier);
+  CHECK(slashBlockCommentTokens[0].text == "/foo/bar");
+  CHECK(slashBlockCommentTokens[1].kind == primec::TokenKind::Identifier);
+  CHECK(slashBlockCommentTokens[1].text == "baz");
+}
+
+TEST_CASE("preserves wildcard slash star in import context") {
+  const auto tokens = lex("import /std/math/*; /util/*\n/* comment */ main");
+  REQUIRE(tokens.size() >= 8);
+  CHECK(tokens[0].kind == primec::TokenKind::KeywordImport);
+  CHECK(tokens[1].kind == primec::TokenKind::Identifier);
+  CHECK(tokens[1].text == "/std/math/");
+  CHECK(tokens[2].kind == primec::TokenKind::Star);
+  CHECK(tokens[3].kind == primec::TokenKind::Semicolon);
+  CHECK(tokens[4].kind == primec::TokenKind::Identifier);
+  CHECK(tokens[4].text == "/util/");
+  CHECK(tokens[5].kind == primec::TokenKind::Star);
+  CHECK(tokens[6].kind == primec::TokenKind::Identifier);
+  CHECK(tokens[6].text == "main");
+}
+
+TEST_CASE("rejects empty exponents and prevents chained float int suffixes") {
+  for (const char *badExp : {"1e+", "1e-", "1e", ".5e", "1e-f32"}) {
+    CAPTURE(badExp);
+    const auto tokens = lex(badExp);
+    REQUIRE(tokens.size() >= 1);
+    CHECK(tokens[0].kind == primec::TokenKind::Invalid);
+    CHECK(tokens[0].text.find("invalid float literal") != std::string::npos);
+  }
+
+  const auto chained = lex("1.0fi32");
+  REQUIRE(chained.size() >= 3);
+  CHECK(chained[0].kind == primec::TokenKind::Number);
+  CHECK(chained[0].text == "1.0");
+  CHECK(chained[1].kind == primec::TokenKind::Identifier);
+  CHECK(chained[1].text == "fi32");
+
+  const auto chainedWidth = lex("1.0f32i32");
+  REQUIRE(chainedWidth.size() >= 3);
+  CHECK(chainedWidth[0].kind == primec::TokenKind::Number);
+  CHECK(chainedWidth[0].text == "1.0");
+  CHECK(chainedWidth[1].kind == primec::TokenKind::Identifier);
+  CHECK(chainedWidth[1].text == "f32i32");
+}
+
+TEST_CASE("does not consume dot before method identifier after integer") {
+  for (const char *expr : {"42.method()", "42.foo()", "42.exp()"}) {
+    CAPTURE(expr);
+    const auto tokens = lex(expr);
+    REQUIRE(tokens.size() >= 5);
+    CHECK(tokens[0].kind == primec::TokenKind::Number);
+    CHECK(tokens[0].text == "42");
+    CHECK(tokens[1].kind == primec::TokenKind::Dot);
+    CHECK(tokens[2].kind == primec::TokenKind::Identifier);
+    CHECK(tokens[3].kind == primec::TokenKind::LParen);
+    CHECK(tokens[4].kind == primec::TokenKind::RParen);
+  }
+
+  const auto floatForms = lex("1.f32 1.e2 1.");
+  REQUIRE(floatForms.size() >= 4);
+  CHECK(floatForms[0].kind == primec::TokenKind::Number);
+  CHECK(floatForms[0].text == "1.f32");
+  CHECK(floatForms[1].kind == primec::TokenKind::Number);
+  CHECK(floatForms[1].text == "1.e2");
+  CHECK(floatForms[2].kind == primec::TokenKind::Number);
+  CHECK(floatForms[2].text == "1.");
+}
+
 TEST_SUITE_END();

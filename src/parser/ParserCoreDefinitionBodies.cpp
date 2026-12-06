@@ -472,7 +472,7 @@ bool Parser::tryParseNestedDefinition(std::vector<Definition> &defs,
   }
 
   if (hasNoReturnDefinitionTransform && match(TokenKind::LBrace)) {
-    if (!allowSurfaceSyntax_ && !hasReturnTransform) {
+    if (!allowSurfaceSyntax_ && !hasReturnTransform && !hasNoReturnDefinitionTransform) {
       return fail("definition requires explicit return transform in canonical mode");
     }
     Definition def;

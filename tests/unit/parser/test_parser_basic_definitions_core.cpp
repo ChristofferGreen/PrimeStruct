@@ -796,4 +796,69 @@ main() {
   CHECK(lambdaExpr.transforms[0].templateArgs[0] == "Result<i32, i32>");
 }
 
+TEST_CASE("parses nested struct sum and namespace definitions in canonical mode") {
+  const std::string source = R"(
+[return<i32>]
+main() {
+  [struct]
+  Pair {
+    [i32] first{1i32}
+  }
+
+  [sum]
+  Choice {
+    none
+    [i32] value
+  }
+
+  [namespace]
+  Inner {
+    [return<i32>]
+    helper() {
+      return(2i32)
+    }
+  }
+
+  return(0i32)
+}
+)";
+  primec::Lexer lexer(source);
+  primec::Parser parser(lexer.tokenize(), false);
+  primec::Program program;
+  std::string error;
+  REQUIRE(parser.parse(program, error));
+  CHECK(error.empty());
+  REQUIRE(program.definitions.size() == 5);
+  CHECK(program.definitions[0].fullPath == "/main/Pair");
+  CHECK(program.definitions[1].fullPath == "/main/Choice");
+  CHECK(program.definitions[2].fullPath == "/main/Inner/helper");
+  CHECK(program.definitions[3].fullPath == "/main/Inner");
+  CHECK(program.definitions[4].fullPath == "/main");
+}
+
+TEST_CASE("parses indexed call with named and positional arguments") {
+  const std::string source = R"(
+[return<i32>]
+main() {
+  return(handlers[0i32]([b] 2i32, [a] 1i32))
+}
+)";
+  const auto program = parseProgram(source);
+  REQUIRE(program.definitions.size() == 1);
+  REQUIRE(program.definitions[0].returnExpr.has_value());
+  const auto &invoke = *program.definitions[0].returnExpr;
+  CHECK(invoke.kind == primec::Expr::Kind::Call);
+  CHECK(invoke.name == "call");
+  CHECK(invoke.isMethodCall);
+  REQUIRE(invoke.args.size() == 3);
+  CHECK(invoke.args[0].kind == primec::Expr::Kind::Call);
+  CHECK(invoke.args[0].name == "at");
+  REQUIRE(invoke.argNames.size() == 3);
+  CHECK_FALSE(invoke.argNames[0].has_value());
+  REQUIRE(invoke.argNames[1].has_value());
+  CHECK(*invoke.argNames[1] == "b");
+  REQUIRE(invoke.argNames[2].has_value());
+  CHECK(*invoke.argNames[2] == "a");
+}
+
 TEST_SUITE_END();

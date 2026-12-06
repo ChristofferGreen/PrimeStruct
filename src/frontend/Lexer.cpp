@@ -14,6 +14,24 @@ Lexer::Lexer(const std::string &source, const std::vector<std::uint32_t> &implic
 
 std::vector<Token> Lexer::tokenize() {
   std::vector<Token> tokens;
+  inImport_ = false;
+  auto updateImportContext = [&](const Token &tok) {
+    if (tok.kind == TokenKind::KeywordImport) {
+      inImport_ = true;
+      return;
+    }
+    if (!inImport_) {
+      return;
+    }
+    if (tok.kind == TokenKind::Comma || tok.kind == TokenKind::Semicolon ||
+        tok.kind == TokenKind::Star) {
+      return;
+    }
+    if (tok.kind == TokenKind::Identifier && !tok.text.empty() && tok.text.front() == '/') {
+      return;
+    }
+    inImport_ = false;
+  };
   while (true) {
     skipWhitespace();
     if (pos_ >= source_.size()) {
@@ -22,14 +40,19 @@ std::vector<Token> Lexer::tokenize() {
     }
     char c = source_[pos_];
     if (c == '"' || c == '\'') {
-      tokens.push_back(readString(c));
+      Token strTok = readString(c);
+      updateImportContext(strTok);
+      tokens.push_back(std::move(strTok));
     } else if (c == '/' && pos_ + 1 < source_.size() && (source_[pos_ + 1] == '/' || source_[pos_ + 1] == '*')) {
       Token comment = readComment();
       if (comment.kind == TokenKind::Invalid) {
+        updateImportContext(comment);
         tokens.push_back(std::move(comment));
       }
     } else if (isIdentifierStart(c)) {
-      tokens.push_back(readIdentifier());
+      Token idTok = readIdentifier();
+      updateImportContext(idTok);
+      tokens.push_back(std::move(idTok));
     } else if (std::isdigit(static_cast<unsigned char>(c)) ||
                (c == '-' && pos_ + 1 < source_.size() &&
                 (std::isdigit(static_cast<unsigned char>(source_[pos_ + 1])) ||
@@ -37,9 +60,13 @@ std::vector<Token> Lexer::tokenize() {
                   std::isdigit(static_cast<unsigned char>(source_[pos_ + 2]))))) ||
                (c == '.' && pos_ + 1 < source_.size() &&
                 std::isdigit(static_cast<unsigned char>(source_[pos_ + 1])))) {
-      tokens.push_back(readNumber());
+      Token numTok = readNumber();
+      updateImportContext(numTok);
+      tokens.push_back(std::move(numTok));
     } else {
-      tokens.push_back(readPunct());
+      Token punctTok = readPunct();
+      updateImportContext(punctTok);
+      tokens.push_back(std::move(punctTok));
     }
   }
   return tokens;
@@ -98,7 +125,22 @@ Token Lexer::readIdentifier() {
   int startLine = line_;
   int startColumn = column_;
   size_t start = pos_;
+  const bool isSlashPath = source_[start] == '/';
   while (pos_ < source_.size() && isIdentifierBody(source_[pos_])) {
+    if (source_[pos_] == '/' && pos_ + 1 < source_.size()) {
+      const char next = source_[pos_ + 1];
+      if (next == '/' && !isSlashPath) {
+        break;
+      }
+      if (next == '*') {
+        // Preserve `import /path/*` as `/path/` + `*`; everywhere else `/*` starts a block comment.
+        if (inImport_ && isSlashPath && pos_ > start + 1) {
+          advance();
+          break;
+        }
+        break;
+      }
+    }
     advance();
   }
   std::string text = source_.substr(start, pos_ - start);
@@ -119,6 +161,11 @@ Token Lexer::readNumber() {
     advance();
   }
   bool isHex = false;
+  bool sawDot = false;
+  bool sawExponent = false;
+  auto hasSuffixBoundaryAt = [&](size_t index, size_t len) -> bool {
+    return index + len >= source_.size() || !isStringSuffixBody(source_[index + len]);
+  };
   if (pos_ + 1 < source_.size() && source_[pos_] == '0' && (source_[pos_ + 1] == 'x' || source_[pos_ + 1] == 'X')) {
     isHex = true;
     advance();
@@ -153,24 +200,66 @@ Token Lexer::readNumber() {
       }
       break;
     }
-    if (pos_ < source_.size() && source_[pos_] == '.') {
+    auto shouldConsumeDecimalDot = [&]() -> bool {
+      if (pos_ >= source_.size() || source_[pos_] != '.') {
+        return false;
+      }
+      if (pos_ + 1 >= source_.size()) {
+        return true;
+      }
+      const char afterDot = source_[pos_ + 1];
+      if (std::isdigit(static_cast<unsigned char>(afterDot)) || afterDot == '_') {
+        return true;
+      }
+      if (afterDot == 'e' || afterDot == 'E') {
+        size_t expScan = pos_ + 2;
+        if (expScan < source_.size() && (source_[expScan] == '+' || source_[expScan] == '-')) {
+          ++expScan;
+        }
+        return expScan < source_.size() &&
+               std::isdigit(static_cast<unsigned char>(source_[expScan]));
+      }
+      if (afterDot == 'f') {
+        if (source_.compare(pos_ + 1, 3, "f64") == 0 && hasSuffixBoundaryAt(pos_ + 1, 3)) {
+          return true;
+        }
+        if (source_.compare(pos_ + 1, 3, "f32") == 0 && hasSuffixBoundaryAt(pos_ + 1, 3)) {
+          return true;
+        }
+        if (hasSuffixBoundaryAt(pos_ + 1, 1)) {
+          return true;
+        }
+        return false;
+      }
+      return !isStringSuffixStart(afterDot) && afterDot != '.';
+    };
+    if (shouldConsumeDecimalDot()) {
+      sawDot = true;
       advance();
       while (pos_ < source_.size() && std::isdigit(static_cast<unsigned char>(source_[pos_]))) {
         advance();
       }
     }
     if (pos_ < source_.size() && (source_[pos_] == 'e' || source_[pos_] == 'E')) {
-      size_t expPos = pos_;
-      size_t scan = expPos + 1;
-      if (scan < source_.size() && (source_[scan] == '+' || source_[scan] == '-')) {
-        ++scan;
-      }
-      while (scan < source_.size() && std::isdigit(static_cast<unsigned char>(source_[scan]))) {
-        ++scan;
-      }
-      while (pos_ < scan) {
+      advance();
+      if (pos_ < source_.size() && (source_[pos_] == '+' || source_[pos_] == '-')) {
         advance();
       }
+      bool sawExpDigit = false;
+      while (pos_ < source_.size() && std::isdigit(static_cast<unsigned char>(source_[pos_]))) {
+        sawExpDigit = true;
+        advance();
+      }
+      if (!sawExpDigit) {
+        while (pos_ < source_.size() && isStringSuffixBody(source_[pos_])) {
+          advance();
+        }
+        return {TokenKind::Invalid,
+                "invalid float literal: exponent requires digits",
+                startLine,
+                startColumn};
+      }
+      sawExponent = true;
     }
   }
   if (pos_ < source_.size() && source_[pos_] == '_') {
@@ -185,27 +274,35 @@ Token Lexer::readNumber() {
             badLine,
             badColumn};
   }
+  const bool isFloatLiteral = sawDot || sawExponent;
+  bool hasFloatSuffix = false;
   if (!isHex) {
-    if (source_.compare(pos_, 3, "f64") == 0) {
+    if (source_.compare(pos_, 3, "f64") == 0 && hasSuffixBoundaryAt(pos_, 3)) {
       advance();
       advance();
       advance();
-    } else if (source_.compare(pos_, 3, "f32") == 0) {
+      hasFloatSuffix = true;
+    } else if (source_.compare(pos_, 3, "f32") == 0 && hasSuffixBoundaryAt(pos_, 3)) {
       advance();
       advance();
       advance();
-    } else if (pos_ < source_.size() && source_[pos_] == 'f') {
+      hasFloatSuffix = true;
+    } else if (pos_ < source_.size() && source_[pos_] == 'f' && hasSuffixBoundaryAt(pos_, 1)) {
       advance();
+      hasFloatSuffix = true;
     }
   }
-  if (source_.compare(pos_, 3, "i64") == 0 || source_.compare(pos_, 3, "u64") == 0 ||
-      source_.compare(pos_, 3, "i32") == 0) {
-    advance();
-    advance();
-    advance();
-  } else if (source_.compare(pos_, 2, "u8") == 0) {
-    advance();
-    advance();
+  if (!isFloatLiteral && !hasFloatSuffix) {
+    if ((source_.compare(pos_, 3, "i64") == 0 || source_.compare(pos_, 3, "u64") == 0 ||
+         source_.compare(pos_, 3, "i32") == 0) &&
+        hasSuffixBoundaryAt(pos_, 3)) {
+      advance();
+      advance();
+      advance();
+    } else if (source_.compare(pos_, 2, "u8") == 0 && hasSuffixBoundaryAt(pos_, 2)) {
+      advance();
+      advance();
+    }
   }
   const bool implicitSuffix =
       implicitLiteralEnds_ != nullptr && std::binary_search(implicitLiteralEnds_->begin(),

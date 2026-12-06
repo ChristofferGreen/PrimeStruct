@@ -229,28 +229,7 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
       }
     }
     if (match(TokenKind::KeywordImport)) {
-      // Skip import statements in expression context - they are handled
-      // by the import resolver before parsing. Allow them anywhere.
-      expect(TokenKind::KeywordImport, "expected 'import'");
-      do {
-        skipComments();
-        consume(TokenKind::Identifier, "expected import path");
-        skipComments();
-        if (match(TokenKind::Star)) {
-          expect(TokenKind::Star, "expected '*'");
-        }
-        skipComments();
-        while (match(TokenKind::Comma) || match(TokenKind::Semicolon)) {
-          if (match(TokenKind::Comma)) {
-            expect(TokenKind::Comma, "expected ','");
-          } else {
-            expect(TokenKind::Semicolon, "expected ';'");
-          }
-          skipComments();
-        }
-      } while (pos_ < tokens_.size() && tokens_[pos_].kind == TokenKind::Identifier &&
-               !tokens_[pos_].text.empty() && tokens_[pos_].text[0] == '/');
-      return true;
+      return fail("import statements are not expressions");
     }
     if (match(TokenKind::LBracket)) {
       std::vector<Transform> transforms;
@@ -838,6 +817,9 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         invoke.isMethodCall = true;
         invoke.sourceIsMethodCall = true;
         if (!parseCallArgumentList(invoke.args, invoke.argNames, namespacePrefix)) {
+          return false;
+        }
+        if (!validateNamedArgumentOrdering(invoke.argNames)) {
           return false;
         }
         if (!expect(TokenKind::RParen, "expected ')' to close call")) {
