@@ -20,6 +20,15 @@ constexpr uint8_t MinOpcode = IrOpcodeMin;
 constexpr uint8_t MaxOpcode = IrOpcodeMax;
 constexpr uint64_t MaxGlslLocalIndex = 1023;
 constexpr uint32_t MaxCallParameterCount = 4096;
+constexpr uint64_t MaxValidationLocalBitCells = 64ull * 1024ull * 1024ull;
+
+bool exceedsValidationLocalBitBudget(size_t blockCount, uint64_t frameSlots) {
+  if (frameSlots == 0 || blockCount == 0) {
+    return false;
+  }
+  return frameSlots > MaxValidationLocalBitCells ||
+         static_cast<uint64_t>(blockCount) > MaxValidationLocalBitCells / frameSlots;
+}
 constexpr uint64_t KnownEffectMask =
     EffectIoOut | EffectIoErr | EffectHeapAlloc | EffectPathSpaceNotify | EffectPathSpaceInsert |
     EffectPathSpaceTake | EffectFileWrite | EffectGpuDispatch | EffectPathSpaceBind |
@@ -715,7 +724,10 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
     }
     if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
         inst.op == IrOpcode::AddressOfLocal) {
-      frameSlots = std::max(frameSlots, inst.imm + 1);
+      const uint64_t slotsNeeded = inst.imm == std::numeric_limits<uint64_t>::max()
+                                       ? std::numeric_limits<uint64_t>::max()
+                                       : inst.imm + 1;
+      frameSlots = std::max(frameSlots, slotsNeeded);
     }
   }
   if (!takesAddress) {
@@ -730,11 +742,15 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
     LocalBits locals;
     std::vector<bool> stack;
   };
-  std::vector<State> entry(cfg.blocks.size());
-  std::vector<bool> seen(cfg.blocks.size(), false);
   if (cfg.blocks.empty()) {
     return true;
   }
+  if (exceedsValidationLocalBitBudget(cfg.blocks.size(), frameSlots)) {
+    return failFunction(
+        functionIndex, function.name, "local-slot analysis exceeds supported limit", error);
+  }
+  std::vector<State> entry(cfg.blocks.size());
+  std::vector<bool> seen(cfg.blocks.size(), false);
   entry[0].locals.assign(static_cast<size_t>(frameSlots));
   entry[0].stack.assign(function.parameterCount, false);
   seen[0] = true;
@@ -827,7 +843,10 @@ bool validateTaskWaitOperands(const IrModule &module,
     waits = waits || inst.op == IrOpcode::TaskWait;
     if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
         inst.op == IrOpcode::AddressOfLocal) {
-      frameSlots = std::max(frameSlots, inst.imm + 1);
+      const uint64_t slotsNeeded = inst.imm == std::numeric_limits<uint64_t>::max()
+                                       ? std::numeric_limits<uint64_t>::max()
+                                       : inst.imm + 1;
+      frameSlots = std::max(frameSlots, slotsNeeded);
     }
   }
   if (!waits) {
@@ -837,6 +856,10 @@ bool validateTaskWaitOperands(const IrModule &module,
   IrCfgError cfgError;
   if (!buildIrCfg(function, module, cfg, cfgError) || cfg.blocks.empty()) {
     return true; // validateStackBalance reports it
+  }
+  if (exceedsValidationLocalBitBudget(cfg.blocks.size(), frameSlots)) {
+    return failFunction(
+        functionIndex, function.name, "local-slot analysis exceeds supported limit", error);
   }
   struct State {
     LocalBits locals;

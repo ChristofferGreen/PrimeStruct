@@ -5,6 +5,8 @@
 
 #include "test_ir_optimizer_helpers.h"
 
+#include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -452,6 +454,27 @@ TEST_CASE("peephole never pairs instructions across a join point") {
       {"jump into an erased pair",
        assemble({"LoadLocal 0", "JumpIfZero 3", "ReturnVoid", "PushI32 1", "Pop", "ReturnVoid"}),
        assemble({"LoadLocal 0", "JumpIfZero 3", "ReturnVoid", "ReturnVoid"})});
+  // Erasing a unary pure op before Pop propagates its jump target to Pop so
+  // a preceding push on the fallthrough path cannot be dropped across the join.
+  expectGolden("peephole",
+               {"unary_pure; pop preserves jump target on Pop",
+                assemble({"LoadLocal 0",
+                          "JumpIfZero 4",
+                          "PushI32 9",
+                          "Jump 5",
+                          "PushI32 8",
+                          "NegI32",
+                          "Pop",
+                          "PushI32 0",
+                          "ReturnI32"}),
+                assemble({"LoadLocal 0",
+                          "JumpIfZero 4",
+                          "PushI32 9",
+                          "Jump 5",
+                          "PushI32 8",
+                          "Pop",
+                          "PushI32 0",
+                          "ReturnI32"})});
 }
 
 TEST_CASE("dead-store turns unread stores into pops") {
@@ -1113,6 +1136,45 @@ TEST_CASE("validateIrModule rejects a called function that returns an address of
   }
 }
 
+TEST_CASE("validateIrModule rejects huge LoadLocal slot indices without OOM") {
+  const uint64_t hugeSlot = std::numeric_limits<uint32_t>::max();
+  {
+    primec::IrModule module =
+        moduleOf(assemble({"PushI64 0", "Call 1", "Pop", "PushI32 0", "ReturnI32"}));
+    primec::IrFunction callee;
+    callee.name = "/callee";
+    callee.parameterCount = 1;
+    callee.instructions = {{primec::IrOpcode::AddressOfLocal, 0},
+                           {primec::IrOpcode::Pop, 0},
+                           {primec::IrOpcode::LoadLocal, hugeSlot},
+                           {primec::IrOpcode::ReturnI64, 0}};
+    module.functions.push_back(std::move(callee));
+    std::string error;
+    CHECK_FALSE(primec::validateIrModule(module, primec::IrValidationTarget::Vm, error));
+    CHECK_MESSAGE(error.find("local-slot analysis exceeds supported limit") != std::string::npos,
+                  error);
+  }
+  {
+    primec::IrModule taskModule = moduleOf({{primec::IrOpcode::PushI64, 0},
+                                            {primec::IrOpcode::TaskSpawn, 1},
+                                            {primec::IrOpcode::TaskWait, 0},
+                                            {primec::IrOpcode::Pop, 0},
+                                            {primec::IrOpcode::LoadLocal, hugeSlot},
+                                            {primec::IrOpcode::Pop, 0},
+                                            {primec::IrOpcode::PushI32, 0},
+                                            {primec::IrOpcode::ReturnI32, 0}});
+    primec::IrFunction worker;
+    worker.name = "/worker";
+    worker.parameterCount = 1;
+    worker.instructions = assemble({"ReturnI64"});
+    taskModule.functions.push_back(std::move(worker));
+    std::string error;
+    CHECK_FALSE(primec::validateIrModule(taskModule, primec::IrValidationTarget::Vm, error));
+    CHECK_MESSAGE(error.find("local-slot analysis exceeds supported limit") != std::string::npos,
+                  error);
+  }
+}
+
 TEST_CASE("SextI32 is folded on constants and dropped after canonical values") {
   expectGolden("const-fold",
                {"a constant is wrapped at fold time",
@@ -1440,6 +1502,65 @@ TEST_CASE("local-sroa leaves addresses it cannot name exactly alone") {
   for (const std::vector<primec::IrInstruction> &body : unchanged) {
     expectGolden("local-sroa", {"left alone", body, body});
   }
+
+  // INT64_MIN arithmetic wraps cleanly without signed overflow/negation UB:
+  // a single INT64_MIN subtraction leaves the address out of frame and leaves
+  // the function alone; two INT64_MIN subtractions wrap back to slot 0.
+  const std::vector<primec::IrInstruction> minOffsetOutOfFrame = {
+      {primec::IrOpcode::PushI64, 7},
+      {primec::IrOpcode::StoreLocal, 0},
+      {primec::IrOpcode::AddressOfLocal, 0},
+      {primec::IrOpcode::PushI64, 0x8000000000000000ull},
+      {primec::IrOpcode::SubI64, 0},
+      {primec::IrOpcode::LoadIndirect, 0},
+      {primec::IrOpcode::ReturnI64, 0},
+  };
+  expectGolden(
+      "local-sroa",
+      {"INT64_MIN offset left alone without UB", minOffsetOutOfFrame, minOffsetOutOfFrame});
+  expectGolden("local-sroa",
+               {"double INT64_MIN subtraction wraps back to slot 0",
+                {{primec::IrOpcode::PushI64, 42},
+                 {primec::IrOpcode::StoreLocal, 0},
+                 {primec::IrOpcode::AddressOfLocal, 0},
+                 {primec::IrOpcode::PushI64, 0x8000000000000000ull},
+                 {primec::IrOpcode::SubI64, 0},
+                 {primec::IrOpcode::PushI64, 0x8000000000000000ull},
+                 {primec::IrOpcode::SubI64, 0},
+                 {primec::IrOpcode::LoadIndirect, 0},
+                 {primec::IrOpcode::ReturnI64, 0}},
+                assemble({"PushI64 42", "StoreLocal 0", "LoadLocal 0", "ReturnI64"})});
+
+  // Forged constant stored via StoreIndirect remains a forged Constant on top of
+  // the stack (rather than being replaced with Unknown), so LoadIndirect stops SROA.
+  const std::vector<primec::IrInstruction> storeIndirectForged = {
+      {primec::IrOpcode::PushI32, 0},
+      {primec::IrOpcode::StoreLocal, 2},
+      {primec::IrOpcode::PushI64, 7},
+      {primec::IrOpcode::StoreLocal, 1},
+      {primec::IrOpcode::AddressOfLocal, 0},
+      {primec::IrOpcode::PushI64, 16},
+      {primec::IrOpcode::StoreIndirect, 0},
+      {primec::IrOpcode::LoadIndirect, 0},
+      {primec::IrOpcode::ReturnI64, 0},
+  };
+  expectGolden("local-sroa",
+               {"StoreIndirect propagates stored forged constant",
+                storeIndirectForged,
+                storeIndirectForged});
+
+  // Forged constant arithmetic wrapping past INT64_MAX uses wrapping arithmetic cleanly.
+  const std::vector<primec::IrInstruction> forgedOverflow = {
+      {primec::IrOpcode::AddressOfLocal, 0},
+      {primec::IrOpcode::PushI64, 0x7FFFFFFFFFFFFFFFull},
+      {primec::IrOpcode::PushI64, 0x7FFFFFFFFFFFFFFFull},
+      {primec::IrOpcode::AddI64, 0},
+      {primec::IrOpcode::StoreIndirect, 0},
+      {primec::IrOpcode::LoadIndirect, 0},
+      {primec::IrOpcode::ReturnI64, 0},
+  };
+  expectGolden("local-sroa",
+               {"forged constant overflow wraps cleanly", forgedOverflow, forgedOverflow});
 }
 
 // A backend without a fused instruction (x86_64 native) runs the opcodes as a multiply and an add: `a b c Fma` becomes

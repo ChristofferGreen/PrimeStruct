@@ -2989,6 +2989,7 @@ are left unarchived.
 | TODO-6847 | `try(...)` inside sub-expressions of inlined functions corrupts operand stack depth | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6848 | `resolveDefinitionFamilyByArity` is hash-order dependent, `pow(u8, u8)` omits `ZextU8`, and `for`-init bind... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6849 | ARM64 `pthread_create` trampoline clobbers callee-saved `d8-d15` and `emitTextAlloc` wraps on huge sizes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6850 | `IrPassLocalSroa` has signed overflow UB and a `StoreIndirect` forged-address hole; `IrValidation` and `IrP... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 
 <!-- INDEX-END -->
 

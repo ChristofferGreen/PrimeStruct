@@ -150,6 +150,9 @@ bool sweep(IrFunction &function) {
           if (arity == 1) {
             // `x; neg; pop` -> `x; pop`.
             rewriter.erase(prev);
+            if (targets[prev]) {
+              targets[i] = true;
+            }
             prev = i;
             continue;
           }

@@ -2,6 +2,7 @@
 #include "primec/ir/IrOpcodeTable.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace primec {
 namespace {
@@ -184,7 +185,10 @@ bool computeIrStackEffect(const IrInstruction &instruction,
   case IrOpcode::CallIndirect:
   case IrOpcode::CallIndirectVoid:
     // The address and the callee's parameters, which imm counts.
-    return set(static_cast<uint32_t>(instruction.imm) + 1,
+    if (instruction.imm >= static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
+      return false;
+    }
+    return set(static_cast<uint32_t>(instruction.imm) + 1u,
                instruction.op == IrOpcode::CallIndirect ? 1u : 0u);
   case IrOpcode::TaskSpawn: {
     // The task's arguments move to its own stack; the spawner gets the handle.

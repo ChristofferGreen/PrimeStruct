@@ -3,6 +3,7 @@
 
 #include "third_party/doctest.h"
 
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -333,4 +334,32 @@ TEST_CASE("virtual-register lowering treats HeapRealloc as consuming address and
   // The freed address is the realloc result, so the stack is balanced at the return.
   CHECK(block.instructions[4].useRegisters == block.instructions[3].defRegisters);
   CHECK(block.exitRegisters.empty());
+}
+
+TEST_CASE("computeIrStackEffect and buildIrCfg reject CallIndirect immediates that overflow u32") {
+  const IrModule module = makeModule(makeFunction({{IrOpcode::ReturnVoid, 0}}));
+  primec::IrStackEffect effect;
+  CHECK_FALSE(primec::computeIrStackEffect(
+      {IrOpcode::CallIndirect, static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())},
+      module,
+      effect));
+  CHECK_FALSE(primec::computeIrStackEffect(
+      {IrOpcode::CallIndirectVoid, static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())},
+      module,
+      effect));
+  CHECK_FALSE(primec::computeIrStackEffect(
+      {IrOpcode::CallIndirect, static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()) + 1ull},
+      module,
+      effect));
+
+  const IrModule indirectModule = makeModule(makeFunction({
+      {IrOpcode::CallIndirect, static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())},
+      {IrOpcode::ReturnVoid, 0},
+  }));
+  IrCfg cfg;
+  IrCfgError error;
+  CHECK_FALSE(build(indirectModule, cfg, error));
+  CHECK(error.kind == IrCfgErrorKind::UnsupportedOpcode);
+  CHECK(error.instructionIndex == 0);
+  CHECK(error.opcode == IrOpcode::CallIndirect);
 }

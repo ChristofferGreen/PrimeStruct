@@ -88,6 +88,12 @@ bool isOffsetArithmetic(IrOpcode op) {
          op == IrOpcode::SubI32;
 }
 
+int64_t wrappingOffsetStep(int64_t base, int64_t delta, bool add) {
+  const uint64_t lhs = static_cast<uint64_t>(base);
+  const uint64_t rhs = static_cast<uint64_t>(delta);
+  return static_cast<int64_t>(add ? (lhs + rhs) : (lhs - rhs));
+}
+
 // What happens to one instruction when the function is rewritten.
 enum class Action : uint8_t {
   Keep,
@@ -349,7 +355,7 @@ private:
           // frame, the rule IrLocalEscape applies to every function without
           // AddressOfLocal; addresses built from constants are rejected above.
         }
-        stack.push_back(Value{});
+        stack.push_back(value);
         continue;
       }
       default:
@@ -364,13 +370,11 @@ private:
             !isConstPush(function_.instructions[i - 1].op) || targets_[i]) {
           return false;
         }
-        int64_t delta = constValue(function_.instructions[i - 1]);
-        if (instruction.op == IrOpcode::SubI64 || instruction.op == IrOpcode::SubI32) {
-          delta = -delta;
-        }
+        const bool add = instruction.op == IrOpcode::AddI64 || instruction.op == IrOpcode::AddI32;
+        const int64_t step = constValue(function_.instructions[i - 1]);
         stack.pop_back();
         stack.pop_back();
-        stack.push_back(Value{Kind::Address, base.offset + delta});
+        stack.push_back(Value{Kind::Address, wrappingOffsetStep(base.offset, step, add)});
         if (decide) {
           actions_[i - 1] = Action::Erase;
         }
@@ -383,7 +387,7 @@ private:
         const int64_t right = stack.back().offset;
         stack.pop_back();
         const bool add = instruction.op == IrOpcode::AddI64 || instruction.op == IrOpcode::AddI32;
-        stack.back().offset = add ? stack.back().offset + right : stack.back().offset - right;
+        stack.back().offset = wrappingOffsetStep(stack.back().offset, right, add);
         continue;
       }
       if ((instruction.op == IrOpcode::LoadU8 && !stack.empty() && isForged(stack.back())) ||
