@@ -453,4 +453,321 @@ main() {
   CHECK(error.empty());
 }
 
+TEST_CASE("Function boxing checks boxed callee and closure effects against caller") {
+  SUBCASE("rejects boxing a net_io named function explicitly without net_io") {
+    const std::string source = R"(
+[effects(net_io), return<void>]
+send_net() {}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [Function<void> mut] f{Function<void>{send_net}}
+  f()
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(error.find("boxing /send_net into Function requires net_io effect in /main") !=
+                      std::string::npos,
+                  error);
+  }
+
+  SUBCASE("rejects boxing a file_write function implicitly into a parameter without file_write or "
+          "file_read") {
+    const std::string source = R"(
+[effects(file_write), return<void>]
+write_file() {}
+
+[effects(heap_alloc), return<void>]
+invoke_fn([Function<void> mut] f) {
+  f()
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  invoke_fn(write_file)
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(
+        error.find("boxing /write_file into Function requires file_read effect in /main") !=
+            std::string::npos,
+        error);
+  }
+
+  SUBCASE("rejects boxing an unannotated default-effects function without caller default effects") {
+    const std::string source = R"(
+[return<i32>]
+implicit_io([i32] x) {
+  return(plus(x, 1i32))
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [Function<i32, i32> mut] f{Function<i32, i32>{/implicit_io}}
+  return(f(1i32))
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(error.find("boxing /implicit_io into Function requires io_err effect in /main") !=
+                      std::string::npos,
+                  error);
+  }
+
+  SUBCASE("rejects boxing a callable struct whose call method requires net_io") {
+    const std::string source = R"(
+[struct]
+NetCaller() {
+  [effects(net_io), return<i32>]
+  call([i32] x) {
+    return(x)
+  }
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [Function<i32, i32> mut] f{Function<i32, i32>{NetCaller{}}}
+  return(f(1i32))
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(
+        error.find("boxing /NetCaller/call into Function requires net_io effect in /main") !=
+            std::string::npos,
+        error);
+  }
+
+  SUBCASE("rejects boxing inside an omitted struct field default without target effects") {
+    const std::string source = R"(
+[effects(net_io), return<void>]
+send_net() {}
+
+[struct]
+Hidden() {
+  [Function<void> mut] f{Function<void>{send_net}}
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [Hidden] h{Hidden{}}
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(error.find("boxing /send_net into Function requires net_io effect in /main") !=
+                      std::string::npos,
+                  error);
+  }
+
+  SUBCASE("rejects boxing pure target inside an omitted struct field default without heap_alloc") {
+    const std::string source = R"(
+[effects(none), return<void>]
+pure_fn() {}
+
+[struct]
+Hidden() {
+  [Function<void> mut] f{Function<void>{pure_fn}}
+}
+
+[effects(none), return<int>]
+main() {
+  [Hidden] h{Hidden{}}
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(error.find("requires heap_alloc effect in /main") != std::string::npos, error);
+  }
+
+  SUBCASE("accepts boxing net_io, file_write and pure functions when caller holds the effects") {
+    const std::string source = R"(
+[effects(net_io), return<i32>]
+send_net([i32] x) {
+  return(x)
+}
+
+[effects(file_write), return<i32>]
+write_file([i32] x) {
+  return(plus(x, 1i32))
+}
+
+[effects(none), return<i32>]
+pure_fn([i32] x) {
+  return(plus(x, 2i32))
+}
+
+[effects(heap_alloc, net_io, file_write), return<int>]
+main() {
+  [Function<i32, i32> mut] a{Function<i32, i32>{send_net}}
+  [Function<i32, i32> mut] b{Function<i32, i32>{write_file}}
+  [Function<i32, i32> mut] c{Function<i32, i32>{pure_fn}}
+  return(plus(plus(a(1i32), b(2i32)), c(3i32)))
+}
+)";
+    std::string error;
+    CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+    CHECK(error.empty());
+  }
+}
+
+TEST_CASE("effects(none) rejects invoking effectful Function values and closures") {
+  SUBCASE("rejects calling a Function boxed with net_io inside effects(none)") {
+    const std::string source = R"(
+[effects(net_io), return<i32>]
+send_net([i32] x) {
+  return(plus(x, 1i32))
+}
+
+[effects(none), return<i32>]
+pure_run([Function<i32, i32> mut] f, [i32] x) {
+  return(f(x))
+}
+
+[effects(heap_alloc, net_io), return<int>]
+main() {
+  [Function<i32, i32> mut] f{Function<i32, i32>{send_net}}
+  return(pure_run(f, 4i32))
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(error.find("Function/call requires net_io effect in /pure_run") !=
+                      std::string::npos,
+                  error);
+  }
+
+  SUBCASE("rejects calling a net_io closure inside generic effects(none) helper") {
+    const std::string source = R"(
+[effects(net_io), return<i32>]
+send_net([i32] x) {
+  return(plus(x, 1i32))
+}
+
+[effects(none), return<i32>]
+run<F>([F] step, [i32] x) {
+  return(step.call(x))
+}
+
+[effects(net_io), return<int>]
+main() {
+  return(run([]([i32] x) { return(send_net(x)) }, 4i32))
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(error.find("/main__lambda0/call requires net_io effect in /run") !=
+                      std::string::npos,
+                  error);
+  }
+
+  SUBCASE("accepts calling a pure Function in effects(none) when creator holds heap_alloc") {
+    const std::string source = R"(
+[effects(none), return<i32>]
+pure_fn([i32] x) {
+  return(multiply(x, 2i32))
+}
+
+[effects(none), return<i32>]
+pure_run([Function<i32, i32> mut] f, [i32] x) {
+  return(f(x))
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [Function<i32, i32> mut] f{Function<i32, i32>{pure_fn}}
+  return(pure_run(f, 3i32))
+}
+)";
+    std::string error;
+    CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+    CHECK(error.empty());
+  }
+}
+
+TEST_CASE("user functions containing __lambda or __Function names remain effect checked") {
+  SUBCASE("rejects calling user helper__lambda0 with net_io from effects(none)") {
+    const std::string source = R"(
+[effects(net_io), return<int>]
+helper__lambda0() {
+  return(1i32)
+}
+
+[effects(none), return<int>]
+main() {
+  return(helper__lambda0())
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(
+        error.find("/helper__lambda0 requires net_io effect in /main") != std::string::npos, error);
+  }
+
+  SUBCASE("rejects calling user helper__lambda0 with net_io from effectful io_out caller") {
+    const std::string source = R"(
+[effects(net_io), return<int>]
+helper__lambda0() {
+  return(1i32)
+}
+
+[effects(io_out), return<int>]
+main() {
+  return(helper__lambda0())
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(
+        error.find("/helper__lambda0 requires net_io effect in /main") != std::string::npos, error);
+  }
+
+  SUBCASE(
+      "rejects calling user __Function0/call with net_io from effects(none) or effects(io_out)") {
+    for (const char *effectsAttr : {"effects(none)", "effects(io_out)"}) {
+      const std::string source = std::string(R"(
+namespace __Function0 {
+  [effects(net_io), return<int>]
+  call() {
+    return(1i32)
+  }
+}
+
+[)") + effectsAttr + R"(, return<int>]
+main() {
+  return(/__Function0/call())
+}
+)";
+      std::string error;
+      CHECK_FALSE(validateProgram(source, "/main", error));
+      CHECK_MESSAGE(error.find("/__Function0/call requires net_io effect in /main") !=
+                        std::string::npos,
+                    error);
+    }
+  }
+
+  SUBCASE("accepts calling user helper__lambda0 when caller holds its declared effects") {
+    const std::string source = R"(
+[effects(io_out), return<int>]
+helper__lambda0() {
+  return(1i32)
+}
+
+[effects(io_out), return<int>]
+main() {
+  return(helper__lambda0())
+}
+)";
+    std::string error;
+    CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+    CHECK(error.empty());
+  }
+}
+
 TEST_SUITE_END();

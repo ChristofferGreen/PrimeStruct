@@ -57,9 +57,9 @@ struct ForwarderGenerator {
 
   bool isForwardable(const Definition &def) const {
     if (!def.templateArgs.empty() || structPaths.count(def.fullPath) > 0 ||
-        structPaths.count(def.namespacePrefix) > 0 ||
-        def.fullPath.find(LambdaClosureStructPrefix) != std::string::npos ||
-        def.fullPath.find(FunctionForwarderSuffix) != std::string::npos) {
+        structPaths.count(def.namespacePrefix) > 0 || def.isGeneratedLambdaClosure ||
+        def.isGeneratedFunctionForwarder || def.isGeneratedFunctionBox ||
+        def.isGeneratedFunctionCall) {
       return false;
     }
     for (const Transform &transform : def.transforms) {
@@ -128,6 +128,7 @@ struct ForwarderGenerator {
     method.namespacePrefix = structPath;
     method.fullPath = structPath + "/call";
     method.isNested = true;
+    method.isGeneratedFunctionForwarder = true;
     method.sourceLine = target.sourceLine;
     method.sourceColumn = target.sourceColumn;
     bool returnsValue = target.hasReturnStatement && target.returnExpr.has_value();
@@ -174,6 +175,7 @@ struct ForwarderGenerator {
     closure.name = target.name + FunctionForwarderSuffix;
     closure.namespacePrefix = target.namespacePrefix;
     closure.fullPath = structPath;
+    closure.isGeneratedFunctionForwarder = true;
     closure.sourceLine = target.sourceLine;
     closure.sourceColumn = target.sourceColumn;
     closure.transforms.push_back(namedTransform("struct"));

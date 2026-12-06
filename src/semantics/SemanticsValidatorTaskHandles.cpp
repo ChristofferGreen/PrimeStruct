@@ -521,6 +521,11 @@ bool SemanticsValidator::validateFunctionBoxSendable(const Expr &expr) {
     return true;
   }
   const std::string boxPath = resolveCalleePath(expr);
+  const auto defIt = defMap_.find(boxPath);
+  if (defIt == defMap_.end() || defIt->second == nullptr ||
+      !defIt->second->isGeneratedFunctionBox) {
+    return true;
+  }
   const auto paramsIt = paramsByDef_.find(boxPath);
   if (paramsIt == paramsByDef_.end() || paramsIt->second.empty()) {
     return true;
@@ -529,10 +534,7 @@ bool SemanticsValidator::validateFunctionBoxSendable(const Expr &expr) {
   if (closureType.empty()) {
     return true;
   }
-  const auto defIt = defMap_.find(boxPath);
-  const std::string boxNamespace = defIt == defMap_.end() || defIt->second == nullptr
-                                       ? std::string()
-                                       : defIt->second->namespacePrefix;
+  const std::string boxNamespace = defIt->second->namespacePrefix;
   const std::string violation = sendableViolation(closureType, boxNamespace, sendableTypeLookup());
   if (violation.empty()) {
     return true;

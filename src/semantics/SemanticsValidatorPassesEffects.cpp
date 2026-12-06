@@ -1,5 +1,6 @@
 #include "SemanticsValidator.h"
 #include "SemanticsValidateLambdaClosures.h"
+#include "primec/semantics/ImportedDefinitions.h"
 
 #include <algorithm>
 #include <cctype>
@@ -97,9 +98,11 @@ bool SemanticsValidator::validateCapabilitiesSubset(const std::vector<Transform>
 
 std::string SemanticsValidator::effectRecordingOwner() const {
   std::string owner = currentValidationState_.context.definitionPath;
-  const size_t lambdaPos = owner.find(LambdaClosureStructPrefix);
-  if (lambdaPos != std::string::npos) {
-    owner.resize(lambdaPos);
+  if (currentDefinitionContext_ != nullptr && currentDefinitionContext_->isGeneratedLambdaClosure) {
+    const size_t lambdaPos = owner.find(LambdaClosureStructPrefix);
+    if (lambdaPos != std::string::npos) {
+      owner.resize(lambdaPos);
+    }
   }
   return owner;
 }
@@ -129,15 +132,17 @@ InferredEffects SemanticsValidator::inferredEffects() const {
 
 bool SemanticsValidator::validateCalleeEffects(const Expr &expr, const Definition &callee) {
   // docs/spec/language-core.md, Callee effects: every effect of the callee's active set must be active in the caller,
-  // a callee without `[effects]` counting as declaring the default set. A lambda's closure `call` was already
-  // checked where the lambda is written, so calling it needs no effects.
-  if (callee.fullPath.find(LambdaClosureStructPrefix) != std::string::npos) {
-    return true;
-  }
-  // A `Function<R, A...>` value's `call` (`/__FunctionN<...>/call`) only dispatches to the closures converted to it,
-  // each checked where it was written, so calling it needs no effects either. Its generated `[effects]` are the union
-  // of those closures' and would otherwise tie the caller (a stdlib Router) to whatever its handlers' creators hold.
-  if (callee.fullPath.rfind("/__Function", 0) == 0 && callee.name == "call") {
+  // a callee without `[effects]` counting as declaring the default set.
+  // Genuine compiler-generated closures and `Function` dispatch `.call()` are checked at creation/boxing time, and
+  // are still rejected if invoked inside `[effects(none)]` when any effect is required; arbitrary user definitions
+  // whose names contain `__lambda` or `__Function` are never exempted.
+  const bool isGeneratedClosure = callee.isGeneratedLambdaClosure;
+  const bool isGeneratedFnCall =
+      callee.isGeneratedFunctionCall ||
+      (callee.name == "call" && callee.fullPath.rfind("/__Function", 0) == 0 &&
+       isImportedDefinition(callee));
+  const bool isCallerEffectsNone = currentValidationState_.context.activeEffects.empty();
+  if (!isCallerEffectsNone && (isGeneratedClosure || isGeneratedFnCall)) {
     return true;
   }
   if (const std::string owner = effectRecordingOwner(); !owner.empty()) {
@@ -153,11 +158,8 @@ bool SemanticsValidator::validateCalleeEffects(const Expr &expr, const Definitio
   }
   // A callee without `[effects]` declares the default set; `[host]` functions carry no effects and building a struct
   // value is not a call.
-  // The `call` of a function forwarder (`/double__fnref/call`) forwards to a named function and only runs through a
-  // `Function` value, so its default effects are not a requirement of the caller either.
-  const bool inheritsDefaults = !declaresEffects && !isHostFunction(callee) &&
-                                !isStructLikeDefinition(callee) &&
-                                callee.fullPath.find(FunctionForwarderSuffix) == std::string::npos;
+  const bool inheritsDefaults =
+      !declaresEffects && !isHostFunction(callee) && !isStructLikeDefinition(callee);
   if (inheritsDefaults) {
     const auto defaults = resolveEffects(callee.transforms, false);
     required.assign(defaults.begin(), defaults.end());
@@ -176,40 +178,166 @@ bool SemanticsValidator::validateCalleeEffects(const Expr &expr, const Definitio
     if (caller.empty()) {
       caller = currentExecutionContext_ != nullptr ? currentExecutionContext_->fullPath : std::string("<execution>");
       callerKind = "execution ";
-    } else if (const size_t lambdaPos = caller.find(LambdaClosureStructPrefix); lambdaPos != std::string::npos) {
-      caller = stripSpecializationSuffix(caller.substr(0, lambdaPos));
+    } else if (currentDefinitionContext_ != nullptr &&
+               currentDefinitionContext_->isGeneratedLambdaClosure) {
+      const size_t lambdaPos = caller.find(LambdaClosureStructPrefix);
+      caller = stripSpecializationSuffix(
+          lambdaPos != std::string::npos ? caller.substr(0, lambdaPos) : caller);
       callerKind = "a lambda in ";
     } else {
       caller = stripSpecializationSuffix(caller);
     }
+    const std::string calleeLabel = isGeneratedFnCall ? std::string("Function/call")
+                                                      : stripSpecializationSuffix(callee.fullPath);
     if (effect == "atomic") {
       // The operations of /std/sync/Atomic (docs/spec/stdlib-reference.md, std/sync).
-      return failExprDiagnostic(
-          expr,
-          "atomic operation requires atomic effect: " + stripSpecializationSuffix(callee.fullPath) +
-              " in " + callerKind + caller);
+      return failExprDiagnostic(expr,
+                                "atomic operation requires atomic effect: " + calleeLabel + " in " +
+                                    callerKind + caller);
     }
     if (effect == "lock") {
       // `locked` of /std/sync/Mutex (docs/spec/stdlib-reference.md, std/sync).
-      return failExprDiagnostic(
-          expr,
-          "mutex operation requires lock effect: " + stripSpecializationSuffix(callee.fullPath) +
-              " in " + callerKind + caller);
+      return failExprDiagnostic(expr,
+                                "mutex operation requires lock effect: " + calleeLabel + " in " +
+                                    callerKind + caller);
     }
     if (effect == "channel") {
       // `send`, `receive` and `close` of /std/sync/Channel (docs/spec/stdlib-reference.md, std/sync).
       return failExprDiagnostic(expr,
-                                "channel operation requires channel effect: " +
-                                    stripSpecializationSuffix(callee.fullPath) + " in " +
-                                    callerKind + caller);
+                                "channel operation requires channel effect: " + calleeLabel +
+                                    " in " + callerKind + caller);
     }
-    std::string message = stripSpecializationSuffix(callee.fullPath) + " requires " + effect +
-                          " effect in " + callerKind + caller;
+    std::string message = calleeLabel + " requires " + effect + " effect in " + callerKind + caller;
     if (inheritsDefaults) {
       message += " (the callee declares no [effects], so it has the default effects; write "
                  "[effects(none)] on it if it has none)";
     }
     return failExprDiagnostic(expr, std::move(message));
+  }
+  return true;
+}
+
+bool SemanticsValidator::validateFunctionBoxEffects(const Expr &expr, const Expr *diagnosticSite) {
+  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall || expr.isFieldAccess ||
+      expr.args.size() != 1) {
+    return true;
+  }
+  const size_t slash = expr.name.find_last_of('/');
+  const std::string_view leaf = slash == std::string::npos
+                                    ? std::string_view(expr.name)
+                                    : std::string_view(expr.name).substr(slash + 1);
+  if (leaf.rfind("__fn_box", 0) != 0) {
+    return true;
+  }
+  const std::string boxPath = resolveCalleePath(expr);
+  const auto boxDefIt = defMap_.find(boxPath);
+  if (boxDefIt == defMap_.end() || boxDefIt->second == nullptr ||
+      !boxDefIt->second->isGeneratedFunctionBox) {
+    return true;
+  }
+  const auto paramsIt = paramsByDef_.find(boxPath);
+  if (paramsIt == paramsByDef_.end() || paramsIt->second.empty()) {
+    return true;
+  }
+  const BindingInfo &argBinding = paramsIt->second.front().binding;
+  if (argBinding.typeName.empty()) {
+    return true;
+  }
+  std::string closureType = argBinding.typeName;
+  if (!argBinding.typeTemplateArg.empty()) {
+    closureType += "<" + argBinding.typeTemplateArg + ">";
+  }
+  std::string closureCallPath = closureType + "/call";
+  auto callIt = defMap_.find(closureCallPath);
+  if (callIt == defMap_.end() && closureType.front() != '/') {
+    const std::string resolvedStruct =
+        resolveStructTypePath(closureType, boxDefIt->second->namespacePrefix, structNames_);
+    if (!resolvedStruct.empty()) {
+      closureType = resolvedStruct;
+      closureCallPath = resolvedStruct + "/call";
+      callIt = defMap_.find(closureCallPath);
+    }
+  }
+  if (callIt == defMap_.end() || callIt->second == nullptr) {
+    return true;
+  }
+  const Definition &closureCall = *callIt->second;
+  bool declaresEffects = false;
+  for (const auto &transform : closureCall.transforms) {
+    if (transform.name == "effects" && transform.templateArgs.empty()) {
+      declaresEffects = true;
+      break;
+    }
+  }
+  const std::unordered_set<std::string> requiredSet = resolveEffects(closureCall.transforms, false);
+  if (!requiredSet.empty()) {
+    std::vector<std::string> required(requiredSet.begin(), requiredSet.end());
+    std::sort(required.begin(), required.end());
+    const auto &active = currentValidationState_.context.activeEffects;
+    for (const std::string &effect : required) {
+      if (active.count(effect) != 0) {
+        continue;
+      }
+      std::string caller = currentValidationState_.context.definitionPath;
+      std::string callerKind;
+      if (caller.empty()) {
+        caller = currentExecutionContext_ != nullptr ? currentExecutionContext_->fullPath
+                                                     : std::string("<execution>");
+        callerKind = "execution ";
+      } else if (currentDefinitionContext_ != nullptr &&
+                 currentDefinitionContext_->isGeneratedLambdaClosure) {
+        const size_t lambdaPos = caller.find(LambdaClosureStructPrefix);
+        caller = stripSpecializationSuffix(
+            lambdaPos != std::string::npos ? caller.substr(0, lambdaPos) : caller);
+        callerKind = "a lambda in ";
+      } else {
+        caller = stripSpecializationSuffix(caller);
+      }
+      std::string targetDisplay;
+      if (closureCall.isGeneratedLambdaClosure) {
+        targetDisplay = "a closure";
+      } else if (closureCall.isGeneratedFunctionForwarder) {
+        const std::string stripped = stripSpecializationSuffix(closureType);
+        const size_t fwdLen = std::string_view(FunctionForwarderSuffix).size();
+        if (stripped.size() > fwdLen &&
+            stripped.compare(stripped.size() - fwdLen, fwdLen, FunctionForwarderSuffix) == 0) {
+          targetDisplay = stripped.substr(0, stripped.size() - fwdLen);
+        } else {
+          targetDisplay = stripped;
+        }
+      } else {
+        targetDisplay = stripSpecializationSuffix(closureType) + "/call";
+      }
+      std::string message = "boxing " + targetDisplay + " into Function requires " + effect +
+                            " effect in " + callerKind + caller;
+      if (!declaresEffects) {
+        message += " (the callee declares no [effects], so it has the default effects; write "
+                   "[effects(none)] on it if it has none)";
+      }
+      return failExprDiagnostic(diagnosticSite != nullptr ? *diagnosticSite : expr,
+                                std::move(message));
+    }
+  }
+  if (diagnosticSite != nullptr && !validateCalleeEffects(*diagnosticSite, *boxDefIt->second)) {
+    return false;
+  }
+  return true;
+}
+
+bool SemanticsValidator::validateExprTreeFunctionBoxEffects(const Expr &expr,
+                                                            const Expr &diagnosticSite) {
+  if (!validateFunctionBoxEffects(expr, &diagnosticSite)) {
+    return false;
+  }
+  for (const Expr &arg : expr.args) {
+    if (!validateExprTreeFunctionBoxEffects(arg, diagnosticSite)) {
+      return false;
+    }
+  }
+  for (const Expr &arg : expr.bodyArguments) {
+    if (!validateExprTreeFunctionBoxEffects(arg, diagnosticSite)) {
+      return false;
+    }
   }
   return true;
 }

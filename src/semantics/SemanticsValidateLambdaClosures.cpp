@@ -212,15 +212,31 @@ public:
       if (def.fullPath == "/Function") {
         return true;  // a user type named Function
       }
-      if (def.fullPath.rfind("/__Function", 0) == 0) {
+      if (def.isGeneratedFunctionCall ||
+          (def.fullPath.rfind("/__Function", 0) == 0 && def.name == "call" &&
+           std::any_of(def.transforms.begin(), def.transforms.end(), [](const Transform &t) {
+             return t.name == "imported";
+           }))) {
         // Already rewritten, or the box of a library's interface: a closure converted to it still needs the helper
         // that moves it into the heap block, and the box's `Copy` and `Destroy` the two declarations.
         const bool hasHelper = std::any_of(program_.definitions.begin(), program_.definitions.end(),
                                            [](const Definition &candidate) {
                                              return candidate.fullPath.rfind("/__fn_box", 0) == 0;
                                            });
-        return hasHelper ||
-               parseGeneratedDefinitions(functionBoxText() + functionSharedCallDeclarationsText(), generated_, error_);
+        if (hasHelper) {
+          return true;
+        }
+        const size_t generatedStart = generated_.size();
+        if (!parseGeneratedDefinitions(
+                functionBoxText() + functionSharedCallDeclarationsText(), generated_, error_)) {
+          return false;
+        }
+        for (size_t i = generatedStart; i < generated_.size(); ++i) {
+          if (generated_[i].fullPath == "/__fn_box") {
+            generated_[i].isGeneratedFunctionBox = true;
+          }
+        }
+        return true;
       }
     }
     std::set<size_t> arities;
@@ -261,7 +277,19 @@ public:
     for (size_t arity : arities) {
       text += functionShellText(arity);
     }
-    return parseGeneratedDefinitions(text, generated_, error_);
+    const size_t generatedStart = generated_.size();
+    if (!parseGeneratedDefinitions(text, generated_, error_)) {
+      return false;
+    }
+    for (size_t i = generatedStart; i < generated_.size(); ++i) {
+      if (generated_[i].fullPath == "/__fn_box") {
+        generated_[i].isGeneratedFunctionBox = true;
+      } else if (generated_[i].fullPath.rfind("/__Function", 0) == 0 &&
+                 generated_[i].name == "call") {
+        generated_[i].isGeneratedFunctionCall = true;
+      }
+    }
+    return true;
   }
 
   bool run() {
@@ -844,6 +872,7 @@ private:
     method.namespacePrefix = structPath;
     method.fullPath = structPath + "/call";
     method.isNested = true;
+    method.isGeneratedLambdaClosure = true;
     method.sourceLine = lambda.sourceLine;
     method.sourceColumn = lambda.sourceColumn;
     if (mutableCall) {
@@ -916,6 +945,7 @@ private:
     closure.name = structName;
     closure.namespacePrefix = closureNamespace_;
     closure.fullPath = structPath;
+    closure.isGeneratedLambdaClosure = true;
     closure.sourceLine = lambda.sourceLine;
     closure.sourceColumn = lambda.sourceColumn;
     closure.transforms.push_back(namedTransform("struct"));
@@ -947,6 +977,7 @@ private:
     factory.name = factoryName;
     factory.namespacePrefix = closureNamespace_;
     factory.fullPath = factoryPath;
+    factory.isGeneratedLambdaClosure = true;
     factory.sourceLine = lambda.sourceLine;
     factory.sourceColumn = lambda.sourceColumn;
     factory.templateArgs = templateParams;

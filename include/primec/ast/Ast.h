@@ -207,6 +207,10 @@ struct Definition {
   std::optional<Expr> returnExpr;
   bool hasReturnStatement = false;
   bool isNested = false;
+  bool isGeneratedLambdaClosure = false;
+  bool isGeneratedFunctionCall = false;
+  bool isGeneratedFunctionForwarder = false;
+  bool isGeneratedFunctionBox = false;
   int sourceLine = 0;
   int sourceColumn = 0;
   uint64_t semanticNodeId = 0;

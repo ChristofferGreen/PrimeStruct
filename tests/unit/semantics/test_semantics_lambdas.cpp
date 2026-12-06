@@ -246,12 +246,12 @@ Hook {
   [Function<i32, i32> mut] run
 }
 
-[return<i32> effects(none)]
+[return<i32> effects(heap_alloc)]
 apply([Function<i32, i32> mut] f, [i32] x) {
   return(f(x))
 }
 
-[return<i32>]
+[return<i32> effects(none)]
 double([i32] x) {
   return(multiply(x, 2i32))
 }
@@ -908,7 +908,7 @@ main() {
   }
   SUBCASE("a lambda nested in a generic Body call") {
     const std::string source = box + R"(
-[return<int> effects(none)]
+[return<int> effects(heap_alloc)]
 run<Body>([Body mut] body, [Box] box) {
   return(body(box))
 }

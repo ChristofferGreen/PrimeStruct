@@ -578,17 +578,17 @@ TEST_CASE("a Function is called through mut, a mut copy, a Reference and a mut o
 [struct]
 Box() {
   [Function<i32, i32> mut] f{}
-  [mut return<int> effects(none)] run() {
+  [mut return<int> effects(heap_alloc)] run() {
     return(this.f(1i32))
   }
 }
 
-[return<int> effects(none)]
+[return<int> effects(heap_alloc)]
 apply([Function<i32, i32> mut] g) {
   return(g(1i32))
 }
 
-[return<int> effects(none)]
+[return<int> effects(heap_alloc)]
 apply_owned([Function<i32, i32> move mut] g) {
   return(g(1i32))
 }

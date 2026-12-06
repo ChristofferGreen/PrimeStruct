@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "primec/semantics/Semantics.h"
 
@@ -14,5 +15,8 @@ namespace primec::semantics {
 // the calls of their address getters in the conversion, and writes the instance's `call` as a call through the address
 // of the invoke routine. The `Copy` and `Destroy` of the box are the same for every instance.
 bool rewriteFunctionValues(Program &program, std::string &error);
+bool rewriteFunctionValues(Program &program,
+                           const std::vector<std::string> &defaultEffects,
+                           std::string &error);
 
 } // namespace primec::semantics

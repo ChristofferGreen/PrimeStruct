@@ -67,6 +67,22 @@ const std::string &calleePath(const Expr &expr) {
   return expr.resolvedCallPath.empty() ? expr.name : expr.resolvedCallPath;
 }
 
+// Whether a definition explicitly declares an `[effects(...)]` transform.
+bool hasDeclaredEffects(const Definition &def) {
+  for (const Transform &transform : def.transforms) {
+    if (transform.name == "effects" && transform.templateArgs.empty()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void expandEffectImplications(std::set<std::string> &effects) {
+  if (effects.count("file_write") != 0) {
+    effects.insert("file_read");
+  }
+}
+
 // The names an `effects` or `capabilities` transform of a definition declares.
 std::set<std::string> declaredNames(const Definition &def, const char *transformName) {
   std::set<std::string> names;
@@ -88,6 +104,8 @@ Transform namedTransformOf(const std::string &name, const std::vector<std::strin
 struct FunctionValueRewriter {
   Program &program;
   std::string &error;
+  bool hasDefaultEffects = false;
+  std::vector<std::string> defaultEffects;
   std::unordered_map<std::string, size_t> definitionIndex;
   // Function instance path -> converted closure types, in order of first conversion.
   std::map<std::string, std::vector<std::string>> variants;
@@ -354,17 +372,52 @@ struct FunctionValueRewriter {
     if (libraryCall == nullptr || closureCall == nullptr) {
       return true;
     }
-    for (const char *kind : {"effects", "capabilities"}) {
-      const std::set<std::string> allowed = declaredNames(*libraryCall, kind);
-      for (const std::string &name : declaredNames(*closureCall, kind)) {
-        if (allowed.count(name) == 0) {
-          const auto siteIt = convertedIn.find(std::make_pair(functionPath, closure));
-          const std::string site =
-              siteIt == convertedIn.end() || siteIt->second.empty() ? std::string() : " in " + siteIt->second;
-          error = functionTypeName(*libraryCall) + " cannot hold " + closureDisplayName(closure) + site + ": it has " +
-                  kind + "(" + name + "), which the library that defines the Function does not allow";
-          return false;
+    auto resolveActiveEffects = [&](const Definition &def) -> std::optional<std::set<std::string>> {
+      if (hasDeclaredEffects(def)) {
+        std::set<std::string> out = declaredNames(def, "effects");
+        expandEffectImplications(out);
+        return out;
+      }
+      if (hasDefaultEffects) {
+        std::set<std::string> out(defaultEffects.begin(), defaultEffects.end());
+        expandEffectImplications(out);
+        return out;
+      }
+      return std::nullopt;
+    };
+    const std::optional<std::set<std::string>> allowedEffects = resolveActiveEffects(*libraryCall);
+    const std::optional<std::set<std::string>> requiredEffects = resolveActiveEffects(*closureCall);
+    auto emitDisallowed = [&](const char *kind, const std::string &name) {
+      const auto siteIt = convertedIn.find(std::make_pair(functionPath, closure));
+      const std::string site = siteIt == convertedIn.end() || siteIt->second.empty()
+                                   ? std::string()
+                                   : " in " + siteIt->second;
+      error = functionTypeName(*libraryCall) + " cannot hold " + closureDisplayName(closure) +
+              site + ": it has " + kind + "(" + name +
+              "), which the library that defines the Function does not allow";
+      return false;
+    };
+    if (allowedEffects.has_value() && requiredEffects.has_value()) {
+      for (const std::string &name : *requiredEffects) {
+        if (allowedEffects->count(name) == 0) {
+          return emitDisallowed("effects", name);
         }
+      }
+    } else {
+      std::set<std::string> allowed = declaredNames(*libraryCall, "effects");
+      std::set<std::string> required = declaredNames(*closureCall, "effects");
+      expandEffectImplications(allowed);
+      expandEffectImplications(required);
+      for (const std::string &name : required) {
+        if (allowed.count(name) == 0) {
+          return emitDisallowed("effects", name);
+        }
+      }
+    }
+    const std::set<std::string> allowedCaps = declaredNames(*libraryCall, "capabilities");
+    for (const std::string &name : declaredNames(*closureCall, "capabilities")) {
+      if (allowedCaps.count(name) == 0) {
+        return emitDisallowed("capabilities", name);
       }
     }
     return true;
@@ -522,11 +575,15 @@ struct FunctionValueRewriter {
     Definition routine = routineLike(*call, path, std::move(envOnly));
     routine.transforms.push_back(namedTransformOf("unsafe"));
     if (const Definition *closureCall = find(closure + "/call")) {
-      for (const char *kind : {"effects", "capabilities"}) {
-        const std::set<std::string> names = declaredNames(*closureCall, kind);
-        if (!names.empty()) {
-          routine.transforms.push_back(namedTransformOf(kind, {names.begin(), names.end()}));
-        }
+      if (hasDeclaredEffects(*closureCall)) {
+        const std::set<std::string> effectNames = declaredNames(*closureCall, "effects");
+        routine.transforms.push_back(
+            namedTransformOf("effects", {effectNames.begin(), effectNames.end()}));
+      }
+      const std::set<std::string> capNames = declaredNames(*closureCall, "capabilities");
+      if (!capNames.empty()) {
+        routine.transforms.push_back(
+            namedTransformOf("capabilities", {capNames.begin(), capNames.end()}));
       }
     }
     if (!parseBody(functionInvokeBodyText(closure, argumentNames(*call), returnTypeOf(*call) == "void"),
@@ -548,14 +605,24 @@ struct FunctionValueRewriter {
     }
     std::set<std::string> effects;
     std::set<std::string> capabilities;
+    bool anyOmitsEffects = false;
     for (const std::string &closure : closures) {
       if (const Definition *closureCall = find(closure + "/call")) {
-        const std::set<std::string> closureEffects = declaredNames(*closureCall, "effects");
+        if (hasDeclaredEffects(*closureCall)) {
+          const std::set<std::string> closureEffects = declaredNames(*closureCall, "effects");
+          effects.insert(closureEffects.begin(), closureEffects.end());
+        } else {
+          anyOmitsEffects = true;
+          if (hasDefaultEffects) {
+            effects.insert(defaultEffects.begin(), defaultEffects.end());
+          }
+        }
         const std::set<std::string> closureCapabilities = declaredNames(*closureCall, "capabilities");
-        effects.insert(closureEffects.begin(), closureEffects.end());
         capabilities.insert(closureCapabilities.begin(), closureCapabilities.end());
       }
     }
+    expandEffectImplications(effects);
+    const bool emitEffectsTransform = closures.empty() || !anyOmitsEffects || hasDefaultEffects;
     const Definition call = program.definitions[callIt->second];
     std::vector<Expr> leading;
     if (!leadingParameters(leading)) {
@@ -565,7 +632,7 @@ struct FunctionValueRewriter {
     Definition proto = routineLike(call, protoPath, std::move(leading));
     proto.transforms.push_back(namedTransformOf("indirect_call"));
     proto.transforms.push_back(namedTransformOf("unsafe"));
-    if (!effects.empty()) {
+    if (emitEffectsTransform) {
       proto.transforms.push_back(namedTransformOf("effects", {effects.begin(), effects.end()}));
     }
     if (!capabilities.empty()) {
@@ -587,13 +654,14 @@ struct FunctionValueRewriter {
         transforms.push_back(std::move(transform));
       }
     }
-    if (!effects.empty()) {
+    if (emitEffectsTransform) {
       transforms.push_back(namedTransformOf("effects", {effects.begin(), effects.end()}));
     }
     if (!capabilities.empty()) {
       transforms.push_back(namedTransformOf("capabilities", {capabilities.begin(), capabilities.end()}));
     }
     target.transforms = std::move(transforms);
+    target.isGeneratedFunctionCall = true;
     return true;
   }
 
@@ -608,7 +676,11 @@ struct FunctionValueRewriter {
         isStruct = isStruct || isStructTransformName(transform.name);
       }
       if (isStruct && def.templateArgs.empty() && isFunctionInstancePath(def.fullPath)) {
-        instances.push_back(def.fullPath);
+        const Definition *callDef = find(def.fullPath + "/call");
+        if (callDef != nullptr &&
+            (callDef->isGeneratedFunctionCall || isLibraryOwned(def.fullPath))) {
+          instances.push_back(def.fullPath);
+        }
       }
     }
     if (instances.empty()) {
@@ -654,7 +726,14 @@ struct FunctionValueRewriter {
 } // namespace
 
 bool rewriteFunctionValues(Program &program, std::string &error) {
-  FunctionValueRewriter rewriter{program, error, {}, {}, {}, {}, {}};
+  FunctionValueRewriter rewriter{program, error, false, {}, {}, {}, {}, {}, {}};
+  return rewriter.run();
+}
+
+bool rewriteFunctionValues(Program &program,
+                           const std::vector<std::string> &defaultEffects,
+                           std::string &error) {
+  FunctionValueRewriter rewriter{program, error, true, defaultEffects, {}, {}, {}, {}, {}};
   return rewriter.run();
 }
 

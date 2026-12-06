@@ -162,6 +162,9 @@ PhaseStatus SemanticsValidator::checkCallFormAndTasks(ExprCallContext &cc) {
   if (!validateFunctionBoxSendable(expr)) {
     return cc.done(false);
   }
+  if (!validateFunctionBoxEffects(expr)) {
+    return cc.done(false);
+  }
   if (isSimpleCallName(expr, "move")) {
     bool handledMoveBuiltin = false;
     if (!validateExprMutationBorrowBuiltins(params, locals, expr, handledMoveBuiltin)) {

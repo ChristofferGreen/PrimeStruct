@@ -84,7 +84,7 @@ run([Function<i32, i32> mut] step, [i32] value) {
   return(step(value))
 }
 
-[return<i32>]
+[return<i32> effects(none)]
 double([i32] x) {
   return(multiply(x, 2i32))
 }
@@ -211,7 +211,7 @@ main() {
 TEST_CASE("spawn rejects a closure with a ref capture") {
   checkRejected(
       R"(
-[return<i32> effects(none)]
+[return<i32> effects(task)]
 run<F>([F] step) {
   return(step.call())
 }
@@ -515,17 +515,17 @@ Hook() {
   [Function<i64, i64> mut] run
 }
 
-[return<i64> effects(none)]
+[return<i64> effects(heap_alloc)]
 apply([Function<i64, i64> mut] step, [i64] value) {
   return(step(value))
 }
 
-[return<i64>]
+[return<i64> effects(none)]
 triple([i64] x) {
   return(x * 3i64)
 }
 
-[return<i64> effects(none)]
+[return<i64> effects(heap_alloc)]
 run_twice([Function<i64, i64> copy mut] step, [i64] value) {
   return(step(step(value)))
 }
@@ -576,7 +576,7 @@ PixelRows() {
   [i32] stride{4i32}
 }
 
-[return<i64> effects(none)]
+[return<i64> effects(heap_alloc)]
 apply([Function<i64, i64> mut] step, [i64] value) {
   return(step(value))
 }
@@ -636,7 +636,7 @@ main() {
 // Diagnostics spell the lowered `Function` box (`__FunctionN`) as the user wrote it.
 TEST_CASE("a borrowed mut Function spawn argument suggests a Function copy") {
   checkRejected(R"(
-[return<i64> effects(none)]
+[return<i64> effects(heap_alloc)]
 step_twice([Function<i64, i64> mut] step, [i64] value) {
   return(step(step(value)))
 }

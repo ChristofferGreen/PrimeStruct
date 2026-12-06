@@ -228,7 +228,13 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
   }
 
   for (const auto *arg : orderedArgs) {
-    if (!arg || explicitArgs.count(arg) == 0) {
+    if (!arg) {
+      continue;
+    }
+    if (explicitArgs.count(arg) == 0) {
+      if (!validateExprTreeFunctionBoxEffects(*arg, expr)) {
+        return false;
+      }
       continue;
     }
     if (!validateExpr(params, locals, *arg)) {

@@ -76,6 +76,8 @@
   // constructs the struct).
   const std::unordered_set<std::string> &everyEffectName();
   bool validateCalleeEffects(const Expr &expr, const Definition &callee);
+  bool validateFunctionBoxEffects(const Expr &expr, const Expr *diagnosticSite = nullptr);
+  bool validateExprTreeFunctionBoxEffects(const Expr &expr, const Expr &diagnosticSite);
   // True when `effect` is active in the definition being validated; records the demand either way.
   bool requireEffect(const std::string &effect);
   // The definition the effect recording attributes to (a lambda body counts for the definition it is written in);

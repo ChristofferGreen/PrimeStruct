@@ -277,7 +277,7 @@ addPrimeStructManagedDoctestSuite(
 addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.calls_flow.effects"
   ${PrimeStructManagedSemanticsCommon}
-  TOTAL_CASES 160
+  TOTAL_CASES 163
   SHARD_PREFIX "calls_flow_effects"
 )
 

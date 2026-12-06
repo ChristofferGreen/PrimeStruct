@@ -233,7 +233,7 @@ main() {
 TEST_CASE("a lambda whose capture list starts with mut is a call argument") {
   runClosureProgram("closure_mut_capture_argument",
                     R"(
-[return<int> effects(none)]
+[return<int> effects(heap_alloc)]
 apply([Function<i32, i32> mut] f, [i32] x) {
   return(f(x))
 }
@@ -259,7 +259,7 @@ five() {
   return(5i32)
 }
 
-[return<int> effects(none)]
+[return<int> effects(heap_alloc)]
 apply([Function<i32, i32> mut] f, [i32] x) {
   return(f(x))
 }
@@ -474,12 +474,12 @@ Hook() {
   [Function<i64, i64> mut] run
 }
 
-[return<i64> effects(none)]
+[return<i64> effects(heap_alloc)]
 apply([Function<i64, i64> mut] step, [i64] value) {
   return(step(value))
 }
 
-[return<i64>]
+[return<i64> effects(none)]
 triple([i64] x) {
   return(x * 3i64)
 }
@@ -515,12 +515,12 @@ main() {
 TEST_CASE("a closure passes straight to a Function parameter") {
   runClosureProgram("function_implicit_parameter",
                     R"(
-[return<i32> effects(none)]
+[return<i32> effects(heap_alloc)]
 apply_twice([Function<i32, i32> mut] f, [i32] x) {
   return(f(f(x)))
 }
 
-[return<i32>]
+[return<i32> effects(none)]
 double([i32] x) {
   return(x * 2i32)
 }
@@ -575,7 +575,7 @@ Router {
   }
 }
 
-[return<i32>]
+[return<i32> effects(none)]
 double([i32] x) {
   return(x * 2i32)
 }
@@ -771,7 +771,7 @@ main() {
 TEST_CASE("a closure moves into a Function at every expected-type site") {
   runClosureProgram("closure_move_into_function",
                     R"(
-[return<int> effects(none)]
+[return<int> effects(heap_alloc)]
 apply([Function<i32, i32> mut] f, [i32] x) {
   return(f(x))
 }
@@ -1197,12 +1197,12 @@ TEST_CASE(
     "a callable field of a local struct is called through a local, a parameter and a Reference") {
   runClosureProgram("callable_field_local_receiver",
                     R"(
-[return<int>]
+[return<int> effects(none)]
 double([i32] x) {
   return(x * 2i32)
 }
 
-[return<int>]
+[return<int> effects(none)]
 triple([i32] x) {
   return(x * 3i32)
 }
@@ -1807,7 +1807,7 @@ import /std/text/*
 Wrap {
   [Function<i32, i32> mut] handler
 
-  [mut return<i32> effects(none)]
+  [mut return<i32> effects(heap_alloc)]
   run([i32] x) {
     return(this.handler(x))
   }
@@ -1883,7 +1883,7 @@ Box() {
   [i32] base{0i32}
 }
 
-[return<int> effects(none)]
+[return<int> effects(heap_alloc)]
 run<Body>([Body mut] body, [Box] box) {
   return(body(box))
 }

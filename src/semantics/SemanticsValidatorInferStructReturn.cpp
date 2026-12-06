@@ -655,9 +655,15 @@ std::string SemanticsValidator::inferStructReturnPathImpl(
             !structPath.empty()) {
           return structPath;
         }
+        if (defIt->second->templateArgs.empty()) {
+          return {};
+        }
       }
       for (const Definition *matched : definitionsMatchingPathOrSpecialization(path)) {
         const Definition &definition = *matched;
+        if (definition.isGeneratedLambdaClosure || definition.isGeneratedFunctionForwarder) {
+          continue;
+        }
         if (std::string structPath = returnStructFromDefinition(definition);
             !structPath.empty()) {
           return structPath;

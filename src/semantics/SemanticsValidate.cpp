@@ -437,7 +437,7 @@ bool runSemanticValidationManifestPass(
         return false;
       }
     case PassId::FunctionValues:
-      return semantics::rewriteFunctionValues(state.program, state.error);
+      return semantics::rewriteFunctionValues(state.program, state.defaultEffects, state.error);
     case PassId::CompileTimeSpecializedBranchPruning:
       return rewriteCompileTimeIfBranches(state.program, false, state.error);
     case PassId::ReflectionMetadataQueries:

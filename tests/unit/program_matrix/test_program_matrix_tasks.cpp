@@ -1751,13 +1751,13 @@ TEST_CASE("a task takes a closure it borrows or owns") {
   program.source = R"(
 import /std/text/*
 
-[return<i32> effects(none)]
+[return<i32> effects(heap_alloc)]
 apply([Function<i32, i32>] step, [i32] value) {
   [Function<i32, i32> mut] own{step}
   return(own(value))
 }
 
-[return<i32> effects(none)]
+[return<i32> effects(heap_alloc)]
 apply_owned([Function<i32, i32> move mut] step, [i32] value) {
   return(step(value))
 }

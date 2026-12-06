@@ -214,7 +214,6 @@ of sync with them.
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
-| TODO-6841 | `[effects(none)]` is bypassed via `Function<...>` boxing, lambda calls, and `__lambda` function names | ready | gemini-audit |
 | TODO-6842 | `EffectCeiling` is bypassed by user code in `namespace std` and omits `file_write -> file_read` implication | ready | gemini-audit |
 | TODO-6843 | Loop-body borrow liveness omits post-loop statements and `inWriteTarget` hides `*p`/`arr[i]` reads | ready | gemini-audit |
 | TODO-6844 | Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-insensitive across `if`/`else` | ready | gemini-audit |
@@ -247,16 +246,16 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6841 (gemini-audit): `[effects(none)]` is bypassed via `Function<...>` boxing, lambda calls, and `__lambda` function names
 - TODO-6842 (gemini-audit): `EffectCeiling` is bypassed by user code in `namespace std` and omits `file_write -> file_read` implication
+- TODO-6843 (gemini-audit): Loop-body borrow liveness omits post-loop statements and `inWriteTarget` hides `*p`/`arr[i]` reads
 - TODO-6846 (gemini-audit): `IrInliner` omits `FileReadByte` local-slot shifting and strips mid-function `Return*` with trailing code
 - TODO-6851 (gemini-audit): Lexer eats `foo//comment` as one identifier, mis-lexes number suffixes, and parser leaks `namespaceStack_` / misses transform separators
 
 ### Immediate Next 10
 
 1. TODO-5603
-2. TODO-6841
-3. TODO-6842
+2. TODO-6842
+3. TODO-6843
 4. TODO-6846
 5. TODO-6851
 
@@ -280,7 +279,7 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840 landed; TODO-6841, TODO-6842, TODO-6843, TODO-6844, TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840, TODO-6841 landed; TODO-6842, TODO-6843, TODO-6844, TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 
 ### Execution Queue
 
@@ -1607,20 +1606,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the cause of the Up container with a 502 is named, and the deploy README says how to see a failed start (`docker logs`)
   - stop_rule: the deploy README and the container configuration.
   - repro: start the container on a course with a problem and read `docker ps` after a minute.
-
-- [~] TODO-6841: `[effects(none)]` is bypassed via `Function<...>` boxing, lambda calls, and `__lambda` function names
-  - owner: ai
-  - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-05
-  - created_at: 2026-12-05
-  - phase: Gemini independent audit (2026-12-05)
-  - parallel_track: gemini-audit
-  - scope: `src/semantics/SemanticsValidatorPassesEffects.cpp:134-142` unconditionally returns `true` for callees matching `/__Function*::call` or containing `__lambda` in `fullPath`, and `src/semantics/SemanticsValidateFunctionValues.cpp:351-371` does not verify the boxed function's effects against the enclosing caller or `Function` effect set. Enforce effect checking when boxing into `Function<...>` and when invoking closures/function values, and stop using raw `__lambda` substring matching to exempt user-defined functions.
-  - acceptance:
-    - boxing an effectful function (e.g. `net_io`/`file_write`/`heap_alloc`) into `Function<...>` and calling `.call()` inside `[effects(none)]` is rejected with an effect diagnostic
-    - a user-defined function whose name contains `__lambda` is effect-checked normally
-    - existing valid closure/function-value effect tests pass; full release gate green
-  - stop_rule: closure/`Function` boxing and call effect enforcement only.
 
 - [~] TODO-6842: `EffectCeiling` is bypassed by user code in `namespace std` and omits `file_write -> file_read` implication
   - owner: ai
