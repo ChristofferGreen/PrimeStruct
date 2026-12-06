@@ -244,6 +244,7 @@ bool ps_ui_text_view_markdown_edit(uint64_t view, int32_t operation, int32_t a, 
       Action changed;
       changed.kind = Action::Kind::TextChanged;
       changed.handle = view;
+      std::lock_guard<std::mutex> lock(progressBridge().mutex);
       state().actions.push_front(std::move(changed)); // the user's change is reported before later actions
     }
   }

@@ -78,7 +78,7 @@ NSString *toNSString(const char *text) {
 
 bool usable() {
   const State &s = state();
-  return s.initialized && s.owner == std::this_thread::get_id();
+  return s.initialized.load(std::memory_order_acquire) && s.owner == std::this_thread::get_id();
 }
 
 // Every entry point of the C ABI starts with this: once the app is initialized, a call from another thread than the one
@@ -86,7 +86,7 @@ bool usable() {
 // message on stderr and exit code 3.
 void requireOwnerThread(const char *function) {
   const State &s = state();
-  if (!s.initialized || s.owner == std::this_thread::get_id()) {
+  if (!s.initialized.load(std::memory_order_acquire) || s.owner == std::this_thread::get_id()) {
     return;
   }
   std::fprintf(stderr, "ui call off the main thread: %s\n", function);
@@ -327,7 +327,7 @@ int32_t ps_ui_abi_version(void) {
 bool ps_ui_init(const char *appName) {
   requireOwnerThread("ps_ui_init");
   State &s = state();
-  if (s.initialized) {
+  if (s.initialized.load(std::memory_order_acquire)) {
     return false;
   }
   @autoreleasepool {
@@ -386,15 +386,15 @@ bool ps_ui_init(const char *appName) {
       [NSApp finishLaunching];
     }
   }
-  s.initialized = true;
   s.owner = std::this_thread::get_id();
+  s.initialized.store(true, std::memory_order_release);
   return true;
 }
 
 void ps_ui_quit(void) {
   requireOwnerThread("ps_ui_quit");
   if (usable()) {
-    state().quitting = true;
+    state().quitting.store(true, std::memory_order_release);
     state().folderWatches.clear();
     // The children that still run end with the app (the host kills them and joins its threads, which does not wait for them).
     state().processes.clear();
@@ -466,6 +466,82 @@ const char *ps_ui_event_text(void) {
   State &s = state();
   s.returnedText = usable() ? s.current.text : std::string();
   return s.returnedText.c_str();
+}
+
+int32_t ps_ui_event_progress_percent(void) {
+  requireOwnerThread("ps_ui_event_progress_percent");
+  return usable() && state().current.kind == PS_UI_EVENT_PROGRESS ? state().current.progressPercent : 0;
+}
+
+bool ps_ui_event_progress_done(void) {
+  requireOwnerThread("ps_ui_event_progress_done");
+  return usable() && state().current.kind == PS_UI_EVENT_PROGRESS && state().current.progressDone;
+}
+
+bool ps_ui_event_progress_ok(void) {
+  requireOwnerThread("ps_ui_event_progress_ok");
+  return usable() && state().current.kind == PS_UI_EVENT_PROGRESS && state().current.progressOk;
+}
+
+bool ps_ui_post_progress(uint64_t opId,
+                         int32_t stepIndex,
+                         int32_t percent,
+                         const char *detail,
+                         bool done,
+                         bool ok) {
+  State &s = state();
+  if (!s.initialized.load(std::memory_order_acquire) ||
+      s.quitting.load(std::memory_order_acquire) || opId == 0) {
+    return false;
+  }
+  std::string copiedDetail = detail != nullptr ? detail : "";
+  dispatch_async(dispatch_get_main_queue(), ^{
+    State &mainState = state();
+    if (!usable() || mainState.quitting.load(std::memory_order_relaxed)) {
+      return;
+    }
+    PendingEvent event;
+    event.kind = PS_UI_EVENT_PROGRESS;
+    event.widget = opId;
+    event.command = stepIndex;
+    event.text = copiedDetail;
+    event.progressPercent = percent;
+    event.progressDone = done;
+    event.progressOk = ok;
+    mainState.pending.push_back(std::move(event));
+    wakeEventLoop();
+  });
+  wakeEventLoop();
+  return true;
+}
+
+bool ps_ui_progress_reset_cancel(uint64_t opId) {
+  State &s = state();
+  if (!s.initialized.load(std::memory_order_acquire) || opId == 0) {
+    return false;
+  }
+  std::lock_guard<std::mutex> lock(s.progressCancelMutex);
+  s.cancelledOps.erase(opId);
+  return true;
+}
+
+bool ps_ui_progress_request_cancel(uint64_t opId) {
+  State &s = state();
+  if (!s.initialized.load(std::memory_order_acquire) || opId == 0) {
+    return false;
+  }
+  std::lock_guard<std::mutex> lock(s.progressCancelMutex);
+  s.cancelledOps.insert(opId);
+  return true;
+}
+
+bool ps_ui_progress_is_cancelled(uint64_t opId) {
+  State &s = state();
+  if (!s.initialized.load(std::memory_order_acquire) || opId == 0) {
+    return false;
+  }
+  std::lock_guard<std::mutex> lock(s.progressCancelMutex);
+  return s.cancelledOps.count(opId) != 0;
 }
 
 bool ps_ui_supports(int32_t feature) {

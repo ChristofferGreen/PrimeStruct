@@ -841,6 +841,34 @@ ps_ui_text_area_get_text([u64] area) {
 ps_ui_text_area_set_text([u64] area, [/std/text/String] text) {
 }
 
+[host return<bool>]
+ps_ui_post_progress([u64] opId, [i32] stepIndex, [i32] percent, [/std/text/String] detail, [bool] done, [bool] ok) {
+}
+
+[host return<i32>]
+ps_ui_event_progress_percent() {
+}
+
+[host return<bool>]
+ps_ui_event_progress_done() {
+}
+
+[host return<bool>]
+ps_ui_event_progress_ok() {
+}
+
+[host return<bool>]
+ps_ui_progress_reset_cancel([u64] opId) {
+}
+
+[host return<bool>]
+ps_ui_progress_request_cancel([u64] opId) {
+}
+
+[host return<bool>]
+ps_ui_progress_is_cancelled([u64] opId) {
+}
+
 namespace std {
 namespace ui {
 namespace native {
@@ -1938,6 +1966,17 @@ TableContextMenuEvent() {
   [public String] itemId{stringFrom("")}
 }
 
+// Event payload for background progress updates posted via ps_ui_post_progress.
+[public struct]
+ProgressEvent() {
+  [public u64] opId{0u64}
+  [public i32] stepIndex{0i32}
+  [public i32] percent{0i32}
+  [public String] detail{stringFrom("")}
+  [public bool] done{false}
+  [public bool] ok{false}
+}
+
 // A column of rows: headings, a label with a control, or a control alone in the controls' column.
 [public struct]
 Form() {
@@ -2620,6 +2659,26 @@ App() {
   [public return<i32> effects(none)]
   alert([string] message, [/std/text/String] detail, [string] buttons) {
     return(ps_ui_alert(message, detail, buttons))
+  }
+
+  [public return<bool> effects(none)]
+  postProgress([u64] opId, [i32] stepIndex, [i32] percent, [/std/text/String] detail, [bool] done, [bool] ok) {
+    return(ps_ui_post_progress(opId, stepIndex, percent, detail, done, ok))
+  }
+
+  [public return<bool> effects(none)]
+  resetProgressCancel([u64] opId) {
+    return(ps_ui_progress_reset_cancel(opId))
+  }
+
+  [public return<bool> effects(none)]
+  requestProgressCancel([u64] opId) {
+    return(ps_ui_progress_request_cancel(opId))
+  }
+
+  [public return<bool> effects(none)]
+  isProgressCancelled([u64] opId) {
+    return(ps_ui_progress_is_cancelled(opId))
   }
 }
 

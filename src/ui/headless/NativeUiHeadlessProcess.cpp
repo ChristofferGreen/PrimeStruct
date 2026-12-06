@@ -68,6 +68,7 @@ void scheduleAnswer(uint64_t process, const ProcessAnswer &answer) {
                                    std::string(),
                                    answer.timedOut ? "t" : ""));
   }
+  std::lock_guard<std::mutex> lock(progressBridge().mutex);
   size_t position = std::min(static_cast<size_t>(std::max(answer.after, 0)), s.actions.size());
   for (Action &event : events) {
     s.actions.insert(s.actions.begin() + static_cast<std::ptrdiff_t>(position), std::move(event));

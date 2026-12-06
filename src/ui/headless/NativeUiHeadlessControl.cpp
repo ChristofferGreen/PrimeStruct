@@ -34,7 +34,13 @@ void recordScenario(const std::string &entry) {
   scenario += scenario.empty() ? entry : ";" + entry;
 }
 
-void reset() { state() = State{}; }
+void reset() {
+  std::lock_guard<std::mutex> lock(progressBridge().mutex);
+  progressBridge().initialized.store(false, std::memory_order_release);
+  progressBridge().quitting.store(false, std::memory_order_release);
+  progressBridge().cancelledOps.clear();
+  state() = State{};
+}
 void setFaultHook(std::function<void(const std::string &)> hook) { faultHook() = std::move(hook); }
 std::string pushedScenario() { return state().scenario; }
 void pushCommand(int32_t commandId) {
@@ -42,7 +48,7 @@ void pushCommand(int32_t commandId) {
   a.kind = Action::Kind::Command;
   a.command = commandId;
   recordScenario("cmd:" + std::to_string(commandId));
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 void pushTypeText(uint64_t widget, std::string text) {
   Action a;
@@ -50,20 +56,20 @@ void pushTypeText(uint64_t widget, std::string text) {
   a.handle = widget;
   recordScenario("type:" + std::to_string(widget) + ":" + encodeScenarioText(text));
   a.text = std::move(text);
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 void pushFirstFrame() {
   Action a;
   a.kind = Action::Kind::FirstFrame;
   recordScenario("frame");
   state().firstFramePlaced = true;
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 void pushWaitScript() {
   Action a;
   a.kind = Action::Kind::WaitScript;
   recordScenario("wait");
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 void pushSelectText(uint64_t view, int32_t start, int32_t end) {
   Action a;
@@ -72,7 +78,7 @@ void pushSelectText(uint64_t view, int32_t start, int32_t end) {
   a.command = start;
   a.text = std::to_string(end);
   recordScenario("select:" + std::to_string(view) + ":" + std::to_string(start) + ":" + std::to_string(end));
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 void pushScrollTo(uint64_t view, int32_t line) {
   Action a;
@@ -80,25 +86,25 @@ void pushScrollTo(uint64_t view, int32_t line) {
   a.handle = view;
   a.command = line;
   recordScenario("scroll:" + std::to_string(view) + ":" + std::to_string(line));
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 void pushCloseWindow(uint64_t window) {
   Action a;
   a.kind = Action::Kind::CloseWindow;
   a.handle = window;
   recordScenario("close:" + std::to_string(window));
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 void pushQuit() {
   recordScenario("quit");
-  state().actions.push_back(Action{});
+  enqueueAction(Action{});
 }
 void pushActivateWindow(uint64_t window) {
   Action a;
   a.kind = Action::Kind::Activate;
   a.handle = window;
   recordScenario("activate:" + std::to_string(window));
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 std::vector<uint64_t> tabGroup(uint64_t window) {
@@ -135,7 +141,7 @@ void pushFolderChange(uint64_t watch, int32_t kind, std::string path) {
   a.handle = watch;
   a.command = kind;
   a.text = std::move(path);
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 std::vector<std::pair<uint64_t, std::string>> watchedFolders() {
   return std::vector<std::pair<uint64_t, std::string>>(state().folderWatches.begin(),
@@ -330,7 +336,7 @@ void pushToggleCheckBox(uint64_t checkBox) {
   Action a;
   a.kind = Action::Kind::Toggle;
   a.handle = checkBox;
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 void pushSelectListRows(uint64_t list, std::vector<int32_t> rows) {
@@ -343,7 +349,7 @@ void pushSelectListRows(uint64_t list, std::vector<int32_t> rows) {
   a.kind = Action::Kind::Rows;
   a.handle = list;
   a.text = joined;
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 std::vector<int32_t> listSelection(uint64_t list) {
@@ -357,7 +363,7 @@ void pushClickButton(uint64_t button) {
   Action a;
   a.kind = Action::Kind::Click;
   a.handle = button;
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 void pushOpenFile(std::string path) {
@@ -365,7 +371,7 @@ void pushOpenFile(std::string path) {
   Action a;
   a.kind = Action::Kind::OpenFile;
   a.text = std::move(path);
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 std::string defaultApp(const std::string &extension) {
@@ -383,7 +389,7 @@ void pushSelectPopupItem(uint64_t popup, int32_t index) {
   a.kind = Action::Kind::Select;
   a.handle = popup;
   a.command = index;
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 int32_t fontSize(uint64_t view) {
@@ -534,7 +540,7 @@ void pushTextFieldChange(uint64_t field, std::string text) {
   a.kind = Action::Kind::TextFieldChange;
   a.handle = field;
   a.text = std::move(text);
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 void pushTextFieldSubmit(uint64_t field) {
@@ -542,7 +548,7 @@ void pushTextFieldSubmit(uint64_t field) {
   Action a;
   a.kind = Action::Kind::TextFieldSubmit;
   a.handle = field;
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 std::string textFieldText(uint64_t field) {
@@ -567,7 +573,7 @@ void pushTableSelectRow(uint64_t table, std::string rowId) {
   a.kind = Action::Kind::TableSelectRow;
   a.handle = table;
   a.text = std::move(rowId);
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 void pushTableActivateRow(uint64_t table, std::string rowId) {
@@ -576,7 +582,7 @@ void pushTableActivateRow(uint64_t table, std::string rowId) {
   a.kind = Action::Kind::TableActivateRow;
   a.handle = table;
   a.text = std::move(rowId);
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 void pushTableContextMenu(uint64_t table, std::string rowId, std::string itemId) {
@@ -587,7 +593,7 @@ void pushTableContextMenu(uint64_t table, std::string rowId, std::string itemId)
   a.handle = table;
   a.text = std::move(rowId);
   a.second = std::move(itemId);
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 std::vector<std::string> tableColumns(uint64_t table) {

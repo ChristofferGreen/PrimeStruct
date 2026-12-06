@@ -485,6 +485,17 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_text_area_set_text", [](uint64_t area, embed::HostTextView value) {
     return ps_ui_text_area_set_text(area, text(value).c_str());
   });
+
+  bindOne("ps_ui_post_progress",
+          [](uint64_t opId, int32_t stepIndex, int32_t percent, embed::HostTextView detail, bool done, bool ok) {
+            return ps_ui_post_progress(opId, stepIndex, percent, text(detail).c_str(), done, ok);
+          });
+  bindOne("ps_ui_event_progress_percent", [] { return ps_ui_event_progress_percent(); });
+  bindOne("ps_ui_event_progress_done", [] { return ps_ui_event_progress_done(); });
+  bindOne("ps_ui_event_progress_ok", [] { return ps_ui_event_progress_ok(); });
+  bindOne("ps_ui_progress_reset_cancel", [](uint64_t opId) { return ps_ui_progress_reset_cancel(opId); });
+  bindOne("ps_ui_progress_request_cancel", [](uint64_t opId) { return ps_ui_progress_request_cancel(opId); });
+  bindOne("ps_ui_progress_is_cancelled", [](uint64_t opId) { return ps_ui_progress_is_cancelled(opId); });
 }
 
 const char *typeName(embed::HostType type) {
@@ -513,21 +524,30 @@ const char *typeName(embed::HostType type) {
   return "?";
 }
 
+bool isThreadSafeNativeUiFunction(std::string_view name) {
+  return name == "ps_ui_post_progress" || name == "ps_ui_progress_reset_cancel" ||
+         name == "ps_ui_progress_request_cancel" || name == "ps_ui_progress_is_cancelled";
+}
+
 } // namespace
 
-// Every UI function belongs to the thread that initialized the UI, so under VM threads a task on another thread
-// that calls one faults at the call ("<name> called off the main thread") before it reaches the backend.
+// Every UI function belongs to the thread that initialized the UI, except the thread-safe progress posting
+// and cancellation functions, which can be called from any thread (including worker threads).
 void bindNativeUi(embed::ScriptEngine &engine) {
   forEachBinding([&engine](const char *name, auto callable) {
     engine.bind(name, std::move(callable));
-    engine.setHostThreading(name, embed::HostThreading::MainThreadOnly);
+    engine.setHostThreading(name,
+                            isThreadSafeNativeUiFunction(name) ? embed::HostThreading::Reentrant
+                                                               : embed::HostThreading::MainThreadOnly);
   });
 }
 
 void bindNativeUi(embed::Script &script) {
   forEachBinding([&script](const char *name, auto callable) {
     script.bind(name, std::move(callable));
-    script.setHostThreading(name, embed::HostThreading::MainThreadOnly);
+    script.setHostThreading(name,
+                            isThreadSafeNativeUiFunction(name) ? embed::HostThreading::Reentrant
+                                                               : embed::HostThreading::MainThreadOnly);
   });
 }
 

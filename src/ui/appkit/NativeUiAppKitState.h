@@ -12,10 +12,12 @@
 #include "primec/ui/ProcessHost.h"
 #include "primec/ui/ScriptRunner.h"
 
+#include <atomic>
 #include <cstdint>
 #include <cstdlib>
 #include <deque>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -58,6 +60,9 @@ struct PendingEvent {
   int32_t clickCount = 0;
   int32_t key = 0;
   bool repeat = false;
+  int32_t progressPercent = 0;
+  bool progressDone = false;
+  bool progressOk = false;
 };
 
 struct WatchInfo {
@@ -119,8 +124,8 @@ struct LineSpot {
 };
 
 struct State {
-  bool initialized = false;
-  bool quitting = false;
+  std::atomic<bool> initialized{false};
+  std::atomic<bool> quitting{false};
   std::thread::id owner;
   uint64_t nextHandle = 1;
   std::unordered_map<uint64_t, NSWindow *> windows;
@@ -243,6 +248,8 @@ struct State {
   bool firstFrameDone = false;
   std::vector<std::string> recentAfterFirstFrame;
   size_t windowsAtFirstFrame = 0;
+  std::mutex progressCancelMutex;
+  std::unordered_set<uint64_t> cancelledOps;
 };
 
 // Core runtime state and shared utilities (NativeUiAppKit.mm).

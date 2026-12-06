@@ -121,7 +121,12 @@ enum {
   PS_UI_EVENT_TABLE_ROW_ACTIVATED = 23,
   /* The user chose a context menu item on a row of a multi-column table: ps_ui_event_widget() is the table,
    * ps_ui_event_window() its window, and ps_ui_event_text() is "<rowId>\x1F<itemId>". */
-  PS_UI_EVENT_TABLE_CONTEXT_MENU = 24
+  PS_UI_EVENT_TABLE_CONTEXT_MENU = 24,
+  /* A background operation posted progress via ps_ui_post_progress(): ps_ui_event_widget() is opId,
+   * ps_ui_event_command() is stepIndex, ps_ui_event_text() is detail, and
+   * ps_ui_event_progress_percent() / ps_ui_event_progress_done() / ps_ui_event_progress_ok() read
+   * percent, done and ok. */
+  PS_UI_EVENT_PROGRESS = 25
 };
 
 /* ps_ui_supports() features. */
@@ -266,6 +271,18 @@ int32_t ps_ui_event_command(void);
 /* The text of the event: the path of a PS_UI_EVENT_OPEN_FILE; "" for the other kinds. See the lifetime note
  * above. */
 const char *ps_ui_event_text(void);
+/* The fields of PS_UI_EVENT_PROGRESS; 0 / false for the other kinds. */
+int32_t ps_ui_event_progress_percent(void);
+bool ps_ui_event_progress_done(void);
+bool ps_ui_event_progress_ok(void);
+
+/* Thread-safe background progress posting & cancellation (safe from any thread) ----------------- */
+
+/* Posts a PS_UI_EVENT_PROGRESS event from any thread (including worker threads) to the main event loop. */
+bool ps_ui_post_progress(uint64_t opId, int32_t stepIndex, int32_t percent, const char *detail, bool done, bool ok);
+bool ps_ui_progress_reset_cancel(uint64_t opId);
+bool ps_ui_progress_request_cancel(uint64_t opId);
+bool ps_ui_progress_is_cancelled(uint64_t opId);
 
 /* Pointer and key events (PS_UI_FEATURE_INPUT_EVENTS) --------------------- */
 

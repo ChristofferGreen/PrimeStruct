@@ -11,6 +11,7 @@
 #include "primec/ui/NativeUi.h"
 #include "primec/ui/NativeUiHeadless.h"
 
+#include <atomic>
 #include <cstdint>
 #include <algorithm>
 #include <cstdlib>
@@ -19,9 +20,11 @@
 #include <functional>
 #include <memory>
 #include <map>
+#include <mutex>
 #include <set>
 #include <string>
 #include <thread>
+#include <unordered_set>
 #include <vector>
 
 namespace primec::ui::headless::detail {
@@ -247,7 +250,8 @@ struct Action {
     TextFieldSubmit,
     TableSelectRow,
     TableActivateRow,
-    TableContextMenu
+    TableContextMenu,
+    Progress
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
@@ -255,6 +259,9 @@ struct Action {
   std::string text;
   std::string second;
   InputFields input;
+  int32_t progressPercent = 0;
+  bool progressDone = false;
+  bool progressOk = false;
 };
 
 // A process the program started (ps_ui_process_start), as the headless backend keeps it: what it was asked, and what the
@@ -309,6 +316,9 @@ struct State {
   int32_t eventProcessStream = 0; // the PS_UI_PROCESS_* stream of a PS_UI_EVENT_PROCESS_OUTPUT
   int32_t eventProcessStatus = 0; // the status of a PS_UI_EVENT_PROCESS_EXIT
   bool eventProcessTimedOut = false;
+  int32_t eventProgressPercent = 0;
+  bool eventProgressDone = false;
+  bool eventProgressOk = false;
   std::string eventText;
   InputFields eventInput;
   std::map<uint64_t, int32_t> watches;            // widget -> PS_UI_WATCH_* bits (ps_ui_widget_watch)
@@ -369,9 +379,26 @@ inline bool validUtf8(const std::string &text) {
   return true;
 }
 
+struct ProgressBridge {
+  std::mutex mutex;
+  std::atomic<bool> initialized{false};
+  std::atomic<bool> quitting{false};
+  std::unordered_set<uint64_t> cancelledOps;
+};
+
+inline ProgressBridge &progressBridge() {
+  static ProgressBridge instance;
+  return instance;
+}
+
 inline State &state() {
   static State instance;
   return instance;
+}
+
+inline void enqueueAction(Action action) {
+  std::lock_guard<std::mutex> lock(progressBridge().mutex);
+  state().actions.push_back(std::move(action));
 }
 
 inline std::string quote(const char *text) {
@@ -474,6 +501,8 @@ inline const char *eventName(int32_t kind) {
     return "table_row_activated";
   case PS_UI_EVENT_TABLE_CONTEXT_MENU:
     return "table_context_menu";
+  case PS_UI_EVENT_PROGRESS:
+    return "progress";
   default:
     return "none";
   }
@@ -644,6 +673,9 @@ inline void setEvent(int32_t kind, uint64_t window = 0, uint64_t widget = 0, int
   s.eventProcessStream = 0;
   s.eventProcessStatus = 0;
   s.eventProcessTimedOut = false;
+  s.eventProgressPercent = 0;
+  s.eventProgressDone = false;
+  s.eventProgressOk = false;
   s.eventInput = InputFields{};
 }
 
@@ -665,9 +697,16 @@ inline bool deliverNextEvent() {
   if (!s.firstFramePlaced && deliverFirstFrame()) {
     return true;
   }
-  while (!s.actions.empty()) {
-    const Action action = std::move(s.actions.front());
-    s.actions.pop_front();
+  for (;;) {
+    Action action;
+    {
+      std::lock_guard<std::mutex> lock(progressBridge().mutex);
+      if (s.actions.empty()) {
+        break;
+      }
+      action = std::move(s.actions.front());
+      s.actions.pop_front();
+    }
     switch (action.kind) {
     case Action::Kind::Command:
       setEvent(PS_UI_EVENT_COMMAND, 0, 0, action.command);
@@ -927,6 +966,12 @@ inline bool deliverNextEvent() {
       }
       break;
     }
+    case Action::Kind::Progress:
+      setEvent(PS_UI_EVENT_PROGRESS, 0, action.handle, action.command, action.text);
+      s.eventProgressPercent = action.progressPercent;
+      s.eventProgressDone = action.progressDone;
+      s.eventProgressOk = action.progressOk;
+      return true;
     }
   }
   return deliverScriptEvent();

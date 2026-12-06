@@ -71,7 +71,7 @@ void pushInput(const std::string &entry, int32_t kind, uint64_t widget, InputFie
   a.command = kind;
   a.handle = widget;
   a.input = fields;
-  state().actions.push_back(std::move(a));
+  enqueueAction(std::move(a));
 }
 
 std::string joinedFields(uint64_t widget, std::initializer_list<int32_t> values) {

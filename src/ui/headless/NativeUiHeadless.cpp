@@ -40,8 +40,9 @@ bool ps_ui_init(const char *appName) {
   if (s.initialized) {
     return loggedFlag(call, false);
   }
-  s.initialized = true;
   s.owner = std::this_thread::get_id();
+  s.initialized = true;
+  progressBridge().initialized.store(true, std::memory_order_release);
   return loggedFlag(call, true);
 }
 
@@ -49,6 +50,7 @@ void ps_ui_quit(void) {
   const bool ok = usable();
   if (ok) {
     state().quitting = true;
+    progressBridge().quitting.store(true, std::memory_order_release);
   }
   logged("ps_ui_quit()", 0, ok ? "ok" : "failed");
 }
@@ -83,6 +85,81 @@ const char *ps_ui_event_text(void) {
   State &s = state();
   s.returnedText = usable() ? s.eventText : std::string();
   return logged("ps_ui_event_text()", s.returnedText.c_str(), quote(s.returnedText));
+}
+
+int32_t ps_ui_event_progress_percent(void) {
+  const State &s = state();
+  const int32_t value = usable() && s.eventKind == PS_UI_EVENT_PROGRESS ? s.eventProgressPercent : 0;
+  return logged("ps_ui_event_progress_percent()", value, std::to_string(value));
+}
+
+bool ps_ui_event_progress_done(void) {
+  const State &s = state();
+  const bool value = usable() && s.eventKind == PS_UI_EVENT_PROGRESS && s.eventProgressDone;
+  return loggedFlag("ps_ui_event_progress_done()", value);
+}
+
+bool ps_ui_event_progress_ok(void) {
+  const State &s = state();
+  const bool value = usable() && s.eventKind == PS_UI_EVENT_PROGRESS && s.eventProgressOk;
+  return loggedFlag("ps_ui_event_progress_ok()", value);
+}
+
+bool ps_ui_post_progress(uint64_t opId,
+                         int32_t stepIndex,
+                         int32_t percent,
+                         const char *detail,
+                         bool done,
+                         bool ok) {
+  ProgressBridge &bridge = progressBridge();
+  if (!bridge.initialized.load(std::memory_order_acquire) ||
+      bridge.quitting.load(std::memory_order_acquire) || opId == 0) {
+    return false;
+  }
+  Action action;
+  action.kind = Action::Kind::Progress;
+  action.handle = opId;
+  action.command = stepIndex;
+  action.text = detail != nullptr ? detail : "";
+  action.progressPercent = percent;
+  action.progressDone = done;
+  action.progressOk = ok;
+  std::lock_guard<std::mutex> lock(bridge.mutex);
+  if (!bridge.initialized.load(std::memory_order_relaxed) ||
+      bridge.quitting.load(std::memory_order_relaxed)) {
+    return false;
+  }
+  state().actions.push_back(std::move(action));
+  return true;
+}
+
+bool ps_ui_progress_reset_cancel(uint64_t opId) {
+  ProgressBridge &bridge = progressBridge();
+  if (!bridge.initialized.load(std::memory_order_acquire) || opId == 0) {
+    return false;
+  }
+  std::lock_guard<std::mutex> lock(bridge.mutex);
+  bridge.cancelledOps.erase(opId);
+  return true;
+}
+
+bool ps_ui_progress_request_cancel(uint64_t opId) {
+  ProgressBridge &bridge = progressBridge();
+  if (!bridge.initialized.load(std::memory_order_acquire) || opId == 0) {
+    return false;
+  }
+  std::lock_guard<std::mutex> lock(bridge.mutex);
+  bridge.cancelledOps.insert(opId);
+  return true;
+}
+
+bool ps_ui_progress_is_cancelled(uint64_t opId) {
+  ProgressBridge &bridge = progressBridge();
+  if (!bridge.initialized.load(std::memory_order_acquire) || opId == 0) {
+    return false;
+  }
+  std::lock_guard<std::mutex> lock(bridge.mutex);
+  return bridge.cancelledOps.count(opId) != 0;
 }
 
 uint64_t ps_ui_window_create(const char *title, int32_t width, int32_t height) {

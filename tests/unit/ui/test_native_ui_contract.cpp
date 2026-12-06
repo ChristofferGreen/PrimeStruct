@@ -91,6 +91,13 @@ TEST_CASE("contract: the ABI is version 0 and ps_ui_init starts the app once") {
   // Before ps_ui_init a call fails like a bad handle.
   CHECK(ps_ui_window_create("Early", 100, 100) == 0);
   CHECK(ps_ui_text_view_create() == 0);
+  CHECK_FALSE(ps_ui_post_progress(1, 0, 10, "early", false, true));
+  CHECK_FALSE(ps_ui_progress_reset_cancel(1));
+  CHECK_FALSE(ps_ui_progress_request_cancel(1));
+  CHECK_FALSE(ps_ui_progress_is_cancelled(1));
+  CHECK(ps_ui_event_progress_percent() == 0);
+  CHECK_FALSE(ps_ui_event_progress_done());
+  CHECK_FALSE(ps_ui_event_progress_ok());
   CHECK(ps_ui_init("Contract"));
   CHECK_FALSE(ps_ui_init("Contract again"));
   const int32_t platform = ps_ui_platform();
@@ -566,6 +573,49 @@ TEST_CASE("contract: text fields, tables, sheets and progress indicators reject 
   CHECK(ps_ui_text_area_set_text(area, "line1\nline2"));
   CHECK(std::string(ps_ui_text_area_get_text(area)) == "line1\nline2");
   CHECK_FALSE(ps_ui_text_area_set_text(0, "x"));
+}
+
+// ps_ui_post_progress, ps_ui_event_progress_*, ps_ui_progress_*_cancel
+TEST_CASE("contract: progress bridge and cancellation enforce opId and thread rules") {
+  ContractApp app;
+  CHECK(ps_ui_event_progress_percent() == 0);
+  CHECK_FALSE(ps_ui_event_progress_done());
+  CHECK_FALSE(ps_ui_event_progress_ok());
+
+  CHECK_FALSE(ps_ui_post_progress(0, 0, 10, "bad", false, true));
+  CHECK_FALSE(ps_ui_progress_reset_cancel(0));
+  CHECK_FALSE(ps_ui_progress_request_cancel(0));
+  CHECK_FALSE(ps_ui_progress_is_cancelled(0));
+
+  CHECK(ps_ui_progress_reset_cancel(7));
+  CHECK_FALSE(ps_ui_progress_is_cancelled(7));
+  CHECK(ps_ui_progress_request_cancel(7));
+  CHECK(ps_ui_progress_is_cancelled(7));
+  CHECK(ps_ui_progress_reset_cancel(7));
+  CHECK_FALSE(ps_ui_progress_is_cancelled(7));
+
+  bool postedOffThread = false;
+  bool resetOffThread = false;
+  bool requestOffThread = false;
+  bool cancelledOffThread = false;
+  CHECK(app.backend.callFromSecondThread([&] {
+    resetOffThread = ps_ui_progress_reset_cancel(11);
+    requestOffThread = ps_ui_progress_request_cancel(11);
+    cancelledOffThread = ps_ui_progress_is_cancelled(11);
+    postedOffThread = ps_ui_post_progress(11, 1, 40, "worker", false, true);
+  }).empty());
+  CHECK(resetOffThread);
+  CHECK(requestOffThread);
+  CHECK(cancelledOffThread);
+  CHECK(postedOffThread);
+  CHECK(ps_ui_progress_is_cancelled(11));
+
+  CHECK(app.backend.callFromSecondThread([] { (void)ps_ui_event_progress_percent(); }) ==
+        "ui call off the main thread: ps_ui_event_progress_percent");
+  CHECK(app.backend.callFromSecondThread([] { (void)ps_ui_event_progress_done(); }) ==
+        "ui call off the main thread: ps_ui_event_progress_done");
+  CHECK(app.backend.callFromSecondThread([] { (void)ps_ui_event_progress_ok(); }) ==
+        "ui call off the main thread: ps_ui_event_progress_ok");
 }
 
 TEST_SUITE_END();

@@ -5,9 +5,11 @@
 
 #include "third_party/doctest.h"
 
+#include <atomic>
 #include <cmath>
 #include <limits>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace headless = primec::ui::headless;
@@ -395,6 +397,126 @@ main() {
   const auto result = script.run();
   REQUIRE_MESSAGE(result.ok, result.diagnostics);
   CHECK(result.exitCode == 11);
+}
+
+TEST_CASE("headless progress event bridge posts from background threads and tracks cancellation") {
+  headless::reset();
+  REQUIRE(ps_ui_init("ProgressBridge"));
+
+  constexpr uint64_t OpA = 42;
+  constexpr uint64_t OpB = 99;
+  CHECK(ps_ui_progress_reset_cancel(OpA));
+  CHECK_FALSE(ps_ui_progress_is_cancelled(OpA));
+
+  std::atomic<bool> stepPosted{false};
+  std::atomic<bool> sawCancel{false};
+
+  std::thread worker([&]() {
+    CHECK(ps_ui_post_progress(OpA, 0, 25, "Fetching", false, true));
+    CHECK(ps_ui_post_progress(OpA, 1, 50, nullptr, false, true));
+    stepPosted.store(true, std::memory_order_release);
+    while (!ps_ui_progress_is_cancelled(OpA)) {
+      std::this_thread::yield();
+    }
+    sawCancel.store(true, std::memory_order_release);
+    CHECK(ps_ui_post_progress(OpA, 2, 50, "Cancelled", true, false));
+    CHECK(ps_ui_post_progress(OpB, 0, 100, "Done", true, true));
+  });
+
+  while (!stepPosted.load(std::memory_order_acquire)) {
+    std::this_thread::yield();
+  }
+  CHECK(ps_ui_progress_request_cancel(OpA));
+  CHECK(ps_ui_progress_is_cancelled(OpA));
+  worker.join();
+  CHECK(sawCancel.load(std::memory_order_acquire));
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_PROGRESS);
+  CHECK(ps_ui_event_widget() == OpA);
+  CHECK(ps_ui_event_command() == 0);
+  CHECK(ps_ui_event_progress_percent() == 25);
+  CHECK(std::string(ps_ui_event_text()) == "Fetching");
+  CHECK_FALSE(ps_ui_event_progress_done());
+  CHECK(ps_ui_event_progress_ok());
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_PROGRESS);
+  CHECK(ps_ui_event_widget() == OpA);
+  CHECK(ps_ui_event_command() == 1);
+  CHECK(ps_ui_event_progress_percent() == 50);
+  CHECK(std::string(ps_ui_event_text()).empty());
+  CHECK_FALSE(ps_ui_event_progress_done());
+  CHECK(ps_ui_event_progress_ok());
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_PROGRESS);
+  CHECK(ps_ui_event_widget() == OpA);
+  CHECK(ps_ui_event_command() == 2);
+  CHECK(ps_ui_event_progress_percent() == 50);
+  CHECK(std::string(ps_ui_event_text()) == "Cancelled");
+  CHECK(ps_ui_event_progress_done());
+  CHECK_FALSE(ps_ui_event_progress_ok());
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_PROGRESS);
+  CHECK(ps_ui_event_widget() == OpB);
+  CHECK(ps_ui_event_command() == 0);
+  CHECK(ps_ui_event_progress_percent() == 100);
+  CHECK(std::string(ps_ui_event_text()) == "Done");
+  CHECK(ps_ui_event_progress_done());
+  CHECK(ps_ui_event_progress_ok());
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  CHECK(ps_ui_event_progress_percent() == 0);
+  CHECK_FALSE(ps_ui_event_progress_done());
+  CHECK_FALSE(ps_ui_event_progress_ok());
+
+  CHECK(ps_ui_progress_reset_cancel(OpA));
+  CHECK_FALSE(ps_ui_progress_is_cancelled(OpA));
+  ps_ui_quit();
+}
+
+TEST_CASE("stdlib wrappers and AppHandlers dispatch PS_UI_EVENT_PROGRESS and cancellation") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_progress_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/native/*
+
+[struct]
+ProgressState() {
+  [i32 mut] score{0i32}
+
+  [mut effects(heap_alloc)]
+  onProgress([ProgressEvent] ev) {
+    if(ev.opId == 77u64 && ev.stepIndex == 3i32 && ev.percent == 80i32 &&
+       ev.detail.equalsText("Building") && ev.done && ev.ok) {
+      this.score = this.score + 100i32
+    }
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StdlibProgress")}
+  [AppHandlers<ProgressState> mut] handlers{AppHandlers<ProgressState>{[state] ProgressState{}}}
+  handlers.onProgress([]([Reference<ProgressState>] s, [ProgressEvent] ev) { s.onProgress(ev) })
+  if(app.resetProgressCancel(77u64) && !app.isProgressCancelled(77u64)) {
+    handlers.state.score = handlers.state.score + 1i32
+  }
+  if(app.requestProgressCancel(77u64) && app.isProgressCancelled(77u64)) {
+    handlers.state.score = handlers.state.score + 10i32
+  }
+  if(app.resetProgressCancel(77u64) && !app.isProgressCancelled(77u64)) {
+    handlers.state.score = handlers.state.score + 1000i32
+  }
+  app.postProgress(77u64, 3i32, 80i32, stringFrom("Building"), true, true)
+  app.run(handlers)
+  return(handlers.state.score)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+  headless::reset();
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 1111);
 }
 
 TEST_SUITE_END();

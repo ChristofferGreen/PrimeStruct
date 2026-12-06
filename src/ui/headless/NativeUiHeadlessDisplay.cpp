@@ -23,11 +23,12 @@ void pushDisplayClick(uint64_t displayHandle, std::string id) {
   action.kind = Action::Kind::DisplayClick;
   action.handle = displayHandle;
   action.text = std::move(id);
-  state().actions.push_back(std::move(action));
+  enqueueAction(std::move(action));
 }
 
 void pushDisplayResize(uint64_t displayHandle, int32_t width) {
   recordScenario("dresize:" + std::to_string(displayHandle) + ":" + std::to_string(width));
+  std::lock_guard<std::mutex> lock(progressBridge().mutex);
   for (Action &waiting : state().actions) {
     if (waiting.kind == Action::Kind::DisplayResize && waiting.handle == displayHandle) {
       waiting.command = width;

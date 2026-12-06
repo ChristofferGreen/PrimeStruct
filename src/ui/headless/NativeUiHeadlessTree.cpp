@@ -36,7 +36,7 @@ void push(Action::Kind kind,
   action.text = std::move(text);
   action.command = command;
   action.second = std::move(second);
-  state().actions.push_back(std::move(action));
+  enqueueAction(std::move(action));
 }
 } // namespace
 
