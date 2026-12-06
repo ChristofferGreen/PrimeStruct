@@ -671,4 +671,370 @@ main() {
   }
 }
 
+TEST_CASE("assign rejects mismatched generic struct specializations across target shapes") {
+  const std::string boxDef = R"(
+[struct]
+Box<T>() {
+  [T] value
+}
+)";
+  SUBCASE("local Name target") {
+    const std::string source = boxDef + R"(
+[return<int>]
+main() {
+  [Box<i32> mut] box{Box<i32>{1i32}}
+  assign(box, Box<string>{"hi"utf8})
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+  SUBCASE("struct field target") {
+    const std::string source = boxDef + R"(
+[struct]
+Holder() {
+  [Box<i32> mut] box{Box<i32>{1i32}}
+}
+
+[return<int>]
+main() {
+  [Holder mut] holder{Holder{}}
+  assign(holder.box, Box<string>{"hi"utf8})
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+  SUBCASE("dereference target") {
+    const std::string source = boxDef + R"(
+[return<int>]
+main() {
+  [Box<i32> mut] box{Box<i32>{1i32}}
+  [Pointer<Box<i32>> mut] ptr{location(box)}
+  assign(dereference(ptr), Box<string>{"hi"utf8})
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+  SUBCASE("indexed array target") {
+    const std::string source = boxDef + R"(
+[return<int>]
+main() {
+  [array<Box<i32>> mut] items{array<Box<i32>>(Box<i32>{1i32})}
+  assign(at(items, 0i32), Box<string>{"hi"utf8})
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+}
+
+TEST_CASE("assign rejects scalar and non-scalar mixes across target shapes") {
+  const std::string itemDef = R"(
+[struct]
+Item() {
+  [i32 mut] count{1i32}
+}
+)";
+  SUBCASE("struct assigned scalar") {
+    const std::string source = itemDef + R"(
+[return<int>]
+main() {
+  [Item mut] item{Item{}}
+  assign(item, 42i32)
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+  SUBCASE("scalar assigned string") {
+    const std::string source = R"(
+[return<int>]
+main() {
+  [i32 mut] value{1i32}
+  assign(value, "hi"utf8)
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch: expected i32, got string") != std::string::npos);
+  }
+  SUBCASE("string assigned scalar") {
+    const std::string source = R"(
+[return<int>]
+main() {
+  [string mut] text{"ok"utf8}
+  assign(text, 42i32)
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch: expected string, got i32") != std::string::npos);
+  }
+  SUBCASE("scalar assigned struct") {
+    const std::string source = itemDef + R"(
+[return<int>]
+main() {
+  [i32 mut] value{1i32}
+  assign(value, Item{})
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+  SUBCASE("field struct assigned scalar") {
+    const std::string source = itemDef + R"(
+[struct]
+Holder() {
+  [Item mut] item{Item{}}
+}
+
+[return<int>]
+main() {
+  [Holder mut] holder{Holder{}}
+  assign(holder.item, 42i32)
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+  SUBCASE("deref struct assigned scalar") {
+    const std::string source = itemDef + R"(
+[return<int>]
+main() {
+  [Item mut] item{Item{}}
+  [Pointer<Item> mut] ptr{location(item)}
+  assign(dereference(ptr), 42i32)
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+}
+
+TEST_CASE("assign rejects mismatched container element types across target shapes") {
+  SUBCASE("builtin vector<f32> to vector<i32>") {
+    const std::string source = R"(
+import /std/collections/*
+
+[effects(heap_alloc), return<int>]
+main() {
+  [vector<i32> mut] values{vector<i32>(1)}
+  values = vector<f32>(1.0f32)
+  return(0)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+  SUBCASE("stdlib Vector<f32> to Vector<i32>") {
+    const std::string source = R"(
+import /std/collections/*
+
+[effects(heap_alloc), return<int>]
+main() {
+  [Vector<i32> mut] values{Vector<i32>{}}
+  values = Vector<f32>{}
+  return(0)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+  SUBCASE("field vector<f32> to vector<i32>") {
+    const std::string source = R"(
+import /std/collections/*
+
+[struct]
+Holder() {
+  [vector<i32> mut] values{vector<i32>(1)}
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [Holder mut] holder{Holder{}}
+  holder.values = vector<f32>(1.0f32)
+  return(0)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+  SUBCASE("array<f32> to array<i32>") {
+    const std::string source = R"(
+[return<int>]
+main() {
+  [array<i32> mut] values{array<i32>(1i32)}
+  assign(values, array<f32>(1.0f32))
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch") != std::string::npos);
+  }
+}
+
+TEST_CASE("assign rejects mismatched non-Name targets for fields dereferences and indices") {
+  SUBCASE("field scalar mismatch") {
+    const std::string source = R"(
+[struct]
+Holder() {
+  [i32 mut] count{1i32}
+}
+
+[return<int>]
+main() {
+  [Holder mut] holder{Holder{}}
+  assign(holder.count, "hi"utf8)
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch: expected i32, got string") != std::string::npos);
+  }
+  SUBCASE("deref scalar mismatch") {
+    const std::string source = R"(
+[return<int>]
+main() {
+  [i32 mut] value{1i32}
+  [Pointer<i32> mut] ptr{location(value)}
+  assign(dereference(ptr), "hi"utf8)
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch: expected i32, got string") != std::string::npos);
+  }
+  SUBCASE("indexed array scalar mismatch") {
+    const std::string source = R"(
+[return<int>]
+main() {
+  [array<i32> mut] values{array<i32>(1i32)}
+  assign(at(values, 0i32), 2.5f32)
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch: expected i32, got f32") != std::string::npos);
+  }
+  SUBCASE("indexed vector string mismatch") {
+    const std::string source = R"(
+import /std/collections/*
+
+[effects(heap_alloc), return<int>]
+main() {
+  [vector<i32> mut] values{vector<i32>(1)}
+  values[0] = "hi"
+  return(0)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch: expected i32, got string") != std::string::npos);
+  }
+  SUBCASE("soa field view element mismatch") {
+    const std::string source = R"(
+import /std/collections/soa/*
+
+[struct reflect]
+Particle() {
+  [i32] x{1}
+  [i32] y{2}
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [SoaVector<Particle> mut] values{soaVectorNew<Particle>()}
+  push(values, Particle(7, 8))
+  values.y()[0] = "hi"
+  return(0)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("assign value type mismatch: expected i32, got string") != std::string::npos);
+  }
+}
+
+TEST_CASE("assign accepts matching generic structs containers and adapted literals") {
+  SUBCASE("matching generic struct across Name field deref and index") {
+    const std::string source = R"(
+import /std/collections/*
+
+[struct]
+Box<T>() {
+  [T mut] value
+}
+
+[struct]
+Holder() {
+  [Box<i32> mut] box{Box<i32>{1}}
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [Box<i32> mut] box{Box<i32>{1}}
+  box = Box<i32>{2}
+  [Holder mut] holder{Holder{}}
+  holder.box = Box<i32>{3}
+  [Pointer<Box<i32>> mut] ptr{location(box)}
+  *ptr = Box<i32>{4}
+  [array<Box<i32>> mut] items{array<Box<i32>>(Box<i32>{5})}
+  items[0] = Box<i32>{6}
+  return(plus(box.value, items[0].value))
+}
+)";
+    std::string error;
+    CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+  }
+  SUBCASE("matching containers and adapted literals") {
+    const std::string source = R"(
+import /std/collections/*
+
+[effects(heap_alloc), return<int>]
+main() {
+  [vector<i32> mut] v1{vector<i32>(1)}
+  v1 = vector<i32>(2, 3)
+  [Vector<i32> mut] v2{Vector<i32>{}}
+  v2 = vector<i32>(4)
+  [i64 mut] a{1i64}
+  a = 5
+  [u8 mut] b{1u8}
+  b = 5
+  [f64 mut] c{1.0f64}
+  c = 5
+  return(convert<int>(a))
+}
+)";
+    std::string error;
+    CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+  }
+}
+
 TEST_SUITE_END();

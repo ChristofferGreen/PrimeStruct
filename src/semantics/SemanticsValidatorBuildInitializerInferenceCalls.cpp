@@ -394,7 +394,8 @@ bool SemanticsValidator::inferBuiltinPointerBinding(const Expr &expr,
     std::string opName;
     if (getBuiltinOperatorName(candidate, opName) && (opName == "plus" || opName == "minus") &&
         candidate.args.size() == 2) {
-      if (isPointerLikeExpr(candidate.args[1], params, locals)) {
+      if (!isPointerExpr(candidate.args.front(), params, locals) ||
+          isPointerLikeExpr(candidate.args[1], params, locals)) {
         return false;
       }
       return resolvePointerTargetType(candidate.args.front(), targetOut);
@@ -442,7 +443,8 @@ bool SemanticsValidator::inferBuiltinPointerBinding(const Expr &expr,
         expr.args.size() != 2) {
       return false;
     }
-    if (isPointerLikeExpr(expr.args[1], params, locals)) {
+    if (!isPointerExpr(expr.args.front(), params, locals) ||
+        isPointerLikeExpr(expr.args[1], params, locals)) {
       return false;
     }
     if (!resolvePointerTargetType(expr.args.front(), targetType)) {

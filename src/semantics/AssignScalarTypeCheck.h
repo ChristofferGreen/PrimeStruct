@@ -7,12 +7,21 @@
 
 namespace primec::semantics {
 
-// The diagnostic for `assign(target, value)` when the target and the value are both primitive scalars
-// (`i32`, `i64`, `u64`, `u8`, `f32`, `f64`, `bool`) of different types: `assign value type mismatch: expected i64,
-// got f64`. Returns nothing when either kind is not a primitive scalar (a struct, a collection, a software numeric
-// or an unknown kind is checked elsewhere) or when the two are the same. `targetKind` is what the validator infers for
-// the target; when that is unknown (`*this.kept` through a `Reference<T>` field) `referenceFieldKind`, the element
-// type of the field, stands in for it.
+// Returns the display name for a scalar, string, void, or non-scalar ReturnKind,
+// or nullptr when the kind is Unknown.
+const char *assignKindDisplayName(ReturnKind kind);
+
+// Returns true when `expected` is a software numeric kind (`integer`, `decimal`,
+// `complex`) that accepts `actual` without loss.
+bool isSoftwareNumericAssignCompatible(ReturnKind expected, ReturnKind actual);
+
+// The diagnostic for `assign(target, value)` when `target` and `value` have known
+// incompatible `ReturnKind`s (e.g., mismatched scalars, `string` vs scalar,
+// scalar vs `non-scalar`, or `void`). Returns nothing when either kind is `Unknown`,
+// when both are `Array` (composite/struct types checked structurally elsewhere),
+// or when the kinds are compatible. `targetKind` is what the validator infers for
+// the target; when that is unknown (`*this.kept` through a `Reference<T>` field),
+// `referenceFieldKind` stands in for it.
 std::optional<std::string> assignScalarTypeMismatchMessage(ReturnKind targetKind,
                                                           ReturnKind referenceFieldKind,
                                                           ReturnKind actual);

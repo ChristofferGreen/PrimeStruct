@@ -2979,6 +2979,7 @@ are left unarchived.
 | TODO-6837 | `VmHeapCore::reallocateRemote` releases `owner->lock_` before copying bytes/slots | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6838 | Copying `SymbolInterner` leaves `string_view` keys dangling into the source `storage_` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6839 | VM host-call `Text` marshaling scans past the live byte region to the end of the arena | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
+| TODO-6840 | Assignment type checking accepts mismatched generic structs, scalar/non-scalar mixes, and unchecked non-`Na... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 
 <!-- INDEX-END -->
 

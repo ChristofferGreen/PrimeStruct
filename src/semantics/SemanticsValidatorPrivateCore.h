@@ -401,6 +401,13 @@
   bool checkIndexedAssignmentTarget(const std::vector<ParameterInfo> &params,
                                     const std::unordered_map<std::string, BindingInfo> &locals,
                                     const Expr &expr);
+  bool validateAssignmentValueType(const std::vector<ParameterInfo> &params,
+                                   const std::unordered_map<std::string, BindingInfo> &locals,
+                                   const Expr &expr,
+                                   const std::string &explicitTargetTypeText,
+                                   ReturnKind referenceFieldKind,
+                                   const Expr *soaFieldViewReceiver = nullptr,
+                                   const std::string &soaFieldViewName = {});
   bool checkBuiltinVectorMutation(const std::vector<ParameterInfo> &params,
                                   const std::unordered_map<std::string, BindingInfo> &locals,
                                   const Expr &expr);

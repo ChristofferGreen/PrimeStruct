@@ -1,5 +1,4 @@
 #include "SemanticsValidator.h"
-#include "AssignScalarTypeCheck.h"
 #include "SemanticsFieldModifiers.h"
 #include "SemanticsReadOnlyRoots.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
@@ -687,7 +686,11 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
       std::string root;
       return resolveFieldTargetRootName(candidate, root) && root == rootName;
     };
-    auto validateMutableFieldAccessTarget = [&](const Expr &fieldTarget) -> bool {
+    std::string explicitTargetTypeText;
+    const Expr *assignSoaFieldViewReceiver = nullptr;
+    std::string assignSoaFieldViewName;
+    auto validateMutableFieldAccessTarget = [&](const Expr &fieldTarget,
+                                                std::string *fieldTypeTextOut = nullptr) -> bool {
       if (fieldTarget.kind != Expr::Kind::Call || !fieldTarget.isFieldAccess ||
           fieldTarget.args.size() != 1) {
         return failMutationBorrowDiagnostic("assign target must be a mutable binding");
@@ -731,6 +734,9 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
       }
       if (const auto message = fieldAssignmentDiagnostic(fieldBinding, fieldTarget.name)) {
         return failMutationBorrowDiagnostic(*message);
+      }
+      if (fieldTypeTextOut != nullptr) {
+        *fieldTypeTextOut = expectedBindingTypeText(fieldBinding);
       }
       // A field is written through its root; a read-only root (a non-`mut` local, a `[T]` parameter, the
       // `this` of a method that is not `[mut]`) cannot change, whatever the field says. A lifecycle helper
@@ -806,31 +812,8 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
       if (hasActiveBorrowForBinding(target.name)) {
         return failBorrowedByLiveSink(target.name);
       }
-      const BindingInfo *targetBinding = findParamBinding(params, target.name);
-      if (targetBinding == nullptr) {
-        auto targetIt = locals.find(target.name);
-        if (targetIt != locals.end()) {
-          targetBinding = &targetIt->second;
-        }
-      }
-      if (targetBinding != nullptr && targetBinding->typeTemplateArg.empty()) {
-        const std::string expectedStruct = resolveStructTypePath(
-            normalizeBindingTypeName(targetBinding->typeName),
-            expr.namespacePrefix, structNames_);
-        if (!expectedStruct.empty()) {
-          const std::string actualStruct =
-              inferStructReturnPath(expr.args[1], params, locals);
-          if (structNames_.count(actualStruct) > 0 &&
-            actualStruct.substr(0, actualStruct.find("__t")) !=
-                expectedStruct.substr(0, expectedStruct.find("__t"))) {
-            return failMutationBorrowDiagnostic(
-                "assign value type mismatch: expected " + expectedStruct +
-                ", got " + actualStruct);
-          }
-        }
-      }
     } else if (target.kind == Expr::Kind::Call && target.isFieldAccess) {
-      if (!validateMutableFieldAccessTarget(target)) {
+      if (!validateMutableFieldAccessTarget(target, &explicitTargetTypeText)) {
         return false;
       }
     } else if (target.kind == Expr::Kind::Call) {
@@ -859,6 +842,8 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
           if (!validateExpr(params, locals, target)) {
             return false;
           }
+          assignSoaFieldViewReceiver = fieldViewReceiver;
+          assignSoaFieldViewName = fieldViewName;
         } else
         if (!isVectorOrArrayIndexedTarget(collectionTarget)) {
           return failMutationBorrowDiagnostic(
@@ -887,6 +872,8 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
           if (!validateExpr(params, locals, target)) {
             return false;
           }
+          assignSoaFieldViewReceiver = fieldViewReceiver;
+          assignSoaFieldViewName = fieldViewName;
           if (!checkIndexedAssignmentTarget(params, locals, expr)) {
             return false;
           }
@@ -919,6 +906,7 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
               return failMutationBorrowDiagnostic(*message);
             }
             throughReferenceField = true;
+            explicitTargetTypeText = referenceField.typeTemplateArg;
             referenceFieldKind =
                 returnKindForTypeName(normalizeBindingTypeName(referenceField.typeTemplateArg));
           }
@@ -1118,11 +1106,14 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
     if (!validateExpr(params, locals, expr.args[1])) {
       return false;
     }
-    if (const auto message =
-            assignScalarTypeMismatchMessage(inferExprReturnKind(target, params, locals),
-                                            referenceFieldKind,
-                                            inferExprReturnKind(expr.args[1], params, locals))) {
-      return failMutationBorrowDiagnostic(*message);
+    if (!validateAssignmentValueType(params,
+                                     locals,
+                                     expr,
+                                     explicitTargetTypeText,
+                                     referenceFieldKind,
+                                     assignSoaFieldViewReceiver,
+                                     assignSoaFieldViewName)) {
+      return false;
     }
     if (targetIsName) {
       currentValidationState_.movedBindings.erase(target.name);
