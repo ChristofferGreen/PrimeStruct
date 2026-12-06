@@ -1173,6 +1173,42 @@ TEST_CASE("validateIrModule rejects huge LoadLocal slot indices without OOM") {
     CHECK_MESSAGE(error.find("local-slot analysis exceeds supported limit") != std::string::npos,
                   error);
   }
+  {
+    const uint64_t overSlotCap = uint64_t{1} << 20;
+    primec::IrModule module =
+        moduleOf(assemble({"PushI64 0", "Call 1", "Pop", "PushI32 0", "ReturnI32"}));
+    primec::IrFunction callee;
+    callee.name = "/callee";
+    callee.parameterCount = 1;
+    callee.instructions = {{primec::IrOpcode::AddressOfLocal, 0},
+                           {primec::IrOpcode::Pop, 0},
+                           {primec::IrOpcode::LoadLocal, overSlotCap},
+                           {primec::IrOpcode::ReturnI64, 0}};
+    module.functions.push_back(std::move(callee));
+    std::string error;
+    CHECK_FALSE(primec::validateIrModule(module, primec::IrValidationTarget::Vm, error));
+    CHECK_MESSAGE(error.find("local-slot analysis exceeds supported limit") != std::string::npos,
+                  error);
+  }
+}
+
+TEST_CASE("validateIrModule allows large local frames within byte budget") {
+  primec::IrModule module =
+      moduleOf(assemble({"PushI64 0", "Call 1", "Pop", "PushI32 0", "ReturnI32"}));
+  primec::IrFunction callee;
+  callee.name = "/callee";
+  callee.parameterCount = 1;
+  callee.instructions.push_back({primec::IrOpcode::AddressOfLocal, 0});
+  callee.instructions.push_back({primec::IrOpcode::Pop, 0});
+  for (uint64_t i = 0; i < 3000; ++i) {
+    callee.instructions.push_back({primec::IrOpcode::Jump, callee.instructions.size() + 1});
+  }
+  callee.instructions.push_back({primec::IrOpcode::LoadLocal, 25000});
+  callee.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
+  module.functions.push_back(std::move(callee));
+
+  std::string error;
+  CHECK_MESSAGE(primec::validateIrModule(module, primec::IrValidationTarget::Vm, error), error);
 }
 
 TEST_CASE("SextI32 is folded on constants and dropped after canonical values") {

@@ -20,14 +20,19 @@ constexpr uint8_t MinOpcode = IrOpcodeMin;
 constexpr uint8_t MaxOpcode = IrOpcodeMax;
 constexpr uint64_t MaxGlslLocalIndex = 1023;
 constexpr uint32_t MaxCallParameterCount = 4096;
-constexpr uint64_t MaxValidationLocalBitCells = 64ull * 1024ull * 1024ull;
+constexpr uint64_t MaxValidationLocalSlots = 1ull << 20;
+constexpr uint64_t MaxValidationLocalAnalysisBytes = 512ull * 1024ull * 1024ull;
 
 bool exceedsValidationLocalBitBudget(size_t blockCount, uint64_t frameSlots) {
+  if (frameSlots > MaxValidationLocalSlots) {
+    return true;
+  }
   if (frameSlots == 0 || blockCount == 0) {
     return false;
   }
-  return frameSlots > MaxValidationLocalBitCells ||
-         static_cast<uint64_t>(blockCount) > MaxValidationLocalBitCells / frameSlots;
+  const uint64_t wordsPerBlock = (frameSlots + 63u) / 64u;
+  const uint64_t bytesPerBlock = wordsPerBlock * sizeof(uint64_t);
+  return static_cast<uint64_t>(blockCount) > MaxValidationLocalAnalysisBytes / bytesPerBlock;
 }
 constexpr uint64_t KnownEffectMask =
     EffectIoOut | EffectIoErr | EffectHeapAlloc | EffectPathSpaceNotify | EffectPathSpaceInsert |
