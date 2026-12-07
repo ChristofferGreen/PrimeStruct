@@ -647,9 +647,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-6948: Expand stories for word groups 1 to 15 into 15-25 line graded dialogues/narratives with 4-5 questions each
+- [~] TODO-6948: Expand stories for word groups 1 to 15 into 15-25 line graded dialogues/narratives with 4-5 questions each
   - owner: ai
   - status: ready
+  - claimed_by: sbs-c (worktree-agent-ae00f35641a7e17a4), 2026-12-07
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first content (non-audio)
   - parallel_track: hsk1-tutor
