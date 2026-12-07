@@ -139,7 +139,6 @@ of sync with them.
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6800 | A container whose course failed shows Up with a 502, but the exit path does not linger | ready | hsk1-tutor |
-| TODO-6898 | The session mix still picks the use sentence twice | ready | hsk1-tutor |
 | TODO-6835 | A deploy takes StepByStep down for about 40 s while the new container loads | ready | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
@@ -1489,19 +1488,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - engine_check: a met food or drink noun gets an answer question naming a met verb that accepts it; 茶 right, a word the verb refuses wrong
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
-
-- [~] TODO-6898: The session mix still picks the use sentence twice
-  - owner: ai
-  - status: ready
-  - claimed_by: agent-6591 (worktree-agent-a910c9576b3986b58), 2026-12-07
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor sentence practice (found finishing TODO-6897)
-  - parallel_track: hsk1-tutor
-  - scope: `tutor_next` (engine_tutor.prime) chooses a use word with `pick_due_use_word` or `pick_use_word` (engine_use.prime), which run `pick_sentence_for_use` to see that a sentence fits, and then calls `word_ask(..., 2)`, which picks the same sentence again. TODO-6897 made the word page and the word run pick once (`WordStep`, `word_ask_step`); give the two session-mix pickers the same shape (return the `WordStep` with its choice) so a session use question picks once.
-  - acceptance:
-    - a use question of the session mix runs one sentence pick, and its CPU time before and after is in the result
-  - stop_rule: the session mix's second pick only; the scan over candidate words is a separate concern.
-  - repro: for the learner of TODO-6881 with no word run, open `/tutor` until a use question comes: `pick_due_use_word` picks, then `word_ask` picks again (read engine_tutor.prime lines 245 to 260).
 
 - [ ] TODO-6835: A deploy takes StepByStep down for about 40 s while the new container loads
   - owner: ai

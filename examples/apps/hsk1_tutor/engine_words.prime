@@ -207,11 +207,13 @@ pick_word_track([Learner] learner, [Course] course, [i64] day) {
 }
 
 // The track a word question asks (`direction`, -1 for none) and, for the use track (2), the sentence already picked for it,
-// so `word_ask_step` asks it without picking again: one sentence pick per request (TODO-6897).
+// so `word_ask_step` asks it without picking again: one sentence pick per request (TODO-6897). A picker that also chooses the
+// word (the session mix's `pick_due_use_word`, TODO-6898) sets its vocabulary `index`.
 [struct]
 WordStep() {
   [i32 mut] direction{-1}
   [SentenceChoice mut] choice{SentenceChoice{}}
+  [i32 mut] index{-1}
 }
 
 // The step to practise for `index` when the learner asks for the word: a due track, else the one with fewer delayed

@@ -360,20 +360,20 @@ earliest_due_word_day([Learner] learner, [Course] course, [i64] day) {
   return(earliest)
 }
 
-// The word of the earliest due use track that is due before `before` and has a sentence that fits it; -1 when none. The
-// session mix passes the earliest due day of recognition and recall, so due reviews of all three tracks come back in due
-// order and a use track is not starved by them (TODO-6592).
-[i32 effects(heap_alloc)]
+// The use step of the earliest due use track that is due before `before` and has a sentence that fits it, with that sentence
+// already picked (TODO-6898); `index` is -1 when none. The session mix passes the earliest due day of recognition and recall, so
+// due reviews of all three tracks come back in due order and a use track is not starved by them (TODO-6592).
+[WordStep effects(heap_alloc)]
 pick_due_use_word([Learner] learner, [Course] course, [i64] day, [i64] before) {
-  [i32 mut] best{-1}
-  [i64 mut] bestDue{0i64}
+  [WordStep mut] best{WordStep{}}
+  [i64 mut] bestDue{0}
   for([i32 mut] n{0}; n < learner.words.count(); ++n) {
     if(learner.words[n].direction == 2 && learner.words[n].dueDay <= day && learner.words[n].dueDay < before &&
-       (best < 0 || learner.words[n].dueDay < bestDue)) {
+       (best.index < 0 || learner.words[n].dueDay < bestDue)) {
       [i32] index{vocab_index(course.vocabulary, learner.words[n].hanzi.view())}
       [SentenceChoice] choice{pick_sentence_for_use(learner, course, learner.words[n].hanzi.view())}
       if(index >= 0 && choice.found) {
-        best = index
+        best = WordStep{[direction] 2, [choice] choice, [index] index}
         bestDue = learner.words[n].dueDay
       }
     }
@@ -381,12 +381,12 @@ pick_due_use_word([Learner] learner, [Course] course, [i64] day, [i64] before) {
   return(best)
 }
 
-// The first word that has a recall answer and a use track to ask (never asked, or due), and a sentence that fits it; -1 when
-// none. The session mix asks it as one question.
-[i32 effects(heap_alloc)]
+// The use step of the first word that has a recall answer and a use track to ask (never asked, or due), with the sentence that
+// fits it; `index` is -1 when none. The session mix asks it as one question.
+[WordStep effects(heap_alloc)]
 pick_use_word([Learner] learner, [Course] course, [i64] day) {
-  [i32] best{pick_due_use_word(learner, course, day, day + 1)}
-  if(best >= 0) {
+  [WordStep] best{pick_due_use_word(learner, course, day, day + 1)}
+  if(best.index >= 0) {
     return(best)
   }
   for([i32 mut] n{0}; n < learner.words.count(); ++n) {
@@ -396,12 +396,12 @@ pick_use_word([Learner] learner, [Course] course, [i64] day) {
       if(index >= 0 && word_track_pos(learner, hanzi, 2) < 0) {
         [SentenceChoice] choice{pick_sentence_for_use(learner, course, hanzi)}
         if(choice.found) {
-          return(index)
+          return(WordStep{[direction] 2, [choice] choice, [index] index})
         }
       }
     }
   }
-  return(-1)
+  return(WordStep{})
 }
 
 // Records the graded answer on the use track. A right tile answer earns half a pass; a wrong one is a full miss.

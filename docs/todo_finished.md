@@ -3020,6 +3020,7 @@ are left unarchived.
 | TODO-6893 | `PrimeStruct_semantic_memory_trend` fails: imported-math and math-vector fixtures exceed their worst-peak R... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6896 | Sentence templates never fill in the app: the graded frame loses its second slot | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6897 | The use sentence of a word is picked twice per request | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6898 | The session mix still picks the use sentence twice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6903 | The token-tree operator pass copies each nested group once per nesting level and the rest of a sequence per... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6904 | A typed answer to a slot frame stops the server: a one-byte slice of a Chinese character | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6905 | A slot frame can give a refused pair (＿＿ 去 茶), so every answer to it looks right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |

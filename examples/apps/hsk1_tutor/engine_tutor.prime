@@ -244,18 +244,18 @@ tutor_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
   // Every third question is a word review (engine_words.prime) when one is due or a taught word is new.
   if(word_slot(learner)) {
     // A use track due before every recognition and recall track goes first, so due reviews come back in due order.
-    [i32] dueUse{pick_due_use_word(learner, course, day, earliest_due_word_day(learner, course, day))}
-    if(dueUse >= 0) {
-      return(word_ask(learner, course, dueUse, 2))
+    [WordStep] dueUse{pick_due_use_word(learner, course, day, earliest_due_word_day(learner, course, day))}
+    if(dueUse.index >= 0) {
+      return(word_ask_step(learner, course, dueUse.index, dueUse))
     }
     [i32] pick{pick_word_track(learner, course, day)}
     if(pick >= 0) {
       return(word_ask(learner, course, pick / 2, pick - (pick / 2) * 2))
     }
     // No recognition or recall is due: a sentence for a word that has a recall answer is one question (engine_use.prime).
-    [i32] useWord{pick_use_word(learner, course, day)}
-    if(useWord >= 0) {
-      return(word_ask(learner, course, useWord, 2))
+    [WordStep] useWord{pick_use_word(learner, course, day)}
+    if(useWord.index >= 0) {
+      return(word_ask_step(learner, course, useWord.index, useWord))
     }
   }
   // The session runs its configured length: when the chooser has nothing (or its pick has no item left), more practice of
