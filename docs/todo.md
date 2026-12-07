@@ -645,9 +645,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: pow, exp and log accuracy on the VM and native; other math functions get their own leaf.
   - repro: `import /std/math/*` `[int effects(none)] main() { [f64] r{pow(16.0f64, 0.5f64)}  if(r > 3.999f64 && r < 4.001f64) { return(0) }  return(1) }` with `primevm`: exits 1 (the value is 3.7203).
 
-- [ ] TODO-6936: A plain literal as the single positional argument of a brace constructor is not retyped to its field
+- [~] TODO-6936: A plain literal as the single positional argument of a brace constructor is not retyped to its field
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ae7b17161ff0c332a), 2026-12-07
   - created_at: 2026-12-07
   - phase: Language core (literal inference; found with TODO-6464)
   - parallel_track: literal-inference
