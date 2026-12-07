@@ -48,12 +48,26 @@ bool callReadsReturnedArrays(
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
     const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath);
 
-// Whether an expansion of `callee` can return an array that owns a heap buffer: it declares an `array<T>` result
-// (a result type that is inferred, or a vector or map, never hands over a buffer).
-bool mayReturnOwnedArray(const Definition &callee);
+// Whether a definition with this result can return an array that owns a heap buffer: an `array<T>` result with a
+// scalar `T`, declared or inferred (a vector, a map or an array of strings never hands over a buffer).
+bool returnsOwnableArray(const ReturnInfo &info);
 
-// Whether `callee` declares an `array<T>` result with a scalar `T` (the results that can own a heap buffer).
-bool declaresScalarArrayResult(const Definition &callee,
-                               const ValueKindFromTypeNameFn &valueKindFromTypeName);
+// Whether an expansion of `callee` can return an array that owns a heap buffer: `returnsOwnableArray` and
+// `definitionResultIsArray` both hold.
+bool mayReturnOwnedArray(
+    const Definition &callee,
+    const ReturnInfo &info,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    ReturnedArrayResult &published);
+
+// Whether the result of `callee` is an `array<T>` and not a vector or a map, which return info does not tell apart:
+// declared as an array, or (no declared result type) returned from an `array<T>` local or parameter, an array
+// literal or a call to such a definition.
+// The answer is kept per definition in `published.arrayResultCache`; a definition that is being decided counts as no
+// array, which ends recursion through a cycle of definitions.
+bool definitionResultIsArray(
+    const Definition &callee,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    ReturnedArrayResult &published);
 
 } // namespace primec::ir_lowerer

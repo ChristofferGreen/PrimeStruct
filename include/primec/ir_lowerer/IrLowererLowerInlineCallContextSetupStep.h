@@ -14,7 +14,7 @@ struct LowerInlineCallContextSetupStepInput {
   IrFunction *function = nullptr;
   const ReturnInfo *returnInfo = nullptr;
   Int32ProviderFn allocTempLocal;
-  // The definition can return an array that owns a heap buffer (`mayReturnOwnedArray`).
+  // The definition can return an array that owns a heap buffer (`returnsOwnableArray`).
   bool allocateOwnedResultFlag = false;
 };
 

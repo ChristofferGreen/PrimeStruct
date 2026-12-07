@@ -1084,7 +1084,8 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
                 .function = &function,
                 .returnInfo = &returnInfo,
                 .allocTempLocal = [&]() { return allocTempLocal(); },
-                .allocateOwnedResultFlag = mayReturnOwnedArray(callee),
+                .allocateOwnedResultFlag = mayReturnOwnedArray(
+                    callee, returnInfo, resolveDefinitionCall, setupStage.returnedArrayResult),
             },
             contextSetup,
             error)) {

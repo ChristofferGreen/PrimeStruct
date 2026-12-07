@@ -45,6 +45,8 @@ struct LowerSetupStageInput {
 struct ReturnedArrayResult {
   std::string defPath;
   int32_t ownedFlagLocal = -1;
+  // Whether the result of a definition is an `array<T>` (`definitionResultIsArray`), computed once per definition.
+  std::unordered_map<const Definition *, bool> arrayResultCache;
 };
 
 struct LowerSetupStageState {

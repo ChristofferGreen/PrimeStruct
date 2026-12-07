@@ -69,6 +69,26 @@ forward_array([array<i32>] src) {
 }
 
 [array<i32>]
+pass_array([array<i32>] src) {
+  return(src)
+}
+
+[array<i32>]
+forward_pass([array<i32>] src) {
+  return(pass_array(dup_array(src)))
+}
+
+dup_inferred([array<i32>] src) {
+  [array<i32> mut] c{src}
+  c[0] = 50
+  return(c)
+}
+
+forward_inferred([array<i32>] src) {
+  return(dup_inferred(src))
+}
+
+[array<i32>]
 literal_array([i32] first) {
   return(array<i32>{first, first + 1})
 }
@@ -289,6 +309,48 @@ TEST_CASE("a returned array copy is not freed twice when the callee returns it")
     print_line(forward_array(g)[1])
 )",
                        "61\n9\n");
+}
+
+// A returned array that is an argument of a call that returns an array can be returned by that call as it is
+// (`pass_array`) or copied by it (`dup_array`): either way exactly one owner frees the buffer.
+
+TEST_CASE("a returned array passed to a call that returns an array is freed once") {
+  runArrayFieldProgram("array_returned_copy_passed_on",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [array<i32>] p{pass_array(dup_array(a))}
+    [array<i32> mut] m{pass_array(dup_array(a))}
+    m[1] = 8
+    print_line(p[0] + p[1])
+    print_line(m[0] + m[1])
+    print_line(pass_array(dup_array(a))[0])
+    print_line(dup_array(dup_array(a))[0] + dup_array(pass_array(a)).count())
+    [array<i32>] q{pass_array(pass_array(dup_array(a)))}
+    print_line(q[0])
+    [array<i32>] r{forward_pass(a)}
+    print_line(r[0] + r[1])
+    m = pass_array(dup_array(m))
+    print_line(m[1])
+    print_line(total_array(pass_array(dup_array(a))))
+)",
+                       "52\n58\n50\n52\n50\n52\n8\n52\n");
+}
+
+TEST_CASE("a returned array whose definition has no declared result type is freed") {
+  runArrayFieldProgram("array_returned_copy_inferred",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [array<i32> mut] x{dup_inferred(a)}
+    x[1] = 9
+    [array<i32>] y{forward_inferred(a)}
+    print_line(x[0] + x[1])
+    print_line(y[0] + y[1])
+    print_line(dup_inferred(a)[0] + dup_inferred(a).count())
+    x = dup_inferred(x)
+    print_line(pass_array(dup_inferred(x))[1])
+    print_line(total_array(dup_inferred(a)))
+)",
+                       "59\n52\n52\n9\n52\n");
 }
 
 TEST_CASE("structs with array fields live in vectors and are copied with them") {

@@ -166,7 +166,6 @@ of sync with them.
 | TODO-6806 | `mut` bindings and `assign` of `array<Struct>` and of `mut` array parameters still alias the source | ready | array-values |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6821 | A struct built from a returned `array<T>` (`Bag{[values] make()}`) leaks the returned buffer | ready | array-values |
-| TODO-6822 | A returned `array<T>` passed to a call that returns an array, or returned by a definition without a declared result type, leaks | ready | array-values |
 | TODO-6823 | A `mut` array bound from a call that returns its parameter aliases the argument | ready | array-values |
 | TODO-6796 | An `array<T>` field cannot hold elements that need copy or destroy code | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
@@ -1363,19 +1362,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a program-matrix case covers a struct built from a returned array in a binding and in an expression
   - stop_rule: struct construction from a returned array; other consumers are TODO-6822.
   - repro: `[struct] Bag() { [array<i32> mut] values{array<i32>{4, 5, 6}} }`, `[array<i32>] dup_array([array<i32>] src) { [array<i32> mut] c{src} c[0] = 50 return(c) }`, `main` with `effects(heap_alloc, io_out)`: `[i32] b{heapLiveBlocks()}`, `[array<i32> mut] a{array<i32>{1, 2}}`, then in an `if(true) { [Bag] bag{Bag{[values] dup_array(a)}} }` print `heapLiveBlocks() - b` (prints 1 with `primec --emit=vm`).
-
-- [ ] TODO-6822: A returned `array<T>` passed to a call that returns an array, or returned by a definition without a declared result type, leaks
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: Found while implementing TODO-6805 (returned array copies)
-  - parallel_track: array-values
-  - scope: A returned array that is only read inside an expression is bound to a hidden local freed at the end of the statement when it is the argument of `at`, `count`, `assign` to an array local or a call that returns a scalar, and the definition declares an `array<T>` result with a scalar `T`. Two cases stay open: the result as an argument of a call that itself returns an array (`pass_array(dup_array(a))`, the inner buffer has no owner once the outer returns its parameter), and a definition whose result type is inferred from `return(c)` instead of declared (`[array<i32> mut] x{dup_inferred(a)}`), which neither the expression rule nor a binding of the call recognizes: its buffer is never handed over, so `return(c)` of a `mut` copy leaks it.
-  - acceptance:
-    - the repro prints 0 on the VM, native and optexe
-    - a program-matrix case covers both forms
-  - stop_rule: reads and arguments of array results; the struct constructor is TODO-6821.
-  - repro: the definitions of TODO-6821 plus `[array<i32>] pass_array([array<i32>] src) { return(src) }` and `dup_inferred([array<i32>] src) { [array<i32> mut] c{src} c[0] = 50 return(c) }`: `[array<i32>] p{pass_array(dup_array(a))}` and `[array<i32> mut] x{dup_inferred(a)}` each leave one block live after their scope (`heapLiveBlocks() - b` is 1 and 2 with `primec --emit=vm`).
 
 - [ ] TODO-6823: A `mut` array bound from a call that returns its parameter aliases the argument
   - owner: ai

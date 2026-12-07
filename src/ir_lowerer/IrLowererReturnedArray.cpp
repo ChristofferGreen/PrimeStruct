@@ -1,5 +1,8 @@
 #include "primec/ir_lowerer/IrLowererReturnedArray.h"
 
+#include <algorithm>
+#include <set>
+
 #include "primec/ir_lowerer/IrLowererHelpers.h"
 #include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
 
@@ -78,43 +81,134 @@ bool callReadsReturnedArrays(
          calleeReturn.kind == LocalInfo::ValueKind::Float64;
 }
 
-bool mayReturnOwnedArray(const Definition &callee) {
-  for (const Transform &transform : callee.transforms) {
-    std::string base = transform.name;
-    if (base == "return" && transform.templateArgs.size() == 1) {
-      std::string arg;
-      if (!splitTemplateTypeName(trimTemplateTypeText(transform.templateArgs.front()), base, arg)) {
-        continue;
-      }
-    }
-    if (base == "array") {
-      return true;
-    }
-  }
-  return false;
+namespace {
+
+bool isArrayTypeTransform(const Transform &transform) {
+  return transform.name == "array" && transform.templateArgs.size() == 1;
 }
 
-bool declaresScalarArrayResult(const Definition &callee,
-                               const ValueKindFromTypeNameFn &valueKindFromTypeName) {
+bool hasArrayTypeTransform(const std::vector<Transform> &transforms) {
+  return std::any_of(transforms.begin(), transforms.end(), isArrayTypeTransform);
+}
+
+// The type a definition declares for its result: 1 an `array<T>`, -1 another type, 0 none (inferred).
+int declaredResultKind(const Definition &callee) {
   for (const Transform &transform : callee.transforms) {
-    std::string elementText;
-    if (transform.name == "array" && transform.templateArgs.size() == 1) {
-      elementText = trimTemplateTypeText(transform.templateArgs.front());
-    } else if (transform.name == "return" && transform.templateArgs.size() == 1) {
-      std::string base;
+    std::string base = transform.name;
+    if (transform.name == "return" && transform.templateArgs.size() == 1) {
       std::string arg;
-      if (!splitTemplateTypeName(trimTemplateTypeText(transform.templateArgs.front()), base, arg) ||
-          base != "array") {
-        continue;
+      if (!splitTemplateTypeName(trimTemplateTypeText(transform.templateArgs.front()), base, arg)) {
+        return -1;
       }
-      elementText = trimTemplateTypeText(arg);
-    } else {
+    } else if (transform.templateArgs.empty() || transform.name == "mut" ||
+               transform.name == "public" || transform.name == "private") {
       continue;
     }
-    const LocalInfo::ValueKind kind = valueKindFromTypeName(elementText);
-    return kind != LocalInfo::ValueKind::Unknown && kind != LocalInfo::ValueKind::String;
+    if (base == "array") {
+      return 1;
+    }
+    return -1;
   }
-  return false;
+  return 0;
+}
+
+// Collects the names bound with an `array<T>` type and the arguments of the `return` statements of a body.
+void collectArrayBindingsAndReturns(const Expr &expr,
+                                    std::set<std::string> &arrayNames,
+                                    std::vector<const Expr *> &returned) {
+  if (expr.isBinding && hasArrayTypeTransform(expr.transforms())) {
+    arrayNames.insert(expr.name());
+  }
+  if (isSimpleCallName(expr, "return") && expr.args().size() == 1) {
+    returned.push_back(&expr.args().front());
+  }
+  for (const Expr &arg : expr.args()) {
+    collectArrayBindingsAndReturns(arg, arrayNames, returned);
+  }
+  for (const Expr &arg : expr.bodyArguments()) {
+    collectArrayBindingsAndReturns(arg, arrayNames, returned);
+  }
+}
+
+} // namespace
+
+bool returnsOwnableArray(const ReturnInfo &info) {
+  return info.returnsArray && !info.returnsVoid && info.kind != LocalInfo::ValueKind::Unknown &&
+         info.kind != LocalInfo::ValueKind::String;
+}
+
+bool mayReturnOwnedArray(
+    const Definition &callee,
+    const ReturnInfo &info,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    ReturnedArrayResult &published) {
+  return returnsOwnableArray(info) &&
+         definitionResultIsArray(callee, resolveDefinitionCall, published);
+}
+
+namespace {
+
+// Whether the result of `callee` is an array, decided from its declaration or, when it declares none, its body.
+bool decideResultIsArray(
+    const Definition &callee,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    ReturnedArrayResult &published) {
+  const int declared = declaredResultKind(callee);
+  if (declared != 0) {
+    return declared > 0;
+  }
+  // An inferred result is an array when every `return` hands back an `array<T>` local or parameter, an array
+  // literal, or the result of a call to such a definition.
+  std::set<std::string> arrayNames;
+  std::vector<const Expr *> returned;
+  for (const Expr &parameter : callee.parameters) {
+    if (hasArrayTypeTransform(parameter.transforms())) {
+      arrayNames.insert(parameter.name());
+    }
+  }
+  for (const Expr &statement : callee.statements) {
+    collectArrayBindingsAndReturns(statement, arrayNames, returned);
+  }
+  if (callee.returnExpr.has_value()) {
+    returned.push_back(&*callee.returnExpr);
+  }
+  if (returned.empty()) {
+    return false;
+  }
+  for (const Expr *value : returned) {
+    if (value->kind() == Expr::Kind::Name && arrayNames.count(value->name()) > 0) {
+      continue;
+    }
+    if (value->kind() == Expr::Kind::Call && !value->isBinding && !value->isMethodCall &&
+        value->name() == "array" && !value->templateArgs().empty()) {
+      continue;
+    }
+    const Definition *inner = value->kind() == Expr::Kind::Call && !value->isBinding &&
+                                      !value->isMethodCall && resolveDefinitionCall
+                                  ? resolveDefinitionCall(*value)
+                                  : nullptr;
+    if (inner == nullptr || !definitionResultIsArray(*inner, resolveDefinitionCall, published)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+} // namespace
+
+bool definitionResultIsArray(
+    const Definition &callee,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    ReturnedArrayResult &published) {
+  const auto known = published.arrayResultCache.find(&callee);
+  if (known != published.arrayResultCache.end()) {
+    return known->second;
+  }
+  // A definition being decided counts as no array while its body is read, which ends a cycle of definitions.
+  published.arrayResultCache[&callee] = false;
+  const bool isArray = decideResultIsArray(callee, resolveDefinitionCall, published);
+  published.arrayResultCache[&callee] = isArray;
+  return isArray;
 }
 
 } // namespace primec::ir_lowerer

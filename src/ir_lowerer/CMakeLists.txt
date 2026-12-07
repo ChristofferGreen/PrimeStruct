@@ -20,6 +20,7 @@ set(_primestruct_ir_lowerer_sources
   IrLowererOwnedArrayField.cpp
   IrLowererOwnedArrayLocal.cpp
   IrLowererReturnedArray.cpp
+  IrLowererReturnedArrayHoist.cpp
   IrLowererSumFieldLayout.cpp
   IrLowererFreshVectorExpr.cpp
   IrLowererStructCopyHelpers.cpp

@@ -213,9 +213,11 @@
   such a buffer (a frame array or a view of a parameter is not). A binding of the call result, `mut` or not, owns the
   buffer and frees it at scope end; `assign` takes a copy of it and frees the temporary; a result that is only read
   (`make()[0]`, `make().count()`, an argument of a call that returns a scalar) is freed at
-  the end of the statement. Not covered yet: arrays of structs, `assign` to a `mut` array parameter, a returned array
-  passed to a struct constructor or to a call that returns an array, and a definition whose array result type is inferred (only a declared
-  `array<T>` result hands over its buffer).
+  the end of the statement. The result type may be declared or inferred. A returned array passed to a call that
+  returns an array is held by a hidden local until the end of the statement; when the call returns that very buffer
+  (`pass_array(make())`), the call result takes the ownership at run time and the hidden local no longer frees it.
+  Not covered yet: arrays of structs, `assign` to a `mut` array parameter, and a returned array passed to a struct
+  constructor.
   Assigning to an element of a builtin vector of structs or `String`s (`items[at] = items[at - 1i32]`,
   `this.names[i] = value`) steps by the element size, copies a place on the right (the source element stays readable)
   or takes over a temporary, and destroys the element it replaces, so a shift loop over a `vector<String>` frees each

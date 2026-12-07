@@ -2,6 +2,7 @@
 #include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/ir_lowerer/IrLowererOwnedArrayLocal.h"
 #include "primec/ir_lowerer/IrLowererReturnedArray.h"
+#include "primec/ir_lowerer/IrLowererReturnedArrayHoist.h"
 #include "primec/ir_lowerer/IrLowererStringPushMarks.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 
