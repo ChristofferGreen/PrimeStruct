@@ -199,4 +199,71 @@ main() {
   CHECK(result.exitCode == 0);
 }
 
+// /std/file_path readAll: a path built at run time (a String joined from two parts), the whole content byte for byte
+// (bytes that are not UTF-8 and a NUL included), an empty file, and the FileError of a missing file and a directory.
+namespace {
+std::filesystem::path makeReadFixture(const std::string &name) {
+  const std::filesystem::path root = scratch(name);
+  std::filesystem::create_directories(root / "sub");
+  std::ofstream(root / "data.bin", std::ios::binary)
+      << std::string("line one\n\xff\xfe", 11) << std::string(1, '\0') << "end";
+  std::ofstream(root / "empty.txt", std::ios::binary) << "";
+  return root;
+}
+
+// Prints, for each name, "ok <count> <sum of the bytes>" with the String "before" replaced, or the error text and
+// whether "before" was left alone.
+std::string readAllProgram(const std::filesystem::path &directory) {
+  return "import /std/file/*\n"
+         "import /std/file_path/*\n"
+         "import /std/text/*\n"
+         "import /std/text/view/*\n\n"
+         "[effects(io_out, file_read, heap_alloc)]\n"
+         "show([StringView] name) {\n"
+         "  [String mut] path{stringFrom(\"" +
+         directory.string() +
+         "/\")}\n"
+         "  path.appendBytes(name.data, name.count())\n"
+         "  [String mut] content{stringFrom(\"before\")}\n"
+         "  [Result<FileError>] read{readAll(path.view(), content)}\n"
+         "  if(Result.error(read)) {\n"
+         "    print_line(Result.why(read))\n"
+         "    print_line(content.equalsText(\"before\"))\n"
+         "    return()\n"
+         "  }\n"
+         "  [i32 mut] sum{0}\n"
+         "  for([i32 mut] at{0}, at < content.count(), at++) {\n"
+         "    sum = sum + convert<i32>(content.byteAt(at))\n"
+         "  }\n"
+         "  print(\"ok \")\n  print(content.count())\n  print(\" \")\n  print_line(sum)\n"
+         "}\n\n"
+         "[int effects(io_out, file_read, heap_alloc)]\n"
+         "main() {\n"
+         "  show(\"data.bin\")\n"
+         "  show(\"empty.txt\")\n"
+         "  show(\"missing.txt\")\n"
+         "  show(\"sub\")\n"
+         "  return(0)\n"
+         "}\n";
+}
+
+std::string expectedReadAll() {
+  int sum = 0;
+  for (const unsigned char ch :
+       std::string("line one\n\xff\xfe", 11) + std::string(1, '\0') + "end") {
+    sum += ch;
+  }
+  return "ok 15 " + std::to_string(sum) + "\nok 0 0\nENOENT\n1\nEISDIR\n1\n";
+}
+} // namespace
+
+TEST_CASE("readAll reads a file by a run-time path or answers its FileError on the VM") {
+  CHECK(vmOutput(readAllProgram(makeReadFixture("vm_read_all"))) == expectedReadAll());
+}
+
+TEST_CASE("readAll reads a file by a run-time path or answers its FileError through optexe") {
+  CHECK(optexeOutput("read_all", readAllProgram(makeReadFixture("optexe_read_all"))) ==
+        expectedReadAll());
+}
+
 TEST_SUITE_END();

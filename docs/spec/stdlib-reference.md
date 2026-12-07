@@ -2059,6 +2059,14 @@ main() {
 }
 ```
 
+### Whole files by path (`/std/file_path`)
+
+`import /std/file_path/*` provides `readAll(path, out)`, which replaces the `String` `out` with every byte of the file
+whose path is the `StringView` `path` (a `String` built at run time passes as `s.view()`) and returns
+`Result<FileError>`. It is a module of its own, like `/std/dir`, so a program that imports only `/std/file` does not
+parse the text modules; the VM and `--emit=optexe`/`--emit=optcpp` answer its host functions. The contract and an
+example are in docs/spec/errors-and-file-io.md (File I/O, Whole files by path).
+
 ### Directory listing (`/std/dir`)
 
 `import /std/dir/*` lists one directory (it is a module of its own, not part of `/std/file`, so a program that imports

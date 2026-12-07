@@ -1,0 +1,56 @@
+// Files named by a path built at run time (docs/spec/errors-and-file-io.md, Whole files by path). The path is a
+// `StringView`, so a `String` made while the program runs (an environment variable, a folder argument joined with a
+// name) can name the file. It is a module of its own, not part of `/std/file`, so a program that imports `/std/file`
+// does not parse the text modules it needs. The VM and the optimized C++ backend (`--emit=optexe`, `--emit=optcpp`)
+// answer its `__pstext_file_*` host functions themselves; the native, Wasm and simple C++ backends do not yet.
+import /std/file/*
+import /std/text/*
+import /std/text/view/*
+
+// The size of the file whose path is the `pathCount` bytes at `path`, or minus its errno.
+[host return<i64>]
+__pstext_file_size([Pointer<u8>] path, [u64] pathCount) {
+}
+
+// Reads up to `capacity` bytes of that file into `destination`: the count read, or minus the errno.
+[host return<i64>]
+__pstext_file_read([Pointer<u8>] path, [u64] pathCount, [Pointer<u8>] destination, [u64] capacity) {
+}
+
+namespace std {
+namespace file_path {
+
+  // Replaces `out` with every byte of the file at `path`, as they are (no text check: a file that is not UTF-8 reads
+  // too; `/std/text/view` `readTextInto` is the checked form). Returns `Result.ok()`, or the errno of the failure as a
+  // `FileError` (2 when the file does not exist, 21 for a directory, 27 for a file over 1 GiB); `out` is left alone
+  // on failure.
+  [public unsafe return<Result<FileError>> effects(file_read, heap_alloc)]
+  readAll([StringView] path, [String mut] out) {
+    [i64] size{__pstext_file_size(path.data, convert<u64>(path.count()))}
+    if(size < 0) {
+      [FileError] failure{convert<i32>(0 - size)}
+      return(failure)
+    }
+    if(size > 1073741823) {
+      [FileError] tooLarge{27}
+      return(tooLarge)
+    }
+    [String mut] buffer{stringWithCapacity(convert<i32>(size))}
+    [i64] got{__pstext_file_read(path.data, convert<u64>(path.count()), buffer.data, convert<u64>(size))}
+    if(got < 0) {
+      [FileError] failure{convert<i32>(0 - got)}
+      return(failure)
+    }
+    if(got > 0) {
+      buffer.fieldLength = convert<i32>(got)
+      // The terminator after the bytes the host wrote.
+      [Pointer<u8> mut] bytes{buffer.data}
+      [Pointer<u8> mut] terminator{/std/intrinsics/memory/at_unsafe(bytes, buffer.fieldLength)}
+      *terminator = 0u8
+    }
+    out.swap(buffer)
+    return(Result.ok())
+  }
+
+}
+}

@@ -171,7 +171,6 @@ of sync with them.
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-6429 | Enums compare with `==` and `!=` without `generate(Equal, NotEqual)` | ready | enum-equality |
 | TODO-6430 | Range `for([T] item : items) { ... }` as a transform that lowers to an index loop | ready | range-for |
-| TODO-6433 | `/std/file` opens a path that is not a literal and reads a whole file | ready | file-surface |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-6435 | A vector element can be borrowed without copying it (`[Reference<Item>] item{...}`) | ready | element-references |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -227,6 +226,7 @@ of sync with them.
 | TODO-6939 | /std/web and /std/acme/client write `Writer` again | blocked | name-resolution |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-6941 | A plain float literal where an `f64` is expected keeps the bits of an `f32` | ready | float-literals |
+| TODO-6943 | `File<Mode>` cannot be opened by a path built at run time | ready | file-surface |
 
 ### Ready Now
 
@@ -289,6 +289,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: float literal typing at expected-type sites and the mixed-operand diagnostic; the implicit `f32` to `f64` widening of a typed value is TODO-6937.
   - repro: `[struct] Box() { [f64 mut] v{0}  [mut effects(none)] put([f64] x) { this.v = x } }`, `[effects(none)] take([f64] x) { [f64] ten{10.0}  return(convert<i32>(x * ten)) }`, `[int effects(none)] main() { [Box mut] b{Box{}}  b.put(2.5)  [f64] ten{10.0}  return(take(2.5) + convert<i32>(b.v * ten)) }`: `primevm` exits 0, not 50 (`[f64] a{2.5}  return(convert<i32>(a + a))` exits 0, not 5).
   - notes: tests/fixtures/json/round_trip.prime writes its `f64` literals with the `f64` suffix until this lands.
+
+- [ ] TODO-6943: `File<Mode>` cannot be opened by a path built at run time
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor findings (split from TODO-6433)
+  - parallel_track: file-surface
+  - scope: `File<Read>(path)` and `/File/openRead(path)` take a `[string]`, a literal's handle, so a `String` path (an environment variable, a folder argument joined with a name) cannot open a file; `/std/file_path` `readAll` (TODO-6433) reads a whole file by a `StringView` path, but there is no open handle to read a byte at a time or to write. A stdlib overload `/File/openRead([StringView] path)` that returns a host call's packed handle (descriptor low, errno high, as `FileOpenRead` packs it) is refused when `/std/result` is imported: `no inferred sum variant for /std/result/Result__arity2... accepts payload` (only the builtin producers and `FileError.status`/`result<T>` are converted to the sum). Open by a `StringView` path either in the lowerer (`File<Mode>(view)` lowered to a `__pstext_file_open(path, pathCount, mode)` text host function in include/primec/runtime/VmTextHeapBody.inc, which serves the VM and the optimized C++ runtime) or by teaching the Result-sum conversion a packed host result, and keep `File<Mode>` move-only with its close on scope exit.
+  - acceptance:
+    - `/File/openRead(name.view())`, `openWrite` and `openAppend` with a `String` name open the file on the VM and through `optexe`, with and without `import /std/result/*`; a missing file is its `FileError` (`ENOENT`)
+    - a negative test keeps the diagnostic of a non-text path argument; docs/spec/errors-and-file-io.md (File I/O, Construction) names the accepted path types; full release gate green
+  - stop_rule: opening by a run-time path; no directory listing, streaming or new read methods.
+  - repro: `[String mut] name{stringFrom("a.txt")}` then `[File<Read>] f{/File/openRead(name.view())?}` in a `main` with `on_error<FileError, ...>`: no viable overload (the path parameter is `[string]`).
 
 - [ ] TODO-6940: The todo_web outline golden failed once in a full gate and passed alone
   - owner: ai
@@ -1521,21 +1534,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: emission size for struct literals in pushes; no new optimisation passes elsewhere.
   - repro: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime -o app.cpp; wc -c app.cpp` prints about 13,400,000 and `c++ -std=c++23 -O2 -pthread app.cpp stdlib/std/net/native/net_shim.cpp stdlib/std/os/os_posix.cpp` runs for minutes.
   - measurement (2026-12-03, StepByStep at fa00e143e, `--emit=optcpp`): 27.3 MB, 1,168,632 lines, 601 functions. Most of it is a few inlined bodies: `/parse_course` is 40 source lines (examples/apps/hsk1_tutor/course_load.prime) and emits one 111,793-line C++ function with a 25,912-slot `frame`; `/hsk_app` 79,694 lines (16,339 slots); `/main` 59,411; `serveWorkersUntil` 28,351; each `hsk_app` route lambda 14,000-25,000. Line shapes across the file: `sN = frame[N]` 320,796; `frame[N] = sN` 200,529; constant loads 177,813; address adds 127,342; `*ps_resolve(...) =` 65,004 and `= *ps_resolve(...)` 56,163 (a resolved load or store per field), 43,420 labels. The size comes from inlining field-wise struct copies and destroys (16-field `Item`, `String` fields) at every use instead of calling one copy/destroy helper per type, plus one C++ statement per stack-machine IR op with no copy propagation. Directions to weigh: an inlining budget (do not inline a callee past N IR ops or into a body past M), out-of-line copy/destroy helpers per struct type, and peephole folding of `s = frame[a]; frame[b] = s` pairs in the optcpp emitter. Reproduce: `examples/apps/hsk1_tutor/deploy/prepare.sh`, then measure `deploy/src/app.cpp`.
-
-- [~] TODO-6433: `/std/file` opens a path that is not a literal and reads a whole file
-  - owner: ai
-  - status: ready
-  - claimed_by: step-b (agent-a3146807388230510), 2026-12-07
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
-  - parallel_track: file-surface
-  - scope: `File<Read>(path)` takes a `[string]`, which is a literal's handle, so a program cannot open a file named at run time (an environment variable, a folder argument), and there is no read-everything helper: `read_literal_file` in examples/apps/hsk1_tutor/check_support.prime loops `read_byte` until the first error. The server therefore uses `/std/os` `readFile` (a `String` path), which the VM does not have (TODO-6434), and the course loader has two readers feeding one parser. Add `File<Read>` from a `String` path and `readAll` (or `/std/file` `readText`) that returns the bytes, with the error for a missing file.
-  - acceptance:
-    - a `String` path opens a file on the VM and in the C++ emitters, and `readAll` returns the whole content or a `FileError`
-    - the tutor's VM checks read the course folder named by `COURSE_DIR`, and `check_support.prime` loses its literal-path ladder
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: opening and reading; no directory listing or streaming API.
-  - repro: `[String] name{stringFrom("a.txt")}` then `File<Read>(name)`: argument type mismatch, expected string.
 
 - [ ] TODO-6434: `primevm` binds the `/std/os` host functions
   - owner: ai

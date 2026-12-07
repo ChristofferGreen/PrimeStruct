@@ -201,7 +201,8 @@
 - **Construction:** `/File/openRead(path)`, `/File/openWrite(path)`, and `/File/openAppend(path)` return
   `Result<File<Mode>, FileError>`. The imported constructor-shaped `File<Mode>(path)` form is legacy compatibility
   helper syntax that routes through the same mode-specific open helpers; it is not value construction syntax.
-  - `path` is a `string` (string literal or literal-backed binding in VM/native).
+  - `path` is a `string` (string literal or literal-backed binding in VM/native). A path built at run time (a
+    `String`) cannot open a `File<Mode>` yet (TODO-6943); `/std/file_path` `readAll` reads a whole file by such a path.
 - **Methods (all return `Result<FileError>`):**
   - `readByte([i32 mut] value)` (reads one byte into `value`; leaves `value` unchanged on error)
   - `write(values...)` (variadic text write)
@@ -234,6 +235,34 @@
     surface while platform-specific code-to-string translation stays builtin substrate. It also defines
     `FileError.eof()` so EOF values can be constructed from the same type-owned stdlib surface, plus
     `FileError.isEof(err)` so EOF classification can use that same surface via direct calls or `err.isEof()`.
+- **Whole files by path:** `import /std/file_path/*` provides `readAll(path, out)`: `path` is a `StringView`, so a
+  `String` made at run time names the file (`readAll(name.view(), out)`), and `out` is replaced with every byte of the
+  file, as they are (no UTF-8 check; `/std/text/view` `readTextInto` is the checked form). It returns
+  `Result<FileError>`: ok, or the errno of the failure (`ENOENT` for a missing file, `EISDIR` for a directory, `EFBIG`
+  for a file over 1 GiB), with `out` left alone. It needs `effects(file_read, heap_alloc)` and runs on the VM and the
+  optimized C++ backend (`--emit=optexe`, `--emit=optcpp`); the native, Wasm and simple C++ backends do not have it yet.
+  The module is separate from `/std/file`, so a program that imports only `/std/file` does not parse the text modules.
+  ```prime
+  import /std/file/*
+  import /std/file_path/*
+  import /std/text/*
+  import /std/text/view/*
+
+  [int effects(io_out, file_read, heap_alloc)]
+  main() {
+    [String mut] name{stringFrom("notes")}
+    name.append(".txt")
+    [String mut] content{String{}}
+    [Result<FileError>] read{readAll(name.view(), content)}
+    if(Result.error(read)) {
+      print_line(Result.why(read))
+      return(1)
+    }
+    print_line(content.count())
+    return(0)
+  }
+  ```
+  Without a `notes.txt` it prints `ENOENT` and exits 1; with one it prints its size in bytes.
 - **Effect requirement:** read-only file operations require `effects(file_read)` and write/append operations require
   `effects(file_write)`. `file_write` also implies `file_read` for compatibility.
 - **Example:**
