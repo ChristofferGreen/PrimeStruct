@@ -45,7 +45,8 @@ using EmitConversionsAndCallsStructCopyFromPtrsFn = std::function<bool(int32_t, 
 inline constexpr const char *BuiltinVectorAssignPath = "<builtin vector record>";
 inline constexpr int32_t BuiltinVectorRecordSlots = 5;
 // With `OwnedArrayFieldAssignPath` the target is an `array<T>` struct field: `destPtrLocal` holds the address of the
-// field slot, `srcPtrLocal` the new array and the slot count is the slot count of one element.
+// field slot, `srcPtrLocal` the new array and the slot count is the slot count of one element; the struct path is
+// `OwnedArrayFieldAssignPath` followed by the element struct's path (nothing for a scalar element).
 inline constexpr const char *OwnedArrayFieldAssignPath = "<owned array field>";
 using EmitConversionsAndCallsOwnedStructAssignFn = std::function<bool(int32_t destPtrLocal,
                                                                       int32_t srcPtrLocal,

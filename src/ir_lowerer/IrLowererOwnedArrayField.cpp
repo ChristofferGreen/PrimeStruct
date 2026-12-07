@@ -1,5 +1,6 @@
 #include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 
+#include "primec/ir_lowerer/IrLowererHelpers.h"
 #include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
@@ -45,6 +46,12 @@ bool arrayElementNeedsLifecycleCode(
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
     const std::function<bool(const std::string &)> &hasDefinition) {
   return elementNeedsLifecycleCodeAt(structPath, resolveLayout, hasDefinition, 0);
+}
+
+bool isArrayLiteralExpr(const Expr &expr) {
+  std::string collection;
+  return !expr.isBinding && !expr.isMethodCall && !expr.templateArgs().empty() &&
+         getBuiltinCollectionName(expr, collection) && collection == "array";
 }
 
 bool isOwnedArrayField(const StructSlotFieldInfo &field) {
@@ -99,12 +106,8 @@ bool resolveOwnedArrayFieldInfo(
     error = unsupported + "the element type is not a scalar or a struct";
     return false;
   }
-  if (arrayElementNeedsLifecycleCode(element.structPath, resolveElementLayout, hasDefinition)) {
-    error =
-        unsupported + "element " + element.structPath +
-        " needs copy or destroy code (a Copy, Move or Destroy helper, a vector, an array or a sum)";
-    return false;
-  }
+  info.arrayElementNeedsLifecycle =
+      arrayElementNeedsLifecycleCode(element.structPath, resolveElementLayout, hasDefinition);
   info.arrayElementStructPath = element.structPath;
   info.arrayElementSlotCount = element.slotCount;
   return true;
@@ -243,6 +246,76 @@ void emitOwnedArrayAssign(std::vector<IrInstruction> &instructions,
   instructions[skipFree].imm = static_cast<uint64_t>(instructions.size());
   emit(IrOpcode::PushI32, copySource ? 1 : 0);
   emit(IrOpcode::StoreLocal, static_cast<uint64_t>(dropFlagLocal));
+}
+
+bool emitOwnedArrayElementLoop(std::vector<IrInstruction> &instructions,
+                               const Int32ProviderFn &allocTempLocal,
+                               int32_t fieldPtrLocal,
+                               int32_t otherFieldPtrLocal,
+                               int32_t elementSlots,
+                               const std::function<bool(int32_t, int32_t)> &visitElement) {
+  auto emit = [&](IrOpcode op, int64_t imm) {
+    instructions.push_back({op, static_cast<uint64_t>(imm)});
+  };
+  const int32_t bufferLocal = allocTempLocal();
+  const int32_t otherBufferLocal = otherFieldPtrLocal >= 0 ? allocTempLocal() : -1;
+  const int32_t countLocal = allocTempLocal();
+  const int32_t indexLocal = allocTempLocal();
+  const int32_t elementPtrLocal = allocTempLocal();
+  const int32_t otherElementPtrLocal = otherFieldPtrLocal >= 0 ? allocTempLocal() : -1;
+  emit(IrOpcode::LoadLocal, fieldPtrLocal);
+  emit(IrOpcode::LoadIndirect, 0);
+  emit(IrOpcode::StoreLocal, bufferLocal);
+  if (otherFieldPtrLocal >= 0) {
+    emit(IrOpcode::LoadLocal, otherFieldPtrLocal);
+    emit(IrOpcode::LoadIndirect, 0);
+    emit(IrOpcode::StoreLocal, otherBufferLocal);
+  }
+  // A null buffer is an empty, disowned field: no elements.
+  emit(IrOpcode::LoadLocal, bufferLocal);
+  emit(IrOpcode::PushI64, 0);
+  emit(IrOpcode::CmpNeI64, 0);
+  const size_t skipNull = instructions.size();
+  emit(IrOpcode::JumpIfZero, 0);
+  emit(IrOpcode::LoadLocal, bufferLocal);
+  emit(IrOpcode::LoadIndirect, 0);
+  emit(IrOpcode::StoreLocal, countLocal);
+  emit(IrOpcode::PushI32, 0);
+  emit(IrOpcode::StoreLocal, indexLocal);
+  // The address of element `indexLocal` of the buffer in `baseLocal`: past the count slot, `elementSlots` apart.
+  auto storeElementAddress = [&](int32_t baseLocal, int32_t destLocal) {
+    emit(IrOpcode::LoadLocal, baseLocal);
+    emit(IrOpcode::LoadLocal, indexLocal);
+    emit(IrOpcode::PushI32, elementSlots);
+    emit(IrOpcode::MulI32, 0);
+    emit(IrOpcode::PushI32, 1);
+    emit(IrOpcode::AddI32, 0);
+    emit(IrOpcode::PushI32, IrSlotBytesI32);
+    emit(IrOpcode::MulI32, 0);
+    emit(IrOpcode::AddI64, 0);
+    emit(IrOpcode::StoreLocal, destLocal);
+  };
+  const size_t loopStart = instructions.size();
+  emit(IrOpcode::LoadLocal, indexLocal);
+  emit(IrOpcode::LoadLocal, countLocal);
+  emit(IrOpcode::CmpLtI32, 0);
+  const size_t loopExit = instructions.size();
+  emit(IrOpcode::JumpIfZero, 0);
+  storeElementAddress(bufferLocal, elementPtrLocal);
+  if (otherFieldPtrLocal >= 0) {
+    storeElementAddress(otherBufferLocal, otherElementPtrLocal);
+  }
+  if (!visitElement(elementPtrLocal, otherElementPtrLocal)) {
+    return false;
+  }
+  emit(IrOpcode::LoadLocal, indexLocal);
+  emit(IrOpcode::PushI32, 1);
+  emit(IrOpcode::AddI32, 0);
+  emit(IrOpcode::StoreLocal, indexLocal);
+  emit(IrOpcode::Jump, static_cast<int64_t>(loopStart));
+  instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());
+  instructions[skipNull].imm = static_cast<uint64_t>(instructions.size());
+  return true;
 }
 
 void emitOwnedArrayFieldDestroy(std::vector<IrInstruction> &instructions,

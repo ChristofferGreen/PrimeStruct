@@ -915,14 +915,19 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       // An `array<T>` field owns a heap buffer: the new array is cloned or taken over and the old buffer freed
       // (`OwnedArrayFieldAssignPath`); `arrayFieldElementSlots` is the slot count of one element.
       int32_t arrayFieldElementSlots = 0;
+      std::string arrayFieldElementStruct;
       if (fieldStructPath.empty() && resolveStructFieldBinding) {
         LayoutFieldBinding fieldBinding;
         std::string arrayElementType;
         if (resolveStructFieldBinding(receiverStruct, target.name(), fieldBinding) &&
             splitArrayFieldElementType(
                 fieldBinding.typeName, fieldBinding.typeTemplateArg, arrayElementType) &&
-            !resolveArrayFieldElementSlots(
-                context, receiverStruct, target.name(), arrayElementType, arrayFieldElementSlots)) {
+            !resolveArrayFieldElementSlots(context,
+                                           receiverStruct,
+                                           target.name(),
+                                           arrayElementType,
+                                           arrayFieldElementSlots,
+                                           arrayFieldElementStruct)) {
           return false;
         }
       }
@@ -1101,7 +1106,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         if (!context.emitOwnedStructAssign(destPtrLocal,
                                            srcArrayLocal,
                                            arrayFieldElementSlots,
-                                           OwnedArrayFieldAssignPath,
+                                           OwnedArrayFieldAssignPath + arrayFieldElementStruct,
                                            expr.args()[1],
                                            -1)) {
           return false;

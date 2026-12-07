@@ -387,7 +387,11 @@ bool emitInlineStructDefinitionArguments(
       const bool tookOverReturned =
           emitReturnedArrayFieldInit &&
           emitReturnedArrayFieldInit(*arg, arrayLocal, destPtrLocal, field);
-      if (!tookOverReturned && !emitPlaceCopyHelpers(destPtrLocal, srcSlotPtrLocal, field)) {
+      // An array literal's elements are temporaries nothing else destroys: the field takes them over as slots.
+      StructSlotFieldInfo cloneField = field;
+      cloneField.arrayElementNeedsLifecycle =
+          field.arrayElementNeedsLifecycle && !isArrayLiteralExpr(*arg);
+      if (!tookOverReturned && !emitPlaceCopyHelpers(destPtrLocal, srcSlotPtrLocal, cloneField)) {
         return false;
       }
       LocalInfo fieldInfo;

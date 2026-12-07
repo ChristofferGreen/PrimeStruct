@@ -205,7 +205,10 @@
   An `array<T>` struct field owns a heap buffer: copying the struct (a binding from a place, a `copy` parameter, a
   vector element copy) clones the buffer so the copy and the original change independently, a move or a temporary
   hands it over, and destroying the struct frees it once (`tests/unit/program_matrix/test_program_matrix_array_fields.cpp`
-  checks the live heap blocks). Assigning the whole field (`bag.values = other`) gives it a buffer of its own: an
+  checks the live heap blocks). When the element type owns something (a `String` field, a vector, a `Copy` or
+  `Destroy` helper), each element of a cloned buffer runs its copy helpers and each element is destroyed before the
+  buffer is freed; the elements of an array literal the field is built or assigned from are taken over, not copied.
+  Assigning the whole field (`bag.values = other`) gives it a buffer of its own: an
   array place on the right (a local, another field, the field itself) or a literal is copied, an owned returned
   buffer (`bag.values = dup_array(a)`) is taken over, and the buffer the field held is freed after the new one is
   in place, so `bag.values = bag.values` stays valid. A struct temporary that is only read through a field
@@ -230,8 +233,9 @@
   the end of the statement. The result type may be declared or inferred. A returned array passed to a call that
   returns an array is held by a hidden local until the end of the statement; when the call returns that very buffer
   (`pass_array(make())`), the call result takes the ownership at run time and the hidden local no longer frees it.
-  Not covered yet: arrays of structs whose elements need copy or destroy code (a `String` field, a vector, a
-  `Copy`/`Destroy` helper) still share their elements, and a definition cannot return an array of structs.
+  Not covered yet: array locals of structs whose elements need copy or destroy code (a `String` field, a vector, a
+  `Copy`/`Destroy` helper) still share their elements and never destroy them, and a definition cannot return an
+  array of structs.
   Assigning to an element of a builtin vector of structs or `String`s (`items[at] = items[at - 1i32]`,
   `this.names[i] = value`) steps by the element size, copies a place on the right (the source element stays readable)
   or takes over a temporary, and destroys the element it replaces, so a shift loop over a `vector<String>` frees each

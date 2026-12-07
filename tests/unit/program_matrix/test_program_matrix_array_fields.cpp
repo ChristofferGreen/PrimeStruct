@@ -38,6 +38,28 @@ Slot() {
   [i32] weight{2}
 }
 
+[struct]
+Note() {
+  [String mut] text{String{}}
+  [i32] id{1}
+}
+
+[struct]
+Notebook() {
+  [array<Note> mut] notes{array<Note>{Note{}}}
+}
+
+[Notebook, effects(heap_alloc)]
+make_notebook([i32] first) {
+  [Notebook] book{Notebook{[notes] array<Note>{Note{[text] stringFrom("abc"), [id] first}, Note{[text] stringFrom("de")}}}}
+  return(book)
+}
+
+[effects(heap_alloc)]
+first_note_length([Notebook] book) {
+  return(book.notes[0].text.count() + book.notes.count())
+}
+
 [i32 effects(heap_alloc)]
 assign_numbers([array<i32> mut] p, [array<i32>] src) {
   p = src
@@ -158,6 +180,21 @@ main() {
     program.onlyConfigs.push_back("native-O2");
   }
   program_matrix::runProgramMatrix(program);
+}
+
+// The same for elements that own String text: the program prints the change of the string heap's bytes in use too.
+void runNoteProgram(const std::string &name,
+                    const std::string &body,
+                    const std::string &stdoutText) {
+  runArrayFieldProgram(name,
+                       R"(
+    [u64] textBefore{stringHeapBytesInUse()}
+    if(true) {
+)" + body + R"(
+    }
+    print_line(convert<i32>(stringHeapBytesInUse() - textBefore))
+)",
+                       stdoutText + "0\n");
 }
 
 } // namespace
@@ -513,6 +550,52 @@ TEST_CASE("structs with array fields live in vectors and are copied with them") 
     print_line(kept.values[1])
 )",
                        "2\n21\n40\n41\n");
+}
+
+// An `array<T>` field whose elements own String text copies each element's text with the struct and destroys it with
+// the struct; a literal's elements are taken over.
+
+TEST_CASE("an array field of structs holding Strings is built, copied and assigned") {
+  runNoteProgram("array_field_string_elements_copy",
+                 R"(
+    [Notebook mut] empty{Notebook{}}
+    print_line(empty.notes.count())
+    print_line(empty.notes[0].id)
+    [Notebook mut] book{make_notebook(2)}
+    [Notebook mut] copy{book}
+    copy.notes[0].text = stringFrom("zzzz")
+    print_line(book.notes[0].text.count())
+    print_line(copy.notes[0].text.count())
+    print_line(copy.notes[1].text.count())
+    empty.notes = book.notes
+    book.notes[1].text = stringFrom("x")
+    print_line(empty.notes[1].text.count())
+    empty.notes = array<Note>{Note{[text] stringFrom("q")}}
+    print_line(empty.notes[0].text.count())
+    empty.notes = empty.notes
+    print_line(empty.notes[0].text.count())
+)",
+                 "1\n1\n3\n4\n2\n2\n1\n1\n");
+}
+
+TEST_CASE("an array field of structs holding Strings is returned, passed and moved") {
+  runNoteProgram("array_field_string_elements_moves",
+                 R"(
+    [Notebook] book{make_notebook(5)}
+    print_line(book.notes[0].id)
+    print_line(first_note_length(book))
+    print_line(first_note_length(make_notebook(6)))
+    [Notebook mut] moved{move(book)}
+    print_line(moved.notes[1].text.count())
+    [vector<Notebook> mut] books{vector<Notebook>{}}
+    books.push(moved)
+    books.push(make_notebook(7))
+    [vector<Notebook> mut] copies{books}
+    books[0].notes[0].text = stringFrom("")
+    print_line(copies[0].notes[0].text.count())
+    print_line(copies[1].notes[0].id)
+)",
+                 "5\n5\n5\n2\n3\n7\n");
 }
 
 // A struct built or returned inside an expression and only read through a field lives to the end of the statement

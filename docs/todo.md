@@ -144,7 +144,7 @@ of sync with them.
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6944 | A definition that returns an `array<T>` of structs is rejected on the VM | ready | array-values |
-| TODO-6796 | An `array<T>` field cannot hold elements that need copy or destroy code | ready | vm-structs |
+| TODO-6945 | `mut` array locals of structs holding a `String` share and leak their elements | ready | array-values |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6426 | There are no bitwise operators | ready | integer-ops |
@@ -1151,6 +1151,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
 
+- [ ] TODO-6945: `mut` array locals of structs holding a `String` share and leak their elements
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: Found while implementing TODO-6796 (array field element lifecycle)
+  - parallel_track: array-values
+  - scope: An `array<T>` local whose struct elements need copy or destroy code (a `String` field, a vector, a `Copy` or `Destroy` helper) is not an owning copy: `[array<Note> mut] b{a}` views `a`, so a write of `b[0].text` replaces `a[0].text`, and the elements of an array literal bound to a local are never destroyed, so their text leaks. Array fields run each element's copy and destroy helpers (`emitOwnedArrayElementLoop`); locals should do the same (a `mut` binding from a place copies elements, `assign` destroys the old ones, scope end destroys the elements of an owned buffer or a literal).
+  - acceptance:
+    - the repro prints 8 and a string-heap change of 0 on the VM, native and optexe
+    - program-matrix cases cover a `mut` binding from a place, `assign`, and scope end for an array local of such structs, with the live heap blocks and string heap back to their start
+  - stop_rule: element lifecycle of array locals; array fields are done.
+  - repro: `[struct] Note { [String mut] text{String{}} [i32] id{1} }`, `main` with `effects(heap_alloc, io_out)`: `[u64] before{stringHeapBytesInUse()}`, then in an `if(true)` block `[array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcdefgh")}}}`, `[array<Note> mut] b{a}`, `b[0].text = stringFrom("xy")`, `print_line(a[0].text.count())`; after the block `print_line(convert<i32>(stringHeapBytesInUse() - before))`, with `primec --emit=vm` (prints 2 and 32).
+
 - [ ] TODO-6944: A definition that returns an `array<T>` of structs is rejected on the VM
   - owner: ai
   - status: ready
@@ -1163,20 +1176,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a program-matrix case covers a `mut` and a read-only binding of the call result and a result that is only indexed
   - stop_rule: returning arrays of structs whose elements are plain slots.
   - repro: `[struct] Item { [i32 mut] id{1} [i32] other{2} }`, `[array<Item>] dup_items([array<Item>] src) { [array<Item> mut] c{src} c[0].id = 50 return(c) }`, `main` with `effects(heap_alloc, io_out)` binding `[array<Item> mut] d{dup_items(a)}` and `[array<Item>] e{dup_items(a)}` for `[array<Item> mut] a{array<Item>{Item{}, Item{}}}`, printing `d[0].id`, `e[0].id`, `a[0].id`, `dup_items(a)[0].id` with `primec --emit=vm`.
-
-- [~] TODO-6796: An `array<T>` field cannot hold elements that need copy or destroy code
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ac458f66bb0d85d0d), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: Found while implementing TODO-6782 (array fields)
-  - parallel_track: vm-structs
-  - scope: An `array<T>` field owns a buffer that is cloned by copying element slots and freed without destroying elements, so an element type with a `Copy`, `Move` or `Destroy` helper, a vector, an array or a sum (for example a struct with a stdlib `String` field) is rejected: `does not support array field items of type array<Item> on /Holder: element /Item needs copy or destroy code`. Cloning should run each element's copy helpers and destroying should run each element's destroy helpers, as the builtin vector field does.
-  - acceptance:
-    - an `array<Item>` field of a struct holding a `String` works on the VM, native and optexe with the live heap blocks and string heap back to their start after the scope
-    - copy independence, return and move are covered by program-matrix cases; the negative compile-run test for this diagnostic is replaced
-  - stop_rule: element lifecycle of `array<T>` fields.
-  - repro: `[struct] Item { [String] text{String{}} }`, `[struct] Holder { [array<Item>] items{array<Item>{Item{}}} }`, `main` with `effects(heap_alloc)` building `Holder{}` with `primec --emit=vm`.
 
 - [ ] TODO-6422: A handler lambda cannot declare its own effects
   - owner: ai

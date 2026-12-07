@@ -17,6 +17,7 @@ set(_primestruct_ir_lowerer_sources
   IrLowererFileWriteHelpers.cpp
   IrLowererFlowBufferHelpers.cpp
   IrLowererFlowControlHelpers.cpp
+  IrLowererStructCopySources.cpp
   IrLowererOwnedArrayField.cpp
   IrLowererOwnedArrayLocal.cpp
   IrLowererReturnedArray.cpp

@@ -2987,6 +2987,7 @@ are left unarchived.
 | TODO-6791 | The phone map road is wider than the mockup's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6793 | Assigning a whole `array<T>` field of a struct is rejected | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6795 | A `mut` array binding initialized from another array aliases it instead of copying | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6796 | An `array<T>` field cannot hold elements that need copy or destroy code | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6797 | A startup course failure prints only its first problem and the process lingers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6798 | check_hsk1_course.py misses what the server's course validator rejects | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6799 | check_hsk1_course.py does not yet mirror the leak, level, wording, picture and pinyin-option rules of the c... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |

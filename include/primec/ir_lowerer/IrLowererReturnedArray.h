@@ -7,6 +7,7 @@
 
 #include "primec/ir/Ir.h"
 #include "primec/ir_lowerer/IrLowererLowerReturnEmitStage.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/ir_lowerer/IrLowererSharedTypes.h"
 #include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
 #include "primec/support/CallbackTypes.h"
@@ -60,8 +61,10 @@ bool emitReturnedArrayFieldInit(
 
 // `assign` of a whole `array<T>` struct field (the slot `destFieldPtrLocal` points to) from `rhs`, whose array
 // pointer is in `srcArrayLocal`: the new array is taken over (an owned returned buffer) or cloned (any other array,
-// read before the old buffer goes, so `bag.values = bag.values` stays valid), then the old buffer is freed.
-void emitOwnedArrayFieldAssign(
+// read before the old buffer goes, so `bag.values = bag.values` stays valid), then the old buffer is freed. With
+// `elementHelpers` the elements need copy or destroy code: a cloned place's elements are copied, a literal's are
+// taken over, and the old buffer's elements are destroyed before it is freed.
+bool emitOwnedArrayFieldAssign(
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     const ReturnedArrayResult &published,
@@ -69,7 +72,8 @@ void emitOwnedArrayFieldAssign(
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     int32_t destFieldPtrLocal,
     int32_t srcArrayLocal,
-    int32_t elementSlots);
+    int32_t elementSlots,
+    const OwnedArrayElementHelpers *elementHelpers = nullptr);
 
 // A `mut` array local `localIndex` bound from a call result whose flag `ownedFlagLocal` is clear (a view of a
 // parameter, a field or an element, or a frame array) gets a heap copy of its own and the flag is set, so a write

@@ -93,7 +93,7 @@ bool emitReturnedArrayFieldInit(
   return true;
 }
 
-void emitOwnedArrayFieldAssign(
+bool emitOwnedArrayFieldAssign(
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     const ReturnedArrayResult &published,
@@ -101,7 +101,8 @@ void emitOwnedArrayFieldAssign(
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     int32_t destFieldPtrLocal,
     int32_t srcArrayLocal,
-    int32_t elementSlots) {
+    int32_t elementSlots,
+    const OwnedArrayElementHelpers *elementHelpers) {
   const auto local = [](int32_t index) { return static_cast<uint64_t>(index); };
   const int32_t oldBufferLocal = allocTempLocal();
   instructions.push_back({IrOpcode::LoadLocal, local(destFieldPtrLocal)});
@@ -117,6 +118,35 @@ void emitOwnedArrayFieldAssign(
                                   elementSlots)) {
     emitOwnedArrayClone(
         instructions, allocTempLocal, destFieldPtrLocal, srcArrayLocal, elementSlots);
+    // The elements of a place are copied; those of a literal are temporaries the field takes over.
+    if (elementHelpers != nullptr && !isArrayLiteralExpr(rhs)) {
+      const int32_t srcSlotPtrLocal = allocTempLocal();
+      instructions.push_back({IrOpcode::AddressOfLocal, local(srcArrayLocal)});
+      instructions.push_back({IrOpcode::StoreLocal, local(srcSlotPtrLocal)});
+      if (!emitOwnedArrayElementLoop(instructions,
+                                     allocTempLocal,
+                                     destFieldPtrLocal,
+                                     srcSlotPtrLocal,
+                                     elementSlots,
+                                     elementHelpers->copyElement)) {
+        return false;
+      }
+    }
+  }
+  if (elementHelpers != nullptr) {
+    const int32_t oldSlotPtrLocal = allocTempLocal();
+    instructions.push_back({IrOpcode::AddressOfLocal, local(oldBufferLocal)});
+    instructions.push_back({IrOpcode::StoreLocal, local(oldSlotPtrLocal)});
+    if (!emitOwnedArrayElementLoop(instructions,
+                                   allocTempLocal,
+                                   oldSlotPtrLocal,
+                                   -1,
+                                   elementSlots,
+                                   [&](int32_t elementPtrLocal, int32_t) {
+                                     return elementHelpers->destroyElement(elementPtrLocal);
+                                   })) {
+      return false;
+    }
   }
   // A null slot is an empty, disowned field: nothing to free.
   instructions.push_back({IrOpcode::LoadLocal, local(oldBufferLocal)});
@@ -127,6 +157,7 @@ void emitOwnedArrayFieldAssign(
   instructions.push_back({IrOpcode::LoadLocal, local(oldBufferLocal)});
   instructions.push_back({IrOpcode::HeapFree, 0});
   instructions[skipFree].imm = static_cast<uint64_t>(instructions.size());
+  return true;
 }
 
 void emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,

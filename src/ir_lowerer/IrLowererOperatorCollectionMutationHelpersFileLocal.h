@@ -328,12 +328,13 @@ inline bool resolveSoaRefWriteTarget(ConversionsAndCallsOperatorContext &context
 }
 
 // The slot count of one element of the `array<elementType>` field `fieldName` of `structPath`: 1 for a scalar, the
-// struct's slot count otherwise. Assigning the field needs the ownership callback that frees the old buffer.
+// struct's slot count otherwise, with the element struct's path in `elementStructOut`. Assigning the field needs the ownership callback that frees the old buffer.
 inline bool resolveArrayFieldElementSlots(ConversionsAndCallsOperatorContext &context,
                                           const std::string &structPath,
                                           const std::string &fieldName,
                                           const std::string &elementType,
-                                          int32_t &elementSlotsOut) {
+                                          int32_t &elementSlotsOut,
+                                          std::string &elementStructOut) {
   if (!context.emitOwnedStructAssign) {
     context.error = "assigning the array field " + fieldName + " of " + structPath +
                     " is not supported here: change its elements in place";
@@ -347,7 +348,7 @@ inline bool resolveArrayFieldElementSlots(ConversionsAndCallsOperatorContext &co
   const std::string namespacePrefix = lastSlash == std::string::npos || lastSlash == 0
                                           ? std::string{}
                                           : structPath.substr(0, lastSlash);
-  std::string elementStruct;
+  std::string &elementStruct = elementStructOut;
   if (!context.resolveStructTypeName(elementType, namespacePrefix, elementStruct) ||
       !context.resolveStructSlotCount(elementStruct, elementSlotsOut) || elementSlotsOut <= 0) {
     context.error = "assigning the array field " + fieldName + " of " + structPath +

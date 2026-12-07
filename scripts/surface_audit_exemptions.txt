@@ -26,6 +26,7 @@ src/ir_lowerer/IrLowererSetupTypeDeclaredCollectionInference.cpp soa
 src/ir_lowerer/IrLowererSetupTypeMethodCallResolution.cpp soa
 src/ir_lowerer/IrLowererSetupTypeMethodTargetHelpers.cpp soa
 src/ir_lowerer/IrLowererStatementCallEmission.cpp collection,soa
+src/ir_lowerer/IrLowererStructCopySources.cpp collection,soa
 src/ir_lowerer/IrLowererStructFieldBindingHelpers.cpp soa
 src/ir_lowerer/IrLowererStructSlotLayoutHelpers.cpp collection,soa
 src/ir_lowerer/IrLowererVectorRecordLayoutHelpers.h soa

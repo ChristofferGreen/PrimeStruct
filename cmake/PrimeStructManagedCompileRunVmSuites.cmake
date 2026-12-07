@@ -303,5 +303,5 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.vm.collections"
                                   SHARD_PREFIX "collections_newly_exposed_2026_07_16"
                                   SOURCE_FILE "*test_compile_run_vm_collections_*.cpp"
                                   RANGE_FIRST 353
-                                  RANGE_LAST 611
+                                  RANGE_LAST 610
                                   CASES_PER_SHARD 4)

@@ -22,14 +22,24 @@ bool arrayElementNeedsLifecycleCode(
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
     const std::function<bool(const std::string &)> &hasDefinition);
 
+// Whether `expr` is an `array<T>{...}` literal, whose elements are temporaries nothing else destroys.
+bool isArrayLiteralExpr(const Expr &expr);
+
+// Code run for each element of an `array<T>` field whose elements need copy or destroy code: `copyElement(dest,
+// src)` gives an element that starts as a slot copy of another what it owns, `destroyElement(element)` destroys one.
+struct OwnedArrayElementHelpers {
+  std::function<bool(int32_t, int32_t)> copyElement;
+  std::function<bool(int32_t)> destroyElement;
+};
+
 // Whether a field declared `typeName` / `typeTemplateArg` (or inline `array<T>`) is an `array<T>`; gives `T`.
 bool splitArrayFieldElementType(const std::string &typeName,
                                 const std::string &typeTemplateArg,
                                 std::string &elementTypeOut);
 
-// Fills `info` for an `array<elementTypeText>` field. An element is a scalar or a struct made of scalars and such
-// structs; an element type whose copy or destroy runs code (a `Copy`/`Destroy`/`Move` helper, a vector, an array)
-// is rejected with a diagnostic naming the field, since the buffer clone copies element slots only.
+// Fills `info` for an `array<elementTypeText>` field. An element is a scalar or a struct; for a struct whose copy or
+// destroy runs code (a `Copy`/`Destroy`/`Move` helper, a `String`, a vector, an array) `arrayElementNeedsLifecycle`
+// is set, and the field's copies and destroys run that code for each element.
 bool resolveOwnedArrayFieldInfo(
     const std::string &fieldName,
     const std::string &structPath,
@@ -78,6 +88,16 @@ void emitOwnedArrayAssign(std::vector<IrInstruction> &instructions,
                           int32_t srcArrayPtrLocal,
                           bool copySource,
                           int32_t elementSlots);
+
+// Calls `visitElement(elementPtrLocal, otherElementPtrLocal)` to emit code run for each element of the buffer the
+// field slot at `fieldPtrLocal` points to (nothing for a null buffer). With `otherFieldPtrLocal` >= 0 the element
+// at the same index of that field's buffer, which has at least as many elements, is visited alongside (-1 otherwise).
+bool emitOwnedArrayElementLoop(std::vector<IrInstruction> &instructions,
+                               const Int32ProviderFn &allocTempLocal,
+                               int32_t fieldPtrLocal,
+                               int32_t otherFieldPtrLocal,
+                               int32_t elementSlots,
+                               const std::function<bool(int32_t, int32_t)> &visitElement);
 
 // Frees the buffer of the field at `fieldPtrLocal` and clears the slot, so a second destroy is a no-op.
 void emitOwnedArrayFieldDestroy(std::vector<IrInstruction> &instructions,

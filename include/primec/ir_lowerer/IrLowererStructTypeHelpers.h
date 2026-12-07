@@ -72,6 +72,9 @@ struct StructSlotFieldInfo {
   LocalInfo::ValueKind arrayElementKind = LocalInfo::ValueKind::Unknown;
   std::string arrayElementStructPath{};
   int32_t arrayElementSlotCount = 1;
+  // A struct element whose copy or destroy runs code (a `String` field, a vector, a helper): a clone of the buffer
+  // runs each element's copy helpers and a destroy runs each element's destroy helpers.
+  bool arrayElementNeedsLifecycle = false;
 };
 
 struct StructLayoutFieldInfo {
