@@ -26,6 +26,7 @@
 //   GET  /start/pinyin      the first-step guide to pinyin, tones and typing (?next=placement or beginning picks where Done goes)
 //   POST /start/pinyin/check  grades one of its three warm-up questions (not recorded)   POST /start/pinyin/seen  marks the guide seen or skipped
 //   GET  /words             every vocabulary entry with its recognition and recall status (?q=); /tutor?word=N practises one
+//   GET  /characters        the course characters grouped by shared parts and the part drill (?drill=K&n=N&pick=C, never recorded)
 //   GET  /stories           the word groups that have a story    GET /story?group=ID  one story: every word a button, then its questions
 //   POST /story/lookup      a tap (group, tap="line-position"): scores the lookup, redirects back with the gloss open
 //   POST /story/answer      grades one story question (group, question, answer) and shows the page with the feedback
@@ -60,6 +61,7 @@ import<"./web_assessment.prime">
 import<"./web_gate.prime">
 import<"./web_coverage.prime">
 import<"./web_words.prime">
+import<"./web_characters.prime">
 import<"./web_ask.prime">
 import<"./web_story.prime">
 import<"./web_pinyin.prime">
@@ -818,6 +820,15 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       message = stringFrom("That answer was already flagged.")
     }
     response.html(flagged_page(app.course, learner, today_number(), message.view()))
+  })
+  // The characters by their parts and the part drill (TODO-6965): read-only, so the learner is never saved here.
+  app.get("/characters", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] drill{request.queryParam("drill").view().parseI32Or(-1)}
+    [i32] number{request.queryParam("n").view().parseI32Or(0)}
+    [i32] pick{request.queryParam("pick").view().parseI32Or(-1)}
+    response.html(characters_page(app.course, learner, today_number(), drill, number, pick))
   })
   app.get("/coverage", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

@@ -307,26 +307,27 @@ write_ask_form([/std/html/Writer mut] page, [StringView] query, [StringView] lab
   page.endForm()
 }
 
-// The Words / Stories switch under the Words item of the menu: two links (no script), the current one marked.
+// The Words / Stories / Characters switch under the Words item of the menu: links (no script), the current one marked.
+// `current` is 0 for Words, 1 for Stories and 2 for Characters.
 [effects(heap_alloc)]
-write_words_switch([/std/html/Writer mut] page, [bool] stories) {
+write_switch_link([/std/html/Writer mut] page, [StringView] href, [StringView] label, [bool] current) {
+  open_tag(page, "a", "")
+  page.attribute("href", href)
+  if(current) {
+    page.attribute("aria-current", "page")
+  }
+  page.text(label)
+  page.endElement("a")
+}
+
+[effects(heap_alloc)]
+write_words_switch([/std/html/Writer mut] page, [i32] current) {
   page.beginElement("nav")
   page.attribute("class", "switch")
-  page.attribute("aria-label", "Words and stories")
-  open_tag(page, "a", "")
-  page.attribute("href", "/words")
-  if(!stories) {
-    page.attribute("aria-current", "page")
-  }
-  page.text("Words")
-  page.endElement("a")
-  open_tag(page, "a", "")
-  page.attribute("href", "/stories")
-  if(stories) {
-    page.attribute("aria-current", "page")
-  }
-  page.text("Stories")
-  page.endElement("a")
+  page.attribute("aria-label", "Words, stories and characters")
+  write_switch_link(page, "/words", "Words", current == 0)
+  write_switch_link(page, "/stories", "Stories", current == 1)
+  write_switch_link(page, "/characters", "Characters", current == 2)
   page.endElement("nav")
 }
 

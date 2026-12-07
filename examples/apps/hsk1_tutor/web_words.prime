@@ -201,7 +201,7 @@ words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] que
   link_tag(page, "/groups", "btn", "Word groups")
   link_tag(page, "/tutor", "btn", "Open the Tutor")
   page.endElement("div")
-  write_words_switch(page, false)
+  write_words_switch(page, 0)
   open_tag(page, "section", "card")
   page.attribute("aria-label", "Ask a quick question")
   write_ask_form(page, "", "Ask a quick question")

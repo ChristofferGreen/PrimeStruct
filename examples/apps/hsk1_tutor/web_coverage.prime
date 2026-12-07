@@ -5,6 +5,7 @@
 // works without the script.
 
 import<"./web_pages.prime">
+import<"./web_characters.prime">
 import /std/collections/*
 import /std/html/*
 import /std/text/*
@@ -306,6 +307,7 @@ coverage_page([Course] course, [Learner] learner, [i64] day, [CoverageReport] re
   write_stat(page, "Listed words practised, counting your word reviews", words_practised_with_reviews(course, learner), report.vocabularyListed)
   write_stat(page, "Grammar points and tasks covered", report.pointsCovered, report.pointsTotal)
   write_stat(page, "Recognition characters practised", report.charactersPractised, report.charactersTotal)
+  write_stat(page, "Recognition characters you have met", recognition_met_count(course, learner), recognition_total(course))
   write_stat(page, "Open gaps", report.gaps.count(), -1)
   page.endElement("section")
   open_tag(page, "section", "card")

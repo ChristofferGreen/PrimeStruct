@@ -155,7 +155,6 @@ of sync with them.
 | TODO-6962 | Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations) | ready | hsk1-tutor |
 | TODO-6963 | Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift | ready | hsk1-tutor |
 | TODO-6964 | Add authentic HSK 1 real-world reading artifacts (chat threads, menus, signs, schedules, receipts) across regions | ready | hsk1-tutor |
-| TODO-6965 | Track all 246 official recognition characters in `points.json` and add component/radical grouping drills | ready | hsk1-tutor |
 | TODO-6966 | Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check | ready | hsk1-tutor |
 | TODO-6967 | Add passwordless cross-device sync code (and QR link) so learners can seamlessly switch phone and desktop | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
@@ -616,7 +615,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-07
   - phase: HSK 1 tutor content gaps
   - parallel_track: hsk1-tutor
-  - scope: 140 contrast pairs (course/groups.json, groups 6 to 29), 4 comparisons and 10 usage notes (course/usage.json: ta-tamen, wo-women, youxie-yixie, bian; 大家 它 这个 这些 那些 外边 口 些 遍 真) and 10 templates (course/templates.json, T-speak-language to T-class-today) were written without a native reader. TODO-6716 covers the group sentences, stories and questions, not the contrast pairs or the templates. Points to judge first: 这个歌很好 (首 is not a course word), 他们一半是学生, 现在很早, 我女儿两岁 and the 这个书 note. TODO-6946 (2026-12-07, sbs-a) adds 41 items and lessons 26 to 31 in course/items_sentence.json, items_reading.json and lessons.json and 309 grammar tags on group lines; its new sentences are listed in that commit's report and wait for the same reader. TODO-6947 (2026-12-07, sbs-a) adds 19 items and lessons 32 and 33 and 2066 rule-derived grammar tags (the same caveat as TODO-6612); its new sentences are listed in that commit's report.
+  - scope: 140 contrast pairs (course/groups.json, groups 6 to 29), 4 comparisons and 10 usage notes (course/usage.json: ta-tamen, wo-women, youxie-yixie, bian; 大家 它 这个 这些 那些 外边 口 些 遍 真) and 10 templates (course/templates.json, T-speak-language to T-class-today) were written without a native reader. TODO-6716 covers the group sentences, stories and questions, not the contrast pairs or the templates. Points to judge first: 这个歌很好 (首 is not a course word), 他们一半是学生, 现在很早, 我女儿两岁 and the 这个书 note. TODO-6946 (2026-12-07, sbs-a) adds 41 items and lessons 26 to 31 in course/items_sentence.json, items_reading.json and lessons.json and 309 grammar tags on group lines; its new sentences are listed in that commit's report and wait for the same reader. TODO-6947 (2026-12-07, sbs-a) adds 19 items and lessons 32 and 33 and 2066 rule-derived grammar tags (the same caveat as TODO-6612); its new sentences are listed in that commit's report. sbs-a TODO-6965 commit: /characters component index and part drill, per-learner recognition character tracking.
   - acceptance:
     - every pair, note and template is read, wrong lines are corrected or removed, and the reader is named in examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md
   - stop_rule: the content of 2026-12-07 only.
@@ -869,20 +868,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - at least 12 real-world reading artifacts across all 6 path regions are validated by the course checker and playable in the web app with tap-to-gloss and graded comprehension questions
     - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeed
   - stop_rule: 12 real-world reading artifacts and their reader/card rendering only.
-
-- [~] TODO-6965: Track all 246 official recognition characters in `points.json` and add component/radical grouping drills
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-a (worktree-agent-a4bfc42b6efcf65a1), 2026-12-07
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor text-first content (non-audio)
-  - parallel_track: hsk1-tutor
-  - scope: all 246 official `kind: "character"` entries in `examples/apps/hsk1_tutor/course/points.json` currently show 0 direct links in lessons/items, and learners have no way to browse or drill HSK 1 characters by shared semantic/phonetic components (`氵`, `口`, `女`, `讠`, `木`, `日`, `亻`, `心/忄`, etc.). (1) Derive and display per-character recognition coverage from the learner's taught/mastered words in `/coverage` and `/progress` so all 246 official recognition characters are tracked honestly; (2) add a component/radical index built from `course/characters.json` (plus verified component tags) and a targeted component-recognition/distinction drill so learners learn characters systematically as reusable building blocks instead of memorizing isolated shapes.
-  - acceptance:
-    - all 246 `kind: "character"` entries in `points.json` are tracked in learner progress and `/coverage`
-    - learners can browse characters grouped by shared component/radical and practise a component-distinction drill (works with and without JS)
-    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeed
-  - stop_rule: character coverage tracking, component index, and component drill on the 250 course characters only.
 
 - [ ] TODO-6966: Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check
   - owner: ai

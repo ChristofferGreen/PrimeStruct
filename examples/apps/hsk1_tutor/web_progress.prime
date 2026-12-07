@@ -3,6 +3,7 @@
 // It builds from the course and the learner and changes neither. The route is in main.prime.
 
 import<"./web_assessment.prime">
+import<"./web_characters.prime">
 import /std/collections/*
 import /std/html/*
 import /std/text/*
@@ -86,6 +87,33 @@ write_assessment_entry([/std/html/Writer mut] page, [Course] course, [Learner] l
   page.endElement("section")
 }
 
+// The Characters entry (TODO-6965): how many of the official recognition characters the learner has met, the ones not met
+// yet, and the way to the characters grouped by their parts.
+[effects(heap_alloc)]
+write_character_entry([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+  open_tag(page, "section", "card")
+  page.attribute("aria-labelledby", "chars-h")
+  open_tag(page, "h2", "")
+  page.attribute("id", "chars-h")
+  page.text("Characters")
+  page.endElement("h2")
+  text_tag(page, "p", "", recognition_line(course, learner).view())
+  [String] unmet{recognition_unmet_text(course, learner)}
+  if(unmet.count() > 0) {
+    open_tag(page, "details", "gaps")
+    text_tag(page, "summary", "", "Characters not met yet")
+    open_tag(page, "p", "")
+    page.attribute("lang", "zh-Hans")
+    page.text(unmet.view())
+    page.endElement("p")
+    page.endElement("details")
+  }
+  open_tag(page, "div", "row")
+  link_tag(page, "/characters", "btn", "Characters by their parts")
+  page.endElement("div")
+  page.endElement("section")
+}
+
 // The Progress page: the assessment, the skills and the history. `selected` is the skill whose detail the map shows.
 [String effects(heap_alloc)]
 progress_page([Course] course, [Learner] learner, [i64] day, [AssessmentGate] gate, [StringView] selected, [i32] practised,
@@ -95,6 +123,7 @@ progress_page([Course] course, [Learner] learner, [i64] day, [AssessmentGate] ga
   text_tag(page, "h1", "big", "Progress")
   write_assessment_entry(page, course, learner, gate)
   write_skill_map(page, course, learner, day, selected, practised, total)
+  write_character_entry(page, course, learner)
   write_history(page, course, learner)
   layout_end(page)
   return(page.out)

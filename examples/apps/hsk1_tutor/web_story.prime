@@ -245,7 +245,7 @@ story_page([Course] course, [Learner] learner, [i32] groupPos, [i64] day, [Strin
 stories_page([Course] course, [Learner] learner, [i64] day) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   layout_begin(page, "Stories", Place.words, due_count(learner, day), false)
-  write_words_switch(page, true)
+  write_words_switch(page, 1)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Reading")
   text_tag(page, "h1", "", "Stories")

@@ -1,0 +1,350 @@
+// The Characters page (/characters, TODO-6965): the course characters grouped by the parts they share, from the `parts` of
+// course/characters.json (a meaning part hints at what a character is about, a sound part at how it is read), how many of
+// the official recognition characters (points.json, `kind: "character"`) the learner has met, and a part drill: which
+// character uses this part in this role? The drill is plain links (`?drill=K&n=N&pick=C`), so it works without the script,
+// and it is never recorded. It reads the course and the learner and changes neither. The route is in main.prime.
+
+import<"./web_pages.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The position of `text` in `list`, or -1.
+[i32 effects(none)]
+string_position([vector<String>] list, [StringView] text) {
+  for([i32 mut] n{0}; n < list.count(); ++n) {
+    if(list[n].view().equals(text)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The `part:role` pieces at least two course characters share, in the order characters.json first shares them.
+[vector<String> effects(heap_alloc)]
+shared_components([Course] course) {
+  [vector<String> mut] seen{vector<String>()}
+  [vector<String> mut] shared{vector<String>()}
+  for([i32 mut] n{0}; n < course.characters.count(); ++n) {
+    [StringView] parts{course.characters[n].parts.view()}
+    for([i32 mut] p{0}; p < list_count(parts, " "); ++p) {
+      [StringView] piece{list_piece(parts, " ", p)}
+      if(string_position(seen, piece) < 0) {
+        seen.push(piece.toOwned())
+      } else {
+        if(string_position(shared, piece) < 0) {
+          shared.push(piece.toOwned())
+        }
+      }
+    }
+  }
+  return(shared)
+}
+
+// The indexes in characters.json of the characters whose parts include `component` (`part:role`).
+[vector<i32> effects(heap_alloc)]
+component_members([Course] course, [StringView] component) {
+  [vector<i32> mut] members{vector<i32>()}
+  for([i32 mut] n{0}; n < course.characters.count(); ++n) {
+    if(list_has(course.characters[n].parts.view(), " ", component)) {
+      members.push(n)
+    }
+  }
+  return(members)
+}
+
+// Whether the character's parts name `part` in any role.
+[bool effects(none)]
+character_has_part([CharacterEntry] entry, [StringView] part) {
+  [StringView] parts{entry.parts.view()}
+  for([i32 mut] p{0}; p < list_count(parts, " "); ++p) {
+    if(list_piece(list_piece(parts, " ", p), ":", 0).equals(part)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The first listed vocabulary word that contains `hanzi`, or -1.
+[i32 effects(none)]
+character_word([Course] course, [StringView] hanzi) {
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    if(!course.vocabulary[n].status.view().equalsText("outside") && course.vocabulary[n].hanzi.view().contains(hanzi)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// Whether the learner has met `hanzi`: a listed word that contains it was taught in a lesson or has a graded word review.
+[bool effects(heap_alloc)]
+character_met([Course] course, [Learner] learner, [StringView] hanzi) {
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    [StringView] word{course.vocabulary[n].hanzi.view()}
+    if(!course.vocabulary[n].status.view().equalsText("outside") && word.contains(hanzi) &&
+       (word_seen(learner, word) || word_taught(learner, course, word))) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// How many official recognition characters (points.json `kind: "character"`) there are.
+[i32 effects(none)]
+recognition_total([Course] course) {
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < course.points.count(); ++n) {
+    if(course.points[n].kind.view().equalsText("character")) {
+      total = total + 1
+    }
+  }
+  return(total)
+}
+
+// How many official recognition characters the learner has met (`character_met`).
+[i32 effects(heap_alloc)]
+recognition_met_count([Course] course, [Learner] learner) {
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < course.points.count(); ++n) {
+    if(course.points[n].kind.view().equalsText("character") && character_met(course, learner, course.points[n].text.view())) {
+      total = total + 1
+    }
+  }
+  return(total)
+}
+
+// The official recognition characters the learner has not met yet, without separators (they are single characters).
+[String effects(heap_alloc)]
+recognition_unmet_text([Course] course, [Learner] learner) {
+  [String mut] text{String{}}
+  for([i32 mut] n{0}; n < course.points.count(); ++n) {
+    if(course.points[n].kind.view().equalsText("character") && !character_met(course, learner, course.points[n].text.view())) {
+      if(text.count() > 0) {
+        text.append(" ")
+      }
+      text.appendString(course.points[n].text.view().toOwned())
+    }
+  }
+  return(text)
+}
+
+// "met X of Y" as a line for the Progress page and the coverage audit.
+[String effects(heap_alloc)]
+recognition_line([Course] course, [Learner] learner) {
+  [String mut] line{stringFrom("You have met ")}
+  line.appendString(number_string(recognition_met_count(course, learner)))
+  line.append(" of the ")
+  line.appendString(number_string(recognition_total(course)))
+  line.append(" official recognition characters in words you were taught or reviewed.")
+  return(line)
+}
+
+// Appends the role of a `part:role` piece in words: "sound part" or "meaning part".
+[effects(heap_alloc)]
+append_role([Reference<String> mut] out, [StringView] component) {
+  if(list_piece(component, ":", 1).equalsText("sound")) {
+    out.append("sound part")
+  } else {
+    out.append("meaning part")
+  }
+}
+
+// "口 as a meaning part" for a `part:role` piece.
+[String effects(heap_alloc)]
+component_title([StringView] component) {
+  [String mut] title{list_piece(component, ":", 0).toOwned()}
+  title.append(" as a ")
+  append_role(title, component)
+  return(title)
+}
+
+// The parts of one character in words: "口 (meaning part), 禾 (sound part)", or the hint when it has no parts.
+[String effects(heap_alloc)]
+parts_text([CharacterEntry] entry) {
+  [String mut] text{entry.hanzi.view().toOwned()}
+  text.append(": ")
+  [StringView] parts{entry.parts.view()}
+  for([i32 mut] p{0}; p < list_count(parts, " "); ++p) {
+    [StringView] piece{list_piece(parts, " ", p)}
+    if(p > 0) {
+      text.append(", ")
+    }
+    text.appendString(list_piece(piece, ":", 0).toOwned())
+    text.append(" (")
+    append_role(text, piece)
+    text.append(")")
+  }
+  if(list_count(parts, " ") > 0) {
+    text.append(". ")
+  }
+  text.appendString(entry.hint)
+  return(text)
+}
+
+// One character as a chip: a link to the word page of the first word that contains it, with the hint as its title.
+[effects(heap_alloc)]
+write_character_chip([/std/html/Writer mut] page, [Course] course, [CharacterEntry] entry) {
+  [i32] word{character_word(course, entry.hanzi.view())}
+  if(word < 0) {
+    open_tag(page, "span", "chip")
+  } else {
+    open_tag(page, "a", "chip")
+    [String mut] href{stringFrom("/word?w=")}
+    href.appendString(number_string(word))
+    page.attribute("href", href.view())
+  }
+  page.attribute("lang", "zh-Hans")
+  page.attribute("title", entry.hint.view())
+  page.text(entry.hanzi.view())
+  if(word < 0) {
+    page.endElement("span")
+  } else {
+    page.endElement("a")
+  }
+}
+
+// The distractors of a drill question: two characters with known parts that do not use `part` in any role, picked from a
+// start that moves with the question number, so each question gets other ones.
+[vector<i32> effects(heap_alloc)]
+drill_distractors([Course] course, [StringView] part, [i32] target, [i32] number) {
+  [vector<i32> mut] picked{vector<i32>()}
+  [i32] total{course.characters.count()}
+  [i32] start{remainder_i32(target * 7 + number * 13 + 5, total)}
+  for([i32 mut] step{0}; step < total && picked.count() < 2; ++step) {
+    [i32] n{remainder_i32(start + step * 11, total)}
+    [CharacterEntry] entry{course.characters[n]}
+    if(n != target && list_count(entry.parts.view(), " ") > 0 && !character_has_part(entry, part) &&
+       !entry.hanzi.view().equals(part) && (picked.count() == 0 || picked[0] != n)) {
+      picked.push(n)
+    }
+  }
+  return(picked)
+}
+
+// The drill question number `number` on the shared component `component`; `pick` is the chosen character (-1 when the
+// question is not answered yet).
+[effects(heap_alloc)]
+write_drill([/std/html/Writer mut] page, [Course] course, [i32] drill, [StringView] component, [i32] number, [i32] pick) {
+  [vector<i32>] members{component_members(course, component)}
+  [StringView] part{list_piece(component, ":", 0)}
+  [i32] target{members[remainder_i32(number, members.count())]}
+  [vector<i32>] others{drill_distractors(course, part, target, number)}
+  [vector<i32> mut] options{vector<i32>()}
+  [i32] slot{remainder_i32(number, others.count() + 1)}
+  for([i32 mut] n{0}; n < others.count(); ++n) {
+    if(n == slot) {
+      options.push(target)
+    }
+    options.push(others[n])
+  }
+  if(slot == others.count()) {
+    options.push(target)
+  }
+  open_tag(page, "section", "card")
+  page.attribute("id", "drill")
+  page.attribute("aria-labelledby", "drill-h")
+  open_tag(page, "h2", "")
+  page.attribute("id", "drill-h")
+  page.text("Part drill: ")
+  page.text(component_title(component).view())
+  page.endElement("h2")
+  [String mut] question{stringFrom("Which character uses ")}
+  question.appendString(part.toOwned())
+  question.append(" as its ")
+  append_role(question, component)
+  question.append("?")
+  text_tag(page, "p", "", question.view())
+  open_tag(page, "div", "row")
+  page.attribute("role", "group")
+  page.attribute("aria-label", "Options")
+  for([i32 mut] n{0}; n < options.count(); ++n) {
+    [String mut] href{stringFrom("/characters?drill=")}
+    href.appendString(number_string(drill))
+    href.append("&n=")
+    href.appendString(number_string(number))
+    href.append("&pick=")
+    href.appendString(number_string(options[n]))
+    href.append("#drill")
+    open_tag(page, "a", "btn")
+    page.attribute("href", href.view())
+    page.attribute("lang", "zh-Hans")
+    if(pick == options[n]) {
+      page.attribute("aria-current", "true")
+    }
+    page.text(course.characters[options[n]].hanzi.view())
+    page.endElement("a")
+  }
+  page.endElement("div")
+  if(pick >= 0) {
+    open_tag(page, "div", "feedback")
+    page.attribute("role", "status")
+    if(pick == target) {
+      text_tag(page, "p", "ok", "Correct.")
+    } else {
+      [String mut] wrong{stringFrom("Not this one: the answer is ")}
+      wrong.appendString(course.characters[target].hanzi.view().toOwned())
+      wrong.append(".")
+      text_tag(page, "p", "bad", wrong.view())
+    }
+    open_tag(page, "ul", "")
+    for([i32 mut] n{0}; n < options.count(); ++n) {
+      text_tag(page, "li", "", parts_text(course.characters[options[n]]).view())
+    }
+    page.endElement("ul")
+    page.endElement("div")
+    [String mut] next{stringFrom("/characters?drill=")}
+    next.appendString(number_string(drill))
+    next.append("&n=")
+    next.appendString(number_string(number + 1))
+    next.append("#drill")
+    open_tag(page, "div", "row")
+    link_tag(page, next.view(), "btn primary", "Next question")
+    link_tag(page, "/characters", "btn", "All parts")
+    page.endElement("div")
+  }
+  page.endElement("section")
+}
+
+// The Characters page. `drill` is the index of the shared component to drill (-1 for none), `number` the question number
+// and `pick` the chosen character (-1 for none).
+[String effects(heap_alloc)]
+characters_page([Course] course, [Learner] learner, [i64] day, [i32] drill, [i32] number, [i32] pick) {
+  [vector<String>] shared{shared_components(course)}
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Characters", Place.words, due_count(learner, day), true)
+  open_tag(page, "div", "head")
+  text_tag(page, "h1", "big", "Characters")
+  link_tag(page, "/words", "btn", "All words")
+  page.endElement("div")
+  write_words_switch(page, 2)
+  text_tag(page, "p", "muted", "Many characters are built from parts you meet again and again: a meaning part hints at what a character is about, a sound part at how it is read. Learn a part once and it helps with every character that uses it. Each group below lists the course characters that share a part; open a character for its word, or practise telling the characters apart.")
+  open_tag(page, "section", "card")
+  page.attribute("aria-label", "Recognition characters")
+  text_tag(page, "p", "", recognition_line(course, learner).view())
+  page.endElement("section")
+  if(drill >= 0 && drill < shared.count() && number >= 0 && number < 100000 && pick >= -1 && pick < course.characters.count()) {
+    write_drill(page, course, drill, shared[drill].view(), number, pick)
+  }
+  for([i32 mut] k{0}; k < shared.count(); ++k) {
+    [vector<i32>] members{component_members(course, shared[k].view())}
+    open_tag(page, "section", "card")
+    open_tag(page, "h2", "")
+    page.text(component_title(shared[k].view()).view())
+    page.endElement("h2")
+    open_tag(page, "div", "chips")
+    for([i32 mut] n{0}; n < members.count(); ++n) {
+      write_character_chip(page, course, course.characters[members[n]])
+    }
+    page.endElement("div")
+    [String mut] href{stringFrom("/characters?drill=")}
+    href.appendString(number_string(k))
+    href.append("&n=0#drill")
+    open_tag(page, "div", "row")
+    link_tag(page, href.view(), "btn", "Practise this part")
+    page.endElement("div")
+    page.endElement("section")
+  }
+  layout_end(page)
+  return(page.out)
+}
