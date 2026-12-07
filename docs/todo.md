@@ -670,9 +670,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this one lowering failure; no change to how structs are laid out.
   - repro: in check_probe_items of engine_check.prime replace the local `shown` of the last loop by `skill_probe(course, item, 1).labels.count()` inline, then `primevm examples/apps/hsk1_tutor/engine_check.prime` from the repository root.
 
-- [ ] TODO-6464: A plain float literal stays `f32` in an `f64` context and silently loses digits
+- [~] TODO-6464: A plain float literal stays `f32` in an `f64` context and silently loses digits
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a7ee1835e611d3822), 2026-12-07
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (found writing FSRS-6, TODO-6461)
   - parallel_track: literal-inference
