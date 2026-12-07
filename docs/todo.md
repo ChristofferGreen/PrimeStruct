@@ -1504,9 +1504,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
 
-- [ ] TODO-6897: The use sentence of a word is picked twice per request
+- [~] TODO-6897: The use sentence of a word is picked twice per request
   - owner: ai
   - status: ready
+  - claimed_by: agent-6897 (worktree agent-a73aa4be3cc3c2ba2), 2026-12-07
   - created_at: 2026-12-07
   - phase: HSK 1 tutor sentence practice (follow-up of TODO-6881)
   - parallel_track: hsk1-tutor
