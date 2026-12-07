@@ -144,6 +144,9 @@ of sync with them.
 | TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | deferred | hsk1-tutor |
 | TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
+| TODO-6886 | The gap report counts the particles and 些 as words no sentence targets | ready | hsk1-tutor |
+| TODO-6887 | Template English says "the Chinese language" for 汉语 and 中文 | ready | hsk1-tutor |
+| TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6557 | `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
 | TODO-6558 | `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a call result used as an argument | ready | vm-lowering |
@@ -610,6 +613,45 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the decision is written in examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md, and if the words are added, each has a group, a slot rule and three sentences per band
   - stop_rule: these three words; no other word-list change.
   - repro: `grep -c "得" examples/apps/hsk1_tutor/course/vocabulary.json` finds no 得 entry; a line 他写得很好。 is refused as a word of no group.
+
+- [ ] TODO-6886: The gap report counts the particles and 些 as words no sentence targets
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor content gaps
+  - parallel_track: hsk1-tutor
+  - scope: `print_gaps` in examples/apps/hsk1_tutor/scripts/check_hsk1_course.py reports "words that are the target of a sentence 304 of 309". The 5 missing are 的, 了, 呢 and 们, which the plan never makes targets (Hsk1SentencePracticePlan.md section 6; `PARTICLES` in the check), and 些, which never stands alone (`EXEMPT`). The row reads as missing content although nothing can be added. Measure it against the content words (leave out `PARTICLES` and the words EXEMPT in every band) or name the left-out words in the note column, so a full course reads full.
+  - acceptance:
+    - `--gaps` shows the row as complete for the current course, or names the 5 words as by design
+    - examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md section 1 matches the new row
+  - stop_rule: this one report row; no change to what the plain check accepts.
+  - repro: `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps | grep "target of a sentence"` prints 304 of 309 with no note.
+
+- [ ] TODO-6887: Template English says "the Chinese language" for 汉语 and 中文
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor content gaps
+  - parallel_track: hsk1-tutor
+  - scope: The template T-speak-language ([person] 会 说 [language], course/templates.json) writes its English from the gloss of the fill, and the gloss of 汉语 and 中文 is "Chinese language", so the sentence reads "I can speak the Chinese language." (the article is there because "I can speak Chinese language." is wrong). The natural English is "I can speak Chinese." Give the template English a short form for a language word (a marker of engine_template_english.prime and its mirror `expand_marker` in examples/apps/hsk1_tutor/scripts/check_hsk1_course.py, or a gloss of "Chinese" with the meaning kept on the word page), then change the template to use it.
+  - acceptance:
+    - T-speak-language yields "I can speak Chinese." for 我会说汉语 and 我会说中文, in the app and in the check's samples (`--sentences`)
+    - the word page of 汉语 and 中文 still says it is the language
+  - stop_rule: language words in template English only.
+  - repro: `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --sentences | grep T-speak-language` prints "I can speak the Chinese language."
+
+- [ ] TODO-6888: A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07
+  - owner: human
+  - status: deferred
+  - deferred_reason: needs a native speaker; the same reader as TODO-6563 and TODO-6716
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor content gaps
+  - parallel_track: hsk1-tutor
+  - scope: 140 contrast pairs (course/groups.json, groups 6 to 29), 4 comparisons and 10 usage notes (course/usage.json: ta-tamen, wo-women, youxie-yixie, bian; 大家 它 这个 这些 那些 外边 口 些 遍 真) and 10 templates (course/templates.json, T-speak-language to T-class-today) were written without a native reader. TODO-6716 covers the group sentences, stories and questions, not the contrast pairs or the templates. Points to judge first: 这个歌很好 (首 is not a course word), 他们一半是学生, 现在很早, 我女儿两岁 and the 这个书 note.
+  - acceptance:
+    - every pair, note and template is read, wrong lines are corrected or removed, and the reader is named in examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md
+  - stop_rule: the content of 2026-12-07 only.
+  - repro: `git log --oneline -- examples/apps/hsk1_tutor/course/groups.json examples/apps/hsk1_tutor/course/usage.json examples/apps/hsk1_tutor/course/templates.json` shows the three commits of 2026-12-07; no field records a reader.
 
 - [ ] TODO-6808: The syllabus owner decides whether 外国 and 国外 become vocabulary entries
   - owner: human
