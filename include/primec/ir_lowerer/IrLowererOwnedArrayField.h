@@ -15,6 +15,13 @@ namespace primec::ir_lowerer {
 // it, and a null pointer is an empty, disowned field that both skip.
 bool isOwnedArrayField(const StructSlotFieldInfo &field);
 
+// Whether copying or destroying a value of the struct `structPath` runs anything beyond copying its slots (a
+// `Copy`/`Move`/`Destroy` helper, a vector, an array or a sum, in it or in a nested struct).
+bool arrayElementNeedsLifecycleCode(
+    const std::string &structPath,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
+    const std::function<bool(const std::string &)> &hasDefinition);
+
 // Whether a field declared `typeName` / `typeTemplateArg` (or inline `array<T>`) is an `array<T>`; gives `T`.
 bool splitArrayFieldElementType(const std::string &typeName,
                                 const std::string &typeTemplateArg,

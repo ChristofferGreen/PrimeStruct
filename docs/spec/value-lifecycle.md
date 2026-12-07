@@ -212,11 +212,14 @@
   (`Bag{}.values[0]`, `Bag{}.tag`, `make_bag().values.count()`) is destroyed like any temporary field-access
   receiver: after a scalar field is read, and at the end of the statement when the field is an `array<T>`, which
   stays a place inside the temporary while it is indexed or counted.
-  An `array<T>` binding (`T` a scalar) follows the same rule as a vector binding: a `mut` binding initialized from a
+  An `array<T>` binding (`T` a scalar, or a struct whose copy and destroy are plain slot copies) follows the same
+  rule as a vector binding: a `mut` binding initialized from a
   place (another array, a parameter, a struct field, an element) owns a heap copy of the elements, so a write through
   either leaves the other intact; a read-only binding is a view of the place; a temporary (a literal or a call
   result) is taken over as is. `assign` to a `mut` array local copies an array place on the right and frees the
-  buffer the local owned. A definition that returns an array is expanded inline, and returning a `mut` array copy
+  buffer the local owned. `assign` to a `mut` array parameter copies the elements into the caller's array, which it
+  borrows: the caller sees them, a later write through the parameter never reaches the source, and an array of
+  another count stops the program with `array index out of bounds` (the caller's array keeps its size). A definition that returns an array is expanded inline, and returning a `mut` array copy
   (`return(c)`) hands its heap buffer to the caller instead of freeing it: the expansion records whether its result is
   such a buffer (a frame array or a view of a parameter is not). A binding of the call result, `mut` or not, owns the
   buffer and frees it at scope end; a `mut` binding of a result that is not such a buffer (`return(src)` of a
@@ -227,7 +230,8 @@
   the end of the statement. The result type may be declared or inferred. A returned array passed to a call that
   returns an array is held by a hidden local until the end of the statement; when the call returns that very buffer
   (`pass_array(make())`), the call result takes the ownership at run time and the hidden local no longer frees it.
-  Not covered yet: arrays of structs and `assign` to a `mut` array parameter.
+  Not covered yet: arrays of structs whose elements need copy or destroy code (a `String` field, a vector, a
+  `Copy`/`Destroy` helper) still share their elements, and a definition cannot return an array of structs.
   Assigning to an element of a builtin vector of structs or `String`s (`items[at] = items[at - 1i32]`,
   `this.names[i] = value`) steps by the element size, copies a place on the right (the source element stays readable)
   or takes over a temporary, and destroys the element it replaces, so a shift loop over a `vector<String>` frees each

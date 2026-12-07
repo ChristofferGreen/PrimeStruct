@@ -32,6 +32,26 @@ Course() {
   [array<Branch>] branches{array<Branch>{Branch{}, Branch{[id] 9, [name] "cccc"}}}
 }
 
+[struct]
+Slot() {
+  [i32 mut] id{1}
+  [i32] weight{2}
+}
+
+[i32 effects(heap_alloc)]
+assign_numbers([array<i32> mut] p, [array<i32>] src) {
+  p = src
+  p[0] = 9
+  return(src[0])
+}
+
+[i32 effects(heap_alloc)]
+assign_slots([array<Slot> mut] p, [array<Slot>] src) {
+  p = src
+  p[0].id = 9
+  return(src[0].id)
+}
+
 [Bag, effects(heap_alloc)]
 make_bag([i32] first) {
   [Bag] bag{Bag{[values] array<i32>{first, first + 1}}}
@@ -264,6 +284,71 @@ TEST_CASE("assigning an array and binding a mutable array from a parameter copy"
     print_line(other[1])
 )",
                        "7\n8\n3\n75\n5\n");
+}
+
+TEST_CASE("a mutable array of structs bound from or assigned an array is a copy") {
+  runArrayFieldProgram("array_of_structs_mut_copy",
+                       R"(
+    [array<Slot> mut] a{array<Slot>{Slot{}, Slot{[id] 3}}}
+    [array<Slot> mut] b{a}
+    b[0].id = 9
+    print_line(a[0].id)
+    print_line(b[0].id)
+    [array<Slot> mut] c{array<Slot>{Slot{[id] 5}}}
+    c = a
+    c[1].id = 8
+    print_line(a[1].id)
+    print_line(c[1].id)
+    print_line(c.count())
+    c = c
+    print_line(c[1].id + c[1].weight)
+)",
+                       "1\n9\n3\n8\n2\n10\n");
+}
+
+// A `mut` array parameter borrows the caller's array: `assign` copies the elements into it, so the caller sees them
+// and a later write through the parameter never reaches the source.
+TEST_CASE("assigning to a mutable array parameter copies into the caller's array") {
+  runArrayFieldProgram("array_mut_param_assign",
+                       R"(
+    [array<i32> mut] numbers{array<i32>{1, 2}}
+    [array<i32> mut] target{array<i32>{3, 4}}
+    print_line(assign_numbers(target, numbers))
+    print_line(target[0])
+    print_line(target[1])
+    [array<Slot> mut] slots{array<Slot>{Slot{}, Slot{[id] 4}}}
+    [array<Slot> mut] copies{array<Slot>{Slot{[id] 6}, Slot{}}}
+    print_line(assign_slots(copies, slots))
+    print_line(copies[0].id)
+    print_line(copies[1].id)
+    print_line(slots[0].id)
+)",
+                       "1\n9\n2\n1\n9\n4\n1\n");
+}
+
+TEST_CASE("assigning an array of another count to a mutable array parameter stops") {
+  program_matrix::ProgramCase program;
+  program.name = "array_mut_param_assign_count";
+  program.source = ArrayFieldPrelude + R"(
+[effects(heap_alloc, io_out)]
+main() {
+  [array<i32> mut] numbers{array<i32>{1, 2, 3}}
+  [array<i32> mut] target{array<i32>{3, 4}}
+  print_line(assign_numbers(target, numbers))
+  return(0)
+}
+)";
+  program.exitCode = 3;
+  program.stdoutText = "";
+  program.vmStderr = "array index out of bounds\n";
+  program.nativeStderr = "array index out of bounds\n";
+  program.cppStderr = "array index out of bounds\n";
+  program.onlyConfigs = {"vm-step-O0", "vm-O0", "vm-O2", "optexe-O2"};
+  if (program_matrix::nativeRunsStringHeap()) {
+    program.onlyConfigs.push_back("native-O0");
+    program.onlyConfigs.push_back("native-O2");
+  }
+  program_matrix::runProgramMatrix(program);
 }
 
 // A definition that returns a `mut` array copy hands the caller a heap buffer: a binding of the call result (`mut` or

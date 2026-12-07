@@ -142,8 +142,8 @@ of sync with them.
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
-| TODO-6806 | `mut` bindings and `assign` of `array<Struct>` and of `mut` array parameters still alias the source | ready | array-values |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
+| TODO-6944 | A definition that returns an `array<T>` of structs is rejected on the VM | ready | array-values |
 | TODO-6796 | An `array<T>` field cannot hold elements that need copy or destroy code | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
@@ -1138,20 +1138,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: struct return type inference for non-inlined calls.
   - repro: `[struct] Bag { [i32] tag{1} [i32] other{2} }`, `make_bag([i32] first) { [Bag] bag{Bag{[tag] first}} return(bag) }`, `main() { [Bag] b{make_bag(3)} [Bag] c{make_bag(4)} return(b.tag + c.tag) }` with `primec --emit=vm`.
 
-- [~] TODO-6806: `mut` bindings and `assign` of `array<Struct>` and of `mut` array parameters still alias the source
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ac458f66bb0d85d0d), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: Found while implementing TODO-6795 (mut array copies)
-  - parallel_track: array-values
-  - scope: The copy of a `mut` array binding from a place (TODO-6795) covers arrays of scalars (the elements are one slot each). A `mut` `array<Struct>` binding from a place still shares the elements, because the element slot count is not known to the binding, and `assign` to a `mut` array parameter (no drop flag) still rebinds the pointer to the source's storage.
-  - acceptance:
-    - `[array<Item> mut] b{a}` and `b = a` for an `array<Item>` local, and `p = a` for a `mut` array parameter, leave `a` unchanged when `b` or `p` is written
-    - program-matrix cases on the VM, native and optexe check the live heap blocks
-  - stop_rule: aliasing of whole-array bindings and assignment; element lifecycle of struct elements is TODO-6796.
-  - repro: `[struct] Item { [i32] id{1} }`, `main() { [array<Item> mut] a{array<Item>{Item{}, Item{}}} [array<Item> mut] b{a} b[0].id = 9 return(a[0].id) }` with `primec --emit=vm` (exit code 9; value semantics say 1).
-
 - [ ] TODO-6807: A `mut` array copy allocates but needs no `effects(heap_alloc)`
   - owner: ai
   - status: ready
@@ -1164,6 +1150,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the program-matrix cases and stdlib code that copy arrays declare the effect
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
+
+- [ ] TODO-6944: A definition that returns an `array<T>` of structs is rejected on the VM
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: Found while implementing TODO-6806 (array-of-struct copies)
+  - parallel_track: array-values
+  - scope: A definition declared `[array<Item>]` that returns an array of structs stops lowering with `VM lowering error: vm backend does not support return type on /dup_items`; arrays of scalars return (with the heap-buffer handoff of the returned-array expansion). Returning an array of plain structs should work the same way, with the binding of the call result owning a returned `mut` copy.
+  - acceptance:
+    - the repro prints 50, 50, 1, 50 and a heap change of 0 on the VM, native and optexe
+    - a program-matrix case covers a `mut` and a read-only binding of the call result and a result that is only indexed
+  - stop_rule: returning arrays of structs whose elements are plain slots.
+  - repro: `[struct] Item { [i32 mut] id{1} [i32] other{2} }`, `[array<Item>] dup_items([array<Item>] src) { [array<Item> mut] c{src} c[0].id = 50 return(c) }`, `main` with `effects(heap_alloc, io_out)` binding `[array<Item> mut] d{dup_items(a)}` and `[array<Item>] e{dup_items(a)}` for `[array<Item> mut] a{array<Item>{Item{}, Item{}}}`, printing `d[0].id`, `e[0].id`, `a[0].id`, `dup_items(a)[0].id` with `primec --emit=vm`.
 
 - [~] TODO-6796: An `array<T>` field cannot hold elements that need copy or destroy code
   - owner: ai

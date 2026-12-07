@@ -423,6 +423,10 @@
                     elementTypeText, bindingTypeExprRef.namespacePrefix(), elementStructPath) &&
                 resolveStructSlotLayout(elementStructPath, elementLayout)) {
               info.vectorStructElementSlotCount = elementLayout.totalSlots;
+              info.arrayStructElementsArePlain = !ir_lowerer::arrayElementNeedsLifecycleCode(
+                  elementStructPath, resolveStructSlotLayout, [&](const std::string &path) {
+                    return defMap.count(path) > 0;
+                  });
             }
             break;
           }

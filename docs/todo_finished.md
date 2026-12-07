@@ -2994,6 +2994,7 @@ are left unarchived.
 | TODO-6802 | A learner who began a region before gates existed finds its later stops locked until the gate is passed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6803 | The last region has no gate on the map, so its check cannot be taken | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6805 | A `mut` array copy returned from a definition leaks its heap buffer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6806 | `mut` bindings and `assign` of `array<Struct>` and of `mut` array parameters still alias the source | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6809 | Six contrast words of groups 1 to 5 have no contrast pair | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6810 | check_hsk1_course.py crashes with an IndexError on a template whose English names a slot the frame lacks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

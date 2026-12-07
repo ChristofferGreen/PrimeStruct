@@ -25,6 +25,8 @@ struct LocalInfo {
   int32_t structSlotCount = 0;
   // A vector of structs: slots per inline element (0 for scalar elements).
   int32_t vectorStructElementSlotCount = 0;
+  // An `array<T>` of structs whose elements copy and destroy as plain slots, so a copy of the array copies slots.
+  bool arrayStructElementsArePlain = false;
   // A builtin vector the lowerer can assign to: the struct path its elements are copied and destroyed through
   // (empty for scalars). Unset when the element type is not known or the binding is not an assignable owner or
   // mutable borrow.

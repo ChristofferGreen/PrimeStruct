@@ -6,8 +6,7 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-// Whether copying or destroying a value of `structPath` runs anything beyond copying its slots.
-bool elementNeedsLifecycleCode(
+bool elementNeedsLifecycleCodeAt(
     const std::string &structPath,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
     const std::function<bool(const std::string &)> &hasDefinition,
@@ -32,7 +31,7 @@ bool elementNeedsLifecycleCode(
       return true;
     }
     if (!field.structPath.empty() &&
-        elementNeedsLifecycleCode(field.structPath, resolveLayout, hasDefinition, depth + 1)) {
+        elementNeedsLifecycleCodeAt(field.structPath, resolveLayout, hasDefinition, depth + 1)) {
       return true;
     }
   }
@@ -40,6 +39,13 @@ bool elementNeedsLifecycleCode(
 }
 
 } // namespace
+
+bool arrayElementNeedsLifecycleCode(
+    const std::string &structPath,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
+    const std::function<bool(const std::string &)> &hasDefinition) {
+  return elementNeedsLifecycleCodeAt(structPath, resolveLayout, hasDefinition, 0);
+}
 
 bool isOwnedArrayField(const StructSlotFieldInfo &field) {
   return field.isOwnedArray && field.slotCount == 1;
@@ -93,7 +99,7 @@ bool resolveOwnedArrayFieldInfo(
     error = unsupported + "the element type is not a scalar or a struct";
     return false;
   }
-  if (elementNeedsLifecycleCode(element.structPath, resolveElementLayout, hasDefinition, 0)) {
+  if (arrayElementNeedsLifecycleCode(element.structPath, resolveElementLayout, hasDefinition)) {
     error =
         unsupported + "element " + element.structPath +
         " needs copy or destroy code (a Copy, Move or Destroy helper, a vector, an array or a sum)";
