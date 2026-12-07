@@ -1364,9 +1364,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: struct construction from a returned array; other consumers are TODO-6822.
   - repro: `[struct] Bag() { [array<i32> mut] values{array<i32>{4, 5, 6}} }`, `[array<i32>] dup_array([array<i32>] src) { [array<i32> mut] c{src} c[0] = 50 return(c) }`, `main` with `effects(heap_alloc, io_out)`: `[i32] b{heapLiveBlocks()}`, `[array<i32> mut] a{array<i32>{1, 2}}`, then in an `if(true) { [Bag] bag{Bag{[values] dup_array(a)}} }` print `heapLiveBlocks() - b` (prints 1 with `primec --emit=vm`).
 
-- [ ] TODO-6823: A `mut` array bound from a call that returns its parameter aliases the argument
+- [~] TODO-6823: A `mut` array bound from a call that returns its parameter aliases the argument
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a514e673ca036850e), 2026-12-07
   - created_at: 2026-12-04
   - phase: Found while implementing TODO-6805 (returned array copies)
   - parallel_track: array-values
