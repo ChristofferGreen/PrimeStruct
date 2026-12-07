@@ -640,9 +640,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the expected type of the single positional brace-constructor value; no parser change for other brace forms.
   - repro: `[struct] Counter() { [i64] value{0} }  [int effects(none)] main() { [Counter] c{Counter{5}}  return(convert<i32>(c.value)) }` with `primevm`.
 
-- [ ] TODO-6937: An `f32` value initializes an `f64` binding without `convert`
+- [~] TODO-6937: An `f32` value initializes an `f64` binding without `convert`
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-07
   - phase: Language core (conversions; found with TODO-6464)
   - parallel_track: float-widening
@@ -666,9 +667,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
 
-- [ ] TODO-6429: Enums compare with `==` and `!=` without `generate(Equal, NotEqual)`
+- [~] TODO-6429: Enums compare with `==` and `!=` without `generate(Equal, NotEqual)`
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-03
   - phase: Language surface (docs/spec/type-system.md, enums)
   - parallel_track: enum-equality
@@ -875,9 +877,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the instantiation of the `_ref` map helpers for a `borrow`-derived receiver.
   - repro: `primec --emit=vm` of `[map<i32, i32> mut] seed{map<i32, i32>()}  seed.insert(1i32, 10i32)  table{Mutex<map<i32, i32>>{seed}}  print_line(table.locked([]([Reference<map<i32, i32>>] values) { return(values.at(1i32)) }))`.
 
-- [ ] TODO-6353: `if(values.contains(key))` on a `Mutex<map>` body's reference is not a bool
+- [~] TODO-6353: `if(values.contains(key))` on a `Mutex<map>` body's reference is not a bool
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-01
   - phase: Value lifecycle (found with the map and soa slot leaf)
   - parallel_track: map-reference-reads
@@ -888,9 +891,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the inferred type of `contains` on a borrowed map in a condition.
   - repro: `primec --emit=vm` of a `[effects(lock, heap_alloc, io_out), return<int>] main()` with `table{Mutex<map<i32, i32>>{seed}}` and `table.locked([]([Reference<map<i32, i32>>] values) { [i32 mut] sum{0i32}  if(values.contains(1i32)) { sum = 1i32 }  return(sum) })`.
 
-- [ ] TODO-6354: `.at(key)` on a `map` local initialized from `take(*slot)` is an unknown call
+- [~] TODO-6354: `.at(key)` on a `map` local initialized from `take(*slot)` is an unknown call
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-01
   - phase: Value lifecycle (found with the map and soa slot leaf)
   - parallel_track: map-reference-reads
