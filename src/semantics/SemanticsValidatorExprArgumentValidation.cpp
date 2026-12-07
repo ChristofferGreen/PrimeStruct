@@ -723,6 +723,18 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
           "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
               ": expected " + typeNameForReturnKind(expectedKind) + " got bool");
     }
+    // A float of the other width converts only explicitly, in either direction.
+    const bool floatWidthMismatch =
+        (expectedKind == ReturnKind::Float32 && actualKind == ReturnKind::Float64) ||
+        (expectedKind == ReturnKind::Float64 && actualKind == ReturnKind::Float32);
+    if (floatWidthMismatch) {
+      return failArgumentValidation(arg,
+                                    "argument type mismatch for " + diagnosticResolved +
+                                        " parameter " + param.name + ": expected " +
+                                        typeNameForReturnKind(expectedKind) + " got " +
+                                        typeNameForReturnKind(actualKind) + "; write convert<" +
+                                        typeNameForReturnKind(expectedKind) + ">(...)");
+    }
     if (isSoftwareNumericParamCompatible(expectedKind, actualKind)) {
       return true;
     }

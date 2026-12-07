@@ -603,10 +603,12 @@ main() {
   operand expects when its value fits (see Literals and Composite Construction, Expected-type literals).
   A literal with an explicit suffix (`5i32`) keeps that type.
 - **Bindings:** declared type in the transform list, or `auto` if omitted.
-  A binding initializer takes its declared type exactly, or the one lossless widening `f32` into `f64`
-  (`[f64] z{1.5f32}`). Narrowing is never implicit: `[f32] z{2.5f64}` is `binding initializer type mismatch`;
-  write `[f32] z{convert<f32>(2.5f64)}` (or the exact literal, `2.5f32`). The software `integer`, `decimal` and
-  `complex` bindings keep accepting the narrower scalars, which they hold without loss.
+  A binding initializer takes its declared type exactly. A float of the other width is never converted implicitly,
+  in either direction: `[f64] z{a}` for an `f32` value `a` and `[f32] z{2.5f64}` are `binding initializer type
+  mismatch: expected f64 got f32; write convert<f64>(...)` (and the `f32` form); write `[f64] z{convert<f64>(a)}`
+  (or a plain literal, `[f64] z{1.5}`). A call argument of the other float width for an `f32` or `f64` parameter is
+  the same `argument type mismatch`. The software `integer`, `decimal` and `complex` bindings keep accepting the
+  narrower scalars, which they hold without loss.
 - **Calls:** well-typed if the callee resolves to a definition or builtin, and every argument matches the parameter
   type.
 - **Constructors:** value construction uses brace forms (`Type{...}` and context-typed `{...}`), never call syntax.

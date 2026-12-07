@@ -631,12 +631,12 @@ main() {
   CHECK_MESSAGE(validateProgram(source, "/main", error), error);
 }
 
-TEST_CASE("a binding initializer takes the exact float type or the lossless widening") {
+TEST_CASE("a binding initializer takes the exact float type or an explicit convert") {
   const std::string source = R"(
 [return<int>]
 main() {
   [f32] exact{2.5f32}
-  [f64] wide{exact}
+  [f64] wide{convert<f64>(exact)}
   [f64] literal{2.5f64}
   [f32] converted{convert<f32>(literal)}
   return(0i32)
@@ -644,6 +644,41 @@ main() {
 )";
   std::string error;
   CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+}
+
+TEST_CASE("a binding initializer does not widen an f32 into an f64") {
+  const AssignDiagnostic found = firstAssignDiagnostic(R"(
+[return<int>]
+main() {
+  [f32] exact{2.5f32}
+  [f64] wide{exact}
+  return(0i32)
+}
+)");
+  CHECK(found.message.find(
+            "binding initializer type mismatch: expected f64 got f32; write convert<f64>(...)") ==
+        0);
+  CHECK(found.line == 5);
+}
+
+TEST_CASE("an f32 argument does not widen into an f64 parameter") {
+  const std::string source = R"(
+[return<f64>]
+take([f64] value) {
+  return(value)
+}
+
+[return<int>]
+main() {
+  [f32] exact{2.5f32}
+  take(exact)
+  return(0i32)
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK(error.find("argument type mismatch for /take parameter value: expected f64 got f32; write "
+                   "convert<f64>(...)") != std::string::npos);
 }
 
 TEST_CASE("a binding initializer does not narrow a float, like assignment") {

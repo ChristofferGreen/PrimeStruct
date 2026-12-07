@@ -219,10 +219,8 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
       return false;
     }
   };
-  // Only the lossless widening `f32` into `f64` is implicit; `f64` into `f32` narrows and needs
-  // `convert<f32>(...)`, as assignment already requires.
-  auto isFloatBindingCompatible = [](ReturnKind expectedKind, ReturnKind actualKind) -> bool {
-    return expectedKind == ReturnKind::Float64 && actualKind == ReturnKind::Float32;
+  auto isFloatReturnKind = [](ReturnKind kind) {
+    return kind == ReturnKind::Float32 || kind == ReturnKind::Float64;
   };
   auto isStringExpr = [&](const Expr &candidate,
                           const std::vector<ParameterInfo> &paramsIn,
@@ -332,7 +330,16 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
       const ReturnKind expectedKind = returnKindForTypeName(expectedType);
       if (expectedKind != ReturnKind::Unknown && initKind != ReturnKind::Unknown) {
         if (!isSoftwareNumericBindingCompatible(expectedKind, initKind) &&
-            !isFloatBindingCompatible(expectedKind, initKind) && initKind != expectedKind) {
+            initKind != expectedKind) {
+          // A float of the other width converts only explicitly, in either direction.
+          if (isFloatReturnKind(expectedKind) && isFloatReturnKind(initKind)) {
+            return ctx.done(
+                failBindingDiagnostic(ctx,
+                                      "binding initializer type mismatch: expected " +
+                                          typeNameForReturnKind(expectedKind) + " got " +
+                                          typeNameForReturnKind(initKind) + "; write convert<" +
+                                          typeNameForReturnKind(expectedKind) + ">(...)"));
+          }
           return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));
         }
       }

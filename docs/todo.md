@@ -213,7 +213,9 @@ of sync with them.
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 | TODO-6932 | A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper | ready | map-reference-reads |
 | TODO-6933 | A typed scalar argument of another width or float precision passes a user parameter | ready | float-widening |
-| TODO-6937 | An `f32` value initializes an `f64` binding without `convert` | ready | float-widening |
+| TODO-6972 | A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted | ready | float-widening |
+| TODO-6973 | A struct field given a value of another numeric type fails only in VM lowering | ready | float-widening |
+| TODO-6974 | An `f64` and an `f32` operand of a builtin operator fail only in VM lowering | ready | float-widening |
 | TODO-6938 | A bare type name in a stdlib module means the struct its own file imports | ready | name-resolution |
 | TODO-6939 | /std/web and /std/acme/client write `Writer` again | blocked | name-resolution |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
@@ -870,19 +872,44 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: scalar kind checks of user-defined call arguments; no change to literal typing. Whether `f32` widens to `f64` is TODO-6937.
   - repro: `[i64 effects(none)] wide([i64] v) { return(v) }` `[int effects(none)] main() { [i32] a{1}  [i64] y{wide(a)}  return(0) }` with `primevm`: exits 0. Same with `[f32 effects(none)] half([f32] v) { return(v) }` and `[f64] a{0.1}  [f32] y{half(a)}`.
 
-- [~] TODO-6937: An `f32` value initializes an `f64` binding without `convert`
+- [ ] TODO-6972: A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-ae7b17161ff0c332a), 2026-12-07
-  - created_at: 2026-12-07
-  - phase: Language core (conversions; found with TODO-6464)
+  - created_at: 2026-12-08
+  - phase: Language core (conversions; found with TODO-6937)
   - parallel_track: float-widening
-  - scope: docs/spec/literals-and-composite-construction.md says there are no implicit coercions (`convert<T>` is required), and `[i64] x{5i32}` is a `binding initializer type mismatch`, but `[f32] a{0.1}  [f64] y{a}` and `[f64] y{0.1f32}` compile and widen the `f32`. Either reject an `f32` value where an `f64` is expected, as for the integer widths, or document the widening as the one implicit conversion and say where it applies (binding, argument, return, operand).
+  - scope: `isSoftwareNumericParamCompatible` (src/semantics/SemanticsHelpersCore.cpp) lets every integer kind and `bool` through for an `f32`/`f64` parameter, as it does for the software `decimal`, so `take(1i32)` and `take(true)` for `[f64] v` compile, and the lowering passes the bits unconverted: `take(1i32) == 1.0f64` is false, and `take32(1)` for an `[f32]` parameter is not `1.0f32`. TODO-6937 rejects only the other float width; TODO-6933 (another integer width or a narrowing float at a user parameter) is the same check. Reject the non-float scalars at a float parameter (as `[i64]` rejects `f32`), keeping plain literals, which the expected-type rule retypes, and the software `decimal`/`complex` parameters.
   - acceptance:
-    - the repro is rejected with a diagnostic that says to write `convert<f64>(a)`, or the spec names the widening and a test pins it
-    - full release gate green
-  - stop_rule: `f32` to `f64` at declared sites; no change to literal typing.
-  - repro: `[int effects(none)] main() { [f32] a{0.1}  [f64] y{a}  return(0) }` with `primevm`: exits 0.
+    - the repro is `argument type mismatch for /take parameter v: expected f64 got i32`; `take(1)` still compiles and passes 1.0
+    - a semantics test pins the integer, bool and plain-literal forms; full release gate green
+  - stop_rule: scalar arguments at `f32`/`f64` parameters; integer parameters keep their current widening.
+  - repro: `[f64 effects(none)] take([f64] v) { return(v) }  [int effects(none)] main() { [f64] y{take(1i32)}  if(y == 1.0f64) { return(3) }  return(4) }` with `primevm`: exits 4.
+
+- [ ] TODO-6973: A struct field given a value of another numeric type fails only in VM lowering
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Language core (conversions; found with TODO-6937)
+  - parallel_track: float-widening
+  - scope: `[Holder] h{Holder{a}}` (and `Holder{[v] a}`) for a field `[f64] v` and an `f32` local `a`, or an `[i64]` field and an `i32` local, passes semantics and fails VM lowering with `struct field type mismatch: expected 6, got 5 in /Holder::v [PSC2001]`. The brace constructor should check each value against its field's type in the validator, with the binding initializer's message (`expected f64 got f32; write convert<f64>(...)`).
+  - acceptance:
+    - the repro is a semantic diagnostic at the value that names both types; plain literals still take the field type
+    - a semantics test pins the positional and labeled forms; full release gate green
+  - stop_rule: field values of brace constructors; no change to the lowering.
+  - repro: `[struct] Holder() { [f64] v{0.0} }  [int effects(none)] main() { [f32] a{0.1}  [Holder] h{Holder{a}}  return(0) }` with `primevm`.
+
+- [ ] TODO-6974: An `f64` and an `f32` operand of a builtin operator fail only in VM lowering
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Language core (conversions; found with TODO-6937)
+  - parallel_track: float-widening
+  - scope: `w + a` and `w == a` for an `f64` local `w` and an `f32` local `a` pass semantics and fail VM lowering with `unsupported operand types for plus [PSC2001]` (`equal` likewise). The validator should reject mixed float widths in builtin arithmetic and comparisons with a diagnostic that names both types and suggests `convert<f64>(...)`.
+  - acceptance:
+    - the repro is a semantic diagnostic naming `f64` and `f32`; a plain float literal next to an `f64` still compiles
+    - a semantics test pins arithmetic and comparison; full release gate green
+  - stop_rule: mixed float widths in builtin operators; integer operand rules unchanged.
+  - repro: `[int effects(none)] main() { [f32] a{0.1}  [f64] w{1.0}  [f64] y{w + a}  return(0) }` with `primevm`.
 
 - [ ] TODO-6413: Example apps and the style guide's app sample use the surface style
   - owner: ai
