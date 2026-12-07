@@ -894,9 +894,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: method resolution of a map local whose initializer is `take(...)`.
   - repro: `primec --emit=vm` of `[Pointer<uninitialized<map<i32, i32>>> mut] slot{/std/intrinsics/memory/alloc<uninitialized<map<i32, i32>>>(1i32)}  init(*slot, make_table(20i32))  [map<i32, i32> mut] out{take(*slot)}  out.insert(4i32, 99i32)  print_line(out.at(4i32))` with `make_table` returning a three-entry map.
 
-- [ ] TODO-6357: A user method named `ok` is read as `Result.ok`: the call answers true or fails to lower
+- [~] TODO-6357: A user method named `ok` is read as `Result.ok`: the call answers true or fails to lower
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a7ee1835e611d3822), 2026-12-07
   - created_at: 2026-12-01
   - phase: Result and control flow (found with `/std/json`, whose `Document` answers `parsed()` for this reason)
   - parallel_track: method-name-ok
