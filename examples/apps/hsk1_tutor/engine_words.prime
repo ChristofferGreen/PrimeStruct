@@ -206,35 +206,43 @@ pick_word_track([Learner] learner, [Course] course, [i64] day) {
   return(-1)
 }
 
-// The track to practise for `index` when the learner asks for the word: a due track, else the one with fewer delayed
+// The track a word question asks (`direction`, -1 for none) and, for the use track (2), the sentence already picked for it,
+// so `word_ask_step` asks it without picking again: one sentence pick per request (TODO-6897).
+[struct]
+WordStep() {
+  [i32 mut] direction{-1}
+  [SentenceChoice mut] choice{SentenceChoice{}}
+}
+
+// The step to practise for `index` when the learner asks for the word: a due track, else the one with fewer delayed
 // passes (recognition first).
-[i32 effects(heap_alloc)]
-practice_direction([Learner] learner, [Course] course, [i32] index, [i64] day) {
+[WordStep effects(heap_alloc)]
+practice_step([Learner] learner, [Course] course, [i32] index, [i64] day) {
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
   [i32] recognition{word_track_pos(learner, hanzi, 0)}
   [i32] recall{word_track_pos(learner, hanzi, 1)}
   if(recognition < 0) {
-    return(0)
+    return(WordStep{[direction] 0})
   }
   if(recall < 0) {
-    return(1)
+    return(WordStep{[direction] 1})
   }
   if(learner.words[recall].dueDay > day && learner.words[recognition].dueDay > day && use_due(learner, hanzi, day)) {
     [SentenceChoice] choice{pick_sentence_for_use(learner, course, hanzi)}
     if(choice.found) {
-      return(2)
+      return(WordStep{[direction] 2, [choice] choice})
     }
   }
   if(learner.words[recall].dueDay <= day && learner.words[recognition].dueDay > day) {
-    return(1)
+    return(WordStep{[direction] 1})
   }
   if(learner.words[recognition].dueDay <= day && learner.words[recall].dueDay > day) {
-    return(0)
+    return(WordStep{[direction] 0})
   }
   if(learner.words[recall].halfPasses < learner.words[recognition].halfPasses) {
-    return(1)
+    return(WordStep{[direction] 1})
   }
-  return(0)
+  return(WordStep{[direction] 0})
 }
 
 // Whether the word was never shown to the learner: no recognition answer and no lesson taught it. Its introduction page
@@ -245,29 +253,29 @@ word_unintroduced([Learner] learner, [Course] course, [i32] index) {
   return(word_track_pos(learner, hanzi, 0) < 0 && word_track_pos(learner, hanzi, 1) < 0 && !word_taught(learner, course, hanzi))
 }
 
-// The track of word `index` a word run asks now, or -1 when the word needs nothing: recognition (a choice question) first
-// when it has no answer yet or is due, recall only after a recognition answer exists, when it has no answer yet or is due, and
-// the use track (a sentence, engine_use.prime) after that.
-[i32 effects(heap_alloc)]
-word_run_direction([Learner] learner, [Course] course, [i32] index, [i64] day) {
+// The step of word `index` a word run asks now, direction -1 when the word needs nothing: recognition (a choice question)
+// first when it has no answer yet or is due, recall only after a recognition answer exists, when it has no answer yet or is
+// due, and the use track (a sentence, engine_use.prime) after that.
+[WordStep effects(heap_alloc)]
+word_run_step([Learner] learner, [Course] course, [i32] index, [i64] day) {
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
   [i32] recognition{word_track_pos(learner, hanzi, 0)}
   [i32] recall{word_track_pos(learner, hanzi, 1)}
   if(recognition < 0 || learner.words[recognition].dueDay <= day) {
-    return(0)
+    return(WordStep{[direction] 0})
   }
   if(recall < 0 || learner.words[recall].dueDay <= day) {
-    return(1)
+    return(WordStep{[direction] 1})
   }
   // Sentences come after the recall track has an answer: the use track is asked when it was never asked or is due, and a
   // sentence fits the word.
   if(use_due(learner, hanzi, day)) {
     [SentenceChoice] choice{pick_sentence_for_use(learner, course, hanzi)}
     if(choice.found) {
-      return(2)
+      return(WordStep{[direction] 2, [choice] choice})
     }
   }
-  return(-1)
+  return(WordStep{})
 }
 
 // The next word of a word run: the word after `wordRunAt` in the Words list (wrapping round, never the same word) that needs
@@ -288,10 +296,10 @@ word_run_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
       learner.itemId = String{}
       return(intro)
     }
-    [i32] direction{word_run_direction(learner, course, index, day)}
-    if(direction >= 0) {
+    [WordStep] next{word_run_step(learner, course, index, day)}
+    if(next.direction >= 0) {
       learner.wordRunAt = index
-      return(word_ask(learner, course, index, direction))
+      return(word_ask_step(learner, course, index, next))
     }
   }
   learner.wordRun = false
@@ -368,11 +376,21 @@ word_item_valid([Course] course, [StringView] id) {
   return(vocab_index(course.vocabulary, id.slice(7, id.count())) >= 0)
 }
 
-// Asks the word track `index * 2 + direction` as the pending question of a new turn.
+// Asks the word track `index * 2 + direction` as the pending question of a new turn, picking the sentence of a use question.
 [TutorTurn effects(heap_alloc)]
 word_ask([Reference<Learner> mut] learner, [Course] course, [i32] index, [i32] wanted) {
+  [WordStep mut] step{WordStep{[direction] wanted}}
+  if(wanted == 2) {
+    step.choice = pick_sentence_for_use(learner, course, course.vocabulary[index].hanzi.view())
+  }
+  return(word_ask_step(learner, course, index, step))
+}
+
+// Asks `step` of word `index` as the pending question of a new turn; a use step brings the sentence its caller picked.
+[TutorTurn effects(heap_alloc)]
+word_ask_step([Reference<Learner> mut] learner, [Course] course, [i32] index, [WordStep] step) {
   // A use question (direction 2) needs a sentence that fits; without one the word's recall is asked instead.
-  [i32] direction{if(wanted == 2 && !use_choose(learner, course, index), then() { 1 }, else() { wanted })}
+  [i32] direction{if(step.direction == 2 && !use_choose(learner, course, index, step.choice), then() { 1 }, else() { step.direction })}
   [TutorTurn mut] turn{turn_of("question", String{})}
   learner.turn = learner.turn + 1
   learner.phase = stringFrom("asking")

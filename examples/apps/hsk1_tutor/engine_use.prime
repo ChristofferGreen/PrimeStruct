@@ -334,12 +334,11 @@ use_build_reason([UseSentence] sentence, [String] answer) {
   return(reason)
 }
 
-// The sentence's pending question is asked as `direction` 2 only when a sentence fits: the newest one is remembered for the
-// word. Returns whether one was chosen.
+// The sentence's pending question is asked as `direction` 2 only when a sentence fits: `choice`, the pick of
+// `pick_sentence_for_use` the caller already made, is remembered as the newest one for the word. Returns whether one was chosen.
 [bool effects(heap_alloc)]
-use_choose([Reference<Learner> mut] learner, [Course] course, [i32] index) {
+use_choose([Reference<Learner> mut] learner, [Course] course, [i32] index, [SentenceChoice] choice) {
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
-  [SentenceChoice] choice{pick_sentence_for_use(learner, course, hanzi)}
   if(!choice.found) {
     return(false)
   }

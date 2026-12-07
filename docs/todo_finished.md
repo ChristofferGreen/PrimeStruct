@@ -3017,6 +3017,7 @@ are left unarchived.
 | TODO-6890 | A borrowed word's story gloss at its first place only: two first-place tests always said first in the optcp... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6893 | `PrimeStruct_semantic_memory_trend` fails: imported-math and math-vector fixtures exceed their worst-peak R... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6896 | Sentence templates never fill in the app: the graded frame loses its second slot | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6897 | The use sentence of a word is picked twice per request | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6903 | The token-tree operator pass copies each nested group once per nesting level and the rest of a sequence per... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 
 <!-- INDEX-END -->

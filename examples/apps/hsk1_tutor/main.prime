@@ -287,7 +287,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       tutor_park(learner)
       learner.wordRun = true
       learner.wordRunAt = wordIndex
-      turn = word_ask(learner, app.course, wordIndex, practice_direction(learner, app.course, wordIndex, day))
+      turn = word_ask_step(learner, app.course, wordIndex, practice_step(learner, app.course, wordIndex, day))
     }
     [String] skill{request.queryParam("skill")}
     [bool] chosen{skill_pos(learner, skill.view()) >= 0}
