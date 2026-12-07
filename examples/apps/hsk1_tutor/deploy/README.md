@@ -54,6 +54,39 @@ The volume must be writable by user 1000 (for a bind mount, `chown 1000:1000` th
 file `/data/<learner id>.json`; a browser keeps the id in a one-year cookie called `learner`, so progress survives a
 container restart and a new session.
 
+## Deploying on a server without a gap
+
+`docker rm -f StepByStep` followed by `docker run` leaves the site answering 502 for about 40 s, because the new
+container reads and validates the course before it prints `listening on`. `deploy/swap.sh` avoids that. On the server,
+after `docker build -t local/stepbystep:latest .`:
+
+```
+sh swap.sh
+```
+
+It starts the new container as `StepByStep-next` on the same network and volume, waits for `listening on` in its log,
+then removes the old container, renames the new one to `StepByStep` (the name the proxy route uses) and sets its restart
+policy to `unless-stopped`. A learner's state is read from `/data` when their session first reaches a container and
+written after every change, so the new container holds no learner state before the swap and the volume has one writer
+at a time. If the new container stops or does not listen within `WAIT_SECONDS` (default 300), the script prints its
+log, removes it and leaves the old container serving.
+
+## Seeing a failed start
+
+A container whose course has a problem exits with code 1 right after printing every problem. With
+`--restart unless-stopped` Docker starts it again at once, so `docker ps` shows `Restarting (1)` or, when the problem
+is found late in the validation, `Up 30 seconds` again and again, while the proxy answers 502. The container is never
+serving: it is in a restart loop. Checked on the server on 2026-12-07 with a missing course folder: 10 restarts in
+60 s, status `Restarting (1)`. To see it:
+
+```
+docker inspect -f 'restarts={{.RestartCount}} status={{.State.Status}} exit={{.State.ExitCode}}' StepByStep
+docker logs --tail 20 StepByStep
+```
+
+A healthy container has `restarts=0` and a log that ends in `listening on 8080`. `swap.sh` never puts a container
+that fails this way in front of the proxy.
+
 ## Settings
 
 | Variable | Meaning | Default |

@@ -2988,6 +2988,7 @@ are left unarchived.
 | TODO-6797 | A startup course failure prints only its first problem and the process lingers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6798 | check_hsk1_course.py misses what the server's course validator rejects | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6799 | check_hsk1_course.py does not yet mirror the leak, level, wording, picture and pinyin-option rules of the c... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
+| TODO-6800 | A container whose course failed shows Up with the site answering 502, but the exit path does not linger | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6802 | A learner who began a region before gates existed finds its later stops locked until the gate is passed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6803 | The last region has no gate on the map, so its check cannot be taken | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6805 | A `mut` array copy returned from a definition leaks its heap buffer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -3001,6 +3002,7 @@ are left unarchived.
 | TODO-6821 | A struct built from a returned `array<T>` (`Bag{[values] make()}`) leaks the returned buffer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6822 | A returned `array<T>` passed to a call that returns an array, or returned by a definition without a declare... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6823 | A `mut` array bound from a call that returns its parameter aliases the argument | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6835 | A deploy takes StepByStep down for about 40 s while the new container loads | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6836 | `VmHeapCore::allocateBytesOwn` wraps `count + 7` on huge `uint64_t` sizes and overwrites `byteStates` out o... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6837 | `VmHeapCore::reallocateRemote` releases `owner->lock_` before copying bytes/slots | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6838 | Copying `SymbolInterner` leaves `string_view` keys dangling into the source `storage_` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
