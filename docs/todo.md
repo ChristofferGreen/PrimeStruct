@@ -1321,9 +1321,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
 
-- [ ] TODO-6914: Reading a field of a temporary struct with an `array<T>` field (`Bag{}.values[0]`) leaks the field's buffer
+- [~] TODO-6914: Reading a field of a temporary struct with an `array<T>` field (`Bag{}.values[0]`) leaks the field's buffer
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a7846f1bf68fb7a74), 2026-12-07
   - created_at: 2026-12-07
   - phase: Found while implementing TODO-6821 (struct built from a returned array)
   - parallel_track: array-values
