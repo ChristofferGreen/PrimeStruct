@@ -5087,6 +5087,125 @@
           "why": "Use 那 for something farther away: 那是我的老师. The story says 这是我的老师 for a teacher who is close by. 的 joins my and teacher, and it can be left out before a person you are close to."
         }
       ],
+      "contrasts": [
+        {
+          "word": "这",
+          "a": {
+            "text": "那是我的老师。",
+            "words": "那 是 我 的 老师 。",
+            "meaning": "That is my teacher."
+          },
+          "b": {
+            "text": "这是我的老师。",
+            "words": "这 是 我 的 老师 。",
+            "meaning": "This is my teacher."
+          }
+        },
+        {
+          "word": "那",
+          "a": {
+            "text": "这是我的朋友。",
+            "words": "这 是 我 的 朋友 。",
+            "meaning": "This is my friend."
+          },
+          "b": {
+            "text": "那是我的朋友。",
+            "words": "那 是 我 的 朋友 。",
+            "meaning": "That is my friend."
+          }
+        },
+        {
+          "word": "这个",
+          "a": {
+            "text": "这些人是学生。",
+            "words": "这些 人 是 学生 。",
+            "meaning": "These people are students."
+          },
+          "b": {
+            "text": "这个人是学生。",
+            "words": "这个 人 是 学生 。",
+            "meaning": "This person is a student."
+          }
+        },
+        {
+          "word": "那个",
+          "a": {
+            "text": "那些人是老师。",
+            "words": "那些 人 是 老师 。",
+            "meaning": "Those people are teachers."
+          },
+          "b": {
+            "text": "那个人是老师。",
+            "words": "那个 人 是 老师 。",
+            "meaning": "That person is a teacher."
+          }
+        },
+        {
+          "word": "这些",
+          "a": {
+            "text": "这个人是我的朋友。",
+            "words": "这个 人 是 我 的 朋友 。",
+            "meaning": "This person is my friend."
+          },
+          "b": {
+            "text": "这些人是我的朋友。",
+            "words": "这些 人 是 我 的 朋友 。",
+            "meaning": "These people are my friends."
+          }
+        },
+        {
+          "word": "那些",
+          "a": {
+            "text": "那个人是医生。",
+            "words": "那个 人 是 医生 。",
+            "meaning": "That person is a doctor."
+          },
+          "b": {
+            "text": "那些人是医生。",
+            "words": "那些 人 是 医生 。",
+            "meaning": "Those people are doctors."
+          }
+        },
+        {
+          "word": "的",
+          "a": {
+            "text": "这是老师。",
+            "words": "这 是 老师 。",
+            "meaning": "This is a teacher."
+          },
+          "b": {
+            "text": "这是我的老师。",
+            "words": "这 是 我 的 老师 。",
+            "meaning": "This is my teacher."
+          }
+        },
+        {
+          "word": "有的",
+          "a": {
+            "text": "他们是学生。",
+            "words": "他们 是 学生 。",
+            "meaning": "They are students."
+          },
+          "b": {
+            "text": "他们有的是学生，有的是老师。",
+            "words": "他们 有的 是 学生 ， 有的 是 老师 。",
+            "meaning": "Some of them are students, some are teachers."
+          }
+        },
+        {
+          "word": "有些",
+          "a": {
+            "text": "这些人是我的朋友。",
+            "words": "这些 人 是 我 的 朋友 。",
+            "meaning": "These people are my friends."
+          },
+          "b": {
+            "text": "有些人是我的朋友。",
+            "words": "有些 人 是 我 的 朋友 。",
+            "meaning": "Some of the people are my friends."
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -6073,6 +6192,84 @@
             "text": "请问，这是什么？",
             "words": "请问 ， 这 是 什么 ？",
             "meaning": "Excuse me, what is this?"
+          }
+        },
+        {
+          "word": "什么",
+          "a": {
+            "text": "这是谁？",
+            "words": "这 是 谁 ？",
+            "meaning": "Who is this?"
+          },
+          "b": {
+            "text": "这是什么？",
+            "words": "这 是 什么 ？",
+            "meaning": "What is this?"
+          }
+        },
+        {
+          "word": "谁",
+          "a": {
+            "text": "他是老师。",
+            "words": "他 是 老师 。",
+            "meaning": "He is a teacher."
+          },
+          "b": {
+            "text": "谁是老师？",
+            "words": "谁 是 老师 ？",
+            "meaning": "Who is the teacher?"
+          }
+        },
+        {
+          "word": "哪个",
+          "a": {
+            "text": "这个人是老师。",
+            "words": "这个 人 是 老师 。",
+            "meaning": "This person is a teacher."
+          },
+          "b": {
+            "text": "哪个人是老师？",
+            "words": "哪个 人 是 老师 ？",
+            "meaning": "Which person is the teacher?"
+          }
+        },
+        {
+          "word": "哪些",
+          "a": {
+            "text": "这些人是学生。",
+            "words": "这些 人 是 学生 。",
+            "meaning": "These people are students."
+          },
+          "b": {
+            "text": "哪些人是学生？",
+            "words": "哪些 人 是 学生 ？",
+            "meaning": "Which people are students?"
+          }
+        },
+        {
+          "word": "怎么",
+          "a": {
+            "text": "你不高兴。",
+            "words": "你 不 高兴 。",
+            "meaning": "You are not happy."
+          },
+          "b": {
+            "text": "你怎么不高兴？",
+            "words": "你 怎么 不 高兴 ？",
+            "meaning": "Why are you not happy?"
+          }
+        },
+        {
+          "word": "怎么样",
+          "a": {
+            "text": "他很好。",
+            "words": "他 很 好 。",
+            "meaning": "He is fine."
+          },
+          "b": {
+            "text": "他怎么样？",
+            "words": "他 怎么样 ？",
+            "meaning": "How is he?"
           }
         }
       ],
@@ -7213,6 +7410,97 @@
             "words": "请 说 汉语 。",
             "meaning": "Please speak Chinese."
           }
+        },
+        {
+          "word": "哪",
+          "a": {
+            "text": "你是中国人吗？",
+            "words": "你 是 中国 人 吗 ？",
+            "meaning": "Are you Chinese?"
+          },
+          "b": {
+            "text": "你是哪国人？",
+            "words": "你 是 哪 国 人 ？",
+            "meaning": "Which country are you from?"
+          }
+        },
+        {
+          "word": "叫",
+          "a": {
+            "text": "他是李明。",
+            "words": "他 是 ~李明:lǐmíng 。",
+            "meaning": "He is Li Ming."
+          },
+          "b": {
+            "text": "他叫李明。",
+            "words": "他 叫 ~李明:lǐmíng 。",
+            "meaning": "His name is Li Ming."
+          }
+        },
+        {
+          "word": "名字",
+          "a": {
+            "text": "你叫什么？",
+            "words": "你 叫 什么 ？",
+            "meaning": "What are you called?"
+          },
+          "b": {
+            "text": "你叫什么名字？",
+            "words": "你 叫 什么 名字 ？",
+            "meaning": "What is your name?"
+          }
+        },
+        {
+          "word": "中国",
+          "a": {
+            "text": "我是学生。",
+            "words": "我 是 学生 。",
+            "meaning": "I am a student."
+          },
+          "b": {
+            "text": "我是中国学生。",
+            "words": "我 是 中国 学生 。",
+            "meaning": "I am a Chinese student."
+          }
+        },
+        {
+          "word": "汉语",
+          "a": {
+            "text": "他是中国老师。",
+            "words": "他 是 中国 老师 。",
+            "meaning": "He is a teacher from China."
+          },
+          "b": {
+            "text": "他是汉语老师。",
+            "words": "他 是 汉语 老师 。",
+            "meaning": "He is a teacher of Chinese."
+          }
+        },
+        {
+          "word": "中文",
+          "a": {
+            "text": "这是我的名字。",
+            "words": "这 是 我 的 名字 。",
+            "meaning": "This is my name."
+          },
+          "b": {
+            "text": "这是我的中文名字。",
+            "words": "这 是 我 的 中文 名字 。",
+            "meaning": "This is my Chinese name."
+          }
+        },
+        {
+          "word": "说话",
+          "a": {
+            "text": "他不说汉语。",
+            "words": "他 不 说 汉语 。",
+            "meaning": "He does not speak Chinese."
+          },
+          "b": {
+            "text": "他不说话。",
+            "words": "他 不 说话 。",
+            "meaning": "He does not say a word."
+          }
         }
       ],
       "contentComplete": true
@@ -7847,6 +8135,60 @@
           "answers": "两个人",
           "words": "两 个 人",
           "why": "Before a measure word such as 个, two is 两, not 二: 两个人. 二 is for counting and for numbers like 二十."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "两",
+          "a": {
+            "text": "一，二，三",
+            "words": "一 ， 二 ， 三",
+            "meaning": "One, two, three (counting)."
+          },
+          "b": {
+            "text": "两个人",
+            "words": "两 个 人",
+            "meaning": "Two people (两 stands before a measure word)."
+          }
+        },
+        {
+          "word": "个",
+          "a": {
+            "text": "他是学生。",
+            "words": "他 是 学生 。",
+            "meaning": "He is a student."
+          },
+          "b": {
+            "text": "他是一个学生。",
+            "words": "他 是 一 个 学生 。",
+            "meaning": "He is a student (个 counts one person)."
+          }
+        },
+        {
+          "word": "第",
+          "a": {
+            "text": "一个人",
+            "words": "一 个 人",
+            "meaning": "One person"
+          },
+          "b": {
+            "text": "第一个人",
+            "words": "第 一 个 人",
+            "meaning": "The first person"
+          }
+        },
+        {
+          "word": "一半",
+          "a": {
+            "text": "他们是学生。",
+            "words": "他们 是 学生 。",
+            "meaning": "They are students."
+          },
+          "b": {
+            "text": "他们一半是学生。",
+            "words": "他们 一半 是 学生 。",
+            "meaning": "Half of them are students."
+          }
         }
       ],
       "contentComplete": true
@@ -9203,6 +9545,99 @@
           "why": "Put 没有 right before what you do not have: 我没有书. 有 is the opposite: 我有书."
         }
       ],
+      "contrasts": [
+        {
+          "word": "有",
+          "a": {
+            "text": "这是一只猫。",
+            "words": "这 是 一 只 猫 。",
+            "meaning": "This is a cat."
+          },
+          "b": {
+            "text": "我有一只猫。",
+            "words": "我 有 一 只 猫 。",
+            "meaning": "I have a cat."
+          }
+        },
+        {
+          "word": "没有",
+          "a": {
+            "text": "我有狗。",
+            "words": "我 有 狗 。",
+            "meaning": "I have a dog."
+          },
+          "b": {
+            "text": "我没有狗。",
+            "words": "我 没有 狗 。",
+            "meaning": "I do not have a dog."
+          }
+        },
+        {
+          "word": "事",
+          "a": {
+            "text": "我有书。",
+            "words": "我 有 书 。",
+            "meaning": "I have books."
+          },
+          "b": {
+            "text": "我有事。",
+            "words": "我 有 事 。",
+            "meaning": "I have something to take care of."
+          }
+        },
+        {
+          "word": "一些",
+          "a": {
+            "text": "我有一个朋友。",
+            "words": "我 有 一 个 朋友 。",
+            "meaning": "I have one friend."
+          },
+          "b": {
+            "text": "我有一些朋友。",
+            "words": "我 有 一些 朋友 。",
+            "meaning": "I have some friends."
+          }
+        },
+        {
+          "word": "本",
+          "a": {
+            "text": "我有一个杯子。",
+            "words": "我 有 一 个 杯子 。",
+            "meaning": "I have a cup."
+          },
+          "b": {
+            "text": "我有一本书。",
+            "words": "我 有 一 本 书 。",
+            "meaning": "I have a book."
+          }
+        },
+        {
+          "word": "件",
+          "a": {
+            "text": "我有一本书。",
+            "words": "我 有 一 本 书 。",
+            "meaning": "I have a book."
+          },
+          "b": {
+            "text": "我有一件事。",
+            "words": "我 有 一 件 事 。",
+            "meaning": "I have something to deal with (件 counts matters)."
+          }
+        },
+        {
+          "word": "只",
+          "a": {
+            "text": "我有一个朋友。",
+            "words": "我 有 一 个 朋友 。",
+            "meaning": "I have a friend."
+          },
+          "b": {
+            "text": "我有一只狗。",
+            "words": "我 有 一 只 狗 。",
+            "meaning": "I have a dog."
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -10325,6 +10760,47 @@
           "answers": "我爸爸是医生|爸爸是医生",
           "words": "我 爸爸 是 医生",
           "why": "Family words like 爸爸 follow 我 without 的: 我爸爸. 是 links the person to the job: 是医生."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "男朋友",
+          "a": {
+            "text": "他是我的朋友。",
+            "words": "他 是 我 的 朋友 。",
+            "meaning": "He is my friend."
+          },
+          "b": {
+            "text": "他是我的男朋友。",
+            "words": "他 是 我 的 男朋友 。",
+            "meaning": "He is my boyfriend."
+          }
+        },
+        {
+          "word": "女朋友",
+          "a": {
+            "text": "她是我的朋友。",
+            "words": "她 是 我 的 朋友 。",
+            "meaning": "She is my friend."
+          },
+          "b": {
+            "text": "她是我的女朋友。",
+            "words": "她 是 我 的 女朋友 。",
+            "meaning": "She is my girlfriend."
+          }
+        },
+        {
+          "word": "岁",
+          "a": {
+            "text": "我有两个女儿。",
+            "words": "我 有 两 个 女儿 。",
+            "meaning": "I have two daughters."
+          },
+          "b": {
+            "text": "我女儿两岁。",
+            "words": "我 女儿 两 岁 。",
+            "meaning": "My daughter is two years old."
+          }
         }
       ],
       "contentComplete": true
@@ -11461,6 +11937,203 @@
           "why": "A weekday is 星期 and a number: 星期二. Put the time word first: 今天是星期二."
         }
       ],
+      "contrasts": [
+        {
+          "word": "今天",
+          "a": {
+            "text": "明天是星期一。",
+            "words": "明天 是 星期 一 。",
+            "meaning": "Tomorrow is Monday."
+          },
+          "b": {
+            "text": "今天是星期一。",
+            "words": "今天 是 星期 一 。",
+            "meaning": "Today is Monday."
+          }
+        },
+        {
+          "word": "明天",
+          "a": {
+            "text": "今天是星期五。",
+            "words": "今天 是 星期 五 。",
+            "meaning": "Today is Friday."
+          },
+          "b": {
+            "text": "明天是星期五。",
+            "words": "明天 是 星期 五 。",
+            "meaning": "Tomorrow is Friday."
+          }
+        },
+        {
+          "word": "昨天",
+          "a": {
+            "text": "今天是星期三。",
+            "words": "今天 是 星期 三 。",
+            "meaning": "Today is Wednesday."
+          },
+          "b": {
+            "text": "昨天是星期三。",
+            "words": "昨天 是 星期 三 。",
+            "meaning": "Yesterday was Wednesday."
+          }
+        },
+        {
+          "word": "星期",
+          "a": {
+            "text": "今天是三号。",
+            "words": "今天 是 三 号 。",
+            "meaning": "Today is the third."
+          },
+          "b": {
+            "text": "今天是星期三。",
+            "words": "今天 是 星期 三 。",
+            "meaning": "Today is Wednesday."
+          }
+        },
+        {
+          "word": "星期日",
+          "a": {
+            "text": "今天是星期六。",
+            "words": "今天 是 星期 六 。",
+            "meaning": "Today is Saturday."
+          },
+          "b": {
+            "text": "今天是星期日。",
+            "words": "今天 是 星期日 。",
+            "meaning": "Today is Sunday."
+          }
+        },
+        {
+          "word": "星期天",
+          "a": {
+            "text": "今天是星期日。",
+            "words": "今天 是 星期日 。",
+            "meaning": "Today is Sunday (as it is written)."
+          },
+          "b": {
+            "text": "今天是星期天。",
+            "words": "今天 是 星期天 。",
+            "meaning": "Today is Sunday (as it is mostly said)."
+          }
+        },
+        {
+          "word": "月",
+          "a": {
+            "text": "五号",
+            "words": "五 号",
+            "meaning": "The fifth (day of the month)"
+          },
+          "b": {
+            "text": "五月",
+            "words": "五 月",
+            "meaning": "May (the fifth month)"
+          }
+        },
+        {
+          "word": "号",
+          "a": {
+            "text": "今天是星期几？",
+            "words": "今天 是 星期 几 ？",
+            "meaning": "What day of the week is it today?"
+          },
+          "b": {
+            "text": "今天是几号？",
+            "words": "今天 是 几 号 ？",
+            "meaning": "What is the date today?"
+          }
+        },
+        {
+          "word": "日",
+          "a": {
+            "text": "五月一号",
+            "words": "五 月 一 号",
+            "meaning": "The first of May (as it is said)"
+          },
+          "b": {
+            "text": "五月一日",
+            "words": "五 月 一 日",
+            "meaning": "The first of May (as it is written)"
+          }
+        },
+        {
+          "word": "年",
+          "a": {
+            "text": "一月",
+            "words": "一 月",
+            "meaning": "January"
+          },
+          "b": {
+            "text": "一年",
+            "words": "一 年",
+            "meaning": "One year"
+          }
+        },
+        {
+          "word": "今年",
+          "a": {
+            "text": "今天",
+            "words": "今天",
+            "meaning": "Today"
+          },
+          "b": {
+            "text": "今年",
+            "words": "今年",
+            "meaning": "This year"
+          }
+        },
+        {
+          "word": "明年",
+          "a": {
+            "text": "明天",
+            "words": "明天",
+            "meaning": "Tomorrow"
+          },
+          "b": {
+            "text": "明年",
+            "words": "明年",
+            "meaning": "Next year"
+          }
+        },
+        {
+          "word": "去年",
+          "a": {
+            "text": "昨天",
+            "words": "昨天",
+            "meaning": "Yesterday"
+          },
+          "b": {
+            "text": "去年",
+            "words": "去年",
+            "meaning": "Last year"
+          }
+        },
+        {
+          "word": "天",
+          "a": {
+            "text": "三年",
+            "words": "三 年",
+            "meaning": "Three years"
+          },
+          "b": {
+            "text": "三天",
+            "words": "三 天",
+            "meaning": "Three days"
+          }
+        },
+        {
+          "word": "几",
+          "a": {
+            "text": "今天是星期一。",
+            "words": "今天 是 星期 一 。",
+            "meaning": "Today is Monday."
+          },
+          "b": {
+            "text": "今天是星期几？",
+            "words": "今天 是 星期 几 ？",
+            "meaning": "What day of the week is it today?"
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -12173,6 +12846,73 @@
           "answers": "现在是三点半|现在三点半|现在是三点三十分",
           "words": "现在 是 三 点 半 十 分",
           "why": "Clock time is the number and 点: 三点. Half past is 半 after 点: 三点半. There is no 个 between 三 and 点."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "点",
+          "a": {
+            "text": "三号",
+            "words": "三 号",
+            "meaning": "The third (day of the month)"
+          },
+          "b": {
+            "text": "三点",
+            "words": "三 点",
+            "meaning": "Three o'clock"
+          }
+        },
+        {
+          "word": "分",
+          "a": {
+            "text": "三点",
+            "words": "三 点",
+            "meaning": "Three o'clock"
+          },
+          "b": {
+            "text": "三点十分",
+            "words": "三 点 十 分",
+            "meaning": "Ten past three"
+          }
+        },
+        {
+          "word": "分钟",
+          "a": {
+            "text": "三点十分",
+            "words": "三 点 十 分",
+            "meaning": "Ten past three (a time on the clock)"
+          },
+          "b": {
+            "text": "十分钟",
+            "words": "十 分钟",
+            "meaning": "Ten minutes (how long)"
+          }
+        },
+        {
+          "word": "半",
+          "a": {
+            "text": "三点",
+            "words": "三 点",
+            "meaning": "Three o'clock"
+          },
+          "b": {
+            "text": "三点半",
+            "words": "三 点 半",
+            "meaning": "Half past three"
+          }
+        },
+        {
+          "word": "现在",
+          "a": {
+            "text": "他是老师。",
+            "words": "他 是 老师 。",
+            "meaning": "He is a teacher."
+          },
+          "b": {
+            "text": "他现在是老师。",
+            "words": "他 现在 是 老师 。",
+            "meaning": "He is a teacher now."
+          }
         }
       ],
       "contentComplete": true
@@ -12997,6 +13737,47 @@
           "answers": "现在是下午|现在下午",
           "words": "现在 是 下午",
           "why": "A part of the day is a time word and comes after 现在 and 是: 现在是下午."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "上午",
+          "a": {
+            "text": "晚上十点",
+            "words": "晚上 十 点",
+            "meaning": "Ten in the evening"
+          },
+          "b": {
+            "text": "上午十点",
+            "words": "上午 十 点",
+            "meaning": "Ten in the morning"
+          }
+        },
+        {
+          "word": "下午",
+          "a": {
+            "text": "三点",
+            "words": "三 点",
+            "meaning": "Three o'clock"
+          },
+          "b": {
+            "text": "下午三点",
+            "words": "下午 三 点",
+            "meaning": "Three in the afternoon"
+          }
+        },
+        {
+          "word": "早",
+          "a": {
+            "text": "现在很晚。",
+            "words": "现在 很 晚 。",
+            "meaning": "It is late now."
+          },
+          "b": {
+            "text": "现在很早。",
+            "words": "现在 很 早 。",
+            "meaning": "It is early now."
+          }
         }
       ],
       "contentComplete": true
@@ -14135,6 +14916,110 @@
             "text": "他明天再来。",
             "words": "他 明天 再 来 。",
             "meaning": "He will come again tomorrow."
+          }
+        },
+        {
+          "word": "去",
+          "a": {
+            "text": "他明天来。",
+            "words": "他 明天 来 。",
+            "meaning": "He is coming tomorrow."
+          },
+          "b": {
+            "text": "他明天去。",
+            "words": "他 明天 去 。",
+            "meaning": "He is going tomorrow."
+          }
+        },
+        {
+          "word": "来",
+          "a": {
+            "text": "他去中国。",
+            "words": "他 去 中国 。",
+            "meaning": "He is going to China."
+          },
+          "b": {
+            "text": "他来中国。",
+            "words": "他 来 中国 。",
+            "meaning": "He is coming to China."
+          }
+        },
+        {
+          "word": "做",
+          "a": {
+            "text": "你看什么？",
+            "words": "你 看 什么 ？",
+            "meaning": "What are you looking at?"
+          },
+          "b": {
+            "text": "你做什么？",
+            "words": "你 做 什么 ？",
+            "meaning": "What are you doing?"
+          }
+        },
+        {
+          "word": "工作",
+          "a": {
+            "text": "我明天学习。",
+            "words": "我 明天 学习 。",
+            "meaning": "I study tomorrow."
+          },
+          "b": {
+            "text": "我明天工作。",
+            "words": "我 明天 工作 。",
+            "meaning": "I work tomorrow."
+          }
+        },
+        {
+          "word": "学习",
+          "a": {
+            "text": "我去工作。",
+            "words": "我 去 工作 。",
+            "meaning": "I am going to work."
+          },
+          "b": {
+            "text": "我去学习。",
+            "words": "我 去 学习 。",
+            "meaning": "I am going to study."
+          }
+        },
+        {
+          "word": "了",
+          "a": {
+            "text": "他来。",
+            "words": "他 来 。",
+            "meaning": "He is coming."
+          },
+          "b": {
+            "text": "他来了。",
+            "words": "他 来 了 。",
+            "meaning": "He has come."
+          }
+        },
+        {
+          "word": "时候",
+          "a": {
+            "text": "你几点来？",
+            "words": "你 几 点 来 ？",
+            "meaning": "What time are you coming?"
+          },
+          "b": {
+            "text": "你什么时候来？",
+            "words": "你 什么 时候 来 ？",
+            "meaning": "When are you coming?"
+          }
+        },
+        {
+          "word": "晚",
+          "a": {
+            "text": "现在太早了。",
+            "words": "现在 太 早 了 。",
+            "meaning": "It is too early now."
+          },
+          "b": {
+            "text": "现在太晚了。",
+            "words": "现在 太 晚 了 。",
+            "meaning": "It is too late now."
           }
         }
       ],
@@ -15390,6 +16275,86 @@
           "answers": "我明天给你打电话|明天我给你打电话",
           "words": "我 明天 给 你 打电话",
           "why": "给你 comes before 打电话, and the time word comes before 给: 我明天给你打电话."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "休息",
+          "a": {
+            "text": "今天我工作。",
+            "words": "今天 我 工作 。",
+            "meaning": "I work today."
+          },
+          "b": {
+            "text": "今天我休息。",
+            "words": "今天 我 休息 。",
+            "meaning": "I rest today."
+          }
+        },
+        {
+          "word": "正在",
+          "a": {
+            "text": "他睡觉。",
+            "words": "他 睡觉 。",
+            "meaning": "He sleeps."
+          },
+          "b": {
+            "text": "他正在睡觉。",
+            "words": "他 正在 睡觉 。",
+            "meaning": "He is sleeping right now."
+          }
+        },
+        {
+          "word": "一下",
+          "a": {
+            "text": "你看。",
+            "words": "你 看 。",
+            "meaning": "Look."
+          },
+          "b": {
+            "text": "你看一下。",
+            "words": "你 看 一下 。",
+            "meaning": "Have a look."
+          }
+        },
+        {
+          "word": "给",
+          "a": {
+            "text": "我打电话。",
+            "words": "我 打电话 。",
+            "meaning": "I am making a phone call."
+          },
+          "b": {
+            "text": "我给你打电话。",
+            "words": "我 给 你 打电话 。",
+            "meaning": "I will call you."
+          }
+        },
+        {
+          "word": "看见",
+          "a": {
+            "text": "我看他。",
+            "words": "我 看 他 。",
+            "meaning": "I am looking at him."
+          },
+          "b": {
+            "text": "我看见他了。",
+            "words": "我 看见 他 了 。",
+            "meaning": "I saw him."
+          }
+        },
+        {
+          "word": "听见",
+          "a": {
+            "text": "我听。",
+            "words": "我 听 。",
+            "meaning": "I am listening."
+          },
+          "b": {
+            "text": "我听见了。",
+            "words": "我 听见 了 。",
+            "meaning": "I heard it."
+          }
         }
       ],
       "contentComplete": true
@@ -17740,6 +18705,47 @@
           "why": "喜欢 comes before the verb it goes with: 喜欢做饭. 饭 is the thing that is made."
         }
       ],
+      "contrasts": [
+        {
+          "word": "好吃",
+          "a": {
+            "text": "这个包子很好。",
+            "words": "这个 包子 很 好 。",
+            "meaning": "This bun is good."
+          },
+          "b": {
+            "text": "这个包子很好吃。",
+            "words": "这个 包子 很 好吃 。",
+            "meaning": "This bun is tasty."
+          }
+        },
+        {
+          "word": "喜欢",
+          "a": {
+            "text": "我喝茶。",
+            "words": "我 喝 茶 。",
+            "meaning": "I drink tea."
+          },
+          "b": {
+            "text": "我喜欢喝茶。",
+            "words": "我 喜欢 喝 茶 。",
+            "meaning": "I like drinking tea."
+          }
+        },
+        {
+          "word": "爱",
+          "a": {
+            "text": "我喜欢喝茶。",
+            "words": "我 喜欢 喝 茶 。",
+            "meaning": "I like drinking tea."
+          },
+          "b": {
+            "text": "我爱喝茶。",
+            "words": "我 爱 喝 茶 。",
+            "meaning": "I love drinking tea."
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -19082,6 +20088,138 @@
           "answers": "我会说汉语|我会说中文",
           "words": "我 会 说 汉语 中文",
           "why": "会 comes before the verb it goes with: 我会说汉语. 会 is a skill you have learned."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "想",
+          "a": {
+            "text": "我去中国。",
+            "words": "我 去 中国 。",
+            "meaning": "I am going to China."
+          },
+          "b": {
+            "text": "我想去中国。",
+            "words": "我 想 去 中国 。",
+            "meaning": "I want to go to China."
+          }
+        },
+        {
+          "word": "要",
+          "a": {
+            "text": "我想喝茶。",
+            "words": "我 想 喝 茶 。",
+            "meaning": "I would like to drink tea."
+          },
+          "b": {
+            "text": "我要喝茶。",
+            "words": "我 要 喝 茶 。",
+            "meaning": "I want to drink tea (a firm wish)."
+          }
+        },
+        {
+          "word": "不要",
+          "a": {
+            "text": "他不说话。",
+            "words": "他 不 说话 。",
+            "meaning": "He does not say a word."
+          },
+          "b": {
+            "text": "不要说话！",
+            "words": "不要 说话 ！",
+            "meaning": "Do not talk!"
+          }
+        },
+        {
+          "word": "会",
+          "a": {
+            "text": "我说汉语。",
+            "words": "我 说 汉语 。",
+            "meaning": "I speak Chinese."
+          },
+          "b": {
+            "text": "我会说汉语。",
+            "words": "我 会 说 汉语 。",
+            "meaning": "I can speak Chinese (I have learned it)."
+          }
+        },
+        {
+          "word": "能",
+          "a": {
+            "text": "我今天不去。",
+            "words": "我 今天 不 去 。",
+            "meaning": "I am not going today."
+          },
+          "b": {
+            "text": "我今天不能去。",
+            "words": "我 今天 不 能 去 。",
+            "meaning": "I cannot go today."
+          }
+        },
+        {
+          "word": "可以",
+          "a": {
+            "text": "你明天来。",
+            "words": "你 明天 来 。",
+            "meaning": "You come tomorrow."
+          },
+          "b": {
+            "text": "你明天可以来。",
+            "words": "你 明天 可以 来 。",
+            "meaning": "You may come tomorrow."
+          }
+        },
+        {
+          "word": "觉得",
+          "a": {
+            "text": "这个菜很好吃。",
+            "words": "这个 菜 很 好吃 。",
+            "meaning": "This dish is tasty."
+          },
+          "b": {
+            "text": "我觉得这个菜很好吃。",
+            "words": "我 觉得 这个 菜 很 好吃 。",
+            "meaning": "I think this dish is tasty."
+          }
+        },
+        {
+          "word": "知道",
+          "a": {
+            "text": "我认识他。",
+            "words": "我 认识 他 。",
+            "meaning": "I know him (we have met)."
+          },
+          "b": {
+            "text": "我知道他的名字。",
+            "words": "我 知道 他 的 名字 。",
+            "meaning": "I know his name."
+          }
+        },
+        {
+          "word": "问",
+          "a": {
+            "text": "你说什么？",
+            "words": "你 说 什么 ？",
+            "meaning": "What are you saying?"
+          },
+          "b": {
+            "text": "你问什么？",
+            "words": "你 问 什么 ？",
+            "meaning": "What are you asking?"
+          }
+        },
+        {
+          "word": "对",
+          "a": {
+            "text": "他很好。",
+            "words": "他 很 好 。",
+            "meaning": "He is nice."
+          },
+          "b": {
+            "text": "他对我很好。",
+            "words": "他 对 我 很 好 。",
+            "meaning": "He is nice to me."
+          }
         }
       ],
       "contentComplete": true
@@ -20644,6 +21782,97 @@
             "words": "这个 有点儿 贵 。",
             "meaning": "This one is a bit expensive (more than I like)."
           }
+        },
+        {
+          "word": "卖",
+          "a": {
+            "text": "我买苹果。",
+            "words": "我 买 苹果 。",
+            "meaning": "I buy apples."
+          },
+          "b": {
+            "text": "我卖苹果。",
+            "words": "我 卖 苹果 。",
+            "meaning": "I sell apples."
+          }
+        },
+        {
+          "word": "块",
+          "a": {
+            "text": "十元",
+            "words": "十 元",
+            "meaning": "Ten yuan (as written on a price tag)"
+          },
+          "b": {
+            "text": "十块钱",
+            "words": "十 块 钱",
+            "meaning": "Ten yuan (as it is said)"
+          }
+        },
+        {
+          "word": "元",
+          "a": {
+            "text": "一块钱",
+            "words": "一 块 钱",
+            "meaning": "One yuan (as it is said)"
+          },
+          "b": {
+            "text": "一元",
+            "words": "一 元",
+            "meaning": "One yuan (as written on a price tag)"
+          }
+        },
+        {
+          "word": "贵",
+          "a": {
+            "text": "这个手机不贵。",
+            "words": "这个 手机 不 贵 。",
+            "meaning": "This phone is not expensive."
+          },
+          "b": {
+            "text": "这个手机太贵了。",
+            "words": "这个 手机 太 贵 了 。",
+            "meaning": "This phone is too expensive."
+          }
+        },
+        {
+          "word": "便宜",
+          "a": {
+            "text": "这个电脑很贵。",
+            "words": "这个 电脑 很 贵 。",
+            "meaning": "This computer is expensive."
+          },
+          "b": {
+            "text": "这个电脑很便宜。",
+            "words": "这个 电脑 很 便宜 。",
+            "meaning": "This computer is cheap."
+          }
+        },
+        {
+          "word": "东西",
+          "a": {
+            "text": "我买衣服。",
+            "words": "我 买 衣服 。",
+            "meaning": "I am buying clothes."
+          },
+          "b": {
+            "text": "我买东西。",
+            "words": "我 买 东西 。",
+            "meaning": "I am buying things (shopping)."
+          }
+        },
+        {
+          "word": "多少",
+          "a": {
+            "text": "这个十块钱。",
+            "words": "这个 十 块 钱 。",
+            "meaning": "This one is ten yuan."
+          },
+          "b": {
+            "text": "这个多少钱？",
+            "words": "这个 多少 钱 ？",
+            "meaning": "How much is this one?"
+          }
         }
       ],
       "contentComplete": true
@@ -21790,6 +23019,86 @@
           "why": "想 comes before 去, and the place follows 去: 我想去电影院."
         }
       ],
+      "contrasts": [
+        {
+          "word": "没",
+          "a": {
+            "text": "我不吃。",
+            "words": "我 不 吃 。",
+            "meaning": "I do not eat (it)."
+          },
+          "b": {
+            "text": "我没吃。",
+            "words": "我 没 吃 。",
+            "meaning": "I did not eat (it)."
+          }
+        },
+        {
+          "word": "遍",
+          "a": {
+            "text": "我说了。",
+            "words": "我 说 了 。",
+            "meaning": "I said it."
+          },
+          "b": {
+            "text": "我说了两遍。",
+            "words": "我 说 了 两 遍 。",
+            "meaning": "I said it twice."
+          }
+        },
+        {
+          "word": "杯",
+          "a": {
+            "text": "我要一个杯子。",
+            "words": "我 要 一 个 杯子 。",
+            "meaning": "I want a cup."
+          },
+          "b": {
+            "text": "我要一杯茶。",
+            "words": "我 要 一 杯 茶 。",
+            "meaning": "I want a cup of tea."
+          }
+        },
+        {
+          "word": "小时",
+          "a": {
+            "text": "两点",
+            "words": "两 点",
+            "meaning": "Two o'clock"
+          },
+          "b": {
+            "text": "两个小时",
+            "words": "两 个 小时",
+            "meaning": "Two hours"
+          }
+        },
+        {
+          "word": "时间",
+          "a": {
+            "text": "我有事。",
+            "words": "我 有 事 。",
+            "meaning": "I have something to do."
+          },
+          "b": {
+            "text": "我有时间。",
+            "words": "我 有 时间 。",
+            "meaning": "I have time."
+          }
+        },
+        {
+          "word": "开",
+          "a": {
+            "text": "他有一个店。",
+            "words": "他 有 一 个 店 。",
+            "meaning": "He has a shop."
+          },
+          "b": {
+            "text": "他开了一个店。",
+            "words": "他 开 了 一 个 店 。",
+            "meaning": "He opened a shop."
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -22852,6 +24161,138 @@
           "answers": "学校在哪儿|学校在哪里",
           "words": "学校 在 哪儿 哪里",
           "why": "The place comes first and 在 joins it to the question word: 学校在哪儿 (or 学校在哪里)."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "在",
+          "a": {
+            "text": "他去学校。",
+            "words": "他 去 学校 。",
+            "meaning": "He is going to school."
+          },
+          "b": {
+            "text": "他在学校。",
+            "words": "他 在 学校 。",
+            "meaning": "He is at school."
+          }
+        },
+        {
+          "word": "上",
+          "a": {
+            "text": "书在桌子下。",
+            "words": "书 在 桌子 下 。",
+            "meaning": "The book is under the table."
+          },
+          "b": {
+            "text": "书在桌子上。",
+            "words": "书 在 桌子 上 。",
+            "meaning": "The book is on the table."
+          }
+        },
+        {
+          "word": "下",
+          "a": {
+            "text": "手机在椅子上。",
+            "words": "手机 在 椅子 上 。",
+            "meaning": "The phone is on the chair."
+          },
+          "b": {
+            "text": "手机在椅子下。",
+            "words": "手机 在 椅子 下 。",
+            "meaning": "The phone is under the chair."
+          }
+        },
+        {
+          "word": "里",
+          "a": {
+            "text": "我的手机在桌子上。",
+            "words": "我 的 手机 在 桌子 上 。",
+            "meaning": "My phone is on the table."
+          },
+          "b": {
+            "text": "我的手机在房间里。",
+            "words": "我 的 手机 在 房间 里 。",
+            "meaning": "My phone is in the room."
+          }
+        },
+        {
+          "word": "前",
+          "a": {
+            "text": "晚饭后我看电视。",
+            "words": "晚饭 后 我 看 电视 。",
+            "meaning": "I watch television after dinner."
+          },
+          "b": {
+            "text": "晚饭前我看电视。",
+            "words": "晚饭 前 我 看 电视 。",
+            "meaning": "I watch television before dinner."
+          }
+        },
+        {
+          "word": "后",
+          "a": {
+            "text": "学校前边有超市。",
+            "words": "学校 前 边 有 超市 。",
+            "meaning": "There is a supermarket in front of the school."
+          },
+          "b": {
+            "text": "学校后边有超市。",
+            "words": "学校 后 边 有 超市 。",
+            "meaning": "There is a supermarket behind the school."
+          }
+        },
+        {
+          "word": "外",
+          "a": {
+            "text": "他是中国人。",
+            "words": "他 是 中国 人 。",
+            "meaning": "He is Chinese."
+          },
+          "b": {
+            "text": "他是外国人。",
+            "words": "他 是 外 国 人 。",
+            "meaning": "He is a foreigner."
+          }
+        },
+        {
+          "word": "哪儿",
+          "a": {
+            "text": "他在家。",
+            "words": "他 在 家 。",
+            "meaning": "He is at home."
+          },
+          "b": {
+            "text": "他在哪儿？",
+            "words": "他 在 哪儿 ？",
+            "meaning": "Where is he?"
+          }
+        },
+        {
+          "word": "哪里",
+          "a": {
+            "text": "你是哪国人？",
+            "words": "你 是 哪 国 人 ？",
+            "meaning": "Which country are you from?"
+          },
+          "b": {
+            "text": "你是哪里人？",
+            "words": "你 是 哪里 人 ？",
+            "meaning": "Where are you from?"
+          }
+        },
+        {
+          "word": "住",
+          "a": {
+            "text": "他在中国。",
+            "words": "他 在 中国 。",
+            "meaning": "He is in China."
+          },
+          "b": {
+            "text": "他住在中国。",
+            "words": "他 住 在 中国 。",
+            "meaning": "He lives in China."
+          }
         }
       ],
       "contentComplete": true
@@ -24028,6 +25469,164 @@
           "why": "The place comes first, then the side word, then 有 and what is there: 学校前面有超市."
         }
       ],
+      "contrasts": [
+        {
+          "word": "这里",
+          "a": {
+            "text": "他在那里。",
+            "words": "他 在 那里 。",
+            "meaning": "He is there."
+          },
+          "b": {
+            "text": "他在这里。",
+            "words": "他 在 这里 。",
+            "meaning": "He is here."
+          }
+        },
+        {
+          "word": "这儿",
+          "a": {
+            "text": "我在那儿。",
+            "words": "我 在 那儿 。",
+            "meaning": "I am over there."
+          },
+          "b": {
+            "text": "我在这儿。",
+            "words": "我 在 这儿 。",
+            "meaning": "I am here."
+          }
+        },
+        {
+          "word": "那里",
+          "a": {
+            "text": "书在这里。",
+            "words": "书 在 这里 。",
+            "meaning": "The book is here."
+          },
+          "b": {
+            "text": "书在那里。",
+            "words": "书 在 那里 。",
+            "meaning": "The book is there."
+          }
+        },
+        {
+          "word": "那儿",
+          "a": {
+            "text": "猫在这儿。",
+            "words": "猫 在 这儿 。",
+            "meaning": "The cat is here."
+          },
+          "b": {
+            "text": "猫在那儿。",
+            "words": "猫 在 那儿 。",
+            "meaning": "The cat is over there."
+          }
+        },
+        {
+          "word": "这边",
+          "a": {
+            "text": "学校在那边。",
+            "words": "学校 在 那边 。",
+            "meaning": "The school is over there."
+          },
+          "b": {
+            "text": "学校在这边。",
+            "words": "学校 在 这边 。",
+            "meaning": "The school is on this side."
+          }
+        },
+        {
+          "word": "那边",
+          "a": {
+            "text": "他在这里。",
+            "words": "他 在 这里 。",
+            "meaning": "He is here."
+          },
+          "b": {
+            "text": "他在那边。",
+            "words": "他 在 那边 。",
+            "meaning": "He is over there."
+          }
+        },
+        {
+          "word": "外边",
+          "a": {
+            "text": "他在家里。",
+            "words": "他 在 家 里 。",
+            "meaning": "He is at home."
+          },
+          "b": {
+            "text": "他在外边。",
+            "words": "他 在 外边 。",
+            "meaning": "He is outside."
+          }
+        },
+        {
+          "word": "上面",
+          "a": {
+            "text": "书在桌子下面。",
+            "words": "书 在 桌子 下面 。",
+            "meaning": "The book is under the table."
+          },
+          "b": {
+            "text": "书在桌子上面。",
+            "words": "书 在 桌子 上面 。",
+            "meaning": "The book is on top of the table."
+          }
+        },
+        {
+          "word": "下面",
+          "a": {
+            "text": "猫在椅子上面。",
+            "words": "猫 在 椅子 上面 。",
+            "meaning": "The cat is on the chair."
+          },
+          "b": {
+            "text": "猫在椅子下面。",
+            "words": "猫 在 椅子 下面 。",
+            "meaning": "The cat is under the chair."
+          }
+        },
+        {
+          "word": "里面",
+          "a": {
+            "text": "他在外边。",
+            "words": "他 在 外边 。",
+            "meaning": "He is outside."
+          },
+          "b": {
+            "text": "他在里面。",
+            "words": "他 在 里面 。",
+            "meaning": "He is inside."
+          }
+        },
+        {
+          "word": "前面",
+          "a": {
+            "text": "学校在后面。",
+            "words": "学校 在 后面 。",
+            "meaning": "The school is behind (us)."
+          },
+          "b": {
+            "text": "学校在前面。",
+            "words": "学校 在 前面 。",
+            "meaning": "The school is ahead (of us)."
+          }
+        },
+        {
+          "word": "后面",
+          "a": {
+            "text": "他在我前面。",
+            "words": "他 在 我 前面 。",
+            "meaning": "He is in front of me."
+          },
+          "b": {
+            "text": "他在我后面。",
+            "words": "他 在 我 后面 。",
+            "meaning": "He is behind me."
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -24992,6 +26591,47 @@
           "why": "坐 and its means of travel come before 去 and the place: 我坐火车去学校."
         }
       ],
+      "contrasts": [
+        {
+          "word": "到",
+          "a": {
+            "text": "我去学校。",
+            "words": "我 去 学校 。",
+            "meaning": "I am going to school."
+          },
+          "b": {
+            "text": "我到学校了。",
+            "words": "我 到 学校 了 。",
+            "meaning": "I have arrived at school."
+          }
+        },
+        {
+          "word": "回",
+          "a": {
+            "text": "他去中国了。",
+            "words": "他 去 中国 了 。",
+            "meaning": "He has gone to China."
+          },
+          "b": {
+            "text": "他回中国了。",
+            "words": "他 回 中国 了 。",
+            "meaning": "He has gone back to China."
+          }
+        },
+        {
+          "word": "国",
+          "a": {
+            "text": "他明天回家。",
+            "words": "他 明天 回 家 。",
+            "meaning": "He is going home tomorrow."
+          },
+          "b": {
+            "text": "他明天回国。",
+            "words": "他 明天 回 国 。",
+            "meaning": "He is going back to his country tomorrow."
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -25904,6 +27544,21 @@
           "answers": "我弟弟是小学生",
           "words": "我 弟弟 是 小学生",
           "why": "是 joins the person and the kind of pupil: 我弟弟是小学生."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "学",
+          "a": {
+            "text": "他说汉语。",
+            "words": "他 说 汉语 。",
+            "meaning": "He speaks Chinese."
+          },
+          "b": {
+            "text": "他学汉语。",
+            "words": "他 学 汉语 。",
+            "meaning": "He is learning Chinese."
+          }
         }
       ],
       "contentComplete": true
@@ -26860,6 +28515,60 @@
           "why": "The sixth line says 我有一个问题. 有 takes the thing you have: 一个问题."
         }
       ],
+      "contrasts": [
+        {
+          "word": "课",
+          "a": {
+            "text": "我喜欢汉语。",
+            "words": "我 喜欢 汉语 。",
+            "meaning": "I like Chinese."
+          },
+          "b": {
+            "text": "我喜欢汉语课。",
+            "words": "我 喜欢 汉语 课 。",
+            "meaning": "I like Chinese class."
+          }
+        },
+        {
+          "word": "汉字",
+          "a": {
+            "text": "我学汉语。",
+            "words": "我 学 汉语 。",
+            "meaning": "I am learning Chinese."
+          },
+          "b": {
+            "text": "我学汉字。",
+            "words": "我 学 汉字 。",
+            "meaning": "I am learning Chinese characters."
+          }
+        },
+        {
+          "word": "字",
+          "a": {
+            "text": "这是什么书？",
+            "words": "这 是 什么 书 ？",
+            "meaning": "What book is this?"
+          },
+          "b": {
+            "text": "这是什么字？",
+            "words": "这 是 什么 字 ？",
+            "meaning": "What character is this?"
+          }
+        },
+        {
+          "word": "问题",
+          "a": {
+            "text": "我有一本书。",
+            "words": "我 有 一 本 书 。",
+            "meaning": "I have a book."
+          },
+          "b": {
+            "text": "我有一个问题。",
+            "words": "我 有 一 个 问题 。",
+            "meaning": "I have a question."
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -27742,6 +29451,21 @@
           "answers": "爸爸在家唱歌|我爸爸在家唱歌",
           "words": "我 爸爸 在 家 唱 歌",
           "why": "The fourth line says 爸爸在家听歌，也唱歌. 在家 gives the place before the verb."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "好玩儿",
+          "a": {
+            "text": "这个很好。",
+            "words": "这个 很 好 。",
+            "meaning": "This is good."
+          },
+          "b": {
+            "text": "这个很好玩儿。",
+            "words": "这个 很 好玩儿 。",
+            "meaning": "This is fun."
+          }
         }
       ],
       "contentComplete": true
@@ -28798,6 +30522,125 @@
           "why": "The third line says 这件衣服很漂亮. Use 件 for clothes and 很 before the describing word."
         }
       ],
+      "contrasts": [
+        {
+          "word": "大",
+          "a": {
+            "text": "这个房间很小。",
+            "words": "这个 房间 很 小 。",
+            "meaning": "This room is small."
+          },
+          "b": {
+            "text": "这个房间很大。",
+            "words": "这个 房间 很 大 。",
+            "meaning": "This room is big."
+          }
+        },
+        {
+          "word": "小",
+          "a": {
+            "text": "我的家很大。",
+            "words": "我 的 家 很 大 。",
+            "meaning": "My home is big."
+          },
+          "b": {
+            "text": "我的家很小。",
+            "words": "我 的 家 很 小 。",
+            "meaning": "My home is small."
+          }
+        },
+        {
+          "word": "多",
+          "a": {
+            "text": "这里人很少。",
+            "words": "这里 人 很 少 。",
+            "meaning": "There are few people here."
+          },
+          "b": {
+            "text": "这里人很多。",
+            "words": "这里 人 很 多 。",
+            "meaning": "There are many people here."
+          }
+        },
+        {
+          "word": "少",
+          "a": {
+            "text": "他的书很多。",
+            "words": "他 的 书 很 多 。",
+            "meaning": "He has many books."
+          },
+          "b": {
+            "text": "他的书很少。",
+            "words": "他 的 书 很 少 。",
+            "meaning": "He has few books."
+          }
+        },
+        {
+          "word": "好看",
+          "a": {
+            "text": "这件衣服很贵。",
+            "words": "这 件 衣服 很 贵 。",
+            "meaning": "This piece of clothing is expensive."
+          },
+          "b": {
+            "text": "这件衣服很好看。",
+            "words": "这 件 衣服 很 好看 。",
+            "meaning": "This piece of clothing looks nice."
+          }
+        },
+        {
+          "word": "好听",
+          "a": {
+            "text": "这个名字很好看。",
+            "words": "这个 名字 很 好看 。",
+            "meaning": "This name looks nice (written)."
+          },
+          "b": {
+            "text": "这个名字很好听。",
+            "words": "这个 名字 很 好听 。",
+            "meaning": "This name sounds nice."
+          }
+        },
+        {
+          "word": "忙",
+          "a": {
+            "text": "我今天很高兴。",
+            "words": "我 今天 很 高兴 。",
+            "meaning": "I am happy today."
+          },
+          "b": {
+            "text": "我今天很忙。",
+            "words": "我 今天 很 忙 。",
+            "meaning": "I am busy today."
+          }
+        },
+        {
+          "word": "漂亮",
+          "a": {
+            "text": "她很好。",
+            "words": "她 很 好 。",
+            "meaning": "She is nice."
+          },
+          "b": {
+            "text": "她很漂亮。",
+            "words": "她 很 漂亮 。",
+            "meaning": "She is pretty."
+          }
+        },
+        {
+          "word": "新",
+          "a": {
+            "text": "这是我的手机。",
+            "words": "这 是 我 的 手机 。",
+            "meaning": "This is my phone."
+          },
+          "b": {
+            "text": "这是我的新手机。",
+            "words": "这 是 我 的 新 手机 。",
+            "meaning": "This is my new phone."
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -29820,6 +31663,21 @@
           "answers": "今天下雨了|今天在下雨",
           "words": "今天 下雨 了 在",
           "why": "The first line says 今天下雨了. 了 shows the rain has started."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "天气",
+          "a": {
+            "text": "今天很好。",
+            "words": "今天 很 好 。",
+            "meaning": "Today is good."
+          },
+          "b": {
+            "text": "今天天气很好。",
+            "words": "今天 天气 很 好 。",
+            "meaning": "The weather is good today."
+          }
         }
       ],
       "contentComplete": true

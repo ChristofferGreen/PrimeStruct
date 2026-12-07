@@ -12,7 +12,7 @@ check still reports 0 problems: every gap below is missing content, not wrong co
 | vocabulary.json, pictures drawn | 103 | 124 picture words | one per picture word; groups 1 to 25 drawn, the rest with their content |
 | vocabulary.json, categories | 309 | 309 | full |
 | vocabulary.json, part of speech | 0 | 309 | WordGroupsPlan section 2 (TODO-6555) |
-| vocabulary.json, contrast pair | 43 | 185 contrast words | WordGroupsPlan section 2 (TODO-6556) |
+| vocabulary.json, contrast pair | 183 | 185 contrast words | WordGroupsPlan section 2 (TODO-6556, done); 些 and 边 have no honest pair (section 2) |
 | words that are the target of a sentence | 268 | 309 | every content word of a complete group has 3 per band |
 | words in no item and in no group line | 0 | 309 | every word practised (TODO-6408, TODO-6409) |
 | characters.json, told origin | 126 | 250 | 124 say "origin lost" by design where the source has none for the simplified shape |
@@ -68,10 +68,17 @@ object 1, vehicle 1.
 | Templates for the other categories | each category a learner practises fills a template slot | about 10 templates | TODO-6715 |
 | Native review of groups 6 to 29 | reviewedBy and reviewedOn on every group | 24 groups, a person | TODO-6716 |
 | Part of speech | `pos` on every entry, shown on the word page | 309 entries | TODO-6555 (open) |
-| Contrast pairs | a pair on the page of each contrast word | 185 entries | TODO-6556 (open) |
+| Contrast pairs | a pair on the page of each contrast word | 183 of 185 entries | TODO-6556 (done); 些 and 边 skipped, see below |
 | Words no item practises | an item or a group line for each word | the 27 taught words are TODO-6408; the rest are the words of groups 6 to 29, so they close with the group leaves | TODO-6408, TODO-6409 (open) |
 | Native review of groups 1 to 5 and of the tags | as above | 5 groups, all sentence tags | TODO-6563, TODO-6612 (open) |
 | Audio for listening items | a played sound | all listening items | TODO-6438, TODO-6446 (deferred) |
+
+Contrast words with no pair (2026-12-07): 些 and 边. 些 never stands alone at this level (it is only inside 一些, 这些,
+那些, 有些 and 哪些, words of their own with pairs), and 边 only turns 前, 后, 里 and 下 into place words (前边); 前 and
+前边 mean the same here, so a pair would show a spelling and no meaning. Pairs for words whose own group lacks the words
+sit in the first later group that has them: 几 in days-dates, 哪 in names-countries (哪国人), 一些, 本, 件 and
+只 in having, 晚 and 时候 in everyday-actions, 多少 in shopping, 没, 遍, 杯, 小时, 时间 and 开 in places-town, 住 in
+where-things-are and 国 in getting-around (回国).
 
 Not gaps. Characters with "origin lost" (124 of 250): the plan keeps these on purpose (the licence note: the source has none,
 or it is not reliable for the simplified shape). The 20 EXEMPT band entries (零 short, 再 short and medium, 见, 口 short, 些, 遍, 没, 岁, 日, 年 and 分 short) are explained in

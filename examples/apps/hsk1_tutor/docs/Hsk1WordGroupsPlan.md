@@ -166,7 +166,8 @@ that group unchanged: the owner rule accepts a pair for a word of the holding gr
 pair when the word's own group already has one, and the page says which group the lines come from (`contrast_group_of` in
 web_word.prime, as `example_group_of` does for the examples). 太 needs no fallback (不太高兴 uses only words of group 4).
 The others: 请问 in questions (请问，这是什么？), 请 in names-countries (请说汉语。), 再 in everyday-actions (他明天再来。), and
-一点儿 and 有点儿 in shopping (这个贵一点儿。, 这个有点儿贵。). That makes 43 pairs.
+一点儿 and 有点儿 in shopping (这个贵一点儿。, 这个有点儿贵。). That made 43 pairs; the rest followed on 2026-12-07 (183 of
+185; 些 and 边 have no honest pair, examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md section 2).
 
 ### 2a. How a character is built
 
