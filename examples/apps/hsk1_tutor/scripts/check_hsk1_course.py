@@ -1787,6 +1787,30 @@ def check_pictures(vocabulary, groups):
                 problem(where, f"is complete but a picture word has no alt text: {word}")
 
 
+def check_picture_fillers(vocabulary, slots):
+    """The fillers a picture lists for its picture frame (frame I, TODO-6590; course_validate_images.prime): only an action with
+    a picture lists them, each is a vocabulary word other than the word, and each fits the slot after the word by the slot
+    rules, so a filler that matches the picture is never refused there."""
+    vocab = {v["hanzi"]: str(v.get("categories", "")).split() for v in vocabulary}
+    for entry in vocabulary:
+        fillers = str(entry.get("imageFillers", ""))
+        if not fillers:
+            continue
+        word = entry.get("hanzi", "")
+        where = f"vocabulary {word}"
+        if not entry.get("image"):
+            problem(where, "has imageFillers but no image")
+        if "action" not in vocab.get(word, []) or not slot_rule_for(slots, word, "after"):
+            problem(where, "has imageFillers but is not an action with a slot rule for the word after it")
+        for filler in fillers.split():
+            if filler not in vocab or filler == word:
+                problem(where, f"imageFillers has {filler!r}, which is not another vocabulary word")
+            elif slot_pair_state(slots, vocab, word, filler, False) != "yes":
+                problem(where, f"imageFillers has {filler!r}, which the slot rules do not accept after {word}")
+        if len(fillers.split()) != len(set(fillers.split())):
+            problem(where, "imageFillers lists a word twice")
+
+
 def check_item_rules(where, item, lessons, vocabulary, points):
     """course_validate_items.prime: tags, vocabulary, annotation and points of one item (those not checked elsewhere)."""
     if not item.get("id"):
@@ -2064,6 +2088,7 @@ def main(report=False, gaps=False):
     shortfalls = check_band_coverage(groups, counts)
     check_slots(slots if slots is not None else [], approved if approved is not None else [], vocabulary, groups, items)
     check_slot_cases(slots if slots is not None else [], vocabulary)
+    check_picture_fillers(vocabulary, slots if slots is not None else [])
     check_templates(templates if templates is not None else [], slots if slots is not None else [], vocabulary, patterns)
 
     for line in problems:

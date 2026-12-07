@@ -145,6 +145,16 @@ use_slot_answer([Reference<Learner> mut] learner, [Course] course, [i32] index, 
   if(pick.kind == use_frame_answer() && answer_asks_word(frame, hanzi)) {
     grade = noun_answer_grade(grade, fillers.view(), hanzi)
   }
+  if(pick.kind == use_frame_picture() && grade.verdict != slot_wrong()) {
+    // The picture frame (TODO-6590): a word the rules accept after the word but the picture does not show is wrong.
+    [String] problem{slot_picture_problem(course, frame, fillers.view(), hanzi)}
+    if(problem.count() > 0) {
+      grade.verdict = slot_wrong()
+      grade.reason = problem
+      grade.first = slot_picture_word(course, taughtWords, hanzi)
+      grade.second = String{}
+    }
+  }
   if(grade.verdict == slot_unsure()) {
     [TutorTurn mut] turn{slot_unsure_turn(learner, course, frame, hanzi, grade.reason.view(), sentence)}
     turn.answeredItem = slot_flag_item(frame)

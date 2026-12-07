@@ -22,7 +22,8 @@ Syllabus() {
 // the word is taught in. `illustration` (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 3) is "picture" for a concrete word that gets a
 // drawn picture, "contrast" for a word that gets a contrast pair on its page instead, or empty while unmarked. A picture
 // word has `image` (the file name under course/images/, served at /images/<file>) and `imageAlt` (its alt text) once it is
-// drawn. `categories` are the slot-grading categories (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 4): one or more words
+// drawn. An action with a picture may list `imageFillers` (TODO-6590): the words, separated by spaces, that fill the slot after
+// it to match the picture (茶 水 for 喝), used by the picture frame of the use track (engine_slot_frames.prime). `categories` are the slot-grading categories (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 4): one or more words
 // separated by spaces, each one of `vocabulary_categories()` in course_validate_structure.prime; kept apart from the part of
 // speech. `pos` (TODO-6555) is the part of speech the word page shows under the meaning: one or two words separated by
 // spaces (a word with two uses, such as 下 or 病, names both), each one of `part_of_speech_tokens()` in
@@ -39,6 +40,7 @@ VocabEntry() {
   [String mut] illustration{String{}}
   [String mut] image{String{}}
   [String mut] imageAlt{String{}}
+  [String mut] imageFillers{String{}}
 }
 
 // One observable skill. `branch` is the id of its parent branch; `prerequisites` are skill ids separated by spaces.

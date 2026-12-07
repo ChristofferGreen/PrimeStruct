@@ -51,6 +51,22 @@ write_answer_stem([/std/html/Writer mut] page, [Course] course, [Learner] learne
   write_slot_stem(page, course, frame, fillers, "Answer the question using the given word: tap the word that fills the gap, or type your answer as a sentence or as one word.")
 }
 
+// The stem of the picture frame (TODO-6590): the word's picture, then the frame to fill so it says what the picture shows.
+[effects(heap_alloc)]
+write_picture_stem([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry, [StringView] frame, [StringView] fillers) {
+  open_tag(page, "figure", "picture")
+  [String mut] src{stringFrom("/images/")}
+  src.appendString(entry.image)
+  page.voidElement("img")
+  page.attribute("class", "wordpic")
+  page.attribute("src", src.view())
+  page.attribute("alt", entry.imageAlt.view())
+  page.attribute("width", "160")
+  page.attribute("height", "160")
+  page.endElement("figure")
+  write_slot_stem(page, course, frame, fillers, "Fill the gaps so the sentence says what the picture shows: tap one word for each gap, in order, or type the words separated by spaces.")
+}
+
 // The stem of the transform frame (TODO-6589): the sentence to change, with its pinyin, and what to change it into.
 [effects(heap_alloc)]
 write_transform_stem([/std/html/Writer mut] page, [Course] course, [UseSentence] sentence) {
@@ -89,6 +105,9 @@ use_eyebrow([i32] frame) {
   }
   if(frame == use_frame_answer()) {
     return("Sentence practice: answer the question")
+  }
+  if(frame == use_frame_picture()) {
+    return("Sentence practice: match the picture")
   }
   if(frame == use_frame_transform()) {
     return("Sentence practice: change the sentence")
@@ -170,7 +189,11 @@ write_use_question([/std/html/Writer mut] page, [Course] course, [Reference<Lear
       if(pick.kind == use_frame_answer()) {
         write_answer_stem(page, course, learner, pick.frame.view(), placed.view(), entry.hanzi.view())
       } else {
-        write_slot_stem(page, course, pick.frame.view(), placed.view(), "Which words fit in the gaps? Tap one word for each gap, in order, or type the words separated by spaces.")
+        if(pick.kind == use_frame_picture()) {
+          write_picture_stem(page, course, entry, pick.frame.view(), placed.view())
+        } else {
+          write_slot_stem(page, course, pick.frame.view(), placed.view(), "Which words fit in the gaps? Tap one word for each gap, in order, or type the words separated by spaces.")
+        }
       }
     } else {
       if(frame == use_frame_transform()) {

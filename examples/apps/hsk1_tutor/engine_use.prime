@@ -237,7 +237,7 @@ use_tiles([Reference<Learner> mut] learner, [Course] course, [i32] index, [UseSe
   [i32] stage{use_stage(learner, hanzi)}
   if(use_frame_is_slots(frame)) {
     [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, stage)}
-    return(slot_tiles(course, taughtWords, pick.frame.view(), hanzi, turn, stage))
+    return(slot_tiles(course, taughtWords, pick.frame.view(), hanzi, turn, stage, pick.kind == use_frame_picture()))
   }
   [Item] item{use_build_item(sentence)}
   if(!item_has_tiles(item)) {

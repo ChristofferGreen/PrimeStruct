@@ -150,7 +150,6 @@ of sync with them.
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6670 | optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added | ready | optcpp-struct-layout |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
-| TODO-6590 | Picture frame: fill the slots to match the word's picture | ready | hsk1-tutor |
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | ready | hsk1-tutor |
 | TODO-6594 | Own sentence at the top level, never evidence | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
@@ -626,19 +625,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the pre-fix tree of the commit that added engine_distractors.prime compiles with optcpp without the local bindings
   - stop_rule: this family of temporary-receiver calls; no app changes.
   - repro: in that commit, undo the `builtText`, `shuffleKey` bindings and the `pending_tile_count` helper in main.prime and engine_slot_frames.prime, then `cd examples/apps/hsk1_tutor && primec --emit=optcpp main.prime -o x.cpp`.
-
-- [~] TODO-6590: Picture frame: fill the slots to match the word's picture
-  - owner: ai
-  - status: ready
-  - claimed_by: agent-6650 (worktree-agent-aa714eb959d7e4243), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 3, frame I: the word's picture with ＿＿ 喝 ＿＿; each picture lists the fillers that match it (a person drinking tea: 茶, 水). Only for words with a picture.
-  - acceptance:
-    - web_tutor_check: a filler that matches the picture is right, one that fits the slot but not the picture is wrong
-  - stop_rule: frame I.
-  - repro: the pictures are shown but never used in a question.
 
 - [~] TODO-6591: The word run: from introduction to sentences, stopping early and stepping down
   - owner: ai
