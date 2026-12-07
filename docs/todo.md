@@ -869,9 +869,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeed
   - stop_rule: 12 real-world reading artifacts and their reader/card rendering only.
 
-- [ ] TODO-6966: Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check
+- [~] TODO-6966: Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check
   - owner: ai
   - status: ready
+  - claimed_by: sbs-a (worktree agent-ab802782cbb72dbf2), 2026-12-07
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first content (non-audio)
   - parallel_track: hsk1-tutor
