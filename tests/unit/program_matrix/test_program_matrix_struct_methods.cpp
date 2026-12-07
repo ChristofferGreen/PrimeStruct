@@ -610,3 +610,33 @@ main() {
 )",
                    129);
 }
+
+TEST_CASE("a field and a field element of a brace-constructed struct are operator operands") {
+  runMethodProgram("struct_methods_brace_constructor_field_operands",
+                   R"(
+[struct]
+Pt() {
+  [i32] x{1}
+  [array<i32>] items{array<i32>{3, 4}}
+}
+
+[struct]
+Line() {
+  [Pt] start{Pt{}}
+}
+
+[i32 effects(heap_alloc)]
+main() {
+  [i32 mut] score{0}
+  if(Pt{}.x + 1 == 2) { score = score + 1 }
+  if(1 + Pt{}.x == 2) { score = score + 1 }
+  if(Pt{}.items[1] - 1 == 3) { score = score + 1 }
+  if(10 - Pt{}.items[0] == 7) { score = score + 1 }
+  if(Pt{}.x < Pt{}.items[0]) { score = score + 1 }
+  if(Pt{[x] 5}.x > Pt{}.items[1]) { score = score + 1 }
+  if(Line{}.start.x * 3 == 3) { score = score + 1 }
+  return(score)
+}
+)",
+                   7);
+}

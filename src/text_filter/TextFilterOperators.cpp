@@ -263,6 +263,7 @@ private:
                           bool allowTopLevelUnclosed) {
     std::vector<TokenTreeNode> &nodes = nodes_;
     bool afterMember = false;
+    bool afterConstruction = false;
     while (pos < nodes.size()) {
       const TokenTreeNode &next = nodes[pos];
       const TokenTreeNode &last = nodes[pos - 1];
@@ -307,6 +308,7 @@ private:
         }
         ++pos;
         afterMember = false;
+        afterConstruction = true;
         continue;
       }
       if (lastCanConstruct && adjacent && next.isLeaf() && next.token.kind == TokenKind::LBrace) {
@@ -320,11 +322,14 @@ private:
         ++pos;
         fromParen = false;
         afterMember = false;
+        afterConstruction = false;
         continue;
       }
-      const bool prevAllowsDot = lastIsParenGroup || lastIsBracketGroup || afterMember ||
-                                 (last.isLeaf() && (last.token.kind == TokenKind::Identifier ||
-                                                    last.token.kind == TokenKind::Question));
+      // A brace group reached through construction (`Pt{}`) is a value, so a member read may follow it.
+      const bool prevAllowsDot =
+          lastIsParenGroup || lastIsBracketGroup || afterMember || afterConstruction ||
+          (last.isLeaf() &&
+           (last.token.kind == TokenKind::Identifier || last.token.kind == TokenKind::Question));
       if (adjacent && prevAllowsDot && next.isLeaf() && next.token.kind == TokenKind::Dot &&
           pos + 1 < nodes.size() && !nodes[pos + 1].isolated && nodes[pos + 1].isLeaf() &&
           nodes[pos + 1].token.kind == TokenKind::Identifier &&
@@ -332,10 +337,12 @@ private:
           text_filter::tokensAdjacent(next.token, nodes[pos + 1].token)) {
         pos += 2;
         afterMember = true;
+        afterConstruction = false;
         fromParen = false;
         continue;
       }
       afterMember = false;
+      afterConstruction = false;
       const bool canCallParen =
           !fromParen && (next.isGroup(TokenDelimiterKind::Paren) ||
                          (next.isLeaf() && next.token.kind == TokenKind::LParen));

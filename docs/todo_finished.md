@@ -3034,6 +3034,7 @@ are left unarchived.
 | TODO-6909 | `math_vector` `pre_ast` peak RSS stays at 6.2 to 6.6 MB after the token-tree filter copies were removed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6914 | Reading a field of a temporary struct with an `array<T>` field (`Bag{}.values[0]`) leaks the field's buffer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6919 | The text filter writes "unterminated string literal" in place of an unterminated string | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6924 | A field of a brace-constructed struct is rejected as an operator operand | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 
 <!-- INDEX-END -->
 

@@ -155,7 +155,6 @@ of sync with them.
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
 | TODO-6806 | `mut` bindings and `assign` of `array<Struct>` and of `mut` array parameters still alias the source | ready | array-values |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
-| TODO-6924 | A field of a brace-constructed struct is rejected as an operator operand | ready | struct-field-operators |
 | TODO-6796 | An `array<T>` field cannot hold elements that need copy or destroy code | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
@@ -1251,20 +1250,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the program-matrix cases and stdlib code that copy arrays declare the effect
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
-
-- [~] TODO-6924: A field of a brace-constructed struct is rejected as an operator operand
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a046ab5e9cc6c616a), 2026-12-07
-  - created_at: 2026-12-07
-  - phase: Found while implementing TODO-6914 (temporary struct field reads)
-  - parallel_track: struct-field-operators
-  - scope: `Pt{}.x + 1` stops semantics with `unknown method: /Pt/plus`, and `1 + Pt{}.x` with `arithmetic operators require numeric operands`: the operator seems to take the constructor `Pt{}` rather than the field read as its operand. `(Pt{}.x) + 1` and `make_pt().x + 1` work, and so does `print_line(Pt{}.x)`.
-  - acceptance:
-    - the repro returns 2 on the VM, native and optexe
-    - a semantics or program-matrix test covers a field and an element of a field of a brace-constructed struct on both sides of an arithmetic and a comparison operator
-  - stop_rule: operator operands that are field reads of brace constructors.
-  - repro: `[struct] Pt() { [i32] x{1} }`, `main() { return(Pt{}.x + 1) }` with `primec --emit=vm` (semantic error `unknown method: /Pt/plus`).
 
 - [ ] TODO-6796: An `array<T>` field cannot hold elements that need copy or destroy code
   - owner: ai

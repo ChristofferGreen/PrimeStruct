@@ -93,6 +93,20 @@ TEST_CASE("rewrites plus operator without spaces") {
   CHECK(output.find("plus(a, b)") != std::string::npos);
 }
 
+TEST_CASE("rewrites a field read of a brace construction as one operand") {
+  const std::string source =
+      "main(){ return(Pt{}.x + 1) }\nother(){ return(1 + Pt{[x] 2}.items[0]) }\n";
+  primec::TextFilterPipeline pipeline;
+  std::string output;
+  std::string error;
+  CHECK(pipeline.apply(source, output, error));
+  CHECK(error.empty());
+  CHECK(output.find("plus(Pt{}.x, 1") != std::string::npos);
+  CHECK(output.find(", Pt{[x] 2") != std::string::npos);
+  CHECK(output.find("}.items[0") != std::string::npos);
+  CHECK(output.find("}).items") == std::string::npos);
+}
+
 TEST_CASE("rewrites plus operator with spaces") {
   const std::string source = "main(){ return(a + b) }\n";
   primec::TextFilterPipeline pipeline;
