@@ -340,6 +340,7 @@ read_group_line([Document] doc, [i32] node, [StringView] where, [i32] index, [Re
   read_optional_text(doc, node, "patterns", line.patterns)
   read_optional_text(doc, node, "band", line.band)
   read_optional_text(doc, node, "kind", line.kind)
+  read_optional_text(doc, node, "speaker", line.speaker)
   line.difficulty = convert<i32>(doc.asI64Or(doc.get(node, textOf("difficulty")), 0i64))
   return(line)
 }

@@ -159,6 +159,10 @@ GroupLine() {
   // as a number, 十一) or "list" (an enumeration, 我，你，他，她。). Only a "sentence" is offered for use practice; every line
   // may still be shown for reading and on the story page.
   [String mut] kind{String{}}
+  // Who says a story line of a dialogue (TODO-6948): a name token `~name:pinyin` or a vocabulary word of the group's scope
+  // (老师, 妈妈); empty for narration and for example sentences. The story page shows it before the line; `text` never
+  // holds it, so the line stays a plain sentence for use practice.
+  [String mut] speaker{String{}}
 }
 
 // A contrast pair of a word that cannot be drawn (TODO-6556, examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 2): two short lines of

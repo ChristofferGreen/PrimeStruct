@@ -95,6 +95,17 @@ write_story_token([/std/html/Writer mut] page, [Course] course, [Learner] learne
   page.endElement("span")
 }
 
+// Who says a line of a dialogue (TODO-6948), before the line: the name of a `~name:pinyin` speaker or the vocabulary word,
+// with a full-width colon. Not a button: the speaker is not part of the line's words.
+[effects(heap_alloc)]
+write_story_speaker([/std/html/Writer mut] page, [StringView] speaker) {
+  [StringView] name{if(speaker.startsWith("~"), then() { list_piece(speaker.slice(1, speaker.count()), ":", 0) },
+                       else() { speaker })}
+  [String mut] label{name.toOwned()}
+  label.append("：")
+  text_tag(page, "span", "speaker", label.view())
+}
+
 // The story itself: one paragraph per line inside the form that posts the taps.
 [effects(heap_alloc)]
 write_story_text([/std/html/Writer mut] page, [Course] course, [Learner] learner, [WordGroup] group, [i64] day) {
@@ -105,6 +116,9 @@ write_story_text([/std/html/Writer mut] page, [Course] course, [Learner] learner
   for([i32 mut] line{0}; line < group.story.count(); ++line) {
     open_tag(page, "p", "story-line")
     page.attribute("lang", "zh-Hans")
+    if(group.story[line].speaker.count() > 0) {
+      write_story_speaker(page, group.story[line].speaker.view())
+    }
     for([i32 mut] at{0}; at < list_count(group.story[line].words.view(), " "); ++at) {
       write_story_token(page, course, learner, group, line, at, story_token(group, line, at), day)
     }

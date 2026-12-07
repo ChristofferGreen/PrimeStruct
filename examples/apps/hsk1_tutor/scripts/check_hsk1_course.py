@@ -107,7 +107,8 @@ ONLY_IN_ZAIJIAN = (
 # the check reports an exemption that is no longer needed, so the list shrinks as later groups complete.
 EXEMPT = {
     "再": {"short": ONLY_IN_ZAIJIAN},
-    "见": {b: ONLY_IN_ZAIJIAN for b in BANDS},
+    # The stories of TODO-6948 use 见 as a verb of meeting (明天见, 星期天见, 十点半见) in short lines.
+    "见": {b: ONLY_IN_ZAIJIAN for b in ("medium", "long")},
     "口": {
         "short": "counts only the people of a family (三口人), and a sentence with it has six words or more (我家有四口人); "
         "三口人 alone has no verb and so is a phrase"
@@ -669,6 +670,15 @@ SLOT_ACCEPT = [
     "今天 我 喝 茶",
     "明天 我们 不 去 学校",
     "现在 他 在 家",
+    # Pairs of the graded stories (TODO-6948): thanks to a person, 有没有 questions, dates before 是, meeting at a time
+    # with 见 and the 是……的 of a past event.
+    "谢谢 老师",
+    "你 有 没有 猫",
+    "星期天 是 十 一 号",
+    "十 号 是 星期天",
+    "我们 星期天 见",
+    "十 点 见",
+    "我们 是 去年 认识 的",
 ]
 
 SLOT_REFUSE = [
@@ -1068,6 +1078,40 @@ def check_group_word_scope(where, words, group, groups, scopes, vocab, skip_name
             problem(where, f"uses {token!r}, a word that is in no group")
         elif token not in scopes[group.get("id")] and token not in borrows:
             problem(where, f"uses a word of a group it neither requires nor borrows: {token}")
+
+
+# The size of a group's story (TODO-6948, TODO-6949): a graded dialogue or narrative of 15 to 25 lines with 4 or 5
+# comprehension questions. The groups in STORY_SIZE_PENDING still have their first short story (TODO-6949).
+STORY_LINES = (15, 25)
+STORY_QUESTIONS = (4, 5)
+STORY_SIZE_PENDING = set(
+    "daily-routine food-drink meals-liking wants-abilities shopping places-town where-things-are here-there getting-around "
+    "school-years class-writing work-leisure describing weather-health".split()
+)
+
+
+def check_story_size(where, group):
+    if group.get("id") in STORY_SIZE_PENDING:
+        return
+    lines, questions = len(group.get("story", [])), len(group.get("questions", []))
+    if not STORY_LINES[0] <= lines <= STORY_LINES[1]:
+        problem(where, f"has a story of {lines} lines (it needs {STORY_LINES[0]} to {STORY_LINES[1]})")
+    if not STORY_QUESTIONS[0] <= questions <= STORY_QUESTIONS[1]:
+        problem(where, f"has {questions} story questions (it needs {STORY_QUESTIONS[0]} to {STORY_QUESTIONS[1]})")
+
+
+def check_story_speaker(where, group, line, groups, scopes, vocab):
+    """course_validate_group_content.prime check_line_speaker: a story line's speaker is empty, a `~name:pinyin` name or a
+    vocabulary word the group may use."""
+    speaker = line.get("speaker", "")
+    if not speaker:
+        return
+    if speaker.startswith("~"):
+        parts = speaker[1:].split(":")
+        if len(parts) != 2 or not parts[0] or not parts[1]:
+            problem(where, f"speaker {speaker!r} has no pinyin (write ~name:pinyin)")
+        return
+    check_group_word_scope(f"{where} speaker", speaker, group, groups, scopes, vocab)
 
 
 # The most words a group may borrow (course_validate_group_content.prime borrow_limit, TODO-6560).
@@ -2085,6 +2129,9 @@ def main(report=False, gaps=False):
             check_group_word_scope(f"{where} {line.get('text', '?')}", line.get("words", ""), g, groups, scopes, vocab, True)
             if not line.get("text") or not line.get("meaning"):
                 problem(where, "has a line without text or meaning")
+        check_story_size(where, g)
+        for line in g.get("story", []):
+            check_story_speaker(where, g, line, groups, scopes, vocab)
         for q in g.get("questions", []):
             check_group_question(where, g, q, groups, scopes, vocab)
         check_group_contrasts(g, groups, scopes, vocab, illustration)

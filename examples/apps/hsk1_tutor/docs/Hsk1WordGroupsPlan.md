@@ -290,7 +290,8 @@ files are the source).
 
 ## 4. Stories
 
-Each group ends with a story of 5 to 10 sentences written only in characters (no pinyin), using the group's words and
+Each group ends with a story of 15 to 25 lines (a graded dialogue or a short narrative, TODO-6948 and TODO-6949) written
+only in characters (no pinyin), using the group's words and
 earlier ones; about 95 percent of the words in a story are words the learner already has on review, which is the
 level at which reading works rather than decoding.
 
@@ -301,7 +302,9 @@ level at which reading works rather than decoding.
   skill). If the word is already on review, the lookup is an Again for that track; if the learner met the word in this
   same group, it is a Hard. A word counts at most once per story, however often it is tapped.
 - A word that is not tapped is not evidence that it is known (the learner may have skimmed). Positive evidence comes
-  from 2 or 3 comprehension questions after the story (a choice in English or a typed answer), graded as usual.
+  from 4 or 5 comprehension questions after the story (a choice in English or a typed answer), graded as usual.
+- A dialogue line names its speaker (`speaker`), shown in bold before the line; the speaker is a name or a word the
+  learner has met (老师), never part of the line, so the line stays a plain sentence for use practice.
 - A story can be reread; lookups on a reread the same day do not count again.
 - The reader is usable with the keyboard (each word focusable, Enter shows it) and at 390 px width.
 
@@ -332,6 +335,8 @@ then on the course check requires every entry in exactly one group and 8 to 14 w
 - `sentences` and `story`: lines `{text, words, meaning}`. `words` is the line cut into tokens separated by single spaces:
   a vocabulary word, a punctuation mark, or a name written `~name:pinyin` (`~王:wáng`; a name needs no entry but must carry its pinyin, which the
   word page shows). The tokens joined without the `~` marks and the `:pinyin` parts must equal `text`;
+- a story line may have `speaker` (TODO-6948): a name token `~name:pinyin` or a vocabulary word in the group's scope; empty
+  or missing for narration. The course check requires 15 to 25 story lines and 4 or 5 questions per group;
 - `questions`: `{id, kind, prompt, options, answers, words, why}` (`why` is required and is the feedback), kind `choice` (three or four options separated by ` / `, the
   first answer is one of them) or `typed` (no options); `words` lists the Chinese words of the prompt, options and
   answers, each once, and must cover every Chinese character of that text.

@@ -215,103 +215,229 @@
       ],
       "story": [
         {
-          "text": "是你吗？",
-          "words": "是 你 吗 ？",
-          "meaning": "Is that you?",
+          "text": "你好！",
+          "words": "你 好 ！",
+          "meaning": "Hello!",
           "targets": "你",
-          "patterns": "G-shi G-ma",
+          "patterns": "G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "不是我，是我们。",
-          "words": "不 是 我 ， 是 我们 。",
-          "meaning": "It's not just me, it's us.",
-          "targets": "我 我们",
-          "patterns": "G-personal-pronoun G-bu G-shi G-adverbial",
+          "text": "是你吗，王红？",
+          "words": "是 你 吗 ， ~王红:wánghóng ？",
+          "meaning": "Is that you, Wang Hong?",
+          "targets": "你",
+          "patterns": "G-shi G-ma G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "是我！",
+          "words": "是 我 ！",
+          "meaning": "Yes, it's me!",
+          "targets": "我",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你好！",
+          "words": "你 好 ！",
+          "meaning": "Hello!",
+          "targets": "你",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "是你吗，张伟？",
+          "words": "是 你 吗 ， ~张伟:zhāngwěi ？",
+          "meaning": "Is that you, Zhang Wei?",
+          "targets": "你",
+          "patterns": "G-shi G-ma G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "不是我！",
+          "words": "不 是 我 ！",
+          "meaning": "It's not me!",
+          "targets": "我",
+          "patterns": "G-shi G-bu G-adverbial G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "是他，是他！",
+          "words": "是 他 ， 是 他 ！",
+          "meaning": "It is him, it is him!",
+          "targets": "他",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "好，是我。",
+          "words": "好 ， 是 我 。",
+          "meaning": "OK, it's me.",
+          "targets": "我",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
         },
         {
           "text": "你们好！",
           "words": "你们 好 ！",
-          "meaning": "Hello, all of you!",
+          "meaning": "Hello, you two!",
           "targets": "你们",
           "patterns": "G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "是他们吗？",
-          "words": "是 他们 吗 ？",
-          "meaning": "Is that them?",
-          "targets": "他们",
-          "patterns": "G-personal-pronoun G-shi G-ma",
+          "text": "是你们吗？",
+          "words": "是 你们 吗 ？",
+          "meaning": "Is that you two?",
+          "targets": "你们",
+          "patterns": "G-shi G-ma G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "不是他们，是她们。",
-          "words": "不 是 他们 ， 是 她们 。",
-          "meaning": "It's not them (the men), it's them (the women).",
-          "targets": "他们 她们",
-          "patterns": "G-personal-pronoun G-bu G-shi G-adverbial",
+          "text": "不是我们。",
+          "words": "不 是 我们 。",
+          "meaning": "It's not us.",
+          "targets": "我们",
+          "patterns": "G-shi G-bu G-adverbial G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "它是人吗？",
-          "words": "它 是 人 吗 ？",
-          "meaning": "Is that a person?",
-          "targets": "它 人",
+          "text": "不是我，不是她。",
+          "words": "不 是 我 ， 不 是 她 。",
+          "meaning": "Not me, and not her.",
+          "targets": "我 她",
+          "patterns": "G-shi G-bu G-adverbial G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "是人吗？",
+          "words": "是 人 吗 ？",
+          "meaning": "Is it a person?",
+          "targets": "人",
           "patterns": "G-shi G-ma",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "不，它不是人。",
-          "words": "不 ， 它 不 是 人 。",
-          "meaning": "No, it isn't a person.",
-          "targets": "它 人",
-          "patterns": "G-bu G-shi G-adverbial",
+          "text": "不是人。",
+          "words": "不 是 人 。",
+          "meaning": "It's not a person.",
+          "targets": "人",
+          "patterns": "G-shi G-bu G-adverbial",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "不是人？是它！",
+          "words": "不 是 人 ？ 是 它 ！",
+          "meaning": "Not a person? Then it's it (an animal)!",
+          "targets": "人 它",
+          "patterns": "G-shi G-bu G-adverbial G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "是，是它！",
+          "words": "是 ， 是 它 ！",
+          "meaning": "Yes, it's it!",
+          "targets": "它",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "你好！",
+          "words": "你 好 ！",
+          "meaning": "Hello, you! (to the animal)",
+          "targets": "你",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         }
       ],
       "questions": [
         {
           "id": "me-and-you-q1",
           "kind": "choice",
-          "prompt": "In the story, it is not 他们 at the door. Who is it?",
-          "options": "她们 / 他们 / 我 / 它",
-          "answers": "她们",
-          "words": "他们 她们 我 它",
-          "why": "The story says 不是他们，是她们: not them (the men), it is them, the women. 她们 is they, all women."
+          "prompt": "In the story, who first says it is not him, and then says it is?",
+          "options": "Zhang Wei / Li Ming / Wang Hong",
+          "answers": "Zhang Wei",
+          "words": "",
+          "why": "Zhang Wei answers 不是我 (it's not me), Wang Hong says 是他 (it is him), and then he says 好，是我: OK, it's me."
         },
         {
           "id": "me-and-you-q2",
           "kind": "choice",
-          "prompt": "What does the story say about 它?",
-          "options": "It is not a person. / It is a person. / It is us.",
-          "answers": "It is not a person.",
-          "words": "它",
-          "why": "它不是人: 不 before 是 says it is not, so it is not a person. 它 is it, for a thing or an animal."
+          "prompt": "At the end, it is not a person. Which word does Li Ming use for it?",
+          "options": "它 / 他 / 她 / 你们",
+          "answers": "它",
+          "words": "它 他 她 你们",
+          "why": "它 is it, for an animal or a thing. 他 is he and 她 is she, both for people, and 你们 is you all."
         },
         {
           "id": "me-and-you-q3",
+          "kind": "choice",
+          "prompt": "Li Ming asks if it is the two friends. What do they answer?",
+          "options": "不是我们 / 是我们 / 不是你们 / 是你们",
+          "answers": "不是我们",
+          "words": "不 是 我们 你们",
+          "why": "The friends speak of themselves, so they say 我们 (we), and 不 before 是 says it is not: 不是我们, it's not us."
+        },
+        {
+          "id": "me-and-you-q4",
           "kind": "typed",
-          "prompt": "Write in characters: you (more than one person).",
+          "prompt": "Write in characters: Is it them (two women)?",
           "options": "",
-          "answers": "你们",
-          "words": "你们",
-          "why": "你 is you and 们 makes it plural, so 你们 is you all, as in 你们好！ 我们 would be we and 他们 they."
+          "answers": "是她们吗|是她们吗？",
+          "words": "是 她们 吗",
+          "why": "她们 is they for women only (他们 for men or a mixed group), and 吗 at the end turns 是她们 into a yes-no question."
         }
       ],
       "contrasts": [
@@ -684,34 +810,26 @@
       ],
       "story": [
         {
-          "text": "对不起！",
-          "words": "对不起 ！",
-          "meaning": "Sorry!",
-          "targets": "对不起",
+          "text": "你好，李明！",
+          "words": "你好 ， ~李明:lǐmíng ！",
+          "meaning": "Hello, Li Ming!",
+          "targets": "你好",
           "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "没关系。",
-          "words": "没关系 。",
-          "meaning": "It does not matter.",
-          "targets": "没关系",
+          "text": "王红，你好！请！",
+          "words": "~王红:wánghóng ， 你好 ！ 请 ！",
+          "meaning": "Wang Hong, hello! Come in, please!",
+          "targets": "你好 请",
           "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "请！",
-          "words": "请 ！",
-          "meaning": "Please, go ahead!",
-          "targets": "请",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
           "text": "谢谢！",
@@ -721,37 +839,140 @@
           "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "不客气。",
-          "words": "不客气 。",
-          "meaning": "You are welcome.",
+          "text": "张伟，你认识李明？",
+          "words": "~张伟:zhāngwěi ， 你 认识 ~李明:lǐmíng ？",
+          "meaning": "Zhang Wei, do you know Li Ming?",
+          "targets": "认识",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "我认识他！李明，你好！",
+          "words": "我 认识 他 ！ ~李明:lǐmíng ， 你好 ！",
+          "meaning": "I know him! Hello, Li Ming!",
+          "targets": "认识 你好",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "你认识我？我好高兴！",
+          "words": "你 认识 我 ？ 我 好 高兴 ！",
+          "meaning": "You know me? I'm so glad!",
+          "targets": "认识 好 高兴",
+          "patterns": "G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "请！请！",
+          "words": "请 ！ 请 ！",
+          "meaning": "Please, help yourselves!",
+          "targets": "请",
+          "patterns": "G-imperative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "谢谢！",
+          "words": "谢谢 ！",
+          "meaning": "Thank you!",
+          "targets": "谢谢",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "不客气！",
+          "words": "不客气 ！",
+          "meaning": "You're welcome!",
           "targets": "不客气",
           "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "对不起！",
+          "words": "对不起 ！",
+          "meaning": "Sorry! (Zhang Wei bumps into Li Ming)",
+          "targets": "对不起",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "没关系，没事！",
+          "words": "没关系 ， 没事 ！",
+          "meaning": "It doesn't matter, it's nothing!",
+          "targets": "没关系 没事",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
           "text": "喂，你好！",
           "words": "喂 ， 你好 ！",
-          "meaning": "Hello? Hello!",
+          "meaning": "Hello? (Wang Hong answers her phone)",
           "targets": "喂 你好",
           "patterns": "G-interjection",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "你好！我认识你。",
-          "words": "你好 ！ 我 认识 你 。",
-          "meaning": "Hello! I know you.",
-          "targets": "你好 我 认识 你",
+          "text": "好，好，再见！",
+          "words": "好 ， 好 ， 再见 ！",
+          "meaning": "OK, OK, goodbye!",
+          "targets": "好 再见",
           "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "李明，谢谢你！再见！",
+          "words": "~李明:lǐmíng ， 谢谢 你 ！ 再见 ！",
+          "meaning": "Li Ming, thank you! Goodbye!",
+          "targets": "谢谢 再见",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "不客气！再见！",
+          "words": "不客气 ！ 再见 ！",
+          "meaning": "You're welcome! Goodbye!",
+          "targets": "不客气 再见",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
           "text": "再见！",
@@ -761,24 +982,15 @@
           "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "再见！",
-          "words": "再见 ！",
-          "meaning": "Goodbye!",
-          "targets": "再见",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
         }
       ],
       "questions": [
         {
           "id": "greetings-q1",
           "kind": "choice",
-          "prompt": "In the story, one person says sorry. What does the other answer?",
+          "prompt": "In the story, Zhang Wei says sorry. What does Li Ming answer?",
           "options": "没关系 / 不客气 / 再见 / 谢谢",
           "answers": "没关系",
           "words": "没关系 不客气 再见 谢谢",
@@ -787,20 +999,29 @@
         {
           "id": "greetings-q2",
           "kind": "choice",
-          "prompt": "In the story, one person holds the door and says please. What does the other say?",
-          "options": "谢谢 / 对不起 / 再见 / 喂",
-          "answers": "谢谢",
-          "words": "谢谢 对不起 再见 喂",
-          "why": "Someone who is let through says 谢谢, thank you. 对不起 is for a mistake, 再见 for leaving and 喂 for answering the phone."
+          "prompt": "How does Li Ming feel when Zhang Wei knows him?",
+          "options": "He is very glad. / He is sorry. / He wants to leave.",
+          "answers": "He is very glad.",
+          "words": "",
+          "why": "Li Ming says 我好高兴: 好 before 高兴 means so, and 高兴 is glad. Being sorry would be 对不起."
         },
         {
           "id": "greetings-q3",
+          "kind": "choice",
+          "prompt": "What does Wang Hong say when she answers the phone?",
+          "options": "喂 / 请 / 谢谢 / 再见",
+          "answers": "喂",
+          "words": "喂 请 谢谢 再见",
+          "why": "喂 is hello on the phone. 请 is please, 谢谢 thank you and 再见 goodbye."
+        },
+        {
+          "id": "greetings-q4",
           "kind": "typed",
-          "prompt": "Write in characters: Hello, you all (more than one person).",
+          "prompt": "Write in characters: Thank you all (more than one person).",
           "options": "",
-          "answers": "你们好",
-          "words": "你们 好",
-          "why": "你 is one person and 你们 is you all, so greeting several people is 你们好. 你好 is for one."
+          "answers": "谢谢你们|谢谢你们！",
+          "words": "谢谢 你们",
+          "why": "谢谢 is thank you and 你们 is you for more than one person, so thanking a group is 谢谢你们."
         }
       ],
       "contrasts": [
@@ -1338,113 +1559,229 @@
       ],
       "story": [
         {
-          "text": "我是学生。",
-          "words": "我 是 学生 。",
-          "meaning": "I am a student.",
-          "targets": "我 是 学生",
-          "patterns": "G-shi",
+          "text": "你是学生？",
+          "words": "你 是 学生 ？",
+          "meaning": "Are you a student?",
+          "targets": "是 学生",
+          "patterns": "G-shi G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "你是老师。",
-          "words": "你 是 老师 。",
-          "meaning": "You are a teacher.",
-          "targets": "你 是 老师",
-          "patterns": "G-shi",
+          "text": "是，我是学生。",
+          "words": "是 ， 我 是 学生 。",
+          "meaning": "Yes, I am a student.",
+          "targets": "是 学生",
+          "patterns": "G-shi G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "他不是学生。",
-          "words": "他 不 是 学生 。",
-          "meaning": "He is not a student.",
-          "targets": "他 不 是 学生",
-          "patterns": "G-bu G-shi G-adverbial",
+          "text": "我是李明。我们是同学！",
+          "words": "我 是 ~李明:lǐmíng 。 我们 是 同学 ！",
+          "meaning": "I am Li Ming. We are classmates!",
+          "targets": "是 同学",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我是王红。",
+          "words": "我 是 ~王红:wánghóng 。",
+          "meaning": "I am Wang Hong.",
+          "targets": "是",
+          "patterns": "G-shi G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "他是医生。",
-          "words": "他 是 医生 。",
-          "meaning": "He is a doctor.",
-          "targets": "他 是 医生",
-          "patterns": "G-shi",
+          "text": "他是老师？",
+          "words": "他 是 老师 ？",
+          "meaning": "Is he a teacher?",
+          "targets": "是 老师",
+          "patterns": "G-shi G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "他是王先生。",
-          "words": "他 是 ~王:wáng 先生 。",
-          "meaning": "He is Mr. Wang.",
-          "targets": "他 是 先生",
-          "patterns": "G-shi",
+          "text": "他不是老师。",
+          "words": "他 不 是 老师 。",
+          "meaning": "He is not a teacher.",
+          "targets": "不 是 老师",
+          "patterns": "G-shi G-bu G-adverbial G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "她是学生。",
-          "words": "她 是 学生 。",
-          "meaning": "She is a student.",
-          "targets": "她 是 学生",
-          "patterns": "G-shi",
+          "text": "他是王先生，他是医生。",
+          "words": "他 是 ~王:wáng 先生 ， 他 是 医生 。",
+          "meaning": "He is Mr. Wang, and he is a doctor.",
+          "targets": "是 先生 医生",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "她是老师？",
+          "words": "她 是 老师 ？",
+          "meaning": "Is she a teacher?",
+          "targets": "是 老师",
+          "patterns": "G-shi G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "她是我同学。",
-          "words": "她 是 我 同学 。",
-          "meaning": "She is my classmate.",
-          "targets": "她 是 我 同学",
-          "patterns": "G-shi",
+          "text": "是，她是李老师。",
+          "words": "是 ， 她 是 ~李:lǐ 老师 。",
+          "meaning": "Yes, she is Teacher Li.",
+          "targets": "是 老师",
+          "patterns": "G-shi G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "大家是朋友。",
-          "words": "大家 是 朋友 。",
-          "meaning": "We are all friends.",
+          "text": "他们是学生？",
+          "words": "他们 是 学生 ？",
+          "meaning": "Are they students?",
+          "targets": "是 学生",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "不是，他们是小朋友。",
+          "words": "不 是 ， 他们 是 小朋友 。",
+          "meaning": "No, they are little children.",
+          "targets": "不 是 小朋友",
+          "patterns": "G-shi G-bu G-adverbial G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "她是医生？",
+          "words": "她 是 医生 ？",
+          "meaning": "Is she a doctor?",
+          "targets": "是 医生",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "是，她是张女士，她是医生。",
+          "words": "是 ， 她 是 ~张:zhāng 女士 ， 她 是 医生 。",
+          "meaning": "Yes, she is Ms. Zhang, and she is a doctor.",
+          "targets": "是 女士 医生",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你们是学生？",
+          "words": "你们 是 学生 ？",
+          "meaning": "Are you students?",
+          "targets": "是 学生",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "是，我们是学生。您是李老师？",
+          "words": "是 ， 我们 是 学生 。 您 是 ~李:lǐ 老师 ？",
+          "meaning": "Yes, we are students. Are you Teacher Li?",
+          "targets": "是 学生 您 老师",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "是，我是李老师。",
+          "words": "是 ， 我 是 ~李:lǐ 老师 。",
+          "meaning": "Yes, I am Teacher Li.",
+          "targets": "是 老师",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "大家是朋友！",
+          "words": "大家 是 朋友 ！",
+          "meaning": "We are all friends here!",
           "targets": "大家 是 朋友",
-          "patterns": "G-personal-pronoun G-shi",
+          "patterns": "G-shi G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "老师"
         }
       ],
       "questions": [
         {
           "id": "people-q1",
           "kind": "choice",
-          "prompt": "In the story, who is not a student?",
-          "options": "他 / 我 / 她",
-          "answers": "他",
-          "words": "他 我 她",
-          "why": "不 before 是 means is not: the story says this person is not a student. 我 is the student, and 她 is a student too."
+          "prompt": "In the story, who is Teacher Li?",
+          "options": "A woman / A man / A child",
+          "answers": "A woman",
+          "words": "",
+          "why": "Li Ming asks 她是老师？ and Wang Hong says yes, she is Teacher Li. 她 is she; he would be 他."
         },
         {
           "id": "people-q2",
-          "kind": "typed",
-          "prompt": "Write in characters: You are not a student.",
-          "options": "",
-          "answers": "你不是学生",
-          "words": "你 不 是 学生",
-          "why": "不 goes right before 是: 你不是学生 is you are not a student. The story calls you a teacher, so you are not a student."
+          "kind": "choice",
+          "prompt": "In the story, Li Ming asks if some people are students. What are they?",
+          "options": "小朋友 / 老师 / 医生 / 先生",
+          "answers": "小朋友",
+          "words": "小朋友 老师 医生 先生",
+          "why": "Wang Hong says 不是 and then 他们是小朋友: they are little children, not students."
         },
         {
           "id": "people-q3",
           "kind": "choice",
-          "prompt": "In the story, what is Mr. Wang?",
-          "options": "医生 / 老师 / 学生 / 朋友",
-          "answers": "医生",
-          "words": "医生 老师 学生 朋友",
-          "why": "The story says he is not a student, then 他是医生, and then that he is Mr. Wang: Mr. Wang is a doctor. The teacher is you and the student is I."
+          "prompt": "What does Wang Hong say about Mr. Wang?",
+          "options": "他是医生 / 他不是医生 / 她是医生 / 她不是医生",
+          "answers": "他是医生",
+          "words": "他 是 医生 不 她",
+          "why": "Mr. Wang is a man, so he is 他, and the story says he is not a teacher but a doctor: 他是医生."
+        },
+        {
+          "id": "people-q4",
+          "kind": "typed",
+          "prompt": "Write in characters: She is not a student.",
+          "options": "",
+          "answers": "她不是学生|她不是学生。",
+          "words": "她 不 是 学生",
+          "why": "不 goes right before 是: 她不是学生. 她 is she; 他 would be he."
         }
       ],
       "contrasts": [
@@ -3835,123 +4172,238 @@
       ],
       "story": [
         {
-          "text": "你好吗？",
-          "words": "你好 吗 ？",
-          "meaning": "How are you?",
-          "targets": "你好",
-          "patterns": "G-ma",
+          "text": "王老师，您好！",
+          "words": "~王:wáng 老师 ， 您 好 ！",
+          "meaning": "Hello, Teacher Wang!",
+          "targets": "老师 您 好",
+          "patterns": "G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "我很好，你呢？",
-          "words": "我 很 好 ， 你 呢 ？",
-          "meaning": "I am very well, and you?",
-          "targets": "我 很 好 你",
-          "patterns": "G-hen G-ne",
+          "text": "李明，你好！你好吗？",
+          "words": "~李明:lǐmíng ， 你好 ！ 你 好 吗 ？",
+          "meaning": "Hello, Li Ming! How are you?",
+          "targets": "你好 你 好",
+          "patterns": "G-ma G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "老师"
         },
         {
-          "text": "我也很好。",
-          "words": "我 也 很 好 。",
-          "meaning": "I am also very well.",
-          "targets": "我 也 很 好",
-          "patterns": "G-ye-dou G-hen G-subject-predicate",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "他是老师吗？",
-          "words": "他 是 老师 吗 ？",
-          "meaning": "Is he a teacher?",
-          "targets": "他 是 老师",
-          "patterns": "G-shi G-ma",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "是，他是老师。",
-          "words": "是 ， 他 是 老师 。",
-          "meaning": "Yes, he is a teacher.",
-          "targets": "是 他 老师",
-          "patterns": "G-shi",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "老师和学生都很高兴。",
-          "words": "老师 和 学生 都 很 高兴 。",
-          "meaning": "The teacher and the students are all very glad.",
-          "targets": "老师 和 学生 都 很 高兴",
-          "patterns": "G-conj-he G-ye-dou G-hen",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "你们是朋友吧？",
-          "words": "你们 是 朋友 吧 ？",
-          "meaning": "You are friends, I guess?",
-          "targets": "你们 是 朋友",
-          "patterns": "G-personal-pronoun G-shi G-ba",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "是，我们是朋友，也是同学。",
-          "words": "是 ， 我们 是 朋友 ， 也 是 同学 。",
-          "meaning": "Yes, we are friends and also classmates.",
-          "targets": "是 我们 朋友 也 同学",
-          "patterns": "G-shi G-personal-pronoun G-ye-dou G-parallel-clause G-adverbial",
+          "text": "我很好，谢谢！您呢？",
+          "words": "我 很 好 ， 谢谢 ！ 您 呢 ？",
+          "meaning": "I'm very well, thank you! And you?",
+          "targets": "很",
+          "patterns": "G-hen G-ne G-personal-pronoun",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "谢谢，再见！",
-          "words": "谢谢 ， 再见 ！",
-          "meaning": "Thank you, goodbye!",
-          "targets": "谢谢 再见",
+          "text": "我也很好。他是你同学吗？",
+          "words": "我 也 很 好 。 他 是 你 同学 吗 ？",
+          "meaning": "I'm very well too. Is he your classmate?",
+          "targets": "也 很",
+          "patterns": "G-shi G-ye-dou G-adverbial G-hen G-ma G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "是，他是我同学，也是我朋友。",
+          "words": "是 ， 他 是 我 同学 ， 也 是 我 朋友 。",
+          "meaning": "Yes, he is my classmate and my friend too.",
+          "targets": "也",
+          "patterns": "G-shi G-ye-dou G-adverbial G-parallel-clause G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "他是张伟。",
+          "words": "他 是 ~张伟:zhāngwěi 。",
+          "meaning": "He is Zhang Wei.",
+          "targets": "他 是",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "老师好！",
+          "words": "老师 好 ！",
+          "meaning": "Hello, teacher!",
+          "targets": "老师 好",
           "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "你好，张伟！很高兴认识你。",
+          "words": "你好 ， ~张伟:zhāngwěi ！ 很 高兴 认识 你 。",
+          "meaning": "Hello, Zhang Wei! Nice to meet you.",
+          "targets": "很",
+          "patterns": "G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "我也很高兴认识您！",
+          "words": "我 也 很 高兴 认识 您 ！",
+          "meaning": "I'm very glad to meet you too!",
+          "targets": "也 很",
+          "patterns": "G-ye-dou G-adverbial G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "王红和你们是同学吗？",
+          "words": "~王红:wánghóng 和 你们 是 同学 吗 ？",
+          "meaning": "Are Wang Hong and you classmates?",
+          "targets": "和",
+          "patterns": "G-shi G-ma G-personal-pronoun G-conj-he",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "是，我们都是同学。",
+          "words": "是 ， 我们 都 是 同学 。",
+          "meaning": "Yes, we are all classmates.",
+          "targets": "都",
+          "patterns": "G-shi G-ye-dou G-adverbial G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "老师好！你们好！",
+          "words": "老师 好 ！ 你们 好 ！",
+          "meaning": "Hello, teacher! Hi, you two!",
+          "targets": "老师 好 你们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "王红，你好！你们都是好朋友吧？",
+          "words": "~王红:wánghóng ， 你好 ！ 你们 都 是 好 朋友 吧 ？",
+          "meaning": "Hello, Wang Hong! You are all good friends, I suppose?",
+          "targets": "都",
+          "patterns": "G-shi G-ye-dou G-adverbial G-ba G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "是，我们都是好朋友！",
+          "words": "是 ， 我们 都 是 好 朋友 ！",
+          "meaning": "Yes, we are all good friends!",
+          "targets": "都",
+          "patterns": "G-shi G-ye-dou G-adverbial G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "真好！",
+          "words": "真 好 ！",
+          "meaning": "How nice!",
+          "targets": "真",
+          "patterns": "G-hen G-exclamation",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "好，再见！",
+          "words": "好 ， 再见 ！",
+          "meaning": "Well, goodbye!",
+          "targets": "好 再见",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "老师再见！",
+          "words": "老师 再见 ！",
+          "meaning": "Goodbye, teacher!",
+          "targets": "老师 再见",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         }
       ],
       "questions": [
         {
           "id": "very-also-all-q1",
           "kind": "choice",
-          "prompt": "In the story, who is glad?",
-          "options": "老师和学生 / 老师和朋友 / 医生和学生 / 医生和朋友",
-          "answers": "老师和学生",
-          "words": "老师 和 学生 朋友 医生",
-          "why": "都 means all and 很 means very: 老师和学生都很高兴 says the teacher and the students are all very glad."
+          "prompt": "In the story, how is Teacher Wang?",
+          "options": "很好 / 不好 / 很高兴 / 不高兴",
+          "answers": "很好",
+          "words": "很 好 不 高兴",
+          "why": "The teacher answers 我也很好: I am very well too. 也 means too, and 很 is very."
         },
         {
           "id": "very-also-all-q2",
-          "kind": "typed",
-          "prompt": "Write in characters: They are all students.",
-          "options": "",
-          "answers": "他们都是学生",
-          "words": "他们 都 是 学生",
-          "why": "都 goes after the people it covers and before 是: 他们都是学生 is they are all students."
+          "kind": "choice",
+          "prompt": "In the story, what are Li Ming, Zhang Wei and Wang Hong?",
+          "options": "同学 / 老师 / 医生 / 小朋友",
+          "answers": "同学",
+          "words": "同学 老师 医生 小朋友",
+          "why": "Li Ming says 我们都是同学: we are all classmates. 都 means all of them."
         },
         {
           "id": "very-also-all-q3",
           "kind": "choice",
-          "prompt": "Which means \"I am very well, and you?\"",
-          "options": "我很好，你呢？ / 我很好，他呢？ / 我不好，你呢？ / 我不好，他呢？",
-          "answers": "我很好，你呢？",
-          "words": "我 很 好 你 呢 他 不",
-          "why": "很好 is very well and 你呢 turns the question back to you. 不好 is not well, and 他呢 asks about him."
+          "prompt": "In the story, what is Zhang Wei to Li Ming?",
+          "options": "A classmate and a friend / Only a classmate / Only a friend / His teacher",
+          "answers": "A classmate and a friend",
+          "words": "",
+          "why": "Li Ming says he is 我同学，也是我朋友: my classmate, and also (也) my friend."
+        },
+        {
+          "id": "very-also-all-q4",
+          "kind": "typed",
+          "prompt": "Write in characters: We are all students.",
+          "options": "",
+          "answers": "我们都是学生|我们都是学生。",
+          "words": "我们 都 是 学生",
+          "why": "都 (all) comes after the subject and before 是: 我们都是学生."
+        },
+        {
+          "id": "very-also-all-q5",
+          "kind": "typed",
+          "prompt": "Write in characters: Are you a teacher too?",
+          "options": "",
+          "answers": "你也是老师吗|您也是老师吗|你也是老师吗？|您也是老师吗？",
+          "words": "你 也 是 老师 吗 您",
+          "why": "也 (too) comes before 是, and 吗 at the end makes the question: 你也是老师吗？"
         }
       ],
       "contrasts": [
@@ -4425,103 +4877,216 @@
       ],
       "story": [
         {
-          "text": "四是四，十是十。",
-          "words": "四 是 四 ， 十 是 十 。",
-          "meaning": "Four is four and ten is ten.",
-          "targets": "四 十",
-          "patterns": "G-shi G-numeral",
+          "text": "一三八，六零二五，九四七一。",
+          "words": "一 三 八 ， 六 零 二 五 ， 九 四 七 一 。",
+          "meaning": "138, 6025, 9471. (Wang Hong reads out her phone number)",
+          "targets": "一 三 八 六 零 二 五 九 四 七",
+          "patterns": "G-numeral",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "phrase",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "十四是十四，四十是四十。",
-          "words": "十 四 是 十 四 ， 四 十 是 四 十 。",
-          "meaning": "Fourteen is fourteen and forty is forty.",
-          "targets": "十 四",
+          "text": "一三八？",
+          "words": "一 三 八 ？",
+          "meaning": "138?",
+          "targets": "一 三 八",
+          "patterns": "G-numeral",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "是，一三八。",
+          "words": "是 ， 一 三 八 。",
+          "meaning": "Yes, 138.",
+          "targets": "一 三 八",
           "patterns": "G-shi G-numeral",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "是十四吗？",
-          "words": "是 十 四 吗 ？",
-          "meaning": "Is it fourteen?",
-          "targets": "十 四",
+          "text": "是六零五二吗？",
+          "words": "是 六 零 五 二 吗 ？",
+          "meaning": "Is it 6052?",
+          "targets": "六 零 五 二",
           "patterns": "G-shi G-ma G-numeral",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "不是十四，是四十。",
-          "words": "不 是 十 四 ， 是 四 十 。",
-          "meaning": "It's not fourteen, it's forty.",
-          "targets": "十 四",
-          "patterns": "G-bu G-shi G-numeral G-adverbial",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "好，是四十。",
-          "words": "好 ， 是 四 十 。",
-          "meaning": "OK, it's forty.",
-          "targets": "四 十",
-          "patterns": "G-shi G-numeral",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "是一百五吗？",
-          "words": "是 一 百 五 吗 ？",
-          "meaning": "Is it one hundred and fifty?",
-          "targets": "一 百 五",
-          "patterns": "G-shi G-ma G-numeral",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "不是，是一百零五。",
-          "words": "不 是 ， 是 一 百 零 五 。",
-          "meaning": "No, it's one hundred and five.",
-          "targets": "一 百 零 五",
-          "patterns": "G-bu G-shi G-numeral G-adverbial",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "不是六零五二，是六零二五。",
+          "words": "不 是 六 零 五 二 ， 是 六 零 二 五 。",
+          "meaning": "Not 6052, it's 6025.",
+          "targets": "六 零 五 二",
+          "patterns": "G-shi G-bu G-adverbial G-numeral",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "好，六零二五。",
+          "words": "好 ， 六 零 二 五 。",
+          "meaning": "OK, 6025.",
+          "targets": "六 零 二 五",
+          "patterns": "G-numeral",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "是九四七一吗？",
+          "words": "是 九 四 七 一 吗 ？",
+          "meaning": "Is it 9471?",
+          "targets": "九 四 七 一",
+          "patterns": "G-shi G-ma G-numeral",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "是，九四七一。",
+          "words": "是 ， 九 四 七 一 。",
+          "meaning": "Yes, 9471.",
+          "targets": "九 四 七 一",
+          "patterns": "G-shi G-numeral",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "好！一三八，六零二五，九四七一。",
+          "words": "好 ！ 一 三 八 ， 六 零 二 五 ， 九 四 七 一 。",
+          "meaning": "Good! 138, 6025, 9471.",
+          "targets": "一 三 八 六 零 二 五 九 四 七",
+          "patterns": "G-numeral",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "list",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "一五九，三三零七，八八六二。",
+          "words": "一 五 九 ， 三 三 零 七 ， 八 八 六 二 。",
+          "meaning": "159, 3307, 8862. (Li Ming reads out his number)",
+          "targets": "一 五 九 三 零 七 八 六 二",
+          "patterns": "G-numeral",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "phrase",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "一五九，三三零七……",
+          "words": "一 五 九 ， 三 三 零 七 ……",
+          "meaning": "159, 3307...",
+          "targets": "一 五 九 三 零 七",
+          "patterns": "G-numeral",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "phrase",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "是八六八二吗？",
+          "words": "是 八 六 八 二 吗 ？",
+          "meaning": "Is it 8682?",
+          "targets": "八 六 二",
+          "patterns": "G-shi G-ma G-numeral",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "不是八六八二，是八八六二。",
+          "words": "不 是 八 六 八 二 ， 是 八 八 六 二 。",
+          "meaning": "Not 8682, it's 8862.",
+          "targets": "八 六 二",
+          "patterns": "G-shi G-bu G-adverbial G-numeral",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "八八六二，好！",
+          "words": "八 八 六 二 ， 好 ！",
+          "meaning": "8862, OK!",
+          "targets": "八 六 二",
+          "patterns": "G-numeral",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "一五九，三三零七，八八六二。好！",
+          "words": "一 五 九 ， 三 三 零 七 ， 八 八 六 二 。 好 ！",
+          "meaning": "159, 3307, 8862. Got it!",
+          "targets": "一 五 九 三 零 七 八 六 二",
+          "patterns": "G-numeral",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "list",
+          "speaker": "~王红:wánghóng"
         }
       ],
       "questions": [
         {
           "id": "numbers-q1",
           "kind": "choice",
-          "prompt": "In the story, which number is it after the question about fourteen?",
-          "options": "四十 / 十四 / 四 / 十",
-          "answers": "四十",
-          "words": "四 十",
-          "why": "The answer to 是十四吗 is 不是十四，是四十: forty. 十四 is fourteen: the ten comes first, then four."
+          "prompt": "What are the middle four digits of Wang Hong's number?",
+          "options": "六零二五 / 六零五二 / 二五六零 / 五二六零",
+          "answers": "六零二五",
+          "words": "六 零 二 五",
+          "why": "Li Ming asks 是六零五二吗？ and Wang Hong answers 不是六零五二，是六零二五: not 6052 but 6025."
         },
         {
           "id": "numbers-q2",
           "kind": "choice",
-          "prompt": "Which is \"twenty-three\"?",
-          "options": "二十三 / 三十二 / 二十二 / 十三",
-          "answers": "二十三",
-          "words": "二 十 三",
-          "why": "Read the tens first: 二十 is twenty and 三 is three. 三十二 is thirty-two, 二十二 twenty-two and 十三 thirteen."
+          "prompt": "What are the last four digits of Li Ming's number?",
+          "options": "八八六二 / 八六八二 / 六二八八 / 八六二二",
+          "answers": "八八六二",
+          "words": "八 六 二",
+          "why": "Wang Hong asks about 八六八二, and Li Ming says 不是八六八二，是八八六二."
         },
         {
           "id": "numbers-q3",
+          "kind": "choice",
+          "prompt": "Which three digits does Wang Hong's number start with?",
+          "options": "一三八 / 一五九 / 一三九 / 一五八",
+          "answers": "一三八",
+          "words": "一 三 八 五 九",
+          "why": "Her number starts 一三八 (138); Li Ming's starts 一五九 (159)."
+        },
+        {
+          "id": "numbers-q4",
           "kind": "typed",
           "prompt": "Write 105 in characters.",
           "options": "",
           "answers": "一百零五",
           "words": "一 百 零 五",
-          "why": "One hundred is 一百, then 零 for the empty tens place, then 五: 一百零五. 一百五 would mean 150."
+          "why": "One hundred is 一百, and 零 marks the empty tens place before 五: 一百零五. 一百五 would be 150."
+        },
+        {
+          "id": "numbers-q5",
+          "kind": "typed",
+          "prompt": "Write in characters: Is it forty?",
+          "options": "",
+          "answers": "是四十吗|是四十吗？",
+          "words": "是 四 十 吗",
+          "why": "Forty is four tens, 四十 (十四 is fourteen), and 是……吗 asks whether it is."
         }
       ],
       "contrasts": [
@@ -5240,93 +5805,207 @@
       ],
       "story": [
         {
-          "text": "这是我的老师。",
-          "words": "这 是 我 的 老师 。",
-          "meaning": "This is my teacher.",
-          "targets": "这 是 我 老师",
-          "patterns": "G-shi G-de G-demonstrative",
+          "text": "这是我。",
+          "words": "这 是 我 。",
+          "meaning": "This is me.",
+          "targets": "这",
+          "patterns": "G-shi G-personal-pronoun G-demonstrative",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "那是我的同学。",
-          "words": "那 是 我 的 同学 。",
-          "meaning": "That is my classmate.",
-          "targets": "那 是 我 同学",
-          "patterns": "G-shi G-de G-demonstrative",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "这些人是我的朋友。",
-          "words": "这些 人 是 我 的 朋友 。",
-          "meaning": "These people are my friends.",
-          "targets": "这些 人 是 我 朋友",
-          "patterns": "G-shi G-de G-demonstrative",
+          "text": "这些人是你的同学？",
+          "words": "这些 人 是 你 的 同学 ？",
+          "meaning": "Are these people your classmates?",
+          "targets": "这些",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "是，这些人是我的同学。",
+          "words": "是 ， 这些 人 是 我 的 同学 。",
+          "meaning": "Yes, these people are my classmates.",
+          "targets": "这些",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
           "text": "有的是男同学，有的是女同学。",
           "words": "有的 是 男 同学 ， 有的 是 女 同学 。",
-          "meaning": "Some are male classmates, and some are female classmates.",
-          "targets": "有的 是 男 同学 女",
+          "meaning": "Some are boys and some are girls.",
+          "targets": "有的",
           "patterns": "G-shi",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "那些人不是学生，是老师。",
-          "words": "那些 人 不 是 学生 ， 是 老师 。",
-          "meaning": "Those people are not students, but teachers.",
-          "targets": "那些 人 不 是 学生 老师",
-          "patterns": "G-shi G-bu G-demonstrative G-adverbial",
+          "text": "他们是你的朋友？",
+          "words": "他们 是 你 的 朋友 ？",
+          "meaning": "Are they your friends?",
+          "targets": "他们 是 你 朋友",
+          "patterns": "G-shi G-de G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "有些是我的朋友，有些不是。",
+          "words": "有些 是 我 的 朋友 ， 有些 不 是 。",
+          "meaning": "Some are my friends and some are not.",
+          "targets": "有些",
+          "patterns": "G-shi G-bu G-adverbial G-de G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "这个女同学是我的朋友。",
+          "words": "这个 女 同学 是 我 的 朋友 。",
+          "meaning": "This girl is my friend.",
+          "targets": "这个",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "这个人是我。",
-          "words": "这个 人 是 我 。",
-          "meaning": "This person is me.",
-          "targets": "这个 人 是 我",
+          "text": "那个人是你的老师？",
+          "words": "那个 人 是 你 的 老师 ？",
+          "meaning": "Is that person your teacher?",
+          "targets": "那个",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "是，那是我的老师。",
+          "words": "是 ， 那 是 我 的 老师 。",
+          "meaning": "Yes, that is my teacher.",
+          "targets": "那",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "那些人是老师？",
+          "words": "那些 人 是 老师 ？",
+          "meaning": "Are those people teachers?",
+          "targets": "那些",
           "patterns": "G-shi G-demonstrative",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "不是，那些人是医生。",
+          "words": "不 是 ， 那些 人 是 医生 。",
+          "meaning": "No, those people are doctors.",
+          "targets": "那些",
+          "patterns": "G-shi G-bu G-adverbial G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "这个小朋友是你？",
+          "words": "这个 小朋友 是 你 ？",
+          "meaning": "Is this little child you?",
+          "targets": "这个",
+          "patterns": "G-shi G-personal-pronoun G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "不是，那个小朋友是我。",
+          "words": "不 是 ， 那个 小朋友 是 我 。",
+          "meaning": "No, that little child is me.",
+          "targets": "那个",
+          "patterns": "G-shi G-bu G-adverbial G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "这个小朋友是你的同学？",
+          "words": "这个 小朋友 是 你 的 同学 ？",
+          "meaning": "Is this little child your classmate?",
+          "targets": "这个",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "是，他是我的同学。",
+          "words": "是 ， 他 是 我 的 同学 。",
+          "meaning": "Yes, he is my classmate.",
+          "targets": "是 他 我 同学",
+          "patterns": "G-shi G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         }
       ],
       "questions": [
         {
           "id": "this-and-that-q1",
           "kind": "choice",
-          "prompt": "In the story, the speaker points to someone farther away and says 那. Who is it?",
-          "options": "同学 / 老师 / 医生 / 朋友",
-          "answers": "同学",
-          "words": "那 同学 老师 医生 朋友",
-          "why": "那 is that one, farther away: 那是我的同学, that is my classmate. The teacher is 这, this one, close by, and the friends are 这些人, these people."
+          "prompt": "In the story, what are those people farther away?",
+          "options": "医生 / 老师 / 学生 / 同学",
+          "answers": "医生",
+          "words": "医生 老师 学生 同学",
+          "why": "那些 is those (farther away), and Li Ming says 那些人是医生: those people are doctors, not teachers."
         },
         {
           "id": "this-and-that-q2",
           "kind": "choice",
-          "prompt": "In the story, who are the people the speaker calls 那些人 (those people)?",
-          "options": "老师 / 学生 / 朋友 / 同学",
-          "answers": "老师",
-          "words": "那些 人 老师 学生 朋友 同学",
-          "why": "那些人不是学生，是老师: those people are not students but teachers. The friends are 这些人, these people, and the classmate is 那, that one."
+          "prompt": "Wang Hong asks if the people in the photo are Li Ming's friends. What does he answer?",
+          "options": "Some are and some are not. / They all are. / None of them are.",
+          "answers": "Some are and some are not.",
+          "words": "",
+          "why": "有些……，有些不是 means some are, some are not."
         },
         {
           "id": "this-and-that-q3",
+          "kind": "choice",
+          "prompt": "In the story, which little child is Li Ming?",
+          "options": "那个小朋友 / 这个小朋友 / 那些小朋友 / 这些小朋友",
+          "answers": "那个小朋友",
+          "words": "那个 小朋友 这个 那些 这些",
+          "why": "Li Ming says this child is not him: 那个小朋友是我, that one is. 这 is this, 那 is that, and 这些 and 那些 are plural."
+        },
+        {
+          "id": "this-and-that-q4",
           "kind": "typed",
-          "prompt": "Write in characters: That is my teacher.",
+          "prompt": "Write in characters: This is my teacher.",
           "options": "",
-          "answers": "那是我的老师|那是我老师",
-          "words": "那 是 我 的 老师",
-          "why": "Use 那 for something farther away: 那是我的老师. The story says 这是我的老师 for a teacher who is close by. 的 joins my and teacher, and it can be left out before a person you are close to."
+          "answers": "这是我的老师|这是我老师|这是我的老师。|这是我老师。",
+          "words": "这 是 我 的 老师",
+          "why": "这 is this, and 的 links 我 to what is mine: 我的老师. With family and close people 的 is often left out."
         }
       ],
       "contrasts": [
@@ -6313,113 +6992,271 @@
       ],
       "story": [
         {
-          "text": "对不起，请问您是谁？",
-          "words": "对不起 ， 请问 您 是 谁 ？",
-          "meaning": "Sorry, excuse me, who are you?",
-          "targets": "对不起 请问 您 是 谁",
-          "patterns": "G-shi G-question-word G-personal-pronoun",
+          "text": "李明，那个人是谁？",
+          "words": "~李明:lǐmíng ， 那个 人 是 谁 ？",
+          "meaning": "Li Ming, who is that person?",
+          "targets": "谁",
+          "patterns": "G-shi G-question-word G-demonstrative",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "我是王先生。",
-          "words": "我 是 ~王:wáng 先生 。",
-          "meaning": "I am Mr. Wang.",
-          "targets": "我 是 先生",
-          "patterns": "G-shi",
+          "text": "哪个人？",
+          "words": "哪个 人 ？",
+          "meaning": "Which person?",
+          "targets": "哪个",
+          "patterns": "G-question-word",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "phrase",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "您是医生吗？",
-          "words": "您 是 医生 吗 ？",
-          "meaning": "Are you a doctor?",
-          "targets": "您 是 医生",
-          "patterns": "G-shi G-ma G-personal-pronoun",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "不是，我是老师。",
-          "words": "不 是 ， 我 是 老师 。",
-          "meaning": "No, I am a teacher.",
-          "targets": "不 是 我 老师",
-          "patterns": "G-shi G-bu G-adverbial",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "哪个是您的学生？",
-          "words": "哪个 是 您 的 学生 ？",
-          "meaning": "Which one is your student?",
-          "targets": "哪个 是 您 学生",
-          "patterns": "G-shi G-de G-question-word G-personal-pronoun",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "那个人是我的学生。",
-          "words": "那个 人 是 我 的 学生 。",
-          "meaning": "That person is my student.",
-          "targets": "那个 人 是 我 学生",
-          "patterns": "G-shi G-de G-demonstrative",
+          "text": "那个男人。他是你什么人？",
+          "words": "那个 男 人 。 他 是 你 什么 人 ？",
+          "meaning": "That man. What is he to you?",
+          "targets": "什么",
+          "patterns": "G-shi G-question-word G-personal-pronoun G-demonstrative",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "他是我的老师，王老师。",
+          "words": "他 是 我 的 老师 ， ~王:wáng 老师 。",
+          "meaning": "He is my teacher, Teacher Wang.",
+          "targets": "他 是 我 老师",
+          "patterns": "G-shi G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
           "text": "他怎么样？",
           "words": "他 怎么样 ？",
-          "meaning": "How is he?",
-          "targets": "他 怎么样",
-          "patterns": "G-question-word",
+          "meaning": "What is he like?",
+          "targets": "怎么样",
+          "patterns": "G-question-word G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "他很好，谢谢！",
-          "words": "他 很 好 ， 谢谢 ！",
-          "meaning": "He is fine, thank you!",
-          "targets": "他 很 好 谢谢",
+          "text": "王老师很好。",
+          "words": "~王:wáng 老师 很 好 。",
+          "meaning": "Teacher Wang is very nice.",
+          "targets": "老师 很 好",
           "patterns": "G-hen",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "那个女士呢？她是谁？",
+          "words": "那个 女士 呢 ？ 她 是 谁 ？",
+          "meaning": "And that lady? Who is she?",
+          "targets": "谁",
+          "patterns": "G-shi G-ne G-question-word G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "她是张医生。",
+          "words": "她 是 ~张:zhāng 医生 。",
+          "meaning": "She is Doctor Zhang.",
+          "targets": "她 是 医生",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "哪些人是你的同学？",
+          "words": "哪些 人 是 你 的 同学 ？",
+          "meaning": "Which people are your classmates?",
+          "targets": "哪些",
+          "patterns": "G-shi G-de G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "这些人都是我的同学。",
+          "words": "这些 人 都 是 我 的 同学 。",
+          "meaning": "These people are all my classmates.",
+          "targets": "这些 人 都 是 我 同学",
+          "patterns": "G-shi G-ye-dou G-adverbial G-de G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "那些小朋友呢？",
+          "words": "那些 小朋友 呢 ？",
+          "meaning": "And those children?",
+          "targets": "那些 小朋友",
+          "patterns": "G-ne G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "那些小朋友，我不认识。",
+          "words": "那些 小朋友 ， 我 不 认识 。",
+          "meaning": "Those children, I don't know them.",
+          "targets": "那些 小朋友 我 不 认识",
+          "patterns": "G-bu G-adverbial G-personal-pronoun G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "王红，你怎么不高兴？",
+          "words": "~王红:wánghóng ， 你 怎么 不 高兴 ？",
+          "meaning": "Wang Hong, why are you not happy?",
+          "targets": "怎么",
+          "patterns": "G-bu G-adverbial G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "这些人我都不认识。",
+          "words": "这些 人 我 都 不 认识 。",
+          "meaning": "I don't know any of these people.",
+          "targets": "这些 人 我 都 不 认识",
+          "patterns": "G-bu G-adverbial G-ye-dou G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "没关系！我们都是朋友。",
+          "words": "没关系 ！ 我们 都 是 朋友 。",
+          "meaning": "Never mind! We are all friends.",
+          "targets": "没关系 我们 都 是 朋友",
+          "patterns": "G-shi G-ye-dou G-adverbial G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "同学们，这是王红！",
+          "words": "同学 们 ， 这 是 ~王红:wánghóng ！",
+          "meaning": "Everyone, this is Wang Hong!",
+          "targets": "同学 这 是",
+          "patterns": "G-shi G-demonstrative G-suffix",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "王红，你好！",
+          "words": "~王红:wánghóng ， 你好 ！",
+          "meaning": "Hello, Wang Hong!",
+          "targets": "你好",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "老师好！",
+          "words": "老师 好 ！",
+          "meaning": "Hello, teacher!",
+          "targets": "老师 好",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你怎么样？",
+          "words": "你 怎么样 ？",
+          "meaning": "How are you doing?",
+          "targets": "怎么样",
+          "patterns": "G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "我很好，谢谢老师！",
+          "words": "我 很 好 ， 谢谢 老师 ！",
+          "meaning": "I'm very well, thank you, teacher!",
+          "targets": "我 很 好 谢谢 老师",
+          "patterns": "G-hen G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         }
       ],
       "questions": [
         {
           "id": "questions-q1",
           "kind": "choice",
-          "prompt": "In the story, what is Mr. Wang?",
-          "options": "老师 / 医生 / 学生 / 朋友",
+          "prompt": "In the story, who is the man Wang Hong asks about?",
+          "options": "老师 / 医生 / 同学 / 朋友",
           "answers": "老师",
-          "words": "老师 医生 学生 朋友",
-          "why": "He answers 我是老师: I am a teacher. The other person only asks whether he is a doctor, and the student is the one he points at."
+          "words": "老师 医生 同学 朋友",
+          "why": "Li Ming answers 他是我的老师: he is my teacher, Teacher Wang. The lady is the doctor."
         },
         {
           "id": "questions-q2",
           "kind": "choice",
-          "prompt": "Which question means \"Who is that?\"",
-          "options": "那是谁？ / 那是什么？ / 那些是谁？ / 那些是什么？",
-          "answers": "那是谁？",
-          "words": "那 是 谁 什么 那些",
-          "why": "谁 asks about a person and 什么 asks about a thing. 那 is one, 那些 is several: 那是谁 asks about one person."
+          "prompt": "In the story, what is the lady?",
+          "options": "医生 / 老师 / 学生 / 小朋友",
+          "answers": "医生",
+          "words": "医生 老师 学生 小朋友",
+          "why": "Li Ming says 她是张医生: she is Doctor Zhang."
         },
         {
           "id": "questions-q3",
+          "kind": "choice",
+          "prompt": "Why is Wang Hong not happy?",
+          "options": "She does not know these people. / She does not like the teacher. / She is not a student.",
+          "answers": "She does not know these people.",
+          "words": "",
+          "why": "She says 这些人我都不认识: these people, I know none of them. 怎么 before a verb or adjective asks why."
+        },
+        {
+          "id": "questions-q4",
           "kind": "typed",
-          "prompt": "Write in characters: Who is he?",
+          "prompt": "Write in characters: Who is she?",
           "options": "",
-          "answers": "他是谁",
-          "words": "他 是 谁",
-          "why": "The question word 谁 stands where the answer would be: 他是老师 becomes 他是谁. It does not move to the front as who does in English."
+          "answers": "她是谁|她是谁？",
+          "words": "她 是 谁",
+          "why": "谁 (who) stands where the answer would stand: 她是张医生, so 她是谁？ No 吗 is needed with a question word."
+        },
+        {
+          "id": "questions-q5",
+          "kind": "choice",
+          "prompt": "Which question means \"Which ones are teachers?\"",
+          "options": "哪些是老师？ / 哪个是老师？ / 那些是老师？ / 那个是老师？",
+          "answers": "哪些是老师？",
+          "words": "哪些 是 老师 哪个 那些 那个",
+          "why": "哪 asks which, 那 points at that; 些 makes it plural, so 哪些 is which ones."
         }
       ],
       "contrasts": [
@@ -7520,94 +8357,189 @@
       ],
       "story": [
         {
-          "text": "她叫王红。",
-          "words": "她 叫 ~王红:wánghóng 。",
-          "meaning": "Her name is Wang Hong.",
-          "targets": "她 叫",
-          "patterns": "G-phrase-structure",
+          "text": "大卫是学生，他不是中国人。",
+          "words": "~大卫:dàwèi 是 学生 ， 他 不 是 中国 人 。",
+          "meaning": "David is a student; he is not Chinese.",
+          "targets": "中国",
+          "patterns": "G-shi G-bu G-adverbial G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他和王红说话。",
+          "words": "他 和 ~王红:wánghóng 说话 。",
+          "meaning": "He talks with Wang Hong.",
+          "targets": "说话",
+          "patterns": "G-personal-pronoun G-prep-object G-separable-verb",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
         },
         {
-          "text": "她是中国人。",
-          "words": "她 是 中国 人 。",
-          "meaning": "She is Chinese.",
-          "targets": "她 是 中国 人",
-          "patterns": "G-shi",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "她的汉语很好。",
-          "words": "她 的 汉语 很 好 。",
-          "meaning": "Her Chinese is very good.",
-          "targets": "她 汉语 很 好",
-          "patterns": "G-de G-hen",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "他叫李明。",
-          "words": "他 叫 ~李明:lǐmíng 。",
-          "meaning": "His name is Li Ming.",
-          "targets": "他 叫",
-          "patterns": "G-phrase-structure",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "他不是中国人。",
-          "words": "他 不 是 中国 人 。",
-          "meaning": "He is not Chinese.",
-          "targets": "他 不 是 中国 人",
-          "patterns": "G-shi G-bu G-adverbial",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "他的汉语不太好。",
-          "words": "他 的 汉语 不 太 好 。",
-          "meaning": "His Chinese is not very good.",
-          "targets": "他 汉语 不 太 好",
-          "patterns": "G-bu G-de",
+          "text": "你好！请问，你叫什么名字？",
+          "words": "你好 ！ 请问 ， 你 叫 什么 名字 ？",
+          "meaning": "Hello! Excuse me, what is your name?",
+          "targets": "叫 名字",
+          "patterns": "G-question-word G-personal-pronoun",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
         },
         {
-          "text": "她和他是同学。",
-          "words": "她 和 他 是 同学 。",
-          "meaning": "She and he are classmates.",
-          "targets": "她 和 他 是 同学",
-          "patterns": "G-shi G-conj-he",
+          "text": "我叫王红。你呢？",
+          "words": "我 叫 ~王红:wánghóng 。 你 呢 ？",
+          "meaning": "My name is Wang Hong. And you?",
+          "targets": "叫",
+          "patterns": "G-ne G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "他们说话。",
-          "words": "他们 说话 。",
-          "meaning": "They talk.",
-          "targets": "他们 说话",
-          "patterns": "G-personal-pronoun G-separable-verb",
+          "text": "我叫大卫。",
+          "words": "我 叫 ~大卫:dàwèi 。",
+          "meaning": "My name is David.",
+          "targets": "叫",
+          "patterns": "G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
         },
         {
-          "text": "大家都很高兴。",
-          "words": "大家 都 很 高兴 。",
-          "meaning": "Everyone is very happy.",
-          "targets": "大家 都 很 高兴",
-          "patterns": "G-hen G-ye-dou G-personal-pronoun G-subject-predicate",
+          "text": "大卫，你是中国人吗？",
+          "words": "~大卫:dàwèi ， 你 是 中国 人 吗 ？",
+          "meaning": "David, are you Chinese?",
+          "targets": "中国",
+          "patterns": "G-shi G-ma G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "不是，我不是中国人。你呢？",
+          "words": "不 是 ， 我 不 是 中国 人 。 你 呢 ？",
+          "meaning": "No, I am not Chinese. And you?",
+          "targets": "中国",
+          "patterns": "G-shi G-bu G-adverbial G-ne G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "我是中国人。",
+          "words": "我 是 中国 人 。",
+          "meaning": "I am Chinese.",
+          "targets": "中国",
+          "patterns": "G-shi G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你的汉语很好！",
+          "words": "你 的 汉语 很 好 ！",
+          "meaning": "Your Chinese is very good!",
+          "targets": "汉语",
+          "patterns": "G-hen G-de G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "谢谢！我的汉语不太好。",
+          "words": "谢谢 ！ 我 的 汉语 不 太 好 。",
+          "meaning": "Thank you! My Chinese is not very good.",
+          "targets": "汉语",
+          "patterns": "G-bu G-adverbial G-hen G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "不，你的中文非常好！",
+          "words": "不 ， 你 的 中文 非常 好 ！",
+          "meaning": "No, your Chinese is excellent!",
+          "targets": "中文",
+          "patterns": "G-bu G-adverbial G-hen G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "他叫李明，是我的同学。",
+          "words": "他 叫 ~李明:lǐmíng ， 是 我 的 同学 。",
+          "meaning": "His name is Li Ming; he is my classmate.",
+          "targets": "叫",
+          "patterns": "G-shi G-de G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你好，大卫！很高兴认识你。",
+          "words": "你好 ， ~大卫:dàwèi ！ 很 高兴 认识 你 。",
+          "meaning": "Hello, David! Nice to meet you.",
+          "targets": "你好 很 高兴 认识 你",
+          "patterns": "G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我也很高兴认识你！",
+          "words": "我 也 很 高兴 认识 你 ！",
+          "meaning": "Nice to meet you too!",
+          "targets": "我 也 很 高兴 认识 你",
+          "patterns": "G-ye-dou G-adverbial G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "同学们，我们说中文，好吗？",
+          "words": "同学 们 ， 我们 说 中文 ， 好 吗 ？",
+          "meaning": "Everyone, let's speak Chinese, OK?",
+          "targets": "说 中文",
+          "patterns": "G-ma G-personal-pronoun G-suffix",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "好！",
+          "words": "好 ！",
+          "meaning": "OK!",
+          "targets": "好",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "大家"
+        },
+        {
+          "text": "好！我们都说汉语！",
+          "words": "好 ！ 我们 都 说 汉语 ！",
+          "meaning": "Great! We all speak Chinese!",
+          "targets": "说 汉语",
+          "patterns": "G-ye-dou G-adverbial G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
         }
       ],
       "questions": [
@@ -7615,28 +8547,46 @@
           "id": "names-countries-q1",
           "kind": "choice",
           "prompt": "In the story, who is not Chinese?",
-          "options": "他 / 她 / 他们",
-          "answers": "他",
-          "words": "他 她 他们",
-          "why": "The story says 他不是中国人: he is not Chinese. 她是中国人, so she is Chinese, and 他们 means both of them."
+          "options": "David / Wang Hong / Li Ming",
+          "answers": "David",
+          "words": "",
+          "why": "The story says 大卫……不是中国人, and David says it himself. Wang Hong says 我是中国人."
         },
         {
           "id": "names-countries-q2",
           "kind": "choice",
-          "prompt": "In the story, what are the two people to each other?",
-          "options": "同学 / 老师 / 医生 / 朋友",
-          "answers": "同学",
-          "words": "同学 老师 医生 朋友",
-          "why": "The story says 她和他是同学: she and he are classmates. Nothing says they are teachers or doctors."
+          "prompt": "What does David say about his own Chinese?",
+          "options": "It is not very good. / It is very good. / It is excellent.",
+          "answers": "It is not very good.",
+          "words": "",
+          "why": "David says 我的汉语不太好: 不太 softens it to not very. 很好 is what Wang Hong says, and 非常好 is excellent."
         },
         {
           "id": "names-countries-q3",
+          "kind": "choice",
+          "prompt": "In the story, what is Li Ming to Wang Hong?",
+          "options": "同学 / 老师 / 朋友 / 医生",
+          "answers": "同学",
+          "words": "同学 老师 朋友 医生",
+          "why": "Wang Hong says 他叫李明，是我的同学: he is my classmate."
+        },
+        {
+          "id": "names-countries-q4",
           "kind": "typed",
-          "prompt": "Write in characters: What is your name?",
+          "prompt": "Write in characters: He speaks Chinese.",
           "options": "",
-          "answers": "你叫什么名字|你的名字是什么",
-          "words": "你 叫 什么 名字 的 是",
-          "why": "Ask for a name with 叫 and 什么: 你叫什么名字. 你的名字是什么 means the same."
+          "answers": "他说汉语|他说中文|他说汉语。|他说中文。",
+          "words": "他 说 汉语 中文",
+          "why": "说 is to speak, and the language comes after it: 说汉语 or 说中文."
+        },
+        {
+          "id": "names-countries-q5",
+          "kind": "typed",
+          "prompt": "In the story, what does the teacher ask the class to speak? Write the word in characters.",
+          "options": "",
+          "answers": "中文|汉语",
+          "words": "中文 汉语",
+          "why": "The teacher says 我们说中文，好吗？ 中文 and 汉语 both mean the Chinese language."
         }
       ],
       "contrasts": [
@@ -8284,99 +9234,212 @@
           "words": "这些 人 是 我 的 同学 。",
           "meaning": "These people are my classmates.",
           "targets": "这些 人 是 我 同学",
-          "patterns": "G-shi G-de G-demonstrative",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "我们是六个人。",
-          "words": "我们 是 六 个 人 。",
-          "meaning": "There are six of us.",
-          "targets": "我们 是 六 个 人",
-          "patterns": "G-shi G-measure G-personal-pronoun G-numeral G-number-phrase",
+          "text": "我们是十个人。",
+          "words": "我们 是 十 个 人 。",
+          "meaning": "There are ten of us.",
+          "targets": "个",
+          "patterns": "G-shi G-personal-pronoun G-numeral G-measure G-number-phrase",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
           "text": "一半是男同学，一半是女同学。",
           "words": "一半 是 男 同学 ， 一半 是 女 同学 。",
-          "meaning": "Half are male classmates, and half are female classmates.",
-          "targets": "一半 是 男 同学 女",
-          "patterns": "G-shi G-numeral",
+          "meaning": "Half are boys and half are girls.",
+          "targets": "一半",
+          "patterns": "G-shi",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "我是第一个。",
-          "words": "我 是 第 一 个 。",
-          "meaning": "I am the first.",
-          "targets": "我 是 第 一 个",
-          "patterns": "G-shi G-measure G-ordinal G-prefix G-numeral G-number-phrase",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "你是第二个。",
-          "words": "你 是 第 二 个 。",
-          "meaning": "You are the second.",
-          "targets": "你 是 第 二 个",
-          "patterns": "G-shi G-measure G-ordinal G-prefix G-numeral G-number-phrase",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "他是第三个，她是第四个。",
-          "words": "他 是 第 三 个 ， 她 是 第 四 个 。",
-          "meaning": "He is the third, and she is the fourth.",
-          "targets": "他 是 第 三 个 她 四",
-          "patterns": "G-shi G-measure G-ordinal G-prefix G-numeral G-number-phrase",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "那两个人是我们的老师。",
-          "words": "那 两 个 人 是 我们 的 老师 。",
-          "meaning": "Those two people are our teachers.",
-          "targets": "那 两 个 人 是 我们 老师",
-          "patterns": "G-shi G-de G-demonstrative G-measure G-personal-pronoun G-numeral G-number-phrase",
+          "text": "第一个人是你？",
+          "words": "第 一 个 人 是 你 ？",
+          "meaning": "Is the first person you?",
+          "targets": "第 个",
+          "patterns": "G-shi G-personal-pronoun G-numeral G-measure G-number-phrase G-prefix G-ordinal",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "不是，第一个人是我的老师。",
+          "words": "不 是 ， 第 一 个 人 是 我 的 老师 。",
+          "meaning": "No, the first person is my teacher.",
+          "targets": "第 个",
+          "patterns": "G-shi G-bu G-adverbial G-de G-personal-pronoun G-numeral G-measure G-number-phrase G-prefix G-ordinal",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "第二个人是我。",
+          "words": "第 二 个 人 是 我 。",
+          "meaning": "The second person is me.",
+          "targets": "第 个",
+          "patterns": "G-shi G-personal-pronoun G-numeral G-measure G-number-phrase G-prefix G-ordinal",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "第三个人是王红？",
+          "words": "第 三 个 人 是 ~王红:wánghóng ？",
+          "meaning": "Is the third person Wang Hong?",
+          "targets": "第 个",
+          "patterns": "G-shi G-numeral G-measure G-number-phrase G-prefix G-ordinal",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "是，第三个人是王红。",
+          "words": "是 ， 第 三 个 人 是 ~王红:wánghóng 。",
+          "meaning": "Yes, the third person is Wang Hong.",
+          "targets": "第 个",
+          "patterns": "G-shi G-numeral G-measure G-number-phrase G-prefix G-ordinal",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "这个女同学是你的朋友？",
+          "words": "这个 女 同学 是 你 的 朋友 ？",
+          "meaning": "Is this girl your friend?",
+          "targets": "这个 女 同学 是 你 朋友",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "是，她是我的朋友。",
+          "words": "是 ， 她 是 我 的 朋友 。",
+          "meaning": "Yes, she is my friend.",
+          "targets": "是 她 我 朋友",
+          "patterns": "G-shi G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "那两个人是老师？",
+          "words": "那 两 个 人 是 老师 ？",
+          "meaning": "Are those two people teachers?",
+          "targets": "两 个",
+          "patterns": "G-shi G-demonstrative G-numeral G-measure G-number-phrase",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "不是，他们是医生。",
+          "words": "不 是 ， 他们 是 医生 。",
+          "meaning": "No, they are doctors.",
+          "targets": "不 是 他们 医生",
+          "patterns": "G-shi G-bu G-adverbial G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "这些人是你的朋友？",
+          "words": "这些 人 是 你 的 朋友 ？",
+          "meaning": "Are these people your friends?",
+          "targets": "这些 人 是 你 朋友",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "一半是我的朋友。",
+          "words": "一半 是 我 的 朋友 。",
+          "meaning": "Half of them are my friends.",
+          "targets": "一半",
+          "patterns": "G-shi G-de G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我是第十一个！",
+          "words": "我 是 第 十 一 个 ！",
+          "meaning": "I am the eleventh!",
+          "targets": "第 个",
+          "patterns": "G-shi G-personal-pronoun G-numeral G-measure G-number-phrase G-prefix G-ordinal",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
         }
       ],
       "questions": [
         {
           "id": "counting-things-q1",
           "kind": "choice",
-          "prompt": "In the story, how many people are classmates?",
-          "options": "六个人 / 三个人 / 两个人 / 八个人",
-          "answers": "六个人",
-          "words": "六 个 人 三 两 八",
-          "why": "The speaker says 我们是六个人: we are six people, and they are all classmates. 两个人 are the two teachers, and 八个人 would count the teachers too."
+          "prompt": "In the story, how many people are in the photo?",
+          "options": "十个人 / 两个人 / 十二个人 / 二十个人",
+          "answers": "十个人",
+          "words": "十 个 人 两 二",
+          "why": "Li Ming says 我们是十个人: there are ten of us. Between a number and 人 comes the measure word 个."
         },
         {
           "id": "counting-things-q2",
           "kind": "choice",
-          "prompt": "In the story, what place does the speaker take?",
-          "options": "第一个 / 第二个 / 第三个 / 第四个",
-          "answers": "第一个",
-          "words": "第 一 个 二 三 四",
-          "why": "The speaker says 我是第一个: I am the first. 第 before a number makes it an order: 第二个 is the second, which is the person spoken to."
+          "prompt": "In the story, which person is Li Ming?",
+          "options": "第二个 / 第一个 / 第三个 / 第十个",
+          "answers": "第二个",
+          "words": "第 二 个 一 三 十",
+          "why": "第 before a number makes an order: 第一个 is the first. The first is the teacher, 第二个人是我, and the third is Wang Hong."
         },
         {
           "id": "counting-things-q3",
+          "kind": "choice",
+          "prompt": "In the story, what are those two people?",
+          "options": "医生 / 老师 / 学生 / 小朋友",
+          "answers": "医生",
+          "words": "医生 老师 学生 小朋友",
+          "why": "Zhang Wei asks if they are teachers, and Li Ming says 不是，他们是医生."
+        },
+        {
+          "id": "counting-things-q4",
           "kind": "typed",
-          "prompt": "Write in characters: two people.",
+          "prompt": "Write in characters: two teachers.",
           "options": "",
-          "answers": "两个人",
-          "words": "两 个 人",
-          "why": "Before a measure word such as 个, two is 两, not 二: 两个人. 二 is for counting and for numbers like 二十."
+          "answers": "两个老师",
+          "words": "两 个 老师",
+          "why": "Before a measure word two is 两, not 二, and people take 个: 两个老师."
+        },
+        {
+          "id": "counting-things-q5",
+          "kind": "typed",
+          "prompt": "Write in characters: Half are students.",
+          "options": "",
+          "answers": "一半是学生|一半是学生。",
+          "words": "一半 是 学生",
+          "why": "一半 is half, and it stands before 是 like any subject: 一半是学生."
         }
       ],
       "contrasts": [
@@ -9698,93 +10761,216 @@
       ],
       "story": [
         {
-          "text": "我有两个朋友。",
-          "words": "我 有 两 个 朋友 。",
-          "meaning": "I have two friends.",
-          "targets": "我 有 两 个 朋友",
-          "patterns": "G-measure G-you G-numeral G-number-phrase",
+          "text": "李明，你有没有猫？",
+          "words": "~李明:lǐmíng ， 你 有 没有 猫 ？",
+          "meaning": "Li Ming, do you have a cat?",
+          "targets": "有 没有 猫",
+          "patterns": "G-personal-pronoun G-meiyou",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "一个朋友有一只猫。",
-          "words": "一 个 朋友 有 一 只 猫 。",
-          "meaning": "One friend has a cat.",
-          "targets": "一 个 朋友 有 只 猫",
-          "patterns": "G-measure G-you G-numeral G-number-phrase",
+          "text": "没有，我没有猫。我有一只狗。",
+          "words": "没有 ， 我 没有 猫 。 我 有 一 只 狗 。",
+          "meaning": "No, I don't have a cat. I have a dog.",
+          "targets": "没有 猫 有 狗",
+          "patterns": "G-personal-pronoun G-numeral G-measure G-number-phrase G-meiyou",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "一个朋友有一只狗。",
-          "words": "一 个 朋友 有 一 只 狗 。",
-          "meaning": "The other friend has a dog.",
-          "targets": "一 个 朋友 有 只 狗",
-          "patterns": "G-measure G-you G-numeral G-number-phrase",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
+          "text": "我有两只猫。",
+          "words": "我 有 两 只 猫 。",
+          "meaning": "I have two cats.",
+          "targets": "有 猫",
+          "patterns": "G-personal-pronoun G-numeral G-measure G-number-phrase G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "我没有猫，我没有狗。",
-          "words": "我 没有 猫 ， 我 没有 狗 。",
-          "meaning": "I do not have a cat, and I do not have a dog.",
-          "targets": "我 没有 猫 狗",
-          "patterns": "G-meiyou",
+          "text": "两只猫！",
+          "words": "两 只 猫 ！",
+          "meaning": "Two cats!",
+          "targets": "猫",
+          "patterns": "G-numeral G-measure G-number-phrase",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "张伟没有猫，他有一只狗。",
+          "words": "~张伟:zhāngwěi 没有 猫 ， 他 有 一 只 狗 。",
+          "meaning": "Zhang Wei has no cat; he has a dog.",
+          "targets": "没有 猫 有 狗",
+          "patterns": "G-personal-pronoun G-numeral G-measure G-number-phrase G-meiyou",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "我有一个电话。",
-          "words": "我 有 一 个 电话 。",
-          "meaning": "I have a phone.",
-          "targets": "我 有 一 个 电话",
-          "patterns": "G-measure G-you G-numeral G-number-phrase",
+          "text": "这是你的桌子？",
+          "words": "这 是 你 的 桌子 ？",
+          "meaning": "Is this your desk?",
+          "targets": "桌子",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "我的朋友没有电话。",
-          "words": "我 的 朋友 没有 电话 。",
-          "meaning": "My friends do not have phones.",
-          "targets": "我 朋友 没有 电话",
-          "patterns": "G-de G-meiyou",
+          "text": "是，这是我的桌子，那是我的椅子。",
+          "words": "是 ， 这 是 我 的 桌子 ， 那 是 我 的 椅子 。",
+          "meaning": "Yes, this is my desk, and that is my chair.",
+          "targets": "桌子 椅子",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "这些书是你的？",
+          "words": "这些 书 是 你 的 ？",
+          "meaning": "Are these books yours?",
+          "targets": "书",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "有的是我的，有的是我同学的。",
+          "words": "有的 是 我 的 ， 有的 是 我 同学 的 。",
+          "meaning": "Some are mine and some are my classmate's.",
+          "targets": "有的 是 我 同学",
+          "patterns": "G-shi G-de G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "这个杯子是你的？",
+          "words": "这个 杯子 是 你 的 ？",
+          "meaning": "Is this cup yours?",
+          "targets": "杯子",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "不是，那个杯子是张伟的。",
+          "words": "不 是 ， 那个 杯子 是 ~张伟:zhāngwěi 的 。",
+          "meaning": "No, that cup is Zhang Wei's.",
+          "targets": "杯子",
+          "patterns": "G-shi G-bu G-adverbial G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "那只狗是你的狗？",
+          "words": "那 只 狗 是 你 的 狗 ？",
+          "meaning": "Is that dog your dog?",
+          "targets": "狗",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative G-measure G-number-phrase",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "是，那是我的狗。",
+          "words": "是 ， 那 是 我 的 狗 。",
+          "meaning": "Yes, that is my dog.",
+          "targets": "狗",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "王红，你有没有事？",
+          "words": "~王红:wánghóng ， 你 有 没有 事 ？",
+          "meaning": "Wang Hong, do you have anything on?",
+          "targets": "有 没有 事",
+          "patterns": "G-personal-pronoun G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "没有，我没有事。",
+          "words": "没有 ， 我 没有 事 。",
+          "meaning": "No, I have nothing on.",
+          "targets": "没有 事",
+          "patterns": "G-personal-pronoun G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         }
       ],
       "questions": [
         {
           "id": "having-q1",
           "kind": "choice",
-          "prompt": "In the story, one friend has a pet that is not a dog. What is it?",
-          "options": "猫 / 狗 / 书 / 杯子",
-          "answers": "猫",
-          "words": "猫 狗 书 杯子",
-          "why": "The story says 一个朋友有一只猫: one friend has a cat. The other friend has the dog."
+          "prompt": "In the story, what pet does Li Ming have?",
+          "options": "一只狗 / 两只狗 / 一只猫 / 两只猫",
+          "answers": "一只狗",
+          "words": "一 只 狗 两 猫",
+          "why": "Li Ming says 我没有猫。我有一只狗: no cat, one dog. The two cats are Wang Hong's."
         },
         {
           "id": "having-q2",
           "kind": "choice",
-          "prompt": "In the story, what does the speaker have that the friends do not?",
-          "options": "电话 / 猫 / 狗 / 书",
-          "answers": "电话",
-          "words": "电话 猫 狗 书",
-          "why": "The speaker says 我有一个电话, and then 我的朋友没有电话: the friends have no phone. The cat and the dog belong to the friends."
+          "prompt": "In the story, whose is the cup?",
+          "options": "Zhang Wei's / Li Ming's / Wang Hong's",
+          "answers": "Zhang Wei's",
+          "words": "",
+          "why": "Li Ming says 那个杯子是张伟的: 的 after a name means it is that person's."
         },
         {
           "id": "having-q3",
+          "kind": "choice",
+          "prompt": "What does Li Ming say about the books?",
+          "options": "Some are his and some are his classmate's. / They are all his. / None of them are his.",
+          "answers": "Some are his and some are his classmate's.",
+          "words": "",
+          "why": "有的是我的，有的是我同学的: some are mine, some are my classmate's."
+        },
+        {
+          "id": "having-q4",
           "kind": "typed",
-          "prompt": "Write in characters: I do not have a book.",
+          "prompt": "In the story, which animal does Wang Hong have two of? Write the word in characters.",
           "options": "",
-          "answers": "我没有书",
-          "words": "我 没有 书",
-          "why": "Put 没有 right before what you do not have: 我没有书. 有 is the opposite: 我有书."
+          "answers": "猫",
+          "words": "猫",
+          "why": "Wang Hong says 我有两只猫: she has two cats. 只 is the measure word for animals."
+        },
+        {
+          "id": "having-q5",
+          "kind": "typed",
+          "prompt": "Write in characters: I do not have a dog.",
+          "options": "",
+          "answers": "我没有狗|我没有狗。",
+          "words": "我 没有 狗",
+          "why": "有 is negated with 没, never with 不: 我没有狗."
         }
       ],
       "contrasts": [
@@ -10905,103 +12091,238 @@
       ],
       "story": [
         {
-          "text": "我有爸爸、妈妈、哥哥和妹妹。",
-          "words": "我 有 爸爸 、 妈妈 、 哥哥 和 妹妹 。",
-          "meaning": "I have a father, a mother, an older brother and a younger sister.",
-          "targets": "我 有 爸爸 妈妈 哥哥 和 妹妹",
-          "patterns": "G-conj-he G-you",
+          "text": "这些是你的家人吗？",
+          "words": "这些 是 你 的 家人 吗 ？",
+          "meaning": "Is this your family?",
+          "targets": "家人",
+          "patterns": "G-shi G-ma G-de G-personal-pronoun G-demonstrative",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "爸爸五十岁，是医生。",
-          "words": "爸爸 五 十 岁 ， 是 医生 。",
-          "meaning": "Dad is fifty and a doctor.",
-          "targets": "爸爸 五 十 岁 是 医生",
-          "patterns": "G-shi G-numeral G-time-measure G-number-phrase",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "妈妈四十八岁，也是医生。",
-          "words": "妈妈 四 十 八 岁 ， 也 是 医生 。",
-          "meaning": "Mum is forty-eight and a doctor too.",
-          "targets": "妈妈 四 十 八 岁 也 是 医生",
-          "patterns": "G-shi G-ye-dou G-parallel-clause G-numeral G-time-measure G-number-phrase G-adverbial",
+          "text": "是，这是我爸爸，这是我妈妈。",
+          "words": "是 ， 这 是 我 爸爸 ， 这 是 我 妈妈 。",
+          "meaning": "Yes, this is my dad, and this is my mum.",
+          "targets": "爸爸 妈妈",
+          "patterns": "G-shi G-personal-pronoun G-demonstrative",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "哥哥二十岁，他有女朋友。",
-          "words": "哥哥 二 十 岁 ， 他 有 女朋友 。",
-          "meaning": "My older brother is twenty, and he has a girlfriend.",
-          "targets": "哥哥 二 十 岁 他 有 女朋友",
-          "patterns": "G-you G-numeral G-time-measure G-number-phrase",
+          "text": "我爸爸是老师，妈妈是医生。",
+          "words": "我 爸爸 是 老师 ， 妈妈 是 医生 。",
+          "meaning": "My dad is a teacher, and my mum is a doctor.",
+          "targets": "爸爸 妈妈",
+          "patterns": "G-shi G-personal-pronoun",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "妹妹十岁，是小朋友。",
-          "words": "妹妹 十 岁 ， 是 小朋友 。",
-          "meaning": "My younger sister is ten, a little child.",
-          "targets": "妹妹 十 岁 是 小朋友",
-          "patterns": "G-shi G-numeral G-time-measure G-number-phrase",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "我的家人都很好。",
-          "words": "我 的 家人 都 很 好 。",
-          "meaning": "My family are all well.",
-          "targets": "我 家人 都 很 好",
-          "patterns": "G-de G-hen G-ye-dou",
+          "text": "这个男孩子是你弟弟吗？",
+          "words": "这个 男 孩子 是 你 弟弟 吗 ？",
+          "meaning": "Is this boy your younger brother?",
+          "targets": "孩子 弟弟",
+          "patterns": "G-shi G-ma G-personal-pronoun G-demonstrative",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "你的家人呢？",
-          "words": "你 的 家人 呢 ？",
-          "meaning": "And your family?",
-          "targets": "你 家人",
-          "patterns": "G-de G-ne",
+          "text": "不是，他是我哥哥的儿子。",
+          "words": "不 是 ， 他 是 我 哥哥 的 儿子 。",
+          "meaning": "No, he is my older brother's son.",
+          "targets": "哥哥 儿子",
+          "patterns": "G-shi G-bu G-adverbial G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你哥哥有孩子！",
+          "words": "你 哥哥 有 孩子 ！",
+          "meaning": "Your older brother has children!",
+          "targets": "哥哥 孩子",
+          "patterns": "G-personal-pronoun G-you",
           "band": "short",
           "difficulty": 1,
-          "kind": "phrase"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "是，他有一个儿子和一个女儿。",
+          "words": "是 ， 他 有 一 个 儿子 和 一 个 女儿 。",
+          "meaning": "Yes, he has a son and a daughter.",
+          "targets": "儿子 女儿",
+          "patterns": "G-shi G-personal-pronoun G-numeral G-measure G-number-phrase G-you G-conj-he",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "他儿子三岁，女儿五岁。",
+          "words": "他 儿子 三 岁 ， 女儿 五 岁 。",
+          "meaning": "His son is three, and his daughter is five.",
+          "targets": "儿子 岁 女儿",
+          "patterns": "G-personal-pronoun G-numeral G-measure G-number-phrase G-time-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "phrase",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "这个女孩子是你妹妹吗？",
+          "words": "这个 女 孩子 是 你 妹妹 吗 ？",
+          "meaning": "Is this girl your younger sister?",
+          "targets": "孩子 妹妹",
+          "patterns": "G-shi G-ma G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "是，她是我妹妹，她十八岁。",
+          "words": "是 ， 她 是 我 妹妹 ， 她 十 八 岁 。",
+          "meaning": "Yes, she is my younger sister; she is eighteen.",
+          "targets": "妹妹 岁",
+          "patterns": "G-shi G-personal-pronoun G-numeral G-measure G-number-phrase G-time-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "她有男朋友吗？",
+          "words": "她 有 男朋友 吗 ？",
+          "meaning": "Does she have a boyfriend?",
+          "targets": "男朋友",
+          "patterns": "G-ma G-personal-pronoun G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "有，她有男朋友。",
+          "words": "有 ， 她 有 男朋友 。",
+          "meaning": "Yes, she has a boyfriend.",
+          "targets": "男朋友",
+          "patterns": "G-personal-pronoun G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你呢？你有没有姐姐？",
+          "words": "你 呢 ？ 你 有 没有 姐姐 ？",
+          "meaning": "And you? Do you have an older sister?",
+          "targets": "姐姐",
+          "patterns": "G-ne G-personal-pronoun G-meiyou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "我没有姐姐，我有一个弟弟。",
+          "words": "我 没有 姐姐 ， 我 有 一 个 弟弟 。",
+          "meaning": "I don't have an older sister; I have a younger brother.",
+          "targets": "姐姐 弟弟",
+          "patterns": "G-personal-pronoun G-numeral G-measure G-number-phrase G-meiyou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我弟弟十岁，他还是小朋友。",
+          "words": "我 弟弟 十 岁 ， 他 还 是 小朋友 。",
+          "meaning": "My younger brother is ten; he is still a child.",
+          "targets": "弟弟 岁",
+          "patterns": "G-shi G-hai G-adverbial G-personal-pronoun G-numeral G-measure G-number-phrase G-time-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "你的家人都好吗？",
+          "words": "你 的 家人 都 好 吗 ？",
+          "meaning": "Is everyone in your family well?",
+          "targets": "家人",
+          "patterns": "G-ye-dou G-adverbial G-ma G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "都很好，谢谢！",
+          "words": "都 很 好 ， 谢谢 ！",
+          "meaning": "They are all very well, thank you!",
+          "targets": "都 很 好 谢谢",
+          "patterns": "G-ye-dou G-adverbial G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         }
       ],
       "questions": [
         {
           "id": "family-q1",
           "kind": "choice",
-          "prompt": "In the story, who has a girlfriend?",
-          "options": "爸爸 / 妈妈 / 哥哥 / 妹妹",
-          "answers": "哥哥",
-          "words": "爸爸 妈妈 哥哥 妹妹",
-          "why": "The story says 哥哥二十岁，他有女朋友: it is the older brother. The father and the mother are doctors, and the younger sister is ten."
+          "prompt": "In the story, who is the little boy in the photo?",
+          "options": "哥哥的儿子 / 哥哥的弟弟 / 姐姐的儿子 / 姐姐的弟弟",
+          "answers": "哥哥的儿子",
+          "words": "哥哥 的 儿子 弟弟 姐姐",
+          "why": "Wang Hong says 他是我哥哥的儿子: her older brother's son. 的 links the owner (哥哥) to the person (儿子)."
         },
         {
           "id": "family-q2",
           "kind": "choice",
-          "prompt": "In the story, how old is the younger sister?",
-          "options": "十岁 / 二十岁 / 十二岁 / 两岁",
-          "answers": "十岁",
-          "words": "十 二 两 岁",
-          "why": "The story says 妹妹十岁. 二十岁 is the older brother's age, and in a number 二 is 二, never 两 (两岁 is two years old)."
+          "prompt": "In the story, how old is Wang Hong's younger sister?",
+          "options": "十八岁 / 十岁 / 三岁 / 五岁",
+          "answers": "十八岁",
+          "words": "十 八 岁 三 五",
+          "why": "她是我妹妹，她十八岁: eighteen. Ten is Li Ming's younger brother, and three and five are the brother's children."
         },
         {
           "id": "family-q3",
+          "kind": "choice",
+          "prompt": "In the story, what does Wang Hong's father do?",
+          "options": "老师 / 医生 / 学生",
+          "answers": "老师",
+          "words": "老师 医生 学生",
+          "why": "我爸爸是老师，妈妈是医生: the father is a teacher and the mother a doctor."
+        },
+        {
+          "id": "family-q4",
           "kind": "typed",
-          "prompt": "Write in characters: My father is a doctor.",
+          "prompt": "In the story, Li Ming has no older sister. Who does he have? Write the word in characters.",
           "options": "",
-          "answers": "我爸爸是医生|爸爸是医生",
-          "words": "我 爸爸 是 医生",
-          "why": "Family words like 爸爸 follow 我 without 的: 我爸爸. 是 links the person to the job: 是医生."
+          "answers": "弟弟|一个弟弟",
+          "words": "弟弟 一 个",
+          "why": "Li Ming says 我没有姐姐，我有一个弟弟: a younger brother. 哥哥 is an older brother."
+        },
+        {
+          "id": "family-q5",
+          "kind": "typed",
+          "prompt": "Write in characters: My mother is a doctor.",
+          "options": "",
+          "answers": "我妈妈是医生|我的妈妈是医生|妈妈是医生|我妈妈是医生。|我的妈妈是医生。",
+          "words": "我 妈妈 是 医生 的",
+          "why": "是 joins the person and the job: 我妈妈是医生. With family words 的 is usually left out."
         }
       ],
       "contrasts": [
@@ -12080,103 +13401,218 @@
       ],
       "story": [
         {
-          "text": "今天是五月三号，星期天。",
-          "words": "今天 是 五 月 三 号 ， 星期天 。",
-          "meaning": "Today is Sunday, the third of May.",
-          "targets": "今天 是 五 月 三 号 星期天",
-          "patterns": "G-date G-shi G-time G-numeral G-time-measure G-number-phrase",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "昨天是星期六，明天是星期一。",
-          "words": "昨天 是 星期 六 ， 明天 是 星期 一 。",
-          "meaning": "Yesterday was Saturday, and tomorrow is Monday.",
-          "targets": "昨天 是 星期 六 明天 一",
-          "patterns": "G-date G-shi G-time G-numeral",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "星期天我很高兴。",
-          "words": "星期天 我 很 高兴 。",
-          "meaning": "On Sundays I am happy.",
-          "targets": "星期天 我 很 高兴",
-          "patterns": "G-date G-hen G-subject-predicate",
+          "text": "喂，王红，你好！",
+          "words": "喂 ， ~王红:wánghóng ， 你好 ！",
+          "meaning": "Hello, Wang Hong!",
+          "targets": "喂 你好",
+          "patterns": "G-interjection",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "星期一我不高兴。",
-          "words": "星期 一 我 不 高兴 。",
-          "meaning": "On Mondays I am not happy.",
-          "targets": "星期 一 我 不 高兴",
-          "patterns": "G-bu G-date G-numeral G-subject-predicate",
+          "text": "你好，李明！",
+          "words": "你好 ， ~李明:lǐmíng ！",
+          "meaning": "Hello, Li Ming!",
+          "targets": "你好",
+          "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "今年是二零二六年，去年是二零二五年。",
-          "words": "今年 是 二 零 二 六 年 ， 去年 是 二 零 二 五 年 。",
-          "meaning": "This year is 2026, and last year was 2025.",
-          "targets": "今年 是 二 零 六 年 去年 五",
-          "patterns": "G-date G-shi G-time G-numeral G-time-measure G-number-phrase",
+          "text": "今天是几号？",
+          "words": "今天 是 几 号 ？",
+          "meaning": "What is the date today?",
+          "targets": "今天 号",
+          "patterns": "G-shi G-question-word G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "今天是十月九号。",
+          "words": "今天 是 十 月 九 号 。",
+          "meaning": "Today is the ninth of October.",
+          "targets": "今天 月 号",
+          "patterns": "G-shi G-numeral G-time G-date G-time-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "今天是星期四吧？",
+          "words": "今天 是 星期 四 吧 ？",
+          "meaning": "Today is Thursday, isn't it?",
+          "targets": "今天 星期",
+          "patterns": "G-shi G-ba G-numeral G-time G-date",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "不是，今天是星期五。昨天是星期四。",
+          "words": "不 是 ， 今天 是 星期 五 。 昨天 是 星期 四 。",
+          "meaning": "No, today is Friday. Yesterday was Thursday.",
+          "targets": "今天 星期 昨天",
+          "patterns": "G-shi G-bu G-adverbial G-numeral G-time G-date",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "明年是二零二七年。",
-          "words": "明年 是 二 零 二 七 年 。",
-          "meaning": "Next year is 2027.",
-          "targets": "明年 是 二 零 七 年",
-          "patterns": "G-date G-shi G-time G-numeral G-time-measure G-number-phrase",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
+          "text": "明天是星期六，我们明天见，好吗？",
+          "words": "明天 是 星期 六 ， 我们 明天 见 ， 好 吗 ？",
+          "meaning": "Tomorrow is Saturday. Shall we meet tomorrow?",
+          "targets": "明天 星期",
+          "patterns": "G-shi G-ma G-personal-pronoun G-numeral G-time G-date",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "明天是五月四号。",
-          "words": "明天 是 五 月 四 号 。",
-          "meaning": "Tomorrow is the fourth of May.",
-          "targets": "明天 是 五 月 四 号",
-          "patterns": "G-date G-shi G-time G-numeral G-time-measure G-number-phrase",
+          "text": "对不起，明天不太好。星期天怎么样？",
+          "words": "对不起 ， 明天 不 太 好 。 星期天 怎么样 ？",
+          "meaning": "Sorry, tomorrow is not so good. How about Sunday?",
+          "targets": "明天 星期天",
+          "patterns": "G-bu G-adverbial G-hen G-question-word G-time G-date",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "星期天是几号？",
+          "words": "星期天 是 几 号 ？",
+          "meaning": "What date is Sunday?",
+          "targets": "星期天 号",
+          "patterns": "G-shi G-question-word G-time G-date",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "星期天是十月十一号。",
+          "words": "星期天 是 十 月 十 一 号 。",
+          "meaning": "Sunday is the eleventh of October.",
+          "targets": "星期天 月 号",
+          "patterns": "G-shi G-numeral G-time G-date G-time-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "十月十一号？",
+          "words": "十 月 十 一 号 ？",
+          "meaning": "The eleventh of October?",
+          "targets": "月 号",
+          "patterns": "G-numeral G-date G-time-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我们是去年十月十一号认识的！",
+          "words": "我们 是 去年 十 月 十 一 号 认识 的 ！",
+          "meaning": "We met on the eleventh of October last year!",
+          "targets": "去年 月 号",
+          "patterns": "G-shi G-de G-personal-pronoun G-numeral G-time G-date G-time-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "是！去年十月十一号是星期六。",
+          "words": "是 ！ 去年 十 月 十 一 号 是 星期 六 。",
+          "meaning": "Yes! Last year the eleventh of October was a Saturday.",
+          "targets": "去年 月 号 星期",
+          "patterns": "G-shi G-numeral G-time G-date G-time-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "今年十月十一号是星期天。",
+          "words": "今年 十 月 十 一 号 是 星期天 。",
+          "meaning": "This year the eleventh of October is a Sunday.",
+          "targets": "今年 月 号 星期天",
+          "patterns": "G-shi G-numeral G-time G-date G-time-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "好，我们星期天见！",
+          "words": "好 ， 我们 星期天 见 ！",
+          "meaning": "Good, let's meet on Sunday!",
+          "targets": "星期天",
+          "patterns": "G-personal-pronoun G-time G-date",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "星期天见！",
+          "words": "星期天 见 ！",
+          "meaning": "See you on Sunday!",
+          "targets": "星期天",
+          "patterns": "G-time G-date",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         }
       ],
       "questions": [
         {
           "id": "days-dates-q1",
           "kind": "choice",
-          "prompt": "In the story, what is the date tomorrow?",
-          "options": "五月三号 / 五月四号 / 五月二号 / 六月四号",
-          "answers": "五月四号",
-          "words": "五 月 三 号 四 二 六",
-          "why": "The last line says 明天是五月四号. Today is the third (今天是五月三号) and yesterday was the second."
+          "prompt": "In the story, what is the date today?",
+          "options": "十月九号 / 十月十号 / 十月十一号 / 九月十号",
+          "answers": "十月九号",
+          "words": "十 月 九 号 一",
+          "why": "Wang Hong says 今天是十月九号: the month (十月, October) comes before the day (九号)."
         },
         {
           "id": "days-dates-q2",
           "kind": "choice",
-          "prompt": "In the story, on which day of the week is the speaker not happy?",
-          "options": "星期天 / 星期一 / 星期六 / 星期二",
-          "answers": "星期一",
-          "words": "星期 星期天 一 六 二",
-          "why": "The story says 星期一我不高兴: on Monday. On Sundays (星期天) the speaker is happy, and Saturday is only yesterday."
+          "prompt": "In the story, on which day do they decide to meet?",
+          "options": "星期天 / 星期六 / 星期五 / 星期四",
+          "answers": "星期天",
+          "words": "星期天 星期 六 五 四",
+          "why": "Saturday (星期六) is not so good for Wang Hong, so they meet on Sunday: 我们星期天见."
         },
         {
           "id": "days-dates-q3",
+          "kind": "choice",
+          "prompt": "In the story, when did Li Ming and Wang Hong meet for the first time?",
+          "options": "去年 / 今年 / 明年",
+          "answers": "去年",
+          "words": "去年 今年 明年",
+          "why": "Li Ming says 我们是去年十月十一号认识的: last year. 今年 is this year and 明年 next year."
+        },
+        {
+          "id": "days-dates-q4",
           "kind": "typed",
-          "prompt": "Write in characters: Today is Tuesday.",
+          "prompt": "Write in characters: Yesterday was Wednesday.",
           "options": "",
-          "answers": "今天是星期二",
-          "words": "今天 是 星期 二",
-          "why": "A weekday is 星期 and a number: 星期二. Put the time word first: 今天是星期二."
+          "answers": "昨天是星期三|昨天星期三|昨天是星期三。|昨天星期三。",
+          "words": "昨天 是 星期 三",
+          "why": "昨天 is yesterday, and the weekdays count from Monday: 星期一, 星期二, 星期三."
         }
       ],
       "contrasts": [
@@ -12991,103 +14427,204 @@
       ],
       "story": [
         {
-          "text": "朋友，请问，现在是几点？",
-          "words": "朋友 ， 请问 ， 现在 是 几 点 ？",
-          "meaning": "Friend, excuse me, what time is it now?",
-          "targets": "朋友 请问 现在 是 几 点",
-          "patterns": "G-clock G-question-word G-shi G-time G-time-measure",
+          "text": "喂，王红！星期天我们什么时候见？",
+          "words": "喂 ， ~王红:wánghóng ！ 星期天 我们 什么 时候 见 ？",
+          "meaning": "Hello, Wang Hong! When shall we meet on Sunday?",
+          "targets": "时候",
+          "patterns": "G-interjection G-question-word G-personal-pronoun G-time G-date",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "十点，好吗？",
+          "words": "十 点 ， 好 吗 ？",
+          "meaning": "Ten o'clock, OK?",
+          "targets": "点",
+          "patterns": "G-ma G-numeral G-clock G-time-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "十点不太好。十点半怎么样？",
+          "words": "十 点 不 太 好 。 十 点 半 怎么样 ？",
+          "meaning": "Ten is not so good. How about half past ten?",
+          "targets": "点 半",
+          "patterns": "G-bu G-adverbial G-hen G-question-word G-numeral G-clock G-time-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "好，这个时间很好。十点半见！",
+          "words": "好 ， 这个 时间 很 好 。 十 点 半 见 ！",
+          "meaning": "Good, that time is fine. See you at half past ten!",
+          "targets": "时间 点 半",
+          "patterns": "G-hen G-demonstrative G-numeral G-clock G-time-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "星期天。现在是十点半。",
+          "words": "星期天 。 现在 是 十 点 半 。",
+          "meaning": "Sunday. It is half past ten now.",
+          "targets": "现在 点 半",
+          "patterns": "G-shi G-numeral G-time G-date G-clock G-time-measure",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "现在是三点十分。",
-          "words": "现在 是 三 点 十 分 。",
-          "meaning": "It is ten past three.",
-          "targets": "现在 是 三 点 十 分",
-          "patterns": "G-clock G-shi G-time G-numeral G-time-measure G-number-phrase",
+          "text": "现在十点四十分，王红呢？",
+          "words": "现在 十 点 四 十 分 ， ~王红:wánghóng 呢 ？",
+          "meaning": "It is ten forty now. Where is Wang Hong?",
+          "targets": "现在 点 分",
+          "patterns": "G-ne G-numeral G-time G-clock G-time-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "phrase",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "现在是十点五十分。",
+          "words": "现在 是 十 点 五 十 分 。",
+          "meaning": "Now it is ten fifty.",
+          "targets": "现在 点 分",
+          "patterns": "G-shi G-numeral G-time G-clock G-time-measure",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "半小时，好吗？",
-          "words": "半 小时 ， 好 吗 ？",
-          "meaning": "Half an hour, all right?",
-          "targets": "半 小时 好",
-          "patterns": "G-clock G-ma G-numeral G-number-phrase",
+          "text": "喂，王红！现在是十点五十分！",
+          "words": "喂 ， ~王红:wánghóng ！ 现在 是 十 点 五 十 分 ！",
+          "meaning": "Hello, Wang Hong! It's ten fifty now!",
+          "targets": "现在 点 分",
+          "patterns": "G-shi G-interjection G-numeral G-time G-clock G-time-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "对不起！五分钟，好吗？",
+          "words": "对不起 ！ 五 分钟 ， 好 吗 ？",
+          "meaning": "Sorry! Five minutes, OK?",
+          "targets": "分钟",
+          "patterns": "G-ma G-numeral",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "三点半，这个时间很好。",
-          "words": "三 点 半 ， 这个 时间 很 好 。",
-          "meaning": "Half past three, that time is very good.",
-          "targets": "三 点 半 这个 时间 很 好",
-          "patterns": "G-clock G-demonstrative G-hen G-time G-numeral G-time-measure G-number-phrase",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "好，谢谢！",
-          "words": "好 ， 谢谢 ！",
-          "meaning": "Good, thank you!",
-          "targets": "好 谢谢",
+          "text": "好，没关系。",
+          "words": "好 ， 没关系 。",
+          "meaning": "OK, never mind.",
+          "targets": "好 没关系",
           "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "不客气。",
-          "words": "不客气 。",
-          "meaning": "You are welcome.",
-          "targets": "不客气",
-          "patterns": "",
+          "text": "现在是十一点。",
+          "words": "现在 是 十 一 点 。",
+          "meaning": "Now it is eleven o'clock.",
+          "targets": "现在 点",
+          "patterns": "G-shi G-numeral G-time G-clock G-time-measure",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
         },
         {
-          "text": "再见！",
-          "words": "再见 ！",
-          "meaning": "Goodbye!",
-          "targets": "再见",
+          "text": "李明！对不起，对不起！",
+          "words": "~李明:lǐmíng ！ 对不起 ， 对不起 ！",
+          "meaning": "Li Ming! Sorry, sorry!",
+          "targets": "对不起",
           "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "没事。半小时，没关系！",
+          "words": "没事 。 半 小时 ， 没关系 ！",
+          "meaning": "It's nothing. Half an hour, never mind!",
+          "targets": "半 小时",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "谢谢你！你真好！",
+          "words": "谢谢 你 ！ 你 真 好 ！",
+          "meaning": "Thank you! You are so kind!",
+          "targets": "谢谢 你 真 好",
+          "patterns": "G-hen G-personal-pronoun G-exclamation",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "不客气。我们是朋友！",
+          "words": "不客气 。 我们 是 朋友 ！",
+          "meaning": "You're welcome. We are friends!",
+          "targets": "不客气 我们 是 朋友",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         }
       ],
       "questions": [
         {
           "id": "clock-time-q1",
           "kind": "choice",
-          "prompt": "In the story, what time is it now?",
-          "options": "三点十分 / 三点半 / 十点十分 / 三点二十分",
-          "answers": "三点十分",
-          "words": "三 点 十 分 半 二",
-          "why": "The friend asks 现在是几点？ and the answer is 现在是三点十分. 三点半 is the time they agree on later."
+          "prompt": "In the story, at what time do they agree to meet?",
+          "options": "十点半 / 十点 / 十一点 / 十一点半",
+          "answers": "十点半",
+          "words": "十 点 半 一",
+          "why": "Wang Hong first says 十点, Li Ming asks for 十点半 (half past ten), and she agrees: 十点半见."
         },
         {
           "id": "clock-time-q2",
           "kind": "choice",
-          "prompt": "At what time do the two friends decide on in the story?",
-          "options": "三点 / 三点十分 / 三点半 / 四点半",
-          "answers": "三点半",
-          "words": "三 点 十 分 半 四",
-          "why": "The friends decide on 三点半, half past three, and say the time is 很好. 三点十分 is the time at the start of the story."
+          "prompt": "In the story, at what time does Wang Hong arrive?",
+          "options": "十一点 / 十点半 / 十点五十分 / 十点五分",
+          "answers": "十一点",
+          "words": "十 一 点 半 五 分",
+          "why": "At 十点五十分 Li Ming phones her, and she arrives when 现在是十一点: eleven o'clock."
         },
         {
           "id": "clock-time-q3",
+          "kind": "choice",
+          "prompt": "How much time does Wang Hong ask for on the phone?",
+          "options": "五分钟 / 五十分钟 / 半小时 / 十分钟",
+          "answers": "五分钟",
+          "words": "五 分钟 十 半 小时",
+          "why": "She says 五分钟，好吗？: five minutes. 分钟 counts minutes, while 分 in 十点五十分 tells the clock time."
+        },
+        {
+          "id": "clock-time-q4",
           "kind": "typed",
-          "prompt": "Write in characters: It is half past three now.",
+          "prompt": "Write in characters: What time is it now?",
           "options": "",
-          "answers": "现在是三点半|现在三点半|现在是三点三十分",
-          "words": "现在 是 三 点 半 十 分",
-          "why": "Clock time is the number and 点: 三点. Half past is 半 after 点: 三点半. There is no 个 between 三 and 点."
+          "answers": "现在几点|现在是几点|现在几点？|现在是几点？",
+          "words": "现在 几 点 是",
+          "why": "几 asks for the number, so 几点 asks for the hour; 现在 (now) comes first."
         }
       ],
       "contrasts": [
@@ -13872,113 +15409,248 @@
       ],
       "story": [
         {
-          "text": "现在是早上七点。",
-          "words": "现在 是 早上 七 点 。",
-          "meaning": "It is seven in the early morning.",
-          "targets": "现在 是 早上 七 点",
-          "patterns": "G-clock G-shi G-time G-numeral G-time-measure G-number-phrase",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
+          "text": "星期一早上，七点五十分。",
+          "words": "星期 一 早上 ， 七 点 五 十 分 。",
+          "meaning": "Monday morning, ten to eight.",
+          "targets": "早上",
+          "patterns": "G-numeral G-time G-date G-clock G-time-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "phrase"
         },
         {
           "text": "老师，早！",
           "words": "老师 ， 早 ！",
-          "meaning": "Good morning, teacher!",
-          "targets": "老师 早",
+          "meaning": "Morning, teacher!",
+          "targets": "早",
           "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "现在是上午十点。",
-          "words": "现在 是 上午 十 点 。",
-          "meaning": "It is ten in the morning.",
-          "targets": "现在 是 上午 十 点",
-          "patterns": "G-clock G-shi G-time G-numeral G-time-measure G-number-phrase",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "同学们，上午好！",
-          "words": "同学 们 ， 上午 好 ！",
-          "meaning": "Good morning, class!",
-          "targets": "同学 上午 好",
-          "patterns": "G-time G-suffix",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
+          "text": "李明，早上好！你今天很早！",
+          "words": "~李明:lǐmíng ， 早上 好 ！ 你 今天 很 早 ！",
+          "meaning": "Good morning, Li Ming! You are early today!",
+          "targets": "早上 早",
+          "patterns": "G-hen G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "老师"
         },
         {
           "text": "现在是中午十二点。",
           "words": "现在 是 中午 十 二 点 。",
-          "meaning": "It is twelve noon.",
-          "targets": "现在 是 中午 十 二 点",
-          "patterns": "G-clock G-shi G-time G-numeral G-time-measure G-number-phrase",
+          "meaning": "Now it is twelve noon.",
+          "targets": "中午",
+          "patterns": "G-shi G-numeral G-time G-clock G-time-measure",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "现在是下午三点半，是白天。",
-          "words": "现在 是 下午 三 点 半 ， 是 白天 。",
-          "meaning": "It is half past three in the afternoon, and it is daytime.",
-          "targets": "现在 是 下午 三 点 半 白天",
-          "patterns": "G-clock G-shi G-time G-numeral G-time-measure G-number-phrase",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "现在是晚上九点，很晚。",
-          "words": "现在 是 晚上 九 点 ， 很 晚 。",
-          "meaning": "It is nine in the evening, and it is very late.",
-          "targets": "现在 是 晚上 九 点 很 晚",
-          "patterns": "G-clock G-hen G-shi G-time G-numeral G-time-measure G-number-phrase",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "老师，晚上好！",
-          "words": "老师 ， 晚上 好 ！",
-          "meaning": "Good evening, teacher!",
-          "targets": "老师 晚上 好",
+          "text": "李明，中午好！",
+          "words": "~李明:lǐmíng ， 中午 好 ！",
+          "meaning": "Hi, Li Ming!",
+          "targets": "中午",
           "patterns": "G-time",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "我们明天见，好吗？",
+          "words": "我们 明天 见 ， 好 吗 ？",
+          "meaning": "Shall we meet tomorrow?",
+          "targets": "我们 明天 见 好",
+          "patterns": "G-ma G-personal-pronoun G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "好！明天什么时候？",
+          "words": "好 ！ 明天 什么 时候 ？",
+          "meaning": "Sure! When tomorrow?",
+          "targets": "好 明天 什么 时候",
+          "patterns": "G-question-word G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "明天早上六点。",
+          "words": "明天 早上 六 点 。",
+          "meaning": "Tomorrow at six in the morning.",
+          "targets": "早上",
+          "patterns": "G-numeral G-time G-clock G-time-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "早上六点？很早！",
+          "words": "早上 六 点 ？ 很 早 ！",
+          "meaning": "Six in the morning? That's early!",
+          "targets": "早上 早",
+          "patterns": "G-hen G-numeral G-time G-clock G-time-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "上午十点怎么样？",
+          "words": "上午 十 点 怎么样 ？",
+          "meaning": "How about ten in the morning?",
+          "targets": "上午",
+          "patterns": "G-question-word G-numeral G-time G-clock G-time-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "上午不太好。下午呢？",
+          "words": "上午 不 太 好 。 下午 呢 ？",
+          "meaning": "The morning is not so good. What about the afternoon?",
+          "targets": "上午 下午",
+          "patterns": "G-bu G-adverbial G-hen G-ne G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "下午不太好。晚上呢？",
+          "words": "下午 不 太 好 。 晚上 呢 ？",
+          "meaning": "The afternoon is not so good. What about the evening?",
+          "targets": "下午 晚上",
+          "patterns": "G-bu G-adverbial G-hen G-ne G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "晚上九点很晚。",
+          "words": "晚上 九 点 很 晚 。",
+          "meaning": "Nine in the evening is late.",
+          "targets": "晚上 晚",
+          "patterns": "G-hen G-numeral G-time G-clock G-time-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "好，明天中午见，好吗？",
+          "words": "好 ， 明天 中午 见 ， 好 吗 ？",
+          "meaning": "All right, let's meet tomorrow at noon, OK?",
+          "targets": "中午",
+          "patterns": "G-ma G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "好，中午十二点见！",
+          "words": "好 ， 中午 十 二 点 见 ！",
+          "meaning": "OK, see you at twelve noon!",
+          "targets": "中午",
+          "patterns": "G-numeral G-time G-clock G-time-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "晚上十一点。",
+          "words": "晚上 十 一 点 。",
+          "meaning": "Eleven in the evening.",
+          "targets": "晚上",
+          "patterns": "G-numeral G-time G-clock G-time-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        },
+        {
+          "text": "喂，李明，现在很晚，对不起！",
+          "words": "喂 ， ~李明:lǐmíng ， 现在 很 晚 ， 对不起 ！",
+          "meaning": "Hello, Li Ming, it's late now, sorry!",
+          "targets": "晚",
+          "patterns": "G-hen G-interjection G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "明天中午见！",
+          "words": "明天 中午 见 ！",
+          "meaning": "See you tomorrow at noon!",
+          "targets": "中午",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "好，明天见！",
+          "words": "好 ， 明天 见 ！",
+          "meaning": "OK, see you tomorrow!",
+          "targets": "好 明天 见",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         }
       ],
       "questions": [
         {
           "id": "parts-of-day-q1",
           "kind": "choice",
-          "prompt": "In the story, which part of the day is it at half past three?",
-          "options": "上午 / 下午 / 中午 / 晚上",
-          "answers": "下午",
-          "words": "上午 下午 中午 晚上",
-          "why": "The story says 现在是下午三点半: half past three is in the afternoon (下午). 上午 is the morning, and 晚上 comes at nine."
+          "prompt": "In the story, when do Li Ming and Wang Hong decide to meet?",
+          "options": "明天中午 / 明天早上 / 明天晚上 / 明天下午",
+          "answers": "明天中午",
+          "words": "明天 中午 早上 晚上 下午",
+          "why": "Early morning is too early, the morning and the afternoon do not suit, and the evening is late, so they settle on 明天中午: tomorrow at noon."
         },
         {
           "id": "parts-of-day-q2",
           "kind": "choice",
-          "prompt": "In the story, when is it very late?",
-          "options": "早上 / 中午 / 下午 / 晚上",
-          "answers": "晚上",
-          "words": "早上 中午 下午 晚上",
-          "why": "The story says 现在是晚上九点，很晚: it is late in the evening (晚上). 早上 is early, which is 早."
+          "prompt": "What does Li Ming think about six in the morning?",
+          "options": "It is early. / It is late. / It is a good time.",
+          "answers": "It is early.",
+          "words": "",
+          "why": "He says 早上六点？很早！: 早 means early. 晚 would be late."
         },
         {
           "id": "parts-of-day-q3",
+          "kind": "choice",
+          "prompt": "In the story, at what time does Wang Hong phone Li Ming?",
+          "options": "晚上十一点 / 晚上九点 / 上午十一点 / 上午九点",
+          "answers": "晚上十一点",
+          "words": "晚上 十 一 点 九 上午",
+          "why": "The last scene is 晚上十一点, eleven in the evening, and she says 现在很晚: it is late."
+        },
+        {
+          "id": "parts-of-day-q4",
           "kind": "typed",
-          "prompt": "Write in characters: It is the afternoon now.",
+          "prompt": "Write in characters: Good evening!",
           "options": "",
-          "answers": "现在是下午|现在下午",
-          "words": "现在 是 下午",
-          "why": "A part of the day is a time word and comes after 现在 and 是: 现在是下午."
+          "answers": "晚上好|晚上好！",
+          "words": "晚上 好",
+          "why": "晚上 is the evening, and greetings put the time first: 早上好, 中午好, 晚上好."
         }
       ],
       "contrasts": [
@@ -15047,103 +16719,248 @@
       ],
       "story": [
         {
-          "text": "我是学生，我学习汉语。",
-          "words": "我 是 学生 ， 我 学习 汉语 。",
-          "meaning": "I am a student, and I study Chinese.",
-          "targets": "我 是 学生 学习 汉语",
-          "patterns": "G-shi",
+          "text": "大卫，你好！你今天做什么？",
+          "words": "~大卫:dàwèi ， 你好 ！ 你 今天 做 什么 ？",
+          "meaning": "Hello, David! What are you doing today?",
+          "targets": "做",
+          "patterns": "G-question-word G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我学习汉语。",
+          "words": "我 学习 汉语 。",
+          "meaning": "I'm studying Chinese.",
+          "targets": "学习",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "你和谁学习汉语？",
+          "words": "你 和 谁 学习 汉语 ？",
+          "meaning": "Who do you study Chinese with?",
+          "targets": "学习",
+          "patterns": "G-question-word G-personal-pronoun G-prep-object",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我和王老师学习。",
+          "words": "我 和 ~王:wáng 老师 学习 。",
+          "meaning": "I study with Teacher Wang.",
+          "targets": "学习",
+          "patterns": "G-personal-pronoun G-prep-object",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "王老师？我认识她！她也是我的老师。",
+          "words": "~王:wáng 老师 ？ 我 认识 她 ！ 她 也 是 我 的 老师 。",
+          "meaning": "Teacher Wang? I know her! She is my teacher too.",
+          "targets": "老师 我 认识 她 也 是",
+          "patterns": "G-shi G-ye-dou G-adverbial G-de G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "你工作吗？",
+          "words": "你 工作 吗 ？",
+          "meaning": "Do you work?",
+          "targets": "工作",
+          "patterns": "G-ma G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "不工作，我是学生。",
+          "words": "不 工作 ， 我 是 学生 。",
+          "meaning": "No, I'm a student.",
+          "targets": "工作",
+          "patterns": "G-shi G-bu G-adverbial G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "你和谁住？",
+          "words": "你 和 谁 住 ？",
+          "meaning": "Who do you live with?",
+          "targets": "住",
+          "patterns": "G-question-word G-personal-pronoun G-prep-object",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "我和张伟住，他也是学生。",
+          "words": "我 和 ~张伟:zhāngwěi 住 ， 他 也 是 学生 。",
+          "meaning": "I live with Zhang Wei; he is a student too.",
+          "targets": "住",
+          "patterns": "G-shi G-ye-dou G-adverbial G-parallel-clause G-personal-pronoun G-prep-object",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "你明天晚上来，好吗？我们说汉语！",
+          "words": "你 明天 晚上 来 ， 好 吗 ？ 我们 说 汉语 ！",
+          "meaning": "Come tomorrow evening, OK? We'll speak Chinese!",
+          "targets": "来",
+          "patterns": "G-ma G-personal-pronoun G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "好！我几点去？",
+          "words": "好 ！ 我 几 点 去 ？",
+          "meaning": "Great! What time shall I come?",
+          "targets": "去",
+          "patterns": "G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "晚上七点。",
+          "words": "晚上 七 点 。",
+          "meaning": "Seven in the evening.",
+          "targets": "晚上 七 点",
+          "patterns": "G-numeral G-time G-clock G-time-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "晚上七点，大卫来了。",
+          "words": "晚上 七 点 ， ~大卫:dàwèi 来 了 。",
+          "meaning": "At seven in the evening, David came.",
+          "targets": "来",
+          "patterns": "G-le G-numeral G-time G-clock G-time-measure",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "我的朋友是中国人，他是医生。",
-          "words": "我 的 朋友 是 中国 人 ， 他 是 医生 。",
-          "meaning": "My friend is Chinese, and he is a doctor.",
-          "targets": "我 朋友 是 中国 人 他 医生",
-          "patterns": "G-de G-shi",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
+          "text": "大卫，你看，这是张伟。",
+          "words": "~大卫:dàwèi ， 你 看 ， 这 是 ~张伟:zhāngwěi 。",
+          "meaning": "David, look, this is Zhang Wei.",
+          "targets": "看",
+          "patterns": "G-shi G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "他明天来，我很高兴。",
-          "words": "他 明天 来 ， 我 很 高兴 。",
-          "meaning": "He is coming tomorrow, and I am very happy.",
-          "targets": "他 明天 来 我 很 高兴",
-          "patterns": "G-hen G-time",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
+          "text": "你好，大卫！很高兴认识你！",
+          "words": "你好 ， ~大卫:dàwèi ！ 很 高兴 认识 你 ！",
+          "meaning": "Hello, David! Nice to meet you!",
+          "targets": "你好 很 高兴 认识 你",
+          "patterns": "G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
         },
         {
-          "text": "他说汉语，我听。",
-          "words": "他 说 汉语 ， 我 听 。",
-          "meaning": "He speaks Chinese, and I listen.",
-          "targets": "他 说 汉语 我 听",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
+          "text": "我也很高兴认识你！",
+          "words": "我 也 很 高兴 认识 你 ！",
+          "meaning": "Nice to meet you too!",
+          "targets": "我 也 很 高兴 认识 你",
+          "patterns": "G-ye-dou G-adverbial G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
         },
         {
-          "text": "朋友，请喝！",
-          "words": "朋友 ， 请 喝 ！",
-          "meaning": "Friend, please have a drink!",
-          "targets": "朋友 请 喝",
-          "patterns": "G-imperative",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
+          "text": "我们说汉语吧！你说，我们听。",
+          "words": "我们 说 汉语 吧 ！ 你 说 ， 我们 听 。",
+          "meaning": "Let's speak Chinese! You talk, and we listen.",
+          "targets": "听",
+          "patterns": "G-ba G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
         },
         {
-          "text": "他说谢谢。",
-          "words": "他 说 谢谢 。",
-          "meaning": "He says thank you.",
-          "targets": "他 说 谢谢",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "明年我去中国。",
-          "words": "明年 我 去 中国 。",
-          "meaning": "Next year I am going to China.",
-          "targets": "明年 我 去 中国",
-          "patterns": "G-time",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
+          "text": "大卫，你的汉语很好！",
+          "words": "~大卫:dàwèi ， 你 的 汉语 很 好 ！",
+          "meaning": "David, your Chinese is very good!",
+          "targets": "你 汉语 很 好",
+          "patterns": "G-hen G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         }
       ],
       "questions": [
         {
           "id": "everyday-actions-q1",
           "kind": "choice",
-          "prompt": "In the story, when does the friend come?",
-          "options": "明天 / 今天 / 昨天 / 明年",
-          "answers": "明天",
-          "words": "明天 今天 昨天 明年",
-          "why": "The story says 他明天来: he comes tomorrow. 明年 is when the speaker goes to China."
+          "prompt": "In the story, what is Zhang Wei?",
+          "options": "学生 / 老师 / 医生",
+          "answers": "学生",
+          "words": "学生 老师 医生",
+          "why": "Li Ming says 我和张伟住，他也是学生: Zhang Wei is a student too. Teacher Wang is the teacher of David and Li Ming."
         },
         {
           "id": "everyday-actions-q2",
           "kind": "choice",
-          "prompt": "In the story, what does the speaker do next year?",
-          "options": "去中国 / 来中国 / 学习汉语 / 说汉语",
-          "answers": "去中国",
-          "words": "去 来 中国 学习 汉语 说",
-          "why": "The last line says 明年我去中国: the speaker goes to China next year. 学习汉语 is what the speaker does now."
+          "prompt": "In the story, who does Li Ming live with?",
+          "options": "Zhang Wei / David / Teacher Wang",
+          "answers": "Zhang Wei",
+          "words": "",
+          "why": "Li Ming says 我和张伟住: 和 is with, and 住 is to live."
         },
         {
           "id": "everyday-actions-q3",
+          "kind": "choice",
+          "prompt": "In the story, at what time does David come?",
+          "options": "晚上七点 / 早上七点 / 晚上十点 / 早上十点",
+          "answers": "晚上七点",
+          "words": "晚上 七 点 早上 十",
+          "why": "Li Ming asks him to come 明天晚上, and the time is 晚上七点: seven in the evening."
+        },
+        {
+          "id": "everyday-actions-q4",
           "kind": "typed",
-          "prompt": "Write in characters: I study Chinese.",
+          "prompt": "In the story, what does David study? Write it in characters.",
           "options": "",
-          "answers": "我学习汉语|我学习中文",
-          "words": "我 学习 汉语 中文",
-          "why": "学习 is the verb and the language follows it: 我学习汉语. A time word, if there is one, goes before 学习."
+          "answers": "汉语|中文",
+          "words": "汉语 中文",
+          "why": "David says 我学习汉语: he studies Chinese. 中文 means the same."
+        },
+        {
+          "id": "everyday-actions-q5",
+          "kind": "typed",
+          "prompt": "Write in characters: He studies Chinese.",
+          "options": "",
+          "answers": "他学习汉语|他学习中文|他学习汉语。|他学习中文。",
+          "words": "他 学习 汉语 中文",
+          "why": "The verb comes before what is studied: 他学习汉语."
         }
       ],
       "contrasts": [

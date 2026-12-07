@@ -136,6 +136,24 @@ check_group_line([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector
   }
 }
 
+// The speaker of a story line (TODO-6948) is empty, a name token `~name:pinyin` or a vocabulary word the group may use.
+[effects(heap_alloc)]
+check_line_speaker([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
+                   [GroupLine] line, [Reference<Problems>] problems) {
+  [StringView] speaker{line.speaker.view()}
+  if(speaker.count() == 0) {
+    return()
+  }
+  if(!speaker.startsWith(textOf("~"))) {
+    check_word_in_scope(groups, vocab, scope, group, speaker, problems)
+    return()
+  }
+  [StringView] name{speaker.slice(1, speaker.count())}
+  if(list_count(name, ":") != 2 || list_piece(name, ":", 0).count() == 0 || list_piece(name, ":", 1).count() == 0) {
+    problems.reportWord("group", group.id.view(), "has a speaker name without pinyin (write ~name:pinyin):", speaker)
+  }
+}
+
 // Whether every Chinese character of `text` is part of some word in the list `words`.
 [bool effects(heap_alloc)]
 characters_covered([StringView] text, [StringView] words) {
@@ -247,6 +265,7 @@ check_group_content([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [Ref
     }
     for([i32 mut] s{0}; s < groups[n].story.count(); ++s) {
       check_group_line(groups, vocab, scope, groups[n], groups[n].story[s], problems)
+      check_line_speaker(groups, vocab, scope, groups[n], groups[n].story[s], problems)
       check_line_borrowed_targets(groups[n], groups[n].story[s], problems)
     }
     for([i32 mut] q{0}; q < groups[n].questions.count(); ++q) {
