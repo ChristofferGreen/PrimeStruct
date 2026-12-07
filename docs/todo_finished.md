@@ -3030,6 +3030,7 @@ are left unarchived.
 | TODO-6904 | A typed answer to a slot frame stops the server: a one-byte slice of a Chinese character | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6905 | A slot frame can give a refused pair (＿＿ 去 茶), so every answer to it looks right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6908 | The operator text filter loops forever on an `import<` without its closing `>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6909 | `math_vector` `pre_ast` peak RSS stays at 6.2 to 6.6 MB after the token-tree filter copies were removed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6914 | Reading a field of a temporary struct with an `array<T>` field (`Bag{}.values[0]`) leaks the field's buffer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6919 | The text filter writes "unterminated string literal" in place of an unterminated string | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 

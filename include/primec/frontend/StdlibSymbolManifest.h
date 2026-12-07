@@ -59,7 +59,7 @@ bool readStdlibSymbolManifest(const std::string &manifestPath,
                               std::string &error);
 
 // Re-derives a manifested symbol's exact source slice from its module's
-// current source file (raw read -> default text filter -> line slice) and
+// current source file (raw read -> line slice -> default text filter) and
 // re-verifies its content hash (reparse standalone, print canonical AST,
 // hash) before returning it. Fails loudly on any mismatch. The returned
 // text is namespace-wrapped (matching fullPath's parent segments), so it
@@ -70,9 +70,11 @@ bool extractAndVerifyManifestedSymbolSource(const StdlibSymbolManifestEntry &ent
                                             std::string &outSourceText,
                                             std::string &error);
 
-// A module's source, read and text-filtered once and split into 1-indexed
-// lines, so extracting many of its symbols does not re-read and re-filter
-// the whole module per symbol.
+// A module's source, read once and split into 1-indexed raw lines, so
+// extracting many of its symbols does not re-read the module per symbol.
+// Each extracted slice is text-filtered on its own: the filter keeps every
+// line, so the manifest's line numbers (taken from the filtered module)
+// address the same lines here.
 struct ManifestModuleSource {
   std::string path;
   std::vector<std::string> lines;

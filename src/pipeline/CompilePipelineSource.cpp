@@ -236,40 +236,49 @@ void emitProgramHeapEstimate(const Program &program,
 
 std::vector<ImportPathOccurrence> collectImportPathOccurrences(const std::string &source,
                                                                bool stdOnly) {
+  // An `import` is followed by slash paths, with commas, semicolons and comments between them; a path
+  // ending in `/` followed by `*` is the wildcard `path/*`. The tokens are scanned as the lexer makes
+  // them, so a module's import lines cost no token list of the whole module.
   std::vector<ImportPathOccurrence> imports;
-  Lexer lexer(source);
-  const std::vector<Token> tokens = lexer.tokenize();
-  auto skipIgnorableTokens = [&](size_t cursor) {
-    while (cursor < tokens.size() && isIgnorableImportToken(tokens[cursor].kind)) {
-      ++cursor;
+  bool inImportList = false;
+  int importLine = 0;
+  int importColumn = 0;
+  std::optional<std::string> pendingSlashPath;
+  auto record = [&](std::string path) {
+    if (!stdOnly || path.rfind("/std/", 0) == 0 || path == "/std") {
+      imports.push_back({std::move(path), importLine, importColumn});
     }
-    return cursor;
   };
-  for (size_t scan = 0; scan < tokens.size(); ++scan) {
-    if (tokens[scan].kind != TokenKind::KeywordImport) {
-      continue;
+  Lexer lexer(source);
+  lexer.forEachToken(LexerOptions{}, [&](Token &&token) {
+    if (isIgnorableImportToken(token.kind)) {
+      return;
     }
-    size_t cursor = skipIgnorableTokens(scan + 1);
-    while (cursor < tokens.size()) {
-      if (tokens[cursor].kind != TokenKind::Identifier || tokens[cursor].text.empty() ||
-          tokens[cursor].text[0] != '/') {
-        break;
-      }
-      std::string path = tokens[cursor].text;
-      size_t next = skipIgnorableTokens(cursor + 1);
-      if (!path.empty() && path.back() == '/' && next < tokens.size() && tokens[next].kind == TokenKind::Star) {
+    if (pendingSlashPath.has_value()) {
+      std::string path = std::move(*pendingSlashPath);
+      pendingSlashPath.reset();
+      if (token.kind == TokenKind::Star) {
         path.pop_back();
-        path += "/*";
-        cursor = next + 1;
-      } else {
-        ++cursor;
+        record(path + "/*");
+        return;
       }
-      if (!stdOnly || path.rfind("/std/", 0) == 0 || path == "/std") {
-        imports.push_back({std::move(path), tokens[scan].line, tokens[scan].column});
-      }
-      cursor = skipIgnorableTokens(cursor);
+      record(std::move(path));
     }
-  }
+    if (inImportList && token.kind == TokenKind::Identifier && !token.text.empty() &&
+        token.text[0] == '/') {
+      if (token.text.back() == '/') {
+        pendingSlashPath = std::move(token.text);
+      } else {
+        record(std::move(token.text));
+      }
+      return;
+    }
+    inImportList = token.kind == TokenKind::KeywordImport;
+    if (inImportList) {
+      importLine = token.line;
+      importColumn = token.column;
+    }
+  });
   return imports;
 }
 

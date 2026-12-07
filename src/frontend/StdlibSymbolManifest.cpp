@@ -191,13 +191,8 @@ bool loadManifestModuleSource(const std::string &moduleSourcePath,
     return false;
   }
 
-  std::string filteredSource;
-  if (!applyDefaultStdlibTextFilter(rawSource, filteredSource, error)) {
-    return false;
-  }
-
   out.path = moduleSourcePath;
-  out.lines = splitSourceIntoLines(filteredSource);
+  out.lines = splitSourceIntoLines(rawSource);
   return true;
 }
 
@@ -237,7 +232,14 @@ bool extractAndVerifyManifestedSymbolSource(const StdlibSymbolManifestEntry &ent
     }
     slice << lines[static_cast<size_t>(lineNum)];
   }
-  const std::string sliceSource = slice.str();
+  // The text filter rewrites within a definition only and keeps every line, so filtering the slice gives the same
+  // lines as filtering the whole module and slicing it, for a fraction of the token tree.
+  std::string sliceSource;
+  if (!applyDefaultStdlibTextFilter(slice.str(), sliceSource, error)) {
+    error = "manifest entry " + entry.path + " failed the text filter in " + moduleSourcePath +
+            ": " + error;
+    return false;
+  }
 
   const std::string wrapped = wrapDefinitionInNamespace(entry.path, sliceSource);
   Lexer lexer(wrapped);

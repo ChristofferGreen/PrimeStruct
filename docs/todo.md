@@ -217,7 +217,6 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
-| TODO-6909 | `math_vector` `pre_ast` peak RSS stays at 6.2 to 6.6 MB after the token-tree filter copies were removed | ready | semantic-memory |
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 
 ### Ready Now
@@ -1527,18 +1526,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - native threading, heap, and benchmark suites pass with no regression beyond budget
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
-
-- [~] TODO-6909: `math_vector` `pre_ast` peak RSS stays at 6.2 to 6.6 MB after the token-tree filter copies were removed
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ad999c112bb73765f), 2026-12-07
-  - created_at: 2026-12-07
-  - parallel_track: semantic-memory
-  - scope: TODO-6903 cut the filter heap peak on `stdlib/std/math/matrix.prime` from 1.30 MB to 0.67 MB, but `primec benchmarks/semantic_memory/fixtures/math_vector.prime --entry /bench/main --dump-stage pre_ast` peaks at 6.19 to 6.60 MB RSS (6.46 to 6.88 MB before), against 5.23 MB at `3ddb16a69` (string filter). Find what holds the rest of the high-water mark (filtered trees of the lazily imported modules, the kept `pre_ast` tree, malloc retention) and cut it.
-  - repro: the command above under `/usr/bin/time -l`, release build.
-  - acceptance:
-    - `math_vector` `pre_ast` peak RSS at most 5.5 MB in release
-  - stop_rule: pre-parse stage memory only; no change to filter output.
 
 - [ ] TODO-6871: Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
   - owner: ai

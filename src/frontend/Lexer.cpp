@@ -76,8 +76,7 @@ std::vector<Token> Lexer::tokenize() {
   return tokenize(LexerOptions{});
 }
 
-std::vector<Token> Lexer::tokenize(const LexerOptions &options) {
-  std::vector<Token> tokens;
+template <typename Sink> void Lexer::lexInto(const LexerOptions &options, Sink &&sink) {
   pos_ = 0;
   line_ = 1;
   column_ = 1;
@@ -109,13 +108,13 @@ std::vector<Token> Lexer::tokenize(const LexerOptions &options) {
     if (prevWasOperandEnd) {
       prevOperandEndPos = pos_;
     }
-    tokens.push_back(std::move(tok));
+    sink(std::move(tok));
   };
 
   while (true) {
     skipWhitespace();
     if (pos_ >= source_.size()) {
-      tokens.push_back(makeToken(TokenKind::End, "", line_, column_, options.unitId, pos_, pos_));
+      sink(makeToken(TokenKind::End, "", line_, column_, options.unitId, pos_, pos_));
       break;
     }
     char c = source_[pos_];
@@ -127,11 +126,11 @@ std::vector<Token> Lexer::tokenize(const LexerOptions &options) {
       if (comment.kind == TokenKind::Invalid) {
         updateImportContext(comment);
         prevWasOperandEnd = false;
-        tokens.push_back(std::move(comment));
+        sink(std::move(comment));
       } else if (options.includeComments) {
         updateImportContext(comment);
         prevWasOperandEnd = false;
-        tokens.push_back(std::move(comment));
+        sink(std::move(comment));
       } else {
         prevWasOperandEnd = false;
       }
@@ -163,7 +162,16 @@ std::vector<Token> Lexer::tokenize(const LexerOptions &options) {
       }
     }
   }
+}
+
+std::vector<Token> Lexer::tokenize(const LexerOptions &options) {
+  std::vector<Token> tokens;
+  lexInto(options, [&](Token &&token) { tokens.push_back(std::move(token)); });
   return tokens;
+}
+
+void Lexer::forEachToken(const LexerOptions &options, const std::function<void(Token &&)> &sink) {
+  lexInto(options, sink);
 }
 
 bool Lexer::isIdentifierStart(char c) const {

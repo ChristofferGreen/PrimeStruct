@@ -49,8 +49,8 @@ TEST_CASE("real stdlib manifests load and every entry extracts and hash-verifies
     REQUIRE(primec::readStdlibSymbolManifest(module.manifestPath.string(), entries, error));
     CHECK_FALSE(entries.empty());
 
-    // Read and text-filter the module once, as the lazy import does; the
-    // per-path overload re-filters the whole module for every symbol.
+    // Read the module once, as the lazy import does; the per-path overload
+    // re-reads the module for every symbol.
     primec::ManifestModuleSource moduleSource;
     REQUIRE(primec::loadManifestModuleSource(module.sourcePath.string(), moduleSource, error));
 
@@ -64,6 +64,64 @@ TEST_CASE("real stdlib manifests load and every entry extracts and hash-verifies
       if (!ok) {
         INFO("error: " << error);
         CHECK(ok);
+      }
+    }
+  }
+}
+
+TEST_CASE("every manifested slice filters alone as it does inside its module") {
+  // The lazy import filters each extracted slice on its own instead of the
+  // whole module; the manifest's line numbers come from the filtered module.
+  const std::filesystem::path stdlibRoot = repoRoot() / "stdlib" / "std";
+  const char *modules[] = {"math/vector",
+                           "math/matrix",
+                           "math/quaternion",
+                           "math/color",
+                           "image/image",
+                           "gfx/experimental"};
+  for (const char *module : modules) {
+    INFO("module: " << module);
+    const std::filesystem::path sourcePath = stdlibRoot / (std::string(module) + ".prime");
+    const std::filesystem::path manifestPath = stdlibRoot / (std::string(module) + ".psmeta");
+    std::vector<primec::StdlibSymbolManifestEntry> entries;
+    std::string error;
+    REQUIRE_MESSAGE(primec::readStdlibSymbolManifest(manifestPath.string(), entries, error), error);
+    REQUIRE_FALSE(entries.empty());
+
+    std::ifstream in(sourcePath, std::ios::binary);
+    REQUIRE(static_cast<bool>(in));
+    std::ostringstream raw;
+    raw << in.rdbuf();
+    std::string filtered;
+    REQUIRE_MESSAGE(primec::applyDefaultStdlibTextFilter(raw.str(), filtered, error), error);
+    const std::vector<std::string> rawLines = primec::splitSourceIntoLines(raw.str());
+    const std::vector<std::string> filteredLines = primec::splitSourceIntoLines(filtered);
+    REQUIRE(filteredLines.size() == rawLines.size());
+
+    primec::ManifestModuleSource moduleSource;
+    REQUIRE_MESSAGE(primec::loadManifestModuleSource(sourcePath.string(), moduleSource, error),
+                    error);
+    for (const primec::StdlibSymbolManifestEntry &entry : entries) {
+      INFO("symbol: " << entry.path);
+      REQUIRE(entry.endLine < static_cast<int>(rawLines.size()));
+      std::string rawSlice;
+      std::string wholeFilteredSlice;
+      for (int line = entry.startLine; line <= entry.endLine; ++line) {
+        const char *separator = line > entry.startLine ? "\n" : "";
+        rawSlice += separator + rawLines[static_cast<size_t>(line)];
+        wholeFilteredSlice += separator + filteredLines[static_cast<size_t>(line)];
+      }
+      std::string sliceFiltered;
+      REQUIRE_MESSAGE(primec::applyDefaultStdlibTextFilter(rawSlice, sliceFiltered, error), error);
+      CHECK(sliceFiltered == wholeFilteredSlice);
+
+      std::string text;
+      bool isNamespace = false;
+      CHECK_MESSAGE(primec::extractAndVerifyManifestedSymbolSource(
+                        entry, moduleSource, text, error, &isNamespace),
+                    error);
+      if (!isNamespace) {
+        CHECK(text == primec::wrapDefinitionInNamespace(entry.path, wholeFilteredSlice));
       }
     }
   }
