@@ -148,12 +148,11 @@ of sync with them.
 | TODO-6558 | `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a call result used as an argument | ready | vm-lowering |
 | TODO-6526 | `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
-| TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | ready | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6670 | optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added | ready | optcpp-struct-layout |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | ready | hsk1-tutor |
-| TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | blocked | hsk1-tutor |
+| TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | ready | hsk1-tutor |
 | TODO-6594 | Own sentence at the top level, never evidence | ready | hsk1-tutor |
 | TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | ready | hsk1-tutor |
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
@@ -648,11 +647,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6591: The word run: from introduction to sentences, stopping early and stepping down
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6571, TODO-6587
   - scope: examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 2. Practise this word runs: introduction if new, recognize, recall (both skipped when not due and passed), gap, slot, build, transfer; it ends after two right sentence steps in a row; a miss inserts the next easier step (typed build, tiles, slot, gap) and grades the use track Again. Builds on TODO-6571's word run (Next stays on words).
   - acceptance:
     - web_tutor_check: a run for a known word starts with sentences; a miss steps down; two rights end the run
