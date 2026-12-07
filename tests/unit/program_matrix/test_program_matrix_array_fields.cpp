@@ -74,6 +74,16 @@ assign_slots([array<Slot> mut] p, [array<Slot>] src) {
   return(src[0].id)
 }
 
+[i32 effects(heap_alloc, io_out)]
+assign_notes([array<Note> mut] p) {
+  [array<Note> mut] local{array<Note>{Note{[text] stringFrom("local")}}}
+  p = local
+  local[0].text = stringFrom("")
+  print_line(p[0].text.count())
+  p = array<Note>{Note{[text] stringFrom("p")}}
+  return(p.count())
+}
+
 [Bag, effects(heap_alloc)]
 make_bag([i32] first) {
   [Bag] bag{Bag{[values] array<i32>{first, first + 1}}}
@@ -596,6 +606,54 @@ TEST_CASE("an array field of structs holding Strings is returned, passed and mov
     print_line(copies[1].notes[0].id)
 )",
                  "5\n5\n5\n2\n3\n7\n");
+}
+
+// An `array<T>` local whose elements own String text copies each element's text when it copies a place, destroys
+// the elements it owned when it is assigned or its scope ends, and owns the elements of a literal it is bound to.
+
+TEST_CASE("an array local of structs holding Strings copies and destroys its elements") {
+  runNoteProgram("array_local_string_elements_bind",
+                 R"(
+    [array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcdefgh")}, Note{[id] 2}}}
+    [array<Note> mut] b{a}
+    b[0].text = stringFrom("xy")
+    print_line(a[0].text.count())
+    print_line(b[0].text.count())
+    print_line(b[1].id)
+    [array<Note>] view{a}
+    print_line(view[0].text.count())
+    [array<Note>] fixed{array<Note>{Note{[text] stringFrom("abc")}}}
+    print_line(fixed[0].text.count())
+    [Notebook] book{make_notebook(3)}
+    [array<Note> mut] notes{book.notes}
+    notes[1].text = stringFrom("")
+    print_line(book.notes[1].text.count())
+    print_line(notes[0].text.count())
+)",
+                 "8\n2\n2\n8\n3\n2\n3\n");
+}
+
+TEST_CASE("assigning an array local of structs holding Strings replaces its elements") {
+  runNoteProgram("array_local_string_elements_assign",
+                 R"(
+    [array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcd")}}}
+    [array<Note> mut] c{array<Note>{Note{[text] stringFrom("q")}}}
+    c = a
+    a[0].text = stringFrom("zz")
+    print_line(c[0].text.count())
+    c = array<Note>{Note{[text] stringFrom("hello")}, Note{[id] 4}}
+    print_line(c[0].text.count())
+    print_line(c.count())
+    c = c
+    print_line(c[0].text.count() + c[1].id)
+    [array<Note> mut] d{c}
+    d = a
+    print_line(d[0].text.count())
+    print_line(assign_notes(d))
+    print_line(d[0].text.count())
+    print_line(a[0].text.count())
+)",
+                 "4\n5\n2\n9\n2\n5\n1\n1\n2\n");
 }
 
 // A struct built or returned inside an expression and only read through a field lives to the end of the statement

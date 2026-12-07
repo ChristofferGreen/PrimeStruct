@@ -3065,6 +3065,7 @@ are left unarchived.
 | TODO-6938 | A bare type name in a stdlib module means the struct its own file imports | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6939 | /std/web and /std/acme/client write `Writer` again | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6942 | A test certificate is not exactly two days long when the clock ticks between its dates | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6945 | `mut` array locals of structs holding a `String` share and leak their elements | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6946 | Wire the first 10 unlinked HSK 3.0 L1 grammar points into lessons, skills, items and group patterns | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6947 | Wire the remaining 9 unlinked HSK 3.0 L1 grammar points so 51/51 grammar points are taught and practised | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6948 | Expand stories for word groups 1 to 15 into 15-25 line graded dialogues/narratives with 4-5 questions each | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

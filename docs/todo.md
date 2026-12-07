@@ -151,7 +151,7 @@ of sync with them.
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6944 | A definition that returns an `array<T>` of structs is rejected on the VM | ready | array-values |
-| TODO-6945 | `mut` array locals of structs holding a `String` share and leak their elements | ready | array-values |
+| TODO-6996 | A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch | ready | array-values |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6426 | There are no bitwise operators | ready | integer-ops |
@@ -1271,19 +1271,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
 
-- [~] TODO-6945: `mut` array locals of structs holding a `String` share and leak their elements
+- [ ] TODO-6996: A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-a9afba5f513987d57), 2026-12-07
   - created_at: 2026-12-07
-  - phase: Found while implementing TODO-6796 (array field element lifecycle)
+  - phase: Found while implementing TODO-6945 (array local element lifecycle)
   - parallel_track: array-values
-  - scope: An `array<T>` local whose struct elements need copy or destroy code (a `String` field, a vector, a `Copy` or `Destroy` helper) is not an owning copy: `[array<Note> mut] b{a}` views `a`, so a write of `b[0].text` replaces `a[0].text`, and the elements of an array literal bound to a local are never destroyed, so their text leaks. Array fields run each element's copy and destroy helpers (`emitOwnedArrayElementLoop`); locals should do the same (a `mut` binding from a place copies elements, `assign` destroys the old ones, scope end destroys the elements of an owned buffer or a literal).
+  - scope: A definition taking `[array<Slot> copy] src` stops lowering at the call with `VM lowering error: struct parameter type mismatch: expected /std/collections/vector/Vector__t..., got <unknown>`; `[array<i32> copy]` works. Semantics asks for `[T copy]` when a borrowed array of structs that own a `String` is assigned to a `mut` array, so that suggestion cannot be followed either. A `copy` array parameter of structs should receive its own copy of the caller's array (elements copied with their copy helpers) and destroy it at the end of the call.
   - acceptance:
-    - the repro prints 8 and a string-heap change of 0 on the VM, native and optexe
-    - program-matrix cases cover a `mut` binding from a place, `assign`, and scope end for an array local of such structs, with the live heap blocks and string heap back to their start
-  - stop_rule: element lifecycle of array locals; array fields are done.
-  - repro: `[struct] Note { [String mut] text{String{}} [i32] id{1} }`, `main` with `effects(heap_alloc, io_out)`: `[u64] before{stringHeapBytesInUse()}`, then in an `if(true)` block `[array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcdefgh")}}}`, `[array<Note> mut] b{a}`, `b[0].text = stringFrom("xy")`, `print_line(a[0].text.count())`; after the block `print_line(convert<i32>(stringHeapBytesInUse() - before))`, with `primec --emit=vm` (prints 2 and 32).
+    - the repro prints 6 and 5 on the VM, native and optexe
+    - a program-matrix case covers a `copy` parameter of plain structs and of structs holding a `String`, with the live heap blocks and string heap back to their start
+  - stop_rule: `copy` parameters of arrays of structs.
+  - repro: `[struct] Slot { [i32 mut] id{1} [i32] weight{2} }`, `first_id([array<Slot> copy] src) { return(src[0].id) }`, `first_number([array<i32> copy] src) { return(src[0]) }`, `main` with `effects(heap_alloc, io_out)`: `[array<Slot> mut] a{array<Slot>{Slot{[id] 5}}}`, `[array<i32> mut] n{array<i32>{6}}`, `print_line(first_number(n))`, `print_line(first_id(a))` with `primec --emit=vm`.
 
 - [~] TODO-6944: A definition that returns an `array<T>` of structs is rejected on the VM
   - owner: ai

@@ -85,38 +85,29 @@
                   // A builtin vector local that owns its record (`destPtrLocal` is the local holding the
                   // record pointer): a fresh vector is taken over, a place is copied with a buffer of its
                   // own first (so `kept = kept` stays valid), then the vector the local held is destroyed.
+                  if (const std::string_view localArrayPrefix =
+                          ir_lowerer::OwnedArrayLocalAssignPath;
+                      structPath.rfind(localArrayPrefix, 0) == 0) {
+                    return ir_lowerer::emitOwnedArrayLocalElementsAssign(
+                        function.instructions,
+                        allocTempLocal,
+                        destPtrLocal,
+                        destDropFlagLocal,
+                        srcPtrLocal,
+                        rhsExpr,
+                        localsIn,
+                        slotCount,
+                        setupStage.ownedArrayElementHelpers(
+                            structPath.substr(localArrayPrefix.size()), localsIn),
+                        [&]() { emitArrayIndexOutOfBounds(); });
+                  }
                   if (const std::string_view ownedArrayPrefix =
                           ir_lowerer::OwnedArrayFieldAssignPath;
                       structPath.rfind(ownedArrayPrefix, 0) == 0) {
                     // An element struct whose copy or destroy runs code gets its helpers run per element.
                     const std::string elementPath = structPath.substr(ownedArrayPrefix.size());
-                    ir_lowerer::OwnedArrayElementHelpers elementHelpers{
-                        [&](int32_t destElementPtrLocal, int32_t srcElementPtrLocal) {
-                          bool ranHelper = false;
-                          return ir_lowerer::emitStructCopyHelpersFromPtrs(destElementPtrLocal,
-                                                                           srcElementPtrLocal,
-                                                                           elementPath,
-                                                                           findCopyHelper,
-                                                                           resolveLayout,
-                                                                           allocTempLocal,
-                                                                           function.instructions,
-                                                                           localsIn,
-                                                                           emitInlineDefinitionCall,
-                                                                           ranHelper,
-                                                                           error);
-                        },
-                        [&](int32_t elementPtrLocal) {
-                          return ir_lowerer::emitStructDestroyHelpersFromPtr(
-                              elementPtrLocal,
-                              elementPath,
-                              findDestroyHelper,
-                              resolveLayout,
-                              allocTempLocal,
-                              function.instructions,
-                              localsIn,
-                              emitInlineDefinitionCall,
-                              error);
-                        }};
+                    const ir_lowerer::OwnedArrayElementHelpers elementHelpers =
+                        setupStage.ownedArrayElementHelpers(elementPath, localsIn);
                     const bool elementsNeedLifecycle =
                         !elementPath.empty() &&
                         ir_lowerer::arrayElementNeedsLifecycleCode(

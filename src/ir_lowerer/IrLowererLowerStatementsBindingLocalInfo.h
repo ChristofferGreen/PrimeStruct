@@ -427,6 +427,9 @@
                   elementStructPath, resolveStructSlotLayout, [&](const std::string &path) {
                     return defMap.count(path) > 0;
                   });
+              if (!info.arrayStructElementsArePlain) {
+                info.arrayElementLifecyclePath = elementStructPath;
+              }
             }
             break;
           }

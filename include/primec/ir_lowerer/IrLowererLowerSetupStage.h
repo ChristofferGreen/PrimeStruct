@@ -15,6 +15,7 @@
 #include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
 #include "primec/ir_lowerer/IrLowererLowerInferenceSetup.h"
 #include "primec/ir_lowerer/IrLowererLowerStatementsSourceMapStep.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/ir_lowerer/IrLowererSetupLocalsHelpers.h"
 #include "primec/frontend/ExpandedSource.h"
 #include "primec/ir/Ir.h"
@@ -92,6 +93,10 @@ struct LowerSetupStageState {
     // True for a mutable `array<T>` local that owns a heap copy of its elements: the buffer the local points at is
     // freed.
     bool ownedArrayBuffer = false;
+    // For such a local whose elements need destroy code: the element struct's path. The flag then says what the
+    // local owns (OwnedArrayLocalFlag): the elements are destroyed for any non-zero flag, the buffer freed for
+    // OwnedArrayLocalFlag::Buffer only.
+    std::string ownedArrayElementPath{};
     // Set for a sum local: its active variant's payload is destroyed.
     const Definition *sumDef = nullptr;
   };
@@ -100,6 +105,10 @@ struct LowerSetupStageState {
   // being lowered, and how many statements are being lowered around the current expression.
   std::vector<int32_t> statementTemporaryDrops;
   ReturnedArrayResult returnedArrayResult;
+  // The per-element copy and destroy code of an `array<T>` whose element struct (the path) needs it, emitted into
+  // the function being lowered; set once the function's emitters exist.
+  std::function<OwnedArrayElementHelpers(const std::string &, const LocalMap &)>
+      ownedArrayElementHelpers;
   int32_t statementNesting = 0;
   std::optional<OnErrorHandler> currentOnError;
   std::optional<ResultReturnInfo> currentReturnResult;

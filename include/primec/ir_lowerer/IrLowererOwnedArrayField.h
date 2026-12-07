@@ -32,6 +32,10 @@ struct OwnedArrayElementHelpers {
   std::function<bool(int32_t)> destroyElement;
 };
 
+// What the drop flag of an `array<T>` local says it owns: a heap buffer (and its elements), or, for elements that
+// need destroy code, only the elements of an array literal living in the frame.
+enum class OwnedArrayLocalFlag : int32_t { None = 0, Buffer = 1, Elements = 2 };
+
 // Whether a field declared `typeName` / `typeTemplateArg` (or inline `array<T>`) is an `array<T>`; gives `T`.
 bool splitArrayFieldElementType(const std::string &typeName,
                                 const std::string &typeTemplateArg,

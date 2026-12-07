@@ -83,6 +83,57 @@ void emitArrayElementsCopyInPlace(std::vector<IrInstruction> &instructions,
   instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());
 }
 
+// Stores the address of local `index` in a new temporary and returns it: the element loops take the address of the
+// slot holding an array's pointer.
+int32_t storeLocalAddress(std::vector<IrInstruction> &instructions,
+                          const Int32ProviderFn &allocTempLocal,
+                          int32_t index) {
+  const int32_t addressLocal = allocTempLocal();
+  instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(index)});
+  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal)});
+  return addressLocal;
+}
+
+void storeFlag(std::vector<IrInstruction> &instructions,
+               int32_t flagLocal,
+               OwnedArrayLocalFlag flag) {
+  instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(flag)});
+  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(flagLocal)});
+}
+
+// Runs the copy code of each element of the array `destLocal` points to, whose slots were copied from the array
+// `srcLocal` points to.
+bool emitElementCopies(std::vector<IrInstruction> &instructions,
+                       const Int32ProviderFn &allocTempLocal,
+                       int32_t destLocal,
+                       int32_t srcLocal,
+                       int32_t elementSlots,
+                       const OwnedArrayElementHelpers &helpers) {
+  const int32_t destAddressLocal = storeLocalAddress(instructions, allocTempLocal, destLocal);
+  const int32_t srcAddressLocal = storeLocalAddress(instructions, allocTempLocal, srcLocal);
+  return emitOwnedArrayElementLoop(instructions,
+                                   allocTempLocal,
+                                   destAddressLocal,
+                                   srcAddressLocal,
+                                   elementSlots,
+                                   helpers.copyElement);
+}
+
+bool emitElementDestroys(std::vector<IrInstruction> &instructions,
+                         const Int32ProviderFn &allocTempLocal,
+                         int32_t arrayLocal,
+                         int32_t elementSlots,
+                         const OwnedArrayElementHelpers &helpers) {
+  const int32_t addressLocal = storeLocalAddress(instructions, allocTempLocal, arrayLocal);
+  return emitOwnedArrayElementLoop(
+      instructions,
+      allocTempLocal,
+      addressLocal,
+      -1,
+      elementSlots,
+      [&](int32_t elementPtrLocal, int32_t) { return helpers.destroyElement(elementPtrLocal); });
+}
+
 } // namespace
 
 int32_t ownedArrayElementSlots(const LocalInfo &info) {
@@ -90,8 +141,8 @@ int32_t ownedArrayElementSlots(const LocalInfo &info) {
     return 0;
   }
   // A struct element: `structTypeName` does not name it, and a struct living as an array local has field counts.
-  if (info.arrayStructElementsArePlain && info.vectorStructElementSlotCount > 0 &&
-      info.structFieldCount == 0) {
+  if ((info.arrayStructElementsArePlain || !info.arrayElementLifecyclePath.empty()) &&
+      info.vectorStructElementSlotCount > 0 && info.structFieldCount == 0) {
     return info.vectorStructElementSlotCount;
   }
   return info.structTypeName.empty() && info.valueKind != LocalInfo::ValueKind::Unknown ? 1 : 0;
@@ -137,6 +188,140 @@ bool emitOwnedArrayLocalAssign(const LocalInfo &target,
   return true;
 }
 
+bool emitOwnedArrayLocalElementsAssign(std::vector<IrInstruction> &instructions,
+                                       const Int32ProviderFn &allocTempLocal,
+                                       int32_t localIndex,
+                                       int32_t dropFlagLocal,
+                                       int32_t srcPtrLocal,
+                                       const Expr &rhs,
+                                       const LocalMap &locals,
+                                       int32_t elementSlots,
+                                       const OwnedArrayElementHelpers &helpers,
+                                       const ActionFn &emitCountMismatch) {
+  auto emit = [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); };
+  const bool literal = isArrayLiteralExpr(rhs);
+  if (dropFlagLocal < 0) {
+    // A `mut` parameter: the caller's elements are destroyed and the new ones copied in (a literal's elements are
+    // taken over). Assigning the array to itself changes nothing.
+    const int32_t destPtrLocal = allocTempLocal();
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(localIndex));
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal));
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(srcPtrLocal));
+    emit(IrOpcode::CmpNeI64, 0);
+    const size_t skipSelf = instructions.size();
+    emit(IrOpcode::JumpIfZero, 0);
+    if (!emitElementDestroys(instructions, allocTempLocal, destPtrLocal, elementSlots, helpers)) {
+      return false;
+    }
+    emitArrayElementsCopyInPlace(
+        instructions, allocTempLocal, destPtrLocal, srcPtrLocal, elementSlots, emitCountMismatch);
+    if (!literal &&
+        !emitElementCopies(
+            instructions, allocTempLocal, destPtrLocal, srcPtrLocal, elementSlots, helpers)) {
+      return false;
+    }
+    instructions[skipSelf].imm = static_cast<uint64_t>(instructions.size());
+    return true;
+  }
+  // The source is read before the old elements go: `a = a` copies, then destroys the old elements.
+  const bool copiesPlace = isArrayCopySourcePlace(rhs, locals, false);
+  const int32_t oldBufferLocal = allocTempLocal();
+  emit(IrOpcode::LoadLocal, static_cast<uint64_t>(localIndex));
+  emit(IrOpcode::StoreLocal, static_cast<uint64_t>(oldBufferLocal));
+  if (copiesPlace) {
+    const int32_t destAddressLocal = storeLocalAddress(instructions, allocTempLocal, localIndex);
+    emitOwnedArrayClone(instructions, allocTempLocal, destAddressLocal, srcPtrLocal, elementSlots);
+    if (!emitElementCopies(
+            instructions, allocTempLocal, localIndex, srcPtrLocal, elementSlots, helpers)) {
+      return false;
+    }
+  } else {
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(srcPtrLocal));
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex));
+  }
+  if (!emitOwnedArrayLocalRelease(
+          instructions, allocTempLocal, oldBufferLocal, dropFlagLocal, elementSlots, &helpers)) {
+    return false;
+  }
+  storeFlag(instructions,
+            dropFlagLocal,
+            copiesPlace ? OwnedArrayLocalFlag::Buffer
+                        : (literal ? OwnedArrayLocalFlag::Elements : OwnedArrayLocalFlag::None));
+  return true;
+}
+
+bool emitOwnedArrayLocalRelease(std::vector<IrInstruction> &instructions,
+                                const Int32ProviderFn &allocTempLocal,
+                                int32_t bufferLocal,
+                                int32_t dropFlagLocal,
+                                int32_t elementSlots,
+                                const OwnedArrayElementHelpers *helpers) {
+  auto emit = [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); };
+  emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dropFlagLocal));
+  const size_t skipAll = instructions.size();
+  emit(IrOpcode::JumpIfZero, 0);
+  if (helpers != nullptr &&
+      !emitElementDestroys(instructions, allocTempLocal, bufferLocal, elementSlots, *helpers)) {
+    return false;
+  }
+  emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dropFlagLocal));
+  emit(IrOpcode::PushI32, static_cast<uint64_t>(OwnedArrayLocalFlag::Buffer));
+  emit(IrOpcode::CmpEqI32, 0);
+  const size_t skipFree = instructions.size();
+  emit(IrOpcode::JumpIfZero, 0);
+  emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufferLocal));
+  emit(IrOpcode::HeapFree, 0);
+  instructions[skipFree].imm = static_cast<uint64_t>(instructions.size());
+  instructions[skipAll].imm = static_cast<uint64_t>(instructions.size());
+  return true;
+}
+
+OwnedArrayElementHelpers makeOwnedArrayElementHelpers(
+    const std::string &elementPath,
+    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
+    const Int32ProviderFn &allocTempLocal,
+    std::vector<IrInstruction> &instructions,
+    const LocalMap &locals,
+    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
+    std::string &error) {
+  const std::function<const Definition *(const std::string &)> findCopyHelper =
+      [&defMap](const std::string &path) -> const Definition * {
+    const auto helperIt = defMap.find(path + "/Copy");
+    return helperIt == defMap.end() ? nullptr : helperIt->second;
+  };
+  const std::function<const Definition *(const std::string &)> findDestroyHelper =
+      [&defMap](const std::string &path) { return findStackDestroyHelper(defMap, path); };
+  return OwnedArrayElementHelpers{
+      [=, &instructions, &locals, &error](int32_t destElementPtrLocal, int32_t srcElementPtrLocal) {
+        bool ranHelper = false;
+        return emitStructCopyHelpersFromPtrs(destElementPtrLocal,
+                                             srcElementPtrLocal,
+                                             elementPath,
+                                             findCopyHelper,
+                                             resolveLayout,
+                                             allocTempLocal,
+                                             instructions,
+                                             locals,
+                                             emitInlineDefinitionCall,
+                                             ranHelper,
+                                             error);
+      },
+      [=, &instructions, &locals, &error](int32_t elementPtrLocal) {
+        return emitStructDestroyHelpersFromPtr(elementPtrLocal,
+                                               elementPath,
+                                               findDestroyHelper,
+                                               resolveLayout,
+                                               allocTempLocal,
+                                               instructions,
+                                               locals,
+                                               emitInlineDefinitionCall,
+                                               error);
+      }};
+}
+
 bool isScalarStructPlaceSource(const Expr &init,
                                const LocalMap &locals,
                                const std::string &structTypeName,
@@ -162,7 +347,13 @@ void bindOwnedArrayLocal(
       init.kind() == Expr::Kind::Call && !init.isMethodCall ? resolveDefinitionCall(init) : nullptr;
   const int32_t callResultFlagLocal =
       returnedArrayOwnedFlag(setupStage.returnedArrayResult, initCallee);
-  if (!isOwnedArrayLocalBinding(info, callResultFlagLocal >= 0) ||
+  // Elements whose copy or destroy runs code: a copy runs it per element, and a binding of a literal owns the
+  // literal's elements.
+  const bool elementsNeedLifecycle = !info.arrayElementLifecyclePath.empty() &&
+                                     ownedArrayElementSlots(info) > 0 &&
+                                     static_cast<bool>(setupStage.ownedArrayElementHelpers);
+  const bool ownsLiteralElements = elementsNeedLifecycle && isArrayLiteralExpr(init);
+  if ((!isOwnedArrayLocalBinding(info, callResultFlagLocal >= 0) && !ownsLiteralElements) ||
       setupStage.fileScopeStack.empty()) {
     return;
   }
@@ -174,12 +365,31 @@ void bindOwnedArrayLocal(
       emitReturnedArrayMutCopy(instructions, allocTempLocal, info.index, callResultFlagLocal);
     }
   } else {
-    const bool copySource = isArrayCopySourcePlace(init, locals, isTemporarySource);
-    info.dropFlagLocal = emitOwnedArrayLocalInit(
-        instructions, allocTempLocal, info.index, copySource, ownedArrayElementSlots(info));
+    const int32_t elementSlots = ownedArrayElementSlots(info);
+    const bool copySource =
+        info.isMutable && isArrayCopySourcePlace(init, locals, isTemporarySource);
+    const bool copiesElements = elementsNeedLifecycle && copySource;
+    const int32_t srcPtrLocal = copiesElements ? allocTempLocal() : -1;
+    if (copiesElements) {
+      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(info.index)});
+      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+    }
+    info.dropFlagLocal =
+        emitOwnedArrayLocalInit(instructions, allocTempLocal, info.index, copySource, elementSlots);
+    if (copiesElements) {
+      const OwnedArrayElementHelpers helpers =
+          setupStage.ownedArrayElementHelpers(info.arrayElementLifecyclePath, locals);
+      (void)emitElementCopies(
+          instructions, allocTempLocal, info.index, srcPtrLocal, elementSlots, helpers);
+    } else if (ownsLiteralElements) {
+      storeFlag(instructions, info.dropFlagLocal, OwnedArrayLocalFlag::Elements);
+    }
   }
   LowerSetupStageState::DropEntry entry{info.index, info.dropFlagLocal, std::string{}};
   entry.ownedArrayBuffer = true;
+  if (elementsNeedLifecycle) {
+    entry.ownedArrayElementPath = info.arrayElementLifecyclePath;
+  }
   setupStage.dropEntries.push_back(std::move(entry));
   setupStage.fileScopeStack.back().push_back(-static_cast<int32_t>(setupStage.dropEntries.size()));
 }

@@ -568,6 +568,27 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
         return true;
       }
+      if (isOwnedArrayAssignTarget(it->second) && !it->second.arrayElementLifecyclePath.empty() &&
+          context.emitOwnedStructAssign) {
+        // Elements with copy and destroy code: the lowerer runs it for each element.
+        const Expr &rhsExpr = expr.args()[1];
+        if (!emitExpr(rhsExpr, localsIn)) {
+          return false;
+        }
+        const int32_t srcPtrLocal = allocTempLocal();
+        instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+        if (!context.emitOwnedStructAssign(it->second.index,
+                                           srcPtrLocal,
+                                           ownedArrayElementSlots(it->second),
+                                           OwnedArrayLocalAssignPath +
+                                               it->second.arrayElementLifecyclePath,
+                                           rhsExpr,
+                                           it->second.dropFlagLocal)) {
+          return false;
+        }
+        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
+        return true;
+      }
       if (isOwnedArrayAssignTarget(it->second)) {
         // A mutable array local or parameter never aliases the array on the right (docs/spec/value-lifecycle.md,
         // Copies).

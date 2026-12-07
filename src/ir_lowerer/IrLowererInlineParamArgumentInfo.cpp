@@ -38,6 +38,7 @@ void preserveSequentialHandleArgumentInfo(LocalInfo &paramInfo,
   }
   paramInfo.vectorStructElementSlotCount = argInfo.vectorStructElementSlotCount;
   paramInfo.arrayStructElementsArePlain = argInfo.arrayStructElementsArePlain;
+  paramInfo.arrayElementLifecyclePath = argInfo.arrayElementLifecyclePath;
   paramInfo.isSoaVector = paramInfo.isSoaVector || argInfo.isSoaVector;
   paramInfo.usesBuiltinCollectionLayout =
       paramInfo.usesBuiltinCollectionLayout || argInfo.usesBuiltinCollectionLayout;

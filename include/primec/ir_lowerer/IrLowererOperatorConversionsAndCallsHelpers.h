@@ -48,6 +48,9 @@ inline constexpr int32_t BuiltinVectorRecordSlots = 5;
 // field slot, `srcPtrLocal` the new array and the slot count is the slot count of one element; the struct path is
 // `OwnedArrayFieldAssignPath` followed by the element struct's path (nothing for a scalar element).
 inline constexpr const char *OwnedArrayFieldAssignPath = "<owned array field>";
+// With `OwnedArrayLocalAssignPath` followed by the element struct's path the target is an `array<T>` local or `mut`
+// parameter whose elements need copy and destroy code: `destPtrLocal` is the local holding the array pointer.
+inline constexpr const char *OwnedArrayLocalAssignPath = "<owned array local>";
 using EmitConversionsAndCallsOwnedStructAssignFn = std::function<bool(int32_t destPtrLocal,
                                                                       int32_t srcPtrLocal,
                                                                       int32_t slotCount,

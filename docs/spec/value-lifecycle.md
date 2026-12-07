@@ -215,7 +215,7 @@
   (`Bag{}.values[0]`, `Bag{}.tag`, `make_bag().values.count()`) is destroyed like any temporary field-access
   receiver: after a scalar field is read, and at the end of the statement when the field is an `array<T>`, which
   stays a place inside the temporary while it is indexed or counted.
-  An `array<T>` binding (`T` a scalar, or a struct whose copy and destroy are plain slot copies) follows the same
+  An `array<T>` binding (`T` a scalar or a struct) follows the same
   rule as a vector binding: a `mut` binding initialized from a
   place (another array, a parameter, a struct field, an element) owns a heap copy of the elements, so a write through
   either leaves the other intact; a read-only binding is a view of the place; a temporary (a literal or a call
@@ -233,9 +233,13 @@
   the end of the statement. The result type may be declared or inferred. A returned array passed to a call that
   returns an array is held by a hidden local until the end of the statement; when the call returns that very buffer
   (`pass_array(make())`), the call result takes the ownership at run time and the hidden local no longer frees it.
-  Not covered yet: array locals of structs whose elements need copy or destroy code (a `String` field, a vector, a
-  `Copy`/`Destroy` helper) still share their elements and never destroy them, and a definition cannot return an
-  array of structs.
+  When the element struct owns something (a `String` field, a vector, a `Copy` or `Destroy` helper), an array
+  binding runs that code per element as an array field does: a `mut` binding from a place and `assign` of a place run
+  each copied element's copy helpers, `assign` destroys the elements the local owned before its buffer is freed, a
+  `mut` parameter's `assign` destroys the caller's elements before the new ones are copied in, and a binding of an
+  array literal (`mut` or not) owns the literal's elements, which its scope end destroys
+  (`tests/unit/program_matrix/test_program_matrix_array_fields.cpp` checks the string heap). Not covered yet: a
+  definition cannot return an array of structs.
   Assigning to an element of a builtin vector of structs or `String`s (`items[at] = items[at - 1i32]`,
   `this.names[i] = value`) steps by the element size, copies a place on the right (the source element stays readable)
   or takes over a temporary, and destroys the element it replaces, so a shift loop over a `vector<String>` frees each

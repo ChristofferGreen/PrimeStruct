@@ -2,23 +2,27 @@
 
 #include <functional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "primec/ir/Ir.h"
 #include "primec/ir_lowerer/IrLowererLowerSetupStage.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/ir_lowerer/IrLowererSharedTypes.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {
 
-// A mutable `array<T>` local (`T` a scalar or a struct of plain slots) owns its elements: bound from an array place (a local array, a parameter,
+// A mutable `array<T>` local (`T` a scalar or a struct) owns its elements: bound from an array place (a local array, a parameter,
 // a field or an element; `isTemporarySource` says the place is a temporary) it holds a heap copy, bound from a
 // temporary it takes the temporary over and owns nothing until `assign` gives it a buffer; a read-only binding views
 // the place (docs/spec/value-lifecycle.md, Copies). A call result that is a heap buffer (the expansion's flag says
 // so, IrLowererReturnedArray.h) is owned by the local it is bound to, `mut` or not; a `mut` local bound from any other
 // call result of such a definition copies it at run time. Called after the binding's slot
 // received the pointer to the array it was bound from; does nothing for another kind of binding. Gives the local a
-// drop flag and registers the scope-end free in the innermost file scope.
+// drop flag and registers the scope-end free in the innermost file scope. When the elements need copy and destroy
+// code, a copy runs it for each element, and a binding of an array literal (`mut` or not) owns the literal's
+// elements, which its scope end destroys.
 void bindOwnedArrayLocal(
     LocalInfo &info,
     const Expr &init,
@@ -30,7 +34,8 @@ void bindOwnedArrayLocal(
     LowerSetupStageState &setupStage);
 
 // Slots per element of an `array<T>` local that can own a copy of its elements: 1 for a scalar `T`, the struct's
-// slot count for a struct `T` whose copy and destroy are plain slot copies, 0 for any other local.
+// slot count for a struct `T` (its copy and destroy code, if any, runs per element: `arrayElementLifecyclePath`),
+// 0 for any other local.
 int32_t ownedArrayElementSlots(const LocalInfo &info);
 
 // Whether `assign` to the local copies elements instead of rebinding it: a `mut` array local or parameter whose
@@ -48,6 +53,45 @@ bool emitOwnedArrayLocalAssign(const LocalInfo &target,
                                std::vector<IrInstruction> &instructions,
                                const Int32ProviderFn &allocTempLocal,
                                const ActionFn &emitCountMismatch);
+
+// `assign` of `rhs` (its pointer in `srcPtrLocal`) to the array local `localIndex` whose elements need copy and
+// destroy code (`helpers`). A local with a drop flag (`dropFlagLocal` >= 0) takes a heap copy of an array place, its
+// copied elements running their copy code, or takes a temporary over (the elements of a literal become its own);
+// then the elements it owned are destroyed and its buffer freed (OwnedArrayLocalFlag). A `mut` parameter (no drop
+// flag) destroys the caller's elements and copies the new ones in; a different count runs `emitCountMismatch`.
+bool emitOwnedArrayLocalElementsAssign(std::vector<IrInstruction> &instructions,
+                                       const Int32ProviderFn &allocTempLocal,
+                                       int32_t localIndex,
+                                       int32_t dropFlagLocal,
+                                       int32_t srcPtrLocal,
+                                       const Expr &rhs,
+                                       const LocalMap &locals,
+                                       int32_t elementSlots,
+                                       const OwnedArrayElementHelpers &helpers,
+                                       const ActionFn &emitCountMismatch);
+
+// Releases what the array in `bufferLocal` holds by the drop flag in `dropFlagLocal` (OwnedArrayLocalFlag): with
+// `helpers` the elements are destroyed for any non-zero flag, and the buffer is freed for OwnedArrayLocalFlag::Buffer.
+// The flag is left as is.
+bool emitOwnedArrayLocalRelease(std::vector<IrInstruction> &instructions,
+                                const Int32ProviderFn &allocTempLocal,
+                                int32_t bufferLocal,
+                                int32_t dropFlagLocal,
+                                int32_t elementSlots,
+                                const OwnedArrayElementHelpers *helpers);
+
+// The per-element copy and destroy code of an `array<T>` whose element struct `elementPath` needs it, emitted into
+// `instructions`. The helpers refer to `defMap`, `instructions`, `locals` and `error`, which must outlive them.
+OwnedArrayElementHelpers makeOwnedArrayElementHelpers(
+    const std::string &elementPath,
+    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
+    const Int32ProviderFn &allocTempLocal,
+    std::vector<IrInstruction> &instructions,
+    const LocalMap &locals,
+    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
+    std::string &error);
 
 // A struct whose fields are all one scalar kind lives as an array local. Whether `init` is a place such a binding of
 // `structTypeName` copies the slots of: another such local, or an element access that is not a temporary.

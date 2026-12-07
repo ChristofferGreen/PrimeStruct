@@ -9,6 +9,25 @@
           return allocTempLocal();
         });
   };
+  setupStage.ownedArrayElementHelpers = [&](const std::string &elementPath,
+                                            const LocalMap &locals) {
+    return ir_lowerer::makeOwnedArrayElementHelpers(
+        elementPath,
+        defMap,
+        [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
+          return resolveStructSlotLayout(path, layoutOut);
+        },
+        [&]() { return allocTempLocal(); },
+        function.instructions,
+        locals,
+        [&](const Expr &callExpr,
+            const Definition &callee,
+            const LocalMap &callLocals,
+            bool requireValue) {
+          return emitInlineDefinitionCall(callExpr, callee, callLocals, requireValue);
+        },
+        error);
+  };
   emitStructCopySlots = [&](int32_t destBaseLocal, int32_t srcPtrLocal, int32_t slotCount) -> bool {
     return ir_lowerer::emitStructCopySlots(
         function.instructions, destBaseLocal, srcPtrLocal, slotCount, [&]() { return allocTempLocal(); });
@@ -87,6 +106,27 @@
   // Destroys an owning struct local whose drop flag is still set, then clears the flag, so a
   // cleanup that runs again on another exit path is a no-op.
   auto emitDropEntryCleanup = [&](const LowerSetupStageState::DropEntry &entry) {
+    if (entry.ownedArrayBuffer && !entry.ownedArrayElementPath.empty()) {
+      // An array local whose elements need destroy code: the flag says whether it owns them and its buffer.
+      StructSlotLayoutInfo elementLayout;
+      if (!resolveStructSlotLayout(entry.ownedArrayElementPath, elementLayout)) {
+        return false;
+      }
+      const LocalMap noLocals;
+      const ir_lowerer::OwnedArrayElementHelpers helpers =
+          setupStage.ownedArrayElementHelpers(entry.ownedArrayElementPath, noLocals);
+      const bool emitted = ir_lowerer::emitOwnedArrayLocalRelease(
+          function.instructions,
+          [&]() { return allocTempLocal(); },
+          entry.ptrLocal,
+          entry.flagLocal,
+          elementLayout.totalSlots,
+          &helpers);
+      function.instructions.push_back({IrOpcode::PushI32, 0});
+      function.instructions.push_back(
+          {IrOpcode::StoreLocal, static_cast<uint64_t>(entry.flagLocal)});
+      return emitted;
+    }
     function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(entry.flagLocal)});
     const size_t skipJump = function.instructions.size();
     function.instructions.push_back({IrOpcode::JumpIfZero, 0});
