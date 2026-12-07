@@ -1291,9 +1291,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: lambda effect annotations; not effect inference (TODO-6231).
   - repro: `app.get("/", [effects(file_read)]([Reference<State>] s, [Request] r, [Reference<Response>] p) { ... })` in a definition with `effects(heap_alloc)` only.
 
-- [ ] TODO-6423: /std/html `beginPage` has no `lang` and no viewport
+- [~] TODO-6423: /std/html `beginPage` has no `lang` and no viewport
   - owner: ai
   - status: ready
+  - claimed_by: step-b (agent-a3146807388230510), 2026-12-07
   - created_at: 2026-12-03
   - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: html-writer
