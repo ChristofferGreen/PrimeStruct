@@ -636,9 +636,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-6946: Wire the first 10 unlinked HSK 3.0 L1 grammar points into lessons, skills, items and group patterns
+- [~] TODO-6946: Wire the first 10 unlinked HSK 3.0 L1 grammar points into lessons, skills, items and group patterns
   - owner: ai
   - status: ready
+  - claimed_by: sbs-a (worktree-agent-a4bfc42b6efcf65a1), 2026-12-07
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first content (non-audio)
   - parallel_track: hsk1-tutor
