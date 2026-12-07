@@ -1707,9 +1707,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
 
-- [ ] TODO-6893: `PrimeStruct_semantic_memory_trend` fails: imported-math and math-vector fixtures exceed their worst-peak RSS budgets
+- [~] TODO-6893: `PrimeStruct_semantic_memory_trend` fails: imported-math and math-vector fixtures exceed their worst-peak RSS budgets
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ad48df1bb1fe3dabf), 2026-12-07
   - created_at: 2026-12-07
   - parallel_track: semantic-memory
   - scope: On origin/master `05646a65e` (after TODO-6857 `Expr` compaction and TODO-6858 HIR), the release gate fails only `PrimeStruct_semantic_memory_trend`, deterministically (fails alone too, twice in a row). `check_semantic_memory_budget` reports `imported_math_body` ast-semantic 14139392 and semantic-product 15286272 (allowed <= 13365000), `math_vector` ast-semantic 15155200 (<= 13365000) and semantic-product 15990784 (<= 14175000), `math_vector_matrix` ast-semantic 16547840 (<= 13635000) and more. Policy: `benchmarks/semantic_memory_budget_policy.json`. The last green gate recorded in `docs/failing_tests.md` was 2026-12-02. Find the commit that raised peak RSS for these fixtures and cut the memory back (or, if the growth is a deliberate cost of the HIR/`Expr` work, rebaseline the policy with the measured reason in the same change).
