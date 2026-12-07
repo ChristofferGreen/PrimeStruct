@@ -1610,9 +1610,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `math_vector` `pre_ast` peak RSS at most 5.5 MB in release
   - stop_rule: pre-parse stage memory only; no change to filter output.
 
-- [ ] TODO-6919: The text filter writes "unterminated string literal" in place of an unterminated string
+- [~] TODO-6919: The text filter writes "unterminated string literal" in place of an unterminated string
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ad999c112bb73765f), 2026-12-07
   - created_at: 2026-12-07
   - parallel_track: semantic-memory
   - scope: the lexer (`src/frontend/Lexer.cpp`, string reading) returns an unterminated string as a `TokenKind::Invalid` token whose text is the message "unterminated string literal"; the token-tree text filter neither reports it (as it does "unterminated block comment") nor keeps the source bytes, so the flattened output carries the message where the string was. Decide one of the two: the filter fails with the diagnostic, or it copies the original bytes; then make the passes and the flattener agree.
