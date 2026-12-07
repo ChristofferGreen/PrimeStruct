@@ -31,6 +31,23 @@ story_token([WordGroup] group, [i32] line, [i32] at) {
   return(list_piece(group.story[line].words.view(), " ", at))
 }
 
+// Whether the token at line `line`, position `at` of the story of `group` is the first place of `token` in the story: no
+// earlier line has it and no earlier position of the same line.
+[bool effects(none)]
+story_first_use([WordGroup] group, [i32] line, [i32] at, [StringView] token) {
+  for([i32 mut] l{0}; l < line; ++l) {
+    if(list_has(group.story[l].words.view(), " ", token)) {
+      return(false)
+    }
+  }
+  for([i32 mut] n{0}; n < at; ++n) {
+    if(story_token(group, line, n).equals(token)) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
 // Whether `word` is a vocabulary word that appears in the story of `group` (a name or a punctuation mark is not).
 [bool effects(none)]
 story_has_word([Course] course, [WordGroup] group, [StringView] word) {

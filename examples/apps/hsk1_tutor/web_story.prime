@@ -23,8 +23,8 @@ story_slot([StringView] prefix, [i32] line, [i32] at) {
 }
 
 // A word the group borrows from a later group (TODO-6560) that the learner has not met: shown with its gloss already open
-// and no button, since a lookup of a word not taught yet says nothing about the learner. Every place of the word shows
-// it (a gloss at the first place only is TODO-6890).
+// and no button, since a lookup of a word not taught yet says nothing about the learner. Only its first place in the story
+// carries the gloss (TODO-6890); later places show the word alone.
 [effects(heap_alloc)]
 write_borrowed_token([/std/html/Writer mut] page, [Course] course, [i32] entry, [StringView] token, [StringView] glossId) {
   open_tag(page, "span", "tok")
@@ -57,7 +57,13 @@ write_story_token([/std/html/Writer mut] page, [Course] course, [Learner] learne
     return()
   }
   if(list_has(group.borrows.view(), " ", token) && word_track_pos(learner, token, 0) < 0) {
-    write_borrowed_token(page, course, entry, token, story_slot("g", line, at).view())
+    if(story_first_use(group, line, at, token)) {
+      write_borrowed_token(page, course, entry, token, story_slot("g", line, at).view())
+    } else {
+      open_tag(page, "span", "tok")
+      text_tag(page, "span", "borrowed", token)
+      page.endElement("span")
+    }
     return()
   }
   [bool] open{story_looked_up(learner, group.id.view(), token, day)}
