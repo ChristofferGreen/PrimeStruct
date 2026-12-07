@@ -645,4 +645,41 @@ main() {
   runMutexProgram(program);
 }
 
+// A locked body reads its `Reference<map<K, V>>` with `.at` and `.contains` at its top and inside nested blocks
+// (TODO-6352, TODO-6353): a condition `values.contains(k)` is a bool, and `.at` in an `if` body takes `at_ref`.
+TEST_CASE("a locked body reads a map reference inside nested blocks") {
+  program_matrix::ProgramCase program;
+  program.name = "mutex_map_nested_reads";
+  program.source = R"(
+import /std/collections/*
+import /std/sync/*
+
+[int effects(lock, heap_alloc, io_out)]
+main() {
+  [map<i32, i32> mut] seed{map<i32, i32>()}
+  seed.insert(1, 10)
+  seed.insert(2, 20)
+  table{Mutex<map<i32, i32>>{seed}}
+  print_line(table.locked([]([Reference<map<i32, i32>>] values) { return(values.at(1)) }))
+  print_line(table.locked([]([Reference<map<i32, i32>>] values) {
+    [i32 mut] sum{0}
+    if(values.contains(1)) {
+      sum = sum + values.at(1)
+      if(values.contains(2)) {
+        sum = sum + values.at(2) + values.count()
+      }
+    }
+    if(values.contains(3)) {
+      sum = sum + values.at(3)
+    }
+    return(sum)
+  }))
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "10\n32\n";
+  runMutexProgram(program);
+}
+
 TEST_SUITE_END();

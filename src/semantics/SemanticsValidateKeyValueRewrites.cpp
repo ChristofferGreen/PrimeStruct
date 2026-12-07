@@ -587,23 +587,67 @@ std::optional<semantics::BindingInfo> resolveBuiltinKeyValueInsertReceiverBindin
   return std::nullopt;
 }
 
+void rewriteBuiltinKeyValueInsertStatements(
+    std::vector<Expr> &statements,
+    std::unordered_map<std::string, semantics::BindingInfo> bindings,
+    std::unordered_set<std::string> constructorBackedBuiltinKeyValueBindings,
+    const std::unordered_map<std::string, const Definition *> &definitionMap,
+    const std::unordered_set<std::string> &structPaths,
+    const std::string &definitionNamespace,
+    bool methodCallsOnly);
+
 void rewriteBuiltinKeyValueInsertExpr(
     Expr &expr,
     const std::unordered_map<std::string, semantics::BindingInfo> &bindings,
     const std::unordered_set<std::string> &constructorBackedBuiltinKeyValueBindings,
     const std::unordered_map<std::string, const Definition *> &definitionMap,
     const std::unordered_set<std::string> &structPaths,
-    const std::string &definitionNamespace) {
+    const std::string &definitionNamespace,
+    bool methodCallsOnly) {
   for (Expr &arg : expr.mutableArgsSpan()) {
-    rewriteBuiltinKeyValueInsertExpr(
-        arg,
-        bindings,
-        constructorBackedBuiltinKeyValueBindings,
-        definitionMap,
-        structPaths,
-        definitionNamespace);
+    rewriteBuiltinKeyValueInsertExpr(arg,
+                                     bindings,
+                                     constructorBackedBuiltinKeyValueBindings,
+                                     definitionMap,
+                                     structPaths,
+                                     definitionNamespace,
+                                     methodCallsOnly);
+    // Block bodies nested in an argument (`if` branches, loop bodies,
+    // lambda bodies) see the enclosing bindings, so `stored.at(k)` on a
+    // `Reference<map<K, V>>` takes the same `_ref` rewrite there as at
+    // the top of the definition (TODO-6352). A lambda's parameters shadow
+    // them. Only method calls are rewritten there: bare `at(m, k)` and
+    // explicit helper paths keep their own resolution in those bodies.
+    if (arg.bodyArguments().empty()) {
+      continue;
+    }
+    auto bodyBindings = bindings;
+    auto bodyConstructorBackedBindings = constructorBackedBuiltinKeyValueBindings;
+    if (arg.isLambda) {
+      for (const Expr &param : arg.args()) {
+        if (!param.isBinding) {
+          continue;
+        }
+        bodyConstructorBackedBindings.erase(param.name());
+        if (auto binding = extractParsedBindingInfo(param, &structPaths); binding.has_value()) {
+          bodyBindings[param.name()] = *binding;
+        } else {
+          bodyBindings.erase(param.name());
+        }
+      }
+    }
+    rewriteBuiltinKeyValueInsertStatements(arg.mutableBodyArguments(),
+                                           std::move(bodyBindings),
+                                           std::move(bodyConstructorBackedBindings),
+                                           definitionMap,
+                                           structPaths,
+                                           definitionNamespace,
+                                           true);
   }
   if (expr.kind() != Expr::Kind::Call || expr.args().empty()) {
+    return;
+  }
+  if (methodCallsOnly && !expr.isMethodCall) {
     return;
   }
 
@@ -818,15 +862,16 @@ void rewriteBuiltinKeyValueInsertStatements(
     std::unordered_set<std::string> constructorBackedBuiltinKeyValueBindings,
     const std::unordered_map<std::string, const Definition *> &definitionMap,
     const std::unordered_set<std::string> &structPaths,
-    const std::string &definitionNamespace) {
+    const std::string &definitionNamespace,
+    bool methodCallsOnly) {
   for (Expr &stmt : statements) {
-    rewriteBuiltinKeyValueInsertExpr(
-        stmt,
-        bindings,
-        constructorBackedBuiltinKeyValueBindings,
-        definitionMap,
-        structPaths,
-        definitionNamespace);
+    rewriteBuiltinKeyValueInsertExpr(stmt,
+                                     bindings,
+                                     constructorBackedBuiltinKeyValueBindings,
+                                     definitionMap,
+                                     structPaths,
+                                     definitionNamespace,
+                                     methodCallsOnly);
     if (!stmt.bodyArguments().empty()) {
       auto bodyBindings = bindings;
       auto bodyConstructorBackedBindings = constructorBackedBuiltinKeyValueBindings;
@@ -835,7 +880,8 @@ void rewriteBuiltinKeyValueInsertStatements(
                                              bodyConstructorBackedBindings,
                                              definitionMap,
                                              structPaths,
-                                             definitionNamespace);
+                                             definitionNamespace,
+                                             methodCallsOnly);
     }
     if (stmt.isBinding) {
       if (auto binding = extractParsedBindingInfo(stmt, &structPaths); binding.has_value()) {
@@ -904,13 +950,13 @@ bool rewriteBuiltinKeyValueInsertMethods(Program &program, std::string &error) {
     if (slash != std::string::npos && slash > 0) {
       definitionNamespace = def.fullPath.substr(0, slash);
     }
-    rewriteBuiltinKeyValueInsertStatements(
-        def.statements,
-        bindings,
-        constructorBackedBuiltinKeyValueBindings,
-        definitionMap,
-        structPaths,
-        definitionNamespace);
+    rewriteBuiltinKeyValueInsertStatements(def.statements,
+                                           bindings,
+                                           constructorBackedBuiltinKeyValueBindings,
+                                           definitionMap,
+                                           structPaths,
+                                           definitionNamespace,
+                                           false);
     if (def.returnExpr.has_value()) {
       auto returnBindings = bindings;
       auto returnConstructorBackedBindings = constructorBackedBuiltinKeyValueBindings;
@@ -926,13 +972,13 @@ bool rewriteBuiltinKeyValueInsertMethods(Program &program, std::string &error) {
           }
         }
       }
-      rewriteBuiltinKeyValueInsertExpr(
-          *def.returnExpr,
-          returnBindings,
-          returnConstructorBackedBindings,
-          definitionMap,
-          structPaths,
-          definitionNamespace);
+      rewriteBuiltinKeyValueInsertExpr(*def.returnExpr,
+                                       returnBindings,
+                                       returnConstructorBackedBindings,
+                                       definitionMap,
+                                       structPaths,
+                                       definitionNamespace,
+                                       false);
     }
   }
   return true;

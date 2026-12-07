@@ -459,6 +459,53 @@ main() {
   runSlotProgram("slot_of_map", source, "3h 3 0h 4 0h");
 }
 
+// Reads of a map slot inside nested blocks (TODO-6352, TODO-6354): `.at`, `.contains` and `.count()` on the
+// `Reference<map<K, V>>` from `borrow(*slot)` take the `_ref` helpers in an `if` body as at the top of `main`, and
+// `.at` reads the `map` local `take(*slot)` initializes.
+TEST_CASE("a borrowed or taken map slot is read inside nested blocks") {
+  const std::string source = R"(
+import /std/collections/*
+
+[map<i32, i32> effects(heap_alloc)]
+make_table([i32] base) {
+  [map<i32, i32> mut] out{map<i32, i32>()}
+  out.insert(1, base)
+  out.insert(2, base + 1)
+  out.insert(3, base + 2)
+  return(out)
+}
+
+[void unsafe effects(heap_alloc)]
+free_slot([Pointer<uninitialized<map<i32, i32>>> mut] slot) {
+  /std/intrinsics/memory/free(slot)
+}
+
+[int effects(heap_alloc, io_out)]
+main() {
+  [Pointer<uninitialized<map<i32, i32>>> mut] slot{/std/intrinsics/memory/alloc<uninitialized<map<i32, i32>>>(1)}
+  init(*slot, make_table(10))
+  [Reference<map<i32, i32>>] stored{borrow(*slot)}
+  print_line(stored.at(1))
+  if(stored.contains(2)) {
+    print_line(stored.at(2))
+    print_line(stored.count())
+    if(!stored.contains(9)) {
+      print_line(stored.at_unsafe(3))
+    }
+  }
+  [map<i32, i32> mut] out{take(*slot)}
+  out.insert(4, 99)
+  if(out.contains(4)) {
+    print_line(out.at(4))
+  }
+  print_line(out.at(1))
+  free_slot(slot)
+  return(0)
+}
+)";
+  runSlotProgram("slot_of_map_nested_reads", source, "10 11 3 12 99 10", false);
+}
+
 // A slot of a `soa<T>` is the whole record (header and column): `init` of a temporary hands the column buffer over,
 // `borrow` reads elements in place and `drop` frees the column buffer.
 TEST_CASE("a slot of a soa holds the whole record") {

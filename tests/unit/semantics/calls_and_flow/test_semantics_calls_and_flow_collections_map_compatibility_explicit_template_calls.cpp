@@ -360,6 +360,52 @@ main() {
         std::string::npos);
 }
 
+// TODO-6352: an `if` body sees the enclosing `Reference<map<K, V>>` binding, so its `.at`, `.count()` and
+// `.contains` take the canonical `_ref` helpers as at the top of the definition, and a lambda parameter of the
+// same name shadows it.
+TEST_CASE("map reference method reads resolve inside nested blocks") {
+  const std::string source = R"(
+import /std/collections/*
+
+[int effects(heap_alloc, io_out)]
+main() {
+  [map<i32, i32> mut] table{map<i32, i32>()}
+  table.insert(1, 10)
+  [Reference<map<i32, i32>>] stored{location(table)}
+  [vector<i32> mut] items{vector<i32>(7, 8)}
+  [Function<i32, vector<i32>> mut] second{[]([vector<i32>] stored) { return(stored.at(1)) }}
+  if(stored.contains(1)) {
+    print_line(stored.at(1) + stored.count() + second(items))
+  }
+  return(0)
+}
+)";
+  std::string error;
+  CHECK(validateProgram(source, "/main", error));
+  CHECK(error.empty());
+}
+
+TEST_CASE("map reference at inside a nested block keeps parameter key diagnostics") {
+  const std::string source = R"(
+import /std/collections/*
+
+[int effects(heap_alloc, io_out)]
+main() {
+  [map<i32, i32> mut] table{map<i32, i32>()}
+  table.insert(1, 10)
+  [Reference<map<i32, i32>>] stored{location(table)}
+  if(true) {
+    print_line(stored.at("one"))
+  }
+  return(0)
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK(error.find("argument type mismatch for /std/collections/map/at parameter key") !=
+        std::string::npos);
+}
+
 TEST_CASE("canonical map borrowed receiver rejects direct stdlib contains") {
   const std::string source = R"(
 import /std/collections/*
