@@ -581,9 +581,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: groups 6 to 29; do not start before their content is complete.
   - repro: `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps`: "groups read by a native speaker" is 0 of 29.
 
-- [ ] TODO-6616: optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` inside a function that takes a Course
+- [~] TODO-6616: optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` inside a function that takes a Course
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-04
   - phase: Compiler bug found while doing TODO-6585 (same family as TODO-6526, TODO-6557, TODO-6558)
   - parallel_track: optcpp-struct-layout
@@ -593,9 +594,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this one pattern; the other layout bugs have their own leaves.
   - repro: in the pre-fix tree of the commit that added engine_tiles.prime, `cd examples/apps/hsk1_tutor && primec --emit=optcpp main.prime -o x.cpp` with the local binding replaced by the inline `built_text(slots).view()` argument.
 
-- [ ] TODO-6670: optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added
+- [~] TODO-6670: optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-04
   - phase: Compiler bug found while doing TODO-6586 (same family as TODO-6616)
   - parallel_track: optcpp-struct-layout
@@ -617,9 +619,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-6557: `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course"
+- [~] TODO-6557: `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course"
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-04
   - phase: vm-lowering (found implementing TODO-6500; the same family as TODO-6526)
   - parallel_track: vm-lowering
@@ -630,9 +633,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this lowering failure and TODO-6526's, no change to struct layout.
   - repro: in check_group_batches of web_tutor_check.prime put the one-line form back (`group_intro_view(course, new_learner(course)).count() == 0`), then `primevm examples/apps/hsk1_tutor/web_tutor_check.prime` from the repository root.
 
-- [ ] TODO-6558: `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a call result used as an argument
+- [~] TODO-6558: `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a call result used as an argument
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-04
   - phase: vm-lowering (found implementing TODO-6500; the same family as TODO-6526 and TODO-6557, in the optcpp backend)
   - parallel_track: vm-lowering
@@ -656,9 +660,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: pow, exp and log accuracy on the VM and native; other math functions get their own leaf.
   - repro: `import /std/math/*` `[int effects(none)] main() { [f64] r{pow(16.0f64, 0.5f64)}  if(r > 3.999f64 && r < 4.001f64) { return(0) }  return(1) }` with `primevm`: exits 1 (the value is 3.7203).
 
-- [ ] TODO-6526: `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course"
+- [~] TODO-6526: `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course"
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-04
   - phase: HSK 1 tutor (found while implementing TODO-6507)
   - parallel_track: vm-lowering
