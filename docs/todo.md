@@ -359,9 +359,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a template instance and a namespace written in the source have the end of their definition; full release gate green
   - stop_rule: the end position of a definition; no per-statement spans.
 
-- [ ] TODO-6938: A bare type name in a stdlib module means the struct its own file imports
+- [~] TODO-6938: A bare type name in a stdlib module means the struct its own file imports
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ae7b17161ff0c332a), 2026-12-07
   - created_at: 2026-12-07
   - phase: Frontend (split from TODO-6391)
   - parallel_track: name-resolution
