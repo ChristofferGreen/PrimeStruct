@@ -214,6 +214,8 @@ of sync with them.
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
+| TODO-6930 | A use-after-move diagnostic in a program with imports names the move by its line in the merged source | ready | diagnostics-positions |
+| TODO-6931 | IR validation refuses a valid large function with "local-slot analysis exceeds supported limit" | ready | ir-validation |
 
 ### Ready Now
 
@@ -262,6 +264,32 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
+
+- [ ] TODO-6930: A use-after-move diagnostic in a program with imports names the move by its line in the merged source
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: Compiler bug found while doing TODO-6557 (diagnostics)
+  - parallel_track: diagnostics-positions
+  - scope: the use-after-move error points at the right use but its "page was moved at L:C" names the line of the move counted in the source after imports are spliced in, not in the file that holds it; in the HSK 1 tutor it read "moved at 13660:19". The position of the move must be mapped back to its file like the primary position is (and the note should name the file when it differs).
+  - acceptance:
+    - the repro reports "moved at 9:12" (or the file and 9:12)
+    - a diagnostic test pins the moved-at position of a program with one import
+  - stop_rule: the moved-at position of this diagnostic; other secondary positions get their own leaf if found.
+  - repro: `rmove_lib.prime` with two small `[i32 effects(none)]` functions (10 lines); `rmove2.prime`: `import<"./rmove_lib.prime">`, `import /std/collections/*`, `import /std/text/*`, then `[int effects(heap_alloc)] main() { [vector<String> mut] all{vector<String>()}  [String] page{stringFrom("abc")}  all.push(page)  return(page.count() + helper_one()) }` with `all.push(page)` on line 9; `primevm rmove2.prime` says "moved at 19:12". Without the import line the same program says the right line.
+
+- [ ] TODO-6931: IR validation refuses a valid large function with "local-slot analysis exceeds supported limit"
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: Compiler bug found while doing TODO-6526 (IR validation)
+  - parallel_track: ir-validation
+  - scope: `check_probe_patterns` of the HSK 1 tutor's former engine_check.prime (a function of about 20 `c.expect(...)` calls, each over several inlined calls) lowers, but `validateIrModule` rejects it: `exceedsValidationLocalBitBudget` in src/ir/IrValidation.cpp caps the dense blocks-times-slots bit analysis of a function that takes a local's address at 512 MiB. A program the compiler accepts must not fail on a limit of the validator's own data structure; make the analysis sparse (per-block sets of the slots that block touches, or a worklist over address-taken slots only) or bound it differently, and keep the check for genuinely invalid IR.
+  - acceptance:
+    - the repro validates and runs
+    - a test with a generated function of many inlined calls validates in bounded time and memory
+  - stop_rule: the local-slot analysis of IR validation; no change to inlining.
+  - repro: `git archive a9ce0fe95^ examples/apps/hsk1_tutor | tar -x -C build-x` (inside the worktree), then from `build-x`: `primec --emit=vm examples/apps/hsk1_tutor/engine_check.prime -o x.vm` prints "VM IR validation error: invalid IR function /check_probe_patterns: local-slot analysis exceeds supported limit".
 
 - [ ] TODO-6361: A host name lookup in `connectHost` can outlast its timeout
   - owner: ai
