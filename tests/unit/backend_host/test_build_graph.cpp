@@ -183,6 +183,13 @@ TEST_CASE("primec build --dry-run prints the graph of make.prime") {
   CHECK(readFile(out) == readFile(FixtureDir + "build_graph.golden.json"));
 }
 
+TEST_CASE("primec build --dry-run accepts a local named like the build entry") {
+  const std::string out = scratch("dry_run_local_run.json");
+  const int status = primecBuild("--dry-run " + shellQuote(FixtureDir + "project_local_run"), out);
+  CHECK_MESSAGE(status == 0, readFile(out + ".err"));
+  CHECK(readFile(out) == readFile(FixtureDir + "build_graph.golden.json"));
+}
+
 TEST_CASE("primec build --dry-run finds make.prime in the working directory") {
   const std::string out = scratch("dry_run_cwd.json");
   const int status = primecBuild("--dry-run", out, FixtureDir + "project");

@@ -428,7 +428,7 @@ set_tests_properties(PrimeStruct_build_graph_profile
                      PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
 # Each case compiles make.prime cold (about 1.2 s), so each is a CTest entry of its own.
 foreach(command_case
-        "--dry-run prints" "--dry-run finds" "two independent steps" "stops the steps after it"
+        "--dry-run prints" "--dry-run finds" "--dry-run accepts a local" "two independent steps" "stops the steps after it"
         "rejects a bad --jobs" "reports the diagnostics of a broken" "when the directory has none" "for a script with a type error"
         "rejects an effect outside")
   string(MAKE_C_IDENTIFIER "${command_case}" command_id)
