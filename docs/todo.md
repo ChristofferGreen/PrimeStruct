@@ -598,9 +598,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: groups 6 to 29; do not start before their content is complete.
   - repro: `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps`: "groups read by a native speaker" is 0 of 29.
 
-- [ ] TODO-6616: optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` inside a function that takes a Course
+- [~] TODO-6616: optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` inside a function that takes a Course
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-04
   - phase: Compiler bug found while doing TODO-6585 (same family as TODO-6526, TODO-6557, TODO-6558)
   - parallel_track: optcpp-struct-layout
