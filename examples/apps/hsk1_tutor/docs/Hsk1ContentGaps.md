@@ -24,7 +24,7 @@ check still reports 0 problems: every gap below is missing content, not wrong co
 | usage.json, words with a note | 136 | 80 to 120 | WordPagePlan section 2; all 119 pitfall-class words have one |
 | items, skills at 2 checks, 1 remediation, 2 withheld | 24 | 24 | full |
 | placement, skills probed | 5 | 24 | five items by design (the brief's five-question placement) |
-| templates.json, grading categories with a slot | 13 | 25 | per-category variety (SentencePracticePlan section 7) |
+| templates.json, grading categories with a slot | 23 | 25 | per-category variety (SentencePracticePlan section 7); particle and preposition cannot be a slot honestly |
 | traditional.json, words / characters | 140 / 89 | 139 / 89 | full |
 | script_notes.json, patterns / merged characters | 7 / 7 | 7 / 9 | 发 and 干 are not course characters |
 | confusables.json, look-alike groups | 3 | 7 | 4 of the listed groups use characters that are not course characters |

@@ -198,7 +198,7 @@ Implementation (TODO-6584, engine_sentences.prime):
   `[person] 有 [number][measure][object]`) with an English template. The selector fills them with known words that the
   slot rules allow, so templates give variety without nonsense. Template sentences are marked as generated; each
   template is reviewed once, not each sentence.
-  Implemented (TODO-6593): `course/templates.json` holds 23 templates (14 of TODO-6593, 9 of TODO-6715 for time, quality, measure, object, modal, action and vehicle slots) `{id, frame, english, excluded, band, patterns, note}`.
+  Implemented (TODO-6593): `course/templates.json` holds 33 templates (14 of TODO-6593, 9 of TODO-6715 for time, quality, measure, object, modal, action and vehicle slots, 10 of 2026-12-07 for language, media, pronoun, locative, quantity, question, adverb, conjunction, expression and abstract slots; particle and preposition have none, because a particle changes the kind of sentence and the English of 对 and 给 cannot follow their gloss) `{id, frame, english, excluded, band, patterns, note}`.
   A frame slot is `[category]` or `[word/word]`; the English template has `{1}`, `{2}` for the glosses of the fills. The
   selector (`template_fill` in `engine_templates.prime`) is used by `pick_sentence` only when no written sentence of the band
   is fresh. A fill is a known word that `slots_verdict` calls right; the result carries `SentenceChoice.generated`. The
