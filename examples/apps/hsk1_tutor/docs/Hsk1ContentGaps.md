@@ -21,7 +21,7 @@ check still reports 0 problems: every gap below is missing content, not wrong co
 | groups.json, native review | 0 | 29 | TODO-6563 |
 | band shortfalls of complete groups | 0 missing | 23 exempt | the EXEMPT reasons stand |
 | slots.json, words with a rule | 309 | 309 | every word of a complete group (TODO-6620, done) |
-| usage.json, words with a note | 60 | 80 to 120 | WordPagePlan section 2 |
+| usage.json, words with a note | 136 | 80 to 120 | WordPagePlan section 2; all 119 pitfall-class words have one |
 | items, skills at 2 checks, 1 remediation, 2 withheld | 24 | 24 | full |
 | placement, skills probed | 5 | 24 | five items by design (the brief's five-question placement) |
 | templates.json, grading categories with a slot | 13 | 25 | per-category variety (SentencePracticePlan section 7) |

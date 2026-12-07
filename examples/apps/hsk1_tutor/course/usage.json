@@ -16,7 +16,11 @@
   {"id": "na-na", "words": "哪 哪个 哪些 那 那个", "title": "哪 and 那", "note": "哪 asks which one: 你要哪个？ 那 points at one over there: 我要那个. 哪个 is which one, 哪些 is which ones."},
   {"id": "zenme-zenmeyang", "words": "怎么 怎么样", "title": "怎么 and 怎么样", "note": "怎么 comes before a verb and asks how to do it: 这个字怎么读？ 怎么样 asks what something is like and ends the question: 你的汉语怎么样？"},
   {"id": "ma-ne-ba", "words": "吗 呢 吧", "title": "吗, 呢 and 吧", "note": "吗 makes a yes-or-no question: 你是学生吗？ 呢 hands the same question back: 我很好，你呢？ 吧 suggests or guesses: 我们去吧。 你是老师吧？"},
-  {"id": "ye-hai", "words": "也 还", "title": "也 and 还", "note": "也 says the same is true of someone else: 我是学生，他也是学生。 还 adds one more thing: 我要茶，还要米饭。"}
+  {"id": "ye-hai", "words": "也 还", "title": "也 and 还", "note": "也 says the same is true of someone else: 我是学生，他也是学生。 还 adds one more thing: 我要茶，还要米饭。"},
+  {"id": "ta-tamen", "words": "他 她 它 他们 她们 它们", "title": "他, 她, 它 and 他们, 她们, 它们", "note": "他, 她 and 它 all sound tā, so in speech you hear no difference: 他 is he, 她 is she and 它 is an animal or a thing. With 们 they mean they: 他们 for men or for a group of men and women, 她们 only for women, 它们 for animals or things."},
+  {"id": "wo-women", "words": "我 我们 你 你们 大家", "title": "我 and 我们, 你 and 你们, 大家", "note": "我 is I and 我们 is I and others. 你 is you, one person; 你们 is you when you speak to two or more people: 你们好！ 大家 is everyone in the group: 大家好！ 大家都是学生。"},
+  {"id": "youxie-yixie", "words": "有些 有的 一些", "title": "有些, 有的 and 一些", "note": "有些 and 有的 come first and pick out some of a group, leaving the others out: 有些人喜欢茶, 有的人喜欢水. 一些 is an amount, some, and usually comes after the verb: 我买了一些水果. Before a describing word 有些 means a little, like 有点儿: 今天有些冷."},
+  {"id": "bian", "words": "边 外边 这边 那边", "title": "边: 外边, 这边 and 那边", "note": "边 after 前, 后, 里 or 外 makes a place word that can stand alone: 前边有超市, 他在外边. 前边 means the same as 前面. 这边 and 那边 are this side and that side, here and over there: 学校在那边."}
  ],
  "notes": [
   {"word": "是", "mistakes": [{"wrong": "我是高兴", "wrongWords": "我 是 高兴", "right": "我很高兴", "rightWords": "我 很 高兴", "why": "Do not put 是 before a describing word. 很 joins 我 and 高兴, and here it often means no more than \"is\"."}, {"wrong": "你是谁吗", "wrongWords": "你 是 谁 吗", "right": "你是谁", "rightWords": "你 是 谁", "why": "A question word already makes the question, so there is no 吗 on top of it."}, {"wrong": "我没是学生", "wrongWords": "我 没 是 学生", "right": "我不是学生", "rightWords": "我 不 是 学生", "why": "Say no to 是 with 不. 没 belongs to 有 and to things that did not happen."}], "sound": "", "register": ""},
@@ -104,6 +108,16 @@
   {"word": "太", "mistakes": [{"wrong": "这个太贵", "wrongWords": "这个 太 贵", "right": "这个太贵了", "rightWords": "这个 太 贵 了", "why": "太 means too much, and it goes with 了: 太贵了, 太好了."}], "sound": "", "register": ""},
   {"word": "非常", "mistakes": [{"wrong": "她非常很漂亮", "wrongWords": "她 非常 很 漂亮", "right": "她非常漂亮", "rightWords": "她 非常 漂亮", "why": "非常 already means very, so no 很 is added."}], "sound": "", "register": ""},
   {"word": "再", "mistakes": [{"wrong": "请说再一遍", "wrongWords": "请 说 再 一 遍", "right": "请再说一遍", "rightWords": "请 再 说 一 遍", "why": "再 comes before the verb: 再说一遍, 再来一杯."}], "sound": "", "register": ""},
-  {"word": "正在", "mistakes": [{"wrong": "我正在吃了饭", "wrongWords": "我 正在 吃 了 饭", "right": "我正在吃饭", "rightWords": "我 正在 吃 饭", "why": "正在 is for what is going on now. It does not go with 了."}], "sound": "", "register": ""}
+  {"word": "正在", "mistakes": [{"wrong": "我正在吃了饭", "wrongWords": "我 正在 吃 了 饭", "right": "我正在吃饭", "rightWords": "我 正在 吃 饭", "why": "正在 is for what is going on now. It does not go with 了."}], "sound": "", "register": ""},
+  {"word": "大家", "mistakes": [{"wrong": "大家们好", "wrongWords": "大家 们 好", "right": "大家好", "rightWords": "大家 好", "why": "大家 already means everyone, so 们 is not added."}], "sound": "", "register": ""},
+  {"word": "它", "mistakes": [{"wrong": "它是我的老师", "wrongWords": "它 是 我 的 老师", "right": "她是我的老师", "rightWords": "她 是 我 的 老师", "why": "它 is for animals and things, never for a person. A woman is 她, a man 他."}], "sound": "", "register": ""},
+  {"word": "这个", "mistakes": [{"wrong": "这个书", "wrongWords": "这个 书", "right": "这本书", "rightWords": "这 本 书", "why": "Books are counted with 本 (一本书), so it is 这本书. 这个 is for people and for things that have no measure word of their own."}], "sound": "", "register": ""},
+  {"word": "这些", "mistakes": [{"wrong": "这些三个人", "wrongWords": "这些 三 个 人", "right": "这三个人", "rightWords": "这 三 个 人", "why": "With a number, use 这 and the measure word: 这三个人. 这些 already says more than one and takes no number."}], "sound": "", "register": ""},
+  {"word": "那些", "mistakes": [{"wrong": "那些两本书", "wrongWords": "那些 两 本 书", "right": "那两本书", "rightWords": "那 两 本 书", "why": "With a number, use 那 and the measure word: 那两本书. 那些 already says more than one and takes no number."}], "sound": "", "register": ""},
+  {"word": "外边", "mistakes": [{"wrong": "他在外", "wrongWords": "他 在 外", "right": "他在外边", "rightWords": "他 在 外边", "why": "外 alone is not a place. For outside, say 外边."}], "sound": "", "register": ""},
+  {"word": "口", "mistakes": [{"wrong": "我有三口朋友", "wrongWords": "我 有 三 口 朋友", "right": "我有三个朋友", "rightWords": "我 有 三 个 朋友", "why": "口 counts only the people of a family: 我家有三口人. Other people are counted with 个."}], "sound": "", "register": ""},
+  {"word": "些", "mistakes": [{"wrong": "些人是学生", "wrongWords": "些 人 是 学生", "right": "有些人是学生", "rightWords": "有些 人 是 学生", "why": "些 never stands alone. It needs 一, 这, 那, 有 or 哪 before it: 一些, 这些, 有些."}], "sound": "", "register": ""},
+  {"word": "遍", "mistakes": [{"wrong": "请一遍再说", "wrongWords": "请 一 遍 再 说", "right": "请再说一遍", "rightWords": "请 再 说 一 遍", "why": "How many times comes after the verb: 再说一遍, 看两遍."}], "sound": "", "register": ""},
+  {"word": "真", "mistakes": [], "sound": "", "register": "真 calls out what you feel right now, like an exclamation: 你真好！ 这个菜真好吃！ To simply say what something is like, use 很: 这个菜很好吃。"}
  ]
 }
