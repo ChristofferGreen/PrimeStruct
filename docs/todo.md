@@ -507,9 +507,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green on Linux x86_64
   - stop_rule: local addressing and real calls on x86_64 native and the JIT.
 
-- [ ] TODO-6131: The span of an unknown return type is the definition, not the type
+- [~] TODO-6131: The span of an unknown return type is the definition, not the type
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-11-20
   - phase: Frontend and diagnostics (found with TODO-6111)
   - parallel_track: unknown-type-diagnostic
