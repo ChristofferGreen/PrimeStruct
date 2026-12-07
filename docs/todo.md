@@ -211,7 +211,6 @@ of sync with them.
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
-| TODO-6936 | A plain literal as the single positional argument of a brace constructor is not retyped to its field | ready | literal-inference |
 | TODO-6932 | A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper | ready | map-reference-reads |
 | TODO-6933 | A typed scalar argument of another width or float precision passes a user parameter | ready | float-widening |
 | TODO-6937 | An `f32` value initializes an `f64` binding without `convert` | ready | float-widening |
@@ -843,21 +842,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - docs/spec/host-and-core-library.md states the accuracy bound
   - stop_rule: pow, exp and log accuracy on the VM and native; other math functions get their own leaf.
   - repro: `import /std/math/*` `[int effects(none)] main() { [f64] r{pow(16.0f64, 0.5f64)}  if(r > 3.999f64 && r < 4.001f64) { return(0) }  return(1) }` with `primevm`: exits 1 (the value is 3.7203).
-
-- [~] TODO-6936: A plain literal as the single positional argument of a brace constructor is not retyped to its field
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ae7b17161ff0c332a), 2026-12-07
-  - created_at: 2026-12-07
-  - phase: Language core (literal inference; found with TODO-6464)
-  - parallel_track: literal-inference
-  - scope: `Counter{5}` with a field `[i64] value{0}` fails VM lowering with `struct field type mismatch: expected 2, got 1 in /Counter::value [PSC2001]`, and `Rate{0.1}` with an `[f64]` field the same with `expected 6, got 5`. The parser reads a brace constructor with one positional argument as `Counter(block() { 5 })`, so the expected-type literal rule (src/semantics/TemplateMonomorphExpectedTypeSites.cpp, brace-constructor sites) never sees the literal. The labeled form `Counter{[value] 5}` and two positional arguments `Pair{0.1, 7}` work. Give the value of a one-argument brace constructor its field's expected type as for the other forms.
-  - acceptance:
-    - the repro exits 5 on the VM and `optexe`, and `Rate{0.1}` holds `0.1f64`
-    - a test pins the integer and the float form
-    - full release gate green
-  - stop_rule: the expected type of the single positional brace-constructor value; no parser change for other brace forms.
-  - repro: `[struct] Counter() { [i64] value{0} }  [int effects(none)] main() { [Counter] c{Counter{5}}  return(convert<i32>(c.value)) }` with `primevm`.
 
 - [ ] TODO-6932: A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper
   - owner: ai

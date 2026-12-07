@@ -271,6 +271,22 @@ bool rewriteCallSite(Expr &expr,
   return true;
 }
 
+// Whether a brace constructor's only argument is a value block whose statements are its positional values.
+bool constructorBlockValues(const Expr &expr) {
+  if (expr.args().size() != 1 ||
+      (!expr.argNames().empty() && expr.argNames().front().has_value())) {
+    return false;
+  }
+  const Expr &block = expr.args().front();
+  if (block.kind() != Expr::Kind::Call || block.name() != "block" || !block.hasBodyArguments ||
+      !block.args().empty() || !block.templateArgs().empty()) {
+    return false;
+  }
+  return std::none_of(block.bodyArguments().begin(),
+                      block.bodyArguments().end(),
+                      [](const Expr &value) { return value.isBinding; });
+}
+
 bool rewriteBraceConstructorSite(Expr &expr,
                                  const std::vector<const ExpectedTypeConversion *> &conversions,
                                  const ExpectedTypeScope &scope,
@@ -327,12 +343,19 @@ bool rewriteBraceConstructorSite(Expr &expr,
       fields.push_back(&stmt);
     }
   }
+  // One positional value is parsed as a value block (`Counter{5}` is `Counter(block() { 5 })`); the validator reads the
+  // block's statements as the positional values, so they take the fields' types in order.
+  const bool blockValues = constructorBlockValues(expr);
+  std::vector<Expr> &values =
+      blockValues ? expr.mutableArgs().front().mutableBodyArguments() : expr.mutableArgs();
+  const std::vector<std::optional<std::string>> noNames;
+  const std::vector<std::optional<std::string>> &names = blockValues ? noNames : expr.argNames();
   size_t positional = 0;
-  for (size_t i = 0; i < expr.args().size(); ++i) {
+  for (size_t i = 0; i < values.size(); ++i) {
     const Expr *field = nullptr;
-    if (i < expr.argNames().size() && expr.argNames()[i].has_value()) {
+    if (i < names.size() && names[i].has_value()) {
       for (const Expr *candidate : fields) {
-        if (candidate->name() == *expr.argNames()[i]) {
+        if (candidate->name() == *names[i]) {
           field = candidate;
           break;
         }
@@ -342,11 +365,8 @@ bool rewriteBraceConstructorSite(Expr &expr,
     }
     const Transform *type = field == nullptr ? nullptr : bindingTypeTransform(*field);
     if (type != nullptr && !namesTemplateParam(*type) &&
-        !convertAtSingle(expr.mutableArgs()[i],
-                         active,
-                         ExpectedType{*type, structDef.namespacePrefix},
-                         scope,
-                         error)) {
+        !convertAtSingle(
+            values[i], active, ExpectedType{*type, structDef.namespacePrefix}, scope, error)) {
       return false;
     }
   }

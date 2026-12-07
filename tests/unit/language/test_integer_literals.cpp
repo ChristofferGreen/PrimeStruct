@@ -220,4 +220,24 @@ pick([f64] value) {
   CHECK(runMain("  return(pick(0.5f64))", nullptr, prelude) == 2);
 }
 
+TEST_CASE("a plain literal as the one positional brace-constructor value takes its field's type") {
+  const std::string prelude = R"(
+[struct]
+Counter() {
+  [i64] value{0}
+}
+
+[struct]
+Rate() {
+  [f64] value{1.0}
+}
+)";
+  CHECK(runMain("  [Counter] c{Counter{5}}\n  return(convert<i32>(c.value))", nullptr, prelude) ==
+        5);
+  CHECK(runMain("  [Rate] r{Rate{0.1}}\n  if(r.value == 0.1f64, then() { return(1) }, else() { "
+                "return(0) })",
+                nullptr,
+                prelude) == 1);
+}
+
 TEST_SUITE_END();

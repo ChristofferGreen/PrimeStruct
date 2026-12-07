@@ -109,4 +109,32 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// The one positional value of a brace constructor is parsed as a value block; a plain literal there still takes the
+// field's type.
+TEST_CASE("a plain literal as the only brace-constructor value takes the field type") {
+  program_matrix::ProgramCase program;
+  program.name = "brace_constructor_single_literal";
+  program.source = R"(
+[struct]
+Counter() {
+  [i64] value{0}
+}
+
+[struct]
+Rate() {
+  [f64] value{1.0}
+}
+
+[int effects(none)]
+main() {
+  [Counter] c{Counter{5}}
+  [Rate] r{Rate{0.1}}
+  if(r.value != 0.1f64) { return(1) }
+  return(convert<i32>(c.value))
+}
+)";
+  program.exitCode = 5;
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();
