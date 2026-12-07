@@ -529,9 +529,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: listening first; speech and a reviewer path are a separate leaf.
   - notes: 2026-12-03, listening playback through the browser's speech synthesis is split out as TODO-6446; this leaf keeps bundled audio and the microphone.
 
-- [ ] TODO-6439: A plain negative literal does not initialize an `[i64 mut]` binding
+- [~] TODO-6439: A plain negative literal does not initialize an `[i64 mut]` binding
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a046ab5e9cc6c616a), 2026-12-07
   - created_at: 2026-12-03
   - phase: Language core (literal inference; found with TODO-6405)
   - parallel_track: literal-inference
