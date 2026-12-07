@@ -38,6 +38,7 @@
 #include <cstdlib>
 #include <random>
 #include <cstring>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -159,8 +160,11 @@ inline Credentials makeCredentials(const char *name, const char *alternativeName
   BIGNUM *number = BN_bin2bn(serial, sizeof(serial), nullptr);
   BN_to_ASN1_INTEGER(number, X509_get_serialNumber(certificate));
   BN_free(number);
-  X509_gmtime_adj(X509_getm_notBefore(certificate), -86400);
-  X509_gmtime_adj(X509_getm_notAfter(certificate), 86400);
+  // Both dates from one clock reading: two readings can fall in different seconds, and then the certificate is not
+  // exactly two days long (test_acme.cpp checks that it is).
+  time_t now = std::time(nullptr);
+  X509_time_adj_ex(X509_getm_notBefore(certificate), -1, 0, &now);
+  X509_time_adj_ex(X509_getm_notAfter(certificate), 1, 0, &now);
   X509_NAME *subject = X509_get_subject_name(certificate);
   X509_NAME_add_entry_by_txt(
       subject, "CN", MBSTRING_ASC, reinterpret_cast<const unsigned char *>(name), -1, -1, 0);
