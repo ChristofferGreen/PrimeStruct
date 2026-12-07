@@ -1350,9 +1350,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
 
-- [ ] TODO-6821: A struct built from a returned `array<T>` (`Bag{[values] make()}`) leaks the returned buffer
+- [~] TODO-6821: A struct built from a returned `array<T>` (`Bag{[values] make()}`) leaks the returned buffer
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a514e673ca036850e), 2026-12-07
   - created_at: 2026-12-04
   - phase: Found while implementing TODO-6805 (returned array copies)
   - parallel_track: array-values
