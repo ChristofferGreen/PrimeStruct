@@ -984,6 +984,8 @@ Why this is good:
 
 Write a page with the `/std/html` `Writer` in a function that returns its `out`, and answer with `response.html`. A
 button is a `<button>` in a `<form method="post">`; its route changes the state and redirects back to the page.
+Give every page its language (`beginPage([title] ..., [lang] "en")`) and the viewport meta (`viewport()`), so screen
+readers pick the right voice and phones lay it out at their width.
 
 ```prime
 import /std/html/*
@@ -994,7 +996,8 @@ import /std/text/view/*
 [return<String> effects(heap_alloc)]
 greeting_page([StringView] name) {
   [Writer mut] page{Writer{}}
-  page.beginPage("Greeting")
+  page.beginPage([title] "Greeting", [lang] "en")
+  page.viewport()
   page.beginBody()
   page.element("h1", name)
   page.beginForm("post", "/rename")

@@ -2811,6 +2811,7 @@ are left unarchived.
 | TODO-6419 | A plain integer literal compared with a `u8` is rejected | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6420 | A user struct named `Task` is read as the stdlib `Task<T>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6421 | A `string` field or literal does not convert to a `StringView` parameter | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6428 | Sessions.open used a moved value for a Data that is not a plain number | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6428 | A struct constructor with missing fields says only `argument count mismatch` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6431 | A `Reference<i32> mut` parameter bound to an integer field of a local struct does not write through | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

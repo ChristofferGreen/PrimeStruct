@@ -153,8 +153,8 @@ header_begin([/std/html/Writer mut] page, [StringView] title, [Place] current, [
   [String mut] full{String{}}
   full.appendBytes(title.data, title.count())
   full.append(" - StepByStep")
-  page.beginPage(full.view())
-  page.raw("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
+  page.beginPage([title] full.view(), [lang] "en")
+  page.viewport()
   page.stylesheet("/static/style.css")
   page.beginBody()
   link_tag(page, "#content", "skip", "Skip to content")

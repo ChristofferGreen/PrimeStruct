@@ -94,12 +94,31 @@ namespace html {
     }
 
     // `<!doctype html>`, then `<html>` and the start of the head: `<meta charset="utf-8">` and the title. Head
-    // elements such as `stylesheet` may follow until `beginBody`.
+    // elements such as `viewport` and `stylesheet` may follow until `beginBody`.
     [mut effects(heap_alloc)]
     beginPage([StringView] title) {
       this.closeTag()
       this.out.append("<!doctype html><html><head><meta charset=\"utf-8\">")
       this.element("title", title)
+    }
+
+    // The same with `<html lang="...">`, the language of the page (such as "en"), escaped as an attribute value.
+    [mut effects(heap_alloc)]
+    beginPage([StringView] title, [StringView] lang) {
+      this.closeTag()
+      this.out.append("<!doctype html><html lang=\"")
+      this.escaped(lang, true)
+      this.out.append("\"><head><meta charset=\"utf-8\">")
+      this.element("title", title)
+    }
+
+    // `<meta name="viewport" content="width=device-width,initial-scale=1">` in the head: a phone lays the page out at
+    // its own width instead of a zoomed-out desktop width.
+    [mut effects(heap_alloc)]
+    viewport() {
+      this.voidElement("meta")
+      this.attribute("name", "viewport")
+      this.attribute("content", "width=device-width,initial-scale=1")
     }
 
     // `<link rel="stylesheet" href="...">` in the head.

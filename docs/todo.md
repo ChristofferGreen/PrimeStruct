@@ -148,7 +148,6 @@ of sync with them.
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6796 | An `array<T>` field cannot hold elements that need copy or destroy code | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
-| TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
 | TODO-6424 | /std/json `Writer` has no number writers and `Document` no `asI32` | ready | json-writer |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6426 | There are no bitwise operators | ready | integer-ops |
@@ -1177,21 +1176,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: lambda effect annotations; not effect inference (TODO-6231).
   - repro: `app.get("/", [effects(file_read)]([Reference<State>] s, [Request] r, [Reference<Response>] p) { ... })` in a definition with `effects(heap_alloc)` only.
-
-- [~] TODO-6423: /std/html `beginPage` has no `lang` and no viewport
-  - owner: ai
-  - status: ready
-  - claimed_by: step-b (agent-a3146807388230510), 2026-12-07
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
-  - parallel_track: html-writer
-  - scope: `Writer.beginPage(title)` writes `<html><head><meta charset>` only. An accessible, mobile-ready page needs `<html lang="en">` and `<meta name="viewport" content="width=device-width,initial-scale=1">`; the HSK 1 tutor injects the viewport with `raw` and cannot set `lang` at all.
-  - acceptance:
-    - `beginPage(title, lang)` (or a config) writes `lang` and `viewport()` writes the viewport meta; the old one-argument form keeps working
-    - tests in the html writer suite
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: those two head features; no template system.
-  - repro: `page.beginPage("Today")` then `page.beginBody()`: the output has no `lang` attribute and no viewport meta.
 
 - [ ] TODO-6424: /std/json `Writer` has no number writers and `Document` no `asI32`
   - owner: ai

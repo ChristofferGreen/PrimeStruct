@@ -1985,7 +1985,9 @@ explicit `endAttributes()` would be one more call at every element, and forgetti
 - Attributes: `attribute(name, value)`, `booleanAttribute(name)`
 - Content: `text(text)` (escaped), `raw(markup)` (unescaped)
 - Page: `beginPage(title)` writes `<!doctype html><html><head><meta charset="utf-8"><title>…</title>`;
-  `stylesheet(href)` writes `<link rel="stylesheet" href="…">` in the head; `beginBody()` ends the head and starts the
+  `beginPage([title] t, [lang] l)` writes the same with `<html lang="…">`, the language of the page (an attribute
+  value, escaped); `viewport()` writes `<meta name="viewport" content="width=device-width,initial-scale=1">` in the
+  head, so a phone lays the page out at its own width; `stylesheet(href)` writes `<link rel="stylesheet" href="…">` in the head; `beginBody()` ends the head and starts the
   body; `endPage()` ends the body and the page
 - Forms: `beginForm(method, action)` / `endForm()`; `label(forId, text)`; `input(type, name, value)`, left open for
   attributes such as `id` or `required`; `button(text)`, a `<button type="submit">`; `beginSelect(name)`,
@@ -2009,7 +2011,8 @@ import /std/text/view/*
 [return<String> effects(heap_alloc)]
 counter_page([i32] clicks) {
   [Writer mut] page{Writer{}}
-  page.beginPage("Counter")
+  page.beginPage([title] "Counter", [lang] "en")
+  page.viewport()
   page.beginBody()
   [String] count{stringFromI32(clicks)}
   page.element("p", count.view())

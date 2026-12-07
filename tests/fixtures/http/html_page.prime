@@ -68,5 +68,22 @@ main() {
   if(!same) {
     return(4i32)
   }
+  // A page with its language and the viewport meta.
+  [Writer mut] phone{Writer{}}
+  phone.beginPage([title] "Today", [lang] "en")
+  phone.viewport()
+  phone.beginBody()
+  phone.endPage()
+  [bool] phoneKept{phone.out.equalsText("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Today</title><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body></body></html>")}
+  if(!phoneKept) {
+    return(5)
+  }
+  // A language with a quote cannot end the attribute: it is escaped like any attribute value.
+  [Writer mut] hostile{Writer{}}
+  hostile.beginPage([title] "x", [lang] "en\" onload=\"y")
+  [bool] hostileEscaped{hostile.out.equalsText("<!doctype html><html lang=\"en&quot; onload=&quot;y\"><head><meta charset=\"utf-8\"><title>x</title>")}
+  if(!hostileEscaped) {
+    return(6)
+  }
   return(0i32)
 }
