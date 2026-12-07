@@ -683,9 +683,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: frame J.
   - repro: a learner who knows a word has no way to try it freely.
 
-- [ ] TODO-6650: Slot frames for time words and for words whose neighbours are other little words
+- [~] TODO-6650: Slot frames for time words and for words whose neighbours are other little words
   - owner: ai
   - status: ready
+  - claimed_by: agent-6650 (worktree-agent-aa714eb959d7e4243), 2026-12-07
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6588)
   - parallel_track: hsk1-tutor
