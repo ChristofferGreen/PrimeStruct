@@ -2966,6 +2966,7 @@ are left unarchived.
 | TODO-6789 | The Python course check skips question words, so the app refused to start on a work-leisure question | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6790 | The list version of the path overflows a 375 px screen for the current stop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6791 | The phone map road is wider than the mockup's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6793 | Assigning a whole `array<T>` field of a struct is rejected | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6795 | A `mut` array binding initialized from another array aliases it instead of copying | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6797 | A startup course failure prints only its first problem and the process lingers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6798 | check_hsk1_course.py misses what the server's course validator rejects | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -3025,6 +3026,7 @@ are left unarchived.
 | TODO-6904 | A typed answer to a slot frame stops the server: a one-byte slice of a Chinese character | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6905 | A slot frame can give a refused pair (＿＿ 去 茶), so every answer to it looks right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6908 | The operator text filter loops forever on an `import<` without its closing `>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6914 | Reading a field of a temporary struct with an `array<T>` field (`Bag{}.values[0]`) leaks the field's buffer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 
 <!-- INDEX-END -->
 

@@ -58,6 +58,19 @@ bool emitReturnedArrayFieldInit(
     int32_t srcArrayLocal,
     int32_t elementSlots);
 
+// `assign` of a whole `array<T>` struct field (the slot `destFieldPtrLocal` points to) from `rhs`, whose array
+// pointer is in `srcArrayLocal`: the new array is taken over (an owned returned buffer) or cloned (any other array,
+// read before the old buffer goes, so `bag.values = bag.values` stays valid), then the old buffer is freed.
+void emitOwnedArrayFieldAssign(
+    std::vector<IrInstruction> &instructions,
+    const Int32ProviderFn &allocTempLocal,
+    const ReturnedArrayResult &published,
+    const Expr &rhs,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    int32_t destFieldPtrLocal,
+    int32_t srcArrayLocal,
+    int32_t elementSlots);
+
 // A `mut` array local `localIndex` bound from a call result whose flag `ownedFlagLocal` is clear (a view of a
 // parameter, a field or an element, or a frame array) gets a heap copy of its own and the flag is set, so a write
 // through the local never reaches the caller's array.

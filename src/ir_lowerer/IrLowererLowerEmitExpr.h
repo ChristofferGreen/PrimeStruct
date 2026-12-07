@@ -700,10 +700,20 @@
               return false;
             }
           }
-          // A scalar field read from a temporary receiver (a call result nobody binds) destroys
-          // the receiver once the field value is loaded (docs/spec/value-lifecycle.md).
-          if (const std::string receiverStruct = ownedTemporaryStructPath(receiver, localsIn);
-              !receiverStruct.empty() && inferStructExprPath(expr, localsIn).empty()) {
+          // A temporary receiver (a call result or a constructor nobody binds) that needs destroying. A scalar
+          // field read from it destroys the receiver once the field value is loaded (docs/spec/value-lifecycle.md).
+          const std::string temporaryReceiverStruct =
+              receiver.kind() == Expr::Kind::Call && !receiver.isFieldAccess && !receiver.isBinding
+                  ? discardedTemporaryStructPath(receiver, localsIn)
+                  : std::string{};
+          StructSlotFieldInfo temporaryField;
+          const bool readsOwnedArrayField =
+              !temporaryReceiverStruct.empty() &&
+              resolveStructFieldSlot(temporaryReceiverStruct, expr.name(), temporaryField) &&
+              ir_lowerer::isOwnedArrayField(temporaryField);
+          if (const std::string &receiverStruct = temporaryReceiverStruct;
+              !receiverStruct.empty() && !readsOwnedArrayField &&
+              inferStructExprPath(expr, localsIn).empty()) {
             if (!emitExpr(receiver, localsIn)) {
               return false;
             }
@@ -749,10 +759,11 @@
                 {IrOpcode::LoadLocal, static_cast<uint64_t>(fieldValueLocal)});
             return true;
           }
-          // A struct or `String` field of such a temporary stays a place inside it that the reader copies, so
-          // the receiver becomes a hidden local that lives to the end of the statement and is destroyed there.
+          // A struct, `String` or `array<T>` field of such a temporary stays a place inside it that the reader
+          // copies or indexes, so the receiver becomes a hidden local that lives to the end of the statement and
+          // is destroyed there.
           if (!fileScopeStack.empty() && setupStage.statementNesting > 0 &&
-              !ownedTemporaryStructPath(receiver, localsIn).empty()) {
+              !temporaryReceiverStruct.empty()) {
             Expr hiddenBinding;
             hiddenBinding.setKind(Expr::Kind::Call);
             hiddenBinding.isBinding = true;

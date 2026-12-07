@@ -814,38 +814,6 @@ main() {
   CHECK(readFile(nativeErrPath).find("Native lowering error: " + expected) != std::string::npos);
 }
 
-TEST_CASE("vm and native reject assigning a whole array field") {
-  const std::string source = R"(
-[struct]
-Bag() {
-  [array<i32> mut] values{array<i32>{4, 5, 6}}
-}
-
-[effects(heap_alloc)]
-main() {
-  [Bag mut] bag{Bag{}}
-  bag.values = array<i32>{7, 8}
-  return(bag.values.count())
-}
-)";
-  const std::string srcPath = writeTemp("vm_struct_array_field_assign_diagnostic.prime", source);
-  const std::string expected =
-      "assigning the array field values of /Bag is not supported yet: change its elements in place";
-  const std::string vmErrPath =
-      (std::filesystem::temp_directory_path() / "primec_vm_struct_array_field_assign_err.txt")
-          .string();
-  CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main 2> " + vmErrPath) == 2);
-  CHECK(readFile(vmErrPath).find(expected) != std::string::npos);
-  const std::string nativePath =
-      (std::filesystem::temp_directory_path() / "primec_native_struct_array_field_assign").string();
-  const std::string nativeErrPath =
-      (std::filesystem::temp_directory_path() / "primec_native_struct_array_field_assign_err.txt")
-          .string();
-  CHECK(runCommand("./primec --emit=native " + srcPath + " -o " + nativePath +
-                   " --entry /main 2> " + nativeErrPath) == 2);
-  CHECK(readFile(nativeErrPath).find(expected) != std::string::npos);
-}
-
 TEST_CASE("constructing a struct with an array field requires heap_alloc") {
   const std::string source = R"(
 [struct]

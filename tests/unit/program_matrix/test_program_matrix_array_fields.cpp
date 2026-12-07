@@ -430,4 +430,49 @@ TEST_CASE("structs with array fields live in vectors and are copied with them") 
                        "2\n21\n40\n41\n");
 }
 
+// A struct built or returned inside an expression and only read through a field lives to the end of the statement
+// and is destroyed there, so the buffer of its array field is freed and is still alive while it is read.
+
+TEST_CASE("a field read of a temporary struct with an array field frees the buffer") {
+  runArrayFieldProgram("array_field_temporary_struct_read",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    print_line(Bag{}.values[0])
+    print_line(Bag{}.values.count())
+    print_line(Bag{}.tag)
+    print_line(Bag{[values] dup_array(a)}.values[0])
+    print_line(Bag{[values] a}.values[1])
+    print_line(make_bag(8).values[1])
+    print_line(make_bag(8).values.count() + make_bag(8).tag)
+)",
+                       "4\n3\n1\n50\n2\n9\n3\n");
+}
+
+// Assigning a whole `array<T>` field gives the field a buffer of its own (a copy of a place, the buffer of an owned
+// returned array) and frees the buffer it held.
+
+TEST_CASE("assigning a whole array field frees the old buffer") {
+  runArrayFieldProgram("array_field_assign_whole",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [Bag mut] bag{Bag{}}
+    bag.values = array<i32>{7, 8}
+    print_line(bag.values.count())
+    bag.values = bag.values
+    bag.values[0] = 9
+    print_line(bag.values[0] + bag.values[1])
+    [Bag] other{make_bag(20)}
+    bag.values = other.values
+    bag.values[0] = 1
+    print_line(other.values[0] + bag.values[0])
+    bag.values = dup_array(a)
+    print_line(bag.values[0] + bag.values[1])
+    bag.values = a
+    a[0] = 3
+    print_line(bag.values[0])
+    print_line(bag.values.count())
+)",
+                       "2\n17\n21\n52\n1\n2\n");
+}
+
 TEST_SUITE_END();

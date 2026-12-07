@@ -141,7 +141,8 @@
   whatever the parameter mode (a `copy` parameter takes it over without running `Copy`), a discarded temporary is
   destroyed at the end of its statement (a call result, a constructor statement such as `Named{...}`, a bindings-only
   definition called as a statement, which constructs its implicit struct, and a fresh `vector<T>(...)` or call
-  returning one, whose elements are destroyed and buffer freed), and a temporary field-access receiver (`make().id`) is destroyed once the
+  returning one, whose elements are destroyed and buffer freed), and a temporary field-access receiver (`make().id`,
+  `Named{...}.id` when the struct needs destroying) is destroyed once the
   field is read (a `String` or struct field, `make().text` or `items.at(i).text` on a `Vector<T>` local, stays a place
   inside the receiver, which lives to the end of the statement that reads it and is destroyed there; the same holds for a
   method call on such a field, `make().text.view().contains(needle)`, so the view is read while the text is alive).
@@ -203,7 +204,13 @@
   An `array<T>` struct field owns a heap buffer: copying the struct (a binding from a place, a `copy` parameter, a
   vector element copy) clones the buffer so the copy and the original change independently, a move or a temporary
   hands it over, and destroying the struct frees it once (`tests/unit/program_matrix/test_program_matrix_array_fields.cpp`
-  checks the live heap blocks).
+  checks the live heap blocks). Assigning the whole field (`bag.values = other`) gives it a buffer of its own: an
+  array place on the right (a local, another field, the field itself) or a literal is copied, an owned returned
+  buffer (`bag.values = dup_array(a)`) is taken over, and the buffer the field held is freed after the new one is
+  in place, so `bag.values = bag.values` stays valid. A struct temporary that is only read through a field
+  (`Bag{}.values[0]`, `Bag{}.tag`, `make_bag().values.count()`) is destroyed like any temporary field-access
+  receiver: after a scalar field is read, and at the end of the statement when the field is an `array<T>`, which
+  stays a place inside the temporary while it is indexed or counted.
   An `array<T>` binding (`T` a scalar) follows the same rule as a vector binding: a `mut` binding initialized from a
   place (another array, a parameter, a struct field, an element) owns a heap copy of the elements, so a write through
   either leaves the other intact; a read-only binding is a view of the place; a temporary (a literal or a call

@@ -286,5 +286,76 @@ inline bool inferSemanticMutationTargetValueKind(
   return false;
 }
 
+// Whether `candidate` is a SoA `ref(values, index)` call (free or method form) a field write goes through; gives
+// the values and the index expression.
+inline bool resolveSoaRefWriteTarget(ConversionsAndCallsOperatorContext &context,
+                                     const Expr &candidate,
+                                     const Expr *&valuesExprOut,
+                                     const Expr *&indexExprOut) {
+  valuesExprOut = nullptr;
+  indexExprOut = nullptr;
+  if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 2 ||
+      !candidate.templateArgs().empty() || candidate.hasBodyArguments ||
+      !candidate.bodyArguments().empty()) {
+    return false;
+  }
+  if (!candidate.isMethodCall) {
+    const Definition *callee = context.resolveDefinitionCall(candidate);
+    if (callee == nullptr) {
+      return false;
+    }
+    const std::string canonicalPath =
+        soa_paths::canonicalizeLegacySoaRefHelperPath(callee->fullPath);
+    if (!soa_paths::isExperimentalSoaRefLikeHelperPath(canonicalPath) &&
+        !soa_paths::isCanonicalSoaRefLikeHelperPath(canonicalPath)) {
+      return false;
+    }
+  } else {
+    std::string methodName = candidate.name();
+    if (!methodName.empty() && methodName.front() == '/') {
+      methodName.erase(methodName.begin());
+    }
+    const std::string canonicalMethodPath =
+        soa_paths::canonicalizeLegacySoaRefHelperPath("/" + methodName);
+    if (!soa_paths::isLegacyOrCanonicalSoaHelperPath(canonicalMethodPath, "ref") &&
+        methodName != "ref") {
+      return false;
+    }
+  }
+  valuesExprOut = &candidate.args().front();
+  indexExprOut = &candidate.args()[1];
+  return true;
+}
+
+// The slot count of one element of the `array<elementType>` field `fieldName` of `structPath`: 1 for a scalar, the
+// struct's slot count otherwise. Assigning the field needs the ownership callback that frees the old buffer.
+inline bool resolveArrayFieldElementSlots(ConversionsAndCallsOperatorContext &context,
+                                          const std::string &structPath,
+                                          const std::string &fieldName,
+                                          const std::string &elementType,
+                                          int32_t &elementSlotsOut) {
+  if (!context.emitOwnedStructAssign) {
+    context.error = "assigning the array field " + fieldName + " of " + structPath +
+                    " is not supported here: change its elements in place";
+    return false;
+  }
+  if (context.valueKindFromTypeName(elementType) != LocalInfo::ValueKind::Unknown) {
+    elementSlotsOut = 1;
+    return true;
+  }
+  const size_t lastSlash = structPath.find_last_of('/');
+  const std::string namespacePrefix = lastSlash == std::string::npos || lastSlash == 0
+                                          ? std::string{}
+                                          : structPath.substr(0, lastSlash);
+  std::string elementStruct;
+  if (!context.resolveStructTypeName(elementType, namespacePrefix, elementStruct) ||
+      !context.resolveStructSlotCount(elementStruct, elementSlotsOut) || elementSlotsOut <= 0) {
+    context.error = "assigning the array field " + fieldName + " of " + structPath +
+                    ": unknown element type " + elementType;
+    return false;
+  }
+  return true;
+}
+
 } // namespace ir_lowerer_operator_collection_mutation_helpers_file_local
 } // namespace primec::ir_lowerer

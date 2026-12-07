@@ -928,68 +928,25 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         error = "assign target must be a mutable binding";
         return false;
       }
-      // An `array<T>` field owns a heap buffer: storing a new array in it must free the old buffer and clone the
-      // new one, which is not lowered yet, so a whole-field assignment is rejected instead of aliasing a buffer.
+      // An `array<T>` field owns a heap buffer: the new array is cloned or taken over and the old buffer freed
+      // (`OwnedArrayFieldAssignPath`); `arrayFieldElementSlots` is the slot count of one element.
+      int32_t arrayFieldElementSlots = 0;
       if (fieldStructPath.empty() && resolveStructFieldBinding) {
         LayoutFieldBinding fieldBinding;
         std::string arrayElementType;
         if (resolveStructFieldBinding(receiverStruct, target.name(), fieldBinding) &&
             splitArrayFieldElementType(
-                fieldBinding.typeName, fieldBinding.typeTemplateArg, arrayElementType)) {
-          error = "assigning the array field " + target.name() + " of " + receiverStruct +
-                  " is not supported yet: change its elements in place";
+                fieldBinding.typeName, fieldBinding.typeTemplateArg, arrayElementType) &&
+            !resolveArrayFieldElementSlots(
+                context, receiverStruct, target.name(), arrayElementType, arrayFieldElementSlots)) {
           return false;
         }
       }
-      auto resolveSoaRefWriteTarget = [&](const Expr &candidate,
-                                          const Expr *&valuesExprOut,
-                                          const Expr *&indexExprOut) -> bool {
-        valuesExprOut = nullptr;
-        indexExprOut = nullptr;
-        auto matchesBuiltinRefPath = [](const std::string &path) {
-          const std::string canonicalPath =
-              soa_paths::canonicalizeLegacySoaRefHelperPath(path);
-          return soa_paths::isExperimentalSoaRefLikeHelperPath(canonicalPath) ||
-                 soa_paths::isCanonicalSoaRefLikeHelperPath(canonicalPath);
-        };
-        if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 2 ||
-            !candidate.templateArgs().empty() || candidate.hasBodyArguments ||
-            !candidate.bodyArguments().empty()) {
-          return false;
-        }
-        if (!candidate.isMethodCall) {
-          const Definition *callee = context.resolveDefinitionCall(candidate);
-          if (callee == nullptr || !matchesBuiltinRefPath(callee->fullPath)) {
-            return false;
-          }
-          valuesExprOut = &candidate.args().front();
-          indexExprOut = &candidate.args()[1];
-          return true;
-        }
-
-        std::string normalizedMethodName = candidate.name();
-        if (!normalizedMethodName.empty() && normalizedMethodName.front() == '/') {
-          normalizedMethodName.erase(normalizedMethodName.begin());
-        }
-        const bool isBareRefMethodName = normalizedMethodName == "ref";
-        const std::string methodPath = "/" + normalizedMethodName;
-        const std::string canonicalMethodPath =
-            soa_paths::canonicalizeLegacySoaRefHelperPath(methodPath);
-        const bool isLegacyOrCanonicalRefMethodPath =
-            soa_paths::isLegacyOrCanonicalSoaHelperPath(canonicalMethodPath, "ref");
-        if (!isLegacyOrCanonicalRefMethodPath && !isBareRefMethodName) {
-          return false;
-        }
-
-        valuesExprOut = &candidate.args().front();
-        indexExprOut = &candidate.args()[1];
-        return true;
-      };
       auto emitSoaRefFieldPointer = [&](const Expr &candidate) -> bool {
         const Expr *valuesExpr = nullptr;
         const Expr *indexExpr = nullptr;
-        if (!resolveSoaRefWriteTarget(candidate, valuesExpr, indexExpr) || valuesExpr == nullptr ||
-            indexExpr == nullptr) {
+        if (!resolveSoaRefWriteTarget(context, candidate, valuesExpr, indexExpr) ||
+            valuesExpr == nullptr || indexExpr == nullptr) {
           return false;
         }
 
@@ -1151,6 +1108,24 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       }
       const int32_t destPtrLocal = allocTempLocal();
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+      if (arrayFieldElementSlots > 0) {
+        if (!emitExpr(expr.args()[1], localsIn)) {
+          return false;
+        }
+        const int32_t srcArrayLocal = allocTempLocal();
+        instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcArrayLocal)});
+        if (!context.emitOwnedStructAssign(destPtrLocal,
+                                           srcArrayLocal,
+                                           arrayFieldElementSlots,
+                                           OwnedArrayFieldAssignPath,
+                                           expr.args()[1],
+                                           -1)) {
+          return false;
+        }
+        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal)});
+        instructions.push_back({IrOpcode::LoadIndirect, 0});
+        return true;
+      }
       if (!fieldStructPath.empty()) {
         const Expr &rhsExpr = expr.args()[1];
         const std::string rhsStruct = inferStructExprPath(rhsExpr, localsIn);

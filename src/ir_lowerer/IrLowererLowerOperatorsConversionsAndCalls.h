@@ -85,6 +85,17 @@
                   // A builtin vector local that owns its record (`destPtrLocal` is the local holding the
                   // record pointer): a fresh vector is taken over, a place is copied with a buffer of its
                   // own first (so `kept = kept` stays valid), then the vector the local held is destroyed.
+                  if (structPath == ir_lowerer::OwnedArrayFieldAssignPath) {
+                    ir_lowerer::emitOwnedArrayFieldAssign(function.instructions,
+                                                          allocTempLocal,
+                                                          setupStage.returnedArrayResult,
+                                                          rhsExpr,
+                                                          resolveDefinitionCall,
+                                                          destPtrLocal,
+                                                          srcPtrLocal,
+                                                          slotCount);
+                    return true;
+                  }
                   if (structPath == ir_lowerer::BuiltinVectorAssignPath) {
                     // The target's element type comes from its binding; a vector whose element copy is not
                     // known is only repointed.

@@ -157,11 +157,10 @@ of sync with them.
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-6793 | Assigning a whole `array<T>` field of a struct is rejected | ready | vm-structs |
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
 | TODO-6806 | `mut` bindings and `assign` of `array<Struct>` and of `mut` array parameters still alias the source | ready | array-values |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
-| TODO-6914 | Reading a field of a temporary struct with an `array<T>` field (`Bag{}.values[0]`) leaks the field's buffer | ready | array-values |
+| TODO-6924 | A field of a brace-constructed struct is rejected as an operator operand | ready | struct-field-operators |
 | TODO-6796 | An `array<T>` field cannot hold elements that need copy or destroy code | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
@@ -1269,20 +1268,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [~] TODO-6793: Assigning a whole `array<T>` field of a struct is rejected
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a7846f1bf68fb7a74), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: Found while implementing TODO-6782 (array fields)
-  - parallel_track: vm-structs
-  - scope: `bag.values = array<i32>{7, 8}` on a struct with an `array<T>` field stops with `assigning the array field values of /Bag is not supported yet: change its elements in place`. The field owns a heap buffer, so the assignment has to clone the new array first, free the old buffer, then store the new pointer (`b.values = b.values` must stay valid). Elements can be changed in place (`bag.values[0] = 9`).
-  - acceptance:
-    - the repro assigns the field on the VM, native and optexe, returns 2, and leaves the live heap block count unchanged afterwards
-    - assigning from the same field, from another struct's field and from a temporary array are covered; the negative test in `test_compile_run_vm_collections_method_aliases_field_expression.cpp` is replaced by a positive program-matrix case
-  - stop_rule: whole-field assignment of `array<T>` fields; not other templated field types.
-  - repro: `[struct] Bag { [array<i32> mut] values{array<i32>{4, 5, 6}} }`, `main` with `effects(heap_alloc)`: `[Bag mut] bag{Bag{}}`, `bag.values = array<i32>{7, 8}`, `return(bag.values.count())`, with `primec --emit=vm`.
-
 - [ ] TODO-6794: A definition without a return type returning a struct fails IR validation when called from two places
   - owner: ai
   - status: ready
@@ -1322,19 +1307,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
 
-- [~] TODO-6914: Reading a field of a temporary struct with an `array<T>` field (`Bag{}.values[0]`) leaks the field's buffer
+- [ ] TODO-6924: A field of a brace-constructed struct is rejected as an operator operand
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-a7846f1bf68fb7a74), 2026-12-07
   - created_at: 2026-12-07
-  - phase: Found while implementing TODO-6821 (struct built from a returned array)
-  - parallel_track: array-values
-  - scope: A struct constructed in an expression and only read through a field (`Bag{}.values[0]`, `Bag{[values] make()}.values[0]`, `Bag{}.tag`) is never destroyed, so the heap buffer of each of its `array<T>` fields leaks. Passing the temporary to a call (`sum_bag(Bag{})`) or binding it frees it. The temporary should live to the end of the statement and be destroyed there, as a temporary receiver of a method call is.
+  - phase: Found while implementing TODO-6914 (temporary struct field reads)
+  - parallel_track: struct-field-operators
+  - scope: `Pt{}.x + 1` stops semantics with `unknown method: /Pt/plus`, and `1 + Pt{}.x` with `arithmetic operators require numeric operands`: the operator seems to take the constructor `Pt{}` rather than the field read as its operand. `(Pt{}.x) + 1` and `make_pt().x + 1` work, and so does `print_line(Pt{}.x)`.
   - acceptance:
-    - the repro prints 4, 1 and 0 on the VM, native and optexe
-    - a program-matrix case in `tests/unit/program_matrix/test_program_matrix_array_fields.cpp` reads an element, a count and a scalar field of a temporary struct with an array field
-  - stop_rule: field reads of temporary structs with owned array fields.
-  - repro: prelude `import /std/text/*`, `import /std/collections/*`, `[struct] Bag() { [array<i32> mut] values{array<i32>{4, 5, 6}} [i32] tag{1} }`; `main` with `effects(heap_alloc, io_out)`: `[i32] blocks{heapLiveBlocks()}`, `if(true) { print_line(Bag{}.values[0]) print_line(Bag{}.tag) }`, `print_line(heapLiveBlocks() - blocks)` prints 4, 1, 2 with `primec --emit=vm` (expected 4, 1, 0).
+    - the repro returns 2 on the VM, native and optexe
+    - a semantics or program-matrix test covers a field and an element of a field of a brace-constructed struct on both sides of an arithmetic and a comparison operator
+  - stop_rule: operator operands that are field reads of brace constructors.
+  - repro: `[struct] Pt() { [i32] x{1} }`, `main() { return(Pt{}.x + 1) }` with `primec --emit=vm` (semantic error `unknown method: /Pt/plus`).
 
 - [ ] TODO-6796: An `array<T>` field cannot hold elements that need copy or destroy code
   - owner: ai

@@ -93,6 +93,42 @@ bool emitReturnedArrayFieldInit(
   return true;
 }
 
+void emitOwnedArrayFieldAssign(
+    std::vector<IrInstruction> &instructions,
+    const Int32ProviderFn &allocTempLocal,
+    const ReturnedArrayResult &published,
+    const Expr &rhs,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    int32_t destFieldPtrLocal,
+    int32_t srcArrayLocal,
+    int32_t elementSlots) {
+  const auto local = [](int32_t index) { return static_cast<uint64_t>(index); };
+  const int32_t oldBufferLocal = allocTempLocal();
+  instructions.push_back({IrOpcode::LoadLocal, local(destFieldPtrLocal)});
+  instructions.push_back({IrOpcode::LoadIndirect, 0});
+  instructions.push_back({IrOpcode::StoreLocal, local(oldBufferLocal)});
+  if (!emitReturnedArrayFieldInit(instructions,
+                                  allocTempLocal,
+                                  published,
+                                  rhs,
+                                  resolveDefinitionCall,
+                                  destFieldPtrLocal,
+                                  srcArrayLocal,
+                                  elementSlots)) {
+    emitOwnedArrayClone(
+        instructions, allocTempLocal, destFieldPtrLocal, srcArrayLocal, elementSlots);
+  }
+  // A null slot is an empty, disowned field: nothing to free.
+  instructions.push_back({IrOpcode::LoadLocal, local(oldBufferLocal)});
+  instructions.push_back({IrOpcode::PushI64, 0});
+  instructions.push_back({IrOpcode::CmpNeI64, 0});
+  const size_t skipFree = instructions.size();
+  instructions.push_back({IrOpcode::JumpIfZero, 0});
+  instructions.push_back({IrOpcode::LoadLocal, local(oldBufferLocal)});
+  instructions.push_back({IrOpcode::HeapFree, 0});
+  instructions[skipFree].imm = static_cast<uint64_t>(instructions.size());
+}
+
 void emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
                               const Int32ProviderFn &allocTempLocal,
                               int32_t localIndex,
