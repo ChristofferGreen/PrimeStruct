@@ -700,9 +700,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: float literal typing from context; integer literals are TODO-6439.
   - repro: `[int effects(none)] main() { [f64] y{0.1}  [f64] z{0.1f64}  if(y == z) { return(0) }  return(1) }` with `primevm`: exits 1.
 
-- [ ] TODO-6411: An `import<"...">` line after an `import /std/x/*` line is not expanded
+- [~] TODO-6411: An `import<"...">` line after an `import /std/x/*` line is not expanded
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a046ab5e9cc6c616a), 2026-12-07
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (found by TODO-6401)
   - parallel_track: import-resolver
