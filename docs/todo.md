@@ -274,9 +274,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the moved-at position of this diagnostic; other secondary positions get their own leaf if found.
   - repro: `rmove_lib.prime` with two small `[i32 effects(none)]` functions (10 lines); `rmove2.prime`: `import<"./rmove_lib.prime">`, `import /std/collections/*`, `import /std/text/*`, then `[int effects(heap_alloc)] main() { [vector<String> mut] all{vector<String>()}  [String] page{stringFrom("abc")}  all.push(page)  return(page.count() + helper_one()) }` with `all.push(page)` on line 9; `primevm rmove2.prime` says "moved at 19:12". Without the import line the same program says the right line.
 
-- [ ] TODO-6931: IR validation refuses a valid large function with "local-slot analysis exceeds supported limit"
+- [~] TODO-6931: IR validation refuses a valid large function with "local-slot analysis exceeds supported limit"
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-07
   - phase: Compiler bug found while doing TODO-6526 (IR validation)
   - parallel_track: ir-validation
