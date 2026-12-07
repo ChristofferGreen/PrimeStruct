@@ -143,8 +143,13 @@ Grading:
   add it, tap it in the answer row to remove it; tiles are buttons, reachable by Tab, and number keys pick them.
   Pinyin under the tiles can be shown or hidden.
 - Without a script the tiles are submit buttons that post to /tutor/tile, which adds or removes the tile and shows the question again
-  (implemented by TODO-6585; the existing order chips of word-order items stay script-only). The mode field of the answer form
-  says which way counts: the built tiles, or the typed field.
+  (implemented by TODO-6585). The mode field of the answer form says which way counts: the built tiles, or the typed field.
+- The word buttons of a word-order item (the "order" scoring) work the same way (TODO-6615): each is a submit button that posts
+  its word to /tutor/chip (/placement/chip, /assessment/chip and /gate/chip on those screens), which adds it to the typed answer
+  and shows the question again with the field filled, and Clear empties it. Nothing is graded and no feedback appears, so a tap
+  in Find my level or the assessment shows nothing either. The script keeps its own append and stops the post.
+- A slot question searches for its frame once per turn (TODO-6652): `slot_frame_for_stage` keeps the picks of the word in
+  `Learner.slotMemo`, keyed by word and turn, and the tile count, the card, the tile route and the grader read them.
 - Extra wrong tiles grow with the level: none at first; then one to three tiles that tempt (不 against 没, a wrong
   measure word, 吗 against 什么, a word of the same category that does not fit the picture), from the generator of
   engine_probe_patterns.prime; at the top only typing.

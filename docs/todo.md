@@ -140,6 +140,7 @@ of sync with them.
 | TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | ready | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6800 | A container whose course failed shows Up with a 502, but the exit path does not linger | ready | hsk1-tutor |
+| TODO-6881 | Opening some words takes about 5 s for a learner who has met every word | ready | hsk1-tutor |
 | TODO-6835 | A deploy takes StepByStep down for about 40 s while the new container loads | ready | hsk1-tutor |
 | TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | deferred | hsk1-tutor |
 | TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
@@ -154,7 +155,6 @@ of sync with them.
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
 | TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | ready | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
-| TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
 | TODO-6670 | optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added | ready | optcpp-struct-layout |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | ready | hsk1-tutor |
@@ -162,7 +162,6 @@ of sync with them.
 | TODO-6594 | Own sentence at the top level, never evidence | ready | hsk1-tutor |
 | TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | ready | hsk1-tutor |
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
-| TODO-6652 | Slot frame search runs again on every request; keep it per turn | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6793 | Assigning a whole `array<T>` field of a struct is rejected | ready | vm-structs |
@@ -680,19 +679,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: groups 6 to 29; do not start before their content is complete.
   - repro: `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps`: "groups read by a native speaker" is 0 of 29.
 
-- [ ] TODO-6615: The word buttons of an order question do nothing without the script
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (found while doing TODO-6585)
-  - parallel_track: hsk1-tutor
-  - scope: web_tutor.prime `write_answer_controls` writes the chips of an `order` item as `type="button"` buttons that only the script (web_script.prime) turns into appends to the answer field, although the file header, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 5 and web_check say the field works alone without the script. Without the script a chip does nothing. Give the chips the same no-script path as the sentence tiles of TODO-6585 (submit buttons that post to /tutor/tile and show the question again with the word appended), or build the order question on the tiles themselves, and keep the script's append.
-  - acceptance:
-    - web_check: with the script off, tapping a chip of an order question adds its word to the answer, and Check grades it
-    - a chip tap in a placement or assessment question does not reveal feedback
-  - stop_rule: order questions' chips only.
-  - repro: open /tutor on a skill with an order item (for example A1-r1 after a miss), run with scripts disabled and tap a chip: the answer field stays empty.
-
 - [ ] TODO-6616: optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` inside a function that takes a Course
   - owner: ai
   - status: ready
@@ -777,18 +763,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - engine_check: a met time word with a rule gets a frame whose trial filling grades right; a particle gets none
   - stop_rule: time words only.
   - repro: practise 今天 on the use track: it gets the gap and then the build, never a slot frame.
-
-- [ ] TODO-6652: Slot frame search runs again on every request; keep it per turn
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6588)
-  - parallel_track: hsk1-tutor
-  - scope: slot_frame_for_stage trial-fills up to four candidate kinds against the met words, and use_tile_count, the card, the tile route and the grader each call it again. Keep the pick and the tiles in the learner state for the turn (or memoise per request) so a turn costs one search, and measure a request on a learner who has met all 309 words.
-  - acceptance:
-    - a request that shows or grades a slot question searches once; the measured time on a full vocabulary is written in the leaf's result
-  - stop_rule: the memo and the measurement.
-  - repro: a learner with every word met opens a slot question: the search runs about five times per tile tap.
 
 - [ ] TODO-6557: `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course"
   - owner: ai
@@ -1608,6 +1582,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - engine_check: a met food or drink noun gets an answer question naming a met verb that accepts it; 茶 right, a word the verb refuses wrong
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
+
+- [ ] TODO-6881: Opening some words takes about 5 s for a learner who has met every word
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor sentence practice (found measuring TODO-6652)
+  - parallel_track: hsk1-tutor
+  - scope: for a learner who has met all 309 words, `GET /tutor?word=5&intro=1` and `word=10` took about 5 s each on the -O0 build against about 0.3 s for other words. The likely cause is the sentence pick (practice_direction, pick_sentence_for_use) finding nothing and searching every sentence. Find the cause, bound the search or cache what it scans, and measure again.
+  - acceptance:
+    - the slow words answer in the time of the others, and the measured times before and after are in the result
+  - stop_rule: this slow path only.
+  - repro: import a state with lessons 1 to 25 taught and recognition, recall and use tracks for every word, then time `GET /tutor?word=5&intro=1`.
 
 - [ ] TODO-6835: A deploy takes StepByStep down for about 40 s while the new container loads
   - owner: ai

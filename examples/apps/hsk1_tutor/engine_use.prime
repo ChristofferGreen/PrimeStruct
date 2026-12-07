@@ -111,7 +111,7 @@ use_sentence([Learner] learner, [Course] course, [StringView] hanzi) {
 // The frame actually shown: the gap while the track has no delayed pass (it needs the word in the sentence), then the slot frames
 // the word has, one per stage (engine_slot_frames.prime), then the build.
 [i32 effects(heap_alloc)]
-use_frame_shown([Learner] learner, [Course] course, [UseSentence] sentence, [StringView] hanzi) {
+use_frame_shown([Reference<Learner> mut] learner, [Course] course, [UseSentence] sentence, [StringView] hanzi) {
   [i32] stage{use_stage(learner, hanzi)}
   if(stage == 0) {
     if(list_has(sentence.words.view(), " ", hanzi)) {
@@ -228,7 +228,7 @@ use_gap_tiles([Course] course, [vector<String>] taught, [UseSentence] sentence, 
 // The tiles of the pending use question as shown on `turn`; empty when the question has no tiles (it is typed). The build frame
 // shows the sentence's words and distractors that grow with the use stage.
 [vector<Tile> effects(heap_alloc)]
-use_tiles([Learner] learner, [Course] course, [i32] index, [UseSentence] sentence, [i32] frame, [i32] turn) {
+use_tiles([Reference<Learner> mut] learner, [Course] course, [i32] index, [UseSentence] sentence, [i32] frame, [i32] turn) {
   [vector<String>] taughtWords{slot_taught_list(learner, course)}
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
   if(frame == use_frame_gap()) {
@@ -249,7 +249,7 @@ use_tiles([Learner] learner, [Course] course, [i32] index, [UseSentence] sentenc
 
 // How many tiles the pending use question shows, or 0 when none is pending or it is typed only.
 [i32 effects(heap_alloc)]
-use_tile_count([Learner] learner, [Course] course) {
+use_tile_count([Reference<Learner> mut] learner, [Course] course) {
   if(!use_pending(learner)) {
     return(0)
   }

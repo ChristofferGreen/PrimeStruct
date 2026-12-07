@@ -218,3 +218,23 @@ built_after_tap([StringView] built, [i32] count, [i32] pick, [i32] remove) {
   }
   return(built_text(slots))
 }
+
+// The key that ties a typed-answer draft to one asked question: the item and the turn it is asked on.
+[String effects(heap_alloc)]
+answer_draft_key([StringView] itemId, [i32] turn) {
+  [String mut] key{itemId.toOwned()}
+  key.append("#")
+  key.appendI64(convert<i64>(turn))
+  return(key)
+}
+
+// The typed answer of a word-order question after a word button is tapped (`word` is added at the end) or Clear is tapped.
+[String effects(heap_alloc)]
+answer_after_chip([StringView] typed, [StringView] word, [bool] clear) {
+  if(clear) {
+    return(String{})
+  }
+  [String mut] next{typed.toOwned()}
+  next.appendString(word.toOwned())
+  return(next)
+}

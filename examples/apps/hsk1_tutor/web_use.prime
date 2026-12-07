@@ -124,7 +124,7 @@ write_use_stem([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
 }
 
 [effects(heap_alloc)]
-write_use_question([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+write_use_question([/std/html/Writer mut] page, [Course] course, [Reference<Learner> mut] learner) {
   [i32] index{word_pending_index(learner, course)}
   [VocabEntry] entry{course.vocabulary[index]}
   [UseSentence] picked{use_sentence(learner, course, entry.hanzi.view())}
@@ -182,11 +182,11 @@ write_use_question([/std/html/Writer mut] page, [Course] course, [Learner] learn
       if(learner.inputMode.view().equalsText("tiles")) {
         page.booleanAttribute("hidden")
       }
-      write_typed_field(page, !learner.inputMode.view().equalsText("tiles"))
+      write_typed_field(page, !learner.inputMode.view().equalsText("tiles"), "")
       page.endElement("div")
       page.endElement("div")
     } else {
-      write_typed_field(page, true)
+      write_typed_field(page, true, "")
     }
   }
   page.endElement("section")

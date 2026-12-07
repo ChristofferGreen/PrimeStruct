@@ -196,7 +196,7 @@ skill_item_tile_count([Learner] learner, [Course] course, [Item] item) {
 // How many tiles the pending question shows: those of a Tutor sentence question (its words and distractors) or of a use question;
 // 0 when none is pending or it is typed only.
 [i32 effects(heap_alloc)]
-pending_tile_count([Learner] learner, [Course] course) {
+pending_tile_count([Reference<Learner> mut] learner, [Course] course) {
   [i32] index{pending_index(learner, course)}
   if(index >= 0 && skill_item_has_tiles(learner, course.items[index])) {
     [Item] item{course.items[index]}

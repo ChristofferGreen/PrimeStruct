@@ -201,6 +201,26 @@ tile_route() {
   return("/tutor/tile")
 }
 
+// The path of the form action that handles a word button of an order question without a script: the answer so far comes back
+// in the field and nothing is graded (TODO-6615). Each screen has its own, like its answer route.
+[String effects(heap_alloc)]
+chip_route([QuestionMode] mode) {
+  [String mut] route{stringFrom(answer_route(mode))}
+  route.append("/chip")
+  return(route)
+}
+
+// Keeps the answer typed so far plus the tapped word button (or nothing after Clear) for the question the form names, so the
+// page that comes back shows it in the field. Nothing is graded and no feedback appears.
+[effects(heap_alloc)]
+remember_chip([Reference<Learner> mut] learner, [Request] request) {
+  [String] typed{request.formParam("answer")}
+  [String] word{request.formParam("chip")}
+  [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+  learner.draftAnswer = answer_after_chip(typed.view(), word.view(), request.formParam("clear").count() > 0)
+  learner.draftAnswerKey = answer_draft_key(request.formParam("item").view(), turnNumber)
+}
+
 // One tile button: the word and its pinyin. A tile in the bank has `placedAt` -1 and is hidden while it is placed; a placed tile
 // (`placedAt` is its position in the built list) removes itself when tapped. `slot` is the tile's position in the shown order.
 [effects(heap_alloc)]
@@ -320,7 +340,7 @@ write_tiles_input([/std/html/Writer mut] page, [Learner] learner, [vector<Tile>]
 
 // The typed answer field. `focus` gives it the focus when the page opens.
 [effects(heap_alloc)]
-write_typed_field([/std/html/Writer mut] page, [bool] focus) {
+write_typed_field([/std/html/Writer mut] page, [bool] focus, [StringView] value) {
   page.voidElement("input")
   page.attribute("type", "text")
   page.attribute("id", "answer")
@@ -332,6 +352,9 @@ write_typed_field([/std/html/Writer mut] page, [bool] focus) {
   page.attribute("spellcheck", "false")
   page.attribute("data-ime", "1")
   page.attribute("aria-label", "Your answer")
+  if(value.count() > 0) {
+    page.attribute("value", value)
+  }
   if(focus) {
     page.booleanAttribute("autofocus")
   }
@@ -341,7 +364,7 @@ write_typed_field([/std/html/Writer mut] page, [bool] focus) {
 // A sentence question of the Tutor (`tilesAllowed`, an item with tiles) also gets the tiles and the Type / Tap words toggle.
 [effects(heap_alloc)]
 write_answer_controls([/std/html/Writer mut] page, [Course] course, [Learner] learner, [Item] item, [String] stem, [i32] turn,
-                      [bool] tilesAllowed) {
+                      [bool] tilesAllowed, [QuestionMode] mode) {
   [StringView] prompt{item.prompt.view()}
   [vector<ChoiceOption>] options{shown_options(item, turn)}
   if(item.scoring.view().equalsText("choice") && options.count() >= 2) {
@@ -364,20 +387,33 @@ write_answer_controls([/std/html/Writer mut] page, [Course] course, [Learner] le
   page.attribute("id", "stem")
   page.text(stem.view())
   page.endElement("div")
+  [String] draftKey{answer_draft_key(item.id.view(), turn)}
+  [String] typed{if(learner.draftAnswerKey.view().equals(draftKey.view()), then() { learner.draftAnswer.view().toOwned() }, else() { String{} })}
   if(item.scoring.view().equalsText("order")) {
+    // Each button posts its word to the chip route, so the answer field grows without a script; the script keeps the
+    // append in the page and stops the post.
     [vector<String>] words{order_words(prompt)}
+    [String] route{chip_route(mode)}
     open_tag(page, "div", "chips")
     page.attribute("aria-label", "Words to put in order")
     for([i32 mut] n{0}; n < words.count(); ++n) {
       open_tag(page, "button", "chip")
-      page.attribute("type", "button")
+      page.attribute("type", "submit")
+      page.attribute("formaction", route.view())
+      page.booleanAttribute("formnovalidate")
+      page.attribute("name", "chip")
+      page.attribute("value", words[n].view())
       page.attribute("data-token", words[n].view())
       page.attribute("lang", "zh-Hans")
       page.text(words[n].view())
       page.endElement("button")
     }
     open_tag(page, "button", "chip clear")
-    page.attribute("type", "button")
+    page.attribute("type", "submit")
+    page.attribute("formaction", route.view())
+    page.booleanAttribute("formnovalidate")
+    page.attribute("name", "clear")
+    page.attribute("value", "1")
     page.attribute("data-clear", "answer")
     page.text("Clear")
     page.endElement("button")
@@ -398,12 +434,12 @@ write_answer_controls([/std/html/Writer mut] page, [Course] course, [Learner] le
     if(learner.inputMode.view().equalsText("tiles")) {
       page.booleanAttribute("hidden")
     }
-    write_typed_field(page, !learner.inputMode.view().equalsText("tiles"))
+    write_typed_field(page, !learner.inputMode.view().equalsText("tiles"), typed.view())
     page.endElement("div")
     page.endElement("div")
     return()
   }
-  write_typed_field(page, true)
+  write_typed_field(page, true, typed.view())
 }
 
 // The notice that stands in for a question that needs audio or a microphone.
@@ -480,9 +516,11 @@ write_question([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
   page.beginForm("post", answerAction.view())
   page.attribute("class", "ask")
   page.input("hidden", "turn", number_string(turn).view())
+  page.input("hidden", "item", item.id.view())
   [bool] tilesAllowed{tutor && !audio && skill_item_has_tiles(learner, item)}
-  if(tilesAllowed) {
-    // The first submit button of a form answers the Enter key: the tiles and the toggle come before Check, so this one
+  [bool] orderItem{item.scoring.view().equalsText("order")}
+  if(tilesAllowed || (orderItem && !audio)) {
+    // The first submit button of a form answers the Enter key: the tiles, the word buttons and the toggle come before Check, so this one
     // stands first (off screen and out of the tab order) and a typed answer is still checked by Enter.
     open_tag(page, "button", "defaultsubmit")
     page.attribute("type", "submit")
@@ -500,7 +538,7 @@ write_question([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
   if(audio) {
     write_audio_notice(page, item)
   } else {
-    write_answer_controls(page, course, learner, item, stem, turn, tilesAllowed)
+    write_answer_controls(page, course, learner, item, stem, turn, tilesAllowed, mode)
   }
   page.endElement("section")
   open_tag(page, "div", "row")
@@ -583,7 +621,7 @@ session_percent([Learner] learner) {
 // The question card of a word review: recognition is a choice of four meanings, recall is the Hanzi typed. The answer goes to
 // the same routes as a skill question (engine_words.prime).
 [effects(heap_alloc)]
-write_word_question([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+write_word_question([/std/html/Writer mut] page, [Course] course, [Reference<Learner> mut] learner) {
   [i32] index{word_pending_index(learner, course)}
   [i32] direction{word_pending_direction(learner)}
   if(direction == 2) {
@@ -681,7 +719,7 @@ write_pinyin_guide_link([/std/html/Writer mut] page) {
 // The Tutor screen: the notes of the last turn(s) and the pending question. `first` and `second` are the turns to show notes
 // for (an answer's turn and the next question's turn); a turn that asked nothing has empty notes.
 [String effects(heap_alloc)]
-tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] second) {
+tutor_page([Course] course, [Reference<Learner> mut] learner, [TutorTurn] first, [TutorTurn] second) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   [i32] percent{if(group_check_active(learner, course), then() { group_percent(learner, course) }, else() { session_percent(learner) })}
   focus_begin(page, learner, "Tutor", "End the session and go back to the map", "Session progress", percent, Place.practice)
@@ -860,7 +898,7 @@ group_batch_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTu
 // The page for a tutor turn: `first` and `second` are shown as notes before the pending question. A page with no pending
 // question is the end of the session.
 [String effects(heap_alloc)]
-tutor_view([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] second) {
+tutor_view([Course] course, [Reference<Learner> mut] learner, [TutorTurn] first, [TutorTurn] second) {
   if(second.kind.view().equalsText("batch")) {
     return(group_batch_page(course, learner, first, second))
   }
@@ -901,7 +939,7 @@ word_run_intro_page([Course] course, [Learner] learner, [TutorTurn] first, [Tuto
 // The page after Practise now: `skillId` is the skill the learner chose (empty for the recommendation). A chosen skill with
 // nothing askable gets the explanation, not a finished session.
 [String effects(heap_alloc)]
-tutor_start_view([Course] course, [Learner] learner, [TutorTurn] turn, [StringView] skillId) {
+tutor_start_view([Course] course, [Reference<Learner> mut] learner, [TutorTurn] turn, [StringView] skillId) {
   if(skillId.count() > 0 && pending_index(learner, course) < 0 && turn.kind.view().equalsText("end")) {
     return(tutor_nothing_page(course, learner, skillId))
   }

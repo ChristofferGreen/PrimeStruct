@@ -144,6 +144,16 @@ HistoryEvent() {
   [i32 mut] help{0}
 }
 
+// The slot frames found for one word on one turn (engine_slot_frames.prime `slot_frame_for_stage`): the search tries up to four
+// candidate kinds against every word the learner has met, so a turn keeps its result. `key` names the word, the turn and the
+// number of words met; `kinds` and `frames` are the picks, easiest first. Not exported.
+[struct]
+SlotMemo() {
+  [String mut] key{String{}}
+  [vector<i32> mut] kinds{vector<i32>()}
+  [vector<String> mut] frames{vector<String>()}
+}
+
 // Everything the app saves for one learner. Levels, epochs and flags have four entries per skill (skill * 4 + modality):
 // the level 0..5, the sequence number of the last level change (older evidence no longer counts toward the next
 // level), and flag bits (1 assessed, 2 provisional).
@@ -166,6 +176,11 @@ Learner() {
   [bool mut] hidePinyin{false}
   [String mut] draftBuilt{String{}}
   [i32 mut] draftTurn{-1}
+  // The typed answer of a word-order question built from its word buttons without a script (TODO-6615), and the question
+  // (item id and turn, see `answer_draft_key`) it belongs to; not exported.
+  [String mut] draftAnswer{String{}}
+  [String mut] draftAnswerKey{String{}}
+  [SlotMemo mut] slotMemo{SlotMemo{}}
   [vector<SkillState> mut] skills{vector<SkillState>()}
   [vector<i32> mut] levels{vector<i32>()}
   [vector<i32> mut] epochs{vector<i32>()}

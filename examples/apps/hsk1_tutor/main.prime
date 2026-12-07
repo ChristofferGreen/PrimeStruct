@@ -14,6 +14,7 @@
 //   GET  /path              redirects to /
 //   GET  /tutor             the Tutor: resumes the pending question, else starts a session (?skill=P1 practises one skill)
 //   POST /tutor/tile        a tile tap, the Type / Tap words toggle or the pinyin switch of a sentence question
+//   POST /tutor/chip /placement/chip /assessment/chip /gate/chip   a word button of an order question without a script
 //   POST /tutor/answer /tutor/dont-know /tutor/cant-listen /tutor/just-tell-me /tutor/easier /tutor/harder   one answer or action
 //   GET  /placement         Find my level: the introduction, or the pending question    GET /placement/result  the end page
 //   POST /placement/start /placement/answer /placement/dont-know /placement/cant-listen   (no feedback until the last one)
@@ -392,6 +393,20 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     }
     response.html(tutor_view(app.course, learner, TutorTurn{}, TutorTurn{}))
   })
+  // The word buttons of an order question without a script (TODO-6615): the tapped word is added to the typed answer, or
+  // Clear empties it, and the question comes back with the field filled. Placement, the assessment and the gate have the
+  // same route, which show no feedback.
+  app.post("/tutor/chip", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    remember_chip(learner, request)
+    save_learner(app, learner)
+    response.html(tutor_view(app.course, learner, TutorTurn{}, TutorTurn{}))
+  })
   app.post("/tutor/dont-know", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
@@ -493,6 +508,13 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     save_learner(app, learner)
     response.redirect(if(placement_active(learner), then() { "/placement" }, else() { "/placement/result" }))
   })
+  app.post("/placement/chip", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    remember_chip(learner, request)
+    save_learner(app, learner)
+    response.redirect("/placement")
+  })
   app.post("/placement/dont-know", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
@@ -539,6 +561,13 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     prepare(app, learner, request, response)
     [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
     assessment_answer(learner, app.course, turnNumber, request.formParam("answer"), today_number())
+    save_learner(app, learner)
+    response.redirect("/assessment")
+  })
+  app.post("/assessment/chip", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    remember_chip(learner, request)
     save_learner(app, learner)
     response.redirect("/assessment")
   })
@@ -612,6 +641,13 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     prepare(app, learner, request, response)
     [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
     gate_answer(learner, app.course, turnNumber, request.formParam("answer"), today_number())
+    save_learner(app, learner)
+    response.redirect("/gate")
+  })
+  app.post("/gate/chip", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    remember_chip(learner, request)
     save_learner(app, learner)
     response.redirect("/gate")
   })

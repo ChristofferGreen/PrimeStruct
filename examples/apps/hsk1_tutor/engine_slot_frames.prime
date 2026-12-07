@@ -322,19 +322,40 @@ slot_frame_picks([Course] course, [vector<String>] taughtWords, [StringView] han
   return(picks)
 }
 
+// The key of the memo of a word's slot frames: the word and the turn (the picks also depend on the words met, which only
+// change when a turn ends).
+[String effects(heap_alloc)]
+slot_memo_key([StringView] hanzi, [i32] turn) {
+  [String mut] key{hanzi.toOwned()}
+  key.append("#")
+  key.appendI64(convert<i64>(turn))
+  return(key)
+}
+
 // The slot frame `hanzi` gets at use `stage` (1 for the first delayed pass, then 2, ...): the stage-th offered kind. `kind` is 0
 // when the word has fewer frames than that, and the build frame follows.
 [SlotFramePick effects(heap_alloc)]
-slot_frame_for_stage([Learner] learner, [Course] course, [StringView] hanzi, [i32] stage) {
+slot_frame_for_stage([Reference<Learner> mut] learner, [Course] course, [StringView] hanzi, [i32] stage) {
   if(stage < 1) {
     return(SlotFramePick{})
   }
-  [vector<String>] taughtWords{slot_taught_list(learner, course)}
-  [vector<SlotFramePick>] picks{slot_frame_picks(course, taughtWords, hanzi, learner.turn)}
-  if(stage - 1 >= picks.count()) {
+  [String] key{slot_memo_key(hanzi, learner.turn)}
+  if(!learner.slotMemo.key.view().equals(key.view())) {
+    // The first call of the turn searches; the later ones (the tile count, the card, the tile route, the grader) read the memo.
+    [vector<String>] taughtWords{slot_taught_list(learner, course)}
+    [vector<SlotFramePick>] picks{slot_frame_picks(course, taughtWords, hanzi, learner.turn)}
+    [SlotMemo mut] memo{SlotMemo{}}
+    memo.key = key
+    for([i32 mut] n{0}; n < picks.count(); ++n) {
+      memo.kinds.push(picks[n].kind)
+      memo.frames.push(picks[n].frame.view().toOwned())
+    }
+    learner.slotMemo = memo
+  }
+  if(stage - 1 >= learner.slotMemo.kinds.count()) {
     return(SlotFramePick{})
   }
-  return(SlotFramePick{[kind] picks[stage - 1].kind, [frame] picks[stage - 1].frame.view().toOwned()})
+  return(SlotFramePick{[kind] learner.slotMemo.kinds[stage - 1], [frame] learner.slotMemo.frames[stage - 1].view().toOwned()})
 }
 
 // Whether the pair (token `pos` set to `candidate`, its neighbours) is refused by a rule on some side: the candidate is a

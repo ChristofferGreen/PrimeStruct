@@ -2897,6 +2897,7 @@ are left unarchived.
 | TODO-6593 | Sentence templates with category slots | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6610 | List-like and fragment course lines are tagged as sentences, so the selector can offer them for use practice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6611 | Most words have no sentence in the medium or long band, and 151 words have none at all | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6615 | The word buttons of an order question do nothing without the script | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6620 | Slot rules for the words of groups 6 to 29 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6636 | Browsers keep the old stylesheet for an hour after a deploy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6637 | Course sentences use 再见 as "see again" and bare 见 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2905,6 +2906,7 @@ are left unarchived.
 | TODO-6647 | The slot rule of the measure word 个 accepts any object, so 一个衣服 grades right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6648 | Question pages do not say a sentence was made from a template | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6651 | Typed slot answers without spaces are split by the vocabulary | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6652 | Slot frame search runs again on every request; keep it per turn | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6660 | Template English reads "drink(s)" instead of agreeing with the person | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6669 | Tutor sentence questions at the top level are typed only, with no tiles | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6673 | Traditional forms of the course words from OpenCC | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
