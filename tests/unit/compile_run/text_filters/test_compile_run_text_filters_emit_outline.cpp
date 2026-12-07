@@ -48,7 +48,29 @@ bool matchesGolden(const std::string &actual, const std::string &goldenName) {
     file << actual;
     return true;
   }
-  return readFile(golden.string()) == actual;
+  const std::string expected = readFile(golden.string());
+  if (expected == actual) {
+    return true;
+  }
+  // The first line that differs, so a failure in the gate can be read without rerunning it.
+  size_t line = 1;
+  size_t at = 0;
+  while (at < expected.size() && at < actual.size() && expected[at] == actual[at]) {
+    if (expected[at] == '\n') {
+      ++line;
+    }
+    ++at;
+  }
+  const auto lineAround = [at](const std::string &text) {
+    const size_t start = text.rfind('\n', at == 0 ? 0 : at - 1);
+    const size_t from = start == std::string::npos ? 0 : start + 1;
+    const size_t end = text.find('\n', from);
+    return text.substr(from, end == std::string::npos ? std::string::npos : end - from);
+  };
+  MESSAGE(goldenName << " differs at line " << line << " (" << expected.size()
+                     << " bytes expected, " << actual.size() << " written)\nexpected: "
+                     << lineAround(expected) << "\nwritten:  " << lineAround(actual));
+  return false;
 }
 
 } // namespace
