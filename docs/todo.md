@@ -911,9 +911,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the method name `ok` on a non-`Result` receiver; no other name resolution change.
   - repro: `[struct] Probe() { [i32 mut] code{0i32}  [return<bool> effects(none)] ok() { return(this.code == 0i32) } }  [return<Probe>] make_probe() { [Probe mut] probe{Probe{}}  probe.code = 1i32  return(probe) }  [return<int>] main() { [Probe] probe{make_probe()}  if(probe.ok()) { return(0i32) }  return(1i32) }` run with `primevm --entry /main` exits 0; it must exit 1.
 
-- [ ] TODO-6358: A local named `run` in a stdlib function makes the entry `/std/build_runner/run` of `primec build` ambiguous
+- [~] TODO-6358: A local named `run` in a stdlib function makes the entry `/std/build_runner/run` of `primec build` ambiguous
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a7ee1835e611d3822), 2026-12-07
   - created_at: 2026-12-01
   - phase: Name resolution (found with `/std/json`)
   - parallel_track: local-name-entry
