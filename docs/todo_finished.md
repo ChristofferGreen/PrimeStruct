@@ -2873,6 +2873,7 @@ are left unarchived.
 | TODO-6522 | The tutor page for the P1 lesson links the pinyin guide | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6524 | Most skills have too few harder checks to reach level 4, so level 5 is out of reach | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6525 | Practise now on a skill shows no question when more than nine lessons must be taught first | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6526 | `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6530 | PrimeStruct_hsk1_course_vm hits its 595 s hard cap in a loaded gate and takes 99 s alone | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6535 | A user struct named `File` or `Buffer` is read as the builtin generic type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6536 | PrimeStruct_hsk1_course_vm_8_8 is killed by the silence watchdog in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2881,6 +2882,8 @@ are left unarchived.
 | TODO-6543 | PrimeStruct_hsk1_course_vm_5_5 needs 143 s of CPU and hits the 595 s cap in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6555 | Vocabulary entries carry a part of speech and the introduction page shows it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6556 | Contrast pairs for the words that cannot be drawn | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6557 | `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6558 | `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a c... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6561 | Write word groups 6 to 10: examples, story, questions and pictures | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6562 | Write word groups 11 to 29: examples, story, questions and pictures | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2904,6 +2907,7 @@ are left unarchived.
 | TODO-6610 | List-like and fragment course lines are tagged as sentences, so the selector can offer them for use practice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6611 | Most words have no sentence in the medium or long band, and 151 words have none at all | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6615 | The word buttons of an order question do nothing without the script | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` inside a function t... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6620 | Slot rules for the words of groups 6 to 29 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6636 | Browsers keep the old stylesheet for an hour after a deploy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6637 | Course sentences use 再见 as "see again" and bare 见 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2917,6 +2921,7 @@ are left unarchived.
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6660 | Template English reads "drink(s)" instead of agreeing with the person | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6669 | Tutor sentence questions at the top level are typed only, with no tiles | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6670 | optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an u... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6673 | Traditional forms of the course words from OpenCC | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6674 | Word page layout: section order and a folded Advanced section | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6675 | How to use it: usage notes with common mistakes, comparisons, tone changes and register | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

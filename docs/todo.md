@@ -142,13 +142,8 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
-| TODO-6557 | `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
-| TODO-6558 | `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a call result used as an argument | ready | vm-lowering |
-| TODO-6526 | `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
-| TODO-6670 | optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added | ready | optcpp-struct-layout |
-| TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
 | TODO-6806 | `mut` bindings and `assign` of `array<Struct>` and of `mut` array parameters still alias the source | ready | array-values |
@@ -609,32 +604,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: groups 6 to 29; do not start before their content is complete.
   - repro: `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps`: "groups read by a native speaker" is 0 of 29.
 
-- [~] TODO-6616: optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` inside a function that takes a Course
-  - owner: ai
-  - status: ready
-  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: Compiler bug found while doing TODO-6585 (same family as TODO-6526, TODO-6557, TODO-6558)
-  - parallel_track: optcpp-struct-layout
-  - scope: `page.attribute("value", built_text(slots).view())` in `write_tiles_input` (examples/apps/hsk1_tutor/web_tutor.prime, which takes `[Course] course`) made `primec --emit=optcpp main.prime` stop with "optimized C++ backend cannot resolve struct layout: Course" at that argument; binding the String to a local first (`[String] builtValue{built_text(slots)}`) compiles. The error names the wrong struct and the argument, not the real cause (a view of a temporary String in a function with a Course parameter). Find the cause, fix it or give the real diagnostic.
-  - acceptance:
-    - a small repro with a temporary `.view()` argument in a function that takes a struct parameter compiles with optcpp
-  - stop_rule: this one pattern; the other layout bugs have their own leaves.
-  - repro: in the pre-fix tree of the commit that added engine_tiles.prime, `cd examples/apps/hsk1_tutor && primec --emit=optcpp main.prime -o x.cpp` with the local binding replaced by the inline `built_text(slots).view()` argument.
-
-- [~] TODO-6670: optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added
-  - owner: ai
-  - status: ready
-  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: Compiler bug found while doing TODO-6586 (same family as TODO-6616)
-  - parallel_track: optcpp-struct-layout
-  - scope: adding a call that passes a Course (`item_tile_count_at(learner, app.course, index)`) to the `/tutor/tile` lambda of examples/apps/hsk1_tutor/main.prime made `primec --emit=optcpp main.prime` fail at `request.formParam("built").view()` and then, one fix at a time, at `request.formParam("quiet").count()` (main.prime) and `slot_join(...).view()` in `slot_tiles` (engine_slot_frames.prime), all of which compiled before the change. Each was cleared by binding the temporary to a local. The error depends on what else is compiled, so the rule that triggers it is not the one TODO-6616 names. Find the rule, fix it or give the real diagnostic.
-  - acceptance:
-    - the pre-fix tree of the commit that added engine_distractors.prime compiles with optcpp without the local bindings
-  - stop_rule: this family of temporary-receiver calls; no app changes.
-  - repro: in that commit, undo the `builtText`, `shuffleKey` bindings and the `pending_tile_count` helper in main.prime and engine_slot_frames.prime, then `cd examples/apps/hsk1_tutor && primec --emit=optcpp main.prime -o x.cpp`.
-
 - [ ] TODO-6612: The sentence tags were derived by rules and have not been read by a person
   - owner: human
   - status: deferred
@@ -646,33 +615,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a reviewer signs the tags off or lists corrections
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
-
-- [~] TODO-6557: `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course"
-  - owner: ai
-  - status: ready
-  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: vm-lowering (found implementing TODO-6500; the same family as TODO-6526)
-  - parallel_track: vm-lowering
-  - scope: in examples/apps/hsk1_tutor/web_tutor_check.prime a check wrote `c.expect(group_intro_view(course, new_learner(course)).count() == 0, "...")`, where `group_intro_view([Course] course, [Learner] learner)` returns a `String`; `primevm` stopped with `VM lowering error: vm backend cannot resolve struct layout: Course [PSC2001]` at the call. Binding the learner and the result first (`[Learner] outside{new_learner(course)}`, `[String] none{group_intro_view(course, outside)}`, `none.count()`) lowers and runs. TODO-6526 is the same message for a field of a call result; this is a method call on a call result whose argument is itself a call taking the struct. Re-check on a current build, then fix the lowering or give a diagnostic that names the cause; close TODO-6526 with it when one fix covers both.
-  - acceptance:
-    - the repro lowers and runs, or fails with a diagnostic that names the real limit
-    - focused tests only
-  - stop_rule: this lowering failure and TODO-6526's, no change to struct layout.
-  - repro: in check_group_batches of web_tutor_check.prime put the one-line form back (`group_intro_view(course, new_learner(course)).count() == 0`), then `primevm examples/apps/hsk1_tutor/web_tutor_check.prime` from the repository root.
-
-- [~] TODO-6558: `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a call result used as an argument
-  - owner: ai
-  - status: ready
-  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: vm-lowering (found implementing TODO-6500; the same family as TODO-6526 and TODO-6557, in the optcpp backend)
-  - parallel_track: vm-lowering
-  - scope: two shapes failed `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` with `optimized C++ backend cannot resolve struct layout: Course [PSC2001]` although the VM ran them: (1) in a route lambda, `group_index(app.course.groups, request.queryParam("id").view())`, a vector field of a `Reference<HskApp>` field passed as an argument (worked around with `group_position(app.course, id)`); (2) in `group_intro_view` of web_tutor-side code, `word_intro_page(course, index, batch_eyebrow(group, ...).view(), true, if(last, then() { "a" }, else() { "b" }), step)`, a call with a struct argument whose other arguments are a call result and an `if` expression (worked around by binding both first). Re-check on a current build, then fix the lowering or diagnose the cause.
-  - acceptance:
-    - both shapes lower in optcpp and on the VM, or fail with a diagnostic that names the limit
-  - stop_rule: these lowering failures; no change to struct layout.
-  - repro: in main.prime's /group route put back `group_index(app.course.groups, request.queryParam("id").view())`, then `primec --emit=optcpp main.prime -o <out>` from examples/apps/hsk1_tutor.
 
 - [ ] TODO-6463: The VM's `pow` and `exp` are far off for ordinary arguments
   - owner: ai
@@ -687,20 +629,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - docs/spec/host-and-core-library.md states the accuracy bound
   - stop_rule: pow, exp and log accuracy on the VM and native; other math functions get their own leaf.
   - repro: `import /std/math/*` `[int effects(none)] main() { [f64] r{pow(16.0f64, 0.5f64)}  if(r > 3.999f64 && r < 4.001f64) { return(0) }  return(1) }` with `primevm`: exits 1 (the value is 3.7203).
-
-- [~] TODO-6526: `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course"
-  - owner: ai
-  - status: ready
-  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor (found while implementing TODO-6507)
-  - parallel_track: vm-lowering
-  - scope: in examples/apps/hsk1_tutor/engine_check.prime a check function with a `[Course]` parameter that wrote `if(skill_probe(course, item, 1).labels.count() < probe_minimum())` failed `primevm` with `VM lowering error: vm backend cannot resolve struct layout: Course [PSC2001]`; binding the result first (`[ProbeChoices] shown{skill_probe(course, item, 1)}` then `shown.labels.count()`) lowers and runs. It looks like the family of TODO-6432 (field access on an inlined call), here a field of a call result whose callee takes the struct. The shared primevm predates later compiler fixes, so first re-check the repro on a current build; if it still fails, fix the lowering or give a diagnostic that names the cause.
-  - acceptance:
-    - the repro lowers and runs, or fails with a diagnostic that names the real limit
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: this one lowering failure; no change to how structs are laid out.
-  - repro: in check_probe_items of engine_check.prime replace the local `shown` of the last loop by `skill_probe(course, item, 1).labels.count()` inline, then `primevm examples/apps/hsk1_tutor/engine_check.prime` from the repository root.
 
 - [~] TODO-6464: A plain float literal stays `f32` in an `f64` context and silently loses digits
   - owner: ai
