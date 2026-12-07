@@ -1263,9 +1263,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
 
-- [ ] TODO-6924: A field of a brace-constructed struct is rejected as an operator operand
+- [~] TODO-6924: A field of a brace-constructed struct is rejected as an operator operand
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a046ab5e9cc6c616a), 2026-12-07
   - created_at: 2026-12-07
   - phase: Found while implementing TODO-6914 (temporary struct field reads)
   - parallel_track: struct-field-operators
