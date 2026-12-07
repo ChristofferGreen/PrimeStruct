@@ -635,9 +635,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-6947: Wire the remaining 9 unlinked HSK 3.0 L1 grammar points so 51/51 grammar points are taught and practised
+- [~] TODO-6947: Wire the remaining 9 unlinked HSK 3.0 L1 grammar points so 51/51 grammar points are taught and practised
   - owner: ai
   - status: ready
+  - claimed_by: sbs-a (worktree-agent-a4bfc42b6efcf65a1), 2026-12-07
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first content (non-audio)
   - parallel_track: hsk1-tutor
