@@ -216,7 +216,6 @@ of sync with them.
 | TODO-6972 | A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted | ready | float-widening |
 | TODO-6973 | A struct field given a value of another numeric type fails only in VM lowering | ready | float-widening |
 | TODO-6974 | An `f64` and an `f32` operand of a builtin operator fail only in VM lowering | ready | float-widening |
-| TODO-6939 | /std/web and /std/acme/client write `Writer` again | ready | name-resolution |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-6941 | A plain float literal where an `f64` is expected keeps the bits of an `f32` | ready | float-literals |
 | TODO-6943 | `File<Mode>` cannot be opened by a path built at run time | ready | file-surface |
@@ -233,7 +232,7 @@ of sync with them.
 
 ### Priority Lanes
 
-- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is split: the user-side diagnostic is pinned, TODO-6938 (a stdlib module's `Writer` means its own import) landed and TODO-6939 (drop the full-path workaround) is ready; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is split: the user-side diagnostic is pinned, TODO-6938 (a stdlib module's `Writer` means its own import) and TODO-6939 (drop the full-path workaround) landed; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1)
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; TODO-6387 (fixed cost of a markdown window) landed with the cost recorded as AppKit's own; TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
@@ -385,20 +384,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the outline of tests/fixtures/outline/shapes.prime has the end of every definition, checked against the closing brace of the source
     - a template instance and a namespace written in the source have the end of their definition; full release gate green
   - stop_rule: the end position of a definition; no per-statement spans.
-
-- [~] TODO-6939: /std/web and /std/acme/client write `Writer` again
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ae7b17161ff0c332a), 2026-12-07
-  - created_at: 2026-12-07
-  - phase: Frontend (split from TODO-6391)
-  - parallel_track: name-resolution
-  - scope: TODO-6348 wrote `/std/html/Writer` in stdlib/std/web/web.prime and `/std/json/Writer` in stdlib/std/acme/client.prime as a workaround for the merged stdlib imports. Once TODO-6938 lands, write the bare `Writer` there again (the hsk1_tutor app's spellings belong to its own lane; tell its owner rather than edit them).
-  - acceptance:
-    - `rg -n "/std/(html|json)/Writer" stdlib` finds no workaround spelling
-    - `todo_web` and the web and ACME tests still compile and pass; full release gate green
-  - stop_rule: the workaround spellings in the two stdlib files.
-  - repro: `rg -n "/std/(html|json)/Writer" stdlib`.
 
 - [ ] TODO-6367: One real Let's Encrypt staging certificate is obtained and renewed on a public machine
   - owner: person

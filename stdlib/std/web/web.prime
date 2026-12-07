@@ -55,7 +55,7 @@ namespace web {
     // events also has `data-ps-id="<id>"` and `data-ps-on="<event> ..."` on its button, which the fragment script
     // reads, and `tabindex="0"` when it has key handlers, so that every browser lets it take focus.
     [public effects(heap_alloc)]
-    write([/std/html/Writer mut] page) {
+    write([Writer mut] page) {
       [String] action{this.clickRoute()}
       page.beginForm("post", action.view())
       [StringView] target{textOf(this.target)}
@@ -215,7 +215,7 @@ namespace web {
   [public struct]
   RegionRenderer<State>() {
     [public LiteralText] id{LiteralText{}}
-    [public Function<void, Reference</std/html/Writer>, Reference<State>> mut] render
+    [public Function<void, Reference<Writer>, Reference<State>> mut] render
   }
 
   // The request header that asks for a fragment instead of a page. Its value is the id of the region to answer with,
@@ -234,7 +234,7 @@ namespace web {
   // `<script src="/_web/app.js" defer></script>`, for the head of a page whose forms swap regions. Without it the
   // same forms post and redirect back.
   [public effects(heap_alloc)]
-  writeFragmentScript([/std/html/Writer mut] page) {
+  writeFragmentScript([Writer mut] page) {
     page.script(fragmentScriptPath())
   }
 
@@ -294,7 +294,7 @@ namespace web {
     // route or control answers with a redirect, is answered with `render`'s HTML instead. Each id is registered once:
     // a second `region` with the same id prints "duplicate region id: <id>" and stops the program.
     [mut effects(heap_alloc, io_err)]
-    region([string] id, [Function<void, Reference</std/html/Writer>, Reference<State>> move] render) {
+    region([string] id, [Function<void, Reference<Writer>, Reference<State>> move] render) {
       [StringView] idView{textOf(id)}
       for([i32 mut] index{0i32}; index < this.regions.count(); ++index) {
         [StringView] existing{this.regions[index].id.view()}
@@ -569,8 +569,8 @@ namespace web {
       for([i32 mut] index{0i32}; index < this.regions.count(); ++index) {
         [StringView] id{this.regions[index].id.view()}
         if(id.equals(target)) {
-          [/std/html/Writer mut] page{/std/html/Writer{}}
-          [Reference</std/html/Writer>] out{location(page)}
+          [Writer mut] page{Writer{}}
+          [Reference<Writer>] out{location(page)}
           [Reference<State>] state{location(this.state)}
           this.regions[index].render(out, state)
           response.clear()
