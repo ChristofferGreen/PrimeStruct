@@ -433,6 +433,11 @@ def check_slots(slots, approved, vocabulary, groups, items):
                     if sets[side].get(word, i) != i:
                         problem(where, f"word {word!r} has two {side} rules")
                     sets[side][word] = i
+    # A time word gets the sentence-initial slot frames of the use track (今天 ＿＿ 喝 茶, TODO-6650), which judge the word after
+    # it by its after rule: every time word that is not a describing word (早, 晚) needs one.
+    for word, cats in vocab.items():
+        if "time" in cats and "quality" not in cats and word not in sets["after"]:
+            problem("slots.json", f"the time word {word} has no rule for the word after it")
     seen = set()
     for i, pair in enumerate(approved if isinstance(approved, list) else []):
         where = f"approved_pairs.json entry {i + 1}"
@@ -660,6 +665,10 @@ SLOT_ACCEPT = [
     "我 喜欢 吃 苹果",
     "你 会 说 汉语",
     "我 家 有 三 口 人",
+    # The sentence-initial frames of a time word (TODO-6650): 今天 ＿＿ 喝 茶, 今天 ＿＿ 不 喝 ＿＿.
+    "今天 我 喝 茶",
+    "明天 我们 不 去 学校",
+    "现在 他 在 家",
 ]
 
 SLOT_REFUSE = [
@@ -706,6 +715,8 @@ SLOT_REFUSE = [
     "是 外",
     "去 外",
     "她 苹果 工作",
+    "今天 一 去",
+    "现在 个 喝",
 ]
 
 

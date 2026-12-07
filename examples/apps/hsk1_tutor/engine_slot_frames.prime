@@ -6,8 +6,9 @@
 //
 // A frame is the words separated by spaces with `_` for a slot (engine_slots.prime). Which frames a word gets follows its slot
 // rules and categories: a word that takes something after it (a rule with an after side) gets B, an action or a measure word gets
-// C, D and E with its neighbours, a noun gets a verb or a measure word before it, a describing word gets a person before it, and
-// a particle or a time word gets none of them (it keeps A and H). A frame is only offered when
+// C, D and E with its neighbours, a noun gets a verb or a measure word before it, a describing word gets a person before it, a
+// time word that can start a sentence gets the sentence-initial frames (今天 ＿＿ 喝 茶, 今天 ＿＿ 喝 ＿＿, 今天 ＿＿ 不 喝 ＿＿,
+// TODO-6650), and a particle gets none of them (it keeps A and H). A frame is only offered when
 //
 //  * every word it gives is one the learner has met (section 6), and
 //  * some filling of its slots from the met words grades right, so a frame is never a trick (`slot_trial`).
@@ -242,9 +243,126 @@ slot_subjects() {
   return(subjects)
 }
 
+// Whether `hanzi` is a time word that can start a sentence (今天, 现在, 晚上): a time word, not a describing word, whose rules
+// take a person after it and accept one before it (今天 我, 我 今天). Units (点, 月) and 时候 are not.
+[bool effects(none)]
+slot_time_start([Course] course, [StringView] hanzi) {
+  return(slot_word_is(course, hanzi, textOf("time")) && !slot_word_is(course, hanzi, textOf("quality")) &&
+         after_side(course, hanzi, textOf("我")) == side_accept() && before_side(course, textOf("我"), hanzi) == side_accept())
+}
+
+// Whether `verb` is an action whose thing alone makes a plain sentence (我 喝 茶): not a word that takes a whole sentence or says
+// what something is (是, 觉得, 知道).
+[bool effects(none)]
+slot_plain_action([Course] course, [StringView] verb) {
+  return(slot_word_is(course, verb, textOf("action")) && !list_has(textOf("是 觉得 知道"), " ", verb))
+}
+
+// The words course sentences have right after `left` (the attested pairs `left right`, course_pairs.prime), separated by spaces,
+// in the order of the pairs. One pass over the pairs, so it is cheap enough to ask for every action.
+[String effects(heap_alloc)]
+slot_attested_after([Course] course, [StringView] left) {
+  [String mut] key{stringFrom("|")}
+  key.appendBytes(left.data, left.count())
+  key.append(" ")
+  [StringView] pairs{course.attested.view()}
+  [String mut] found{String{}}
+  [i32 mut] at{pairs.indexOfFrom(key.view(), 0)}
+  while(at >= 0) {
+    [i32] start{at + key.count()}
+    [i32] end{pairs.indexOfFrom(textOf("|"), start)}
+    if(end < 0) {
+      return(found)
+    }
+    words_append(found, pairs.slice(start, end))
+    at = pairs.indexOfFrom(key.view(), end)
+  }
+  return(found)
+}
+
+// The words course sentences have right before `right`, separated by spaces (see `slot_attested_after`).
+[String effects(heap_alloc)]
+slot_attested_before([Course] course, [StringView] right) {
+  [String mut] key{stringFrom(" ")}
+  key.appendBytes(right.data, right.count())
+  key.append("|")
+  [StringView] pairs{course.attested.view()}
+  [String mut] found{String{}}
+  [i32 mut] at{pairs.indexOfFrom(key.view(), 0)}
+  while(at >= 0) {
+    [i32 mut] start{at}
+    while(start > 0 && convert<i32>(pairs.byteAt(start - 1)) != 124) {
+      start = start - 1
+    }
+    words_append(found, pairs.slice(start, at))
+    at = pairs.indexOfFrom(key.view(), at + key.count() - 1)
+  }
+  return(found)
+}
+
+// The met thing, place or animal that a course sentence has right after `verb` and the slot rules themselves accept there
+// (喝 茶, but not 在 桌子 from 在 桌子 上, which is accepted only as a pair of the course), or an empty text when there is none or `verb` is not a plain action (`slot_plain_action`) that a met
+// person does in a course sentence (我 喝). Only pairs from the course's sentences are used, so the given part of a time word's
+// frame is always a phrase the course says.
+[String effects(heap_alloc)]
+slot_verb_object([Course] course, [StringView] taught, [StringView] verb) {
+  if(!slot_plain_action(course, verb)) {
+    return(String{})
+  }
+  [String] before{slot_attested_before(course, verb)}
+  [bool mut] personBefore{false}
+  for([i32 mut] n{0}; !personBefore && n < list_count(before.view(), " "); ++n) {
+    [StringView] word{list_piece(before.view(), " ", n)}
+    personBefore = list_has(taught, " ", word) && slot_word_is(course, word, textOf("person"))
+  }
+  if(!personBefore) {
+    return(String{})
+  }
+  [String] after{slot_attested_after(course, verb)}
+  for([i32 mut] n{0}; n < list_count(after.view(), " "); ++n) {
+    [StringView] word{list_piece(after.view(), " ", n)}
+    [bool] thing{slot_word_is(course, word, textOf("animal food drink place object abstract media vehicle language")) &&
+                 !slot_word_is(course, word, textOf("time question"))}
+    [bool] ruled{combine_sides(after_side(course, verb, word), before_side(course, verb, word)) == side_accept()}
+    if(thing && ruled && list_has(taught, " ", word)) {
+      return(word.toOwned())
+    }
+  }
+  return(String{})
+}
+
+// The sentence-initial frames of a time word (TODO-6650): the time word, then who does it, then a met action: B gives the action
+// and its thing (今天 ＿＿ 喝 茶), D leaves the thing open (今天 ＿＿ 喝 ＿＿), and E puts 不 before the action
+// (今天 ＿＿ 不 喝 ＿＿) when 不 goes with it. Only actions with a thing from `slot_verb_object` are used, and at most six
+// frames are made.
+[vector<String> effects(heap_alloc)]
+slot_time_candidates([Course] course, [vector<String>] taughtWords, [StringView] hanzi, [i32] kind) {
+  [String] taught{slot_taught_text(taughtWords)}
+  [vector<String> mut] frames{vector<String>()}
+  for([i32 mut] n{0}; n < taughtWords.count() && frames.count() < 6; ++n) {
+    [StringView] verb{taughtWords[n].view()}
+    [String] object{slot_verb_object(course, taught.view(), verb)}
+    if(object.count() > 0) {
+      if(kind == use_frame_slot_after()) {
+        frames.push(slot_join(hanzi, textOf("_"), verb, object.view(), textOf("")))
+      }
+      if(kind == use_frame_slot_both()) {
+        frames.push(slot_join(hanzi, textOf("_"), verb, textOf("_"), textOf("")))
+      }
+      if(kind == use_frame_slot_grammar() && pair_verdict(course, textOf("不"), verb, false) == side_accept()) {
+        frames.push(slot_join(hanzi, textOf("_"), textOf("不"), verb, textOf("_")))
+      }
+    }
+  }
+  return(frames)
+}
+
 // The candidate frames of `kind` for `hanzi`, with no check that they can be filled.
 [vector<String> effects(heap_alloc)]
 slot_candidates([Course] course, [vector<String>] taughtWords, [StringView] hanzi, [i32] kind) {
+  if(slot_time_start(course, hanzi)) {
+    return(slot_time_candidates(course, taughtWords, hanzi, kind))
+  }
   [vector<String> mut] frames{vector<String>()}
   [bool] verbLike{slot_word_is(course, hanzi, textOf("action modal measure"))}
   [bool] nounLike{slot_noun_kind(course, hanzi)}

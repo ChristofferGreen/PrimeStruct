@@ -153,7 +153,6 @@ of sync with them.
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | ready | hsk1-tutor |
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | ready | hsk1-tutor |
 | TODO-6594 | Own sentence at the top level, never evidence | ready | hsk1-tutor |
-| TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | ready | hsk1-tutor |
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
@@ -679,19 +678,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_tutor_check: an own sentence with an untaught word is refused with a reason; one with only taught words is accepted or unsure; no track changes
   - stop_rule: frame J.
   - repro: a learner who knows a word has no way to try it freely.
-
-- [~] TODO-6650: Slot frames for time words and for words whose neighbours are other little words
-  - owner: ai
-  - status: ready
-  - claimed_by: agent-6650 (worktree-agent-aa714eb959d7e4243), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6588)
-  - parallel_track: hsk1-tutor
-  - scope: engine_slot_frames.prime offers B to E only to actions, modals, measure words, nouns and describing words. Time words get the sentence-initial slot of plan section 3 ("今天 ＿＿ 喝 ＿＿"), and particles stay with A, F and G. Time words need slot rules (course/slots.json) for the side after them first.
-  - acceptance:
-    - engine_check: a met time word with a rule gets a frame whose trial filling grades right; a particle gets none
-  - stop_rule: time words only.
-  - repro: practise 今天 on the use track: it gets the gap and then the build, never a slot frame.
 
 - [ ] TODO-6557: `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course"
   - owner: ai
