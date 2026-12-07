@@ -634,9 +634,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this family of temporary-receiver calls; no app changes.
   - repro: in that commit, undo the `builtText`, `shuffleKey` bindings and the `pending_tile_count` helper in main.prime and engine_slot_frames.prime, then `cd examples/apps/hsk1_tutor && primec --emit=optcpp main.prime -o x.cpp`.
 
-- [ ] TODO-6590: Picture frame: fill the slots to match the word's picture
+- [~] TODO-6590: Picture frame: fill the slots to match the word's picture
   - owner: ai
   - status: ready
+  - claimed_by: agent-6650 (worktree-agent-aa714eb959d7e4243), 2026-12-07
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
