@@ -374,9 +374,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: bare type names in stdlib definitions; no new import syntax and no change to user-program resolution.
   - repro: in stdlib/std/web/web.prime replace `/std/html/Writer` by `Writer`, then `primec --emit=vm --dump-stage ir_lowered` a program with `import /std/web/*`, `import /std/acme/manager/*` and `[int effects(heap_alloc)] main() { return(0) }`: `unknown call target: beginForm` in /std/web/Control/write.
 
-- [ ] TODO-6939: /std/web and /std/acme/client write `Writer` again
+- [~] TODO-6939: /std/web and /std/acme/client write `Writer` again
   - owner: ai
   - status: blocked
+  - claimed_by: lang-b (worktree-agent-ae7b17161ff0c332a), 2026-12-07
   - blocked_on: TODO-6938
   - created_at: 2026-12-07
   - phase: Frontend (split from TODO-6391)
