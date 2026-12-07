@@ -260,9 +260,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [ ] TODO-6930: A use-after-move diagnostic in a program with imports names the move by its line in the merged source
+- [~] TODO-6930: A use-after-move diagnostic in a program with imports names the move by its line in the merged source
   - owner: ai
   - status: ready
+  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-07
   - phase: Compiler bug found while doing TODO-6557 (diagnostics)
   - parallel_track: diagnostics-positions
