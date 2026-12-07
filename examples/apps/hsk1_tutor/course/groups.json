@@ -24232,14 +24232,14 @@
         {
           "word": "后",
           "a": {
-            "text": "学校前边有超市。",
-            "words": "学校 前 边 有 超市 。",
-            "meaning": "There is a supermarket in front of the school."
+            "text": "晚饭前我看电视。",
+            "words": "晚饭 前 我 看 电视 。",
+            "meaning": "I watch television before dinner."
           },
           "b": {
-            "text": "学校后边有超市。",
-            "words": "学校 后 边 有 超市 。",
-            "meaning": "There is a supermarket behind the school."
+            "text": "晚饭后我看电视。",
+            "words": "晚饭 后 我 看 电视 。",
+            "meaning": "I watch television after dinner."
           }
         },
         {
