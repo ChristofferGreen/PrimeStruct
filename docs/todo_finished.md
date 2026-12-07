@@ -3056,6 +3056,7 @@ are left unarchived.
 | TODO-6930 | A use-after-move diagnostic in a program with imports names the move by its line in the merged source | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6931 | IR validation refuses a valid large function with "local-slot analysis exceeds supported limit" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6942 | A test certificate is not exactly two days long when the clock ticks between its dates | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6946 | Wire the first 10 unlinked HSK 3.0 L1 grammar points into lessons, skills, items and group patterns | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 
 <!-- INDEX-END -->
 

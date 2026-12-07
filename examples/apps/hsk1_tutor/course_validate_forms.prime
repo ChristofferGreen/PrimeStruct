@@ -1,5 +1,5 @@
 // Rules for the assessment forms (TODO-6410, brief section 7): every withheld item names the form it belongs to, every skill has
-// one withheld item in each of the three mixed forms A, B and C, a withheld item is never also a check in the practice
+// at least one withheld item in each of the three mixed forms A, B and C, a withheld item is never also a check in the practice
 // rotation, and the two integrative scenarios SC1 and SC2 are three steps (read a message with a changed time, ask where to
 // meet, reply with the time and the place) whose reply is scored by a rubric over a time and a place.
 
@@ -56,7 +56,8 @@ count_form_items([vector<Item>] items, [StringView] skill, [StringView] form) {
   return(total)
 }
 
-// Every skill has exactly one withheld item in each of the forms A, B and C.
+// Every skill has at least one withheld item in each of the forms A, B and C. A skill may have more (TODO-6946: a
+// grammar point added to a skill brings its own withheld item); the assessment takes the least exposed one.
 [effects(heap_alloc)]
 check_skill_forms([vector<SkillNode>] skills, [vector<Item>] items, [Reference<Problems>] problems) {
   for([i32 mut] n{0}; n < skills.count(); ++n) {
@@ -65,9 +66,6 @@ check_skill_forms([vector<SkillNode>] skills, [vector<Item>] items, [Reference<P
       [i32] found{count_form_items(items, skills[n].id.view(), form)}
       if(found == 0) {
         problems.reportWord("skill", skills[n].id.view(), "has no withheld item in form", form)
-      }
-      if(found > 1) {
-        problems.reportWord("skill", skills[n].id.view(), "has more than one withheld item in form", form)
       }
     }
   }

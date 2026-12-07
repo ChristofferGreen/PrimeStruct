@@ -23,6 +23,7 @@ check still reports 0 problems: every gap below is missing content, not wrong co
 | slots.json, words with a rule | 311 | 311 | every word of a complete group (TODO-6620, done) |
 | usage.json, words with a note | 138 | 80 to 120 | WordPagePlan section 2; all 119 pitfall-class words have one |
 | items, skills at 2 checks, 1 remediation, 2 withheld | 24 | 24 | full |
+| points.json, grammar points taught and practised | 25 | 51 | a skill, a lesson, a check item and a group line each; TODO-6946 wired 10 (2026-12-07), TODO-6947 the rest |
 | placement, skills probed | 5 | 24 | five items by design (the brief's five-question placement) |
 | templates.json, grading categories with a slot | 23 | 25 | per-category variety (SentencePracticePlan section 7); particle and preposition cannot be a slot honestly |
 | traditional.json, words / characters | 142 / 89 | 139 / 89 | full (外國 and 國外 added) |

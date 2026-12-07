@@ -1617,7 +1617,7 @@
           "words": "你 真 好 ！",
           "meaning": "You are so good!",
           "targets": "你 真 好",
-          "patterns": "",
+          "patterns": "G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -1627,7 +1627,7 @@
           "words": "真 高兴 ！",
           "meaning": "How glad!",
           "targets": "真 高兴",
-          "patterns": "",
+          "patterns": "G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -2127,7 +2127,7 @@
           "words": "你们 都 是 真 好 朋友 ！",
           "meaning": "You are all such good friends!",
           "targets": "你们 都 是 真 好 朋友",
-          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-exclamation",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -2567,7 +2567,7 @@
           "words": "没关系 ， 你们 都 很 好 ， 我 也 很 好 。",
           "meaning": "It does not matter, you are all well and I am well too.",
           "targets": "没关系 你们 都 很 好 我 也",
-          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2607,7 +2607,7 @@
           "words": "谢谢 ， 我 很 好 ， 我 也 很 高兴 认识 你 。",
           "meaning": "Thanks, I am well, and I am glad to meet you too.",
           "targets": "谢谢 我 很 好 也 高兴 认识 你",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2617,7 +2617,7 @@
           "words": "谢谢 你们 ， 我们 都 很 好 ， 老师 也 很 好 。",
           "meaning": "Thank you all, we are all well and the teacher is well too.",
           "targets": "谢谢 你们 我们 都 很 好 老师 也",
-          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2667,7 +2667,7 @@
           "words": "没关系 ， 我 很 好 ， 老师 也 很 好 。",
           "meaning": "It does not matter, I am well and the teacher is well too.",
           "targets": "没关系 我 很 好 老师 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2677,7 +2677,7 @@
           "words": "没关系 ， 我们 都 是 朋友 ， 也 是 同学 。",
           "meaning": "It does not matter, we are friends and also classmates.",
           "targets": "没关系 我们 都 是 朋友 也 同学",
-          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2687,7 +2687,7 @@
           "words": "没关系 ， 你 不 高兴 ， 我 也 有点儿 不 高兴 。",
           "meaning": "It does not matter, you are unhappy and I am a little unhappy too.",
           "targets": "没关系 你 不 高兴 我 也 有点儿",
-          "patterns": "G-bu G-ye-dou",
+          "patterns": "G-bu G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2697,7 +2697,7 @@
           "words": "没事 ， 我 很 好 ， 你 也 很 好 。",
           "meaning": "It is nothing, I am well and you are well too.",
           "targets": "没事 我 很 好 你 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2707,7 +2707,7 @@
           "words": "没事 ， 我 有点儿 不 高兴 ， 他 也 有点儿 不 高兴 。",
           "meaning": "It is nothing, I am a little unhappy and he is a little unhappy too.",
           "targets": "没事 我 有点儿 不 高兴 他 也",
-          "patterns": "G-bu G-ye-dou",
+          "patterns": "G-bu G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2717,7 +2717,7 @@
           "words": "没事 ， 你们 都 很 好 ， 我们 也 都 很 好 。",
           "meaning": "It is nothing, you are all well and we are all well too.",
           "targets": "没事 你们 都 很 好 我们 也",
-          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2727,7 +2727,7 @@
           "words": "再见 ， 朋友 ， 我 很 好 ， 你 也 很 好 。",
           "meaning": "Goodbye, friend, I am well and you are well too.",
           "targets": "再见 朋友 我 很 好 你 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2737,7 +2737,7 @@
           "words": "再见 ， 同学 们 ， 我们 都 很 高兴 ， 你们 也 很 好 。",
           "meaning": "Goodbye, classmates, we are all glad and you are well too.",
           "targets": "再见 同学 我们 都 很 高兴 你们 也 好",
-          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2747,7 +2747,7 @@
           "words": "请问 ， 您 和 老师 都 认识 ~李:lǐ 女士 ， 也 认识 ~王:wáng 先生 吗 ？",
           "meaning": "Excuse me, do you and the teacher both know Ms. Li and also Mr. Wang?",
           "targets": "请问 您 和 老师 都 认识 女士 也 先生",
-          "patterns": "G-personal-pronoun G-conj-he G-ye-dou G-ma",
+          "patterns": "G-personal-pronoun G-conj-he G-ye-dou G-ma G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2767,7 +2767,7 @@
           "words": "请问 ， 您 认识 ~王:wáng 先生 ， 也 认识 ~李:lǐ 女士 吗 ？",
           "meaning": "Excuse me, do you know Mr. Wang and also Ms. Li?",
           "targets": "请问 您 认识 先生 也 女士",
-          "patterns": "G-personal-pronoun G-ye-dou G-ma",
+          "patterns": "G-personal-pronoun G-ye-dou G-ma G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2807,7 +2807,7 @@
           "words": "我 很 好 ， 你 也 很 好 。",
           "meaning": "I am well and you are well too.",
           "targets": "我 很 好 你 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2817,7 +2817,7 @@
           "words": "他 很 高兴 ， 她 也 很 高兴 。",
           "meaning": "He is glad and she is glad too.",
           "targets": "他 很 高兴 她 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2827,7 +2827,7 @@
           "words": "我 非常 高兴 ， 你 也 非常 高兴 。",
           "meaning": "I am extremely glad and you are extremely glad too.",
           "targets": "我 非常 高兴 你 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2837,7 +2837,7 @@
           "words": "老师 真 高兴 ， 学生 也 都 很 高兴 。",
           "meaning": "The teacher is really glad and the students are all glad too.",
           "targets": "老师 真 高兴 学生 也 都 很",
-          "patterns": "G-ye-dou G-hen",
+          "patterns": "G-ye-dou G-hen G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2847,7 +2847,7 @@
           "words": "他 不 太 好 ， 我 也 不 太 好 。",
           "meaning": "He is not very well and I am not very well either.",
           "targets": "他 不 太 好 我 也",
-          "patterns": "G-bu G-ye-dou",
+          "patterns": "G-bu G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2857,7 +2857,7 @@
           "words": "她 有点儿 不 高兴 ， 我 也 有点儿 不 高兴 。",
           "meaning": "She is a little unhappy and I am a little unhappy too.",
           "targets": "她 有点儿 不 高兴 我 也",
-          "patterns": "G-bu G-ye-dou",
+          "patterns": "G-bu G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2867,7 +2867,7 @@
           "words": "你 好 一点儿 ， 我 也 好 一点儿 。",
           "meaning": "You are a little better and I am a little better too.",
           "targets": "你 好 一点儿 我 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2877,7 +2877,7 @@
           "words": "你 高兴 一点儿 ， 他 也 高兴 一点儿 吧 。",
           "meaning": "You cheer up a little and he cheers up a little too.",
           "targets": "你 高兴 一点儿 他 也",
-          "patterns": "G-ye-dou G-ba",
+          "patterns": "G-ye-dou G-ba G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2897,7 +2897,7 @@
           "words": "你们 都 是 学生 ， 我们 也 都 是 学生 。",
           "meaning": "You are all students and we are all students too.",
           "targets": "你们 都 是 学生 我们 也",
-          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2917,7 +2917,7 @@
           "words": "我 还 认识 他 ， 也 认识 她 。",
           "meaning": "I also know him and I know her too.",
           "targets": "我 还 认识 他 也 她",
-          "patterns": "G-hai G-ye-dou",
+          "patterns": "G-hai G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2927,7 +2927,7 @@
           "words": "你 认识 ~王:wáng 先生 ， 我 也 认识 ~王:wáng 先生 。",
           "meaning": "You know Mr. Wang and I know Mr. Wang too.",
           "targets": "你 认识 先生 我 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2937,7 +2937,7 @@
           "words": "我 不 认识 她 ， 她 也 不 认识 我 。",
           "meaning": "I do not know her and she does not know me either.",
           "targets": "我 不 认识 她 也",
-          "patterns": "G-bu G-ye-dou",
+          "patterns": "G-bu G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2957,7 +2957,7 @@
           "words": "男 同学 都 很 高兴 ， 女 同学 也 都 很 高兴 。",
           "meaning": "The male classmates are all glad and the female classmates are all glad too.",
           "targets": "男 同学 都 很 高兴 女 也",
-          "patterns": "G-ye-dou G-hen",
+          "patterns": "G-ye-dou G-hen G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2967,7 +2967,7 @@
           "words": "~王:wáng 先生 是 医生 ， ~李:lǐ 女士 也 是 医生 。",
           "meaning": "Mr. Wang is a doctor and Ms. Li is a doctor too.",
           "targets": "先生 是 医生 女士 也",
-          "patterns": "G-shi G-ye-dou",
+          "patterns": "G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -2987,7 +2987,7 @@
           "words": "小朋友 都 很 高兴 ， 老师 也 很 高兴 。",
           "meaning": "The children are all glad and the teacher is glad too.",
           "targets": "小朋友 都 很 高兴 老师 也",
-          "patterns": "G-ye-dou G-hen",
+          "patterns": "G-ye-dou G-hen G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3007,7 +3007,7 @@
           "words": "大家 都 是 朋友 ， 我们 也 都 是 同学 。",
           "meaning": "We are all friends and we are all classmates too.",
           "targets": "大家 都 是 朋友 我们 也 同学",
-          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3027,7 +3027,7 @@
           "words": "你 是 好 人 ， 他 也 是 好 人 。",
           "meaning": "You are a good person and he is a good person too.",
           "targets": "你 是 好 人 他 也",
-          "patterns": "G-shi G-ye-dou",
+          "patterns": "G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3037,7 +3037,7 @@
           "words": "她 是 医生 ， 也 是 好 人 。",
           "meaning": "She is a doctor and also a good person.",
           "targets": "她 是 医生 也 好 人",
-          "patterns": "G-shi G-ye-dou",
+          "patterns": "G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3047,7 +3047,7 @@
           "words": "老师 是 好 人 ， 医生 也 是 好 人 。",
           "meaning": "The teacher is a good person and the doctor is a good person too.",
           "targets": "老师 是 好 人 医生 也",
-          "patterns": "G-shi G-ye-dou",
+          "patterns": "G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3057,7 +3057,7 @@
           "words": "我 很 好 ， 它 也 很 好 。",
           "meaning": "I am well and it is well too.",
           "targets": "我 很 好 它 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3067,7 +3067,7 @@
           "words": "它 很 好 ， 我 也 很 高兴 。",
           "meaning": "It is good and I am glad too.",
           "targets": "它 很 好 我 也 高兴",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3107,7 +3107,7 @@
           "words": "你们 很 好 ， 它们 也 都 很 好 。",
           "meaning": "You are well and they are all well too.",
           "targets": "你们 很 好 它们 也 都",
-          "patterns": "G-personal-pronoun G-hen G-ye-dou",
+          "patterns": "G-personal-pronoun G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3117,7 +3117,7 @@
           "words": "她们 都 很 高兴 ， 我们 也 都 很 高兴 。",
           "meaning": "They (the women) are all glad and we are all glad too.",
           "targets": "她们 都 很 高兴 我们 也",
-          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3127,7 +3127,7 @@
           "words": "我 认识 她们 ， 也 认识 他们 。",
           "meaning": "I know them (the women) and I know them (the men) too.",
           "targets": "我 认识 她们 也 他们",
-          "patterns": "G-personal-pronoun G-ye-dou",
+          "patterns": "G-personal-pronoun G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3137,7 +3137,7 @@
           "words": "老师 非常 好 ， 同学 们 也 非常 好 。",
           "meaning": "The teacher is extremely good and the classmates are extremely good too.",
           "targets": "老师 非常 好 同学 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3147,7 +3147,7 @@
           "words": "你 真 好 ， 你 朋友 也 真 好 。",
           "meaning": "You are so good and your friend is so good too.",
           "targets": "你 真 好 朋友 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3157,7 +3157,7 @@
           "words": "老师 不 太 高兴 ， 学生 也 不 太 高兴 。",
           "meaning": "The teacher is not very happy and the students are not very happy either.",
           "targets": "老师 不 太 高兴 学生 也",
-          "patterns": "G-bu G-ye-dou",
+          "patterns": "G-bu G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3177,7 +3177,7 @@
           "words": "它 真 好 ！",
           "meaning": "It is so good!",
           "targets": "它 真 好",
-          "patterns": "",
+          "patterns": "G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -3527,7 +3527,7 @@
           "words": "他 真 好 ！",
           "meaning": "He is so good!",
           "targets": "他 真 好",
-          "patterns": "",
+          "patterns": "G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -3547,7 +3547,7 @@
           "words": "你们 真 好 ！",
           "meaning": "You are so good!",
           "targets": "你们 真 好",
-          "patterns": "G-personal-pronoun",
+          "patterns": "G-personal-pronoun G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -3677,7 +3677,7 @@
           "words": "不客气 ， 我们 是 朋友 ， 也 是 同学 。",
           "meaning": "You are welcome, we are friends and also classmates.",
           "targets": "不客气 我们 是 朋友 也 同学",
-          "patterns": "G-personal-pronoun G-shi G-ye-dou",
+          "patterns": "G-personal-pronoun G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3757,7 +3757,7 @@
           "words": "老师 真 高兴 ， 我 也 真 高兴 。",
           "meaning": "The teacher is really glad and I am really glad too.",
           "targets": "老师 真 高兴 我 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3767,7 +3767,7 @@
           "words": "老师 和 医生 是 朋友 ， 学生 和 同学 也 是 朋友 。",
           "meaning": "The teacher and the doctor are friends, and the student and the classmate are friends too.",
           "targets": "老师 和 医生 是 朋友 学生 同学 也",
-          "patterns": "G-conj-he G-shi G-ye-dou",
+          "patterns": "G-conj-he G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3777,7 +3777,7 @@
           "words": "老师 好 一点儿 ， 医生 也 好 一点儿 。",
           "meaning": "The teacher is a little better and the doctor is a little better too.",
           "targets": "老师 好 一点儿 医生 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -3909,7 +3909,7 @@
           "words": "是 ， 我们 是 朋友 ， 也 是 同学 。",
           "meaning": "Yes, we are friends and also classmates.",
           "targets": "是 我们 朋友 也 同学",
-          "patterns": "G-shi G-personal-pronoun G-ye-dou",
+          "patterns": "G-shi G-personal-pronoun G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -6982,7 +6982,7 @@
           "words": "我 是 中国 人 ， 我 的 朋友 也 是 中国 人 。",
           "meaning": "I am Chinese, and my friend is Chinese too.",
           "targets": "我 是 中国 人 朋友 也",
-          "patterns": "G-shi G-de G-ye-dou",
+          "patterns": "G-shi G-de G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -7062,7 +7062,7 @@
           "words": "你 的 汉语 真 好 ！",
           "meaning": "Your Chinese is really good!",
           "targets": "你 汉语 真 好",
-          "patterns": "G-de",
+          "patterns": "G-de G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -7142,7 +7142,7 @@
           "words": "他 不 是 中国 人 ， 他 也 说 汉语 。",
           "meaning": "He is not Chinese, but he speaks Chinese too.",
           "targets": "他 不 是 中国 人 也 说 汉语",
-          "patterns": "G-shi G-bu G-ye-dou",
+          "patterns": "G-shi G-bu G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -7152,7 +7152,7 @@
           "words": "老师 说 汉语 ， 学生 也 说 汉语 。",
           "meaning": "The teacher speaks Chinese, and the students speak Chinese too.",
           "targets": "老师 说 汉语 学生 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -7322,7 +7322,7 @@
           "words": "请 你 说 。",
           "meaning": "Please, go on and speak.",
           "targets": "请 你 说",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -7352,7 +7352,7 @@
           "words": "请 您 说 中文 。",
           "meaning": "Please speak Chinese.",
           "targets": "请 您 说 中文",
-          "patterns": "G-personal-pronoun",
+          "patterns": "G-personal-pronoun G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -7412,7 +7412,7 @@
           "words": "我 和 朋友 说话 。",
           "meaning": "I am talking with my friend.",
           "targets": "我 和 朋友 说话",
-          "patterns": "G-conj-he",
+          "patterns": "G-conj-he G-prep-object",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -7422,7 +7422,7 @@
           "words": "老师 和 学生 说话 。",
           "meaning": "The teacher is talking with the students.",
           "targets": "老师 和 学生 说话",
-          "patterns": "G-conj-he",
+          "patterns": "G-conj-he G-prep-object",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -7432,7 +7432,7 @@
           "words": "他 和 同学 说话 。",
           "meaning": "He is talking with his classmates.",
           "targets": "他 和 同学 说话",
-          "patterns": "G-conj-he",
+          "patterns": "G-conj-he G-prep-object",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -7512,7 +7512,7 @@
           "words": "小朋友 不 高兴 ， 也 不 说话 。",
           "meaning": "The child is unhappy and does not say anything.",
           "targets": "小朋友 不 高兴 也 说话",
-          "patterns": "G-bu G-ye-dou",
+          "patterns": "G-bu G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -8032,7 +8032,7 @@
           "words": "我 是 第 一 个 。",
           "meaning": "I am the first.",
           "targets": "我 是 第 一 个",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -8042,7 +8042,7 @@
           "words": "他 是 第 二 个 。",
           "meaning": "He is the second.",
           "targets": "他 是 第 二 个",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -8052,7 +8052,7 @@
           "words": "她 是 第 三 个 。",
           "meaning": "She is the third.",
           "targets": "她 是 第 三 个",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -8062,7 +8062,7 @@
           "words": "那 是 第 四 个 。",
           "meaning": "That is the fourth.",
           "targets": "那 是 第 四 个",
-          "patterns": "G-shi G-demonstrative G-measure",
+          "patterns": "G-shi G-demonstrative G-measure G-ordinal",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -8072,7 +8072,7 @@
           "words": "他 是 第 二 个 人 。",
           "meaning": "He is the second person.",
           "targets": "他 是 第 二 个 人",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -8082,7 +8082,7 @@
           "words": "第 一 个 人 是 老师 。",
           "meaning": "The first person is a teacher.",
           "targets": "第 一 个 人 是 老师",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -8092,7 +8092,7 @@
           "words": "第 一 个 人 是 我 的 老师 。",
           "meaning": "The first person is my teacher.",
           "targets": "第 一 个 人 是 我 老师",
-          "patterns": "G-shi G-de G-measure",
+          "patterns": "G-shi G-de G-measure G-ordinal",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -8102,7 +8102,7 @@
           "words": "他 是 第 三 个 学生 。",
           "meaning": "He is the third student.",
           "targets": "他 是 第 三 个 学生",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -8112,7 +8112,7 @@
           "words": "他 是 我 的 第 一 个 老师 。",
           "meaning": "He was my first teacher.",
           "targets": "他 是 我 第 一 个 老师",
-          "patterns": "G-shi G-de G-measure",
+          "patterns": "G-shi G-de G-measure G-ordinal",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -8122,7 +8122,7 @@
           "words": "她 是 我们 的 第 二 个 老师 。",
           "meaning": "She is our second teacher.",
           "targets": "她 是 我们 第 二 个 老师",
-          "patterns": "G-shi G-de G-measure G-personal-pronoun",
+          "patterns": "G-shi G-de G-measure G-personal-pronoun G-ordinal",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -8132,7 +8132,7 @@
           "words": "我 是 第 一 个 ， 你 是 第 二 个 。",
           "meaning": "I am the first, and you are the second.",
           "targets": "我 是 第 一 个 你 二",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -8142,7 +8142,7 @@
           "words": "他 是 第 三 个 ， 她 是 第 四 个 。",
           "meaning": "He is the third, and she is the fourth.",
           "targets": "他 是 第 三 个 她 四",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -8152,7 +8152,7 @@
           "words": "第 一 个 人 是 医生 ， 第 二 个 人 是 老师 。",
           "meaning": "The first person is a doctor, and the second person is a teacher.",
           "targets": "第 一 个 人 是 医生 二 老师",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -8162,7 +8162,7 @@
           "words": "第 五 个 人 是 我 ， 第 六 个 人 是 他 。",
           "meaning": "The fifth person is me, and the sixth person is him.",
           "targets": "第 五 个 人 是 我 六 他",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -8314,7 +8314,7 @@
           "words": "我 是 第 一 个 。",
           "meaning": "I am the first.",
           "targets": "我 是 第 一 个",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -8324,7 +8324,7 @@
           "words": "你 是 第 二 个 。",
           "meaning": "You are the second.",
           "targets": "你 是 第 二 个",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -8334,7 +8334,7 @@
           "words": "他 是 第 三 个 ， 她 是 第 四 个 。",
           "meaning": "He is the third, and she is the fourth.",
           "targets": "他 是 第 三 个 她 四",
-          "patterns": "G-shi G-measure",
+          "patterns": "G-shi G-measure G-ordinal",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -10687,7 +10687,7 @@
           "words": "我 儿子 是 学生 ， 我 女儿 也 是 学生 。",
           "meaning": "My son is a student, and my daughter is a student too.",
           "targets": "我 儿子 是 学生 女儿 也",
-          "patterns": "G-shi G-ye-dou",
+          "patterns": "G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -10697,7 +10697,7 @@
           "words": "我 的 孩子 很 高兴 ， 我 也 很 高兴 。",
           "meaning": "My child is very happy, and I am very happy too.",
           "targets": "我 孩子 很 高兴 也",
-          "patterns": "G-de G-hen G-ye-dou",
+          "patterns": "G-de G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -10727,7 +10727,7 @@
           "words": "我 的 家人 都 很 好 ， 你 的 家人 也 都 很 好 吗 ？",
           "meaning": "My family are all well. Is yours well too?",
           "targets": "我 家人 都 很 好 你 也",
-          "patterns": "G-de G-hen G-ma G-ye-dou",
+          "patterns": "G-de G-hen G-ma G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -10837,7 +10837,7 @@
           "words": "我 爸爸 很 高兴 ， 我 妈妈 也 很 高兴 。",
           "meaning": "My father is very happy, and my mother is very happy too.",
           "targets": "我 爸爸 很 高兴 妈妈 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -10847,7 +10847,7 @@
           "words": "我 妈妈 是 老师 ， 我 姐姐 也 是 老师 。",
           "meaning": "My mother is a teacher, and my older sister is a teacher too.",
           "targets": "我 妈妈 是 老师 姐姐 也",
-          "patterns": "G-shi G-ye-dou",
+          "patterns": "G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -10857,7 +10857,7 @@
           "words": "我 弟弟 是 学生 ， 我 妹妹 也 是 学生 。",
           "meaning": "My younger brother is a student, and my younger sister is a student too.",
           "targets": "我 弟弟 是 学生 妹妹 也",
-          "patterns": "G-shi G-ye-dou",
+          "patterns": "G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -10867,7 +10867,7 @@
           "words": "我 妹妹 很 高兴 ， 我 也 很 高兴 。",
           "meaning": "My younger sister is very happy, and I am very happy too.",
           "targets": "我 妹妹 很 高兴 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -10877,7 +10877,7 @@
           "words": "我 儿子 很 高兴 ， 我 女儿 也 很 高兴 。",
           "meaning": "My son is very happy, and my daughter is very happy too.",
           "targets": "我 儿子 很 高兴 女儿 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -10929,7 +10929,7 @@
           "words": "妈妈 四 十 八 岁 ， 也 是 医生 。",
           "meaning": "Mum is forty-eight and a doctor too.",
           "targets": "妈妈 四 十 八 岁 也 是 医生",
-          "patterns": "G-shi G-ye-dou",
+          "patterns": "G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -11852,7 +11852,7 @@
           "words": "昨天 我 很 高兴 ， 今天 我 也 很 高兴 。",
           "meaning": "I was very happy yesterday, and I am very happy today too.",
           "targets": "昨天 我 很 高兴 今天 也",
-          "patterns": "G-hen G-time G-ye-dou",
+          "patterns": "G-hen G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -11892,7 +11892,7 @@
           "words": "去年 很 好 ， 今年 也 很 好 。",
           "meaning": "Last year was good, and this year is good too.",
           "targets": "去年 很 好 今年 也",
-          "patterns": "G-hen G-time G-ye-dou",
+          "patterns": "G-hen G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -11902,7 +11902,7 @@
           "words": "去年 我 很 高兴 ， 今年 我 也 很 高兴 。",
           "meaning": "I was very happy last year, and I am very happy this year too.",
           "targets": "去年 我 很 高兴 今年 也",
-          "patterns": "G-hen G-time G-ye-dou",
+          "patterns": "G-hen G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -11912,7 +11912,7 @@
           "words": "我 今年 是 学生 ， 明年 也 是 学生 。",
           "meaning": "I am a student this year, and I will be a student next year too.",
           "targets": "我 今年 是 学生 明年 也",
-          "patterns": "G-shi G-time G-ye-dou",
+          "patterns": "G-shi G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -11962,7 +11962,7 @@
           "words": "那 天 是 星期 一 ， 也 是 五 月 三 号 。",
           "meaning": "That day was a Monday, and also the third of May.",
           "targets": "那 天 是 星期 一 也 五 月 三 号",
-          "patterns": "G-date G-demonstrative G-shi G-ye-dou",
+          "patterns": "G-date G-demonstrative G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -12913,7 +12913,7 @@
           "words": "那个 时候 我 很 高兴 ， 现在 我 也 很 高兴 。",
           "meaning": "I was very happy at that time, and I am very happy now too.",
           "targets": "那个 时候 我 很 高兴 现在 也",
-          "patterns": "G-demonstrative G-hen G-time G-ye-dou",
+          "patterns": "G-demonstrative G-hen G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -13704,7 +13704,7 @@
           "words": "上午 我 很 高兴 ， 下午 我 也 很 高兴 。",
           "meaning": "I am very happy in the morning, and I am very happy in the afternoon too.",
           "targets": "上午 我 很 高兴 下午 也",
-          "patterns": "G-hen G-time G-ye-dou",
+          "patterns": "G-hen G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -13764,7 +13764,7 @@
           "words": "今天 早上 我 很 高兴 ， 晚上 我 也 很 高兴 。",
           "meaning": "I was very happy this morning, and I am very happy this evening too.",
           "targets": "今天 早上 我 很 高兴 晚上 也",
-          "patterns": "G-hen G-time G-ye-dou",
+          "patterns": "G-hen G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -13794,7 +13794,7 @@
           "words": "你 真 早 ， 我 也 很 早 。",
           "meaning": "You are really early, and I am early too.",
           "targets": "你 真 早 我 也 很",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -13804,7 +13804,7 @@
           "words": "老师 很 早 ， 学生 也 很 早 。",
           "meaning": "The teacher is early, and the students are early too.",
           "targets": "老师 很 早 学生 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -13814,7 +13814,7 @@
           "words": "我 很 早 ， 你 也 很 早 。",
           "meaning": "I am early, and you are early too.",
           "targets": "我 很 早 你 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -14119,7 +14119,7 @@
           "words": "请 你 来 。",
           "meaning": "Please come.",
           "targets": "请 你 来",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -14249,7 +14249,7 @@
           "words": "请 看 ！",
           "meaning": "Please look!",
           "targets": "请 看",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -14269,7 +14269,7 @@
           "words": "请 看 这个 。",
           "meaning": "Please look at this.",
           "targets": "请 看 这个",
-          "patterns": "G-demonstrative",
+          "patterns": "G-demonstrative G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -14279,7 +14279,7 @@
           "words": "请 听 ！",
           "meaning": "Please listen!",
           "targets": "请 听",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -14299,7 +14299,7 @@
           "words": "请 听 我 说 。",
           "meaning": "Please listen to me.",
           "targets": "请 听 我 说",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -14349,7 +14349,7 @@
           "words": "请 吃 ！",
           "meaning": "Please, eat!",
           "targets": "请 吃",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -14399,7 +14399,7 @@
           "words": "请 喝 ！",
           "meaning": "Please, drink!",
           "targets": "请 喝",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -14669,7 +14669,7 @@
           "words": "同学 们 ， 请 看 那个 老师 。",
           "meaning": "Class, please look at that teacher.",
           "targets": "同学 请 看 那个 老师",
-          "patterns": "G-demonstrative",
+          "patterns": "G-demonstrative G-imperative",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -14679,7 +14679,7 @@
           "words": "同学 们 ， 请 听 老师 说 汉语 。",
           "meaning": "Class, please listen to the teacher speaking Chinese.",
           "targets": "同学 请 听 老师 说 汉语",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -14769,7 +14769,7 @@
           "words": "我 明年 去 中国 ， 你 也 去 吗 ？",
           "meaning": "I am going to China next year. Are you going too?",
           "targets": "我 明年 去 中国 你 也",
-          "patterns": "G-ma G-time G-ye-dou",
+          "patterns": "G-ma G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -14779,7 +14779,7 @@
           "words": "我 去 中国 ， 他 也 去 中国 。",
           "meaning": "I am going to China, and he is going to China too.",
           "targets": "我 去 中国 他 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -14799,7 +14799,7 @@
           "words": "我 的 朋友 明天 来 ， 你们 也 来 吧 。",
           "meaning": "My friend is coming tomorrow, so you come too.",
           "targets": "我 朋友 明天 来 你们 也",
-          "patterns": "G-ba G-de G-personal-pronoun G-time G-ye-dou",
+          "patterns": "G-ba G-de G-personal-pronoun G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -14929,7 +14929,7 @@
           "words": "我 看 老师 ， 老师 也 看 我 。",
           "meaning": "I look at the teacher, and the teacher looks at me too.",
           "targets": "我 看 老师 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -14969,7 +14969,7 @@
           "words": "我们 都 吃 ， 你 也 吃 吧 。",
           "meaning": "We are all eating, so you eat too.",
           "targets": "我们 都 吃 你 也",
-          "patterns": "G-ba G-personal-pronoun G-ye-dou",
+          "patterns": "G-ba G-personal-pronoun G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -14989,7 +14989,7 @@
           "words": "我 不 吃 ， 我 的 朋友 也 不 吃 。",
           "meaning": "I am not eating, and my friend is not eating either.",
           "targets": "我 不 吃 朋友 也",
-          "patterns": "G-bu G-de G-ye-dou",
+          "patterns": "G-bu G-de G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -14999,7 +14999,7 @@
           "words": "大家 都 喝 ， 你 也 喝 吧 。",
           "meaning": "We are all drinking, so you drink too.",
           "targets": "大家 都 喝 你 也",
-          "patterns": "G-ba G-ye-dou",
+          "patterns": "G-ba G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -15019,7 +15019,7 @@
           "words": "我 不 喝 ， 我 的 朋友 也 不 喝 。",
           "meaning": "I am not drinking, and my friend is not drinking either.",
           "targets": "我 不 喝 朋友 也",
-          "patterns": "G-bu G-de G-ye-dou",
+          "patterns": "G-bu G-de G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -15091,7 +15091,7 @@
           "words": "朋友 ， 请 喝 ！",
           "meaning": "Friend, please have a drink!",
           "targets": "朋友 请 喝",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -15352,7 +15352,7 @@
           "words": "他 睡 了 。",
           "meaning": "He is asleep.",
           "targets": "他 睡",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -15512,7 +15512,7 @@
           "words": "请 你 来 一下 。",
           "meaning": "Please come over for a moment.",
           "targets": "请 你 来 一下",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -15522,7 +15522,7 @@
           "words": "请 你 找 一下 老师 。",
           "meaning": "Please go and find the teacher.",
           "targets": "请 你 找 一下 老师",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -15602,7 +15602,7 @@
           "words": "请 给 我 这个 。",
           "meaning": "Please give me this one.",
           "targets": "请 给 我 这个",
-          "patterns": "G-demonstrative",
+          "patterns": "G-demonstrative G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -15652,7 +15652,7 @@
           "words": "请 给 我 打电话 。",
           "meaning": "Please call me.",
           "targets": "请 给 我 打电话",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -15852,7 +15852,7 @@
           "words": "老师 说 ： “ 请 大家 休息 一下 。 ”",
           "meaning": "The teacher says, \"Everyone, please take a short break.\"",
           "targets": "老师 说 请 大家 休息 一下",
-          "patterns": "G-personal-pronoun",
+          "patterns": "G-personal-pronoun G-imperative",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -15902,7 +15902,7 @@
           "words": "他 现在 正在 和 朋友 说话 。",
           "meaning": "He is talking with a friend right now.",
           "targets": "他 现在 正在 和 朋友 说话",
-          "patterns": "G-conj-he G-progressive G-time",
+          "patterns": "G-conj-he G-progressive G-time G-prep-object",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -15912,7 +15912,7 @@
           "words": "请 给 我 一点儿 时间 ， 好 吗 ？",
           "meaning": "Please give me a little time, all right?",
           "targets": "请 给 我 一点儿 时间 好",
-          "patterns": "G-ma",
+          "patterns": "G-ma G-imperative",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -15972,7 +15972,7 @@
           "words": "请 你 给 我 看 一下 这个 。",
           "meaning": "Please let me have a look at this.",
           "targets": "请 你 给 我 看 一下 这个",
-          "patterns": "G-demonstrative",
+          "patterns": "G-demonstrative G-imperative",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -15982,7 +15982,7 @@
           "words": "请 你 听 一下 这个 ， 好 吗 ？",
           "meaning": "Please listen to this, will you?",
           "targets": "请 你 听 一下 这个 好",
-          "patterns": "G-demonstrative G-ma",
+          "patterns": "G-demonstrative G-ma G-imperative",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -15992,7 +15992,7 @@
           "words": "请 你 找 一下 我 的 朋友 。",
           "meaning": "Please find my friend for me.",
           "targets": "请 你 找 一下 我 朋友",
-          "patterns": "G-de",
+          "patterns": "G-de G-imperative",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -16082,7 +16082,7 @@
           "words": "我 听见 你 和 他 说话 。",
           "meaning": "I heard you talking with him.",
           "targets": "我 听见 你 和 他 说话",
-          "patterns": "G-conj-he",
+          "patterns": "G-conj-he G-prep-object",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -16172,7 +16172,7 @@
           "words": "他 现在 睡 了 ， 你 明天 早上 再 来 找 他 吧 。",
           "meaning": "He is asleep now, so come and find him again tomorrow morning.",
           "targets": "他 现在 睡 你 明天 早上 再 来 找",
-          "patterns": "G-ba G-le G-time",
+          "patterns": "G-ba G-le G-time G-le-change G-zai-again",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -16232,7 +16232,7 @@
           "words": "我 去 找 他 ， 他 也 来 找 我 。",
           "meaning": "I go to find him, and he comes to find me too.",
           "targets": "我 去 找 他 也 来",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -16262,7 +16262,7 @@
           "words": "我 明天 给 你 打电话 ， 你 也 给 我 打电话 吧 。",
           "meaning": "I will call you tomorrow, and you call me too.",
           "targets": "我 明天 给 你 打电话 也",
-          "patterns": "G-ba G-time G-ye-dou",
+          "patterns": "G-ba G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -16282,7 +16282,7 @@
           "words": "我 看见 他 了 ， 他 也 看见 我 了 。",
           "meaning": "I saw him, and he saw me too.",
           "targets": "我 看见 他 也",
-          "patterns": "G-le G-ye-dou",
+          "patterns": "G-le G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -16616,7 +16616,7 @@
           "words": "请 喝 水 。",
           "meaning": "Please have some water.",
           "targets": "请 喝 水",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -16666,7 +16666,7 @@
           "words": "请 喝 茶 吧 。",
           "meaning": "Please, have some tea.",
           "targets": "请 喝 茶",
-          "patterns": "G-ba",
+          "patterns": "G-ba G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -16716,7 +16716,7 @@
           "words": "请 吃 水果 。",
           "meaning": "Please, have some fruit.",
           "targets": "请 吃 水果",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -16786,7 +16786,7 @@
           "words": "请 吃 面包 。",
           "meaning": "Please, have some bread.",
           "targets": "请 吃 面包",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -16856,7 +16856,7 @@
           "words": "请 吃 包子 。",
           "meaning": "Please, have a steamed bun.",
           "targets": "请 吃 包子",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -16946,7 +16946,7 @@
           "words": "请 吃 面条儿 。",
           "meaning": "Please, have some noodles.",
           "targets": "请 吃 面条儿",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -17016,7 +17016,7 @@
           "words": "请 吃 菜 。",
           "meaning": "Please, help yourself to the food.",
           "targets": "请 吃 菜",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -17476,7 +17476,7 @@
           "words": "中国 人 喝 茶 ， 我 也 喝 茶 。",
           "meaning": "Chinese people drink tea, and I drink tea too.",
           "targets": "中国 人 喝 茶 我 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -17596,7 +17596,7 @@
           "words": "老师 吃 面包 ， 我 也 吃 面包 。",
           "meaning": "The teacher eats bread, and I eat bread too.",
           "targets": "老师 吃 面包 我 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -17930,7 +17930,7 @@
           "words": "来 ， 吃 饭 了 。",
           "meaning": "Come on, time to eat.",
           "targets": "来 吃 饭",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -18110,7 +18110,7 @@
           "words": "太 好吃 了 ！",
           "meaning": "It is so tasty!",
           "targets": "太 好吃",
-          "patterns": "G-hen G-le",
+          "patterns": "G-hen G-le G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -18480,7 +18480,7 @@
           "words": "你 做 的 菜 太 好吃 了 。",
           "meaning": "The dishes you cook are so tasty.",
           "targets": "你 做 菜 太 好吃",
-          "patterns": "G-hen G-le",
+          "patterns": "G-hen G-le G-exclamation",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -18730,7 +18730,7 @@
           "words": "我 喜欢 做饭 ， 也 喜欢 吃 饭 。",
           "meaning": "I like cooking, and I like eating too.",
           "targets": "我 喜欢 做饭 也 吃 饭",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -18760,7 +18760,7 @@
           "words": "饺子 很 好吃 ， 面条儿 也 很 好吃 。",
           "meaning": "The dumplings are tasty, and the noodles are tasty too.",
           "targets": "饺子 很 好吃 面条儿 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -18770,7 +18770,7 @@
           "words": "你 做 的 菜 太 好吃 了 ， 谢谢 你 。",
           "meaning": "The dish you made is so tasty. Thank you.",
           "targets": "你 做 菜 太 好吃 谢谢",
-          "patterns": "G-hen G-le",
+          "patterns": "G-hen G-le G-exclamation",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -18830,7 +18830,7 @@
           "words": "我 爱 吃 面条儿 ， 也 爱 吃 饺子 。",
           "meaning": "I love noodles, and I love dumplings too.",
           "targets": "我 爱 吃 面条儿 也 饺子",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -18840,7 +18840,7 @@
           "words": "我 爱 我 的 朋友 ， 我 的 朋友 也 爱 我 。",
           "meaning": "I love my friend, and my friend loves me too.",
           "targets": "我 爱 朋友 也",
-          "patterns": "G-de G-ye-dou",
+          "patterns": "G-de G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -18872,7 +18872,7 @@
           "words": "朋友 说 ： “ 你 做 的 饺子 太 好吃 了 ！ ”",
           "meaning": "My friend says, \"The dumplings you made are so tasty!\"",
           "targets": "朋友 说 你 做 饺子 太 好吃",
-          "patterns": "G-hen G-le",
+          "patterns": "G-hen G-le G-exclamation",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -18882,7 +18882,7 @@
           "words": "我 说 ： “ 谢谢 ， 请 吃 ！ ”",
           "meaning": "I say, \"Thank you, please eat!\"",
           "targets": "我 说 谢谢 请 吃",
-          "patterns": "",
+          "patterns": "G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -18902,7 +18902,7 @@
           "words": "他 吃 了 一些 饺子 ， 也 喝 了 茶 。",
           "meaning": "He ate some dumplings and had some tea too.",
           "targets": "他 吃 一些 饺子 也 喝 茶",
-          "patterns": "G-le G-ye-dou",
+          "patterns": "G-le G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -19125,7 +19125,7 @@
           "words": "不要 说话 ！",
           "meaning": "Do not talk!",
           "targets": "不要 说话",
-          "patterns": "",
+          "patterns": "G-buyao G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19135,7 +19135,7 @@
           "words": "请 不要 说话 。",
           "meaning": "Please do not talk.",
           "targets": "请 不要 说话",
-          "patterns": "",
+          "patterns": "G-buyao G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19165,7 +19165,7 @@
           "words": "你 不要 去 。",
           "meaning": "Do not go.",
           "targets": "你 不要 去",
-          "patterns": "",
+          "patterns": "G-buyao G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19175,7 +19175,7 @@
           "words": "不要 吃 了 ！",
           "meaning": "Stop eating!",
           "targets": "不要 吃",
-          "patterns": "G-le",
+          "patterns": "G-le G-buyao G-imperative G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19185,7 +19185,7 @@
           "words": "不要 问 我 。",
           "meaning": "Do not ask me.",
           "targets": "不要 问 我",
-          "patterns": "",
+          "patterns": "G-buyao G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19315,7 +19315,7 @@
           "words": "我 可以 吃 吗 ？",
           "meaning": "May I eat it?",
           "targets": "我 可以 吃",
-          "patterns": "G-ma",
+          "patterns": "G-ma G-keyi",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19325,7 +19325,7 @@
           "words": "可以 ！",
           "meaning": "Sure!",
           "targets": "可以",
-          "patterns": "",
+          "patterns": "G-keyi",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19335,7 +19335,7 @@
           "words": "可以 吗 ？",
           "meaning": "Is that all right?",
           "targets": "可以",
-          "patterns": "G-ma",
+          "patterns": "G-ma G-keyi",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19345,7 +19345,7 @@
           "words": "你 可以 去 。",
           "meaning": "You may go.",
           "targets": "你 可以 去",
-          "patterns": "",
+          "patterns": "G-keyi",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19355,7 +19355,7 @@
           "words": "这个 可以 吃 。",
           "meaning": "This can be eaten.",
           "targets": "这个 可以 吃",
-          "patterns": "G-demonstrative",
+          "patterns": "G-demonstrative G-keyi",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19365,7 +19365,7 @@
           "words": "你 可以 喝 一点儿 。",
           "meaning": "You may have a little.",
           "targets": "你 可以 喝 一点儿",
-          "patterns": "",
+          "patterns": "G-keyi",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19405,7 +19405,7 @@
           "words": "我 觉得 太 晚 了 。",
           "meaning": "I think it is too late.",
           "targets": "我 觉得 太 晚",
-          "patterns": "G-hen G-le G-time",
+          "patterns": "G-hen G-le G-time G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19565,7 +19565,7 @@
           "words": "他 对 朋友 很 好 。",
           "meaning": "He is very kind to his friends.",
           "targets": "他 对 朋友 很 好",
-          "patterns": "G-hen",
+          "patterns": "G-hen G-prep-object",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19575,7 +19575,7 @@
           "words": "老师 对 我 很 好 。",
           "meaning": "The teacher is very good to me.",
           "targets": "老师 对 我 很 好",
-          "patterns": "G-hen",
+          "patterns": "G-hen G-prep-object",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19655,7 +19655,7 @@
           "words": "老师 说 ： “ 大家 不要 说话 。 ”",
           "meaning": "The teacher says, \"Everyone, do not talk.\"",
           "targets": "老师 说 大家 不要 说话",
-          "patterns": "G-personal-pronoun",
+          "patterns": "G-personal-pronoun G-buyao G-imperative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19665,7 +19665,7 @@
           "words": "你 今天 不要 去 工作 了 。",
           "meaning": "Do not go to work today.",
           "targets": "你 今天 不要 去 工作",
-          "patterns": "G-le G-time",
+          "patterns": "G-le G-time G-buyao G-imperative G-le-change",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -19755,7 +19755,7 @@
           "words": "我 晚上 可以 吃 一些 水果 吗 ？",
           "meaning": "May I eat some fruit in the evening?",
           "targets": "我 晚上 可以 吃 一些 水果",
-          "patterns": "G-ma G-time",
+          "patterns": "G-ma G-time G-keyi",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -19765,7 +19765,7 @@
           "words": "这些 苹果 你 都 可以 吃 。",
           "meaning": "You may eat all of these apples.",
           "targets": "这些 苹果 你 都 可以 吃",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-keyi",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -19775,7 +19775,7 @@
           "words": "老师 说 我们 可以 去 。",
           "meaning": "The teacher says we may go.",
           "targets": "老师 说 我们 可以 去",
-          "patterns": "G-personal-pronoun",
+          "patterns": "G-personal-pronoun G-keyi",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -19865,7 +19865,7 @@
           "words": "你 可以 问 我 的 朋友 。",
           "meaning": "You can ask my friend.",
           "targets": "你 可以 问 我 朋友",
-          "patterns": "G-de",
+          "patterns": "G-de G-keyi",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -19905,7 +19905,7 @@
           "words": "我 的 老师 对 我 非常 好 。",
           "meaning": "My teacher is very good to me.",
           "targets": "我 老师 对 非常 好",
-          "patterns": "G-de G-hen",
+          "patterns": "G-de G-hen G-prep-object",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -19945,7 +19945,7 @@
           "words": "我 想 去 中国 ， 你 也 想 去 吗 ？",
           "meaning": "I want to go to China. Do you want to go too?",
           "targets": "我 想 去 中国 你 也",
-          "patterns": "G-ma G-xiang-yao G-ye-dou",
+          "patterns": "G-ma G-xiang-yao G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -19985,7 +19985,7 @@
           "words": "大家 不要 说话 ， 请 听 老师 说 汉语 。",
           "meaning": "Everyone, do not talk and listen to the teacher speak Chinese.",
           "targets": "大家 不要 说话 请 听 老师 说 汉语",
-          "patterns": "G-personal-pronoun",
+          "patterns": "G-personal-pronoun G-buyao G-imperative",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -20005,7 +20005,7 @@
           "words": "你 不要 去 ， 你 的 朋友 明天 来 。",
           "meaning": "Do not go; your friend is coming tomorrow.",
           "targets": "你 不要 去 朋友 明天 来",
-          "patterns": "G-de G-time",
+          "patterns": "G-de G-time G-buyao G-imperative",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -20025,7 +20025,7 @@
           "words": "我 会 做饭 ， 也 会 做 面包 。",
           "meaning": "I can cook, and I can make bread too.",
           "targets": "我 会 做饭 也 做 面包",
-          "patterns": "G-hui-neng G-ye-dou",
+          "patterns": "G-hui-neng G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -20065,7 +20065,7 @@
           "words": "老师 能 说 汉语 ， 我 也 能 说 一点儿 。",
           "meaning": "The teacher can speak Chinese, and I can speak a little too.",
           "targets": "老师 能 说 汉语 我 也 一点儿",
-          "patterns": "G-hui-neng G-ye-dou",
+          "patterns": "G-hui-neng G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -20075,7 +20075,7 @@
           "words": "你 可以 去 ， 我 不 去 了 。",
           "meaning": "You can go, but I am not going.",
           "targets": "你 可以 去 我 不",
-          "patterns": "G-bu G-le",
+          "patterns": "G-bu G-le G-keyi G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -20085,7 +20085,7 @@
           "words": "你 可以 吃 这个 ， 不要 吃 那个 。",
           "meaning": "You may eat this one, but do not eat that one.",
           "targets": "你 可以 吃 这个 不要 那个",
-          "patterns": "G-demonstrative",
+          "patterns": "G-demonstrative G-keyi G-buyao G-imperative",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -20095,7 +20095,7 @@
           "words": "我 可以 问 你 吗 ， 你 叫 什么 名字 ？",
           "meaning": "May I ask you something? What is your name?",
           "targets": "我 可以 问 你 叫 什么 名字",
-          "patterns": "G-ma G-question-word",
+          "patterns": "G-ma G-question-word G-keyi",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -20125,7 +20125,7 @@
           "words": "我 觉得 今天 太 晚 了 ， 我们 明天 去 吧 。",
           "meaning": "I think it is too late today, so let us go tomorrow.",
           "targets": "我 觉得 今天 太 晚 我们 明天 去",
-          "patterns": "G-ba G-hen G-le G-personal-pronoun G-time",
+          "patterns": "G-ba G-hen G-le G-personal-pronoun G-time G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -20195,7 +20195,7 @@
           "words": "他 对 我 很 好 ， 我 也 对 他 很 好 。",
           "meaning": "He is very good to me, and I am very good to him too.",
           "targets": "他 对 我 很 好 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-prep-object G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -20205,7 +20205,7 @@
           "words": "老师 对 我们 都 很 好 ， 我们 都 爱 老师 。",
           "meaning": "The teacher is good to all of us, and we all love the teacher.",
           "targets": "老师 对 我们 都 很 好 爱",
-          "patterns": "G-hen G-personal-pronoun G-ye-dou",
+          "patterns": "G-hen G-personal-pronoun G-ye-dou G-prep-object",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -20215,7 +20215,7 @@
           "words": "你 明天 去 中国 ， 他 也 去 中国 ， 对 吗 ？",
           "meaning": "You are going to China tomorrow, and he is going too, right?",
           "targets": "你 明天 去 中国 他 也 对",
-          "patterns": "G-ma G-time G-ye-dou",
+          "patterns": "G-ma G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -20257,7 +20257,7 @@
           "words": "他 说 ： “ 可以 ！ ”",
           "meaning": "He says, \"Sure!\"",
           "targets": "他 说 可以",
-          "patterns": "",
+          "patterns": "G-keyi",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -20731,7 +20731,7 @@
           "words": "太 贵 了 ！",
           "meaning": "That is too expensive!",
           "targets": "太 贵",
-          "patterns": "G-hen G-le",
+          "patterns": "G-hen G-le G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -20791,7 +20791,7 @@
           "words": "太 便宜 了 ！",
           "meaning": "That is so cheap!",
           "targets": "太 便宜",
-          "patterns": "G-hen G-le",
+          "patterns": "G-hen G-le G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -21191,7 +21191,7 @@
           "words": "我 觉得 这个 手机 太 贵 了 。",
           "meaning": "I think this phone is too expensive.",
           "targets": "我 觉得 这个 手机 太 贵",
-          "patterns": "G-demonstrative G-hen G-le",
+          "patterns": "G-demonstrative G-hen G-le G-exclamation",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -21241,7 +21241,7 @@
           "words": "你 可以 便宜 一点儿 吗 ？",
           "meaning": "Can you make it a bit cheaper?",
           "targets": "你 可以 便宜 一点儿",
-          "patterns": "G-ma",
+          "patterns": "G-ma G-keyi",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -21261,7 +21261,7 @@
           "words": "这个 东西 太 贵 了 。",
           "meaning": "This thing is too expensive.",
           "targets": "这个 东西 太 贵",
-          "patterns": "G-demonstrative G-hen G-le",
+          "patterns": "G-demonstrative G-hen G-le G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -21391,7 +21391,7 @@
           "words": "我 想 买 衣服 ， 也 想 买 手机 。",
           "meaning": "I want to buy clothes, and a phone too.",
           "targets": "我 想 买 衣服 也 手机",
-          "patterns": "G-xiang-yao G-ye-dou",
+          "patterns": "G-xiang-yao G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -21401,7 +21401,7 @@
           "words": "这些 衣服 太 贵 了 ， 那些 很 便宜 。",
           "meaning": "These clothes are too expensive, and those are cheap.",
           "targets": "这些 衣服 太 贵 那些 很 便宜",
-          "patterns": "G-hen G-le",
+          "patterns": "G-hen G-le G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -21431,7 +21431,7 @@
           "words": "我 的 手机 很 好 ， 我 不 买 了 。",
           "meaning": "My phone is very good, so I am not buying one.",
           "targets": "我 手机 很 好 不 买",
-          "patterns": "G-bu G-de G-hen G-le",
+          "patterns": "G-bu G-de G-hen G-le G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -21441,7 +21441,7 @@
           "words": "这个 手机 太 贵 了 ， 我 不 买 。",
           "meaning": "This phone is too expensive, so I am not buying it.",
           "targets": "这个 手机 太 贵 我 不 买",
-          "patterns": "G-bu G-demonstrative G-hen G-le",
+          "patterns": "G-bu G-demonstrative G-hen G-le G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -21461,7 +21461,7 @@
           "words": "电脑 很 贵 ， 手机 也 很 贵 。",
           "meaning": "Computers are expensive, and phones are expensive too.",
           "targets": "电脑 很 贵 手机 也",
-          "patterns": "G-hen G-ye-dou",
+          "patterns": "G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -21501,7 +21501,7 @@
           "words": "电视 太 贵 了 ， 我 不 买 。",
           "meaning": "The television is too expensive, so I will not buy it.",
           "targets": "电视 太 贵 我 不 买",
-          "patterns": "G-bu G-hen G-le",
+          "patterns": "G-bu G-hen G-le G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -21581,7 +21581,7 @@
           "words": "这个 手机 卖 三 千 块 ， 太 贵 了 。",
           "meaning": "This phone sells for three thousand yuan, which is too expensive.",
           "targets": "这个 手机 卖 三 千 块 太 贵",
-          "patterns": "G-demonstrative G-hen G-le G-money",
+          "patterns": "G-demonstrative G-hen G-le G-money G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -21711,7 +21711,7 @@
           "words": "这个 电脑 卖 五 千 块 ， 太 贵 了 。",
           "meaning": "This computer sells for five thousand yuan, which is too expensive.",
           "targets": "这个 电脑 卖 五 千 块 太 贵",
-          "patterns": "G-demonstrative G-hen G-le G-money",
+          "patterns": "G-demonstrative G-hen G-le G-money G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -21881,7 +21881,7 @@
           "words": "我 想 买 衣服 ， 衣服 卖 三 百 块 ， 太 贵 了 。",
           "meaning": "I want to buy clothes, but they sell for three hundred yuan, which is too expensive.",
           "targets": "我 想 买 衣服 卖 三 百 块 太 贵",
-          "patterns": "G-hen G-le G-money G-xiang-yao",
+          "patterns": "G-hen G-le G-money G-xiang-yao G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -21903,7 +21903,7 @@
           "words": "我 想 买 衣服 ， 也 想 买 水果 。",
           "meaning": "I want to buy clothes, and fruit too.",
           "targets": "我 想 买 衣服 也 水果",
-          "patterns": "G-xiang-yao G-ye-dou",
+          "patterns": "G-xiang-yao G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -21953,7 +21953,7 @@
           "words": "我 买 了 苹果 ， 也 买 了 衣服 。",
           "meaning": "I bought apples, and clothes too.",
           "targets": "我 买 苹果 也 衣服",
-          "patterns": "G-le G-ye-dou",
+          "patterns": "G-le G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -22344,7 +22344,7 @@
           "words": "这个 商店 的 衣服 很 好 ， 也 不 贵 。",
           "meaning": "The clothes in this shop are nice, and not expensive either.",
           "targets": "这个 商店 衣服 很 好 也 不 贵",
-          "patterns": "G-bu G-de G-demonstrative G-hen G-ye-dou",
+          "patterns": "G-bu G-de G-demonstrative G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -22534,7 +22534,7 @@
           "words": "超市 有 水果 和 菜 ， 也 有 牛奶 和 面包 。",
           "meaning": "The supermarket has fruit and vegetables, and also milk and bread.",
           "targets": "超市 有 水果 和 菜 也 牛奶 面包",
-          "patterns": "G-conj-he G-ye-dou G-you",
+          "patterns": "G-conj-he G-ye-dou G-you G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -22614,7 +22614,7 @@
           "words": "你 想 和 我 去 电影院 吗 ？",
           "meaning": "Would you like to go to the cinema with me?",
           "targets": "你 想 和 我 去 电影院",
-          "patterns": "G-conj-he G-ma G-xiang-yao",
+          "patterns": "G-conj-he G-ma G-xiang-yao G-prep-object",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -22784,7 +22784,7 @@
           "words": "我 想 和 朋友 去 饭店 吃 饺子 。",
           "meaning": "I want to go to a restaurant with a friend and eat dumplings.",
           "targets": "我 想 和 朋友 去 饭店 吃 饺子",
-          "patterns": "G-conj-he G-xiang-yao",
+          "patterns": "G-conj-he G-xiang-yao G-prep-object",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -22794,7 +22794,7 @@
           "words": "这个 饭店 有 饺子 ， 也 有 面条儿 。",
           "meaning": "This restaurant has dumplings and noodles too.",
           "targets": "这个 饭店 有 饺子 也 面条儿",
-          "patterns": "G-demonstrative G-ye-dou G-you",
+          "patterns": "G-demonstrative G-ye-dou G-you G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -23014,7 +23014,7 @@
           "words": "明天 我 朋友 来 我 家 ， 你 也 来 吧 。",
           "meaning": "My friend is coming to my home tomorrow; you come too.",
           "targets": "明天 我 朋友 来 家 你 也",
-          "patterns": "G-ba G-time G-ye-dou",
+          "patterns": "G-ba G-time G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -23084,7 +23084,7 @@
           "words": "我 的 房间 有 电视 ， 也 有 电脑 。",
           "meaning": "My room has a television and a computer too.",
           "targets": "我 房间 有 电视 也 电脑",
-          "patterns": "G-de G-ye-dou G-you",
+          "patterns": "G-de G-ye-dou G-you G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -23196,7 +23196,7 @@
           "words": "朋友 想 去 书店 ， 我 也 想 去 。",
           "meaning": "My friend wants to go to the bookshop, and I want to go too.",
           "targets": "朋友 想 去 书店 我 也",
-          "patterns": "G-xiang-yao G-ye-dou",
+          "patterns": "G-xiang-yao G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -23628,7 +23628,7 @@
           "words": "你 想 去 哪里 ， 我 和 你 去 。",
           "meaning": "Wherever you want to go, I will go with you.",
           "targets": "你 想 去 哪里 我 和",
-          "patterns": "G-conj-he G-question-word G-xiang-yao",
+          "patterns": "G-conj-he G-question-word G-xiang-yao G-prep-object",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -23908,7 +23908,7 @@
           "words": "我 家 里 有 猫 ， 也 有 狗 。",
           "meaning": "We have a cat at home, and a dog too.",
           "targets": "我 家 里 有 猫 也 狗",
-          "patterns": "G-locative-noun G-ye-dou G-you",
+          "patterns": "G-locative-noun G-ye-dou G-you G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -24298,7 +24298,7 @@
           "words": "桌子 上 有 一 杯 茶 ， 也 有 一 杯 牛奶 。",
           "meaning": "There is a cup of tea and a glass of milk on the table.",
           "targets": "桌子 上 有 一 杯 茶 也 牛奶",
-          "patterns": "G-locative-noun G-measure G-ye-dou G-you",
+          "patterns": "G-locative-noun G-measure G-ye-dou G-you G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -24830,7 +24830,7 @@
           "words": "这儿 有 水 ， 也 有 茶 ， 你 喝 什么 ？",
           "meaning": "There is water and tea here; what will you have?",
           "targets": "这儿 有 水 也 茶 你 喝 什么",
-          "patterns": "G-demonstrative G-question-word G-ye-dou G-you",
+          "patterns": "G-demonstrative G-question-word G-ye-dou G-you G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -24920,7 +24920,7 @@
           "words": "那里 有 超市 ， 也 有 饭店 。",
           "meaning": "There is a supermarket there, and a restaurant too.",
           "targets": "那里 有 超市 也 饭店",
-          "patterns": "G-demonstrative G-ye-dou G-you",
+          "patterns": "G-demonstrative G-ye-dou G-you G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -24930,7 +24930,7 @@
           "words": "我 明天 去 那里 ， 你 想 和 我 去 吗 ？",
           "meaning": "I am going there tomorrow; do you want to come with me?",
           "targets": "我 明天 去 那里 你 想 和",
-          "patterns": "G-conj-he G-demonstrative G-ma G-time G-xiang-yao",
+          "patterns": "G-conj-he G-demonstrative G-ma G-time G-xiang-yao G-prep-object",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -25260,7 +25260,7 @@
           "words": "里面 有 人 ， 外边 也 有 人 。",
           "meaning": "There are people inside and outside too.",
           "targets": "里面 有 人 外边 也",
-          "patterns": "G-locative-noun G-ye-dou G-you",
+          "patterns": "G-locative-noun G-ye-dou G-you G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -25752,7 +25752,7 @@
           "words": "超市 里面 有 水果 ， 也 有 面包 。",
           "meaning": "The supermarket has fruit and bread.",
           "targets": "超市 里面 有 水果 也 面包",
-          "patterns": "G-locative-noun G-ye-dou G-you",
+          "patterns": "G-locative-noun G-ye-dou G-you G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -26212,7 +26212,7 @@
           "words": "出租车 太 贵 了 ， 我 想 坐 火车 。",
           "meaning": "Taxis are too expensive; I would like to take the train.",
           "targets": "出租车 太 贵 我 想 坐 火车",
-          "patterns": "G-hen G-le G-xiang-yao",
+          "patterns": "G-hen G-le G-xiang-yao G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -26884,7 +26884,7 @@
           "words": "我们 喝 茶 ， 也 吃 苹果 。",
           "meaning": "We drink tea and eat apples too.",
           "targets": "我们 喝 茶 也 吃 苹果",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -27177,7 +27177,7 @@
           "words": "我 是 大学生 ， 我 的 朋友 也 是 大学生 。",
           "meaning": "I am a university student and my friend is one too.",
           "targets": "我 是 大学生 朋友 也",
-          "patterns": "G-de G-shi G-ye-dou",
+          "patterns": "G-de G-shi G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -27767,7 +27767,7 @@
           "words": "我 在 大学 学 汉语 ， 也 想 学 开车 。",
           "meaning": "I study Chinese at university and want to learn to drive too.",
           "targets": "我 在 大学 学 汉语 也 想 开车",
-          "patterns": "G-xiang-yao G-ye-dou G-zai",
+          "patterns": "G-xiang-yao G-ye-dou G-zai G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -28126,7 +28126,7 @@
           "words": "下课 了 。",
           "meaning": "Class is over.",
           "targets": "下课",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -28176,7 +28176,7 @@
           "words": "下课 了 ， 我们 去 吃 饭 吧 。",
           "meaning": "Class is over; let us go and eat.",
           "targets": "下课 我们 去 吃 饭",
-          "patterns": "G-ba G-le",
+          "patterns": "G-ba G-le G-le-change",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -28196,7 +28196,7 @@
           "words": "下课 了 ， 我们 去 学校 前面 的 商店 买 水 。",
           "meaning": "Class is over; we go to the shop in front of the school to buy water.",
           "targets": "下课 我们 去 学校 前面 商店 买 水",
-          "patterns": "G-de G-le G-locative-noun",
+          "patterns": "G-de G-le G-locative-noun G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -28236,7 +28236,7 @@
           "words": "请 你 再 读 一 遍 。",
           "meaning": "Please read it once more.",
           "targets": "请 你 再 读 一 遍",
-          "patterns": "",
+          "patterns": "G-imperative G-zai-again",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -28266,7 +28266,7 @@
           "words": "老师 读 一 遍 ， 我们 再 读 一 遍 。",
           "meaning": "The teacher reads it once and then we read it once.",
           "targets": "老师 读 一 遍 我们 再",
-          "patterns": "",
+          "patterns": "G-zai-again",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -28376,7 +28376,7 @@
           "words": "我 喜欢 读书 ， 我 女儿 也 喜欢 读书 。",
           "meaning": "I like reading and my daughter likes it too.",
           "targets": "我 喜欢 读书 女儿 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -28386,7 +28386,7 @@
           "words": "我 喜欢 读书 ， 我 也 喜欢 写 字 。",
           "meaning": "I like reading and I like writing characters too.",
           "targets": "我 喜欢 读书 也 写 字",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -28456,7 +28456,7 @@
           "words": "你 可以 在 这里 写 你 的 名字 。",
           "meaning": "You can write your name here.",
           "targets": "你 可以 在 这里 写 名字",
-          "patterns": "G-de G-hui-neng G-zai",
+          "patterns": "G-de G-hui-neng G-zai G-keyi",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -28706,7 +28706,7 @@
           "words": "请问 ， 我 可以 问 一 个 问题 吗 ？",
           "meaning": "Excuse me, may I ask a question?",
           "targets": "请问 我 可以 问 一 个 问题",
-          "patterns": "G-hui-neng G-ma G-measure",
+          "patterns": "G-hui-neng G-ma G-measure G-keyi",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -28746,7 +28746,7 @@
           "words": "你 有 什么 问题 ， 可以 问 老师 。",
           "meaning": "If you have any questions you can ask the teacher.",
           "targets": "你 有 什么 问题 可以 问 老师",
-          "patterns": "G-hui-neng G-question-word G-you",
+          "patterns": "G-hui-neng G-question-word G-you G-keyi",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -28798,7 +28798,7 @@
           "words": "我 会 读 ， 也 会 写 。",
           "meaning": "I can read it and I can write it too.",
           "targets": "我 会 读 也 写",
-          "patterns": "G-hui-neng G-ye-dou",
+          "patterns": "G-hui-neng G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -29164,7 +29164,7 @@
           "words": "我 爸爸 下班 了 。",
           "meaning": "My father has finished work.",
           "targets": "我 爸爸 下班",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -29304,7 +29304,7 @@
           "words": "我 喜欢 唱 歌 ， 我 朋友 也 喜欢 。",
           "meaning": "I like singing and my friend does too.",
           "targets": "我 喜欢 唱 歌 朋友 也",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -29394,7 +29394,7 @@
           "words": "我 喜欢 听 歌 ， 也 喜欢 唱 歌 。",
           "meaning": "I like listening to songs and singing them too.",
           "targets": "我 喜欢 听 歌 也 唱",
-          "patterns": "G-ye-dou",
+          "patterns": "G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -29494,7 +29494,7 @@
           "words": "下班 后 ， 我 去 看 电影 ， 我 朋友 也 去 。",
           "meaning": "After work I am going to a film, and my friend is going too.",
           "targets": "下班 后 我 去 看 电影 朋友 也",
-          "patterns": "G-locative-noun G-ye-dou",
+          "patterns": "G-locative-noun G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -29624,7 +29624,7 @@
           "words": "这里 太 好玩儿 了 。",
           "meaning": "It is so much fun here.",
           "targets": "这里 太 好玩儿",
-          "patterns": "G-le",
+          "patterns": "G-le G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -29664,7 +29664,7 @@
           "words": "这里 很 好玩儿 ， 我 想 再 来 。",
           "meaning": "It is fun here and I want to come again.",
           "targets": "这里 很 好玩儿 我 想 再 来",
-          "patterns": "G-hen G-xiang-yao",
+          "patterns": "G-hen G-xiang-yao G-zai-again",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -29684,7 +29684,7 @@
           "words": "我们 明天 再 来 ， 这里 真 好玩儿 。",
           "meaning": "We will come again tomorrow; it is really fun here.",
           "targets": "我们 明天 再 来 这里 真 好玩儿",
-          "patterns": "G-time",
+          "patterns": "G-time G-zai-again",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -29726,7 +29726,7 @@
           "words": "爸爸 在 家 听 歌 ， 也 唱 歌 。",
           "meaning": "Father listens to songs at home and sings too.",
           "targets": "爸爸 在 家 听 歌 也 唱",
-          "patterns": "G-ye-dou G-zai",
+          "patterns": "G-ye-dou G-zai G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -29853,7 +29853,7 @@
           "words": "这个 电视 太 大 了 。",
           "meaning": "This television is too big.",
           "targets": "这个 电视 太 大",
-          "patterns": "G-demonstrative G-le",
+          "patterns": "G-demonstrative G-le G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -29913,7 +29913,7 @@
           "words": "我 的 房间 很 大 ， 里面 有 桌子 ， 也 有 椅子 。",
           "meaning": "My room is big; there is a table and chairs in it.",
           "targets": "我 房间 很 大 里面 有 桌子 也 椅子",
-          "patterns": "G-de G-hen G-locative-noun G-ye-dou G-you",
+          "patterns": "G-de G-hen G-locative-noun G-ye-dou G-you G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -29923,7 +29923,7 @@
           "words": "我 的 手机 太 大 了 ， 我 想 买 一 个 小 的 。",
           "meaning": "My phone is too big; I want to buy a small one.",
           "targets": "我 手机 太 大 想 买 一 个 小",
-          "patterns": "G-de G-le G-measure G-xiang-yao",
+          "patterns": "G-de G-le G-measure G-xiang-yao G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -29933,7 +29933,7 @@
           "words": "这个 房间 太 小 了 。",
           "meaning": "This room is too small.",
           "targets": "这个 房间 太 小",
-          "patterns": "G-demonstrative G-le",
+          "patterns": "G-demonstrative G-le G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -30003,7 +30003,7 @@
           "words": "这个 房间 太 小 了 ， 我 想 住 大 的 。",
           "meaning": "This room is too small; I want to live in a bigger one.",
           "targets": "这个 房间 太 小 我 想 住 大",
-          "patterns": "G-de G-demonstrative G-le G-xiang-yao",
+          "patterns": "G-de G-demonstrative G-le G-xiang-yao G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -30043,7 +30043,7 @@
           "words": "这里 人 太 多 了 。",
           "meaning": "There are too many people here.",
           "targets": "这里 人 太 多",
-          "patterns": "G-le",
+          "patterns": "G-le G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -30143,7 +30143,7 @@
           "words": "水 太 少 了 。",
           "meaning": "There is too little water.",
           "targets": "水 太 少",
-          "patterns": "G-le",
+          "patterns": "G-le G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -30183,7 +30183,7 @@
           "words": "我 的 钱 太 少 了 ， 不 能 买 这个 手机 。",
           "meaning": "I have too little money and cannot buy this phone.",
           "targets": "我 钱 太 少 不 能 买 这个 手机",
-          "patterns": "G-bu G-de G-demonstrative G-hui-neng G-le",
+          "patterns": "G-bu G-de G-demonstrative G-hui-neng G-le G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -30343,7 +30343,7 @@
           "words": "你 唱 的 歌 很 好听 ， 我 想 再 听 一 遍 。",
           "meaning": "The song you sang is lovely; I want to hear it once more.",
           "targets": "你 唱 歌 很 好听 我 想 再 听 一 遍",
-          "patterns": "G-de G-hen G-xiang-yao",
+          "patterns": "G-de G-hen G-xiang-yao G-zai-again",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -30353,7 +30353,7 @@
           "words": "我 觉得 中文 歌 很 好听 ， 我 也 想 唱 中文 歌 。",
           "meaning": "I think Chinese songs sound lovely and I want to sing some too.",
           "targets": "我 觉得 中文 歌 很 好听 也 想 唱",
-          "patterns": "G-hen G-xiang-yao G-ye-dou",
+          "patterns": "G-hen G-xiang-yao G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -30363,7 +30363,7 @@
           "words": "她 的 名字 很 好听 ， 人 也 很 漂亮 。",
           "meaning": "Her name sounds lovely and she is very pretty too.",
           "targets": "她 名字 很 好听 人 也 漂亮",
-          "patterns": "G-de G-hen G-ye-dou",
+          "patterns": "G-de G-hen G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -30553,7 +30553,7 @@
           "words": "这 件 衣服 很 漂亮 ， 也 很 便宜 。",
           "meaning": "This piece of clothing is pretty and cheap too.",
           "targets": "这 件 衣服 很 漂亮 也 便宜",
-          "patterns": "G-demonstrative G-hen G-measure G-ye-dou",
+          "patterns": "G-demonstrative G-hen G-measure G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -30663,7 +30663,7 @@
           "words": "我 的 电脑 太 慢 了 ， 我 想 买 一 个 新 的 。",
           "meaning": "My computer is too slow and I want to buy a new one.",
           "targets": "我 电脑 太 慢 想 买 一 个 新",
-          "patterns": "G-de G-le G-measure G-xiang-yao",
+          "patterns": "G-de G-le G-measure G-xiang-yao G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -30703,7 +30703,7 @@
           "words": "出租车 太 慢 了 。",
           "meaning": "The taxi is too slow.",
           "targets": "出租车 太 慢",
-          "patterns": "G-le",
+          "patterns": "G-le G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -30723,7 +30723,7 @@
           "words": "我 的 电脑 太 慢 了 。",
           "meaning": "My computer is too slow.",
           "targets": "我 电脑 太 慢",
-          "patterns": "G-de G-le",
+          "patterns": "G-de G-le G-exclamation",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -30743,7 +30743,7 @@
           "words": "我 觉得 火车 太 慢 了 。",
           "meaning": "I think the train is too slow.",
           "targets": "我 觉得 火车 太 慢",
-          "patterns": "G-le",
+          "patterns": "G-le G-exclamation",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -30753,7 +30753,7 @@
           "words": "坐 火车 太 慢 了 ， 我们 坐 飞机 吧 。",
           "meaning": "Going by train is too slow; let us go by plane.",
           "targets": "坐 火车 太 慢 我们 飞机",
-          "patterns": "G-ba G-le",
+          "patterns": "G-ba G-le G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -30805,7 +30805,7 @@
           "words": "这 件 衣服 太 大 了 ， 我 要 小 的 。",
           "meaning": "This piece of clothing is too big; I want the small one.",
           "targets": "这 件 衣服 太 大 我 要 小",
-          "patterns": "G-de G-demonstrative G-hen G-le G-measure G-xiang-yao",
+          "patterns": "G-de G-demonstrative G-hen G-le G-measure G-xiang-yao G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -30815,7 +30815,7 @@
           "words": "那 件 衣服 很 好看 ， 也 很 便宜 。",
           "meaning": "That piece of clothing looks nice and is cheap too.",
           "targets": "那 件 衣服 很 好看 也 便宜",
-          "patterns": "G-demonstrative G-hen G-measure G-ye-dou",
+          "patterns": "G-demonstrative G-hen G-measure G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31056,7 +31056,7 @@
           "words": "今天 的 天气 太 热 了 。",
           "meaning": "The weather is too hot today.",
           "targets": "今天 天气 太 热",
-          "patterns": "G-de G-le G-time",
+          "patterns": "G-de G-le G-time G-exclamation",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -31096,7 +31096,7 @@
           "words": "今天 天气 太 热 了 ， 我 想 喝 冷 水 。",
           "meaning": "It is too hot today and I want some cold water.",
           "targets": "今天 天气 太 热 我 想 喝 冷 水",
-          "patterns": "G-le G-time G-xiang-yao",
+          "patterns": "G-le G-time G-xiang-yao G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31246,7 +31246,7 @@
           "words": "太 热 了 。",
           "meaning": "It is too hot.",
           "targets": "太 热",
-          "patterns": "G-le",
+          "patterns": "G-le G-exclamation",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31276,7 +31276,7 @@
           "words": "今天 太 热 了 ， 我 想 喝 一 杯 冷 水 。",
           "meaning": "It is too hot today and I want a glass of cold water.",
           "targets": "今天 太 热 我 想 喝 一 杯 冷 水",
-          "patterns": "G-le G-measure G-time G-xiang-yao",
+          "patterns": "G-le G-measure G-time G-xiang-yao G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31296,7 +31296,7 @@
           "words": "下雨 了 。",
           "meaning": "It is raining.",
           "targets": "下雨",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31326,7 +31326,7 @@
           "words": "外边 下雨 了 。",
           "meaning": "It has started to rain outside.",
           "targets": "外边 下雨",
-          "patterns": "G-le G-locative-noun",
+          "patterns": "G-le G-locative-noun G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31386,7 +31386,7 @@
           "words": "外边 下雨 了 ， 我们 在 家 看 电影 吧 。",
           "meaning": "It has started to rain outside; let us watch a film at home.",
           "targets": "外边 下雨 我们 在 家 看 电影",
-          "patterns": "G-ba G-le G-locative-noun G-zai",
+          "patterns": "G-ba G-le G-locative-noun G-zai G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31406,7 +31406,7 @@
           "words": "我 觉得 明天 会 下雨 ， 我们 不 去 玩 了 。",
           "meaning": "I think it will rain tomorrow, so we are not going out.",
           "targets": "我 觉得 明天 会 下雨 我们 不 去 玩",
-          "patterns": "G-bu G-hui-neng G-le G-time",
+          "patterns": "G-bu G-hui-neng G-le G-time G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31416,7 +31416,7 @@
           "words": "下 雪 了 。",
           "meaning": "It is snowing.",
           "targets": "下 雪",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31506,7 +31506,7 @@
           "words": "下 雪 了 ， 外边 很 冷 ， 你 多 穿 衣服 。",
           "meaning": "It is snowing and cold outside, so wear more clothes.",
           "targets": "下 雪 外边 很 冷 你 多 穿 衣服",
-          "patterns": "G-hen G-le G-locative-noun",
+          "patterns": "G-hen G-le G-locative-noun G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31536,7 +31536,7 @@
           "words": "雨 小 了 。",
           "meaning": "The rain has eased.",
           "targets": "雨 小",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31576,7 +31576,7 @@
           "words": "雨 小 了 ， 我们 去 玩 吧 。",
           "meaning": "The rain has eased; let us go out.",
           "targets": "雨 小 我们 去 玩",
-          "patterns": "G-ba G-le",
+          "patterns": "G-ba G-le G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31596,7 +31596,7 @@
           "words": "雨 太 大 了 ， 我 不 想 去 商店 。",
           "meaning": "The rain is too heavy and I do not want to go to the shop.",
           "targets": "雨 太 大 我 不 想 去 商店",
-          "patterns": "G-bu G-le G-xiang-yao",
+          "patterns": "G-bu G-le G-xiang-yao G-exclamation",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31606,7 +31606,7 @@
           "words": "我 病 了 。",
           "meaning": "I am ill.",
           "targets": "我 病",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31616,7 +31616,7 @@
           "words": "我 弟弟 病 了 。",
           "meaning": "My younger brother is ill.",
           "targets": "我 弟弟 病",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31626,7 +31626,7 @@
           "words": "他 的 病 好 了 。",
           "meaning": "His illness has got better.",
           "targets": "他 病 好",
-          "patterns": "G-de G-le",
+          "patterns": "G-de G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31636,7 +31636,7 @@
           "words": "你 的 病 怎么样 了 ？",
           "meaning": "How is your illness now?",
           "targets": "你 病 怎么样",
-          "patterns": "G-de G-le G-question-word",
+          "patterns": "G-de G-le G-question-word G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31656,7 +31656,7 @@
           "words": "我 妈妈 的 病 好 了 。",
           "meaning": "My mother has got better.",
           "targets": "我 妈妈 病 好",
-          "patterns": "G-de G-le",
+          "patterns": "G-de G-le G-le-change",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -31676,7 +31676,7 @@
           "words": "他 病 了 ， 今天 不 能 来 公司 。",
           "meaning": "He is ill and cannot come to the company today.",
           "targets": "他 病 今天 不 能 来 公司",
-          "patterns": "G-bu G-hui-neng G-le G-time",
+          "patterns": "G-bu G-hui-neng G-le G-time G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31686,7 +31686,7 @@
           "words": "我 的 病 好 了 ， 明天 去 上班 。",
           "meaning": "I am better and will go to work tomorrow.",
           "targets": "我 病 好 明天 去 上班",
-          "patterns": "G-de G-le G-time",
+          "patterns": "G-de G-le G-time G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31766,7 +31766,7 @@
           "words": "孩子 生病 了 ， 我们 去 医院 看病 。",
           "meaning": "The child is ill, so we are going to the hospital.",
           "targets": "孩子 生病 我们 去 医院 看病",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31786,7 +31786,7 @@
           "words": "我 想 去 看病 ， 你 想 和 我 去 吗 ？",
           "meaning": "I want to see a doctor; can you come with me?",
           "targets": "我 想 去 看病 你 和",
-          "patterns": "G-conj-he G-ma G-xiang-yao",
+          "patterns": "G-conj-he G-ma G-xiang-yao G-prep-object",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31796,7 +31796,7 @@
           "words": "我 生病 了 。",
           "meaning": "I am ill.",
           "targets": "我 生病",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31816,7 +31816,7 @@
           "words": "孩子 生病 了 。",
           "meaning": "The child is ill.",
           "targets": "孩子 生病",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31866,7 +31866,7 @@
           "words": "我 生病 了 ， 今天 不 能 去 上班 。",
           "meaning": "I am ill and cannot go to work today.",
           "targets": "我 生病 今天 不 能 去 上班",
-          "patterns": "G-bu G-hui-neng G-le G-time",
+          "patterns": "G-bu G-hui-neng G-le G-time G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31876,7 +31876,7 @@
           "words": "他 生病 了 ， 在 家 休息 ， 我 想 去 看 他 。",
           "meaning": "He is ill and resting at home; I want to go and see him.",
           "targets": "他 生病 在 家 休息 我 想 去 看",
-          "patterns": "G-le G-xiang-yao G-zai",
+          "patterns": "G-le G-xiang-yao G-zai G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31906,7 +31906,7 @@
           "words": "外边 的 雨 大 不 大 ？",
           "meaning": "Is the rain outside heavy?",
           "targets": "外边 雨 大 不",
-          "patterns": "G-bu G-de",
+          "patterns": "G-bu G-de G-affirm-neg-question",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -31918,7 +31918,7 @@
           "words": "昨天 天气 很 好 ， 今天 下雨 了 。",
           "meaning": "The weather was nice yesterday, but today it is raining.",
           "targets": "昨天 天气 很 好 今天 下雨",
-          "patterns": "G-hen G-le G-time",
+          "patterns": "G-hen G-le G-time G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31928,7 +31928,7 @@
           "words": "外边 很 冷 ， 雨 也 很 大 。",
           "meaning": "It is cold outside and the rain is heavy too.",
           "targets": "外边 很 冷 雨 也 大",
-          "patterns": "G-hen G-locative-noun G-ye-dou",
+          "patterns": "G-hen G-locative-noun G-ye-dou G-parallel-clause",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31938,7 +31938,7 @@
           "words": "我 弟弟 生病 了 。",
           "meaning": "My younger brother is ill.",
           "targets": "我 弟弟 生病",
-          "patterns": "G-le",
+          "patterns": "G-le G-le-change",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -31968,7 +31968,7 @@
           "words": "下午 ， 雨 小 了 ， 我们 回 家 。",
           "meaning": "In the afternoon the rain eases and we go home.",
           "targets": "下午 雨 小 我们 回 家",
-          "patterns": "G-le G-time",
+          "patterns": "G-le G-time G-le-change",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -31978,7 +31978,7 @@
           "words": "晚上 ， 弟弟 的 病 好 了 。",
           "meaning": "In the evening my younger brother is better.",
           "targets": "晚上 弟弟 病 好",
-          "patterns": "G-de G-le G-time",
+          "patterns": "G-de G-le G-time G-le-change",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"

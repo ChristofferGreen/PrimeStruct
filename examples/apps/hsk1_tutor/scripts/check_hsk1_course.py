@@ -106,7 +106,7 @@ ONLY_IN_ZAIJIAN = (
 # sentences of every band, except where the building order leaves no natural sentence. Every entry is {word: {band: reason}};
 # the check reports an exemption that is no longer needed, so the list shrinks as later groups complete.
 EXEMPT = {
-    "再": {b: ONLY_IN_ZAIJIAN for b in ("short", "medium")},
+    "再": {"short": ONLY_IN_ZAIJIAN},
     "见": {b: ONLY_IN_ZAIJIAN for b in BANDS},
     "口": {
         "short": "counts only the people of a family (三口人), and a sentence with it has six words or more (我家有四口人); "
@@ -122,7 +122,7 @@ EXEMPT = {
     },
     "遍": {
         b: "needs a verb of speaking, reading or listening (再说一遍), and 说 is in a group (8) that the group of 遍 does not "
-        "require" for b in BANDS
+        "require" for b in ("short", "long")
     },
     "没": {
         b: "alone it needs a past-tense verb of a later group (没去, 没吃); before that it appears only inside 没有 and 没事, "
@@ -1452,6 +1452,22 @@ def gap_items(d):
     print("  checks per lesson: " + " ".join(f"{n}:{per[n]}" for n in range(1, len(d["lessons"]) + 1)))
     place = [item for _, item in d["items"] if item.get("role") == "placement"]
     gap_row("placement: skills probed", len({i["skill"] for i in place}), d["skill_count"], f"{len(place)} items")
+    unlinked = [p["id"] for p in d["points"] if p.get("kind") == "grammar" and not grammar_point_linked(p, d)]
+    total = sum(1 for p in d["points"] if p.get("kind") == "grammar")
+    gap_row("grammar points taught and practised", total - len(unlinked), total,
+            "TODO-6947: " + " ".join(unlinked) if unlinked else "")
+
+
+def grammar_point_linked(point, d):
+    """A grammar point is taught and practised (TODO-6946) when it has a skill, a lesson names it, a check item names it in
+    `grammar` (so /coverage counts it) and a group line carries it in `patterns`."""
+    ident = point["id"]
+    if not point.get("skill") or not any(ident in l.get("grammar", "").split() for l in d["lessons"]):
+        return False
+    if not any(i.get("role") == "check" and ident in i.get("grammar", "").split() for _, i in d["items"]):
+        return False
+    return any(ident in line.get("patterns", "").split()
+               for g in d["groups"] for line in g.get("sentences", []) + g.get("story", []))
 
 
 def gap_script(d, t, pictures):
@@ -1895,8 +1911,6 @@ def check_form_rules(items, skills):
             found = sum(1 for i in withheld_items if i.get("skill") == skill and i.get("form", "") == form)
             if found == 0:
                 problem(f"skill {skill}", f"has no withheld item in form {form}")
-            if found > 1:
-                problem(f"skill {skill}", f"has more than one withheld item in form {form}")
     for form in ("SC1", "SC2"):
         steps = [i for i in withheld_items if i.get("form", "") == form]
         if len(steps) != 3:
@@ -2102,7 +2116,7 @@ def main(report=False, gaps=False):
     if gaps:
         print_gaps(dict(vocabulary=vocabulary, characters=characters, groups=groups, counts=counts, shortfalls=shortfalls,
                         slots=slots or [], approved=approved or [], usage=usage or {}, items=items, skill_count=len(skills),
-                        lessons=lessons, templates=templates or [], traditional=traditional or {},
+                        lessons=lessons, points=points, templates=templates or [], traditional=traditional or {},
                         script_notes=script_notes or [], confusables=confusables or [], taiwan=taiwan or []))
     return 1 if problems else 0
 
