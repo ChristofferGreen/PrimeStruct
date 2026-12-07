@@ -1151,9 +1151,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
 
-- [ ] TODO-6945: `mut` array locals of structs holding a `String` share and leak their elements
+- [~] TODO-6945: `mut` array locals of structs holding a `String` share and leak their elements
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a9afba5f513987d57), 2026-12-07
   - created_at: 2026-12-07
   - phase: Found while implementing TODO-6796 (array field element lifecycle)
   - parallel_track: array-values
