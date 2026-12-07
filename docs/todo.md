@@ -643,9 +643,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: frame I.
   - repro: the pictures are shown but never used in a question.
 
-- [ ] TODO-6591: The word run: from introduction to sentences, stopping early and stepping down
+- [~] TODO-6591: The word run: from introduction to sentences, stopping early and stepping down
   - owner: ai
   - status: ready
+  - claimed_by: agent-6591 (worktree-agent-a910c9576b3986b58), 2026-12-07
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
