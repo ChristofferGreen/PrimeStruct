@@ -640,9 +640,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the expected type of the single positional brace-constructor value; no parser change for other brace forms.
   - repro: `[struct] Counter() { [i64] value{0} }  [int effects(none)] main() { [Counter] c{Counter{5}}  return(convert<i32>(c.value)) }` with `primevm`.
 
-- [ ] TODO-6937: An `f32` value initializes an `f64` binding without `convert`
+- [~] TODO-6937: An `f32` value initializes an `f64` binding without `convert`
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ae7b17161ff0c332a), 2026-12-07
   - created_at: 2026-12-07
   - phase: Language core (conversions; found with TODO-6464)
   - parallel_track: float-widening
