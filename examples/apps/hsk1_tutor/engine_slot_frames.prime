@@ -136,6 +136,20 @@ words_append([Reference<String> mut] text, [StringView] word) {
   text.appendBytes(word.data, word.count())
 }
 
+// Whether no two neighbouring words `frame` gives are refused by a rule (去 茶, 不 有). The grader judges only pairs with a slot,
+// so a refused given pair would make every answer to the frame look right (TODO-6905).
+[bool effects(heap_alloc)]
+slot_given_pairs_fit([Course] course, [StringView] frame) {
+  for([i32 mut] n{0}; n + 1 < list_count(frame, " "); ++n) {
+    [StringView] left{list_piece(frame, " ", n)}
+    [StringView] right{list_piece(frame, " ", n + 1)}
+    if(token_is_word(left) && token_is_word(right) && pair_verdict(course, left, right, false) == side_reject()) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
 // Whether every word `frame` gives (not a slot, not punctuation) is a met word.
 [bool effects(heap_alloc)]
 slot_given_known([StringView] frame, [StringView] taught) {
@@ -190,7 +204,7 @@ slot_fillers_of([SlotSentence] sentence) {
 // offered).
 [String effects(heap_alloc)]
 slot_valid_fillers([Course] course, [StringView] frame, [vector<String>] taughtWords, [StringView] taught, [StringView] avoid) {
-  if(!slot_given_known(frame, taught)) {
+  if(!slot_given_known(frame, taught) || !slot_given_pairs_fit(course, frame)) {
     return(String{})
   }
   [SlotSentence] sentence{slot_trial(course, frame, taughtWords, avoid)}
