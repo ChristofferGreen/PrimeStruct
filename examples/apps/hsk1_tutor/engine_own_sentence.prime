@@ -1,0 +1,170 @@
+// The learner's own sentence (frame J, TODO-6594, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 3): once the
+// use track of a word is mastered, the learner may write any sentence with it ("Write a sentence with 喝."). It is optional and
+// records nothing: no track, level, schedule or evidence changes, whatever the verdict.
+//
+// The tutor cuts the sentence into course words (`slot_cut_by_vocabulary`, so 我喝茶 and 我 喝 茶。 are the same) and then
+//
+//  * refuses it with a reason when a part is not a course word, the word is not in it, it is the word alone, or it uses a word
+//    the learner has not met;
+//  * otherwise runs the slot grader (engine_slots.prime) on the neighbours of the word: the sentence becomes a frame whose open
+//    slots are the words right before and after it (我 喝 茶 becomes `_ 喝 _`, 我 想 喝 茶 becomes `我 _ 喝 _`), so the word's
+//    own rules and the attested and approved pairs judge them;
+//  * says right, wrong with the rule's reason, or unsure: the tutor cannot check it, shows a model sentence from the course and
+//    offers the flag (the appeal item `slot:` and the frame, engine_appeals.prime), which gives no credit either.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[i32 effects(none)]
+own_right() {
+  return(0)
+}
+
+[i32 effects(none)]
+own_wrong() {
+  return(1)
+}
+
+[i32 effects(none)]
+own_unsure() {
+  return(2)
+}
+
+// The verdict on an own sentence. `reason` says why it is wrong or unsure (empty when right); `frame` and `fillers` are what the
+// slot grader judged (empty when the sentence was refused before it), and `summary` is the sentence with its pinyin.
+[struct]
+OwnGrade() {
+  [i32 mut] verdict{1}
+  [String mut] reason{String{}}
+  [String mut] frame{String{}}
+  [String mut] fillers{String{}}
+  [String mut] summary{String{}}
+}
+
+// Whether the learner may write an own sentence with `hanzi`: its use track is mastered.
+[bool effects(none)]
+own_sentence_open([Learner] learner, [StringView] hanzi) {
+  return(track_mastered(learner, hanzi, 2))
+}
+
+// `text` without spaces and punctuation (ASCII and full-width: 。，、？！ and the full-width space), so only the words are left.
+[String effects(heap_alloc)]
+own_sentence_flat([StringView] text) {
+  [String mut] flat{String{}}
+  [i32 mut] n{0}
+  while(n < text.count()) {
+    [i32] byte{convert<i32>(text.byteAt(n))}
+    [i32] second{if(n + 1 < text.count(), then() { convert<i32>(text.byteAt(n + 1)) }, else() { 0 })}
+    [i32] third{if(n + 2 < text.count(), then() { convert<i32>(text.byteAt(n + 2)) }, else() { 0 })}
+    [bool] wideMark{(byte == 227 && second == 128 && (third == 128 || third == 129 || third == 130)) ||
+                    (byte == 239 && second == 188 && (third == 140 || third == 159 || third == 129))}
+    if(wideMark) {
+      n = n + 3
+    } else {
+      if(byte == 32 || byte == 9 || byte == 10 || byte == 13 || byte == 44 || byte == 46 || byte == 63 || byte == 33) {
+        n = n + 1
+      } else {
+        [StringView] one{cp_at(text, n)}
+        flat.appendBytes(one.data, one.count())
+        n = n + max_i32(one.count(), 1)
+      }
+    }
+  }
+  return(flat)
+}
+
+// A refused own sentence with `reason`.
+[OwnGrade effects(heap_alloc)]
+own_refused([String] reason) {
+  [OwnGrade mut] grade{OwnGrade{}}
+  grade.verdict = own_wrong()
+  grade.reason = reason.view().toOwned()
+  return(grade)
+}
+
+// Grades the own sentence `text` with `hanzi` for `learner`. Reads the learner only.
+[OwnGrade effects(heap_alloc)]
+own_sentence_grade([Learner] learner, [Course] course, [StringView] hanzi, [StringView] text) {
+  [String] flat{own_sentence_flat(text)}
+  if(flat.count() == 0) {
+    return(own_refused(stringFrom("Write a sentence first.")))
+  }
+  [String] words{slot_cut_by_vocabulary(course, flat.view())}
+  if(words.count() == 0) {
+    return(own_refused(stringFrom("Part of the sentence is not a word of this course, so I cannot check it. Use the words you have met.")))
+  }
+  [i32] count{list_count(words.view(), " ")}
+  [i32 mut] at{-1}
+  for([i32 mut] n{0}; n < count; ++n) {
+    if(at < 0 && list_piece(words.view(), " ", n).equals(hanzi)) {
+      at = n
+    }
+  }
+  if(at < 0) {
+    [String mut] reason{stringFrom("The sentence does not use ")}
+    reason.appendBytes(hanzi.data, hanzi.count())
+    reason.append(".")
+    return(own_refused(reason))
+  }
+  if(count == 1) {
+    [String mut] reason{stringFrom("Write a whole sentence: put words before or after ")}
+    reason.appendBytes(hanzi.data, hanzi.count())
+    reason.append(".")
+    return(own_refused(reason))
+  }
+  [vector<String>] taughtWords{slot_taught_list(learner, course)}
+  [String] taught{slot_taught_text(taughtWords)}
+  for([i32 mut] n{0}; n < count; ++n) {
+    [StringView] word{list_piece(words.view(), " ", n)}
+    if(!list_has(taught.view(), " ", word)) {
+      [String mut] reason{stringFrom("You have not met ")}
+      reason.appendBytes(word.data, word.count())
+      reason.append(" yet. Write the sentence with words you have met.")
+      return(own_refused(reason))
+    }
+  }
+  [String mut] frame{String{}}
+  [String mut] fillers{String{}}
+  for([i32 mut] n{0}; n < count; ++n) {
+    [StringView] word{list_piece(words.view(), " ", n)}
+    if(n == at - 1 || n == at + 1) {
+      words_append(frame, textOf("_"))
+      words_append(fillers, word)
+    } else {
+      words_append(frame, word)
+    }
+  }
+  [SlotGrade] slots{grade_slots(course, frame.view(), fillers.view(), taught.view(), true)}
+  [OwnGrade mut] grade{OwnGrade{}}
+  grade.verdict = own_wrong()
+  if(slots.verdict == slot_right()) {
+    grade.verdict = own_right()
+  }
+  if(slots.verdict == slot_unsure()) {
+    grade.verdict = own_unsure()
+  }
+  grade.reason = slots.reason.view().toOwned()
+  grade.frame = frame
+  grade.fillers = fillers
+  grade.summary = slot_sentence_summary(course, frame.view(), fillers.view())
+  return(grade)
+}
+
+// A course sentence with `hanzi` as a model, "我喝茶。 (I drink tea.)"; empty when the course has none.
+[String effects(heap_alloc)]
+own_model_sentence([Course] course, [StringView] hanzi) {
+  for([i32 mut] g{0}; g < course.groups.count(); ++g) {
+    for([i32 mut] n{0}; n < course.groups[g].sentences.count(); ++n) {
+      [GroupLine] line{course.groups[g].sentences[n]}
+      if(list_has(line.words.view(), " ", hanzi)) {
+        [String mut] model{line.text.view().toOwned()}
+        model.append(" (")
+        model.appendString(line.meaning)
+        model.append(")")
+        return(model)
+      }
+    }
+  }
+  return(String{})
+}

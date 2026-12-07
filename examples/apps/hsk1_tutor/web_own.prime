@@ -1,0 +1,106 @@
+// The own-sentence page (frame J, TODO-6594, engine_own_sentence.prime): GET /own?w=N asks "Write a sentence with 喝." once the
+// word's use track is mastered, POST /own grades the sentence and shows the verdict on the same page. Nothing is recorded; an
+// unsure verdict offers the flag of the Tutor (write_flag_form), which gives no credit either.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The page for word `index`: the prompt and the form, and, when `answered` is true, the verdict on `text`.
+[String effects(heap_alloc)]
+own_sentence_page([Course] course, [Learner] learner, [i64] day, [i32] index, [StringView] text, [bool] answered) {
+  [VocabEntry] entry{course.vocabulary[index]}
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Your own sentence", Place.words, due_count(learner, day), false)
+  [String mut] heading{stringFrom("Write a sentence with ")}
+  heading.appendString(entry.hanzi)
+  open_tag(page, "h1", "")
+  page.text(heading.view())
+  page.endElement("h1")
+  [String] summary{word_summary(entry)}
+  text_tag(page, "p", "muted", summary.view())
+  if(!own_sentence_open(learner, entry.hanzi.view())) {
+    text_tag(page, "p", "", "This opens once the word is mastered in sentences: two passes of its use track on later days.")
+    write_own_links(page, index)
+    layout_end(page)
+    return(page.out)
+  }
+  text_tag(page, "p", "muted", "This is a free try: write any sentence with the word, using words you have met. It is checked for the words next to it and changes none of your progress.")
+  if(answered) {
+    write_own_verdict(page, course, learner, entry.hanzi.view(), text)
+  }
+  page.beginForm("post", "/own")
+  page.attribute("class", "ask")
+  [String] indexText{number_string(index)}
+  page.input("hidden", "w", indexText.view())
+  open_tag(page, "section", "card q")
+  page.attribute("aria-label", "Your sentence")
+  open_tag(page, "label", "stem")
+  page.attribute("for", "sentence")
+  page.text(heading.view())
+  page.endElement("label")
+  page.voidElement("input")
+  page.attribute("id", "sentence")
+  page.attribute("name", "sentence")
+  page.attribute("type", "text")
+  page.attribute("lang", "zh-Hans")
+  page.attribute("autocomplete", "off")
+  page.attribute("required", "required")
+  page.attribute("value", text)
+  page.endElement("section")
+  open_tag(page, "div", "row")
+  page.button("Check my sentence")
+  page.endElement("div")
+  page.endForm()
+  write_own_links(page, index)
+  layout_end(page)
+  return(page.out)
+}
+
+// The way back: the word's introduction and the Words list.
+[effects(heap_alloc)]
+write_own_links([/std/html/Writer mut] page, [i32] index) {
+  open_tag(page, "div", "row")
+  [String mut] intro{stringFrom("/word?w=")}
+  intro.appendString(number_string(index))
+  link_tag(page, intro.view(), "btn", "The word's page")
+  link_tag(page, "/words", "btn", "Back to Words")
+  page.endElement("div")
+}
+
+// The verdict on `text`: right with the sentence and its pinyin, wrong or refused with the reason, or unsure with a model
+// sentence and the flag.
+[effects(heap_alloc)]
+write_own_verdict([/std/html/Writer mut] page, [Course] course, [Learner] learner, [StringView] hanzi, [StringView] text) {
+  [OwnGrade] grade{own_sentence_grade(learner, course, hanzi, text)}
+  open_tag(page, "section", "card")
+  page.attribute("role", "status")
+  if(grade.verdict == own_right()) {
+    [String mut] line{stringFrom("This looks right: ")}
+    line.appendString(grade.summary)
+    line.append(". The words next to ")
+    line.appendBytes(hanzi.data, hanzi.count())
+    line.append(" fit.")
+    text_tag(page, "p", "", line.view())
+  }
+  if(grade.verdict == own_wrong()) {
+    [String mut] line{stringFrom("Not quite. ")}
+    line.appendString(grade.reason)
+    text_tag(page, "p", "", line.view())
+  }
+  if(grade.verdict == own_unsure()) {
+    text_tag(page, "p", "", grade.reason.view())
+    [String] model{own_model_sentence(course, hanzi)}
+    if(model.count() > 0) {
+      [String mut] line{stringFrom("A sentence from the course: ")}
+      line.appendString(model)
+      text_tag(page, "p", "muted", line.view())
+    }
+    [TutorTurn mut] turn{turn_of("unsure", String{})}
+    turn.answeredItem = slot_flag_item(grade.frame.view())
+    turn.answeredText = grade.fillers
+    write_flag_form(page, turn)
+  }
+  text_tag(page, "p", "small", "Nothing was recorded for this sentence.")
+  page.endElement("section")
+}

@@ -34,6 +34,7 @@
 //   POST /import            checks the pasted state, then replaces the learner's
 //   POST /session /target /focus /save     session length (5, 10 or 20), mastery target (4 or 5), focus skill, save now
 //   GET  /static/style.css /static/app.js  the stylesheet and the one script, static files compiled into the program     GET /healthz  "ok"
+//   GET  /own?w=N  POST /own (w, sentence)   the learner's own sentence with a word whose use track is mastered (frame J): graded, never recorded
 //   GET  /word?w=N          the introduction page of one vocabulary entry (reads the course only)   GET /groups  the word groups
 //   GET  /group?id=ID       enters a group: the short card of the learner's place in its batch, or its exercises (/tutor)
 //   POST /group/next        step=N: Got it on a card; the word's exercises follow in the Tutor, then the next card
@@ -54,6 +55,7 @@ import<"./web_progress.prime">
 import<"./web_script.prime">
 import<"./web_tutor.prime">
 import<"./web_use.prime">
+import<"./web_own.prime">
 import<"./web_assessment.prime">
 import<"./web_gate.prime">
 import<"./web_coverage.prime">
@@ -913,6 +915,29 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     }
     [String] eyebrow{standalone_eyebrow(app.course, app.course.vocabulary[index].hanzi.view())}
     response.html(word_intro_page(app.course, index, eyebrow.view(), saved_due_count(app, request)))
+  })
+  // The learner's own sentence (frame J, TODO-6594): read-only, so the learner is never saved here.
+  app.get("/own", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] index{request.queryParam("w").view().parseI32Or(-1)}
+    if(index < 0 || index >= app.course.vocabulary.count()) {
+      response.redirect("/words")
+      return()
+    }
+    response.html(own_sentence_page(app.course, learner, today_number(), index, textOf(""), false))
+  })
+  app.post("/own", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] word{request.formParam("w")}
+    [i32] index{word.view().parseI32Or(-1)}
+    if(index < 0 || index >= app.course.vocabulary.count()) {
+      response.redirect("/words")
+      return()
+    }
+    [String] sentence{request.formParam("sentence")}
+    response.html(own_sentence_page(app.course, learner, today_number(), index, sentence.view(), true))
   })
   app.get("/groups", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

@@ -102,6 +102,19 @@ write_word_row([/std/html/Writer mut] page, [Learner] learner, [VocabEntry] entr
   page.attribute("aria-label", label.view())
   page.text("Practise this word")
   page.endElement("a")
+  if(own_sentence_open(learner, entry.hanzi.view())) {
+    // Frame J (TODO-6594): a free sentence once the use track is mastered.
+    page.text(" ")
+    [String mut] own{stringFrom("/own?w=")}
+    own.appendString(number_string(index))
+    [String mut] ownLabel{stringFrom("Write a sentence with ")}
+    ownLabel.appendString(entry.hanzi)
+    open_tag(page, "a", "")
+    page.attribute("href", own.view())
+    page.attribute("aria-label", ownLabel.view())
+    page.text("Write a sentence")
+    page.endElement("a")
+  }
   page.text(" ")
   [String mut] intro{stringFrom("/word?w=")}
   intro.appendString(number_string(index))

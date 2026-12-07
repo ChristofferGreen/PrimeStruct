@@ -2897,6 +2897,7 @@ are left unarchived.
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6592 | Due use reviews in the session mix | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6593 | Sentence templates with category slots | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6594 | Own sentence at the top level, never evidence | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6610 | List-like and fragment course lines are tagged as sentences, so the selector can offer them for use practice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6611 | Most words have no sentence in the medium or long band, and 151 words have none at all | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6615 | The word buttons of an order question do nothing without the script | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
