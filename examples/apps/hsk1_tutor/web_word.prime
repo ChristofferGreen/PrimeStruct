@@ -543,7 +543,7 @@ neighbour_words([Course] course, [StringView] word, [bool] afterSide) {
 }
 
 // The measure words that count `word`: the course words of category measure whose slot rule accepts it after them
-// (书 gives 本, 茶 gives 杯).
+// (书 gives 本, 茶 gives 杯). A time word that is also a measure (星期日, 星期天) counts nothing and is left out.
 [vector<i32> effects(heap_alloc)]
 measure_words([Course] course, [StringView] word) {
   [vector<i32> mut] found{vector<i32>()}
@@ -551,7 +551,9 @@ measure_words([Course] course, [StringView] word) {
     return(found)
   }
   for([i32 mut] n{0}; n < course.vocabulary.count() && found.count() < goes_with_limit(); ++n) {
-    if(list_has(course.vocabulary[n].categories.view(), " ", "measure") && after_side(course, course.vocabulary[n].hanzi.view(), word) == side_accept()) {
+    [StringView] categories{course.vocabulary[n].categories.view()}
+    if(list_has(categories, " ", "measure") && !list_has(categories, " ", "time") &&
+       after_side(course, course.vocabulary[n].hanzi.view(), word) == side_accept()) {
       found.push(n)
     }
   }
