@@ -1628,9 +1628,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
 
-- [ ] TODO-6908: The operator text filter loops forever on an `import<` without its closing `>`
+- [~] TODO-6908: The operator text filter loops forever on an `import<` without its closing `>`
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-aae50b335afee6403), 2026-12-07
   - created_at: 2026-12-07
   - parallel_track: semantic-memory
   - scope: `applyOperatorsNodes` (`src/text_filter/TextFilterOperators.cpp`) copies an import directive up to `findImportDirectiveEnd`, which returns the start index when no `>` follows; `i = importEnd` then never advances and the loop spins. The unary pass already guards this with `importEnd > i`. `primec` is shielded because the import resolver reports "unterminated import<...> directive" first, but any direct `TextFilterPipeline` user (tests, tools) hangs.
