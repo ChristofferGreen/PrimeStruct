@@ -2909,6 +2909,7 @@ are left unarchived.
 | TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6651 | Typed slot answers without spaces are split by the vocabulary | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6652 | Slot frame search runs again on every request; keep it per turn | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6660 | Template English reads "drink(s)" instead of agreeing with the person | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6669 | Tutor sentence questions at the top level are typed only, with no tiles | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6673 | Traditional forms of the course words from OpenCC | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

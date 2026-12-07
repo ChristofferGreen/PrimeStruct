@@ -153,7 +153,6 @@ of sync with them.
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | ready | hsk1-tutor |
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | ready | hsk1-tutor |
 | TODO-6594 | Own sentence at the top level, never evidence | ready | hsk1-tutor |
-| TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
@@ -1447,19 +1446,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: read-only and mutable references to vector elements; no iterator type.
   - repro: `[return<int> effects(none)] first([vector<Item>] items) { [Reference<Item>] item{location(items[0])} return(item.lesson) }`: PSC1005 `location requires a local binding`.
-
-- [~] TODO-6655: Answer frame for a noun: the question names the verb, the learner answers with the noun
-  - owner: ai
-  - status: ready
-  - claimed_by: agent-6650 (worktree-agent-aa714eb959d7e4243), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6589)
-  - parallel_track: hsk1-tutor
-  - scope: engine_use_transform.prime gives the answer frame F and the transform frame G only to verbs with an after rule (answer_frame). Plan section 3 also wants F for the word as the answer (你喝什么？ answered with 茶 when the target word is 茶): a noun, person or place word gets a question built from a met verb that accepts it (after_side), with the word itself graded exactly, and G stays verb-only. Particles keep A, F and G with a contrast (TODO-6556).
-  - acceptance:
-    - engine_check: a met food or drink noun gets an answer question naming a met verb that accepts it; 茶 right, a word the verb refuses wrong
-  - stop_rule: nouns only.
-  - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
 
 - [ ] TODO-6835: A deploy takes StepByStep down for about 40 s while the new container loads
   - owner: ai

@@ -120,7 +120,7 @@ use_slot_answer([Reference<Learner> mut] learner, [Course] course, [i32] index, 
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
   [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, use_stage(learner, hanzi))}
   [StringView] frame{pick.frame.view()}
-  [String mut] fillers{if(pick.kind == use_frame_answer(), then() { answer_fillers(answer.view(), hanzi) }, else() { slot_typed_fillers(answer.view()) })}
+  [String mut] fillers{if(pick.kind == use_frame_answer(), then() { answer_fillers(answer.view(), list_piece(frame, " ", 1)) }, else() { slot_typed_fillers(answer.view()) })}
   [i32] slots{slot_open_count(frame)}
   if(pick.kind != use_frame_answer() && slots > 1 && list_count(fillers.view(), " ") == 1) {
     // One run of characters for several gaps: cut it into course words (TODO-6651), kept only when it fills the gaps exactly.
@@ -141,7 +141,10 @@ use_slot_answer([Reference<Learner> mut] learner, [Course] course, [i32] index, 
   }
   [vector<String>] taughtWords{slot_taught_list(learner, course)}
   [String] taught{slot_taught_text(taughtWords)}
-  [SlotGrade] grade{grade_slots(course, frame, fillers.view(), taught.view(), true)}
+  [SlotGrade mut] grade{grade_slots(course, frame, fillers.view(), taught.view(), true)}
+  if(pick.kind == use_frame_answer() && answer_asks_word(frame, hanzi)) {
+    grade = noun_answer_grade(grade, fillers.view(), hanzi)
+  }
   if(grade.verdict == slot_unsure()) {
     [TutorTurn mut] turn{slot_unsure_turn(learner, course, frame, hanzi, grade.reason.view(), sentence)}
     turn.answeredItem = slot_flag_item(frame)

@@ -28,11 +28,12 @@ write_slot_stem([/std/html/Writer mut] page, [Course] course, [StringView] frame
   page.endElement("div")
 }
 
-// The stem of the answer frame (TODO-6589): the question with its pinyin, then the answer with the placed word in its gap.
+// The stem of the answer frame (TODO-6589): the question with its pinyin, then the answer with the placed word in its gap. A
+// noun's question (TODO-6655) also names the word to answer with, which the frame does not show.
 [effects(heap_alloc)]
-write_answer_stem([/std/html/Writer mut] page, [Course] course, [Learner] learner, [StringView] frame, [StringView] fillers) {
+write_answer_stem([/std/html/Writer mut] page, [Course] course, [Learner] learner, [StringView] frame, [StringView] fillers,
+                  [StringView] hanzi) {
   [vector<String>] taughtWords{slot_taught_list(learner, course)}
-  [StringView] hanzi{list_piece(frame, " ", 1)}
   [String] question{answer_question(course, taughtWords, frame, hanzi)}
   open_tag(page, "p", "word")
   page.attribute("lang", "zh-Hans")
@@ -42,6 +43,11 @@ write_answer_stem([/std/html/Writer mut] page, [Course] course, [Learner] learne
   [UseSentence] spoken{UseSentence{[found] true, [words] question}}
   [String] pinyin{use_sentence_pinyin(course, spoken)}
   text_tag(page, "p", "muted", pinyin.view())
+  if(answer_asks_word(frame, hanzi)) {
+    [String mut] word{stringFrom("Answer with: ")}
+    word.appendString(slot_word_note(course, hanzi))
+    text_tag(page, "p", "muted", word.view())
+  }
   write_slot_stem(page, course, frame, fillers, "Answer the question using the given word: tap the word that fills the gap, or type your answer as a sentence or as one word.")
 }
 
@@ -162,7 +168,7 @@ write_use_question([/std/html/Writer mut] page, [Course] course, [Reference<Lear
       [SlotFramePick] pick{slot_frame_for_stage(learner, course, entry.hanzi.view(), use_stage(learner, entry.hanzi.view()))}
       [String] placed{slot_tiles_fillers(tiles, built.view())}
       if(pick.kind == use_frame_answer()) {
-        write_answer_stem(page, course, learner, pick.frame.view(), placed.view())
+        write_answer_stem(page, course, learner, pick.frame.view(), placed.view(), entry.hanzi.view())
       } else {
         write_slot_stem(page, course, pick.frame.view(), placed.view(), "Which words fit in the gaps? Tap one word for each gap, in order, or type the words separated by spaces.")
       }

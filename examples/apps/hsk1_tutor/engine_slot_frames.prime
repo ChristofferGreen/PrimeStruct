@@ -529,6 +529,15 @@ slot_tiles([Course] course, [vector<String>] taughtWords, [StringView] frame, [S
   if(sentence.openCount == 0 || sentence.fillerCount != sentence.openCount) {
     return(tiles)
   }
+  if(!list_has(frame, " ", hanzi)) {
+    // A noun's answer frame (`我 喝 _` for 茶, TODO-6655) asks for the word itself: it is the right tile, and the other word that
+    // fits the slot is a distractor there.
+    for([i32 mut] pos{0}; pos < sentence.tokens.count(); ++pos) {
+      if(sentence.isOpen[pos] == 1) {
+        sentence.tokens[pos] = hanzi.toOwned()
+      }
+    }
+  }
   [vector<String> mut] bank{vector<String>()}
   [i32] start{remainder_i32(order_seed(hanzi, turn), max_i32(taughtWords.count(), 1))}
   for([i32 mut] pos{0}; pos < sentence.tokens.count(); ++pos) {

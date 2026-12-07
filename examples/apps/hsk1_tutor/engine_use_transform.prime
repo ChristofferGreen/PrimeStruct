@@ -5,11 +5,15 @@
 //  * F, the answer: a question that asks for what goes after the word (你 喝 什么 ？). The learner answers with a sentence
 //    (我喝茶) or just the word (茶), by tapping the word or typing. It is graded as the slot frame `我 喝 _` with the slot
 //    grader (engine_slots.prime), so the open part follows the slot rules; an answer the rules cannot judge is unsure.
+//    A noun, person or place word gets F too (TODO-6655): the question names a met verb that a course sentence has right
+//    before the word (你 喝 什么 ？ for 茶, 你 去 哪儿 ？ for 学校), and the answer is the word itself: only the given word is
+//    right, a word the verb refuses is wrong with the rule's reason, and any other word is wrong because the question is
+//    about the given word. The frame is still `我 喝 _`; the word is not in it, which is how the grader tells the two apart.
 //  * G, the transform: a sentence (我喝茶。) to change into a question (我喝茶吗？), a negative (我不喝茶。) or a done action
 //    (我喝茶了。). It is graded against the accepted variants like the build frame, and its tiles are the words of the new
 //    sentence. Which change is asked follows the turn. A change is only asked when its little word (吗, 不 or 没, 了) is met.
 //
-// Words this does not cover yet (a noun answered with itself, particles) keep the frames they had.
+// G stays with verbs, and particles keep the frames they had.
 
 import /std/collections/*
 import /std/text/*
@@ -66,15 +70,48 @@ answer_frame([Course] course, [vector<String>] taughtWords, [StringView] hanzi) 
   return(frame)
 }
 
-// The word that fills the answer frame from the met words: the one the question is about.
+// The answer frame of a noun, person or place word (TODO-6655): `我 喝 _` for 茶, with the first met plain action
+// (`slot_plain_action`) that a course sentence has right before the word and whose frame the word fills right; empty when there
+// is none, and for pronouns, question words and time words. 有 and 没有 are left out: they take any thing, so 你 有 什么 ？ says
+// nothing about the word.
+[String effects(heap_alloc)]
+noun_answer_frame([Course] course, [vector<String>] taughtWords, [StringView] hanzi) {
+  if(!slot_noun_kind(course, hanzi) || slot_word_is(course, hanzi, textOf("pronoun question time particle action"))) {
+    return(String{})
+  }
+  [String] taught{slot_taught_text(taughtWords)}
+  for([i32 mut] n{0}; n < taughtWords.count(); ++n) {
+    [StringView] verb{taughtWords[n].view()}
+    if(slot_plain_action(course, verb) && !list_has(textOf("有 没有"), " ", verb) && pair_attested(course, verb, hanzi)) {
+      [String] frame{slot_join(textOf("我"), verb, textOf("_"), textOf(""), textOf(""))}
+      if(grade_slots(course, frame.view(), hanzi, taught.view(), true).verdict == slot_right()) {
+        return(frame)
+      }
+    }
+  }
+  return(String{})
+}
+
+// Whether the answer frame `frame` asks for the word `hanzi` itself (a noun's frame `我 喝 _` for 茶) rather than for what goes
+// after it (a verb's frame `我 喝 _` for 喝).
+[bool effects(none)]
+answer_asks_word([StringView] frame, [StringView] hanzi) {
+  return(!list_piece(frame, " ", 1).equals(hanzi))
+}
+
+// The word that fills the answer frame: the word itself for a noun's frame, else the one the met words give.
 [String effects(heap_alloc)]
 answer_filler([Course] course, [vector<String>] taughtWords, [StringView] frame, [StringView] hanzi) {
+  if(answer_asks_word(frame, hanzi)) {
+    return(hanzi.toOwned())
+  }
   [String] taught{slot_taught_text(taughtWords)}
   return(slot_valid_fillers(course, frame, taughtWords, taught.view(), hanzi))
 }
 
 // The question the answer frame answers, as words separated by spaces (你 喝 什么 ？); empty when the learner has not met the
 // words it needs. The question word follows what the frame's filler is: who for a person, where for a place, else what.
+// `hanzi` is the word practised: the frame's verb, or the noun the frame asks for.
 [String effects(heap_alloc)]
 answer_question([Course] course, [vector<String>] taughtWords, [StringView] frame, [StringView] hanzi) {
   [String] taught{slot_taught_text(taughtWords)}
@@ -92,13 +129,17 @@ answer_question([Course] course, [vector<String>] taughtWords, [StringView] fram
   if(!list_has(taught.view(), " ", asked.view())) {
     return(String{})
   }
-  return(slot_join(textOf("你"), hanzi, asked.view(), textOf("？"), textOf("")))
+  return(slot_join(textOf("你"), list_piece(frame, " ", 1), asked.view(), textOf("？"), textOf("")))
 }
 
-// The answer pick of `hanzi`: frame F with the slot frame it is graded as; `kind` is 0 when the word has none.
+// The answer pick of `hanzi`: frame F with the slot frame it is graded as; `kind` is 0 when the word has none. A verb gets its
+// own frame, a noun the frame of a verb before it (`noun_answer_frame`).
 [SlotFramePick effects(heap_alloc)]
 answer_pick([Course] course, [vector<String>] taughtWords, [StringView] hanzi) {
-  [String] frame{answer_frame(course, taughtWords, hanzi)}
+  [String mut] frame{answer_frame(course, taughtWords, hanzi)}
+  if(frame.count() == 0) {
+    frame = noun_answer_frame(course, taughtWords, hanzi)
+  }
   if(frame.count() == 0 || answer_question(course, taughtWords, frame.view(), hanzi).count() == 0) {
     return(SlotFramePick{})
   }
@@ -201,8 +242,31 @@ transform_instruction([i32] task) {
   return("Change the sentence to say it has already happened. Tap the words or type it.")
 }
 
+// The grade of an answer to a noun's answer question (TODO-6655): right only for the given word `hanzi`; a word the slot grader
+// refuses keeps its reason, and any other word is wrong because the question is about `hanzi`. The given word is offered as the
+// word that fits.
+[SlotGrade effects(heap_alloc)]
+noun_answer_grade([SlotGrade] grade, [StringView] filler, [StringView] hanzi) {
+  [SlotGrade mut] graded{SlotGrade{}}
+  if(filler.equals(hanzi)) {
+    return(graded)
+  }
+  graded.verdict = slot_wrong()
+  if(grade.verdict == slot_wrong()) {
+    graded.reason = grade.reason.view().toOwned()
+    graded.left = grade.left.view().toOwned()
+    graded.right = grade.right.view().toOwned()
+  } else {
+    graded.reason = stringFrom("The question is about the given word: answer with ")
+    graded.reason.appendBytes(hanzi.data, hanzi.count())
+    graded.reason.append(".")
+  }
+  graded.first = hanzi.toOwned()
+  return(graded)
+}
+
 // The typed or tapped answer to an answer question reduced to its filler: spaces, closing marks and a leading `我 喝` (or just
-// `喝`) are taken off, so 我喝茶, 我 喝 茶。 and 茶 all give 茶.
+// `喝`) are taken off, so 我喝茶, 我 喝 茶。 and 茶 all give 茶. `hanzi` is the frame's verb.
 [String effects(heap_alloc)]
 answer_fillers([StringView] answer, [StringView] hanzi) {
   [String] spaced{slot_typed_fillers(answer)}
