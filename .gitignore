@@ -13,7 +13,8 @@ screenshots/
 
 # Scratch/test files
 /Testing/
-primec_tests/Testing/
+primec_tests/
+.claude-run/
 *.psir
 test_conf*.cpp
 test_conf*.prime

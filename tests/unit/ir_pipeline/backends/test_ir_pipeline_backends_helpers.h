@@ -7,6 +7,14 @@
 #include <vector>
 
 #include "primec/ir/Ir.h"
+#include "primec/testing/TestScratch.h"
+
+// Build-local scratch directory for backend outputs; never the repo root.
+static inline std::filesystem::path irBackendScratchDir() {
+  const std::filesystem::path dir = primec::testing::testScratchPath("ir_pipeline_backends");
+  std::filesystem::create_directories(dir);
+  return dir;
+}
 
 static inline primec::IrModule makeReturnI32Module(int32_t value) {
   primec::IrModule module;

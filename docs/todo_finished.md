@@ -3005,6 +3005,7 @@ are left unarchived.
 | TODO-6865 | Split 6,289-line `NativeUiAppKit.mm` into cohesive AppKit units and extend `check_source_file_sizes.py` to... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6868 | Modularize 5,275-line `CMakeLists.txt` into per-subsystem files, remove tracked root `.psir` scratch files,... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6869 | Isolate or extract the HSK1 Mandarin tutor app and `docs/Hsk1*` docs out of the compiler repository | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6870 | Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 
 <!-- INDEX-END -->
 

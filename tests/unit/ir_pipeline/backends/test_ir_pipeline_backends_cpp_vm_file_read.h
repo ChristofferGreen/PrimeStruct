@@ -22,7 +22,7 @@ TEST_CASE("cpp-ir backend writes file read path") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -59,7 +59,7 @@ TEST_CASE("cpp-ir backend writes file write path") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -96,7 +96,7 @@ TEST_CASE("cpp-ir backend writes file append path") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -131,7 +131,7 @@ TEST_CASE("cpp-ir backend omits file io helpers when unused") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -169,7 +169,7 @@ TEST_CASE("cpp-ir backend writes f64 compare helpers") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -204,7 +204,7 @@ TEST_CASE("cpp-ir backend writes f64 arithmetic helpers") {
   function.instructions.push_back({primec::IrOpcode::ReturnF64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -241,7 +241,7 @@ TEST_CASE("cpp-ir backend writes f64 conversion helpers") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -279,7 +279,7 @@ TEST_CASE("cpp-ir backend omits i32 float conversion clamp helpers when unused")
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -318,7 +318,7 @@ TEST_CASE("cpp-ir backend writes u64 float conversion clamp helpers") {
   function.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -352,7 +352,7 @@ TEST_CASE("cpp-ir backend omits u64 float conversion clamp helpers when unused")
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -391,7 +391,7 @@ TEST_CASE("cpp-ir backend writes i64 float conversion clamp helpers") {
   function.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -425,7 +425,7 @@ TEST_CASE("cpp-ir backend omits i64 float conversion clamp helpers when unused")
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));

@@ -18,7 +18,7 @@ TEST_CASE("cpp-ir backend writes indirect local pointer paths") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -54,8 +54,8 @@ TEST_CASE("cpp-ir backend rejects dup and pop stack underflows via cfg verificat
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path outputPath = std::filesystem::current_path() / "primec_tests" /
-                                           "ir_backend_registry_dup_pop_underflow.cpp";
+  const std::filesystem::path outputPath =
+      irBackendScratchDir() / "ir_backend_registry_dup_pop_underflow.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_dup_pop_underflow.prime";
@@ -86,8 +86,8 @@ TEST_CASE("cpp-ir backend rejects arithmetic and io stack underflows via cfg ver
     function.instructions.push_back({primec::IrOpcode::ReturnVoid, 0});
     module.functions.push_back(function);
 
-    const std::filesystem::path outputPath = std::filesystem::current_path() / "primec_tests" /
-                                             "ir_backend_registry_stack_underflow_guards.cpp";
+    const std::filesystem::path outputPath =
+        irBackendScratchDir() / "ir_backend_registry_stack_underflow_guards.cpp";
     primec::IrBackendEmitOptions options;
     options.outputPath = outputPath.string();
     options.inputPath = "cpp_ir_backend_stack_underflow_guards.prime";
@@ -121,7 +121,7 @@ TEST_CASE("cpp-ir backend writes file io paths") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -164,7 +164,7 @@ TEST_CASE("cpp-ir backend writes file write u64 path") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -203,7 +203,7 @@ TEST_CASE("cpp-ir backend writes file write i32 path") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -243,7 +243,7 @@ TEST_CASE("cpp-ir backend writes file write i64 path") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -283,7 +283,7 @@ TEST_CASE("cpp-ir backend writes file write byte path") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -321,7 +321,7 @@ TEST_CASE("cpp-ir backend writes file write newline path") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -360,7 +360,7 @@ TEST_CASE("cpp-ir backend writes file write string path") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));

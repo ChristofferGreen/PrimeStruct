@@ -1,7 +1,7 @@
   function.instructions.push_back({primec::IrOpcode::ReturnF64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -38,7 +38,7 @@ TEST_CASE("glsl-ir backend writes narrowed f64 add source") {
   function.instructions.push_back({primec::IrOpcode::ReturnF64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -74,7 +74,7 @@ TEST_CASE("glsl-ir backend writes narrowed f64 sub source") {
   function.instructions.push_back({primec::IrOpcode::ReturnF64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -110,7 +110,7 @@ TEST_CASE("glsl-ir backend writes narrowed f64 mul source") {
   function.instructions.push_back({primec::IrOpcode::ReturnF64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -146,7 +146,7 @@ TEST_CASE("glsl-ir backend writes narrowed f64 div source") {
   function.instructions.push_back({primec::IrOpcode::ReturnF64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -181,7 +181,7 @@ TEST_CASE("glsl-ir backend writes narrowed f64 neg source") {
   function.instructions.push_back({primec::IrOpcode::ReturnF64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -217,7 +217,7 @@ TEST_CASE("glsl-ir backend writes narrowed f64 equality compare source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -253,7 +253,7 @@ TEST_CASE("glsl-ir backend writes narrowed f64 inequality compare source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -289,7 +289,7 @@ TEST_CASE("glsl-ir backend writes narrowed f64 less-than compare source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -325,7 +325,7 @@ TEST_CASE("glsl-ir backend writes narrowed f64 less-or-equal compare source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -361,7 +361,7 @@ TEST_CASE("glsl-ir backend writes narrowed f64 greater-than compare source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -397,7 +397,7 @@ TEST_CASE("glsl-ir backend writes narrowed f64 greater-or-equal compare source")
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -433,7 +433,7 @@ TEST_CASE("glsl-ir backend writes file-open-read stub source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -473,7 +473,7 @@ TEST_CASE("glsl-ir backend writes the built-in fma for the fused multiply-adds")
         {isF64 ? primec::IrOpcode::ReturnF64 : primec::IrOpcode::ReturnF32, 0});
     module.functions.push_back(function);
 
-    const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+    const std::filesystem::path dir = irBackendScratchDir();
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
     CHECK_FALSE(static_cast<bool>(ec));

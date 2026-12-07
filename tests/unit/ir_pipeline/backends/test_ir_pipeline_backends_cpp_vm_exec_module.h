@@ -34,7 +34,7 @@ TEST_CASE("ir serializer backend writes psir magic header") {
   CHECK(backend->requiresOutputPath());
 
   const primec::IrModule module = makeReturnI32Module(11);
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -63,7 +63,7 @@ TEST_CASE("cpp-ir backend writes C++ source") {
   CHECK(backend->requiresOutputPath());
 
   const primec::IrModule module = makeReturnI32Module(13);
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -100,7 +100,7 @@ TEST_CASE("cpp-ir backend writes u64 compare source with canonical bool literals
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -137,8 +137,7 @@ TEST_CASE("cpp-ir backend traps on empty non-entry function bodies") {
   helper.name = "/helper";
   module.functions.push_back(helper);
 
-  const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "cpp_ir_empty_helper.cpp";
+  const std::filesystem::path outputPath = irBackendScratchDir() / "cpp_ir_empty_helper.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_empty_helper.prime";
@@ -162,8 +161,7 @@ TEST_CASE("cpp-ir backend reports invalid entry index diagnostics") {
   function.instructions.push_back({primec::IrOpcode::ReturnVoid, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "unused_invalid_entry_index.cpp";
+  const std::filesystem::path outputPath = irBackendScratchDir() / "unused_invalid_entry_index.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_invalid_entry_index_error.prime";
@@ -190,7 +188,7 @@ TEST_CASE("cpp-ir backend guards file write string index at runtime") {
   module.functions.push_back(function);
 
   const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "guarded_file_write_string_index.cpp";
+      irBackendScratchDir() / "guarded_file_write_string_index.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_file_write_string_index_error.prime";
@@ -216,7 +214,7 @@ TEST_CASE("cpp-ir backend guards file open string index at runtime") {
   module.functions.push_back(function);
 
   const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "guarded_file_open_string_index.cpp";
+      irBackendScratchDir() / "guarded_file_open_string_index.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_file_open_string_index_error.prime";
@@ -241,8 +239,7 @@ TEST_CASE("cpp-ir backend reports call target range diagnostics") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "unused_call_target_range.cpp";
+  const std::filesystem::path outputPath = irBackendScratchDir() / "unused_call_target_range.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_call_target_range_error.prime";
@@ -267,8 +264,7 @@ TEST_CASE("cpp-ir backend reports jump target range diagnostics") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "unused_jump_target_range.cpp";
+  const std::filesystem::path outputPath = irBackendScratchDir() / "unused_jump_target_range.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_jump_target_range_error.prime";
@@ -293,7 +289,7 @@ TEST_CASE("cpp-ir backend reports unconditional jump target range diagnostics") 
   module.functions.push_back(function);
 
   const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "unused_unconditional_jump_target_range.cpp";
+      irBackendScratchDir() / "unused_unconditional_jump_target_range.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_unconditional_jump_target_range_error.prime";
@@ -317,8 +313,7 @@ TEST_CASE("cpp-ir backend reports unsupported opcode diagnostics") {
   function.instructions.push_back({primec::IrOpcode::ReturnVoid, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "unused_unsupported_opcode.cpp";
+  const std::filesystem::path outputPath = irBackendScratchDir() / "unused_unsupported_opcode.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_unsupported_opcode_error.prime";
@@ -343,8 +338,7 @@ TEST_CASE("cpp-ir backend guards print string index at runtime") {
   function.instructions.push_back({primec::IrOpcode::ReturnVoid, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "guarded_print_string_index.cpp";
+  const std::filesystem::path outputPath = irBackendScratchDir() / "guarded_print_string_index.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_print_string_index_error.prime";
@@ -370,8 +364,7 @@ TEST_CASE("cpp-ir backend guards string byte load index at runtime") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "guarded_string_byte_index.cpp";
+  const std::filesystem::path outputPath = irBackendScratchDir() / "guarded_string_byte_index.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_string_byte_index_error.prime";
@@ -398,7 +391,7 @@ TEST_CASE("cpp-ir backend writes f32 opcode helpers") {
   function.instructions.push_back({primec::IrOpcode::ReturnF32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -434,7 +427,7 @@ TEST_CASE("cpp-ir backend writes string byte load paths") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));

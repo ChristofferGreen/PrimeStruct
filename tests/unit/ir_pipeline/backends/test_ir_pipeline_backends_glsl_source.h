@@ -4,7 +4,7 @@ TEST_CASE("glsl-ir backend writes GLSL source") {
   CHECK(backend->requiresOutputPath());
 
   const primec::IrModule module = makeReturnI32Module(17);
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -40,7 +40,7 @@ TEST_CASE("glsl-ir backend writes loadstringbyte source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -75,7 +75,7 @@ TEST_CASE("glsl-ir backend writes pushi64 source for i32-range literals") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -110,7 +110,7 @@ TEST_CASE("glsl-ir backend writes i64 compare source for narrowed values") {
   function.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -147,7 +147,7 @@ TEST_CASE("glsl-ir backend writes i64 arithmetic source for narrowed values") {
   function.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -183,7 +183,7 @@ TEST_CASE("glsl-ir backend writes u64 compare source for narrowed values") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -220,7 +220,7 @@ TEST_CASE("glsl-ir backend writes u64 division source for narrowed values") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -259,7 +259,7 @@ TEST_CASE("glsl-ir backend writes i64/u64 to f32 conversion source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -294,7 +294,7 @@ TEST_CASE("glsl-ir backend writes f32 to i64 conversion source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -329,7 +329,7 @@ TEST_CASE("glsl-ir backend writes f32 to u64 conversion source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -366,7 +366,7 @@ TEST_CASE("glsl-ir backend writes f32/f64 passthrough conversion source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -404,7 +404,7 @@ TEST_CASE("glsl-ir backend writes i32/f64 narrowed conversion source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -442,7 +442,7 @@ TEST_CASE("glsl-ir backend writes i64/u64 to f64 narrowed conversion source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -482,7 +482,7 @@ TEST_CASE("glsl-ir backend writes f64 to i64/u64 narrowed conversion source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));

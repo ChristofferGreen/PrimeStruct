@@ -192,6 +192,9 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 - Debug builds go in `build-debug/`; release builds go in `build-release/`.
 - `compile_commands.json` is exported in each build directory on every configure.
 - Coverage artifacts live in `build-debug/coverage/` (`coverage.txt`, `html/`, and `PrimeStruct.profdata`).
+- Tests write their outputs under the build-local scratch root (`primec::testing::testScratchPath`,
+  `.primec_test_scratch/`), never into the checkout. `scripts/check_repo_hygiene.py` (ctest
+  `PrimeStruct_repo_hygiene`) fails on tracked scratch artifacts (`primec_tests/`, `*.psir`, `.DS_Store`).
 
 ## Semantics pipeline note
 - `Semantics::validate` pass order and ownership metadata are declared by

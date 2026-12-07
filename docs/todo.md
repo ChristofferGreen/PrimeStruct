@@ -222,7 +222,6 @@ of sync with them.
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
-| TODO-6870 | Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py` | ready | repo-architecture |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-6872 | Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`) | ready | repo-architecture |
 | TODO-6873 | Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints | ready | repo-architecture |
@@ -232,17 +231,20 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
+| TODO-6893 | `PrimeStruct_semantic_memory_trend` fails: imported-math and math-vector fixtures exceed their worst-peak RSS budgets | ready | semantic-memory |
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6870 (repo-architecture): Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py`
+- TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
+- TODO-6893 (semantic-memory): `PrimeStruct_semantic_memory_trend` fails on master; imported-math and math-vector fixtures exceed their RSS budgets
 
 ### Immediate Next 10
 
 1. TODO-5603
-2. TODO-6870
+2. TODO-6893
+3. TODO-6871
 
 ### Priority Lanes
 
@@ -265,7 +267,7 @@ of sync with them.
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
-- Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` in Ready Now), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871`, `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
+- Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
 
 ### Execution Queue
 
@@ -1705,20 +1707,17 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
 
-- [~] TODO-6870: Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py`
+- [ ] TODO-6893: `PrimeStruct_semantic_memory_trend` fails: imported-math and math-vector fixtures exceed their worst-peak RSS budgets
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-ad994ef592a88e83e), 2026-12-07
-  - created_at: 2026-12-06
-  - phase: Repo architecture moonshot — Phase 0 (hygiene)
-  - parallel_track: repo-architecture
-  - scope: Repo root currently tracks 67 generated `.cpp`/`.glsl` files under `primec_tests/` (because tests in `tests/unit/ir_pipeline/backends/` write to `std::filesystem::current_path() / "primec_tests"`) plus orphan `src/loc.sh` (duplicated by `scripts/lines_of_code.sh`). Redirect all tests using `current_path() / "primec_tests"` to the existing build-local scratch helper, remove tracked `primec_tests/` and `src/loc.sh`, tighten `.gitignore` for local scratch dirs (`.claude-run/`, `primec_tests/`), and add a CTest-registered `scripts/check_repo_hygiene.py` gate that fails on tracked scratch artifacts (`*.psir`, `.DS_Store`, `primec_tests/`). Coordinates with `TODO-6868` for root `*.psir` removal.
+  - created_at: 2026-12-07
+  - parallel_track: semantic-memory
+  - scope: On origin/master `05646a65e` (after TODO-6857 `Expr` compaction and TODO-6858 HIR), the release gate fails only `PrimeStruct_semantic_memory_trend`, deterministically (fails alone too, twice in a row). `check_semantic_memory_budget` reports `imported_math_body` ast-semantic 14139392 and semantic-product 15286272 (allowed <= 13365000), `math_vector` ast-semantic 15155200 (<= 13365000) and semantic-product 15990784 (<= 14175000), `math_vector_matrix` ast-semantic 16547840 (<= 13635000) and more. Policy: `benchmarks/semantic_memory_budget_policy.json`. The last green gate recorded in `docs/failing_tests.md` was 2026-12-02. Find the commit that raised peak RSS for these fixtures and cut the memory back (or, if the growth is a deliberate cost of the HIR/`Expr` work, rebaseline the policy with the measured reason in the same change).
+  - repro: `./scripts/compile.sh --release`, then `ctest --test-dir build-release --output-on-failure -R '^PrimeStruct_semantic_memory_(benchmark|trend)$'`; see `build-release/benchmarks/semantic_memory_artifacts/*/trend_stdout.txt`.
   - acceptance:
-    - zero tracked files remain under `primec_tests/` and `src/loc.sh` is removed
-    - `rg "primec_tests" tests/` returns no writes to repo-root `primec_tests`
-    - `scripts/check_repo_hygiene.py` passes and is registered in CTest
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: repo-root scratch cleanup, test scratch-path redirect, and hygiene check only; no compiler behavior changes.
+    - `PrimeStruct_semantic_memory_trend` passes in a full `./scripts/compile.sh --release` run
+    - any budget change in `benchmarks/semantic_memory_budget_policy.json` names the commit and the measured cause
+  - stop_rule: memory regression triage and fix (or justified rebaseline) for these fixtures only.
 
 - [ ] TODO-6871: Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
   - owner: ai

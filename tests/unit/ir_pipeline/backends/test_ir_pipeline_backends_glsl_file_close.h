@@ -13,7 +13,7 @@ TEST_CASE("glsl-ir backend writes file-close stub source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -49,7 +49,7 @@ TEST_CASE("glsl-ir backend writes file-flush stub source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -86,7 +86,7 @@ TEST_CASE("glsl-ir backend writes file-write-i32 stub source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -124,7 +124,7 @@ TEST_CASE("glsl-ir backend writes file-write-string stub source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -161,7 +161,7 @@ TEST_CASE("glsl-ir backend writes file-write-byte stub source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -197,7 +197,7 @@ TEST_CASE("glsl-ir backend writes address-of-local source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -235,7 +235,7 @@ TEST_CASE("glsl-ir backend writes load-indirect source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -276,7 +276,7 @@ TEST_CASE("glsl-ir backend writes store-indirect source") {
   function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(function);
 
-  const std::filesystem::path dir = std::filesystem::current_path() / "primec_tests";
+  const std::filesystem::path dir = irBackendScratchDir();
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   CHECK_FALSE(static_cast<bool>(ec));
@@ -315,7 +315,7 @@ TEST_CASE("glsl-ir backend reports emitter diagnostics") {
   module.functions.push_back(function);
 
   primec::IrBackendEmitOptions options;
-  options.outputPath = (std::filesystem::current_path() / "primec_tests" / "unused.glsl").string();
+  options.outputPath = (irBackendScratchDir() / "unused.glsl").string();
   options.inputPath = "glsl_ir_backend_error.prime";
   primec::IrBackendEmitResult result;
   std::string error;
@@ -337,7 +337,7 @@ TEST_CASE("glsl-ir backend reports print string index diagnostics") {
   module.functions.push_back(function);
 
   primec::IrBackendEmitOptions options;
-  options.outputPath = (std::filesystem::current_path() / "primec_tests" / "unused_print_index.glsl").string();
+  options.outputPath = (irBackendScratchDir() / "unused_print_index.glsl").string();
   options.inputPath = "glsl_ir_backend_print_string_index_error.prime";
   primec::IrBackendEmitResult result;
   std::string error;
@@ -360,7 +360,7 @@ TEST_CASE("spirv-ir backend reports emitter diagnostics") {
   module.functions.push_back(function);
 
   primec::IrBackendEmitOptions options;
-  options.outputPath = (std::filesystem::current_path() / "primec_tests" / "unused.spv").string();
+  options.outputPath = (irBackendScratchDir() / "unused.spv").string();
   options.inputPath = "spirv_ir_backend_error.prime";
   primec::IrBackendEmitResult result;
   std::string error;

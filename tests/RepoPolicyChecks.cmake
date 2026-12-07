@@ -641,3 +641,16 @@ add_test(
 )
 set_tests_properties(PrimeStruct_test_inventory PROPERTIES TIMEOUT 60)
 
+# TODO-6870: no generated scratch artifacts (primec_tests/, *.psir, .DS_Store, ...) are tracked by git.
+add_test(
+  NAME PrimeStruct_repo_hygiene
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_repo_hygiene.py
+          --root ${CMAKE_SOURCE_DIR}
+)
+set_tests_properties(PrimeStruct_repo_hygiene PROPERTIES TIMEOUT 60)
+add_test(
+  NAME PrimeStruct_repo_hygiene_self_test
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/scripts/test_check_repo_hygiene.py
+          --repo-root ${CMAKE_SOURCE_DIR}
+)
+set_tests_properties(PrimeStruct_repo_hygiene_self_test PROPERTIES TIMEOUT 60)
