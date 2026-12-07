@@ -2123,13 +2123,13 @@
           "kind": "sentence"
         },
         {
-          "text": "你们都是真好朋友！",
-          "words": "你们 都 是 真 好 朋友 ！",
-          "meaning": "You are all such good friends!",
-          "targets": "你们 都 是 真 好 朋友",
-          "patterns": "G-personal-pronoun G-ye-dou G-shi G-exclamation G-adverbial G-attributive",
-          "band": "medium",
-          "difficulty": 2,
+          "text": "你们都是好朋友！",
+          "words": "你们 都 是 好 朋友 ！",
+          "meaning": "You are all good friends!",
+          "targets": "你们 都 是 好 朋友",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-exclamation G-attributive",
+          "band": "short",
+          "difficulty": 1,
           "kind": "sentence"
         },
         {
