@@ -2781,6 +2781,7 @@ are left unarchived.
 | TODO-6386 | The markdown preview updates its page in place instead of reloading it on every edit | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6387 | Opening a markdown file costs 19 MB more than a plain text file before any preview | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6388 | The box view lays out for the width of the development area and again when it is resized | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6392 | `PrimeStruct_native_ui_appkit_scroll_independent` failed once in a full gate: the typed edit made a second... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6394 | `PrimeStruct_native_ui_appkit_smoke_open` failed once in a partial run and passed alone | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6395 | The finished-TODO index shows "-" as the finish date of blocks that carry `finished_at` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |

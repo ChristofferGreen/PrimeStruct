@@ -180,4 +180,30 @@ TEST_CASE("the depth limit refuses deep documents through wasm wasi") {
   CHECK_MESSAGE(failed <= 0, "depth case " << failed << " failed (tests/fixtures/json/depth.prime)");
 }
 
+// `/std/html` and `/std/json` both define a struct `Writer`: a program that imports both and writes `Writer` gets a
+// diagnostic naming the two paths instead of one of them, and the full path compiles.
+TEST_CASE("a Writer imported from both /std/html and /std/json needs its full path") {
+  const std::string imports = "import /std/html/*\nimport /std/json/*\n";
+  ScriptEngine engine;
+  const auto bare =
+      engine.compileSource("/writer_clash.prime",
+                           imports + "[int effects(heap_alloc)]\nmain() {\n  [Writer mut] "
+                                     "page{Writer{}}\n  page.beginElement(\"p\")\n"
+                                     "  return(0)\n}\n");
+  REQUIRE_FALSE(bare.valid());
+  CHECK(bare.diagnostics().find(
+            "import creates name conflict: Writer is exported by /std/html/Writer and "
+            "/std/json/Writer") != std::string::npos);
+  const auto full = engine.compileSource(
+      "/writer_full_path.prime",
+      imports +
+          "[int effects(heap_alloc)]\nmain() {\n  [/std/html/Writer mut] page{/std/html/Writer{}}\n"
+          "  page.beginElement(\"p\")\n  [/std/json/Writer mut] doc{/std/json/Writer{}}\n"
+          "  doc.beginObject()\n  doc.endObject()\n  return(0)\n}\n");
+  REQUIRE_MESSAGE(full.valid(), full.diagnostics());
+  const auto result = full.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 0);
+}
+
 TEST_SUITE_END();

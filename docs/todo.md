@@ -131,7 +131,6 @@ of sync with them.
 | TODO-6364 | `print` and `print_line` refuse a `String` or `StringView` | ready | print-text |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
 | TODO-6368 | The ACME client's bad-nonce retry is tested against an authority that rejects a nonce | ready | https-acme |
-| TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
@@ -212,6 +211,8 @@ of sync with them.
 | TODO-6931 | IR validation refuses a valid large function with "local-slot analysis exceeds supported limit" | ready | ir-validation |
 | TODO-6936 | A plain literal as the single positional argument of a brace constructor is not retyped to its field | ready | literal-inference |
 | TODO-6937 | An `f32` value initializes an `f64` binding without `convert` | ready | float-widening |
+| TODO-6938 | A bare type name in a stdlib module means the struct its own file imports | ready | name-resolution |
+| TODO-6939 | /std/web and /std/acme/client write `Writer` again | blocked | name-resolution |
 
 ### Ready Now
 
@@ -225,7 +226,7 @@ of sync with them.
 
 ### Priority Lanes
 
-- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is ready outside Ready Now; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is split: the user-side diagnostic is pinned, TODO-6938 (a stdlib module's `Writer` means its own import) is ready outside Ready Now and TODO-6939 (drop the full-path workaround) is blocked on it; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1)
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; TODO-6387 (fixed cost of a markdown window) landed with the cost recorded as AppKit's own; TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
@@ -367,20 +368,33 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a template instance and a namespace written in the source have the end of their definition; full release gate green
   - stop_rule: the end position of a definition; no per-statement spans.
 
-- [~] TODO-6391: A type name that two imported modules both define resolves to one of them without a diagnostic
+- [ ] TODO-6938: A bare type name in a stdlib module means the struct its own file imports
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-a7ee1835e611d3822), 2026-12-07
-  - created_at: 2026-12-02
-  - phase: Frontend (found by TODO-6348)
+  - created_at: 2026-12-07
+  - phase: Frontend (split from TODO-6391)
   - parallel_track: name-resolution
-  - scope: `/std/html` and `/std/json` each define a struct `Writer`. A program that imports both (`todo_web` does since it imports `/std/acme`, whose client imports `/std/json`) resolves every unqualified `Writer`, in the program and inside the stdlib modules, to the same one of the two, so `/std/web` (which means the html one) and `/std/acme/client` (the json one) each failed with `unknown method: /std/json/Writer/beginElement` or `unknown call target: beginObject`, or `Reference binding type mismatch`, depending on the order of the imports. TODO-6348 worked around it by writing `/std/html/Writer` and `/std/json/Writer` in full in the stdlib code and in the example. Make a name that is visible from two imported modules a diagnostic that names both paths at the use site (or resolve it in the module that wrote the name: imports of one module must not change what another module's names mean), and then drop the qualification where it was only a workaround.
+  - scope: `/std/html` and `/std/json` each define a struct `Writer`. A definition under `/std/...` resolves bare names through `stdlibScopedImportAliases` (src/semantics/TemplateMonomorphFinalOrchestration.cpp, `buildImportAliases`), the imports of every loaded module merged, and the validator's name resolution does the same, so when a program loads both modules every bare `Writer` in the stdlib means the same one of the two: `/std/web` (which imports `/std/html`) fails with `unknown call target: beginForm` or `Reference binding type mismatch` when `/std/acme/client` (which imports `/std/json`) is loaded too. Record the source file of each definition (the units of `ExpandedSource` already map the expanded text back to files) and the import lines of that file, and resolve a bare type name that more than one loaded module exports through the imports of the file that wrote it, in the template monomorph (`importedStructPath` and constructor resolution) and in the validator.
   - acceptance:
-    - a program that imports `/std/html/*` and `/std/json/*` and writes `[Writer mut] w{Writer{}}` gets a diagnostic naming `/std/html/Writer` and `/std/json/Writer`; the same program with the full path compiles
-    - a stdlib module that writes `Writer` means its own import whatever else the program imports (a test that imports `/std/web/*` and `/std/acme/manager/*` together)
+    - with the `/std/html/Writer` spellings in stdlib/std/web/web.prime reverted to `Writer`, a program that imports `/std/web/*` and `/std/acme/manager/*` compiles, and `todo_web` compiles with `--emit=vm --dump-stage ir_lowered`
+    - a test pins a program that imports both modules; the user-side conflict diagnostic of TODO-6391 is unchanged
     - full release gate green
-  - repro: a program with `import /std/html/*` and `import /std/json/*` that calls `page.beginElement("p")` on a `[Writer mut] page{Writer{}}`; or `todo_web` with the `/std/html/Writer` and `/std/json/Writer` spellings of TODO-6348 reverted to `Writer`.
-  - stop_rule: name lookup across imports; no new import syntax.
+  - stop_rule: bare type names in stdlib definitions; no new import syntax and no change to user-program resolution.
+  - repro: in stdlib/std/web/web.prime replace `/std/html/Writer` by `Writer`, then `primec --emit=vm --dump-stage ir_lowered` a program with `import /std/web/*`, `import /std/acme/manager/*` and `[int effects(heap_alloc)] main() { return(0) }`: `unknown call target: beginForm` in /std/web/Control/write.
+
+- [ ] TODO-6939: /std/web and /std/acme/client write `Writer` again
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6938
+  - created_at: 2026-12-07
+  - phase: Frontend (split from TODO-6391)
+  - parallel_track: name-resolution
+  - scope: TODO-6348 wrote `/std/html/Writer` in stdlib/std/web/web.prime and `/std/json/Writer` in stdlib/std/acme/client.prime as a workaround for the merged stdlib imports. Once TODO-6938 lands, write the bare `Writer` there again (the hsk1_tutor app's spellings belong to its own lane; tell its owner rather than edit them).
+  - acceptance:
+    - `rg -n "/std/(html|json)/Writer" stdlib` finds no workaround spelling
+    - `todo_web` and the web and ACME tests still compile and pass; full release gate green
+  - stop_rule: the workaround spellings in the two stdlib files.
+  - repro: `rg -n "/std/(html|json)/Writer" stdlib`.
 
 - [ ] TODO-6367: One real Let's Encrypt staging certificate is obtained and renewed on a public machine
   - owner: person
