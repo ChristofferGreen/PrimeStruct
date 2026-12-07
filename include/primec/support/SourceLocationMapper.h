@@ -47,6 +47,11 @@ public:
 
   void mapAndSortDiagnosticReportSpansToSourceUnits(
       DiagnosticSinkReport &report) const;
+  // The `at <line>:<column>` positions a message names in its text (a use-after-move says where the binding was moved)
+  // are, like its spans, positions of the merged source: rewrite each as a position of its own file, prefixed with
+  // that file when it is not `primaryFile`.
+  std::string mapMessageSourcePositions(const std::string &message,
+                                        const std::string &primaryFile) const;
 
   const SourceLocationMapperLookupStats &lookupStats() const;
 
@@ -90,5 +95,9 @@ void mapAndSortDiagnosticRecordsToSourceUnits(
 void mapAndSortDiagnosticReportSpansToSourceUnits(
     const ExpandedSource &source,
     DiagnosticSinkReport &report);
+
+std::string mapMessageSourcePositions(const ExpandedSource &source,
+                                      const std::string &message,
+                                      const std::string &primaryFile);
 
 } // namespace primec

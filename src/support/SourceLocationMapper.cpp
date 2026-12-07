@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <limits>
+#include <string_view>
 #include <tuple>
 #include <utility>
 
@@ -337,6 +338,81 @@ DiagnosticSpan SourceLocationMapper::mapDiagnosticSpanToSourceUnit(
   return mapped;
 }
 
+namespace {
+
+// The messages whose text names source positions as ` at <line>:<column>`.
+constexpr std::string_view MessagesWithSourcePositions[] = {"use-after-move: "};
+
+bool hasSourcePositionsInText(const std::string &message) {
+  for (const std::string_view prefix : MessagesWithSourcePositions) {
+    if (message.rfind(prefix, 0) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool isAsciiDigit(char c) {
+  return c >= '0' && c <= '9';
+}
+
+// Reads the digits at `pos` as a positive int; returns the position after them, or npos when there are none.
+std::size_t readPositiveInt(const std::string &text, std::size_t pos, int &out) {
+  const std::size_t start = pos;
+  long long value = 0;
+  while (pos < text.size() && isAsciiDigit(text[pos])) {
+    value = value * 10 + (text[pos] - '0');
+    if (value > std::numeric_limits<int>::max()) {
+      return std::string::npos;
+    }
+    ++pos;
+  }
+  if (pos == start || value <= 0) {
+    return std::string::npos;
+  }
+  out = static_cast<int>(value);
+  return pos;
+}
+
+} // namespace
+
+std::string SourceLocationMapper::mapMessageSourcePositions(const std::string &message,
+                                                            const std::string &primaryFile) const {
+  if (!hasSourcePositionsInText(message)) {
+    return message;
+  }
+  constexpr std::string_view marker = " at ";
+  std::string mapped;
+  mapped.reserve(message.size());
+  std::size_t copied = 0;
+  for (std::size_t at = message.find(marker); at != std::string::npos;
+       at = message.find(marker, at + marker.size())) {
+    const std::size_t lineStart = at + marker.size();
+    int line = 0;
+    int column = 0;
+    const std::size_t colon = readPositiveInt(message, lineStart, line);
+    if (colon == std::string::npos || colon >= message.size() || message[colon] != ':') {
+      continue;
+    }
+    const std::size_t end = readPositiveInt(message, colon + 1, column);
+    if (end == std::string::npos) {
+      continue;
+    }
+    const std::optional<SourceUnitLocation> location = mapExpandedSourceLocation(line, column);
+    if (!location.has_value()) {
+      continue;
+    }
+    mapped.append(message, copied, lineStart - copied);
+    if (!location->file.empty() && location->file != primaryFile) {
+      mapped += location->file + ":";
+    }
+    mapped += std::to_string(location->line) + ":" + std::to_string(location->column);
+    copied = end;
+  }
+  mapped.append(message, copied, std::string::npos);
+  return mapped;
+}
+
 void SourceLocationMapper::mapDiagnosticRecordSpansToSourceUnits(
     DiagnosticSinkRecord &record) const {
   if (record.hasPrimarySpan) {
@@ -345,6 +421,7 @@ void SourceLocationMapper::mapDiagnosticRecordSpansToSourceUnits(
   for (auto &related : record.relatedSpans) {
     related.span = mapDiagnosticSpanToSourceUnit(related.span);
   }
+  record.message = mapMessageSourcePositions(record.message, record.primarySpan.file);
 }
 
 void SourceLocationMapper::mapAndSortDiagnosticRecordsToSourceUnits(
@@ -401,6 +478,7 @@ void SourceLocationMapper::mapAndSortDiagnosticReportSpansToSourceUnits(
   for (auto &related : report.relatedSpans) {
     related.span = mapDiagnosticSpanToSourceUnit(related.span);
   }
+  report.message = mapMessageSourcePositions(report.message, report.primarySpan.file);
 }
 
 const SourceLocationMapperLookupStats &SourceLocationMapper::lookupStats()
@@ -473,6 +551,13 @@ void mapAndSortDiagnosticReportSpansToSourceUnits(
     DiagnosticSinkReport &report) {
   const std::lock_guard<std::mutex> lock(source.mapperCache.mutex);
   cachedMapperFor(source).mapAndSortDiagnosticReportSpansToSourceUnits(report);
+}
+
+std::string mapMessageSourcePositions(const ExpandedSource &source,
+                                      const std::string &message,
+                                      const std::string &primaryFile) {
+  const std::lock_guard<std::mutex> lock(source.mapperCache.mutex);
+  return cachedMapperFor(source).mapMessageSourcePositions(message, primaryFile);
 }
 
 } // namespace primec

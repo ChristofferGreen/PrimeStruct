@@ -129,7 +129,8 @@
   a local of the same name), and a loop body cannot move a binding from outside the
   loop unless it assigns it again before the next iteration. The diagnostic names the binding, where it moved and what
   to write instead: `use-after-move: row was moved at 9:13; assign row a new value before using it again, or keep a
-  copy before the move: [vector<i32> mut] kept{row}`. The builtin `vector<T>` `push` (method `a.push(b)` or
+  copy before the move: [vector<i32> mut] kept{row}` (the line and column of the move in its own file, written
+  `file:line:column` when the move is in another file than the use). The builtin `vector<T>` `push` (method `a.push(b)` or
   `push(a, b)`) is such an entry point: a named owner (an owning local or a `copy`/`move` parameter) is moved into the
   vector, while a borrowed parameter or a read-only view (a non-`mut` collection bound from a binding, field or
   element) owns nothing and is copied, so it stays usable. Why the move stays implicit rather than requiring

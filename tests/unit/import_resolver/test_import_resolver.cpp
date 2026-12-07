@@ -642,6 +642,146 @@ TEST_CASE("compile pipeline maps imported semantic diagnostics through source un
   CHECK(recordIt->relatedSpans[0].span.column == 1);
 }
 
+namespace {
+
+// A main file that imports a module before its use-after-move, and the module (TODO-6930).
+struct MovedAtProgram {
+  std::string mainPath;
+  std::string importedPath;
+};
+
+MovedAtProgram writeMovedAtProgram(const std::string &name,
+                                   const std::string &importedBody,
+                                   const std::string &mainResult) {
+  auto baseDir = importResolverPath(name);
+  std::filesystem::remove_all(baseDir);
+  std::filesystem::create_directories(baseDir);
+  MovedAtProgram program;
+  program.importedPath = writeFile(baseDir / "imported.prime",
+                                   "[i32 effects(none)]\n"
+                                   "helper() {\n"
+                                   "  return(1)\n"
+                                   "}\n"
+                                   "\n"
+                                   "[i32 effects(none)]\n"
+                                   "take([Box move] b) {\n"
+                                   "  return(b.v)\n"
+                                   "}\n" +
+                                       importedBody);
+  program.mainPath = writeFile(baseDir / "main.prime",
+                               "import<\"imported.prime\">\n"
+                               "[struct]\n"
+                               "Box() {\n"
+                               "  [i32] v{1}\n"
+                               "}\n"
+                               "\n"
+                               "[int effects(none)]\n"
+                               "main() {\n"
+                               "  [Box] a{Box{}}\n"
+                               "  [i32] n{take(move(a))}\n"
+                               "  return(" +
+                                   mainResult +
+                                   ")\n"
+                                   "}\n");
+  return program;
+}
+
+} // namespace
+
+TEST_CASE("compile pipeline names the move of a use-after-move by its line in its own file") {
+  const MovedAtProgram program =
+      writeMovedAtProgram("source_diagnostics_moved_at", "", "a.v + n + helper()");
+  primec::Options options = diagnosticPipelineOptions(program.mainPath);
+  primec::CompilePipelineOutput output;
+  primec::CompilePipelineDiagnosticInfo diagnostics;
+  primec::CompilePipelineErrorStage errorStage = primec::CompilePipelineErrorStage::None;
+  std::string error;
+  CHECK_FALSE(primec::runCompilePipeline(options, output, errorStage, error, &diagnostics));
+  CHECK(errorStage == primec::CompilePipelineErrorStage::Semantic);
+  CHECK(error.find("use-after-move: a was moved at 10:21;") != std::string::npos);
+  CHECK(diagnostics.message.find("use-after-move: a was moved at 10:21;") != std::string::npos);
+  REQUIRE(diagnostics.hasPrimarySpan);
+  CHECK(diagnostics.primarySpan.file == absolutePathText(program.mainPath));
+  CHECK(diagnostics.primarySpan.line == 11);
+}
+
+TEST_CASE("compile pipeline names a move inside an imported module by its own line") {
+  const MovedAtProgram program = writeMovedAtProgram("source_diagnostics_moved_at_imported",
+                                                     "\n"
+                                                     "[i32 effects(none)]\n"
+                                                     "twice() {\n"
+                                                     "  [Box] c{Box{}}\n"
+                                                     "  [i32] n{take(move(c))}\n"
+                                                     "  return(c.v + n)\n"
+                                                     "}\n",
+                                                     "n + helper() + twice()");
+  primec::Options options = diagnosticPipelineOptions(program.mainPath);
+  primec::CompilePipelineOutput output;
+  primec::CompilePipelineDiagnosticInfo diagnostics;
+  primec::CompilePipelineErrorStage errorStage = primec::CompilePipelineErrorStage::None;
+  std::string error;
+  CHECK_FALSE(primec::runCompilePipeline(options, output, errorStage, error, &diagnostics));
+  CHECK(errorStage == primec::CompilePipelineErrorStage::Semantic);
+  const auto recordIt =
+      std::find_if(diagnostics.records.begin(),
+                   diagnostics.records.end(),
+                   [](const primec::DiagnosticSinkRecord &record) {
+                     return record.message.rfind("use-after-move: c was moved at", 0) == 0;
+                   });
+  REQUIRE(recordIt != diagnostics.records.end());
+  CHECK(recordIt->message.find("use-after-move: c was moved at 14:21;") == 0);
+  REQUIRE(recordIt->hasPrimarySpan);
+  CHECK(recordIt->primarySpan.file == absolutePathText(program.importedPath));
+  CHECK(recordIt->primarySpan.line == 15);
+}
+
+TEST_CASE("source mapper rewrites the positions a use-after-move message names") {
+  primec::ExpandedSource expanded;
+  const auto addUnit = [&](std::size_t id, const std::string &path, int firstLine, int lastLine) {
+    expanded.units.push_back(primec::SourceUnit{
+        .id = id,
+        .kind = id == 0 ? primec::SourceUnitKind::Primary : primec::SourceUnitKind::Import,
+        .displayPath = path,
+        .moduleKey = path,
+        .flattenedStartLine = firstLine,
+        .flattenedStartColumn = 1,
+        .flattenedEndLine = lastLine,
+        .flattenedEndColumn = 80,
+        .originalStartLine = 1,
+        .originalStartColumn = 1,
+    });
+    expanded.segments.push_back(primec::SourceSegment{
+        .unitId = id,
+        .flattenedStartLine = firstLine,
+        .flattenedStartColumn = 1,
+        .flattenedEndLine = lastLine,
+        .flattenedEndColumn = 80,
+        .originalStartLine = 1,
+        .originalStartColumn = 1,
+    });
+  };
+  addUnit(0, "main.prime", 1, 5);
+  addUnit(1, "imported.prime", 6, 10);
+  primec::SourceLocationMapper mapper(expanded);
+
+  CHECK(mapper.mapMessageSourcePositions("use-after-move: a was moved at 7:3; assign a",
+                                         "imported.prime") ==
+        "use-after-move: a was moved at 2:3; assign a");
+  CHECK(mapper.mapMessageSourcePositions("use-after-move: a was moved at 7:3; assign a",
+                                         "main.prime") ==
+        "use-after-move: a was moved at imported.prime:2:3; assign a");
+  CHECK(mapper.mapMessageSourcePositions(
+            "use-after-move: a (moved in an earlier loop iteration) at 4:9; assign a",
+            "main.prime") ==
+        "use-after-move: a (moved in an earlier loop iteration) at 4:9; assign a");
+  // Only messages that name positions in their text are rewritten, and a position outside the source stays.
+  CHECK(mapper.mapMessageSourcePositions("unknown call target: f at 7:3", "main.prime") ==
+        "unknown call target: f at 7:3");
+  CHECK(mapper.mapMessageSourcePositions("use-after-move: a was moved at 99:1; assign a",
+                                         "main.prime") ==
+        "use-after-move: a was moved at 99:1; assign a");
+}
+
 TEST_CASE("semantic unknown-call stability contract exposes mapped notes") {
   auto baseDir = importResolverPath("source_diagnostics_semantic_stability");
   std::filesystem::remove_all(baseDir);

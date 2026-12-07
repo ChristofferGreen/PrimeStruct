@@ -589,6 +589,9 @@ static bool runCompilePipelineRound(const Options &options,
     }
     mapAndSortDiagnosticReportSpansToSourceUnits(importStage.expandedSource,
                                                  semanticDiagnosticInfo);
+    // The message may name positions in its text (where a binding was moved): map them like the spans.
+    error = mapMessageSourcePositions(
+        importStage.expandedSource, error, semanticDiagnosticInfo.primarySpan.file);
     return failPipeline(CompilePipelineErrorStage::Semantic, error, semanticDiagnosticInfo);
   }
   if (benchmarkSemanticPhaseCountersPtr != nullptr) {
