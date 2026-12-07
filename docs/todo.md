@@ -1628,9 +1628,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
 
-- [ ] TODO-6903: The token-tree operator pass copies each nested group once per nesting level and the rest of a sequence per split literal
+- [~] TODO-6903: The token-tree operator pass copies each nested group once per nesting level and the rest of a sequence per split literal
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-aee11aff1ddf6fe48), 2026-12-07
   - created_at: 2026-12-07
   - parallel_track: semantic-memory
   - scope: After the 2026-12-07 token-tree memory fix the text filter's heap peak for one stdlib module is still about 18 to 25 times the string filter it replaced (measured with `TextFilterPipeline::apply` on `stdlib/std/math/vector.prime`, 9,241 bytes: 835,712 bytes over the starting heap, against 46,816 for the string filter at `3ddb16a69`; `matrix.prime`: 1,248,400 against 49,472). The "operators" round alone adds about 400 KB for `matrix.prime`: `parsePrimaryExpression` and `extendPostfixChain` (`src/text_filter/TextFilterOperators.cpp`) deep-copy each paren, bracket and brace group (`parenCopy`, `groupCopy`, `braceCopy`, `armsCopy`) before rewriting its children, so a group nested `d` deep is alive in `d` copies at once, and a failed expression parse throws the rewritten copy away and rewrites the group again from the original. `parseExpressionWithPrecedence` copies the whole rest of the sequence into `syntheticNodes` for every `a -1` or `a /b` split, which is quadratic in a long sequence. The envelope pass also keeps the input tree and the output tree alive together. Make the passes consume their input (move nodes, rewrite each group once) instead of copying.
