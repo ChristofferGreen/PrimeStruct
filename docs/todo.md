@@ -1477,9 +1477,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: element lifecycle of array locals; array fields are done.
   - repro: `[struct] Note { [String mut] text{String{}} [i32] id{1} }`, `main` with `effects(heap_alloc, io_out)`: `[u64] before{stringHeapBytesInUse()}`, then in an `if(true)` block `[array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcdefgh")}}}`, `[array<Note> mut] b{a}`, `b[0].text = stringFrom("xy")`, `print_line(a[0].text.count())`; after the block `print_line(convert<i32>(stringHeapBytesInUse() - before))`, with `primec --emit=vm` (prints 2 and 32).
 
-- [ ] TODO-6944: A definition that returns an `array<T>` of structs is rejected on the VM
+- [~] TODO-6944: A definition that returns an `array<T>` of structs is rejected on the VM
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a9afba5f513987d57), 2026-12-07
   - created_at: 2026-12-07
   - phase: Found while implementing TODO-6806 (array-of-struct copies)
   - parallel_track: array-values
