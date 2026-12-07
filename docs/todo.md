@@ -1504,9 +1504,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
 
-- [ ] TODO-6898: The session mix still picks the use sentence twice
+- [~] TODO-6898: The session mix still picks the use sentence twice
   - owner: ai
   - status: ready
+  - claimed_by: agent-6591 (worktree-agent-a910c9576b3986b58), 2026-12-07
   - created_at: 2026-12-07
   - phase: HSK 1 tutor sentence practice (found finishing TODO-6897)
   - parallel_track: hsk1-tutor
