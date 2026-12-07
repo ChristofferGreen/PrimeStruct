@@ -206,4 +206,17 @@ TEST_CASE("a Writer imported from both /std/html and /std/json needs its full pa
   CHECK(result.exitCode == 0);
 }
 
+// A stdlib file means the `Writer` it imports itself: /std/web writes the html `Writer` and /std/acme/client the json
+// one, bare, and a program that loads both modules compiles.
+TEST_CASE("stdlib modules that import different Writers load together") {
+  ScriptEngine engine;
+  const auto script = engine.compileSource("/web_and_acme.prime",
+                                           "import /std/web/*\nimport /std/acme/manager/*\n[int "
+                                           "effects(heap_alloc)]\nmain() {\n  return(0)\n}\n");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 0);
+}
+
 TEST_SUITE_END();

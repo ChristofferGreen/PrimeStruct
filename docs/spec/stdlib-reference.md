@@ -2059,6 +2059,12 @@ main() {
 }
 ```
 
+Inside the stdlib a bare type name means the definition its own file imports: `/std/web` imports `/std/html` and
+writes `Writer`, `/std/acme/client` imports `/std/json` and writes `Writer`, and a program that loads both modules
+compiles. When more than one loaded module exports a bare type name used in a stdlib definition, and no namespace
+around the definition defines it, the compiler gives it the full path of the one module the definition's file imports
+(src/pipeline/StdlibBareTypeNames.cpp, run after parsing). Names in user files resolve as before.
+
 ### Whole files by path (`/std/file_path`)
 
 `import /std/file_path/*` provides `readAll(path, out)`, which replaces the `String` `out` with every byte of the file

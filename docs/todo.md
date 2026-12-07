@@ -216,8 +216,7 @@ of sync with them.
 | TODO-6972 | A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted | ready | float-widening |
 | TODO-6973 | A struct field given a value of another numeric type fails only in VM lowering | ready | float-widening |
 | TODO-6974 | An `f64` and an `f32` operand of a builtin operator fail only in VM lowering | ready | float-widening |
-| TODO-6938 | A bare type name in a stdlib module means the struct its own file imports | ready | name-resolution |
-| TODO-6939 | /std/web and /std/acme/client write `Writer` again | blocked | name-resolution |
+| TODO-6939 | /std/web and /std/acme/client write `Writer` again | ready | name-resolution |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-6941 | A plain float literal where an `f64` is expected keeps the bits of an `f32` | ready | float-literals |
 | TODO-6943 | `File<Mode>` cannot be opened by a path built at run time | ready | file-surface |
@@ -234,7 +233,7 @@ of sync with them.
 
 ### Priority Lanes
 
-- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is split: the user-side diagnostic is pinned, TODO-6938 (a stdlib module's `Writer` means its own import) is ready outside Ready Now and TODO-6939 (drop the full-path workaround) is blocked on it; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is split: the user-side diagnostic is pinned, TODO-6938 (a stdlib module's `Writer` means its own import) landed and TODO-6939 (drop the full-path workaround) is ready; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1)
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; TODO-6387 (fixed cost of a markdown window) landed with the cost recorded as AppKit's own; TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
@@ -387,26 +386,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a template instance and a namespace written in the source have the end of their definition; full release gate green
   - stop_rule: the end position of a definition; no per-statement spans.
 
-- [~] TODO-6938: A bare type name in a stdlib module means the struct its own file imports
+- [~] TODO-6939: /std/web and /std/acme/client write `Writer` again
   - owner: ai
   - status: ready
   - claimed_by: lang-b (worktree-agent-ae7b17161ff0c332a), 2026-12-07
-  - created_at: 2026-12-07
-  - phase: Frontend (split from TODO-6391)
-  - parallel_track: name-resolution
-  - scope: `/std/html` and `/std/json` each define a struct `Writer`. A definition under `/std/...` resolves bare names through `stdlibScopedImportAliases` (src/semantics/TemplateMonomorphFinalOrchestration.cpp, `buildImportAliases`), the imports of every loaded module merged, and the validator's name resolution does the same, so when a program loads both modules every bare `Writer` in the stdlib means the same one of the two: `/std/web` (which imports `/std/html`) fails with `unknown call target: beginForm` or `Reference binding type mismatch` when `/std/acme/client` (which imports `/std/json`) is loaded too. Record the source file of each definition (the units of `ExpandedSource` already map the expanded text back to files) and the import lines of that file, and resolve a bare type name that more than one loaded module exports through the imports of the file that wrote it, in the template monomorph (`importedStructPath` and constructor resolution) and in the validator.
-  - acceptance:
-    - with the `/std/html/Writer` spellings in stdlib/std/web/web.prime reverted to `Writer`, a program that imports `/std/web/*` and `/std/acme/manager/*` compiles, and `todo_web` compiles with `--emit=vm --dump-stage ir_lowered`
-    - a test pins a program that imports both modules; the user-side conflict diagnostic of TODO-6391 is unchanged
-    - full release gate green
-  - stop_rule: bare type names in stdlib definitions; no new import syntax and no change to user-program resolution.
-  - repro: in stdlib/std/web/web.prime replace `/std/html/Writer` by `Writer`, then `primec --emit=vm --dump-stage ir_lowered` a program with `import /std/web/*`, `import /std/acme/manager/*` and `[int effects(heap_alloc)] main() { return(0) }`: `unknown call target: beginForm` in /std/web/Control/write.
-
-- [~] TODO-6939: /std/web and /std/acme/client write `Writer` again
-  - owner: ai
-  - status: blocked
-  - claimed_by: lang-b (worktree-agent-ae7b17161ff0c332a), 2026-12-07
-  - blocked_on: TODO-6938
   - created_at: 2026-12-07
   - phase: Frontend (split from TODO-6391)
   - parallel_track: name-resolution

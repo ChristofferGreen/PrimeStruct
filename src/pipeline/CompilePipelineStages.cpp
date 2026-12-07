@@ -2,6 +2,7 @@
 #include "primec/support/CompileContext.h"
 
 #include "../frontend/ExpandedSourceBuilder.h"
+#include "StdlibBareTypeNames.h"
 
 #include "primec/ast/AstMemory.h"
 #include "primec/ast/AstPrinter.h"
@@ -500,6 +501,7 @@ bool runCompilePipelineParseStage(const Options &options,
   }
 
   out.program.sourceImports = preParseStage.sourceImports;
+  qualifyStdlibBareTypeNames(out.program, expandedSource);
   return true;
 }
 

@@ -32,6 +32,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_SOURCE_DIR}/src/pipeline/ModuleInterface.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/ProgramOutline.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/CompilePipelineStages.cpp
+  ${CMAKE_SOURCE_DIR}/src/pipeline/StdlibBareTypeNames.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/IrBackendProfiles.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/IrInliner.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/IrFmaExpansion.cpp
