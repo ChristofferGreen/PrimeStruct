@@ -138,6 +138,28 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
+| TODO-6946 | Wire the first 10 unlinked HSK 3.0 L1 grammar points into lessons, skills, items and group patterns | ready | hsk1-tutor |
+| TODO-6947 | Wire the remaining 9 unlinked HSK 3.0 L1 grammar points so 51/51 grammar points are taught and practised | ready | hsk1-tutor |
+| TODO-6948 | Expand stories for word groups 1 to 15 into 15-25 line graded dialogues/narratives with 4-5 questions each | ready | hsk1-tutor |
+| TODO-6949 | Expand stories for word groups 16 to 29 into 15-25 line graded dialogues/narratives with 4-5 questions each | ready | hsk1-tutor |
+| TODO-6950 | Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios | ready | hsk1-tutor |
+| TODO-6951 | Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice | blocked | hsk1-tutor |
+| TODO-6952 | Expand picture-frame imageFillers, rebalance slot templates, add difficulty-4 checks and fix remaining item leaks | ready | hsk1-tutor |
+| TODO-6953 | Expand cultural/pragmatic usage notes and in-course confusable character groups with targeted contrast drills | ready | hsk1-tutor |
+| TODO-6954 | Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls | ready | hsk1-tutor |
+| TODO-6955 | Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard | ready | hsk1-tutor |
+| TODO-6956 | Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement) | ready | hsk1-tutor |
+| TODO-6957 | Fix Tutor feedback-vs-next-question rhythm, missing session Close button, keyboard shortcuts and `/own` IME guard | ready | hsk1-tutor |
+| TODO-6958 | Upgrade Story Reader UX with non-reflowing tap popover, `/word` links and persistent multi-question feedback | ready | hsk1-tutor |
+| TODO-6959 | Redesign `/words` (single search, status filters, clickable Hanzi, mobile cards) and learner-facing `/progress` + session end | ready | hsk1-tutor |
+| TODO-6960 | Prevent learner state data loss (writeFileAtomic errors, corrupt-file quarantine) and fix `POST /import` 413 | ready | hsk1-tutor |
+| TODO-6961 | Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard) | ready | hsk1-tutor |
+| TODO-6962 | Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations) | ready | hsk1-tutor |
+| TODO-6963 | Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift | ready | hsk1-tutor |
+| TODO-6964 | Add authentic HSK 1 real-world reading artifacts (chat threads, menus, signs, schedules, receipts) across regions | ready | hsk1-tutor |
+| TODO-6965 | Track all 246 official recognition characters in `points.json` and add component/radical grouping drills | ready | hsk1-tutor |
+| TODO-6966 | Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check | ready | hsk1-tutor |
+| TODO-6967 | Add passwordless cross-device sync code (and QR link) so learners can seamlessly switch phone and desktop | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
@@ -239,6 +261,7 @@ of sync with them.
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
+- HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6946`, `TODO-6947` 19 unlinked grammar points; `TODO-6948`, `TODO-6949` 15-25 line graded stories; `TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code), and engineering hardening (`TODO-6960` data-loss, import validation & 413 fix; `TODO-6961` `app.view`/stroke cache/no export polling/async save/`fsrs_log` guard; `TODO-6962` HTTP security; `TODO-6963` native engine/route tests & validator speed/consolidation). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
 
 ### Execution Queue
 
@@ -612,6 +635,291 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a reviewer signs the tags off or lists corrections
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
+
+- [ ] TODO-6946: Wire the first 10 unlinked HSK 3.0 L1 grammar points into lessons, skills, items and group patterns
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first content (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: 19 of 51 official HSK 3.0 Level 1 grammar points in `examples/apps/hsk1_tutor/course/points.json` are inventoried only—never linked to any lesson, item or group pattern. Wire the first 10 core structural points (`G-keyi` 可以, `G-buyao` 不要, `G-le-change` sentence-final 了, `G-zai-again` 再, `G-ordinal` 第, `G-affirm-neg-question`, `G-imperative`, `G-exclamation`, `G-prep-object` 和/对, `G-parallel-clause` 也/还) by binding each to its skill in `course/points.json`, adding lesson coverage in `course/lessons.json`, adding check/remediation/withheld items in `course/items_*.json` (within course vocabulary scope), and tagging matching sentences in `course/groups.json`.
+  - acceptance:
+    - all 10 named grammar points have a skill binding, lesson coverage, at least 2 check items + 1 remediation item + 1 withheld item, and tagged group sentences
+    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors and `/coverage` reflects the updated linked grammar count
+  - stop_rule: first 10 unlinked grammar points only; the remaining 9 are TODO-6947.
+
+- [ ] TODO-6947: Wire the remaining 9 unlinked HSK 3.0 L1 grammar points so 51/51 grammar points are taught and practised
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first content (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: wire the remaining 9 unlinked `kind: "grammar"` entries in `examples/apps/hsk1_tutor/course/points.json` (including `G-time-measure`, `G-prefix`, and the other 7 not covered by TODO-6946) into `course/points.json` (skill binding), `course/lessons.json`, `course/items_*.json`, and `course/groups.json` sentence `patterns` so every official HSK 3.0 L1 grammar point is actively taught and tested.
+  - acceptance:
+    - 51 of 51 `kind: "grammar"` entries in `course/points.json` are linked in lessons, items, and group patterns with zero inventoried-only grammar gaps
+    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors
+  - stop_rule: remaining 9 unlinked grammar points only.
+
+- [ ] TODO-6948: Expand stories for word groups 1 to 15 into 15-25 line graded dialogues/narratives with 4-5 questions each
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first content (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: current stories in `examples/apps/hsk1_tutor/course/groups.json` average only 7.4 very short lines (~50-80 characters), which is too brief for real comprehensible input and future audio/video adaptation. Expand the stories for groups 1 to 15 into coherent 15-25 line graded dialogues or mini-narratives (with explicit speaker/scene continuity where natural) strictly using each group's cumulative vocabulary scope (plus existing allowed borrows), and expand each group to 4-5 varied comprehension questions (mixing choice and typed).
+  - acceptance:
+    - every group 1 to 15 in `course/groups.json` has 15 to 25 story lines and 4 to 5 comprehension questions within cumulative group scope
+    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors
+  - stop_rule: groups 1 to 15 only; groups 16 to 29 are TODO-6949.
+
+- [ ] TODO-6949: Expand stories for word groups 16 to 29 into 15-25 line graded dialogues/narratives with 4-5 questions each
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first content (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: expand the stories for groups 16 to 29 in `examples/apps/hsk1_tutor/course/groups.json` into coherent 15-25 line graded dialogues or mini-narratives strictly within each group's cumulative vocabulary scope, with 4-5 comprehension questions (choice and typed) per group, giving learners sustained HSK 1 reading fluency and clean scripts for future AI audio and video.
+  - acceptance:
+    - every group 16 to 29 in `course/groups.json` has 15 to 25 story lines and 4 to 5 comprehension questions within cumulative group scope
+    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors
+  - stop_rule: groups 16 to 29 only.
+
+- [ ] TODO-6950: Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first content (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: 0 of 15 official `kind: "task"` entries in `examples/apps/hsk1_tutor/course/points.json` are linked in lessons or items, and only 4 single-turn static `roleplay` items exist (`A4-c2`, `A4-w1..w3`). Add a multi-turn text dialogue/roleplay schema, loader/validator, engine, and web UI (3 to 5 turns per scenario, grading each learner turn via accepted variants and `engine_slots.prime`, with natural reply branching or detail variation across turns and no-JS POST support), and author the first 7 HSK 3.0 communicative task scenarios linked to their `points.json` task IDs.
+  - acceptance:
+    - a learner can complete a 3-5 turn text roleplay scenario end-to-end with per-turn grading and feedback, with or without JavaScript
+    - 7 of 15 `kind: "task"` entries in `course/points.json` are linked to validated multi-turn scenarios
+    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeed
+  - stop_rule: multi-turn engine plus first 7 tasks; remaining 8 tasks are TODO-6951.
+
+- [ ] TODO-6951: Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6950
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first content (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: author the remaining 8 multi-turn text roleplay scenarios (3 to 5 turns each, strictly within HSK 1 vocabulary) using the TODO-6950 scenario format and link them to the remaining `kind: "task"` entries in `examples/apps/hsk1_tutor/course/points.json` so all 15 official communicative tasks are practised and surfaced in `/coverage`.
+  - acceptance:
+    - 15 of 15 `kind: "task"` entries in `course/points.json` are linked to validated multi-turn scenarios
+    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors
+  - stop_rule: remaining 8 communicative task scenarios only.
+
+- [ ] TODO-6952: Expand picture-frame imageFillers, rebalance slot templates, add difficulty-4 checks and fix remaining item leaks
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first content (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: close four high-impact content depth gaps in the existing sentence/item bank: (1) expand `imageFillers` in `course/vocabulary.json` from 7 words (`吃 喝 听 买 唱 穿 读`) to all eligible action/noun words that pair cleanly with the 124 illustrated concrete words so Frame I triggers broadly; (2) expand `course/templates.json` so every non-particle/non-preposition category has at least 3 varied templates instead of 15 categories having only 1 while `person` dominates 27/33; (3) add difficulty-4 `check` items (currently 0 check items are difficulty >= 4) so Level 4-to-5 transfer has genuine stretch items; (4) audit and fix remaining leaks/issues from `examples/apps/hsk1_tutor/docs/Hsk1ItemReview.md` (such as `C2-c1` reusing lesson 15's exact example `明天上午九点，我在学校。`).
+  - acceptance:
+    - `imageFillers` covers at least 30 vocabulary entries across the illustrated words, every non-particle/preposition template category has at least 3 templates, at least 12 difficulty-4 check items exist across branches, and `C2-c1` plus any remaining `Hsk1ItemReview.md` must-fix leaks are resolved
+    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors
+  - stop_rule: content depth pass on `vocabulary.json`, `templates.json`, and `items_*.json` only.
+
+- [ ] TODO-6953: Expand cultural/pragmatic usage notes and in-course confusable character groups with targeted contrast drills
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first content (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: only 11 words in `course/usage.json` currently carry a `register`/pragmatic note (mostly basic greetings), and `course/confusables.json` has only 6 groups (3 look-alike, 3 sound-alike). Add practical cultural/pragmatic notes in `course/usage.json` for everyday HSK 1 social contexts (age/kinship `岁`/`家`/`口`, money/shopping `块`/`元`/`多少`, dining/hosting `请`/`吃`/`喝`, time/politeness hedges `一下`/`一点儿`), expand `course/confusables.json` to cover all valid in-course look-alike and sound-alike character pairs among the 250 course characters (e.g., `午/牛`, `日/白`, `天/大`, `米/来`, `喝/渴`-free in-course pairs, `子/字`, `几/儿`, `电/田`-free in-course pairs, `八/入`-free in-course pairs), and trigger a targeted confusable-contrast follow-up in the Tutor when a learner misses a character belonging to a confusable group.
+  - acceptance:
+    - `course/usage.json` includes at least 25 pragmatic/register notes and `course/confusables.json` covers all verified in-course look-alike and sound-alike pairs (validated against the 250 course characters)
+    - missing a word whose character is in a confusable group surfaces its confusable contrast in Tutor feedback or probe options
+    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeed
+  - stop_rule: pragmatic notes, in-course confusable groups, and Tutor contrast hook only; no out-of-course characters added.
+
+- [ ] TODO-6954: Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first UX (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: `examples/apps/hsk1_tutor/web_strokes.prime` currently plays only a passive SVG animation via one Play button, with no interactive writing practice or controls. Add progressive-enhancement interactive stroke tracing on the word page (`web_word.prime` + `web_strokes.prime`) using the existing Make Me a Hanzi median/outline data in `course/strokes.json`: guided outline + direction hint, pointer/touch stroke matching per stroke, step-forward/step-back and speed (slow/normal) controls, and optional stroke-count preview on the batch intro card (`group_intro_view`). Keep the existing passive animation intact when JavaScript is disabled.
+  - acceptance:
+    - a learner can step through strokes, adjust playback speed, and trace each stroke interactively with pointer or touch on `/word?w=N`, receiving immediate per-stroke feedback
+    - with JavaScript disabled, `/word?w=N` still renders cleanly with no broken controls
+    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
+  - stop_rule: client-side stroke tracing and playback controls on existing `strokes.json` data; no standalone handwriting SRS track yet.
+
+- [ ] TODO-6955: Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first UX (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: `examples/apps/hsk1_tutor/web_pinyin.prime` is currently a long static prose article with 3 warm-up forms, and warm-up #3 (`lines 247-258`) asks learners to type `你` with a Chinese IME but omits `data-ime="1"` and does not load `/static/app.js`. Add an interactive initial×final HSK 1 syllable chart (each valid HSK 1 syllable cell shows its tone-marked forms and links/previews the HSK 1 words that use it, with a clean hook ready for future audio playback), add interactive text-based tone-sandhi recognition drills (`不`, `一`, 3rd+3rd tone rules), and load `app.js` with `data-ime="1"` on warm-up #3 so IME Enter never prematurely submits.
+  - acceptance:
+    - `/start/pinyin` renders a responsive HSK 1 initial×final syllable chart with clickable syllable details and tone-sandhi practice drills (works with and without JS)
+    - warm-up #3 loads `/static/app.js` and carries `data-ime="1"`
+    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
+  - stop_rule: visual/text pinyin chart, sandhi drills, and IME fix only; audio playback attaches later in TODO-6438/TODO-6446.
+
+- [ ] TODO-6956: Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first UX (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: on first visit to `/` (`examples/apps/hsk1_tutor/web_path_continue.prime:279-302`), the `<h1>` is visually hidden and "How it works", "Find my level", and "Start from the beginning" are buried below the entire 29-stop SVG map. When a learner has zero completed turns (`learner.turn == 0` and no placement/group progress), render a concise, calm welcome card above the map with two clear paths ("New to Mandarin → Quick Pinyin intro or Stop 1" and "Know some Chinese → 5-question Find my level") plus a one-line explanation of how StepByStep works, and collapse it automatically once the learner starts.
+  - acceptance:
+    - a brand-new visitor on `/` sees the onboarding choice above the fold on desktop and mobile before the SVG map
+    - once the learner answers one item or starts a group/placement, the hero disappears and the normal Continue bar + map lead the page
+    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
+  - stop_rule: first-visit hero on `/` only; do not redesign the SVG path map itself.
+
+- [ ] TODO-6957: Fix Tutor feedback-vs-next-question rhythm, missing session Close button, keyboard shortcuts and `/own` IME guard
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first UX (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: fix four core practice-loop UX defects: (1) in `web_tutor.prime:726-751`, separate wrong-answer / quick-lesson feedback from the next question (either an explicit "Continue" confirmation step on misses/lessons or a clearly isolated feedback panel so learners don't accidentally skim past explanations); (2) render the missing Close link in `session_slot` (`web_pages.prime:129-147`) as specified in `docs/Hsk1NavPlan.md:44` so learners can cleanly exit Tutor, Gate, Placement and Assessment sessions; (3) in `web_script.prime`, add `1-4` keyboard shortcuts for multiple-choice options and `Backspace` to remove the last placed word tile; (4) in `web_own.prime:42-49`, load `/static/app.js` and add `data-ime="1"` on the Chinese sentence input so IME Enter never prematurely submits.
+  - acceptance:
+    - Tutor, Gate, Placement and Assessment headers display a working Close link back to `/#here`
+    - multiple-choice questions respond to `1-4` keys, tile questions remove the last tile on `Backspace`, and `/own` guards Chinese IME composition
+    - a missed Tutor question or quick lesson is clearly reviewed before moving on
+    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
+  - stop_rule: these four Tutor/session UX fixes only.
+
+- [ ] TODO-6958: Upgrade Story Reader UX with non-reflowing tap popover, `/word` links and persistent multi-question feedback
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first UX (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: in `examples/apps/hsk1_tutor/web_story.prime:48-241` and `web_style.prime:115-117`, tapping a story word injects `.gloss` inline inside `.tok`, causing jarring paragraph line-height reflows; glosses stay stuck open all day and do not link to `/word?w=N`; and submitting comprehension question Q2 reloads with `gradedId = Q2`, erasing Q1's feedback banner. Replace the inline reflow with a floating/anchored popover (or bottom sheet on mobile) that shows pinyin + gloss + a "Open word page" link to `/word?w=N` and can be dismissed (while still recording the lookup on FSRS and degrading cleanly without JS), and persist/render graded status and feedback for every answered comprehension question on the story page.
+  - acceptance:
+    - tapping a word in `/story?group=ID` shows pinyin, meaning, and a link to `/word?w=N` without shifting paragraph line heights, and can be dismissed
+    - answering Q2 after Q1 keeps both Q1's and Q2's graded results visible on the page
+    - no-JS fallback still allows lookup and grading via POST
+    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
+  - stop_rule: Story Reader interaction and question feedback UX only.
+
+- [ ] TODO-6959: Redesign `/words` (single search, status filters, clickable Hanzi, mobile cards) and learner-facing `/progress` + session end
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first UX (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: improve discoverability and learner clarity on `/words`, `/progress`, and `tutor_end_page`: (1) on `/words` (`web_words.prime:205-297`), unify the two competing search forms into one search bar with status filter pills (All / Due / Learning / Mastered / Unseen), make the Hanzi column a direct link to `/word?w=N`, and switch the 7-column table to stacked cards below 720 px; (2) on `tutor_end_page` (`web_tutor.prime:763-793`), show session accuracy, words/skills practised, any level-ups earned, and active study days; (3) on `/progress` (`web_pages.prime:792-936`), lead with learner-facing mastery summaries and move author-facing syllabus gap counts to `/coverage`; (4) fix narrow-phone (`<= 375 px`) top-nav cramping in `web_style.prime:77`.
+  - acceptance:
+    - `/words` has a single search input, working status filters, clickable Hanzi links, and no horizontal table overflow at 375 px
+    - `tutor_end_page` reports accuracy, practised items, and level changes for the session
+    - top nav fits cleanly at 375 px even with a 2-digit review badge
+    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
+  - stop_rule: `/words`, `/progress`, session-end, and narrow-mobile nav layout only.
+
+- [ ] TODO-6960: Prevent learner state data loss (writeFileAtomic errors, corrupt-file quarantine) and fix `POST /import` 413
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor reliability & production quality
+  - parallel_track: hsk1-tutor
+  - scope: fix four real learner data-loss and import-integrity bugs in `examples/apps/hsk1_tutor/main.prime` and `engine_state.prime`: (1) `learner.log` (`engine_state.prime:211-216`) is unbounded while `main.prime:1053` sets `maxRequestBytes: 262144`, so URL-encoded `POST /import` hits HTTP 413 after ~400-600 answers—bound/compact `learner.log` (keeping sufficient recent/per-skill evidence without unbounded growth) and raise/support raw JSON import; (2) `save_learner` (`main.prime:105-111`) ignores `writeFileAtomic` errors—log failures and surface a clear warning banner instead of silently dropping progress; (3) `prepare` (`main.prime:128-139`) overwrites unreadable/corrupt `<pid>.json` with an empty learner under the same `pid`—quarantine the unreadable file (`<pid>.json.corrupt.<ts>`) and issue a fresh `pid` or error banner instead of destroying disk state; (4) harden `load_log` (`engine_state.prime:514-519`) to validate `exposure` and range-check `seq`, `turn`, and `offset` on import, and add a "Restore from browser backup" button on `/export` (`web_pages.prime:1001-1048`) for the `localStorage` snapshot written by `web_script.prime`.
+  - acceptance:
+    - exporting and re-importing a learner with 1,000+ logged turns succeeds with HTTP 200 (no 413)
+    - a corrupt `<pid>.json` is never overwritten with an empty learner file
+    - `/export` offers one-click restore when a valid `localStorage` backup exists
+    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
+  - stop_rule: state persistence, import size, corruption handling, and localStorage restore only.
+
+- [ ] TODO-6961: Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor reliability & production quality
+  - parallel_track: hsk1-tutor
+  - scope: fix five server performance/correctness bottlenecks: (1) switch read-only routes in `main.prime` (`/healthz`, `/static/*`, `/images/:name`, `/strokes/:name`, `/about`, `/ask`, `/word`, `/coverage`) from `app.get` to `app.view` so they run under the `RwLock` read lock instead of serializing behind every state save; (2) parse/cache `course/strokes.json` (510 KB) in memory at startup instead of re-reading from disk on every `/strokes/:name` request (`web_strokes.prime:70-84`), and stop `saved_due_count` (`main.prime:145-160`) from re-reading/re-parsing `<pid>.json` from disk on every `/about`, `/ask`, and `/word` request when the session is already in memory; (3) avoid holding the global write lock across synchronous `fsync()` in `save_learner` (serialize snapshot under lock, flush atomic file outside lock or per-learner lock); (4) stop `web_script.prime:146-149` from calling `fetch('/export.json')` on every page load (only trigger after state-mutating pages/turns, restoring the documented no-session invariant on `/about`, `/ask`, and `/word`); (5) guard `fsrs_log(x)` in `engine_fsrs.prime:51-61` against `x <= 0.0` or NaN so it can never infinite-loop.
+  - acceptance:
+    - read-only routes use `app.view`, `/strokes/:name` serves from memory with zero disk reads per request, and visiting `/about`, `/ask`, or `/word` with JS enabled opens zero sessions
+    - `fsrs_log` returns a finite sentinel on non-positive inputs instead of looping
+    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
+  - stop_rule: read-lock migration, stroke cache, export-polling fix, and `fsrs_log` guard only.
+
+- [ ] TODO-6962: Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor reliability & production quality
+  - parallel_track: hsk1-tutor
+  - scope: close production web security gaps in `examples/apps/hsk1_tutor/main.prime` and `deploy/`: (1) add a `SECURE_COOKIES` env var (enabled in `deploy/` production docs/config) so `sid` and `learner` cookies carry `; Secure` behind TLS reverse proxies; (2) write learner state files with `secret: true` (`0600`) in `save_learner` (`main.prime:110`); (3) emit `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: same-origin` on HTML responses; (4) ensure state-mutating actions (`/group` start, `/story` open, `/tutor` session start) do not mutate durable learner state on cross-site top-level `GET` navigations (or use explicit `POST` forms / `Sec-Fetch-Site` check) and validate redirect query/fragment parameters in `/map` and `/story/lookup`.
+  - acceptance:
+    - `SECURE_COOKIES=1` sets `; Secure` on both `sid` and `learner` cookies, state files are created `0600`, and HTML responses carry the security headers
+    - cross-site `GET` requests cannot mutate learner state and redirect parameters are strictly validated
+    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
+  - stop_rule: cookie flags, file permissions, response headers, and `GET`-mutation hardening only.
+
+- [ ] TODO-6963: Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor reliability & production quality
+  - parallel_track: hsk1-tutor
+  - scope: after the VM check programs were removed (2026-12-04), 28,602 LOC of `examples/apps/hsk1_tutor/*.prime` have zero automated engine or route tests in CTest, while `scripts/check_hsk1_course.py` (2,111 LOC) duplicates `course_validate_*.prime` (and drift already caused a production outage per `deploy/README.md:40-41`), and cold-start validation takes ~40 s due to O(N^2) scans. (1) Add a fast compiled native test suite registered in CTest covering `engine_fsrs`, `engine_evidence`, `engine_grade`, `engine_slots`, `engine_distractors`, `engine_state` export/import round-trips, and core HTTP route invariants; (2) index lookups in `course_validate_*.prime` to bring cold-start validation under 5 s; (3) run the compiled native course validator in CTest (or `scripts/check_hsk1_startup.py`) so `.prime` is the single validation authority; (4) remove unused `course_make.prime` and fix stale `README.md` references (`course_check_native.prime`, "no question grades it yet").
+  - acceptance:
+    - CTest runs compiled native engine/route tests and the native course validator against `examples/apps/hsk1_tutor/course`
+    - cold-start course load + validation completes in under 5 seconds in release mode
+    - `course_make.prime` is removed and `examples/apps/hsk1_tutor/README.md` matches current behaviour
+  - stop_rule: native tests, validation speedup, and dead-file/README cleanup only.
+
+- [ ] TODO-6964: Add authentic HSK 1 real-world reading artifacts (chat threads, menus, signs, schedules, receipts) across regions
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first content (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: current HSK 1 reading practice consists only of isolated 1-line prompts and linear stories—missing the everyday real-world Chinese text formats learners actually encounter and face on HSK 1 (short chat message threads, restaurant menus, train/bus/class schedules, shop signs, receipts, weather forecasts). Add at least 12 styled real-world reading artifacts (2 per path region) strictly within cumulative HSK 1 vocabulary, each with tap-to-gloss word lookup and 3-4 practical comprehension questions (e.g., extracting times, prices, locations, and intent).
+  - acceptance:
+    - at least 12 real-world reading artifacts across all 6 path regions are validated by the course checker and playable in the web app with tap-to-gloss and graded comprehension questions
+    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeed
+  - stop_rule: 12 real-world reading artifacts and their reader/card rendering only.
+
+- [ ] TODO-6965: Track all 246 official recognition characters in `points.json` and add component/radical grouping drills
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first content (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: all 246 official `kind: "character"` entries in `examples/apps/hsk1_tutor/course/points.json` currently show 0 direct links in lessons/items, and learners have no way to browse or drill HSK 1 characters by shared semantic/phonetic components (`氵`, `口`, `女`, `讠`, `木`, `日`, `亻`, `心/忄`, etc.). (1) Derive and display per-character recognition coverage from the learner's taught/mastered words in `/coverage` and `/progress` so all 246 official recognition characters are tracked honestly; (2) add a component/radical index built from `course/characters.json` (plus verified component tags) and a targeted component-recognition/distinction drill so learners learn characters systematically as reusable building blocks instead of memorizing isolated shapes.
+  - acceptance:
+    - all 246 `kind: "character"` entries in `points.json` are tracked in learner progress and `/coverage`
+    - learners can browse characters grouped by shared component/radical and practise a component-distinction drill (works with and without JS)
+    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeed
+  - stop_rule: character coverage tracking, component index, and component drill on the 250 course characters only.
+
+- [ ] TODO-6966: Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first content (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: close three remaining text-curriculum and mastery-integrity gaps: (1) add two fresh 3-step integrative final-assessment scenarios (`SC3-a..c`, `SC4-a..c`) in `course/items_*.json` so learners retrying the final assessment have 4 distinct scenarios instead of only 2; (2) add natural medium-band sentences to early groups `greetings` and `people` where cumulative scope allows (currently 0 medium-band sentences in both); (3) harden Level 5 explanation self-checking in `engine_explain.prime` and `web_explain.prime` with per-criterion rubric checkboxes, minimum substantive length validation, and key-concept/example hints so a blank or trivial submission cannot be marked "Met".
+  - acceptance:
+    - `SC3` and `SC4` pass `course_validate_forms.prime` and rotate cleanly on assessment retries
+    - `greetings` and `people` band coverage is improved without violating group scope
+    - `/explain` requires non-trivial text and explicit per-criterion checklist confirmation before recording a met Level 5 explanation
+    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeed
+  - stop_rule: `SC3`/`SC4`, `greetings`/`people` medium sentences, and `/explain` checklist hardening only.
+
+- [ ] TODO-6967: Add passwordless cross-device sync code (and QR link) so learners can seamlessly switch phone and desktop
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: HSK 1 tutor text-first UX (non-audio)
+  - parallel_track: hsk1-tutor
+  - scope: learner state is currently bound to a single browser's `learner` cookie (`DATA_DIR/<pid>.json`), forcing manual JSON copy-paste on `/export` to switch between phone and laptop. Add a zero-account, zero-database cross-device sync flow on `/export`: generate a high-entropy human-readable sync code (and copyable link / SVG QR code) that binds another browser's `learner` cookie to the same server-side state after an explicit POST confirmation, with optimistic turn-number conflict handling so two open tabs/devices never silently clobber each other's latest progress.
+  - acceptance:
+    - a learner can pair a second browser/device via sync code or link and immediately see and continue their progress without copying JSON
+    - concurrent stale writes from another tab/device do not silently overwrite newer turns
+    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
+  - stop_rule: cookie-binding sync code, QR/link UI, and stale-write protection on existing JSON file storage only; no user accounts or passwords.
 
 - [ ] TODO-6463: The VM's `pow` and `exp` are far off for ordinary arguments
   - owner: ai
