@@ -142,6 +142,51 @@ run_cases() {
   cases.check(rewritten("\"\\u0041\\/\\u00e9\\ud83d\\ude00\\u0001\"").equalsText("\"A/é😀\\u0001\""))
   cases.check(rewritten("[\"\\n\",\"\\r\",\"\\t\",\"\\b\"]").equalsText("[\"\\n\",\"\\r\",\"\\t\",\"\\u0008\"]"))
   cases.check(rewritten("{\"a\\u0062\":true,\"c\":false}").equalsText("{\"ab\":true,\"c\":false}"))
+
+  // intValue and f64Value write numbers with the commas of the other values; JSON has no NaN or infinity, so
+  // f64Value writes them as null.
+  [Writer mut] numbers{Writer{}}
+  numbers.beginObject()
+  numbers.key("n")
+  numbers.intValue(5)
+  numbers.key("list")
+  numbers.beginArray()
+  numbers.intValue(-9000000000)
+  // The float literals carry f64 suffixes: a plain float literal where an f64 is expected keeps f32 bits (TODO-6941).
+  [f64] half{2.5f64}
+  [f64] tenth{0.1f64}
+  [f64] minusThree{-3.0f64}
+  [f64] huge{1.0e300f64}
+  numbers.f64Value(half)
+  numbers.f64Value(tenth)
+  numbers.f64Value(minusThree)
+  numbers.f64Value(huge)
+  numbers.endArray()
+  numbers.key("bad")
+  numbers.beginArray()
+  [f64] zero{0.0f64}
+  [f64] one{1.0f64}
+  numbers.f64Value(one / zero)
+  numbers.f64Value(-one / zero)
+  numbers.f64Value(zero / zero)
+  numbers.endArray()
+  numbers.endObject()
+  [Document] read{parse(numbers.out.view())}
+  cases.check(read.parsed())
+  cases.check(read.asI32Or(read.get(read.root(), "n"), 0) == 5)
+  [i32] values{read.get(read.root(), "list")}
+  [i64] far{-9000000000}
+  cases.check(read.asI64Or(read.at(values, 0), 0) == far)
+  // The floats read back exactly, and the text is the shortest that does.
+  [f64] backHalf{read.asF64Or(read.at(values, 1), 0.0f64)}
+  [f64] backTenth{read.asF64Or(read.at(values, 2), 0.0f64)}
+  [f64] backHuge{read.asF64Or(read.at(values, 4), 0.0f64)}
+  cases.check(backHalf == half && backTenth == tenth && backHuge == huge)
+  cases.check(read.text(read.at(values, 1)).equalsText("2.5"))
+  cases.check(read.text(read.at(values, 2)).equalsText("0.1"))
+  cases.check(read.text(read.at(values, 3)).equalsText("-3"))
+  [i32] bad{read.get(read.root(), "bad")}
+  cases.check(read.isNull(read.at(bad, 0)) && read.isNull(read.at(bad, 1)) && read.isNull(read.at(bad, 2)))
   return(cases.failed)
 }
 

@@ -58,6 +58,22 @@ run_cases() {
   [i32] huge{d.at(ids, 4i32)}
   cases.check(!d.asI64Into(huge, integer))
   cases.check(d.asF64Or(huge, 0.0f64) > 1.2e19f64)
+  // asI32Or reads a whole number that fits an i32; a fraction, an exponent or a number past the i32 range answers
+  // the fallback, and asI32Into leaves its out alone.
+  cases.check(d.asI32Or(d.at(ids, 0), 0) == 10)
+  cases.check(d.asI32Or(d.at(ids, 1), 0) == -20)
+  cases.check(d.asI32Or(fraction, 4) == 4)
+  cases.check(d.asI32Or(exponent, 4) == 4)
+  cases.check(d.asI32Or(huge, 4) == 4)
+  cases.check(d.asI32Or(d.get(root, "name"), 4) == 4)
+  [i32 mut] small{7}
+  cases.check(!d.asI32Into(huge, small))
+  cases.check(small == 7)
+  [Document] edges{parse("[2147483647, -2147483648, 2147483648, -2147483649]")}
+  cases.check(edges.asI32Or(edges.at(edges.root(), 0), 0) == 2147483647)
+  cases.check(edges.asI32Or(edges.at(edges.root(), 1), 0) == -2147483647 - 1)
+  cases.check(edges.asI32Or(edges.at(edges.root(), 2), 5) == 5)
+  cases.check(edges.asI32Or(edges.at(edges.root(), 3), 5) == 5)
   cases.check(d.text(huge).equalsText("12345678901234567890"))
   cases.check(d.at(ids, 5i32) == -1i32)
   cases.check(d.at(ids, -1i32) == -1i32)

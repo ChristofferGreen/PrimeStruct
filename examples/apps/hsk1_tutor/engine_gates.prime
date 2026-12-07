@@ -314,11 +314,11 @@ write_gate_state([Reference</std/json/Writer> mut] json, [Learner] learner) {
   json.key("results")
   json.stringValue(learner.gateResults.view())
   json.key("pos")
-  write_number(json, convert<i64>(learner.gatePos))
+  json.intValue(convert<i64>(learner.gatePos))
   json.key("turn")
-  write_number(json, convert<i64>(learner.gateTurn))
+  json.intValue(convert<i64>(learner.gateTurn))
   json.key("attempts")
-  write_number(json, convert<i64>(learner.gateAttempts))
+  json.intValue(convert<i64>(learner.gateAttempts))
   json.endObject()
 }
 

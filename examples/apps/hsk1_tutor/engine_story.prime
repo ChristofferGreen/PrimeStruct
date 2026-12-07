@@ -119,7 +119,7 @@ write_story_lookups([Reference</std/json/Writer> mut] json, [Learner] learner) {
     json.key("word")
     json.stringValue(learner.lookups[n].word.view())
     json.key("day")
-    write_number(json, learner.lookups[n].day)
+    json.intValue(learner.lookups[n].day)
     json.endObject()
   }
   json.endArray()
@@ -216,7 +216,7 @@ write_story_answers([Reference</std/json/Writer> mut] json, [Learner] learner) {
     json.key("question")
     json.stringValue(learner.storyAnswers[n].question.view())
     json.key("day")
-    write_number(json, learner.storyAnswers[n].day)
+    json.intValue(learner.storyAnswers[n].day)
     json.endObject()
   }
   json.endArray()

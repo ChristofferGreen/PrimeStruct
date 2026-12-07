@@ -88,6 +88,26 @@ namespace json {
       this.out.appendI64(value)
     }
 
+    // A whole number as the next value. An `i32` passes as `convert<i64>(n)`; a plain literal needs nothing.
+    [mut effects(heap_alloc)]
+    intValue([i64] value) {
+      this.i64Value(value)
+    }
+
+    // A number as the next value, as the shortest text that reads back as the same `f64`. JSON has no NaN or
+    // infinity, so those are written as `null`.
+    [mut effects(heap_alloc)]
+    f64Value([f64] value) {
+      this.beginValue()
+      // `value - value` is 0 for a finite value and NaN, which equals nothing, for NaN and either infinity.
+      [f64] difference{value - value}
+      if(difference != difference) {
+        this.out.append("null")
+        return()
+      }
+      this.out.appendF64(value)
+    }
+
     [mut effects(heap_alloc)]
     boolValue([bool] value) {
       this.beginValue()
@@ -377,6 +397,30 @@ namespace json {
     asI64Or([i32] node, [i64] fallback) {
       [i64 mut] value{fallback}
       if(this.asI64Into(node, value)) {
+        return(value)
+      }
+      return(fallback)
+    }
+
+    // The number as an `i32` when it is written without a fraction or exponent and fits: stores it in `out` and
+    // returns true; otherwise returns false and leaves `out` alone.
+    [return<bool> effects(none)]
+    asI32Into([i32] node, [i32 mut] out) {
+      [i64 mut] wide{0}
+      if(!this.asI64Into(node, wide)) {
+        return(false)
+      }
+      if(wide < -2147483648 || wide > 2147483647) {
+        return(false)
+      }
+      out = convert<i32>(wide)
+      return(true)
+    }
+
+    [return<i32> effects(none)]
+    asI32Or([i32] node, [i32] fallback) {
+      [i32 mut] value{fallback}
+      if(this.asI32Into(node, value)) {
         return(value)
       }
       return(fallback)

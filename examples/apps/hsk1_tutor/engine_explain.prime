@@ -175,9 +175,9 @@ write_explanations([Reference</std/json/Writer> mut] json, [Learner] learner) {
     json.key("basis")
     json.stringValue(learner.explanations[n].basis.view())
     json.key("day")
-    write_number(json, learner.explanations[n].day)
+    json.intValue(learner.explanations[n].day)
     json.key("seq")
-    write_number(json, convert<i64>(learner.explanations[n].seq))
+    json.intValue(convert<i64>(learner.explanations[n].seq))
     json.endObject()
   }
   json.endArray()

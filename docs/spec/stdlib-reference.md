@@ -1864,7 +1864,9 @@ are balanced.
 
 - `beginObject()` / `endObject()`, `beginArray()` / `endArray()`
 - `key(name)` before each member value of an object
-- `stringValue(text)`, `i64Value(n)`, `boolValue(b)`, `nullValue()`; `text` is a `StringView`
+- `stringValue(text)`, `intValue(n)` (an `i64`; `i64Value(n)` is the same), `f64Value(x)`, `boolValue(b)`,
+  `nullValue()`; `text` is a `StringView`. `f64Value` writes the shortest text that reads back as the same `f64`
+  (`2.5`, `0.1`, `-3`, `1e+300`); JSON has no NaN or infinity, so it writes those as `null`
 - `rawValue(json)` writes text that is already valid JSON (a value built elsewhere) as the next value, as given
 
 ```prime
@@ -1880,11 +1882,13 @@ main() {
   w.boolValue(true)
   w.key("ids")
   w.beginArray()
-  w.i64Value(1i64)
-  w.i64Value(2i64)
+  w.intValue(1)
+  w.intValue(2)
   w.endArray()
+  w.key("ratio")
+  w.f64Value(convert<f64>(1) / convert<f64>(4))
   w.endObject()
-  // w.out is {"ok":true,"ids":[1,2]}
+  // w.out is {"ok":true,"ids":[1,2],"ratio":0.25}
   return(w.out.count())
 }
 ```
@@ -1921,8 +1925,9 @@ may be the top value. Check `parsed()` before reading.
   `get` finds the first.
 - A number keeps its text exactly as written (`text(node)`, so `12345678901234567890` and `1E22` lose nothing);
   `asI64Into(node, out)` stores the value and answers true when the number has no fraction or exponent and fits an
-  `i64`, `asF64Into(node, out)` when it is finite as an `f64` (correctly rounded); `asI64Or(node, fallback)` and
-  `asF64Or(node, fallback)` answer the fallback otherwise.
+  `i64`, `asI32Into(node, out)` the same for an `i32` (a whole number past the `i32` range is refused, not cut),
+  `asF64Into(node, out)` when it is finite as an `f64` (correctly rounded); `asI64Or(node, fallback)`,
+  `asI32Or(node, fallback)` and `asF64Or(node, fallback)` answer the fallback otherwise.
 - The document owns its text: the views of `text` and `key` are valid while the document lives and is not changed, not
   while the input does. The parser keeps one copy of the input while it runs and frees it before it returns.
 - The accessors do not mutate; the document is an immutable tree of one `vector` of nodes and one `String` pool.
@@ -1950,9 +1955,9 @@ main() {
     listed = listed + 1i32
     order = doc.nextSibling(order)
   }
-  [i64] retry{doc.asI64Or(doc.get(root, "retry"), 0i64)}
+  [i32] retry{doc.asI32Or(doc.get(root, "retry"), 0)}
   [f64] expires{doc.asF64Or(doc.get(root, "expires"), 0.0f64)}
-  if(listed == 2i32 && retry == 3i64 && expires == 1500.0f64) {
+  if(listed == 2i32 && retry == 3 && expires == 1500.0f64) {
     return(0i32)
   }
   return(3i32)

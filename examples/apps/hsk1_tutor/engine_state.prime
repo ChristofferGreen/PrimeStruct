@@ -33,24 +33,11 @@ number_text([i64] value) {
   return(text)
 }
 
-// A float as the shortest text that reads back as the same number.
-[effects(heap_alloc)]
-write_float([Reference</std/json/Writer> mut] json, [f64] value) {
-  [String mut] text{String{}}
-  text.appendF64(value)
-  json.rawValue(text.view())
-}
-
-[effects(heap_alloc)]
-write_number([Reference</std/json/Writer> mut] json, [i64] value) {
-  json.rawValue(number_text(value).view())
-}
-
 [effects(heap_alloc)]
 write_numbers([Reference</std/json/Writer> mut] json, [vector<i32>] values, [i32] from) {
   json.beginArray()
   for([i32 mut] n{0}; n < 4; ++n) {
-    write_number(json, convert<i64>(values[from + n]))
+    json.intValue(convert<i64>(values[from + n]))
   }
   json.endArray()
 }
@@ -62,21 +49,21 @@ write_skill([Reference</std/json/Writer> mut] json, [Learner] learner, [i32] n) 
   json.key("id")
   json.stringValue(skill.id.view())
   json.key("step")
-  write_number(json, convert<i64>(skill.step))
+  json.intValue(convert<i64>(skill.step))
   json.key("due")
-  write_number(json, skill.dueDay)
+  json.intValue(skill.dueDay)
   json.key("stability")
-  write_float(json, skill.card.stability)
+  json.f64Value(skill.card.stability)
   json.key("difficulty")
-  write_float(json, skill.card.difficulty)
+  json.f64Value(skill.card.difficulty)
   json.key("reviewed")
-  write_number(json, skill.card.lastDay)
+  json.intValue(skill.card.lastDay)
   json.key("retry")
   json.boolValue(skill.retry)
   json.key("indirect")
-  write_number(json, convert<i64>(skill.indirect))
+  json.intValue(convert<i64>(skill.indirect))
   json.key("misses")
-  write_number(json, convert<i64>(skill.misses))
+  json.intValue(convert<i64>(skill.misses))
   json.key("reason")
   json.stringValue(skill.reason.view())
   json.key("levels")
@@ -96,21 +83,21 @@ write_evidence([Reference</std/json/Writer> mut] json, [Evidence] ev) {
   json.key("item")
   json.stringValue(ev.item.view())
   json.key("modality")
-  write_number(json, convert<i64>(ev.modality))
+  json.intValue(convert<i64>(ev.modality))
   json.key("day")
-  write_number(json, ev.day)
+  json.intValue(ev.day)
   json.key("seq")
-  write_number(json, convert<i64>(ev.seq))
+  json.intValue(convert<i64>(ev.seq))
   json.key("outcome")
-  write_number(json, convert<i64>(ev.outcome))
+  json.intValue(convert<i64>(ev.outcome))
   json.key("help")
-  write_number(json, convert<i64>(ev.help))
+  json.intValue(convert<i64>(ev.help))
   json.key("direct")
   json.boolValue(ev.direct)
   json.key("supported")
-  write_number(json, convert<i64>(ev.supported))
+  json.intValue(convert<i64>(ev.supported))
   json.key("halves")
-  write_number(json, convert<i64>(ev.halves))
+  json.intValue(convert<i64>(ev.halves))
   json.endObject()
 }
 
@@ -118,7 +105,7 @@ write_evidence([Reference</std/json/Writer> mut] json, [Evidence] ev) {
 write_history_event([Reference</std/json/Writer> mut] json, [HistoryEvent] event) {
   json.beginObject()
   json.key("day")
-  write_number(json, event.day)
+  json.intValue(event.day)
   json.key("kind")
   json.stringValue(event.kind.view())
   json.key("subject")
@@ -126,9 +113,9 @@ write_history_event([Reference</std/json/Writer> mut] json, [HistoryEvent] event
   json.key("text")
   json.stringValue(event.text.view())
   json.key("outcome")
-  write_number(json, convert<i64>(event.outcome))
+  json.intValue(convert<i64>(event.outcome))
   json.key("help")
-  write_number(json, convert<i64>(event.help))
+  json.intValue(convert<i64>(event.help))
   json.endObject()
 }
 
@@ -140,17 +127,17 @@ export_state([Learner] learner, [Course] course) {
   json.key("format")
   json.stringValue(state_format().view())
   json.key("version")
-  write_number(json, convert<i64>(state_version()))
+  json.intValue(convert<i64>(state_version()))
   json.key("course")
   json.stringValue(course_label(course).view())
   json.key("target")
-  write_number(json, convert<i64>(learner.target))
+  json.intValue(convert<i64>(learner.target))
   json.key("focus")
   json.stringValue(learner.focus.view())
   json.key("audio")
   json.boolValue(learner.audio)
   json.key("minutes")
-  write_number(json, convert<i64>(learner.minutes))
+  json.intValue(convert<i64>(learner.minutes))
   json.key("guideSeen")
   json.boolValue(learner.guideSeen)
   json.key("input")
@@ -158,9 +145,9 @@ export_state([Learner] learner, [Course] course) {
   json.key("hidePinyin")
   json.boolValue(learner.hidePinyin)
   json.key("seq")
-  write_number(json, convert<i64>(learner.seq))
+  json.intValue(convert<i64>(learner.seq))
   json.key("turn")
-  write_number(json, convert<i64>(learner.turn))
+  json.intValue(convert<i64>(learner.turn))
   json.key("taught")
   json.stringValue(learner.taught.view())
   json.key("misconceptions")
@@ -174,11 +161,11 @@ export_state([Learner] learner, [Course] course) {
   json.key("results")
   json.stringValue(learner.assessResults.view())
   json.key("pos")
-  write_number(json, convert<i64>(learner.assessPos))
+  json.intValue(convert<i64>(learner.assessPos))
   json.key("turn")
-  write_number(json, convert<i64>(learner.assessTurn))
+  json.intValue(convert<i64>(learner.assessTurn))
   json.key("attempts")
-  write_number(json, convert<i64>(learner.assessAttempts))
+  json.intValue(convert<i64>(learner.assessAttempts))
   json.key("unlocked")
   json.boolValue(learner.assessUnlocked)
   json.key("preview")
@@ -193,19 +180,19 @@ export_state([Learner] learner, [Course] course) {
   json.key("kind")
   json.stringValue(learner.askKind.view())
   json.key("misses")
-  write_number(json, convert<i64>(learner.conceptMisses))
+  json.intValue(convert<i64>(learner.conceptMisses))
   json.key("scaffold")
-  write_number(json, convert<i64>(learner.scaffold))
+  json.intValue(convert<i64>(learner.scaffold))
   json.key("shown")
   json.stringValue(learner.shown.view())
   json.key("offset")
-  write_number(json, convert<i64>(learner.offset))
+  json.intValue(convert<i64>(learner.offset))
   json.key("started")
   json.stringValue(learner.startedItem.view())
   json.key("done")
-  write_number(json, convert<i64>(learner.sessionDone))
+  json.intValue(convert<i64>(learner.sessionDone))
   json.key("assisted")
-  write_number(json, convert<i64>(learner.sessionAssisted))
+  json.intValue(convert<i64>(learner.sessionAssisted))
   json.endObject()
   json.key("skills")
   json.beginArray()
@@ -234,9 +221,9 @@ export_state([Learner] learner, [Course] course) {
     json.key("item")
     json.stringValue(learner.exposure[n].item.view())
     json.key("count")
-    write_number(json, convert<i64>(learner.exposure[n].count))
+    json.intValue(convert<i64>(learner.exposure[n].count))
     json.key("last")
-    write_number(json, convert<i64>(learner.exposure[n].last))
+    json.intValue(convert<i64>(learner.exposure[n].last))
     json.endObject()
   }
   json.endArray()
@@ -294,7 +281,7 @@ string_of([Document] doc, [i32] node) {
 
 [i32 effects(none)]
 int_of([Document] doc, [i32] node) {
-  return(convert<i32>(doc.asI64Or(node, 0i64)))
+  return(doc.asI32Or(node, 0))
 }
 
 // Whether the optional FSRS-6 memory state of a skill or word entry (stability, difficulty, reviewed) is usable: absent

@@ -115,9 +115,9 @@ write_appeals([Reference</std/json/Writer> mut] json, [Learner] learner) {
     json.key("answer")
     json.stringValue(learner.appeals[n].answer.view())
     json.key("day")
-    write_number(json, learner.appeals[n].day)
+    json.intValue(learner.appeals[n].day)
     json.key("seq")
-    write_number(json, convert<i64>(learner.appeals[n].seq))
+    json.intValue(convert<i64>(learner.appeals[n].seq))
     json.endObject()
   }
   json.endArray()

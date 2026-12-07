@@ -116,7 +116,7 @@ read_number([Document] doc, [i32] entry, [string] name, [StringView] file, [i32]
     error = entry_problem(doc, entry, file, index, problem.view())
     return(0)
   }
-  return(convert<i32>(doc.asI64Or(node, 0i64)))
+  return(doc.asI32Or(node, 0))
 }
 
 // Parses the text of `file`; sets `error` when it is not valid JSON.
