@@ -979,10 +979,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
 
-- [~] TODO-6429: Enums compare with `==` and `!=` without `generate(Equal, NotEqual)`
+- [ ] TODO-6429: Enums compare with `==` and `!=` without `generate(Equal, NotEqual)`
   - owner: ai
   - status: ready
-  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
   - created_at: 2026-12-03
   - phase: Language surface (docs/spec/type-system.md, enums)
   - parallel_track: enum-equality
