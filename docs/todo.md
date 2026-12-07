@@ -365,9 +365,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a template instance and a namespace written in the source have the end of their definition; full release gate green
   - stop_rule: the end position of a definition; no per-statement spans.
 
-- [ ] TODO-6391: A type name that two imported modules both define resolves to one of them without a diagnostic
+- [~] TODO-6391: A type name that two imported modules both define resolves to one of them without a diagnostic
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a7ee1835e611d3822), 2026-12-07
   - created_at: 2026-12-02
   - phase: Frontend (found by TODO-6348)
   - parallel_track: name-resolution
