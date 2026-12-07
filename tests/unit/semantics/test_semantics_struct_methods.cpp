@@ -1,5 +1,7 @@
 #include "third_party/doctest.h"
 
+#include "primec/frontend/SemanticProduct.h"
+
 #include "test_semantics_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.semantics.struct_methods");
@@ -762,6 +764,85 @@ main() {
   std::string error;
   CHECK_FALSE(validateProgram(source, "/main", error));
   CHECK_MESSAGE(error.find("private") != std::string::npos, error);
+}
+
+TEST_CASE("a struct method named ok resolves to the struct, not to Result.ok") {
+  const std::string source = R"(
+[struct]
+Probe() {
+  [i32 mut] code{0}
+
+  [bool effects(none)]
+  ok() {
+    return(this.code == 0)
+  }
+}
+
+[struct]
+Holder() {
+  [Probe mut] probe{Probe{}}
+  [i64] padding{7}
+  [string] label{"holder"}
+}
+
+[Probe effects(none)]
+make_probe([i32] code) {
+  [Probe mut] probe{Probe{}}
+  probe.code = code
+  return(probe)
+}
+
+[int effects(none)]
+main() {
+  [Probe] failed{make_probe(1)}
+  if(failed.ok()) { return(1) }
+  [Probe] passed{make_probe(0)}
+  if(!passed.ok()) { return(2) }
+  [Probe mut] local{Probe{}}
+  local.code = 3
+  if(local.ok()) { return(3) }
+  [Holder mut] holder{Holder{}}
+  holder.probe.code = 4
+  if(holder.probe.ok()) { return(4) }
+  if(make_probe(5).ok()) { return(5) }
+  return(0)
+}
+)";
+  const std::filesystem::path tempPath = makeTempSemanticSourcePath();
+  {
+    std::ofstream file(tempPath);
+    REQUIRE(file.good());
+    file << source;
+  }
+  primec::Options options;
+  options.inputPath = tempPath.string();
+  options.entryPath = "/main";
+  options.emitKind = "vm";
+  options.defaultEffects = {"io_out", "io_err"};
+  options.entryDefaultEffects = {"io_out", "io_err"};
+  options.dumpStage = "semantic_product";
+  applySemanticsCompilePipelineSemanticProductIntentForTesting(
+      options, SemanticsCompilePipelineSemanticProductIntentForTesting::Require);
+  primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
+  primec::CompilePipelineOutput output;
+  primec::CompilePipelineErrorStage errorStage = primec::CompilePipelineErrorStage::None;
+  std::string error;
+  const bool ok = primec::runCompilePipeline(options, output, errorStage, error, nullptr);
+  std::error_code ec;
+  std::filesystem::remove(tempPath, ec);
+  REQUIRE_MESSAGE(ok, error);
+  REQUIRE(output.hasSemanticProgram);
+  // The receivers: two locals initialized from a call, a local, a field and a call.
+  int okCalls = 0;
+  for (const auto *entry : primec::semanticProgramMethodCallTargetView(output.semanticProgram)) {
+    if (entry == nullptr || entry->scopePath != "/main" || entry->methodName != "ok") {
+      continue;
+    }
+    ++okCalls;
+    CHECK(primec::semanticProgramMethodCallTargetResolvedPath(output.semanticProgram, *entry) ==
+          "/Probe/ok");
+  }
+  CHECK(okCalls == 5);
 }
 
 TEST_SUITE_END();

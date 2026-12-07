@@ -2761,6 +2761,7 @@ are left unarchived.
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6348 | A web example runs on HTTPS with ACME | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6355 | The operator prediction types calls, methods and fields of math types | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
+| TODO-6357 | A user method named `ok` is read as `Result.ok`: the call answers true or fails to lower | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6366 | File > Reload loads the current tab's file again from disk | [undated.md](todo_archive/undated.md) | - |
 | TODO-6369 | File > Reload keeps the scroll position where the text allows | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6370 | Opening a file that is already in a tab checks it against the disk | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |

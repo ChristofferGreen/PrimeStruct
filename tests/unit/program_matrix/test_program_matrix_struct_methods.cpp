@@ -640,3 +640,54 @@ main() {
 )",
                    7);
 }
+// A struct method named `ok` is the struct's own method, not the `Result.ok` accessor, whether the receiver is a
+// local initialized from a call, a local, a field or a call.
+TEST_CASE("a struct method named ok is called like any other method") {
+  program_matrix::ProgramCase program;
+  program.name = "struct_methods_named_ok";
+  program.source = R"(
+[struct]
+Probe() {
+  [i32 mut] code{0}
+
+  [bool effects(none)]
+  ok() {
+    return(this.code == 0)
+  }
+}
+
+[struct]
+Holder() {
+  [Probe mut] probe{Probe{}}
+  [i64] padding{7}
+  [string] label{"holder"}
+}
+
+[Probe effects(none)]
+make_probe([i32] code) {
+  [Probe mut] probe{Probe{}}
+  probe.code = code
+  return(probe)
+}
+
+[int effects(none)]
+main() {
+  [Probe] failed{make_probe(1)}
+  if(failed.ok()) { return(1) }
+  [Probe] passed{make_probe(0)}
+  if(!passed.ok()) { return(2) }
+  [Probe mut] local{Probe{}}
+  local.code = 3
+  if(local.ok()) { return(3) }
+  [Holder mut] holder{Holder{}}
+  holder.probe.code = 4
+  if(holder.probe.ok()) { return(4) }
+  if(make_probe(5).ok()) { return(5) }
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program_matrix::runProgramMatrix(program);
+}
+
+TEST_SUITE_END();

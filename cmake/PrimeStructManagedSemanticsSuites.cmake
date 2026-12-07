@@ -329,7 +329,7 @@ addPrimeStructManagedDoctestSuite(
 addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.struct_methods"
   ${PrimeStructManagedSemanticsCommon}
-  TOTAL_CASES 23
+  TOTAL_CASES 24
   SHARD_PREFIX "struct_methods"
 )
 

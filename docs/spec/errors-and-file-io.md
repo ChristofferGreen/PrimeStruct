@@ -58,6 +58,9 @@
   different types, a `Result.ok` in a definition with neither `on_error` nor a `Result` return) the local stays the
   packed builtin `Result`, as it does without the import. A `Result.ok(x)` source of such a combinator is built as the
   sum (`/std/result/ok<T, E>(x)`).
+- **`ok` and `error` are written on `Result`:** the accessors are `Result.ok(...)`, `Result.error(...)` and
+  `Result.why(...)` on the name `Result`. A method `ok` of a user struct (`probe.ok()` on a `Probe` from a call, a
+  local, a field or a call) is that struct's method, on every backend, like any other method name.
 - **Result arguments:** with `/std/result/*` imported, a `Result.ok(x)` written as the argument of
   a stdlib `Result` parameter builds the sum for that parameter, the same as `/std/result/ok<T, E>(x)` does.
 - **Result elements:** a `vector<Result<T, E>>` of the stdlib sum stores each element inline (the tag and payload

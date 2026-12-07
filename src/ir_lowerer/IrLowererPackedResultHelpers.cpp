@@ -454,6 +454,10 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
   const bool hasResultReceiver = !expr.args().empty() &&
                                  expr.args().front().kind() == Expr::Kind::Name &&
                                  expr.args().front().name() == "Result";
+  // `probe.ok()` on a value that is not `Result` calls the receiver's own method named `ok`.
+  if (expr.isMethodCall && !hasResultReceiver && !semanticResultOkTarget) {
+    return ResultOkMethodCallEmitResult::NotHandled;
+  }
   const size_t payloadIndex = hasResultReceiver ? 1u : 0u;
   if (expr.args().size() == payloadIndex) {
     emitInstruction(IrOpcode::PushI32, 0);
