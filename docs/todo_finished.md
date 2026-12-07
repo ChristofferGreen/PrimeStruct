@@ -2555,6 +2555,7 @@ are left unarchived.
 | TODO-6128 | Wasm refuses tasks, atomics, channels and the lock effect | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
 | TODO-6129 | Assigning a value of another scalar type to a scalar local or through a `Reference` is accepted | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6130 | An unknown type inside a templated return type is not named | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
+| TODO-6131 | The span of an unknown return type is the definition, not the type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6132 | Gate entries that pass alone but fail in the gate (watchdog silence or hard cap) | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6133 | The binding initializer accepts an f64 value for an `f32` binding, assignment does not | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
 | TODO-6134 | Wasm `INT_MIN / -1` traps where the VM wraps | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |

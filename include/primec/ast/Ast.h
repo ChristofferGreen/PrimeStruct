@@ -96,6 +96,10 @@ struct TemplateArgument {
   TemplateArgumentKind kind = TemplateArgumentKind::Type;
   std::string text;
   uint64_t integerValue = 0;
+  // Where the argument starts in the source (0 when it was not parsed from source text): a diagnostic about the type
+  // an argument names points at it.
+  int sourceLine = 0;
+  int sourceColumn = 0;
 
   static TemplateArgument type(std::string value) {
     TemplateArgument arg;

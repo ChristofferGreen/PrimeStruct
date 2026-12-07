@@ -121,6 +121,20 @@ bool SemanticDiagnostics::failDefinitionDiagnostic(const Definition &def, std::s
   return resultSink_.fail(std::move(message));
 }
 
+bool SemanticDiagnostics::failDefinitionDiagnosticAt(const Definition &def,
+                                                     int line,
+                                                     int column,
+                                                     std::string message) {
+  if (error_.empty()) {
+    clearStructuredDiagnosticContext();
+  }
+  if (line > 0 && column > 0) {
+    capturePrimarySpanIfUnset(line, column);
+  }
+  captureDefinitionContext(def);
+  return resultSink_.fail(std::move(message));
+}
+
 bool SemanticDiagnostics::failExecutionDiagnostic(const Execution &exec, std::string message) {
   if (error_.empty()) {
     clearStructuredDiagnosticContext();

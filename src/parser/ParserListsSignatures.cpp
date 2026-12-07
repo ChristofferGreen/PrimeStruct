@@ -244,9 +244,14 @@ bool Parser::parseTemplateList(std::vector<std::string> &out,
   while (true) {
     std::string argText;
     TemplateArgument argDetail;
+    skipCommentsOnly();
+    const int argLine = tokens_[pos_].line;
+    const int argColumn = tokens_[pos_].column;
     if (!parseTemplateArgument(argText, &argDetail)) {
       return false;
     }
+    argDetail.sourceLine = argLine;
+    argDetail.sourceColumn = argColumn;
     if (matchRaw(TokenKind::Ellipsis)) {
       return fail("type-pack expansion is only valid in template parameter lists");
     }

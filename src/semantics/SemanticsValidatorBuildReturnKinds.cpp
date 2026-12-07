@@ -13,6 +13,48 @@
 namespace primec::semantics {
 namespace {
 
+struct SourcePosition {
+  int line = 0;
+  int column = 0;
+};
+
+// Where the type an `unknown return type: <name> on <path>` message names is written: inside the type of the
+// definition's return transform, at the unknown name when the type spells it on one line. Other messages, and a
+// definition whose return type has no recorded position, get none, so they keep the definition's span.
+SourcePosition unknownReturnTypePosition(const Definition &def, const std::string &message) {
+  constexpr std::string_view prefix = "unknown return type: ";
+  if (message.rfind(prefix, 0) != 0) {
+    return {};
+  }
+  const std::size_t onPos = message.find(" on ", prefix.size());
+  const std::string unknown = message.substr(
+      prefix.size(), onPos == std::string::npos ? std::string::npos : onPos - prefix.size());
+  for (const auto &transform : def.transforms) {
+    if (transform.name != "return" || transform.templateArgs.size() != 1) {
+      continue;
+    }
+    // `[return<T>]` from the source records where `T` starts; the return transform made from a surface type
+    // transform (`[T] name()`) has the position of that type.
+    SourcePosition position{transform.sourceLine, transform.sourceColumn};
+    std::string text = transform.templateArgs.front();
+    if (transform.templateArgDetails.size() == 1 &&
+        transform.templateArgDetails.front().sourceLine > 0) {
+      const TemplateArgument &arg = transform.templateArgDetails.front();
+      position = SourcePosition{arg.sourceLine, arg.sourceColumn};
+      text = arg.text;
+    }
+    if (position.line <= 0 || position.column <= 0) {
+      return {};
+    }
+    const std::size_t offset = unknown.empty() ? std::string::npos : text.find(unknown);
+    if (offset != std::string::npos && text.find('\n') == std::string::npos) {
+      position.column += static_cast<int>(offset);
+    }
+    return position;
+  }
+  return {};
+}
+
 const StdlibSurfaceMetadata *
 keyValueConstructorSurfaceMetadataForBuildReturnKinds() {
   return keyValueConstructorSurfaceMetadataLocal();
@@ -203,7 +245,8 @@ bool TypeChecker::buildDefinitionReturnKinds(
   for (const auto &def : state_.program.definitions) {
     SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     auto failReturnKindDiagnostic = [&](std::string message) -> bool {
-      return diagnostics_.failDefinitionDiagnostic(def, std::move(message));
+      const SourcePosition at = unknownReturnTypePosition(def, message);
+      return diagnostics_.failDefinitionDiagnosticAt(def, at.line, at.column, std::move(message));
     };
     auto addReturnKindDiagnostic = [&](const std::string &message) -> bool {
       if (!collectReturnKindDiagnostics) {
@@ -211,11 +254,15 @@ bool TypeChecker::buildDefinitionReturnKinds(
       }
       SemanticDiagnosticRecord record;
       record.message = message;
-      if (def.sourceLine > 0 && def.sourceColumn > 0) {
-        record.primarySpan.line = def.sourceLine;
-        record.primarySpan.column = def.sourceColumn;
-        record.primarySpan.endLine = def.sourceLine;
-        record.primarySpan.endColumn = def.sourceColumn;
+      SourcePosition at = unknownReturnTypePosition(def, message);
+      if (at.line <= 0) {
+        at = SourcePosition{def.sourceLine, def.sourceColumn};
+      }
+      if (at.line > 0 && at.column > 0) {
+        record.primarySpan.line = at.line;
+        record.primarySpan.column = at.column;
+        record.primarySpan.endLine = at.line;
+        record.primarySpan.endColumn = at.column;
         record.hasPrimarySpan = true;
       }
       SemanticDiagnosticRelatedSpan related;

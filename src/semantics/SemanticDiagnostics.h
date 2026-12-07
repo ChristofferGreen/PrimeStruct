@@ -60,6 +60,9 @@ public:
 
   bool failExprDiagnostic(const Expr &expr, std::string message);
   bool failDefinitionDiagnostic(const Definition &def, std::string message);
+  // A diagnostic about one part of a definition's signature (its return type): the primary span is that part, at
+  // `line`:`column`, and the definition is the related span. A zero position falls back to the definition.
+  bool failDefinitionDiagnosticAt(const Definition &def, int line, int column, std::string message);
   bool failExecutionDiagnostic(const Execution &exec, std::string message);
   bool failUncontextualizedDiagnostic(std::string message);
 

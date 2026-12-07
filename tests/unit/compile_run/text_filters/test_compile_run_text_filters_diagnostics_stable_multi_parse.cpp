@@ -480,16 +480,25 @@ main() {
   const std::string diagnostics = readFile(errPath);
   CHECK(diagnostics.find("\"version\":1") != std::string::npos);
   CHECK(diagnostics.find("\"code\":\"PSC1005\"") != std::string::npos);
-  CHECK(diagnostics.find("\"message\":\"return transform requires a type on /badNoType\"") != std::string::npos);
-  CHECK(diagnostics.find("\"message\":\"array return type requires exactly one template argument on /badArray\"") !=
+  CHECK(diagnostics.find("\"message\":\"return transform requires a type on /badNoType\"") !=
         std::string::npos);
+  CHECK(diagnostics.find("\"message\":\"array return type requires exactly one template argument "
+                         "on /badArray\"") != std::string::npos);
   CHECK(diagnostics.find("\"message\":\"unknown return type: MissingType on /badUnknown\"") !=
         std::string::npos);
   CHECK(diagnostics.find("\"label\":\"definition: /badNoType\"") != std::string::npos);
   CHECK(diagnostics.find("\"label\":\"definition: /badArray\"") != std::string::npos);
   CHECK(diagnostics.find("\"label\":\"definition: /badUnknown\"") != std::string::npos);
-  // The unknown type is named and the span is the definition that declares it (line 11, column 1).
+  // The unknown type is named and its primary span is the type inside `[return<MissingType>]` (line 10, column 9);
+  // the definition that declares it (line 11, column 1) is the related span, and the other return-kind errors keep
+  // the definition as their primary span (TODO-6131).
+  CHECK(diagnostics.find(
+            "\"line\":10,\"column\":9,\"end_line\":10,\"end_column\":9},\"related_spans\"") !=
+        std::string::npos);
   CHECK(diagnostics.find("\"line\":11,\"column\":1") != std::string::npos);
+  CHECK(diagnostics.find(
+            "\"line\":3,\"column\":1,\"end_line\":3,\"end_column\":1},\"related_spans\"") !=
+        std::string::npos);
 
   size_t semanticCount = 0;
   size_t scan = 0;
@@ -499,9 +508,10 @@ main() {
   }
   CHECK(semanticCount == 3);
 
-  const size_t firstMessage = diagnostics.find("\"message\":\"return transform requires a type on /badNoType\"");
-  const size_t secondMessage =
-      diagnostics.find("\"message\":\"array return type requires exactly one template argument on /badArray\"");
+  const size_t firstMessage =
+      diagnostics.find("\"message\":\"return transform requires a type on /badNoType\"");
+  const size_t secondMessage = diagnostics.find(
+      "\"message\":\"array return type requires exactly one template argument on /badArray\"");
   const size_t thirdMessage =
       diagnostics.find("\"message\":\"unknown return type: MissingType on /badUnknown\"");
   REQUIRE(firstMessage != std::string::npos);
@@ -509,6 +519,63 @@ main() {
   REQUIRE(thirdMessage != std::string::npos);
   CHECK(firstMessage < secondMessage);
   CHECK(secondMessage < thirdMessage);
+}
+
+TEST_CASE("primec points an unknown return type at the type, written either way") {
+  const std::string source = R"(
+[return<vector<MissingType>>]
+listed() {
+  return(3)
+}
+[MissingOther effects(none)]
+plain() {
+  return(3)
+}
+[int effects(none)]
+main() {
+  return(0)
+}
+)";
+  const std::string srcPath = writeTemp("primec_unknown_return_type_span.prime", source);
+  const std::string errPath =
+      (testScratchPath("") / "primec_unknown_return_type_span_err.json").string();
+  const std::string cmd = "./primec " + quoteShellArg(srcPath) +
+                          " --emit-diagnostics --collect-diagnostics 2> " + quoteShellArg(errPath);
+  CHECK(runCommand(cmd) == 2);
+  const std::string diagnostics = readFile(errPath);
+  // `MissingType` inside `[return<vector<MissingType>>]` on line 2 starts at column 16.
+  const size_t listed =
+      diagnostics.find("\"message\":\"unknown return type: MissingType on /listed\"");
+  REQUIRE(listed != std::string::npos);
+  CHECK(diagnostics.find("\"line\":2,\"column\":16,\"end_line\":2,\"end_column\":16}", listed) !=
+        std::string::npos);
+  // The surface spelling `[MissingOther effects(none)]` on line 6 points at `MissingOther`, column 2.
+  const size_t plain =
+      diagnostics.find("\"message\":\"unknown return type: MissingOther on /plain\"");
+  REQUIRE(plain != std::string::npos);
+  CHECK(diagnostics.find("\"line\":6,\"column\":2,\"end_line\":6,\"end_column\":2}", plain) !=
+        std::string::npos);
+}
+
+TEST_CASE("primec reports the first unknown return type at the type") {
+  const std::string source = R"(
+[return<MissingType>]
+make() {
+  return(3)
+}
+[int effects(none)]
+main() {
+  return(0)
+}
+)";
+  const std::string srcPath = writeTemp("primec_unknown_return_type_first_span.prime", source);
+  const std::string errPath =
+      (testScratchPath("") / "primec_unknown_return_type_first_span_err.txt").string();
+  CHECK(runCommand("./primec " + quoteShellArg(srcPath) + " 2> " + quoteShellArg(errPath)) == 2);
+  const std::string text = readFile(errPath);
+  CHECK(text.find(":2:9: error: Semantic error: unknown return type: MissingType on /make") !=
+        std::string::npos);
+  CHECK(text.find(":3:1: note: definition: /make") != std::string::npos);
 }
 
 TEST_CASE("primevm collect-diagnostics emits stable multi-semantic payload for return-kind errors") {

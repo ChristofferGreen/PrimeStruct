@@ -988,6 +988,9 @@ bool applySingleTypeToReturn(std::vector<Transform> &transforms,
   returnTransform.name = "return";
   returnTransform.phase = TransformPhase::Semantic;
   returnTransform.templateArgs.push_back(formatTransformType(transforms[typeIndex]));
+  // The return type is where the type transform was written, so a diagnostic about it points there.
+  returnTransform.sourceLine = transforms[typeIndex].sourceLine;
+  returnTransform.sourceColumn = transforms[typeIndex].sourceColumn;
   if (!hasExplicitMarker) {
     transforms[typeIndex] = std::move(returnTransform);
     return true;
