@@ -30,12 +30,14 @@ bool TextFilterPipeline::applyToTokenTree(const std::string &input,
                                           std::string &error,
                                           const TextFilterOptions &options) const {
   error.clear();
-  Lexer lexer(input);
-  const std::vector<Token> rawTokens = lexer.tokenize(LexerOptions{.includeComments = true});
   TokenTree initialTree;
-  if (!buildTokenTree(
-          rawTokens, initialTree, error, TokenTreeBuildOptions{.tolerateUnclosed = true})) {
-    return false;
+  {
+    Lexer lexer(input);
+    const std::vector<Token> rawTokens = lexer.tokenize(LexerOptions{.includeComments = true});
+    if (!buildTokenTree(
+            rawTokens, initialTree, error, TokenTreeBuildOptions{.tolerateUnclosed = true})) {
+      return false;
+    }
   }
   return applyTokenTree(initialTree, output, error, options);
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -15,6 +16,15 @@ enum class TokenDelimiterKind {
   Brace    // {...}
 };
 
+// The opening and closing delimiter tokens of a group node.
+struct TokenTreeGroupDelimiters {
+  Token openToken = {};
+  Token closeToken = {};
+};
+
+// A token-tree node is a leaf token or a delimited group. Most nodes are leaves, so a group's two
+// delimiter tokens live behind a pointer: a leaf is less than half the size it would be with them
+// inline, and every pass that copies or rebuilds a tree copies that many fewer bytes.
 struct TokenTreeNode {
   enum class Kind {
     Leaf,
@@ -22,19 +32,65 @@ struct TokenTreeNode {
   };
 
   Kind kind = Kind::Leaf;
-  Token token = {};
   TokenDelimiterKind delimiter = TokenDelimiterKind::Paren;
-  Token openToken = {};
-  Token closeToken = {};
-  std::vector<TokenTreeNode> children = {};
   // Transient pass-scoping flag used while applying envelope transforms; always false on returned trees.
   bool isolated = false;
+  Token token = {};
+  std::vector<TokenTreeNode> children = {};
+
+  TokenTreeNode() = default;
+  TokenTreeNode(const TokenTreeNode &other)
+      : kind(other.kind), delimiter(other.delimiter), isolated(other.isolated), token(other.token),
+        children(other.children), groupDelimiters_(other.groupDelimiters_ == nullptr
+                                                       ? nullptr
+                                                       : std::make_unique<TokenTreeGroupDelimiters>(
+                                                             *other.groupDelimiters_)) {
+  }
+  TokenTreeNode(TokenTreeNode &&) noexcept = default;
+  TokenTreeNode &operator=(const TokenTreeNode &other) {
+    if (this != &other) {
+      TokenTreeNode copy(other);
+      *this = std::move(copy);
+    }
+    return *this;
+  }
+  TokenTreeNode &operator=(TokenTreeNode &&) noexcept = default;
+  ~TokenTreeNode() = default;
 
   bool isLeaf() const { return kind == Kind::Leaf; }
   bool isGroup() const { return kind == Kind::Group; }
   bool isGroup(TokenDelimiterKind expected) const {
     return kind == Kind::Group && delimiter == expected;
   }
+
+  // The group's delimiter tokens; a node without them (a leaf) reads empty tokens, and writing one
+  // gives the node its delimiter storage.
+  const Token &openToken() const {
+    return groupDelimiters_ ? groupDelimiters_->openToken : emptyToken();
+  }
+  const Token &closeToken() const {
+    return groupDelimiters_ ? groupDelimiters_->closeToken : emptyToken();
+  }
+  Token &openToken() {
+    return mutableGroupDelimiters().openToken;
+  }
+  Token &closeToken() {
+    return mutableGroupDelimiters().closeToken;
+  }
+
+private:
+  static const Token &emptyToken() {
+    static const Token Empty{};
+    return Empty;
+  }
+  TokenTreeGroupDelimiters &mutableGroupDelimiters() {
+    if (groupDelimiters_ == nullptr) {
+      groupDelimiters_ = std::make_unique<TokenTreeGroupDelimiters>();
+    }
+    return *groupDelimiters_;
+  }
+
+  std::unique_ptr<TokenTreeGroupDelimiters> groupDelimiters_;
 };
 
 struct TokenTree {
@@ -52,8 +108,14 @@ bool buildTokenTree(const std::vector<Token> &tokens,
                     std::string &error,
                     const TokenTreeBuildOptions &options = {});
 
-// Flattens `tree` into a linear token sequence for `Parser`, ending with `TokenKind::End`.
-std::vector<Token> flattenTokenTree(const TokenTree &tree);
+// Frees the nodes of `tree` and their storage (`clear()` would keep the capacity).
+inline void releaseTokenTree(TokenTree &tree) {
+  std::vector<TokenTreeNode>().swap(tree.nodes);
+}
+
+// Flattens `tree` into a linear token sequence for `Parser`, ending with `TokenKind::End`; comment
+// leaves are dropped unless `includeComments` is set.
+std::vector<Token> flattenTokenTree(const TokenTree &tree, bool includeComments = true);
 
 // Formats `tree` as source text (for `--dump-stage=pre_ast` and `TextFilterPipeline::apply`).
 // When `originalSource` is provided, unmodified spans copy original inter-token whitespace so
@@ -89,24 +151,38 @@ inline TokenTreeNode makeGroupNode(TokenDelimiterKind delimiter,
   TokenTreeNode node;
   node.kind = TokenTreeNode::Kind::Group;
   node.delimiter = delimiter;
-  node.openToken = std::move(openToken);
-  node.closeToken = std::move(closeToken);
+  node.openToken() = std::move(openToken);
+  node.closeToken() = std::move(closeToken);
   node.children = std::move(children);
   return node;
+}
+
+// Copies `node` without its children, for passes that rebuild a group's children from the original.
+inline TokenTreeNode copyGroupShell(const TokenTreeNode &node) {
+  TokenTreeNode shell;
+  shell.kind = node.kind;
+  shell.token = node.token;
+  shell.delimiter = node.delimiter;
+  if (node.isGroup()) {
+    shell.openToken() = node.openToken();
+    shell.closeToken() = node.closeToken();
+  }
+  shell.isolated = node.isolated;
+  return shell;
 }
 
 inline const Token *firstTokenInNode(const TokenTreeNode &node) {
   if (node.isLeaf()) {
     return &node.token;
   }
-  return &node.openToken;
+  return &node.openToken();
 }
 
 inline const Token *lastTokenInNode(const TokenTreeNode &node) {
   if (node.isLeaf()) {
     return &node.token;
   }
-  return &node.closeToken;
+  return &node.closeToken();
 }
 
 inline const Token *firstTokenInNodes(const std::vector<TokenTreeNode> &nodes) {

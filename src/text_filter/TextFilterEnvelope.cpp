@@ -195,7 +195,7 @@ bool isCallParenAt(const std::vector<TokenTreeNode> &nodes, std::size_t openInde
   }
   const TokenTreeNode &prev = nodes[openIndex - 1];
   const Token *prevTok = lastTokenInNode(prev);
-  if (prevTok == nullptr || !text_filter::tokensAdjacent(*prevTok, nodes[openIndex].openToken)) {
+  if (prevTok == nullptr || !text_filter::tokensAdjacent(*prevTok, nodes[openIndex].openToken())) {
     return false;
   }
   if (!prev.isLeaf() ||
@@ -212,7 +212,7 @@ bool isConstructionBraceAt(const std::vector<TokenTreeNode> &nodes, std::size_t 
   }
   const TokenTreeNode &prev = nodes[openIndex - 1];
   const Token *prevTok = lastTokenInNode(prev);
-  if (prevTok == nullptr || !text_filter::tokensAdjacent(*prevTok, nodes[openIndex].openToken)) {
+  if (prevTok == nullptr || !text_filter::tokensAdjacent(*prevTok, nodes[openIndex].openToken())) {
     return false;
   }
   if (!prev.isLeaf()) {
@@ -532,10 +532,9 @@ bool appendOperatorsInNodes(std::vector<TokenTreeNode> &nodes,
         }
         if (hasAppendOperators && !hasOperators) {
           const Token *lastTok = lastTokenInNodes(node.children);
-          const Token origin = lastTok != nullptr ? *lastTok : node.closeToken;
-          const std::uint32_t insertOffset = node.closeToken.span.start;
-          const std::uint32_t tag =
-              std::max<std::uint32_t>(1u, node.openToken.span.start + 1u);
+          const Token origin = lastTok != nullptr ? *lastTok : node.closeToken();
+          const std::uint32_t insertOffset = node.closeToken().span.start;
+          const std::uint32_t tag = std::max<std::uint32_t>(1u, node.openToken().span.start + 1u);
           node.children.push_back(makeLeafNode(makeSyntheticToken(
               TokenKind::Identifier, "operators", origin, insertOffset, insertOffset, tag)));
         }
@@ -630,9 +629,10 @@ bool scanSequenceForEnvelopes(const std::vector<TokenTreeNode> &input,
         for (std::size_t k = i; k < nsBraceIndex; ++k) {
           out.push_back(input[k]);
         }
-        TokenTreeNode nsBrace = input[nsBraceIndex];
+        const TokenTreeNode &nsBraceSource = input[nsBraceIndex];
+        TokenTreeNode nsBrace = copyGroupShell(nsBraceSource);
         std::vector<TokenTreeNode> scannedChildren;
-        if (!scanSequenceForEnvelopes(nsBrace.children,
+        if (!scanSequenceForEnvelopes(nsBraceSource.children,
                                       0,
                                       scannedChildren,
                                       error,
@@ -740,9 +740,10 @@ bool scanSequenceForEnvelopes(const std::vector<TokenTreeNode> &input,
           for (std::size_t k = i; k < lambdaBraceIdx; ++k) {
             out.push_back(input[k]);
           }
-          TokenTreeNode lambdaBrace = input[lambdaBraceIdx];
+          const TokenTreeNode &lambdaBraceSource = input[lambdaBraceIdx];
+          TokenTreeNode lambdaBrace = copyGroupShell(lambdaBraceSource);
           std::vector<TokenTreeNode> scannedChildren;
-          if (!scanSequenceForEnvelopes(lambdaBrace.children,
+          if (!scanSequenceForEnvelopes(lambdaBraceSource.children,
                                         0,
                                         scannedChildren,
                                         error,
@@ -825,9 +826,10 @@ bool scanSequenceForEnvelopes(const std::vector<TokenTreeNode> &input,
           (node.delimiter == TokenDelimiterKind::Paren) && isCallParenAt(input, i);
       const bool childConstructBrace =
           (node.delimiter == TokenDelimiterKind::Brace) && isConstructionBraceAt(input, i);
-      TokenTreeNode copy = node;
+      const TokenTreeNode &copySource = node;
+      TokenTreeNode copy = copyGroupShell(copySource);
       std::vector<TokenTreeNode> scannedChildren;
-      if (!scanSequenceForEnvelopes(copy.children,
+      if (!scanSequenceForEnvelopes(copySource.children,
                                     0,
                                     scannedChildren,
                                     error,
@@ -882,9 +884,10 @@ bool applyPerEnvelopeFilterPass(const std::vector<TokenTreeNode> &input,
       for (; k < lambdaBrace; ++k) {
         flatWork.push_back(input[k]);
       }
-      TokenTreeNode braceCopy = input[lambdaBrace];
+      const TokenTreeNode &braceCopySource = input[lambdaBrace];
+      TokenTreeNode braceCopy = copyGroupShell(braceCopySource);
       std::vector<TokenTreeNode> scannedChildren;
-      if (!scanSequenceForEnvelopes(braceCopy.children,
+      if (!scanSequenceForEnvelopes(braceCopySource.children,
                                     0,
                                     scannedChildren,
                                     error,
@@ -935,9 +938,10 @@ bool applyPerEnvelopeFilterPass(const std::vector<TokenTreeNode> &input,
             for (std::size_t j = k; j < afterParen; ++j) {
               flatWork.push_back(input[j]);
             }
-            TokenTreeNode braceCopy = input[afterParen];
+            const TokenTreeNode &braceCopySource = input[afterParen];
+            TokenTreeNode braceCopy = copyGroupShell(braceCopySource);
             std::vector<TokenTreeNode> scannedChildren;
-            if (!scanSequenceForEnvelopes(braceCopy.children,
+            if (!scanSequenceForEnvelopes(braceCopySource.children,
                                           0,
                                           scannedChildren,
                                           error,
@@ -957,9 +961,10 @@ bool applyPerEnvelopeFilterPass(const std::vector<TokenTreeNode> &input,
             flatWork.push_back(std::move(braceCopy));
             startIdx = afterParen + 1;
           } else {
-            TokenTreeNode parenCopy = input[parenIdx];
+            const TokenTreeNode &parenCopySource = input[parenIdx];
+            TokenTreeNode parenCopy = copyGroupShell(parenCopySource);
             std::vector<TokenTreeNode> scannedChildren;
-            if (!scanSequenceForEnvelopes(parenCopy.children,
+            if (!scanSequenceForEnvelopes(parenCopySource.children,
                                           0,
                                           scannedChildren,
                                           error,
@@ -980,9 +985,10 @@ bool applyPerEnvelopeFilterPass(const std::vector<TokenTreeNode> &input,
             startIdx = parenIdx + 1;
           }
         } else if (k < input.size() && input[k].isGroup(TokenDelimiterKind::Brace)) {
-          TokenTreeNode braceCopy = input[k];
+          const TokenTreeNode &braceCopySource = input[k];
+          TokenTreeNode braceCopy = copyGroupShell(braceCopySource);
           std::vector<TokenTreeNode> scannedChildren;
-          if (!scanSequenceForEnvelopes(braceCopy.children,
+          if (!scanSequenceForEnvelopes(braceCopySource.children,
                                         0,
                                         scannedChildren,
                                         error,
@@ -1083,7 +1089,9 @@ bool applyPerEnvelopeNodes(const std::vector<TokenTreeNode> &input,
   }
 
   std::unordered_set<std::string> applied;
-  std::vector<TokenTreeNode> current = input;
+  // The first round reads `input` directly; later rounds read the previous round's output.
+  std::vector<TokenTreeNode> current;
+  const std::vector<TokenTreeNode> *roundInput = &input;
   bool allowExplicitRecursion = true;
   std::size_t consideredCount = 0;
   while (consideredCount < activeFilters.size()) {
@@ -1098,7 +1106,7 @@ bool applyPerEnvelopeNodes(const std::vector<TokenTreeNode> &input,
       continue;
     }
     std::vector<TokenTreeNode> next;
-    if (!applyPerEnvelopeFilterPass(current,
+    if (!applyPerEnvelopeFilterPass(*roundInput,
                                     next,
                                     error,
                                     roundFilters,
@@ -1112,6 +1120,7 @@ bool applyPerEnvelopeNodes(const std::vector<TokenTreeNode> &input,
       return false;
     }
     current = std::move(next);
+    roundInput = &current;
     allowExplicitRecursion = false;
     std::vector<std::string> listTransforms;
     if (scanLeadingTransformListNodes(current, listTransforms)) {
@@ -1125,7 +1134,11 @@ bool applyPerEnvelopeNodes(const std::vector<TokenTreeNode> &input,
       }
     }
   }
-  output = std::move(current);
+  if (roundInput == &input) {
+    output = input;
+  } else {
+    output = std::move(current);
+  }
   return true;
 }
 

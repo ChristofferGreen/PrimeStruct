@@ -329,6 +329,8 @@ static bool runCompilePipelineRound(const Options &options,
     output.hasDumpOutput = true;
     return true;
   }
+  // The tree only feeds the `pre_ast` dump above; the parser reads the flat tokens.
+  releaseTokenTree(preParseStage.tokenTree);
 
   emitProgressBeat("primec: parse");
   CompilePipelineParsedProgramStageState parsedStage;

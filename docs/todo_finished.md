@@ -3015,6 +3015,7 @@ are left unarchived.
 | TODO-6887 | Template English says "the Chinese language" for 汉语 and 中文 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6889 | The "Measure word" line of a place word's page lists 星期日 and 星期天 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6890 | A borrowed word's story gloss at its first place only: two first-place tests always said first in the optcp... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6893 | `PrimeStruct_semantic_memory_trend` fails: imported-math and math-vector fixtures exceed their worst-peak R... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6896 | Sentence templates never fill in the app: the graded frame loses its second slot | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 
 <!-- INDEX-END -->

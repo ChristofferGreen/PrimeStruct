@@ -92,6 +92,32 @@ TEST_CASE("token tree groups balanced delimiters and keeps angles as leaves") {
       CHECK(flattened[i].span.end == rawTokens[i].span.end);
     }
   }
+
+  // Flattening for the parser drops comment leaves and keeps the rest in order.
+  const primec::TokenTree commentTree = parseSourceTree("a /* note */ (b) // tail\n");
+  const std::vector<primec::Token> withoutComments =
+      primec::flattenTokenTree(commentTree, /*includeComments=*/false);
+  REQUIRE(withoutComments.size() == 5);
+  CHECK(withoutComments[0].text == "a");
+  CHECK(withoutComments[1].kind == primec::TokenKind::LParen);
+  CHECK(withoutComments[2].text == "b");
+  CHECK(withoutComments[3].kind == primec::TokenKind::RParen);
+  CHECK(withoutComments[4].kind == primec::TokenKind::End);
+
+  // A group's delimiter tokens are owned per node: copies are deep, leaves read empty delimiters, and a
+  // group shell keeps the delimiters without the children.
+  const primec::TokenTreeNode &paren = tree.nodes[4];
+  primec::TokenTreeNode parenCopy = paren;
+  parenCopy.openToken().text = "changed";
+  CHECK(paren.openToken().text == "(");
+  CHECK(parenCopy.closeToken().text == ")");
+  CHECK(parenCopy.children.size() == paren.children.size());
+  CHECK(tree.nodes[0].openToken().text.empty());
+  const primec::TokenTreeNode shell = primec::copyGroupShell(paren);
+  CHECK(shell.isGroup(primec::TokenDelimiterKind::Paren));
+  CHECK(shell.children.empty());
+  CHECK(shell.openToken().text == "(");
+  CHECK(shell.closeToken().text == ")");
 }
 
 TEST_CASE("token tree tolerates unbalanced delimiters cleanly") {

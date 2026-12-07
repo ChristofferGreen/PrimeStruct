@@ -167,14 +167,14 @@ bool rewriteCollectionsPass(std::vector<TokenTreeNode> &nodes, std::string &erro
         continue;
       }
       afterNode.delimiter = TokenDelimiterKind::Brace;
-      afterNode.openToken.kind = TokenKind::LBrace;
-      afterNode.openToken.text = "{";
-      afterNode.openToken.span.expandedFrom =
-          std::max<std::uint32_t>(1u, afterNode.openToken.span.start + 1u);
-      afterNode.closeToken.kind = TokenKind::RBrace;
-      afterNode.closeToken.text = "}";
-      afterNode.closeToken.span.expandedFrom =
-          std::max<std::uint32_t>(1u, afterNode.closeToken.span.start + 1u);
+      afterNode.openToken().kind = TokenKind::LBrace;
+      afterNode.openToken().text = "{";
+      afterNode.openToken().span.expandedFrom =
+          std::max<std::uint32_t>(1u, afterNode.openToken().span.start + 1u);
+      afterNode.closeToken().kind = TokenKind::RBrace;
+      afterNode.closeToken().text = "}";
+      afterNode.closeToken().span.expandedFrom =
+          std::max<std::uint32_t>(1u, afterNode.closeToken().span.start + 1u);
       if (!rewriteCollectionsPass(afterNode.children, error)) {
         return false;
       }

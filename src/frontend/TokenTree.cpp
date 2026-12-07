@@ -46,15 +46,31 @@ struct OpenFrame {
   std::vector<TokenTreeNode> children = {};
 };
 
-void appendFlattenNodes(const std::vector<TokenTreeNode> &nodes, std::vector<Token> &out) {
+std::size_t countFlattenTokens(const std::vector<TokenTreeNode> &nodes, bool includeComments) {
+  std::size_t count = 0;
   for (const TokenTreeNode &node : nodes) {
     if (node.isLeaf()) {
-      out.push_back(node.token);
+      count += (includeComments || node.token.kind != TokenKind::Comment) ? 1 : 0;
       continue;
     }
-    out.push_back(node.openToken);
-    appendFlattenNodes(node.children, out);
-    out.push_back(node.closeToken);
+    count += 2 + countFlattenTokens(node.children, includeComments);
+  }
+  return count;
+}
+
+void appendFlattenNodes(const std::vector<TokenTreeNode> &nodes,
+                        bool includeComments,
+                        std::vector<Token> &out) {
+  for (const TokenTreeNode &node : nodes) {
+    if (node.isLeaf()) {
+      if (includeComments || node.token.kind != TokenKind::Comment) {
+        out.push_back(node.token);
+      }
+      continue;
+    }
+    out.push_back(node.openToken());
+    appendFlattenNodes(node.children, includeComments, out);
+    out.push_back(node.closeToken());
   }
 }
 
@@ -181,7 +197,7 @@ struct TokenTreeFormatter {
         continue;
       }
 
-      const Token &openTok = node.openToken;
+      const Token &openTok = node.openToken();
       const bool insertedOpenDelimiter =
           openTok.span.expandedFrom != 0 && openTok.span.start == openTok.span.end;
       if (insertedOpenDelimiter) {
@@ -199,7 +215,7 @@ struct TokenTreeFormatter {
 
       emitNodes(node.children, node.delimiter == TokenDelimiterKind::Bracket);
 
-      const Token &closeTok = node.closeToken;
+      const Token &closeTok = node.closeToken();
       if (closeTok.span.expandedFrom != 0) {
         appendTokenText(closeTok.text);
         if (!originalSource.empty()) {
@@ -303,9 +319,10 @@ bool buildTokenTree(const std::vector<Token> &tokens,
   return true;
 }
 
-std::vector<Token> flattenTokenTree(const TokenTree &tree) {
+std::vector<Token> flattenTokenTree(const TokenTree &tree, bool includeComments) {
   std::vector<Token> tokens;
-  appendFlattenNodes(tree.nodes, tokens);
+  tokens.reserve(countFlattenTokens(tree.nodes, includeComments) + 1);
+  appendFlattenNodes(tree.nodes, includeComments, tokens);
   Token endToken;
   endToken.kind = TokenKind::End;
   if (!tokens.empty()) {

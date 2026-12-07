@@ -225,20 +225,18 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
-| TODO-6893 | `PrimeStruct_semantic_memory_trend` fails: imported-math and math-vector fixtures exceed their worst-peak RSS budgets | ready | semantic-memory |
+| TODO-6903 | The token-tree operator pass copies each nested group once per nesting level and the rest of a sequence per split literal | ready | semantic-memory |
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
-- TODO-6893 (semantic-memory): `PrimeStruct_semantic_memory_trend` fails on master; imported-math and math-vector fixtures exceed their RSS budgets
 
 ### Immediate Next 10
 
 1. TODO-5603
-2. TODO-6893
-3. TODO-6871
+2. TODO-6871
 
 ### Priority Lanes
 
@@ -1630,18 +1628,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
 
-- [~] TODO-6893: `PrimeStruct_semantic_memory_trend` fails: imported-math and math-vector fixtures exceed their worst-peak RSS budgets
+- [ ] TODO-6903: The token-tree operator pass copies each nested group once per nesting level and the rest of a sequence per split literal
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-ad48df1bb1fe3dabf), 2026-12-07
   - created_at: 2026-12-07
   - parallel_track: semantic-memory
-  - scope: On origin/master `05646a65e` (after TODO-6857 `Expr` compaction and TODO-6858 HIR), the release gate fails only `PrimeStruct_semantic_memory_trend`, deterministically (fails alone too, twice in a row). `check_semantic_memory_budget` reports `imported_math_body` ast-semantic 14139392 and semantic-product 15286272 (allowed <= 13365000), `math_vector` ast-semantic 15155200 (<= 13365000) and semantic-product 15990784 (<= 14175000), `math_vector_matrix` ast-semantic 16547840 (<= 13635000) and more. Policy: `benchmarks/semantic_memory_budget_policy.json`. The last green gate recorded in `docs/failing_tests.md` was 2026-12-02. Find the commit that raised peak RSS for these fixtures and cut the memory back (or, if the growth is a deliberate cost of the HIR/`Expr` work, rebaseline the policy with the measured reason in the same change).
-  - repro: `./scripts/compile.sh --release`, then `ctest --test-dir build-release --output-on-failure -R '^PrimeStruct_semantic_memory_(benchmark|trend)$'`; see `build-release/benchmarks/semantic_memory_artifacts/*/trend_stdout.txt`.
+  - scope: After the 2026-12-07 token-tree memory fix the text filter's heap peak for one stdlib module is still about 18 to 25 times the string filter it replaced (measured with `TextFilterPipeline::apply` on `stdlib/std/math/vector.prime`, 9,241 bytes: 835,712 bytes over the starting heap, against 46,816 for the string filter at `3ddb16a69`; `matrix.prime`: 1,248,400 against 49,472). The "operators" round alone adds about 400 KB for `matrix.prime`: `parsePrimaryExpression` and `extendPostfixChain` (`src/text_filter/TextFilterOperators.cpp`) deep-copy each paren, bracket and brace group (`parenCopy`, `groupCopy`, `braceCopy`, `armsCopy`) before rewriting its children, so a group nested `d` deep is alive in `d` copies at once, and a failed expression parse throws the rewritten copy away and rewrites the group again from the original. `parseExpressionWithPrecedence` copies the whole rest of the sequence into `syntheticNodes` for every `a -1` or `a /b` split, which is quadratic in a long sequence. The envelope pass also keeps the input tree and the output tree alive together. Make the passes consume their input (move nodes, rewrite each group once) instead of copying.
+  - repro: build a harness that calls `primec::TextFilterPipeline().apply` on `stdlib/std/math/matrix.prime` with a counting global `operator new`, and compare the peak live heap with `enabledFilters = {"collections", "implicit-utf8"}` against the default filters; `primec benchmarks/semantic_memory/fixtures/math_vector.prime --entry /bench/main --dump-stage pre_ast` under `/usr/bin/time -l` shows the process cost (6.55 MB peak RSS after that fix, 5.23 MB at `3ddb16a69`).
   - acceptance:
-    - `PrimeStruct_semantic_memory_trend` passes in a full `./scripts/compile.sh --release` run
-    - any budget change in `benchmarks/semantic_memory_budget_policy.json` names the commit and the measured cause
-  - stop_rule: memory regression triage and fix (or justified rebaseline) for these fixtures only.
+    - the filtered text and flattened tokens of every tracked `.prime` file are byte-identical before and after (default filters, and with `implicit-i32` added)
+    - peak live heap of the filter on `stdlib/std/math/matrix.prime` at most twice the size of its initial token tree
+    - `math_vector` `pre_ast` peak RSS at most 5.5 MB in release
+    - `math_vector` semantic-product worst peak back under its soft budget (13,125,000 in `benchmarks/semantic_memory_budget_policy.json`; the 2026-12-07 gate measured 13,303,808, so two such runs in a three-run history window fail the sustained-regression check)
+  - stop_rule: copy removal in the token-tree text-filter passes only; no change to what the filters rewrite.
 
 - [ ] TODO-6871: Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
   - owner: ai

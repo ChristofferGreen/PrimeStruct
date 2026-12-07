@@ -337,7 +337,7 @@ void sortParserErrorsForStableOrdering(std::vector<Parser::ErrorInfo> &errors);
 
 bool runCompilePipelineParseStage(const Options &options,
                                   const ExpandedSource &expandedSource,
-                                  const CompilePipelinePreParseStageState &preParseStage,
+                                  CompilePipelinePreParseStageState &preParseStage,
                                   CompilePipelineParsedProgramStageState &out,
                                   std::string &error,
                                   DiagnosticSink &diagnosticSink);

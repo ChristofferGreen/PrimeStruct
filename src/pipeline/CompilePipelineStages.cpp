@@ -402,13 +402,18 @@ bool runCompilePipelineTransformStage(
     CompilePipelinePreParseStageState &out,
     std::string &error,
     DiagnosticSink &diagnosticSink) {
-  Lexer lexer(importStage.source);
-  const std::vector<Token> rawTokens = lexer.tokenize(LexerOptions{.includeComments = true});
+  // Each token representation (raw tokens, the initial tree, the filtered tree, the parser tokens) is several
+  // times the size of the source, so each one is released as soon as the next one is built; keeping them all
+  // alive raised the peak RSS of every later stage.
   TokenTree initialTree;
-  if (!buildTokenTree(
-          rawTokens, initialTree, error, TokenTreeBuildOptions{.tolerateUnclosed = true})) {
-    diagnosticSink.setSummary(error);
-    return false;
+  {
+    Lexer lexer(importStage.source);
+    const std::vector<Token> rawTokens = lexer.tokenize(LexerOptions{.includeComments = true});
+    if (!buildTokenTree(
+            rawTokens, initialTree, error, TokenTreeBuildOptions{.tolerateUnclosed = true})) {
+      diagnosticSink.setSummary(error);
+      return false;
+    }
   }
 
   TextFilterPipeline textPipeline;
@@ -421,24 +426,22 @@ bool runCompilePipelineTransformStage(
     diagnosticSink.setSummary(error);
     return false;
   }
+  releaseTokenTree(initialTree);
 
-  out.tokens = flattenTokenTree(out.tokenTree);
-  out.tokens.erase(
-      std::remove_if(out.tokens.begin(),
-                     out.tokens.end(),
-                     [](const Token &token) { return token.kind == TokenKind::Comment; }),
-      out.tokens.end());
+  out.tokens = flattenTokenTree(out.tokenTree, /*includeComments=*/false);
   out.sourceImports = importStage.sourceImports;
   return true;
 }
 
 bool runCompilePipelineParseStage(const Options &options,
                                   const ExpandedSource &expandedSource,
-                                  const CompilePipelinePreParseStageState &preParseStage,
+                                  CompilePipelinePreParseStageState &preParseStage,
                                   CompilePipelineParsedProgramStageState &out,
                                   std::string &error,
                                   DiagnosticSink &diagnosticSink) {
-  Parser parser(preParseStage.tokens, !options.requireCanonicalSyntax);
+  // The parser takes the tokens: they are not read after parsing, and the parser is gone when this returns.
+  Parser parser(std::move(preParseStage.tokens), !options.requireCanonicalSyntax);
+  preParseStage.tokens = std::vector<Token>();
   Parser::ErrorInfo parserErrorInfo;
   std::vector<Parser::ErrorInfo> parserErrors;
   if (!parser.parse(out.program,
