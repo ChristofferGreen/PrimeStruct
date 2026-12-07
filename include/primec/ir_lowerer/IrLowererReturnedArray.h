@@ -39,6 +39,33 @@ void publishReturnedArrayResult(std::vector<IrInstruction> &instructions,
 // The flag local that says whether the call result of `callee` that was just emitted is an owned heap buffer, or -1.
 int32_t returnedArrayOwnedFlag(const ReturnedArrayResult &published, const Definition *callee);
 
+// The ownership flag of the returned array the call `arg` just yielded, or -1 when `arg` is not such a call.
+int32_t returnedArrayOwnedFlagOfCall(
+    const ReturnedArrayResult &published,
+    const Expr &arg,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall);
+
+// Initializes an owned `array<T>` struct field (the slot `destFieldPtrLocal` points to) from the call result `arg`,
+// whose array pointer is in `srcArrayLocal`: an owned heap buffer is taken over (its flag is cleared), any other
+// array is cloned. Returns false and emits nothing when `arg` is not a call that returns an array.
+bool emitReturnedArrayFieldInit(
+    std::vector<IrInstruction> &instructions,
+    const Int32ProviderFn &allocTempLocal,
+    const ReturnedArrayResult &published,
+    const Expr &arg,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    int32_t destFieldPtrLocal,
+    int32_t srcArrayLocal,
+    int32_t elementSlots);
+
+// A `mut` array local `localIndex` bound from a call result whose flag `ownedFlagLocal` is clear (a view of a
+// parameter, a field or an element, or a frame array) gets a heap copy of its own and the flag is set, so a write
+// through the local never reaches the caller's array.
+void emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
+                              const Int32ProviderFn &allocTempLocal,
+                              int32_t localIndex,
+                              int32_t ownedFlagLocal);
+
 // Whether the call `expr` only reads or copies its arguments, so that a returned array passed to it can be freed
 // at the end of the statement: `at`, `count`, `assign` to an owned array local, a call that returns a scalar.
 bool callReadsReturnedArrays(

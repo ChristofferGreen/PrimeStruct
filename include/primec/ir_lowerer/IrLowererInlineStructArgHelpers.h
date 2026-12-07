@@ -42,7 +42,11 @@ bool emitInlineStructDefinitionArguments(
         {},
     // Whether a field's argument is a temporary the field takes over rather than a place it
     // copies; shouldDisarmStructCopySourceExpr when unset.
-    const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryCopySource = {});
+    const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryCopySource = {},
+    // Initializes an `array<T>` field from a call that returns an array (arg, srcArrayLocal, destPtrLocal,
+    // field): takes an owned buffer over instead of cloning it; returns false when `arg` is no such call.
+    const std::function<bool(const Expr &, int32_t, int32_t, const StructSlotFieldInfo &)>
+        &emitReturnedArrayFieldInit = {});
 
 bool emitInlineStructDefinitionArguments(const std::string &calleePath,
                                          const std::vector<const Expr *> &orderedArgs,

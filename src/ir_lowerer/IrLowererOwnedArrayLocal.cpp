@@ -60,6 +60,10 @@ void bindOwnedArrayLocal(
   if (callResultFlagLocal >= 0) {
     // The flag of the call's expansion says whether the result is a heap buffer; the local owns it from here on.
     info.dropFlagLocal = callResultFlagLocal;
+    if (info.isMutable) {
+      // Any other result views the caller's array or a frame array: the `mut` local gets a copy of its own.
+      emitReturnedArrayMutCopy(instructions, allocTempLocal, info.index, callResultFlagLocal);
+    }
   } else {
     const bool copySource = isArrayCopySourcePlace(init, locals, isTemporarySource);
     info.dropFlagLocal =

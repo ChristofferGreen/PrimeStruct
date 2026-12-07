@@ -211,13 +211,15 @@
   buffer the local owned. A definition that returns an array is expanded inline, and returning a `mut` array copy
   (`return(c)`) hands its heap buffer to the caller instead of freeing it: the expansion records whether its result is
   such a buffer (a frame array or a view of a parameter is not). A binding of the call result, `mut` or not, owns the
-  buffer and frees it at scope end; `assign` takes a copy of it and frees the temporary; a result that is only read
+  buffer and frees it at scope end; a `mut` binding of a result that is not such a buffer (`return(src)` of a
+  parameter, `return(bag.values)`, a frame array) gets a heap copy of its own, so a write through it never reaches the
+  caller's array; an `array<T>` struct field built from the call result (`Bag{[values] dup_array(a)}`) takes the
+  buffer over and clones any other result; `assign` takes a copy of it and frees the temporary; a result that is only read
   (`make()[0]`, `make().count()`, an argument of a call that returns a scalar) is freed at
   the end of the statement. The result type may be declared or inferred. A returned array passed to a call that
   returns an array is held by a hidden local until the end of the statement; when the call returns that very buffer
   (`pass_array(make())`), the call result takes the ownership at run time and the hidden local no longer frees it.
-  Not covered yet: arrays of structs, `assign` to a `mut` array parameter, and a returned array passed to a struct
-  constructor.
+  Not covered yet: arrays of structs and `assign` to a `mut` array parameter.
   Assigning to an element of a builtin vector of structs or `String`s (`items[at] = items[at - 1i32]`,
   `this.names[i] = value`) steps by the element size, copies a place on the right (the source element stays readable)
   or takes over a temporary, and destroys the element it replaces, so a shift loop over a `vector<String>` frees each

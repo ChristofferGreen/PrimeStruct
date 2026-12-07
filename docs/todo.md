@@ -162,8 +162,7 @@ of sync with them.
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
 | TODO-6806 | `mut` bindings and `assign` of `array<Struct>` and of `mut` array parameters still alias the source | ready | array-values |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
-| TODO-6821 | A struct built from a returned `array<T>` (`Bag{[values] make()}`) leaks the returned buffer | ready | array-values |
-| TODO-6823 | A `mut` array bound from a call that returns its parameter aliases the argument | ready | array-values |
+| TODO-6914 | Reading a field of a temporary struct with an `array<T>` field (`Bag{}.values[0]`) leaks the field's buffer | ready | array-values |
 | TODO-6796 | An `array<T>` field cannot hold elements that need copy or destroy code | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
@@ -1322,33 +1321,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
 
-- [~] TODO-6821: A struct built from a returned `array<T>` (`Bag{[values] make()}`) leaks the returned buffer
+- [ ] TODO-6914: Reading a field of a temporary struct with an `array<T>` field (`Bag{}.values[0]`) leaks the field's buffer
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-a514e673ca036850e), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: Found while implementing TODO-6805 (returned array copies)
+  - created_at: 2026-12-07
+  - phase: Found while implementing TODO-6821 (struct built from a returned array)
   - parallel_track: array-values
-  - scope: A definition that returns a `mut` array copy hands the caller a heap buffer (TODO-6805). A binding, `assign` and a read inside an expression own or free it, but the field initializer of a struct constructor clones the array into the field and never frees the returned buffer, so each construction leaks one block.
+  - scope: A struct constructed in an expression and only read through a field (`Bag{}.values[0]`, `Bag{[values] make()}.values[0]`, `Bag{}.tag`) is never destroyed, so the heap buffer of each of its `array<T>` fields leaks. Passing the temporary to a call (`sum_bag(Bag{})`) or binding it frees it. The temporary should live to the end of the statement and be destroyed there, as a temporary receiver of a method call is.
   - acceptance:
-    - the repro prints 0 on the VM, native and optexe
-    - a program-matrix case covers a struct built from a returned array in a binding and in an expression
-  - stop_rule: struct construction from a returned array; other consumers are TODO-6822.
-  - repro: `[struct] Bag() { [array<i32> mut] values{array<i32>{4, 5, 6}} }`, `[array<i32>] dup_array([array<i32>] src) { [array<i32> mut] c{src} c[0] = 50 return(c) }`, `main` with `effects(heap_alloc, io_out)`: `[i32] b{heapLiveBlocks()}`, `[array<i32> mut] a{array<i32>{1, 2}}`, then in an `if(true) { [Bag] bag{Bag{[values] dup_array(a)}} }` print `heapLiveBlocks() - b` (prints 1 with `primec --emit=vm`).
-
-- [~] TODO-6823: A `mut` array bound from a call that returns its parameter aliases the argument
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a514e673ca036850e), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: Found while implementing TODO-6805 (returned array copies)
-  - parallel_track: array-values
-  - scope: A call result is a temporary the binding takes over (docs/spec/value-lifecycle.md, Copies), but a definition that returns its array parameter (`return(src)`) returns the caller's own array, so `[array<i32> mut] q{pass_array(a)}` makes `q` a second name for `a` and `q[0] = 7` changes `a[0]`. A definition that returns a view of its parameter or of a field should hand back a copy, or the binding should copy when the result is not an owned buffer (the expansion's flag says which).
-  - acceptance:
-    - the repro prints 1 on the VM, native and optexe
-    - a program-matrix case covers a returned parameter, a returned field and a returned element bound `mut`
-  - stop_rule: bindings of array call results; parameter passing modes are untouched.
-  - repro: `[array<i32>] pass_array([array<i32>] src) { return(src) }`, `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] q{pass_array(a)} q[0] = 7 return(a[0]) }` with `primec --emit=vm` (exit code 7; value semantics say 1).
+    - the repro prints 4, 1 and 0 on the VM, native and optexe
+    - a program-matrix case in `tests/unit/program_matrix/test_program_matrix_array_fields.cpp` reads an element, a count and a scalar field of a temporary struct with an array field
+  - stop_rule: field reads of temporary structs with owned array fields.
+  - repro: prelude `import /std/text/*`, `import /std/collections/*`, `[struct] Bag() { [array<i32> mut] values{array<i32>{4, 5, 6}} [i32] tag{1} }`; `main` with `effects(heap_alloc, io_out)`: `[i32] blocks{heapLiveBlocks()}`, `if(true) { print_line(Bag{}.values[0]) print_line(Bag{}.tag) }`, `print_line(heapLiveBlocks() - blocks)` prints 4, 1, 2 with `primec --emit=vm` (expected 4, 1, 0).
 
 - [ ] TODO-6796: An `array<T>` field cannot hold elements that need copy or destroy code
   - owner: ai

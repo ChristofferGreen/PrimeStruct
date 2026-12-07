@@ -305,7 +305,9 @@ bool emitInlineStructDefinitionArguments(
     std::string &error,
     std::optional<int32_t> destBaseLocal,
     const std::function<bool(int32_t, int32_t, const StructSlotFieldInfo &)> &emitPlaceCopyHelpers,
-    const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryCopySource) {
+    const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryCopySource,
+    const std::function<bool(const Expr &, int32_t, int32_t, const StructSlotFieldInfo &)>
+        &emitReturnedArrayFieldInit) {
   StructSlotLayoutInfo layout;
   if (!resolveStructSlotLayout(calleePath, layout)) {
     return false;
@@ -381,7 +383,11 @@ bool emitInlineStructDefinitionArguments(
       emitInstruction(IrOpcode::AddressOfLocal,
                       static_cast<uint64_t>(baseLocal + field.slotOffset));
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
-      if (!emitPlaceCopyHelpers(destPtrLocal, srcSlotPtrLocal, field)) {
+      // A returned array that owns its buffer hands it to the field instead of being cloned and leaked.
+      const bool tookOverReturned =
+          emitReturnedArrayFieldInit &&
+          emitReturnedArrayFieldInit(*arg, arrayLocal, destPtrLocal, field);
+      if (!tookOverReturned && !emitPlaceCopyHelpers(destPtrLocal, srcSlotPtrLocal, field)) {
         return false;
       }
       LocalInfo fieldInfo;

@@ -4,6 +4,7 @@
 #include <set>
 
 #include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
@@ -47,6 +48,72 @@ int32_t returnedArrayOwnedFlag(const ReturnedArrayResult &published, const Defin
     return -1;
   }
   return published.ownedFlagLocal;
+}
+
+int32_t returnedArrayOwnedFlagOfCall(
+    const ReturnedArrayResult &published,
+    const Expr &arg,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall) {
+  if (published.ownedFlagLocal < 0 || arg.kind() != Expr::Kind::Call || arg.isBinding ||
+      arg.isMethodCall || arg.isFieldAccess || arg.isBraceConstructor || !resolveDefinitionCall) {
+    return -1;
+  }
+  return returnedArrayOwnedFlag(published, resolveDefinitionCall(arg));
+}
+
+bool emitReturnedArrayFieldInit(
+    std::vector<IrInstruction> &instructions,
+    const Int32ProviderFn &allocTempLocal,
+    const ReturnedArrayResult &published,
+    const Expr &arg,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    int32_t destFieldPtrLocal,
+    int32_t srcArrayLocal,
+    int32_t elementSlots) {
+  const int32_t flagLocal = returnedArrayOwnedFlagOfCall(published, arg, resolveDefinitionCall);
+  if (flagLocal < 0) {
+    return false;
+  }
+  const auto local = [](int32_t index) { return static_cast<uint64_t>(index); };
+  instructions.push_back({IrOpcode::LoadLocal, local(flagLocal)});
+  const size_t jumpToClone = instructions.size();
+  instructions.push_back({IrOpcode::JumpIfZero, 0});
+  // An owned heap buffer: the field takes it over and the flag no longer frees it.
+  instructions.push_back({IrOpcode::LoadLocal, local(destFieldPtrLocal)});
+  instructions.push_back({IrOpcode::LoadLocal, local(srcArrayLocal)});
+  instructions.push_back({IrOpcode::StoreIndirect, 0});
+  instructions.push_back({IrOpcode::Pop, 0});
+  instructions.push_back({IrOpcode::PushI32, 0});
+  instructions.push_back({IrOpcode::StoreLocal, local(flagLocal)});
+  const size_t jumpToEnd = instructions.size();
+  instructions.push_back({IrOpcode::Jump, 0});
+  instructions[jumpToClone].imm = static_cast<uint64_t>(instructions.size());
+  emitOwnedArrayClone(instructions, allocTempLocal, destFieldPtrLocal, srcArrayLocal, elementSlots);
+  instructions[jumpToEnd].imm = static_cast<uint64_t>(instructions.size());
+  return true;
+}
+
+void emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
+                              const Int32ProviderFn &allocTempLocal,
+                              int32_t localIndex,
+                              int32_t ownedFlagLocal) {
+  const auto local = [](int32_t index) { return static_cast<uint64_t>(index); };
+  instructions.push_back({IrOpcode::LoadLocal, local(ownedFlagLocal)});
+  const size_t jumpToCopy = instructions.size();
+  instructions.push_back({IrOpcode::JumpIfZero, 0});
+  const size_t jumpToEnd = instructions.size();
+  instructions.push_back({IrOpcode::Jump, 0});
+  instructions[jumpToCopy].imm = static_cast<uint64_t>(instructions.size());
+  const int32_t srcArrayLocal = allocTempLocal();
+  instructions.push_back({IrOpcode::LoadLocal, local(localIndex)});
+  instructions.push_back({IrOpcode::StoreLocal, local(srcArrayLocal)});
+  const int32_t destAddressLocal = allocTempLocal();
+  instructions.push_back({IrOpcode::AddressOfLocal, local(localIndex)});
+  instructions.push_back({IrOpcode::StoreLocal, local(destAddressLocal)});
+  emitOwnedArrayClone(instructions, allocTempLocal, destAddressLocal, srcArrayLocal, 1);
+  instructions.push_back({IrOpcode::PushI32, 1});
+  instructions.push_back({IrOpcode::StoreLocal, local(ownedFlagLocal)});
+  instructions[jumpToEnd].imm = static_cast<uint64_t>(instructions.size());
 }
 
 bool callReadsReturnedArrays(

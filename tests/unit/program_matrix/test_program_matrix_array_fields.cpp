@@ -98,6 +98,16 @@ total_array([array<i32>] values) {
   return(values[0] + values.count())
 }
 
+[array<i32>]
+bag_values([Bag] bag) {
+  return(bag.values)
+}
+
+[array<i32>]
+first_bag_values([vector<Bag>] bags) {
+  return(bags[0].values)
+}
+
 [effects(heap_alloc)]
 sum_bag([Bag] bag) {
   return(bag.values[0] + bag.values[1] + bag.values.count())
@@ -351,6 +361,57 @@ TEST_CASE("a returned array whose definition has no declared result type is free
     print_line(total_array(dup_inferred(a)))
 )",
                        "59\n52\n52\n9\n52\n");
+}
+
+// An `array<T>` field built from a returned array takes an owned buffer over and clones any other array, in a
+// binding and in a temporary struct passed on.
+
+TEST_CASE("a struct built from a returned array takes its buffer over") {
+  runArrayFieldProgram("array_field_from_returned_array",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [Bag] bag{Bag{[values] dup_array(a)}}
+    print_line(bag.values[0] + bag.values[1])
+    [Bag] view{Bag{[values] pass_array(a)}}
+    print_line(view.values[0] + view.values[1])
+    print_line(sum_bag(Bag{[values] dup_array(a)}))
+    [Bag mut] m{Bag{[values] dup_inferred(a), [tag] 3}}
+    m.values[1] = 9
+    print_line(m.values[0] + m.values[1] + m.tag)
+    [Bag] p{Bag{[values] pass_array(dup_array(a))}}
+    print_line(p.values[0])
+    print_line(a[0])
+)",
+                       "52\n3\n54\n62\n50\n1\n");
+}
+
+// A `mut` array bound from a call that returns a view (a parameter, a field, an element's field, a frame array)
+// gets a copy of its own; an owned returned buffer is taken over without one.
+
+TEST_CASE("a mut array bound from a returned view gets its own copy") {
+  runArrayFieldProgram("array_mut_from_returned_view",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [array<i32> mut] q{pass_array(a)}
+    q[0] = 7
+    print_line(a[0] * 10 + q[0])
+    [Bag] bag{Bag{}}
+    [array<i32> mut] v{bag_values(bag)}
+    v[0] = 8
+    print_line(bag.values[0] * 10 + v[0])
+    [vector<Bag> mut] bags{vector<Bag>{}}
+    bags.push(Bag{})
+    [array<i32> mut] e{first_bag_values(bags)}
+    e[1] = 9
+    print_line(bags[0].values[1] * 10 + e[1])
+    [array<i32> mut] l{literal_array(3)}
+    l[0] = 6
+    print_line(l[0] + l[1])
+    [array<i32> mut] d{forward_array(a)}
+    d[1] = 3
+    print_line(a[1] * 10 + d[0] + d[1])
+)",
+                       "17\n48\n59\n10\n73\n");
 }
 
 TEST_CASE("structs with array fields live in vectors and are copied with them") {

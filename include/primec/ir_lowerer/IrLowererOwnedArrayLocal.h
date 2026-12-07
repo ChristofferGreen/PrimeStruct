@@ -15,7 +15,8 @@ namespace primec::ir_lowerer {
 // a field or an element; `isTemporarySource` says the place is a temporary) it holds a heap copy, bound from a
 // temporary it takes the temporary over and owns nothing until `assign` gives it a buffer; a read-only binding views
 // the place (docs/spec/value-lifecycle.md, Copies). A call result that is a heap buffer (the expansion's flag says
-// so, IrLowererReturnedArray.h) is owned by the local it is bound to, `mut` or not. Called after the binding's slot
+// so, IrLowererReturnedArray.h) is owned by the local it is bound to, `mut` or not; a `mut` local bound from any other
+// call result of such a definition copies it at run time. Called after the binding's slot
 // received the pointer to the array it was bound from; does nothing for another kind of binding. Gives the local a
 // drop flag and registers the scope-end free in the innermost file scope.
 void bindOwnedArrayLocal(
