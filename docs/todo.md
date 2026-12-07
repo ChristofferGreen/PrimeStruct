@@ -183,9 +183,6 @@ of sync with them.
 | TODO-6349 | A `soa<T>` local leaks its column buffer at scope end | ready | soa-lifecycle |
 | TODO-6350 | `count` of a `Reference<soa<T>>` reads the record header | ready | soa-lifecycle |
 | TODO-6351 | A `Reference<soa<T>>` parameter does not match the stdlib helpers' `SoaVector<T>` | ready | soa-lifecycle |
-| TODO-6352 | `.at(key)` on the `Reference<map<K, V>>` a `Mutex` body or `borrow(*slot)` gives has no lowered definition | ready | map-reference-reads |
-| TODO-6353 | `if(values.contains(key))` on a `Mutex<map>` body's reference is not a bool | ready | map-reference-reads |
-| TODO-6354 | `.at(key)` on a `map` local initialized from `take(*slot)` is an unknown call | ready | map-reference-reads |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
@@ -220,6 +217,8 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 | TODO-6936 | A plain literal as the single positional argument of a brace constructor is not retyped to its field | ready | literal-inference |
+| TODO-6932 | A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper | ready | map-reference-reads |
+| TODO-6933 | A typed scalar argument of another width or float precision passes a user parameter | ready | float-widening |
 | TODO-6937 | An `f32` value initializes an `f64` binding without `convert` | ready | float-widening |
 | TODO-6938 | A bare type name in a stdlib module means the struct its own file imports | ready | name-resolution |
 | TODO-6939 | /std/web and /std/acme/client write `Writer` again | blocked | name-resolution |
@@ -926,6 +925,33 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the expected type of the single positional brace-constructor value; no parser change for other brace forms.
   - repro: `[struct] Counter() { [i64] value{0} }  [int effects(none)] main() { [Counter] c{Counter{5}}  return(convert<i32>(c.value)) }` with `primevm`.
 
+- [ ] TODO-6932: A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: Compiler bug found while doing TODO-6352 (map reads)
+  - parallel_track: map-reference-reads
+  - scope: `rewriteBuiltinKeyValueInsertExpr` (src/semantics/SemanticsValidateKeyValueRewrites.cpp) turns a bare `at(values, k)` on a `map<K, V>` binding into `/std/collections/map/at` even when the program defines its own root `/at` taking that map, so a program without `import /std/collections/*` fails with `unknown call target: /std/collections/map/at`. The bare `contains(m, k)` rewrite already skips when `/contains` is user-defined; `at` and `at_unsafe` need the same rule (or the call should resolve to the user's `/at` by ordinary overload rules).
+  - acceptance:
+    - the repro validates and returns 1 on the VM
+    - a semantics test pins a user `/at` over a builtin map at the top of `main` (the `if`-branch form is already pinned by "if accepts bare map at before branch compatibility")
+  - stop_rule: the bare `at`/`at_unsafe` rewrite with a user-defined root helper; method spellings unchanged.
+  - repro: `[return<int> effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }` and `[return<int>] main() { [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}  return(at(values, 1i32)) }` with `primevm`: `unknown call target: /std/collections/map/at`.
+
+- [ ] TODO-6933: A typed scalar argument of another width or float precision passes a user parameter
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: Compiler bug found while looking at TODO-6937 (conversions)
+  - parallel_track: float-widening
+  - scope: docs/spec/literals-and-composite-construction.md says a typed value never converts implicitly, and a binding (`[i64] x{a}` for an `i32` `a`), an assignment and a `return` reject another width, but a call to a user-defined function accepts it: `wide(a)` with `[i64] v` and an `[i32] a` local, and `half(a)` with `[f32] v` and an `[f64] a` local (a narrowing), both validate and run. `validateArgumentTypeAgainstParam` (src/semantics/SemanticsValidatorExprArgumentValidation.cpp) has a kind check that should reject them; find why it is not reached for these calls.
+  - acceptance:
+    - both repros are rejected with `argument type mismatch for /wide parameter v: expected i64 got i32` (and the f32 form)
+    - plain literals keep adapting to the parameter (`wide(5)` still works)
+    - full release gate green
+  - stop_rule: scalar kind checks of user-defined call arguments; no change to literal typing. Whether `f32` widens to `f64` is TODO-6937.
+  - repro: `[i64 effects(none)] wide([i64] v) { return(v) }` `[int effects(none)] main() { [i32] a{1}  [i64] y{wide(a)}  return(0) }` with `primevm`: exits 0. Same with `[f32 effects(none)] half([f32] v) { return(v) }` and `[f64] a{0.1}  [f32] y{half(a)}`.
+
 - [~] TODO-6937: An `f32` value initializes an `f64` binding without `convert`
   - owner: ai
   - status: ready
@@ -1148,48 +1174,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the type identity of declared `Reference<soa<T>>` and `Pointer<soa<T>>` bindings.
   - repro: `primec --emit=vm` of a program with `cell{Mutex<soa<Particle>>{s}}` and `cell.locked([]([Reference<soa<Particle>>] values) { return(/std/collections/soa/count_ref<Particle>(values)) })`.
-
-- [~] TODO-6352: `.at(key)` on the `Reference<map<K, V>>` a `Mutex` body or `borrow(*slot)` gives has no lowered definition
-  - owner: ai
-  - status: ready
-  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
-  - created_at: 2026-12-01
-  - phase: Value lifecycle (found with the map and soa slot leaf)
-  - parallel_track: map-reference-reads
-  - scope: `values.at(key)` inside `table.locked([]([Reference<map<i32, i32>>] values) { ... })` and `stored.at(key)` of `[Reference<map<i32, i32>>] stored{borrow(*slot)}` fail in lowering with `semantic-product method-call target missing lowered definition: /std/collections/map/at_ref`, where the same call on a reference from `location(table)`, a function parameter or a plain lambda parameter works. The template monomorphizer does not instantiate `at_ref` for a receiver whose reference comes from `borrow`. `at_unsafe(values, key)`, `values.insert`, `values.count()` and `values.contains(key)` as a value work.
-  - acceptance:
-    - the repro prints 10 on the VM, `optexe` and native
-    - full release gate green
-  - stop_rule: the instantiation of the `_ref` map helpers for a `borrow`-derived receiver.
-  - repro: `primec --emit=vm` of `[map<i32, i32> mut] seed{map<i32, i32>()}  seed.insert(1i32, 10i32)  table{Mutex<map<i32, i32>>{seed}}  print_line(table.locked([]([Reference<map<i32, i32>>] values) { return(values.at(1i32)) }))`.
-
-- [~] TODO-6353: `if(values.contains(key))` on a `Mutex<map>` body's reference is not a bool
-  - owner: ai
-  - status: ready
-  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
-  - created_at: 2026-12-01
-  - phase: Value lifecycle (found with the map and soa slot leaf)
-  - parallel_track: map-reference-reads
-  - scope: in a `locked` body of `Mutex<map<i32, i32>>`, `if(values.contains(key)) { ... }` fails semantic validation with `if condition requires bool`, while `return(values.contains(1i32))` of the same call types as a bool and prints 1. The `contains` result type of a `Reference<map<K, V>>` parameter of a lambda is not inferred in a condition.
-  - acceptance:
-    - the repro runs and prints 1 on the VM, `optexe` and native
-    - full release gate green
-  - stop_rule: the inferred type of `contains` on a borrowed map in a condition.
-  - repro: `primec --emit=vm` of a `[effects(lock, heap_alloc, io_out), return<int>] main()` with `table{Mutex<map<i32, i32>>{seed}}` and `table.locked([]([Reference<map<i32, i32>>] values) { [i32 mut] sum{0i32}  if(values.contains(1i32)) { sum = 1i32 }  return(sum) })`.
-
-- [~] TODO-6354: `.at(key)` on a `map` local initialized from `take(*slot)` is an unknown call
-  - owner: ai
-  - status: ready
-  - claimed_by: step-a (worktree-agent-a43e78fc2d0971576), 2026-12-07
-  - created_at: 2026-12-01
-  - phase: Value lifecycle (found with the map and soa slot leaf)
-  - parallel_track: map-reference-reads
-  - scope: `[map<i32, i32> mut] out{take(*slot)}` followed by `out.at(4i32)` (or `at(out, 4i32)`) fails semantic validation with `unknown call target: /map/at`, while `out.count()` and `out.insert(k, v)` of the same local resolve and run. A `map` local initialized by `map<i32, i32>()` takes `.at`.
-  - acceptance:
-    - the repro prints 99 on the VM, `optexe` and native
-    - full release gate green
-  - stop_rule: method resolution of a map local whose initializer is `take(...)`.
-  - repro: `primec --emit=vm` of `[Pointer<uninitialized<map<i32, i32>>> mut] slot{/std/intrinsics/memory/alloc<uninitialized<map<i32, i32>>>(1i32)}  init(*slot, make_table(20i32))  [map<i32, i32> mut] out{take(*slot)}  out.insert(4i32, 99i32)  print_line(out.at(4i32))` with `make_table` returning a three-entry map.
 
 - [ ] TODO-6082: `borrowed binding: v (root: v, sink: v)` names the sink
   - owner: ai

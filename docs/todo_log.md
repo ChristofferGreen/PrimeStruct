@@ -552,3 +552,29 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
 - First show: nothing in the code of a launch or of a markdown window's show changed (`PrimeStruct_native_ui_startup_guard_editor`, release, median ms of 3: main 17, window 158, text 164, frame 192, 105.8 ms in `ps_ui` calls before the loop, 0 after; images loaded 1164, 2 beyond the reference app, the same as the 2026-12-03 record under `## TODO-6385`).
 - Owner note (a product decision): the floor of 12 bare items is 7.4 MB here (AppKit's own about 5.5); the symbols add 3.1, the segmented control 2.6 and the two menu buttons 1.6. A toolbar shown on demand would save the whole 13 MB for a markdown file that is only read, and a toolbar with fewer or no symbol buttons would save up to 3 MB; either changes what the person sees.
 - Added: the tabs report (`PRIMESTRUCT_UI_TABS_REPORT`) lists the selected tab's toolbar menus and their items (`toolbar_menu=<label>: item|item|-`), checked for the markdown toolbar in `PrimeStruct_native_ui_compiled_app_editor_session` (the `switched` launch), no window shown.
+
+## TODO-6429
+
+- 2026-12-07 (step-a, not landed): making the `enum` rewrite (`rewriteEnumDefinition` in
+  src/semantics/SemanticsValidateTransformsEnums.cpp) append `Equal` and `NotEqual` to the enum's `generate`
+  transform (adding one when missing, skipping a helper the program defines) makes `[enum] Role() { check  practice }`
+  compare with `==`/`!=` on the VM, optexe and native. A full gate then failed outside the enum tests:
+  `text_filters_dumps_1_10`, `emit_interface_1_4`, `emit_interface_9_12`, `emit_outline_1_4` and
+  `library_consume_7_8`, which pin dumps and emitted interfaces where every enum now carries the generated helpers
+  (goldens to refresh, or the default helpers to hide from interface emission), and the new `semantics.enum` cases
+  failed to parse their sources (`[enum]` with a `[int]` main: check the test sources before blaming the change).
+
+## TODO-6463
+
+- 2026-12-07 (step-a, not landed): the VM/native `exp` is a 12-term Taylor series with no argument reduction, the
+  `log` builtin reduces only to [0.5, 2] with 4 atanh terms, and `pow` uses `emitLogSeries` with no reduction at all
+  (so `pow(16, 0.5)` is 3.72). A host prototype of the replacement measured over 2M random arguments against the C
+  library: exp and exp2 1 ulp, log/log2/log10 1 ulp, pow 1 ulp for |y log x| < 8, 3 ulp < 64, 9 ulp < 256, 25 ulp
+  to the overflow limit. Shape: compute in f64 (widen f32, round once); exp: n = round(x / ln2),
+  r = (x - n * Ln2Hi) - n * Ln2Lo with Ln2Hi = 6.93147180369123816490e-01 and Ln2Lo = 1.90821492927058770002e-10,
+  Horner of 14 Taylor terms, scale by 2^n by binary powering in two halves (no bit-cast opcode exists); log: scale
+  by 2^+-64 and then 2 into m in [sqrt(1/2), sqrt(2)], z = (m - 1) / (m + 1) carried as zHigh + zLow (Dekker product
+  with the splitter 134217729), 2z + 2z^3 * (1/3 + z^2/5 + ... 11 terms), summed with e * Ln2Hi in two parts;
+  log2/log10 multiply the two-part log by a two-part 1 / ln b; pow: two-part log, Dekker product with y, exp of the
+  two-part product (guard |y * logHigh| > 1000 before splitting), with pow(x, 0) = pow(1, y) = 1, NaN for x < 0,
+  the zero/infinite base limits, and +inf handled before the log (its reduction loop would not end).

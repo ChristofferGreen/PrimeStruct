@@ -2761,6 +2761,9 @@ are left unarchived.
 | TODO-6346 | `/std/json` parses JSON | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6348 | A web example runs on HTTPS with ACME | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
+| TODO-6352 | `.at(key)` on the `Reference<map<K, V>>` a `Mutex` body or `borrow(*slot)` gives has no lowered definition | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6353 | `if(values.contains(key))` on a `Mutex<map>` body's reference is not a bool | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6354 | `.at(key)` on a `map` local initialized from `take(*slot)` is an unknown call | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6355 | The operator prediction types calls, methods and fields of math types | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6357 | A user method named `ok` is read as `Result.ok`: the call answers true or fails to lower | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6358 | A local named `run` in a stdlib function makes the entry `/std/build_runner/run` of `primec build` ambiguous | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
