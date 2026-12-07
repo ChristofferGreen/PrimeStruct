@@ -801,13 +801,14 @@ std::string qualifiedImportedStructTypeText(const std::string &typeText,
 // `returnExpr` is a copy of the value of the definition's last top-level return statement. A plain literal there takes
 // the declared return type in the statement (a wide literal needs it); the copy follows.
 void adoptRetypedReturnLiteral(Definition &def) {
-  if (!def.returnExpr.has_value() || !isAdaptableIntegerLiteral(*def.returnExpr)) {
+  if (!def.returnExpr.has_value() ||
+      (!isAdaptableIntegerLiteral(*def.returnExpr) && !isAdaptableFloatLiteral(*def.returnExpr))) {
     return;
   }
   for (auto it = def.statements.rbegin(); it != def.statements.rend(); ++it) {
     if (it->kind() == Expr::Kind::Call && !it->isBinding && it->name() == "return" &&
         it->args().size() == 1) {
-      if (it->args().front().kind() == Expr::Kind::Literal) {
+      if (it->args().front().kind() == def.returnExpr->kind()) {
         *def.returnExpr = it->args().front();
       }
       return;

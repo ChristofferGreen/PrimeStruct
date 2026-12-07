@@ -392,8 +392,9 @@ struct Expr {
   int floatWidth = 32;
   WideLiteral wideLiteral = WideLiteral::None;
   bool isUnsigned = false;
-  // The `i32` suffix of this literal was written by the `implicit-i32` text filter, not by the user, so the literal
-  // takes the type an expected type asks for. Not printed in dumps.
+  // The `i32` suffix of this integer literal was written by the `implicit-i32` text filter, not by the user, or this
+  // float literal was written without a width suffix, so the literal takes the type an expected type asks for. Not
+  // printed in dumps.
   bool hasImplicitSuffix = false;
   bool boolValue = false;
   bool sourceIsMethodCall = false;

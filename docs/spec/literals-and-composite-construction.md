@@ -22,6 +22,13 @@
   explicit `5000000000i32` is out of range in the parser.
 - Float literals accept `f32` or `f64` suffixes; when omitted in surface syntax they default to `f32`. Canonical form
   requires `f32`/`f64`. Exponent notation (`1e-3`, `1.0e6f32`) is supported.
+- **Expected-type float literals:** a float literal written without a suffix (`0.1`) reads as `f32` unless an `f64`
+  is expected where it stands, and then it is an `f64` literal with the digits it was written with: a binding
+  initializer (`[f64] y{0.1}` equals `0.1f64`), a `return` value of an `[f64]` definition, a call, method-call or
+  constructor argument for an `f64` parameter or field, and the value of an assignment to an `f64`. A plain float
+  literal next to an `f64` operand of a builtin comparison or arithmetic operator (`r * 10.0`, `y == 0.1`) is an
+  `f64` too. Where overloads disagree about the expected type the literal stays `f32`. A suffixed literal keeps its
+  type (`1.0f`, `1.0f32` and `1.0f64`): `[f64] y{0.1f32}` holds 0.1 rounded to `f32`.
 - `_` may appear between two digits of the integer part as a digit separator and is ignored for value (e.g.,
   `1_000i32`, `12_345.0f32`, `0xFF_FFu64`). A `_` anywhere else in a numeric literal (`1__0`, `1_`, `1._5`, `1.5_5`,
   `0x_FF`, `1_i32`) is a diagnostic that names the position of the `_`; `_1` is an identifier. A comma is never part of

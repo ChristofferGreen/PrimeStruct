@@ -76,4 +76,37 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// A plain float literal takes the `f64` that a binding, return, argument, assignment or operand expects, with the
+// digits it was written with (docs/spec/literals-and-composite-construction.md, Expected-type float literals).
+TEST_CASE("plain float literals take the expected f64 type") {
+  program_matrix::ProgramCase program;
+  program.name = "float_literals_expected_type";
+  program.source = R"(
+[f64 effects(none)]
+half() {
+  return(0.5)
+}
+
+[f64 effects(none)]
+twice([f64] value) {
+  return(value + value)
+}
+
+[int effects(none)]
+main() {
+  [f64] y{0.1}
+  if(y != 0.1f64) { return(1) }
+  [f64] r{2.5}
+  if(r * 10.0 + 1.0 != 26.0f64) { return(2) }
+  if(half() != 0.5f64 || twice(0.2) != 0.4f64) { return(3) }
+  [f64 mut] m{1.0}
+  assign(m, 0.3)
+  if(m != 0.3f64) { return(4) }
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();

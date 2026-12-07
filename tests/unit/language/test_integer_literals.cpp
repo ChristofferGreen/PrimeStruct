@@ -175,4 +175,49 @@ TEST_CASE("an explicit i32 suffix beyond i32 stays out of range") {
             .find("integer literal out of range") != std::string::npos);
 }
 
+TEST_CASE(
+    "a plain float literal is an f64 binding initializer, argument, return value and operand") {
+  const std::string prelude = R"(
+[f64 effects(none)]
+half() {
+  return(0.5)
+}
+
+[f64 effects(none)]
+twice([f64] value) {
+  return(value + value)
+}
+)";
+  CHECK(runMain("  [f64] y{0.1}\n  if(y == 0.1f64, then() { return(1) }, else() { return(0) })") ==
+        1);
+  CHECK(runMain("  if(half() == 0.5f64, then() { return(1) }, else() { return(0) })",
+                nullptr,
+                prelude) == 1);
+  CHECK(runMain("  if(twice(0.2) == 0.4f64, then() { return(1) }, else() { return(0) })",
+                nullptr,
+                prelude) == 1);
+  CHECK(runMain("  [f64] r{2.5}\n  if(r * 10.0 + 1.0 == 26.0f64 && r != 0.1, then() { return(1) }, "
+                "else() { return(0) })") == 1);
+  CHECK(runMain("  [f64 mut] m{1.0}\n  assign(m, 0.3)\n  if(m == 0.3f64, then() { return(1) }, "
+                "else() { return(0) })") == 1);
+}
+
+TEST_CASE("a plain float literal stays f32 without an f64 context and a suffix keeps its type") {
+  const std::string prelude = R"(
+[i32 effects(none)]
+pick([f32] value) {
+  return(1)
+}
+
+[i32 effects(none)]
+pick([f64] value) {
+  return(2)
+}
+)";
+  CHECK(runMain("  [f32] s{0.1}\n  if(s == 0.1f32, then() { return(1) }, else() { return(0) })") ==
+        1);
+  CHECK(runMain("  return(pick(0.5))", nullptr, prelude) == 1);
+  CHECK(runMain("  return(pick(0.5f64))", nullptr, prelude) == 2);
+}
+
 TEST_SUITE_END();

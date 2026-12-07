@@ -142,7 +142,6 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
-| TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
@@ -211,6 +210,8 @@ of sync with them.
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 | TODO-6930 | A use-after-move diagnostic in a program with imports names the move by its line in the merged source | ready | diagnostics-positions |
 | TODO-6931 | IR validation refuses a valid large function with "local-slot analysis exceeds supported limit" | ready | ir-validation |
+| TODO-6936 | A plain literal as the single positional argument of a brace constructor is not retyped to its field | ready | literal-inference |
+| TODO-6937 | An `f32` value initializes an `f64` binding without `convert` | ready | float-widening |
 
 ### Ready Now
 
@@ -633,20 +634,32 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: pow, exp and log accuracy on the VM and native; other math functions get their own leaf.
   - repro: `import /std/math/*` `[int effects(none)] main() { [f64] r{pow(16.0f64, 0.5f64)}  if(r > 3.999f64 && r < 4.001f64) { return(0) }  return(1) }` with `primevm`: exits 1 (the value is 3.7203).
 
-- [~] TODO-6464: A plain float literal stays `f32` in an `f64` context and silently loses digits
+- [ ] TODO-6936: A plain literal as the single positional argument of a brace constructor is not retyped to its field
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-a7ee1835e611d3822), 2026-12-07
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (found writing FSRS-6, TODO-6461)
+  - created_at: 2026-12-07
+  - phase: Language core (literal inference; found with TODO-6464)
   - parallel_track: literal-inference
-  - scope: the surface rule is plain literals with the type taken from context (`[i64] n{5}`), but a float literal always defaults to `f32`: `[f64] y{0.1}` compiles and holds 0.1 rounded to `f32`, so `y == 0.1f64` is false; `return(0.5)` in an `[f64]` function is a "return type mismatch: expected f64"; and `r * 10.0` with `r` an `f64` is "unsupported operand types for multiply". The first form loses digits without a diagnostic, which is worse than the errors. Give a float literal the type its context asks for (binding, argument, return, operand of an `f64`), as integer literals already get, or reject the silent `f32` widening. The HSK 1 tutor's FSRS-6 weights (engine_fsrs.prime) have to be spelled `0.212f64` because of it, against the surface-style rule of no literal suffixes.
+  - scope: `Counter{5}` with a field `[i64] value{0}` fails VM lowering with `struct field type mismatch: expected 2, got 1 in /Counter::value [PSC2001]`, and `Rate{0.1}` with an `[f64]` field the same with `expected 6, got 5`. The parser reads a brace constructor with one positional argument as `Counter(block() { 5 })`, so the expected-type literal rule (src/semantics/TemplateMonomorphExpectedTypeSites.cpp, brace-constructor sites) never sees the literal. The labeled form `Counter{[value] 5}` and two positional arguments `Pair{0.1, 7}` work. Give the value of a one-argument brace constructor its field's expected type as for the other forms.
   - acceptance:
-    - the repro returns 0 on the VM and optcpp
-    - `[f64] y{0.1}`, an f64 argument `f(0.2)`, an f64 return `return(0.5)` and `r * 10.0` compile without suffixes
-    - a test pins each form; docs/spec/literals-and-composite-construction.md describes the rule
-  - stop_rule: float literal typing from context; integer literals are TODO-6439.
-  - repro: `[int effects(none)] main() { [f64] y{0.1}  [f64] z{0.1f64}  if(y == z) { return(0) }  return(1) }` with `primevm`: exits 1.
+    - the repro exits 5 on the VM and `optexe`, and `Rate{0.1}` holds `0.1f64`
+    - a test pins the integer and the float form
+    - full release gate green
+  - stop_rule: the expected type of the single positional brace-constructor value; no parser change for other brace forms.
+  - repro: `[struct] Counter() { [i64] value{0} }  [int effects(none)] main() { [Counter] c{Counter{5}}  return(convert<i32>(c.value)) }` with `primevm`.
+
+- [ ] TODO-6937: An `f32` value initializes an `f64` binding without `convert`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - phase: Language core (conversions; found with TODO-6464)
+  - parallel_track: float-widening
+  - scope: docs/spec/literals-and-composite-construction.md says there are no implicit coercions (`convert<T>` is required), and `[i64] x{5i32}` is a `binding initializer type mismatch`, but `[f32] a{0.1}  [f64] y{a}` and `[f64] y{0.1f32}` compile and widen the `f32`. Either reject an `f32` value where an `f64` is expected, as for the integer widths, or document the widening as the one implicit conversion and say where it applies (binding, argument, return, operand).
+  - acceptance:
+    - the repro is rejected with a diagnostic that says to write `convert<f64>(a)`, or the spec names the widening and a test pins it
+    - full release gate green
+  - stop_rule: `f32` to `f64` at declared sites; no change to literal typing.
+  - repro: `[int effects(none)] main() { [f32] a{0.1}  [f64] y{a}  return(0) }` with `primevm`: exits 0.
 
 - [ ] TODO-6413: Example apps and the style guide's app sample use the surface style
   - owner: ai

@@ -16,7 +16,9 @@ At top level:
 - A type inside `[]` on a definition is wrapped into `return<...>`.
 - Operators are enabled by default, so `a + b` and `x < y` are preferred over
   canonical helper-call spellings.
-- Common string and integer literal suffixes are added automatically.
+- Common string and integer literal suffixes are added automatically, and a
+  plain number takes the type its context asks for: `[f64] rate{0.1}` is an
+  `f64` without a `f64` suffix.
 - Common low-risk effects such as `print_line(...)` are added automatically by
   default.
 

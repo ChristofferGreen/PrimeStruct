@@ -31,9 +31,27 @@ bool isAdaptableIntegerLiteral(const Expr &expr);
 // the value does not fit.
 bool retypeIntegerLiteral(Expr &literal, const std::string &typeName, std::string &error);
 
+// A plain float literal (`0.1`, no `f`, `f32` or `f64` suffix) reads as `f32` and takes the type `f64` where a declared
+// site expects an `f64`, at the same sites as an integer literal. The literal keeps the digits it was written with,
+// so `[f64] y{0.1}` holds the `f64` nearest to 0.1, not a widened `f32`.
+class FloatLiteralConversion final : public ExpectedTypeConversion {
+public:
+  bool enabled(const Context &ctx) const override;
+  bool mayBeTarget(const std::string &typeName) const override;
+  bool mayConvert(const Expr &arg, const ExpectedTypeScope &scope) const override;
+  bool convert(Expr &arg,
+               const std::vector<const ExpectedType *> &expected,
+               const ExpectedTypeScope &scope,
+               std::string &error) const override;
+};
+
+// Whether `expr` is a float literal written without a width suffix: the only float literal that adapts.
+bool isAdaptableFloatLiteral(const Expr &expr);
+
 // A plain integer literal next to an operand of an unsigned type in a builtin comparison or arithmetic call
 // (`bytes.byteAt(i) == 110`) takes that operand's type (`u8` or `u64`) when its value fits; a value that does not fit
-// is a diagnostic. Only the unsigned types are retyped: a literal next to a signed operand already widens.
+// is a diagnostic. Only the unsigned types are retyped: a literal next to a signed operand already widens. A plain
+// float literal next to an `f64` operand (`r * 10.0`) takes the type `f64`.
 bool rewriteOperandLiterals(Expr &expr, const ExpectedTypeScope &scope, std::string &error);
 
 } // namespace primec

@@ -58,7 +58,32 @@ std::string unsignedOperandType(const Expr &operand, const ExpectedTypeScope &sc
   return type == "u8" || type == "u64" ? type : std::string();
 }
 
+// Whether `operand` has the type `f64`. A builtin arithmetic call of an `f64` operand and a plain float literal
+// (`r * 10.0`) has that type: the literal is retyped when the call itself is visited.
+bool isF64Operand(const Expr &operand, const ExpectedTypeScope &scope) {
+  if (isBuiltinBinaryOperator(operand) && operand.name() != "equal" &&
+      operand.name() != "not_equal" && operand.name().compare(0, 4, "less") != 0 &&
+      operand.name().compare(0, 7, "greater") != 0) {
+    for (size_t i = 0; i < 2; ++i) {
+      if (isAdaptableFloatLiteral(operand.args()[i])) {
+        return isF64Operand(operand.args()[1 - i], scope);
+      }
+    }
+  }
+  semantics::BindingInfo info;
+  if (!inferBindingTypeForMonomorph(
+          operand, scope.params, scope.locals, scope.allowMathBare, scope.ctx, info) ||
+      !info.typeTemplateArg.empty()) {
+    return false;
+  }
+  return semantics::normalizeBindingTypeName(info.typeName) == "f64";
+}
+
 } // namespace
+
+bool isAdaptableFloatLiteral(const Expr &expr) {
+  return expr.kind() == Expr::Kind::FloatLiteral && expr.hasImplicitSuffix && expr.floatWidth == 32;
+}
 
 bool isAdaptableIntegerLiteral(const Expr &expr) {
   return expr.kind() == Expr::Kind::Literal && expr.hasImplicitSuffix && !expr.isUnsigned &&
@@ -144,6 +169,35 @@ bool IntegerLiteralConversion::convert(Expr &arg,
   return retypeIntegerLiteral(arg, target, error);
 }
 
+bool FloatLiteralConversion::enabled(const Context &) const {
+  return true;
+}
+
+bool FloatLiteralConversion::mayBeTarget(const std::string &typeName) const {
+  return semantics::normalizeBindingTypeName(typeName) == "f64";
+}
+
+bool FloatLiteralConversion::mayConvert(const Expr &arg, const ExpectedTypeScope &) const {
+  return !arg.isSpread && isAdaptableFloatLiteral(arg);
+}
+
+bool FloatLiteralConversion::convert(Expr &arg,
+                                     const std::vector<const ExpectedType *> &expected,
+                                     const ExpectedTypeScope &,
+                                     std::string &) const {
+  if (expected.empty() || !isAdaptableFloatLiteral(arg)) {
+    return true;
+  }
+  for (const ExpectedType *type : expected) {
+    if (type == nullptr || !type->type.templateArgs.empty() ||
+        semantics::normalizeBindingTypeName(type->type.name) != "f64") {
+      return true;
+    }
+  }
+  arg.floatWidth = 64;
+  return true;
+}
+
 bool rewriteOperandLiterals(Expr &expr, const ExpectedTypeScope &scope, std::string &error) {
   if (!isBuiltinBinaryOperator(expr)) {
     return true;
@@ -151,6 +205,16 @@ bool rewriteOperandLiterals(Expr &expr, const ExpectedTypeScope &scope, std::str
   for (size_t literalIndex = 0; literalIndex < 2; ++literalIndex) {
     Expr &literal = expr.mutableArgs()[literalIndex];
     const Expr &other = expr.args()[1 - literalIndex];
+    if (isAdaptableFloatLiteral(literal) && !isAdaptableFloatLiteral(other)) {
+      if (scope.ctx.sourceDefs.count(resolveCalleePath(expr, scope.namespacePrefix, scope.ctx)) >
+          0) {
+        return true;
+      }
+      if (isF64Operand(other, scope)) {
+        literal.floatWidth = 64;
+      }
+      continue;
+    }
     if (!isAdaptableIntegerLiteral(literal) || isAdaptableIntegerLiteral(other)) {
       continue;
     }

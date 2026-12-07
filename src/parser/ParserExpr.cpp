@@ -372,6 +372,7 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         int floatWidth = 32;
         bool isFloat = false;
         bool hasFloatWidthSuffix = false;
+        bool hasShortFloatSuffix = false;
         if (text.size() >= 3 && text.compare(text.size() - 3, 3, "f64") == 0) {
           floatWidth = 64;
           isFloat = true;
@@ -385,6 +386,7 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         } else if (!text.empty() && text.back() == 'f') {
           floatWidth = 32;
           isFloat = true;
+          hasShortFloatSuffix = true;
           text.pop_back();
         } else if (text.find('.') != std::string::npos || text.find('e') != std::string::npos ||
                    text.find('E') != std::string::npos) {
@@ -404,6 +406,8 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         out.setKind(Expr::Kind::FloatLiteral);
         out.setFloatValue(text);
         out.floatWidth = floatWidth;
+        // A float written without `f`, `f32` or `f64` takes the type an expected type asks for.
+        out.hasImplicitSuffix = !hasFloatWidthSuffix && !hasShortFloatSuffix;
         return true;
       }
       out.setKind(Expr::Kind::Literal);
