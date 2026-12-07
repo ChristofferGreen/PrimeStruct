@@ -178,7 +178,8 @@ template_usable([Learner] learner, [Course] course, [i32] at, [StringView] word,
   return(true)
 }
 
-// The words of the sentence: the frame with each slot replaced by its fill; `grade` true puts `_` in the slots instead.
+// The words of the sentence: the frame with each slot replaced by its fill; `grade` true puts `_` in the slots instead. Every
+// token is kept, so two slots give two `_` and a word may come twice (`words_add` would drop the repeat, TODO-6896).
 [String effects(heap_alloc)]
 template_text([SentenceTemplate] entry, [StringView] fills, [bool] grade) {
   [String mut] text{String{}}
@@ -187,13 +188,13 @@ template_text([SentenceTemplate] entry, [StringView] fills, [bool] grade) {
     [StringView] token{list_piece(entry.frame.view(), " ", n)}
     if(token_is_slot(token)) {
       if(grade) {
-        words_add(text, textOf("_"))
+        words_append(text, textOf("_"))
       } else {
-        words_add(text, list_piece(fills, " ", slot))
+        words_append(text, list_piece(fills, " ", slot))
       }
       slot = slot + 1
     } else {
-      words_add(text, token)
+      words_append(text, token)
     }
   }
   return(text)
@@ -236,7 +237,7 @@ template_pick([Learner] learner, [Course] course, [i32] at, [StringView] word, [
       rest = quotient
     }
     for([i32 mut] s{0}; s < slots; ++s) {
-      words_add(fills, list_piece(lists[s].view(), " ", digits[s]))
+      words_append(fills, list_piece(lists[s].view(), " ", digits[s]))
     }
     if(slots_verdict(course, frame.view(), fills.view()) == slot_right()) {
       [String mut] id{entry.id.view().toOwned()}

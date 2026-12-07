@@ -139,11 +139,9 @@ of sync with them.
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6800 | A container whose course failed shows Up with a 502, but the exit path does not linger | ready | hsk1-tutor |
-| TODO-6881 | Opening some words takes about 5 s for a learner who has met every word | ready | hsk1-tutor |
+| TODO-6897 | The use sentence of a word is picked twice per request | ready | hsk1-tutor |
 | TODO-6835 | A deploy takes StepByStep down for about 40 s while the new container loads | ready | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
-| TODO-6889 | The "Measure word" line of a place word's page lists 星期日 and 星期天 | ready | hsk1-tutor |
-| TODO-6890 | A borrowed word's story gloss at its first place only: two first-place tests always said first in the optcpp app | ready | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6557 | `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
@@ -585,32 +583,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the coverage page's review list no longer names them
   - stop_rule: the five groups; later groups get their own review leaf.
   - repro: open /coverage: the five groups are listed as waiting for a native-speaker review.
-
-- [ ] TODO-6889: The "Measure word" line of a place word's page lists 星期日 and 星期天
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor word page (found by TODO-6808)
-  - parallel_track: hsk1-tutor
-  - scope: `measure_words` in examples/apps/hsk1_tutor/web_word.prime lists every word of category measure whose slot rule accepts the word after it. 星期日 and 星期天 are `time measure` in course/vocabulary.json and their after rule in course/slots.json accepts places, so the "Goes with" section of 中国, 学校, 外国 and the other place words names 星期日 and 星期天 as measure words. Either leave time words out of `measure_words` (a measure word that is also a time word counts nothing) or narrow the categories of the two words, and keep the grading of 星期日 and 星期天 unchanged.
-  - acceptance:
-    - the word page of 中国, 学校 and 外国 names no 星期日 or 星期天 under "Measure word"; 书 still shows 本 and 茶 杯
-    - python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py reports 0 problems
-  - stop_rule: the measure line of the word page only.
-  - repro: `curl -s "http://127.0.0.1:PORT/word?w=68" | grep -o 'Measure word.\{0,400\}'` on a running app shows 星期日 and 星期天 (w=68 is 中国).
-
-- [ ] TODO-6890: A borrowed word's story gloss at its first place only: two first-place tests always said first in the optcpp app
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor stories (found by TODO-6560)
-  - parallel_track: hsk1-tutor
-  - scope: The story page (examples/apps/hsk1_tutor/web_story.prime `write_story_token`) shows a borrowed word (`borrows` of me-and-you and numbers) that the learner has not met with its gloss open at every place, so 是 carries "shì: to be" nine times in the me-and-you story. The wanted page glosses it at its first place only. Two versions were tried and built with `primec --emit=optcpp` (deploy/prepare.sh): (a) a helper `[bool effects(none)] story_first_use([WordGroup] group, [i32] line, [i32] at, [StringView] token)` that returns false when `list_has(group.story[l].words.view(), " ", token)` for an earlier line or `story_token(group, line, n).equals(token)` for an earlier position; (b) a `[String mut] glossed` in `write_story_text` that collects the glossed words with `append`/`appendBytes` and passes `!list_has(glossed.view(), " ", token)` to `write_story_token` as a ninth parameter `[bool] first`. Both rendered every place as first (the generated branch on `first` was right, so the value was true each time), while `story_has_word`, which runs the same `list_has` over `group.story[n].words`, works for taps. Find whether this is a lowering bug (file a leaf on the right track with a minimal program if so) or a mistake in the two versions, then gloss the first place only.
-  - acceptance:
-    - `/story?group=me-and-you` for a new learner shows the gloss of 是, 不, 吗 and 好 once each, at their first place; later places show the word without a button
-    - if the cause is the compiler, a minimal repro leaf is filed on its track
-  - stop_rule: the first-place gloss and the diagnosis; no other story change.
-  - repro: replace the borrowed branch of `write_story_token` with version (a) above, run `PRIMEC=build-release/primec bash examples/apps/hsk1_tutor/deploy/prepare.sh`, build and start the app, and `curl -s "http://127.0.0.1:PORT/story?group=me-and-you" | grep -o 'class="gloss"' | wc -l` prints 16 (expected 4).
 
 - [ ] TODO-6888: A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07
   - owner: human
@@ -1531,17 +1503,17 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
 
-- [ ] TODO-6881: Opening some words takes about 5 s for a learner who has met every word
+- [ ] TODO-6897: The use sentence of a word is picked twice per request
   - owner: ai
   - status: ready
   - created_at: 2026-12-07
-  - phase: HSK 1 tutor sentence practice (found measuring TODO-6652)
+  - phase: HSK 1 tutor sentence practice (follow-up of TODO-6881)
   - parallel_track: hsk1-tutor
-  - scope: for a learner who has met all 309 words, `GET /tutor?word=5&intro=1` and `word=10` took about 5 s each on the -O0 build against about 0.3 s for other words. The likely cause is the sentence pick (practice_direction, pick_sentence_for_use) finding nothing and searching every sentence. Find the cause, bound the search or cache what it scans, and measure again.
+  - scope: `GET /tutor?word=N` calls `practice_direction`, which runs `pick_sentence_for_use` to see whether a sentence fits, and then `word_ask`, whose `use_choose` runs the same pick again to remember it. A template pick measured 0.2 to 1.4 s of -O0 CPU per template tried (each `template_pick` reads the vocabulary for its slots), so template words take 1.4 to 2.0 s against 0.6 to 1.5 s for words with a written sentence. Pick once per request (pass the choice on, or keep it per turn like SlotMemo) and measure again.
   - acceptance:
-    - the slow words answer in the time of the others, and the measured times before and after are in the result
-  - stop_rule: this slow path only.
-  - repro: import a state with lessons 1 to 25 taught and recognition, recall and use tracks for every word, then time `GET /tutor?word=5&intro=1`.
+    - `/tutor?word=5&intro=1` for the learner of TODO-6881 runs one sentence pick, and its CPU time before and after is in the result
+  - stop_rule: the second pick only.
+  - repro: import the learner of TODO-6881 (lessons 1 to 25 taught, all tracks, use tracks due, grammar points locked) and time `GET /tutor?word=5&intro=1` (about 1.9 s CPU on the -O0 build); a log line in `pick_sentence` prints twice.
 
 - [ ] TODO-6835: A deploy takes StepByStep down for about 40 s while the new container loads
   - owner: ai
