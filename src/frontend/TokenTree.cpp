@@ -138,6 +138,16 @@ struct TokenTreeFormatter {
     }
   }
 
+  // An invalid token carries the lexer's message as its text (for the parser to
+  // report); the formatted source keeps the bytes it was lexed from instead.
+  std::string_view leafText(const Token &tok) const {
+    if (tok.kind != TokenKind::Invalid || originalSource.empty() || tok.span.expandedFrom != 0 ||
+        tok.span.start > tok.span.end || tok.span.end > originalSource.size()) {
+      return tok.text;
+    }
+    return originalSource.substr(tok.span.start, tok.span.end - tok.span.start);
+  }
+
   void emitGapToSpan(const Token &tok) {
     if (!originalSource.empty()) {
       const std::size_t target = std::min<std::size_t>(tok.span.start, originalSource.size());
@@ -188,7 +198,7 @@ struct TokenTreeFormatter {
             out.back() != '[') {
           appendTokenText(" ");
         }
-        appendTokenText(tok.text);
+        appendTokenText(leafText(tok));
         if (!originalSource.empty()) {
           const std::size_t endPos = std::min<std::size_t>(tok.span.end, originalSource.size());
           cursor = std::max(cursor, endPos);

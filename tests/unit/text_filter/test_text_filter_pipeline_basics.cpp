@@ -318,7 +318,30 @@ TEST_CASE("pipeline passes an import without its closing angle through unchanged
   std::string output;
   std::string error;
   CHECK(pipeline.apply("import<\"./tra", output, error));
-  CHECK(output.rfind("import<", 0) == 0);
+  CHECK(error.empty());
+  CHECK(output == "import<\"./tra");
+}
+
+TEST_CASE("pipeline keeps the source bytes of an invalid token") {
+  // The lexer's invalid tokens carry a diagnostic as their text; the filtered
+  // source keeps the original bytes so the parser reports them in place.
+  const std::string sources[] = {
+      "main(){ x(\"abc }",
+      "main(){ x(\"abc\n  return(1)\n}\n",
+      "main(){ return(1e+) }\n",
+      "main(){ return(1_) }\n",
+  };
+  for (const std::string &source : sources) {
+    CAPTURE(source);
+    primec::TextFilterPipeline pipeline;
+    std::string output;
+    std::string error;
+    CHECK(pipeline.apply(source, output, error));
+    CHECK(error.empty());
+    CHECK(output.find("unterminated string literal") == std::string::npos);
+    CHECK(output.find("invalid float literal") == std::string::npos);
+    CHECK(output.find("digit separator") == std::string::npos);
+  }
 }
 
 TEST_SUITE_END();
