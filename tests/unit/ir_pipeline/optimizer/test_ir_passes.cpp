@@ -1211,6 +1211,45 @@ TEST_CASE("validateIrModule allows large local frames within byte budget") {
   CHECK_MESSAGE(primec::validateIrModule(module, primec::IrValidationTarget::Vm, error), error);
 }
 
+// TODO-6931: a function of many inlined calls has thousands of local slots and blocks. The frame-address analysis
+// tracks only the slots that receive an address, so a frame of 900000 slots over 70000 blocks validates, and the
+// one slot holding an address is still followed to the return.
+namespace {
+
+primec::IrModule wideFrameModule(uint64_t returnedSlot) {
+  primec::IrModule module =
+      moduleOf(assemble({"PushI64 0", "Call 1", "Pop", "PushI32 0", "ReturnI32"}));
+  primec::IrFunction callee;
+  callee.name = "/callee";
+  callee.parameterCount = 1;
+  callee.instructions.push_back({primec::IrOpcode::AddressOfLocal, 5});
+  callee.instructions.push_back({primec::IrOpcode::StoreLocal, 900000});
+  for (uint64_t i = 0; i < 70000; ++i) {
+    callee.instructions.push_back({primec::IrOpcode::Jump, callee.instructions.size() + 1});
+  }
+  callee.instructions.push_back({primec::IrOpcode::LoadLocal, returnedSlot});
+  callee.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
+  module.functions.push_back(std::move(callee));
+  return module;
+}
+
+} // namespace
+
+TEST_CASE(
+    "validateIrModule analyzes a wide frame over many blocks by the slots that hold addresses") {
+  std::string error;
+  CHECK_MESSAGE(
+      primec::validateIrModule(wideFrameModule(899999), primec::IrValidationTarget::Vm, error),
+      error);
+}
+
+TEST_CASE("validateIrModule still finds an own-frame address returned from a wide frame") {
+  std::string error;
+  CHECK_FALSE(
+      primec::validateIrModule(wideFrameModule(900000), primec::IrValidationTarget::Vm, error));
+  CHECK_MESSAGE(error.find("returns an address of its own frame") != std::string::npos, error);
+}
+
 TEST_CASE("SextI32 is folded on constants and dropped after canonical values") {
   expectGolden("const-fold",
                {"a constant is wrapped at fold time",

@@ -10,6 +10,7 @@
 #include <limits>
 #include <queue>
 #include <sstream>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -602,32 +603,37 @@ bool validateFunction(const IrModule &module,
 // meet at a block must arrive with the same operand-stack depth. The shared CFG
 // (IrCfg.h) propagates the depth from the entry, which starts at the function's
 // parameter count; unreachable code is not analyzed.
-// One bit per local slot, 64 to a word: the frame-address and task-handle analyses merge whole local sets at every CFG
-// edge, and a function inlined from a long body has thousands of locals and blocks.
+// One bit per tracked local slot, 64 to a word: the frame-address and task-handle analyses merge whole local sets at
+// every CFG edge, and a function inlined from a long body has thousands of locals and blocks. A bit past the end reads
+// as clear, so a set grows only as far as the highest tracked slot it holds.
 class LocalBits {
 public:
-  void assign(size_t count) {
-    words_.assign((count + 63) / 64, 0);
-    size_ = count;
-  }
-  size_t size() const {
-    return size_;
-  }
   bool test(size_t index) const {
-    return ((words_[index >> 6] >> (index & 63)) & 1u) != 0;
+    const size_t word = index >> 6;
+    return word < words_.size() && ((words_[word] >> (index & 63)) & 1u) != 0;
   }
   void set(size_t index, bool value) {
+    const size_t word = index >> 6;
+    if (word >= words_.size()) {
+      if (!value) {
+        return;
+      }
+      words_.resize(word + 1, 0);
+    }
     const uint64_t mask = uint64_t{1} << (index & 63);
     if (value) {
-      words_[index >> 6] |= mask;
+      words_[word] |= mask;
     } else {
-      words_[index >> 6] &= ~mask;
+      words_[word] &= ~mask;
     }
   }
   // this |= other; true when a bit turned on.
   bool orWith(const LocalBits &other) {
+    if (other.words_.size() > words_.size()) {
+      words_.resize(other.words_.size(), 0);
+    }
     uint64_t added = 0;
-    for (size_t w = 0; w < words_.size(); ++w) {
+    for (size_t w = 0; w < other.words_.size(); ++w) {
       const uint64_t next = words_[w] | other.words_[w];
       added |= next ^ words_[w];
       words_[w] = next;
@@ -638,7 +644,7 @@ public:
   bool andWith(const LocalBits &other) {
     uint64_t removed = 0;
     for (size_t w = 0; w < words_.size(); ++w) {
-      const uint64_t next = words_[w] & other.words_[w];
+      const uint64_t next = words_[w] & (w < other.words_.size() ? other.words_[w] : 0);
       removed |= next ^ words_[w];
       words_[w] = next;
     }
@@ -647,8 +653,52 @@ public:
 
 private:
   std::vector<uint64_t> words_;
-  size_t size_ = 0;
 };
+
+// The local slots an analysis tracks, numbered in the order a tracked value (a frame address, a task handle) is first
+// stored into one. A slot that never receives one always reads as untracked, so the bit sets of every block are as
+// wide as the slots that matter, not as the frame (TODO-6931: a function of many inlined calls has thousands of slots
+// and blocks, and a frame-wide set per block exceeded the analysis budget).
+class TrackedSlots {
+public:
+  static constexpr size_t None = std::numeric_limits<size_t>::max();
+  size_t find(uint64_t slot) const {
+    const auto it = indices_.find(slot);
+    return it == indices_.end() ? None : it->second;
+  }
+  size_t add(uint64_t slot) {
+    return indices_.emplace(slot, indices_.size()).first->second;
+  }
+  size_t count() const {
+    return indices_.size();
+  }
+
+private:
+  std::unordered_map<uint64_t, size_t> indices_;
+};
+
+// Stores the top operand into a local slot of a tracking analysis: a tracked value makes the slot tracked. False when
+// the tracked slots outgrow the analysis budget.
+bool storeTrackedLocal(
+    uint64_t slot, bool tracked, size_t blockCount, TrackedSlots &slots, LocalBits &locals) {
+  size_t index = slots.find(slot);
+  if (index == TrackedSlots::None) {
+    if (!tracked) {
+      return true;
+    }
+    index = slots.add(slot);
+    if (exceedsValidationLocalBitBudget(blockCount, slots.count())) {
+      return false;
+    }
+  }
+  locals.set(index, tracked);
+  return true;
+}
+
+bool loadTrackedLocal(uint64_t slot, const TrackedSlots &slots, const LocalBits &locals) {
+  const size_t index = slots.find(slot);
+  return index != TrackedSlots::None && locals.test(index);
+}
 
 // The blocks a forward dataflow analysis still has to visit, lowest index first. Blocks are numbered in code order, so
 // a forward edge goes to a higher index: visiting the lowest pending block first lets every predecessor merge into a
@@ -723,10 +773,12 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
                                      std::string &error) {
   uint64_t frameSlots = 0;
   bool takesAddress = false;
+  bool returnsValue = false;
   for (const IrInstruction &inst : function.instructions) {
     if (inst.op == IrOpcode::AddressOfLocal) {
       takesAddress = true;
     }
+    returnsValue = returnsValue || inst.op == IrOpcode::ReturnI32 || inst.op == IrOpcode::ReturnI64;
     if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
         inst.op == IrOpcode::AddressOfLocal) {
       const uint64_t slotsNeeded = inst.imm == std::numeric_limits<uint64_t>::max()
@@ -735,7 +787,7 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
       frameSlots = std::max(frameSlots, slotsNeeded);
     }
   }
-  if (!takesAddress) {
+  if (!takesAddress || !returnsValue) {
     return true;
   }
   IrCfg cfg;
@@ -750,13 +802,13 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
   if (cfg.blocks.empty()) {
     return true;
   }
-  if (exceedsValidationLocalBitBudget(cfg.blocks.size(), frameSlots)) {
+  if (frameSlots > MaxValidationLocalSlots) {
     return failFunction(
         functionIndex, function.name, "local-slot analysis exceeds supported limit", error);
   }
+  TrackedSlots slots;
   std::vector<State> entry(cfg.blocks.size());
   std::vector<bool> seen(cfg.blocks.size(), false);
-  entry[0].locals.assign(static_cast<size_t>(frameSlots));
   entry[0].stack.assign(function.parameterCount, false);
   seen[0] = true;
   BlockWorklist worklist(cfg.blocks.size());
@@ -773,10 +825,13 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
         stack.push_back(true);
         continue;
       case IrOpcode::LoadLocal:
-        stack.push_back(state.locals.test(static_cast<size_t>(inst.imm)));
+        stack.push_back(loadTrackedLocal(inst.imm, slots, state.locals));
         continue;
       case IrOpcode::StoreLocal:
-        state.locals.set(static_cast<size_t>(inst.imm), stack.back());
+        if (!storeTrackedLocal(inst.imm, stack.back(), cfg.blocks.size(), slots, state.locals)) {
+          return failFunction(
+              functionIndex, function.name, "local-slot analysis exceeds supported limit", error);
+        }
         stack.pop_back();
         continue;
       case IrOpcode::Dup:
@@ -862,17 +917,17 @@ bool validateTaskWaitOperands(const IrModule &module,
   if (!buildIrCfg(function, module, cfg, cfgError) || cfg.blocks.empty()) {
     return true; // validateStackBalance reports it
   }
-  if (exceedsValidationLocalBitBudget(cfg.blocks.size(), frameSlots)) {
+  if (frameSlots > MaxValidationLocalSlots) {
     return failFunction(
         functionIndex, function.name, "local-slot analysis exceeds supported limit", error);
   }
+  TrackedSlots slots;
   struct State {
     LocalBits locals;
     std::vector<bool> stack;
   };
   std::vector<State> entry(cfg.blocks.size());
   std::vector<bool> seen(cfg.blocks.size(), false);
-  entry[0].locals.assign(static_cast<size_t>(frameSlots));
   entry[0].stack.assign(function.parameterCount, false);
   seen[0] = true;
   BlockWorklist worklist(cfg.blocks.size());
@@ -886,10 +941,13 @@ bool validateTaskWaitOperands(const IrModule &module,
       auto &stack = state.stack;
       switch (inst.op) {
       case IrOpcode::LoadLocal:
-        stack.push_back(state.locals.test(static_cast<size_t>(inst.imm)));
+        stack.push_back(loadTrackedLocal(inst.imm, slots, state.locals));
         continue;
       case IrOpcode::StoreLocal:
-        state.locals.set(static_cast<size_t>(inst.imm), stack.back());
+        if (!storeTrackedLocal(inst.imm, stack.back(), cfg.blocks.size(), slots, state.locals)) {
+          return failFunction(
+              functionIndex, function.name, "local-slot analysis exceeds supported limit", error);
+        }
         stack.pop_back();
         continue;
       case IrOpcode::Dup:
