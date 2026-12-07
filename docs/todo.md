@@ -1492,9 +1492,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: read-only and mutable references to vector elements; no iterator type.
   - repro: `[return<int> effects(none)] first([vector<Item>] items) { [Reference<Item>] item{location(items[0])} return(item.lesson) }`: PSC1005 `location requires a local binding`.
 
-- [ ] TODO-6655: Answer frame for a noun: the question names the verb, the learner answers with the noun
+- [~] TODO-6655: Answer frame for a noun: the question names the verb, the learner answers with the noun
   - owner: ai
   - status: ready
+  - claimed_by: agent-6650 (worktree-agent-aa714eb959d7e4243), 2026-12-07
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6589)
   - parallel_track: hsk1-tutor
