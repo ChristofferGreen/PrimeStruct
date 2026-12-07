@@ -7,6 +7,8 @@
 //                "the teacher" for any other person word
 //   {a n}        the n-th fill with its article: "an apple", "a book", but none for a word that takes none (tea, home)
 //   {the n}      the same with "the": "the cinema", but "school" and "home" take none
+//   {lang n}     the n-th fill as the name of a language: its short gloss without a closing " language", so 汉语 and 中文
+//                ("Chinese language") give "Chinese" (TODO-6887)
 //   {num n m}    the number fill n with the noun of fill m (or a noun written out, as in `{num 2 book}`), the noun in the
 //                plural unless the number is 一: "three friends", "one cup"
 //   {s} {es}     the verb ending of the sentence's subject (the first slot): "s" or "es" after he, she, a name or a single
@@ -166,6 +168,17 @@ counted_phrase([Course] course, [StringView] marker, [StringView] fills) {
   return(phrase)
 }
 
+// The name of the language word `hanzi` for `{lang n}`: its short gloss without a closing " language".
+[String effects(heap_alloc)]
+language_name([Course] course, [StringView] hanzi) {
+  [String] gloss{short_gloss(course, hanzi)}
+  [StringView] suffix{textOf(" language")}
+  if(gloss.view().endsWith(suffix)) {
+    return(gloss.view().slice(0, gloss.count() - suffix.count()).toOwned())
+  }
+  return(gloss)
+}
+
 // The verb word of marker `head` for a subject of person `kind`.
 [String effects(heap_alloc)]
 verb_marker([StringView] head, [i32] kind) {
@@ -216,6 +229,9 @@ expand_marker([Course] course, [StringView] marker, [StringView] fills) {
   }
   if(head.equals(textOf("num"))) {
     return(counted_phrase(course, marker, fills))
+  }
+  if(head.equals(textOf("lang"))) {
+    return(language_name(course, fill_named(fills, list_piece(marker, " ", 1))))
   }
   return(verb_marker(head, subject_kind(list_piece(fills, " ", 0))))
 }

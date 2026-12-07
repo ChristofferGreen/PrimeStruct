@@ -106,7 +106,6 @@ ONLY_IN_ZAIJIAN = (
 # sentences of every band, except where the building order leaves no natural sentence. Every entry is {word: {band: reason}};
 # the check reports an exemption that is no longer needed, so the list shrinks as later groups complete.
 EXEMPT = {
-    "零": {"short": "stands only inside a year (二零二六年) or a minute (九点零五分), and both need six words or more"},
     "再": {b: ONLY_IN_ZAIJIAN for b in ("short", "medium")},
     "见": {b: ONLY_IN_ZAIJIAN for b in BANDS},
     "口": {
@@ -116,6 +115,10 @@ EXEMPT = {
     "些": {
         b: "does not stand alone at this level: it appears only inside 一些, 这些, 那些, 有些 and 哪些, which are words of "
         "their own" for b in BANDS
+    },
+    "外": {
+        b: "does not stand alone at this level: it appears only inside 外国, 国外 and 外边, which are words of their own "
+        "(TODO-6808)" for b in BANDS
     },
     "遍": {
         b: "needs a verb of speaking, reading or listening (再说一遍), and 说 is in a group (8) that the group of 遍 does not "
@@ -649,9 +652,9 @@ SLOT_ACCEPT = [
     "我 要 茶",
     "我们 大家 都 不 太 说话",
     "六 点 半 起床",
-    "他 是 外 国 人",
-    "我 姐姐 在 国 外 工作",
-    "我 想 去 外 国",
+    "他 是 外国 人",
+    "我 姐姐 在 国外 工作",
+    "我 想 去 外国",
     "你 吃 了 饭 吗",
     "我 要 多 休息",
     "我 喜欢 吃 苹果",
@@ -700,6 +703,8 @@ SLOT_REFUSE = [
     "我 外",
     "他 很 外",
     "外 书",
+    "是 外",
+    "去 外",
     "她 苹果 工作",
 ]
 
@@ -823,6 +828,9 @@ def expand_marker(gloss, marker, fills):
         return ("my " if word in KIN else "the ") + short_gloss(gloss, word)
     if head in ("a", "the"):
         return noun_phrase(short_gloss(gloss, fill(parts[1])), head == "the")
+    if head == "lang":
+        name = short_gloss(gloss, fill(parts[1]))
+        return name[: -len(" language")] if name.endswith(" language") else name
     if head == "num":
         number = fill(parts[1])
         noun = short_gloss(gloss, fill(parts[2])) if parts[2].isdigit() else parts[2]
@@ -1030,7 +1038,9 @@ def check_taiwan(notes, vocab):
 
 def check_group_word_scope(where, words, group, groups, scopes, vocab, skip_names=False):
     """course_validate_group_content.prime check_word_in_scope: a word is a vocabulary word, is in a group and that group
-    is the group's own or one it requires (directly or not). Names (~) and punctuation are skipped in lines."""
+    is the group's own or one it requires (directly or not), or the group borrows it (`borrows`, TODO-6560). Names (~) and
+    punctuation are skipped in lines."""
+    borrows = group.get("borrows", "").split()
     owners = {}
     for other in groups:
         for batch in other.get("batches", "").split("|"):
@@ -1045,8 +1055,31 @@ def check_group_word_scope(where, words, group, groups, scopes, vocab, skip_name
             problem(where, f"uses {token!r}, a token that is no vocabulary word, name or punctuation mark")
         elif token not in owners:
             problem(where, f"uses {token!r}, a word that is in no group")
-        elif token not in scopes[group.get("id")]:
-            problem(where, f"uses {token!r}, a word of a group it does not require")
+        elif token not in scopes[group.get("id")] and token not in borrows:
+            problem(where, f"uses a word of a group it neither requires nor borrows: {token}")
+
+
+# The most words a group may borrow (course_validate_group_content.prime borrow_limit, TODO-6560).
+BORROW_LIMIT = 6
+
+
+def check_group_borrows(where, group, groups, scopes, vocab):
+    """course_validate_group_content.prime check_group_borrows and check_line_borrowed_targets: at most BORROW_LIMIT
+    borrowed words, each a vocabulary word of another group that the group does not already require, and never a target
+    of the group's lines (a borrowed word is taught in its own group)."""
+    borrows = group.get("borrows", "").split()
+    if len(borrows) > BORROW_LIMIT:
+        problem(where, f"borrows more than {BORROW_LIMIT} words")
+    owners = {w for g in groups for b in g.get("batches", "").split("|") for w in b.split()}
+    for word in borrows:
+        if word not in vocab or word not in owners:
+            problem(where, f"borrows a word that is in no group: {word}")
+        elif word in scopes[group.get("id")]:
+            problem(where, f"borrows a word of its own or of a group it requires: {word}")
+    for line in group.get("sentences", []) + group.get("story", []):
+        for target in line.get("targets", "").split():
+            if target in borrows:
+                problem(where, f"has a line whose target is a borrowed word: {target}")
 
 
 def check_group_contrasts(g, groups, scopes, vocab, illustration):
@@ -1440,7 +1473,12 @@ def print_gaps(d):
     gap_row("words with a part of speech", sum(1 for v in vocab if v.get("pos")), total)
     paired = {pair.get("word") for g in d["groups"] for pair in g.get("contrasts", [])}
     gap_row("contrast words with a contrast pair", len(paired), total - len(pictures), "TODO-6556: groups 1 to 5 first")
-    gap_row("words that are the target of a sentence", sum(1 for v in vocab if v["hanzi"] in counts), total)
+    # TODO-6886: the particles are never targets (SentencePracticePlan section 6) and a word EXEMPT in every band never
+    # stands alone, so the row counts the other words and names those it leaves out.
+    by_design = [v["hanzi"] for v in vocab if v["hanzi"] in PARTICLES or set(EXEMPT.get(v["hanzi"], {})) == set(BANDS)]
+    content = [v["hanzi"] for v in vocab if v["hanzi"] not in by_design]
+    gap_row("content words that are the target of a sentence", sum(1 for w in content if w in counts), len(content),
+            "left out by design: " + " ".join(by_design))
     used = {t for _, i in d["items"] for t in i.get("words", "").split()}
     used |= {t for g in d["groups"] for line in g.get("sentences", []) + g.get("story", []) for t in line.get("words", "").split()}
     gap_row("words in no item and in no group line", len([v for v in vocab if v["hanzi"] not in used]), total, "TODO-6408, TODO-6409")
@@ -1982,6 +2020,7 @@ def main(report=False, gaps=False):
         for skill in g.get("skills", "").split():
             if skill not in skills:
                 problem(where, f"unknown skill {skill}")
+        check_group_borrows(where, g, groups, scopes, vocab)
         for line in g.get("sentences", []) + g.get("story", []):
             check_tokens(where, line.get("words", ""), vocab)
             joined = "".join(t[1:].split(":")[0] if t.startswith("~") else t for t in line.get("words", "").split())

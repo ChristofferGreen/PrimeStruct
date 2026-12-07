@@ -307,5 +307,7 @@
   {"hanzi": "后面", "pinyin": "hòumiàn", "gloss": "behind", "topic": "location", "categories": "locative", "pos": "locative", "status": "outside", "illustration": "contrast"},
   {"hanzi": "杯", "pinyin": "bēi", "gloss": "measure word for cups of a drink", "topic": "measure words", "categories": "measure", "pos": "measure", "status": "outside", "illustration": "contrast"},
   {"hanzi": "遍", "pinyin": "biàn", "gloss": "one time through", "topic": "repair phrases", "categories": "measure", "pos": "measure", "status": "outside", "illustration": "contrast"},
-  {"hanzi": "慢", "pinyin": "màn", "gloss": "slow", "topic": "repair phrases", "categories": "quality", "pos": "adjective", "status": "outside", "illustration": "picture", "image": "man.svg", "imageAlt": "A snail with a red shell crawling slowly along a green leaf"}
+  {"hanzi": "慢", "pinyin": "màn", "gloss": "slow", "topic": "repair phrases", "categories": "quality", "pos": "adjective", "status": "outside", "illustration": "picture", "image": "man.svg", "imageAlt": "A snail with a red shell crawling slowly along a green leaf"},
+  {"hanzi": "外国", "pinyin": "wàiguó", "gloss": "foreign country; foreign", "topic": "places", "categories": "place", "pos": "noun", "status": "outside", "illustration": "contrast"},
+  {"hanzi": "国外", "pinyin": "guówài", "gloss": "abroad", "topic": "places", "categories": "place", "pos": "noun", "status": "outside", "illustration": "contrast"}
 ]

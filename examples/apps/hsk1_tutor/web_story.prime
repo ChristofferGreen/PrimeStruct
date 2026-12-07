@@ -22,6 +22,27 @@ story_slot([StringView] prefix, [i32] line, [i32] at) {
   return(id)
 }
 
+// A word the group borrows from a later group (TODO-6560) that the learner has not met: shown with its gloss already open
+// and no button, since a lookup of a word not taught yet says nothing about the learner. Every place of the word shows
+// it (a gloss at the first place only is TODO-6890).
+[effects(heap_alloc)]
+write_borrowed_token([/std/html/Writer mut] page, [Course] course, [i32] entry, [StringView] token, [StringView] glossId) {
+  open_tag(page, "span", "tok")
+  open_tag(page, "span", "borrowed")
+  page.attribute("aria-describedby", glossId)
+  page.text(token)
+  page.endElement("span")
+  [String mut] gloss{course.vocabulary[entry].pinyin.view().toOwned()}
+  gloss.append(": ")
+  gloss.appendString(course.vocabulary[entry].gloss)
+  open_tag(page, "span", "gloss")
+  page.attribute("id", glossId)
+  page.attribute("lang", "en")
+  page.text(gloss.view())
+  page.endElement("span")
+  page.endElement("span")
+}
+
 // One token of a story line: a tappable word, a name, or punctuation.
 [effects(heap_alloc)]
 write_story_token([/std/html/Writer mut] page, [Course] course, [Learner] learner, [WordGroup] group, [i32] line, [i32] at,
@@ -33,6 +54,10 @@ write_story_token([/std/html/Writer mut] page, [Course] course, [Learner] learne
     } else {
       text_tag(page, "span", "punct", token)
     }
+    return()
+  }
+  if(list_has(group.borrows.view(), " ", token) && word_track_pos(learner, token, 0) < 0) {
+    write_borrowed_token(page, course, entry, token, story_slot("g", line, at).view())
     return()
   }
   [bool] open{story_looked_up(learner, group.id.view(), token, day)}

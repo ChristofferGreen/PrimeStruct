@@ -137,16 +137,13 @@ of sync with them.
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
-| TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | ready | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6800 | A container whose course failed shows Up with a 502, but the exit path does not linger | ready | hsk1-tutor |
 | TODO-6881 | Opening some words takes about 5 s for a learner who has met every word | ready | hsk1-tutor |
 | TODO-6835 | A deploy takes StepByStep down for about 40 s while the new container loads | ready | hsk1-tutor |
-| TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | deferred | hsk1-tutor |
-| TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
-| TODO-6886 | The gap report counts the particles and 些 as words no sentence targets | ready | hsk1-tutor |
-| TODO-6887 | Template English says "the Chinese language" for 汉语 and 中文 | ready | hsk1-tutor |
+| TODO-6889 | The "Measure word" line of a place word's page lists 星期日 and 星期天 | ready | hsk1-tutor |
+| TODO-6890 | A borrowed word's story gloss at its first place only: two first-place tests always said first in the optcpp app | ready | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6557 | `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
@@ -576,19 +573,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: playback of listening items; speech capture is TODO-6438.
   - repro: on the live site every listening item shows "This question needs listening" with no way to play it.
 
-- [ ] TODO-6560: Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word groups (found writing TODO-6502)
-  - parallel_track: hsk1-tutor
-  - scope: examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 1 gives me-and-you and numbers no required group, and the building order lets a line use only a group's own words and its requirements, so the examples and the story of me-and-you are lists (我，你，他，她。) and those of numbers are counts (一百零五。): there is no verb, 是 or 吗 to build a sentence from. TODO-6502 shipped them as lists with questions about reading the words. Decide with the owner: let numbers require me-and-you and people (a numbers story still cannot say much before 个 and 有 in groups 9 and 10), or accept lists for groups 1 and 5 and keep the story as a read-aloud list; and whether a story of a group may be a list at all. If the requirement changes, edit course/groups.json, the plan table and the content.
-  - acceptance:
-    - the owner's choice is recorded in examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md
-    - groups 1 and 5 match it and the course check passes
-  - stop_rule: the decision and, if it changes requirements, groups 1 and 5 only.
-  - repro: open /story?group=me-and-you: eight lines of pronouns joined by commas.
-
 - [ ] TODO-6563: A native speaker reads word groups 1 to 5 and fills reviewed_by
   - owner: human
   - status: deferred
@@ -603,43 +587,31 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the five groups; later groups get their own review leaf.
   - repro: open /coverage: the five groups are listed as waiting for a native-speaker review.
 
-- [ ] TODO-6788: The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (found by TODO-6709)
-  - parallel_track: hsk1-tutor
-  - scope: The most natural ways to praise or describe class work and singing are 他写得很好, 你唱得很好听 and 他说得很慢, and a timetable says 两节课; contrast reads 我会读，可是不会写. None of 得 (complement), 节 and 可是 is one of the 309 words, so the groups 26 to 29 lines say 你写的字很好, 我们两点上课 and 这个字我会读，不会写 instead, which are natural but narrower, and 说得慢 cannot be taught. Decide with the syllabus owner whether the three belong to the word list (a word-list change) or to a later level, and write the decision in examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md.
-  - acceptance:
-    - the decision is written in examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md, and if the words are added, each has a group, a slot rule and three sentences per band
-  - stop_rule: these three words; no other word-list change.
-  - repro: `grep -c "得" examples/apps/hsk1_tutor/course/vocabulary.json` finds no 得 entry; a line 他写得很好。 is refused as a word of no group.
-
-- [ ] TODO-6886: The gap report counts the particles and 些 as words no sentence targets
+- [ ] TODO-6889: The "Measure word" line of a place word's page lists 星期日 and 星期天
   - owner: ai
   - status: ready
   - created_at: 2026-12-07
-  - phase: HSK 1 tutor content gaps
+  - phase: HSK 1 tutor word page (found by TODO-6808)
   - parallel_track: hsk1-tutor
-  - scope: `print_gaps` in examples/apps/hsk1_tutor/scripts/check_hsk1_course.py reports "words that are the target of a sentence 304 of 309". The 5 missing are 的, 了, 呢 and 们, which the plan never makes targets (Hsk1SentencePracticePlan.md section 6; `PARTICLES` in the check), and 些, which never stands alone (`EXEMPT`). The row reads as missing content although nothing can be added. Measure it against the content words (leave out `PARTICLES` and the words EXEMPT in every band) or name the left-out words in the note column, so a full course reads full.
+  - scope: `measure_words` in examples/apps/hsk1_tutor/web_word.prime lists every word of category measure whose slot rule accepts the word after it. 星期日 and 星期天 are `time measure` in course/vocabulary.json and their after rule in course/slots.json accepts places, so the "Goes with" section of 中国, 学校, 外国 and the other place words names 星期日 and 星期天 as measure words. Either leave time words out of `measure_words` (a measure word that is also a time word counts nothing) or narrow the categories of the two words, and keep the grading of 星期日 and 星期天 unchanged.
   - acceptance:
-    - `--gaps` shows the row as complete for the current course, or names the 5 words as by design
-    - examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md section 1 matches the new row
-  - stop_rule: this one report row; no change to what the plain check accepts.
-  - repro: `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps | grep "target of a sentence"` prints 304 of 309 with no note.
+    - the word page of 中国, 学校 and 外国 names no 星期日 or 星期天 under "Measure word"; 书 still shows 本 and 茶 杯
+    - python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py reports 0 problems
+  - stop_rule: the measure line of the word page only.
+  - repro: `curl -s "http://127.0.0.1:PORT/word?w=68" | grep -o 'Measure word.\{0,400\}'` on a running app shows 星期日 and 星期天 (w=68 is 中国).
 
-- [ ] TODO-6887: Template English says "the Chinese language" for 汉语 and 中文
+- [ ] TODO-6890: A borrowed word's story gloss at its first place only: two first-place tests always said first in the optcpp app
   - owner: ai
   - status: ready
   - created_at: 2026-12-07
-  - phase: HSK 1 tutor content gaps
+  - phase: HSK 1 tutor stories (found by TODO-6560)
   - parallel_track: hsk1-tutor
-  - scope: The template T-speak-language ([person] 会 说 [language], course/templates.json) writes its English from the gloss of the fill, and the gloss of 汉语 and 中文 is "Chinese language", so the sentence reads "I can speak the Chinese language." (the article is there because "I can speak Chinese language." is wrong). The natural English is "I can speak Chinese." Give the template English a short form for a language word (a marker of engine_template_english.prime and its mirror `expand_marker` in examples/apps/hsk1_tutor/scripts/check_hsk1_course.py, or a gloss of "Chinese" with the meaning kept on the word page), then change the template to use it.
+  - scope: The story page (examples/apps/hsk1_tutor/web_story.prime `write_story_token`) shows a borrowed word (`borrows` of me-and-you and numbers) that the learner has not met with its gloss open at every place, so 是 carries "shì: to be" nine times in the me-and-you story. The wanted page glosses it at its first place only. Two versions were tried and built with `primec --emit=optcpp` (deploy/prepare.sh): (a) a helper `[bool effects(none)] story_first_use([WordGroup] group, [i32] line, [i32] at, [StringView] token)` that returns false when `list_has(group.story[l].words.view(), " ", token)` for an earlier line or `story_token(group, line, n).equals(token)` for an earlier position; (b) a `[String mut] glossed` in `write_story_text` that collects the glossed words with `append`/`appendBytes` and passes `!list_has(glossed.view(), " ", token)` to `write_story_token` as a ninth parameter `[bool] first`. Both rendered every place as first (the generated branch on `first` was right, so the value was true each time), while `story_has_word`, which runs the same `list_has` over `group.story[n].words`, works for taps. Find whether this is a lowering bug (file a leaf on the right track with a minimal program if so) or a mistake in the two versions, then gloss the first place only.
   - acceptance:
-    - T-speak-language yields "I can speak Chinese." for 我会说汉语 and 我会说中文, in the app and in the check's samples (`--sentences`)
-    - the word page of 汉语 and 中文 still says it is the language
-  - stop_rule: language words in template English only.
-  - repro: `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --sentences | grep T-speak-language` prints "I can speak the Chinese language."
+    - `/story?group=me-and-you` for a new learner shows the gloss of 是, 不, 吗 and 好 once each, at their first place; later places show the word without a button
+    - if the cause is the compiler, a minimal repro leaf is filed on its track
+  - stop_rule: the first-place gloss and the diagnosis; no other story change.
+  - repro: replace the borrowed branch of `write_story_token` with version (a) above, run `PRIMEC=build-release/primec bash examples/apps/hsk1_tutor/deploy/prepare.sh`, build and start the app, and `curl -s "http://127.0.0.1:PORT/story?group=me-and-you" | grep -o 'class="gloss"' | wc -l` prints 16 (expected 4).
 
 - [ ] TODO-6888: A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07
   - owner: human
@@ -653,20 +625,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - every pair, note and template is read, wrong lines are corrected or removed, and the reader is named in examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md
   - stop_rule: the content of 2026-12-07 only.
   - repro: `git log --oneline -- examples/apps/hsk1_tutor/course/groups.json examples/apps/hsk1_tutor/course/usage.json examples/apps/hsk1_tutor/course/templates.json` shows the three commits of 2026-12-07; no field records a reader.
-
-- [ ] TODO-6808: The syllabus owner decides whether 外国 and 国外 become vocabulary entries
-  - owner: human
-  - status: deferred
-  - deferred_reason: a word-list change the syllabus owner must agree to
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (found by TODO-6781)
-  - parallel_track: hsk1-tutor
-  - scope: 外 never stands alone at this level: the group 22 lines cut 外国 and 国外 into the tokens 外 and 国, and the slot rule of 外 is narrowed to those two shapes (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md). If 外国 and 国外 (and perhaps 外面) are entries, the lines can use them as words, the 是 外 and 去 外 entries of course/slots.json go, and 外 is taught inside them.
-  - acceptance:
-    - the owner says yes or no in this block
-    - on yes: entries with groups, pictures or contrast marks, slot rules and three sentences per band, and the cut lines use the new words
-  - stop_rule: these two words; no other word-list change.
-  - repro: `grep -n "外 国" examples/apps/hsk1_tutor/course/groups.json` lists the cut lines.
 
 - [ ] TODO-6716: A native speaker reads word groups 6 to 29 and fills reviewed_by
   - owner: human

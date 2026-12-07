@@ -27,7 +27,7 @@ A section with nothing to say for a word is left out, and so is an empty Advance
 
 ## 2. How to use it (written, reviewed)
 
-`course/usage.json`, one record per word that has a pitfall (expected 80 to 120 of the 309 words), each with any of:
+`course/usage.json`, one record per word that has a pitfall (expected 80 to 120 of the 311 words), each with any of:
 
 - `mistakes`: pairs of a wrong and a right sentence, written "Learners often say ✗ …; say ✓ …", with a one-line reason in
   plain words and no grammar terms (我是高兴 ✗ → 我很高兴; 三个学生们 ✗; 你是谁吗 ✗; 也 before the verb; 再见 is a

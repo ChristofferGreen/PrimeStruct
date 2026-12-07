@@ -332,6 +332,36 @@ example_group_of([Course] course, [StringView] word) {
   return(-1)
 }
 
+// A gloss line for each word of `line` that `group` borrows from a later group (TODO-6560), the words a learner of an entry
+// group has not met yet: "是 shì: to be (taught in People and who they are)".
+[effects(heap_alloc)]
+write_borrowed_glosses([/std/html/Writer mut] page, [Course] course, [WordGroup] group, [GroupLine] line) {
+  for([i32 mut] n{0}; n < list_count(line.words.view(), " "); ++n) {
+    [StringView] token{list_piece(line.words.view(), " ", n)}
+    [i32] entry{vocab_index(course.vocabulary, token)}
+    [bool mut] seen{false}
+    for([i32 mut] m{0}; m < n; ++m) {
+      if(list_piece(line.words.view(), " ", m).equals(token)) {
+        seen = true
+      }
+    }
+    if(entry >= 0 && list_has(group.borrows.view(), " ", token) && !seen) {
+      [String mut] gloss{token.toOwned()}
+      gloss.append(" ")
+      gloss.appendString(course.vocabulary[entry].pinyin)
+      gloss.append(": ")
+      gloss.appendString(course.vocabulary[entry].gloss)
+      [i32] owner{group_of_word(course.groups, token)}
+      if(owner >= 0) {
+        gloss.append(" (taught in ")
+        gloss.appendString(course.groups[owner].title)
+        gloss.append(")")
+      }
+      text_tag(page, "p", "small borrowed-gloss", gloss.view())
+    }
+  }
+}
+
 // At most two sentences that use the word, each as a `details` element: the sentence is what shows, opening it shows its
 // pinyin and meaning. They come from the word's own group, or from the first later group that has one when its own has none
 // (the page then says which group); a word no group has a sentence for shows none.
@@ -376,6 +406,7 @@ write_examples([/std/html/Writer mut] page, [Course] course, [StringView] word) 
       page.attribute("lang", "en")
       page.text(group.sentences[n].meaning.view())
       page.endElement("p")
+      write_borrowed_glosses(page, course, group, group.sentences[n])
       page.endElement("details")
     }
   }

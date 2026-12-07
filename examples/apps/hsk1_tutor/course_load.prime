@@ -424,6 +424,7 @@ read_groups([Document] doc, [i32] list, [StringView] file, [Reference<String> mu
     read_text(doc, entry, "batches", file, n, group.batches, error)
     read_text(doc, entry, "requires", file, n, group.requires, error)
     read_text(doc, entry, "skills", file, n, group.skills, error)
+    read_optional_text(doc, entry, "borrows", group.borrows)
     read_text(doc, entry, "reviewedBy", file, n, group.reviewedBy, error)
     read_text(doc, entry, "reviewedOn", file, n, group.reviewedOn, error)
     [i32] done{doc.get(entry, textOf("contentComplete"))}

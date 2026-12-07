@@ -1,6 +1,7 @@
 // Rules for the content of a word group (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md sections 1 and 4): every sentence, story line and
-// question uses only words of its own group or of a group it requires, directly or through other groups, and a
-// segmented line joins back to its text. Each rule is one small function that reports into `Problems`.
+// question uses only words of its own group or of a group it requires, directly or through other groups, or words the
+// group borrows (`borrows`, TODO-6560: never a target of its lines), and a segmented line joins back to its text. Each rule
+// is one small function that reports into `Problems`.
 
 import<"./course_types.prime">
 import<"./course_lookup.prime">
@@ -48,7 +49,7 @@ token_is_punctuation([StringView] token) {
   return(points.count() > 0)
 }
 
-// Reports `word` unless it is a vocabulary entry of group `scope` (a group the content may use).
+// Reports `word` unless it is a vocabulary entry of group `scope` (a group the content may use) or a word `group` borrows.
 [effects(heap_alloc)]
 check_word_in_scope([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
                     [StringView] word, [Reference<Problems>] problems) {
@@ -61,8 +62,47 @@ check_word_in_scope([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vec
     problems.reportWord("group", group.id.view(), "uses a word that is in no group:", word)
     return()
   }
-  if(scope[owner] == 0) {
-    problems.reportWord("group", group.id.view(), "uses a word of a group it does not require:", word)
+  if(scope[owner] == 0 && !list_has(group.borrows.view(), " ", word)) {
+    problems.reportWord("group", group.id.view(), "uses a word of a group it neither requires nor borrows:", word)
+  }
+}
+
+// The most words a group may borrow (TODO-6560): a small fixed set, 是, 不, 吗 and 好 and at most two more.
+[i32 effects(none)]
+borrow_limit() {
+  return(6)
+}
+
+// The borrowed words of `group` (TODO-6560): at most `borrow_limit()`, each a vocabulary word of another group that the
+// group does not already require.
+[effects(heap_alloc)]
+check_group_borrows([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
+                    [Reference<Problems>] problems) {
+  [i32] total{list_count(group.borrows.view(), " ")}
+  if(total > borrow_limit()) {
+    problems.report("group", group.id.view(), "borrows more than 6 words")
+  }
+  for([i32 mut] n{0}; n < total; ++n) {
+    [StringView] word{list_piece(group.borrows.view(), " ", n)}
+    [i32] owner{group_of_word(groups, word)}
+    if(vocab_index(vocab, word) < 0 || owner < 0) {
+      problems.reportWord("group", group.id.view(), "borrows a word that is in no group:", word)
+    } else {
+      if(scope[owner] == 1) {
+        problems.reportWord("group", group.id.view(), "borrows a word of its own or of a group it requires:", word)
+      }
+    }
+  }
+}
+
+// A borrowed word is taught in its own group, so a line of the borrowing group never makes it a target.
+[effects(heap_alloc)]
+check_line_borrowed_targets([WordGroup] group, [GroupLine] line, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < list_count(line.targets.view(), " "); ++n) {
+    [StringView] target{list_piece(line.targets.view(), " ", n)}
+    if(list_has(group.borrows.view(), " ", target)) {
+      problems.reportWord("group", group.id.view(), "has a line whose target is a borrowed word:", target)
+    }
   }
 }
 
@@ -200,11 +240,14 @@ check_group_question([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [ve
 check_group_content([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
   for([i32 mut] n{0}; n < groups.count(); ++n) {
     [vector<i32>] scope{group_scope(groups, n)}
+    check_group_borrows(groups, vocab, scope, groups[n], problems)
     for([i32 mut] s{0}; s < groups[n].sentences.count(); ++s) {
       check_group_line(groups, vocab, scope, groups[n], groups[n].sentences[s], problems)
+      check_line_borrowed_targets(groups[n], groups[n].sentences[s], problems)
     }
     for([i32 mut] s{0}; s < groups[n].story.count(); ++s) {
       check_group_line(groups, vocab, scope, groups[n], groups[n].story[s], problems)
+      check_line_borrowed_targets(groups[n], groups[n].story[s], problems)
     }
     for([i32 mut] q{0}; q < groups[n].questions.count(); ++q) {
       check_group_question(groups, vocab, scope, groups[n], groups[n].questions[q], problems)

@@ -20,6 +20,7 @@
   {"id": "ta-tamen", "words": "他 她 它 他们 她们 它们", "title": "他, 她, 它 and 他们, 她们, 它们", "note": "他, 她 and 它 all sound tā, so in speech you hear no difference: 他 is he, 她 is she and 它 is an animal or a thing. With 们 they mean they: 他们 for men or for a group of men and women, 她们 only for women, 它们 for animals or things."},
   {"id": "wo-women", "words": "我 我们 你 你们 大家", "title": "我 and 我们, 你 and 你们, 大家", "note": "我 is I and 我们 is I and others. 你 is you, one person; 你们 is you when you speak to two or more people: 你们好！ 大家 is everyone in the group: 大家好！ 大家都是学生。"},
   {"id": "youxie-yixie", "words": "有些 有的 一些", "title": "有些, 有的 and 一些", "note": "有些 and 有的 come first and pick out some of a group, leaving the others out: 有些人喜欢茶, 有的人喜欢水. 一些 is an amount, some, and usually comes after the verb: 我买了一些水果. Before a describing word 有些 means a little, like 有点儿: 今天有些冷."},
+  {"id": "waiguo-guowai", "words": "外国 国外", "title": "外国 and 国外", "note": "外国 is a foreign country, and before a person or a thing it means foreign: 外国人, 外国朋友. 国外 is abroad, a place you are in or go to: 他在国外, 我想去国外. A foreigner is 外国人; 国外 does not go before 人."},
   {"id": "bian", "words": "边 外边 这边 那边", "title": "边: 外边, 这边 and 那边", "note": "边 after 前, 后, 里 or 外 makes a place word that can stand alone: 前边有超市, 他在外边. 前边 means the same as 前面. 这边 and 那边 are this side and that side, here and over there: 学校在那边."}
  ],
  "notes": [

@@ -2879,6 +2879,7 @@ are left unarchived.
 | TODO-6543 | PrimeStruct_hsk1_course_vm_5_5 needs 143 s of CPU and hits the 595 s cap in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6555 | Vocabulary entries carry a part of speech and the introduction page shows it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6556 | Contrast pairs for the words that cannot be drawn | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6561 | Write word groups 6 to 10: examples, story, questions and pictures | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6562 | Write word groups 11 to 29: examples, story, questions and pictures | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6565 | A new learner is offered no word group, because group 1 requires skill V1 and V1 needs evidence | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2961,6 +2962,7 @@ are left unarchived.
 | TODO-6782 | The VM rejects a struct with an `array<T>` field | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6786 | 多, 少, 病 and 下 carry a sentence in the lines (人很多, 我病了, 下雪了) but the vocabulary does not call them verbs or... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6787 | Slot rules still refuse natural pairs that the groups 26 to 29 lines were written around | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6789 | The Python course check skips question words, so the app refused to start on a work-leisure question | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6790 | The list version of the path overflows a 375 px screen for the current stop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6791 | The phone map road is wider than the mockup's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2971,6 +2973,7 @@ are left unarchived.
 | TODO-6802 | A learner who began a region before gates existed finds its later stops locked until the gate is passed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6803 | The last region has no gate on the map, so its check cannot be taken | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6805 | A `mut` array copy returned from a definition leaks its heap buffer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6809 | Six contrast words of groups 1 to 5 have no contrast pair | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6810 | check_hsk1_course.py crashes with an IndexError on a template whose English names a slot the frame lacks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6811 | A template's `{s}` ending writes "studys" for a verb ending in a consonant and y | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -3006,6 +3009,8 @@ are left unarchived.
 | TODO-6868 | Modularize 5,275-line `CMakeLists.txt` into per-subsystem files, remove tracked root `.psir` scratch files,... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6869 | Isolate or extract the HSK1 Mandarin tutor app and `docs/Hsk1*` docs out of the compiler repository | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6870 | Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6886 | The gap report counts the particles and 些 as words no sentence targets | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6887 | Template English says "the Chinese language" for 汉语 and 中文 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 
 <!-- INDEX-END -->
 

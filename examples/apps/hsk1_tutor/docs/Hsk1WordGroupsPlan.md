@@ -11,7 +11,7 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
 
 ## 1. Word groups
 
-- 29 groups of 8 to 14 words covering the 309 vocabulary entries (course/vocabulary.json). Each group has an
+- 29 groups of 8 to 14 words covering the 311 vocabulary entries (course/vocabulary.json). Each group has an
   id, a title, a short goal ("talk about your family"), its words in teaching order, the groups it requires, and the
   grammar skills it requires (a location group needs the 在 skill L2).
 - The final sequence (TODO-6467, reordered by TODO-6514; course/groups.json is the authority, the course check keeps it
@@ -41,7 +41,7 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   | 19 | Wants and abilities (wants-abilities) | 10 | everyday-actions, meals-liking | G4 | 想 要 不要 会 能 / 可以 觉得 知道 问 对 |
   | 20 | Shopping and money (shopping) | 12 | wants-abilities, food-drink | Q4 | 买 卖 钱 块 / 元 贵 便宜 东西 / 衣服 手机 电脑 电视 |
   | 21 | Places in town (places-town) | 10 | everyday-actions, family, daily-routine, shopping | - | 学校 商店 医院 超市 电影院 / 店 饭店 书店 家 房间 |
-  | 22 | Where things are (where-things-are) | 10 | places-town | L2 | 在 上 下 里 前 / 后 外 边 哪儿 哪里 |
+  | 22 | Where things are (where-things-are) | 12 | places-town | L2 | 在 上 下 里 / 前 后 外 外国 国外 / 边 哪儿 哪里 |
   | 23 | Here, there and sides (here-there) | 12 | where-things-are | L3 | 这里 这儿 那里 那儿 / 这边 那边 外边 上面 / 下面 里面 前面 后面 |
   | 24 | Getting around (getting-around) | 8 | here-there | - | 车 出租车 到 飞机 / 回 火车 开车 坐 |
   | 25 | Schools and school years (school-years) | 8 | everyday-actions, family, getting-around | - | 大学 大学生 小学 小学生 / 中学 中学生 上学 学 |
@@ -49,6 +49,20 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   | 27 | Work and leisure (work-leisure) | 8 | everyday-actions, places-town, getting-around | - | 公司 上班 下班 唱 / 歌 电影 玩 好玩儿 |
   | 28 | Describing (describing) | 10 | everyday-actions, very-also-all, work-leisure | - | 大 小 多 少 好看 / 好听 忙 漂亮 新 慢 |
   | 29 | Weather and health (weather-health) | 9 | very-also-all, describing, days-dates | A2 | 天气 冷 热 下雨 雪 / 雨 病 看病 生病 |
+
+- Borrowed words (TODO-6560, owner's decision 2026-12-07: "borrow a few words"). The entry groups me-and-you (1) and numbers
+  (5) require nothing, so with their own words alone their lines could only be lists (我，你，他，她。) and counts (一百零五).
+  Each now borrows a small fixed set from the early groups: 是 and 不 (people, 3), 吗 (very-also-all, 4) and 好 (greetings,
+  2), listed in the group's `borrows` field in course/groups.json. That is enough for real sentences in all three bands
+  (是你吗？不是我，是他。, 我是我，你是你。, 是十四，不是四十。), a story and questions on it; no further word was needed. A
+  borrowed word stays a word of its own group: it is taught there, it is never a target of a line of the borrowing group
+  and never one of its new words. The scope rule (section 1, the building order) accepts a borrowed word in the lines,
+  questions and contrast pairs of the group that borrows it, in the app (course_validate_group_content.prime) and in
+  examples/apps/hsk1_tutor/scripts/check_hsk1_course.py with the same messages; both refuse more than 6 borrowed words, a
+  borrowed word of the group's own or required groups, and a borrowed word as a target. The learner sees a gloss for a
+  borrowed word: the story shows its pinyin and meaning open, without a button, until the learner has met the word (a
+  lookup of a word not taught yet says nothing), and an example sentence on a word page names it under the meaning
+  ("是 shì: to be (taught in People and who they are)"). Use practice already glosses one new word of a sentence.
 
 - Requirements added while writing groups 21 to 25 (TODO-6708): places-town also requires daily-routine and shopping, and
   school-years also requires getting-around. Without them a place has no natural line (去商店买东西, 想去电影院, 开车去学校
@@ -72,13 +86,14 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   不 高兴 is judged as 星期 我 (三 我 and 老师 个 stay refused). No pair of the list is left refused. The frames that must
   stay accepted or refused are SLOT_ACCEPT and SLOT_REFUSE in examples/apps/hsk1_tutor/scripts/check_hsk1_course.py.
 
-- 外 (TODO-6781): at this level 外 is never a word of its own. It stands only inside 外国 and 国外, which are not entries
-  (the word list is the syllabus owner's), and inside 外边 and 外面 (words of group 23). Decision: keep the compound cut in
-  the group 22 lines and make the rule narrow instead of adding entries. 外 may follow 国, 是, 有, 的, 去, 在, 来, 回 or 到
-  and may be followed by 国, a verb, 人 or a particle, and every other neighbour is refused (我 外, 他 很 外, 外 书); 是 and
-  去 and 在 keep 外 in their `after` lists because they stand before 外国 (他是外国人, 我想去外国), which no other rule
-  would let through. Entries for 外国 and 国外 stay a possible change for the syllabus owner. 外 keeps its three sentences
-  per band from those lines.
+- 外 (TODO-6781, changed by TODO-6808): at this level 外 is never a word of its own. It stands only inside 外国, 国外 and
+  外边. The owner decided on 2026-12-07 that 外国 (foreign country; foreign) and 国外 (abroad) are vocabulary entries
+  (`status` outside, as 外 and the 面 words), not 外面. They sit in where-things-are right after 外, so 外 is taught inside
+  them; both are place words with a contrast pair (他是中国人 / 他是外国人, 他在中国 / 他在国外), share the place rule of
+  course/slots.json, have a comparison note in course/usage.json and their traditional forms 外國 and 國外. The lines that
+  cut them into 外 and 国 use the words now, the 是 外, 在 外 and 去 外 entries are gone, and the rule of 外 refuses every
+  neighbour (是 外, 我 外, 外 书). 外 has no sentence of its own any more (EXEMPT in every band, like 些); its pair shows
+  the two compounds (他是外国人 / 他在国外).
 
 - Measure and question words without a thing in their own group (TODO-6726): counting-things requires only numbers and
   this-and-that, so its only nouns are people, and questions requires no measure word, so 几 has no sentence there. Adding
@@ -89,7 +104,7 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   own line (我们三口人) and 些 and 遍 stay exempt.
 
 - Slot rules for every word (TODO-6710 to 6712, 6620): the rules of groups 6 to 29 are in course/slots.json (110 rules, 309
-  of 309 words). Rules are lists of what may stand right before and right after a word, by category or by word: words
+  of 311 words). Rules are lists of what may stand right before and right after a word, by category or by word: words
   whose neighbour is a clear mistake refuse it by category (a measure word does not follow a place, a verb of speaking
   does not take food) and name the exceptions as words. A question word (哪个) now links a `phrase` word and its place
   (在 哪个 公司 工作), in `engine_slots.prime` and in the check alike.
@@ -97,7 +112,7 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
 - A group is open when the groups and skills it requires are reached. Today and the Skill Map show the next group.
   Implemented (TODO-6503): a required group is reached when all its batches are finished, a required skill at level 1
   (Familiar) or more. The entry groups (me-and-you and numbers) require nothing (TODO-6565): they are how a new learner meets
-  the words of V1 and Q1, so they cannot wait for those skills, and Today offers the first open group to a new learner who has
+  the words of V1 and Q1, so they cannot wait for those skills (their lines borrow 是, 不, 吗 and 好 instead, see above), and Today offers the first open group to a new learner who has
   read the pinyin guide. A group is locked, open, in progress (a batch finished or begun, whatever the requirements now say)
   or done. Today (for a learner who has done something) offers one group in a slim row under the Next card: the group in
   progress, else the first open one. The Skill Map has a "Word groups" section of tiles (state, size, requirements) that
@@ -110,7 +125,7 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   skips its card and gets one quick exercise. A short mixed check of the batch (one question per word) ends it and the
   learner returns to the map (TODO-6812). A word's FSRS tracks start at its first exercise, not at the card.
 - The course check enforces the building order: every Chinese word in a group's example sentences, story and questions
-  is a word of this group or of a group it requires (directly or indirectly). A sentence needs its words segmented
+  is a word of this group or of a group it requires (directly or indirectly), or a word the group borrows (`borrows`). A sentence needs its words segmented
   (section 4), so the check reads words, not characters.
 
 ### 1a. Where the grammar words sit (TODO-6514)
@@ -157,7 +172,7 @@ one character's line, so startup does not load the 510 KB; `/static/strokes.js` 
 Part of speech (TODO-6555): an optional `pos` of vocabulary.json, one or two of noun, verb, modal, adjective, adverb,
 pronoun, question, number, quantity, measure, particle, affix, conjunction, preposition, locative, interjection, phrase
 (a word with two uses, 下 or 病, names both); the page shows it under the meaning, as "modal verb" or "measure word". All
-309 entries have it. Contrast pairs (TODO-6556): an optional `contrasts` array of a group in groups.json, each
+311 entries have it. Contrast pairs (TODO-6556): an optional `contrasts` array of a group in groups.json, each
 `{word, a, b}` with two segmented lines and their meanings. The word is a contrast word of that group, both lines use
 only words the group may use, the lines differ and one of them contains the word (见 and 们 sit inside 再见 and 他们).
 The page shows a Compare section with the two lines as tap-to-open details. Groups 1 to 5 have 37 pairs. A word whose own
@@ -167,7 +182,7 @@ pair when the word's own group already has one, and the page says which group th
 web_word.prime, as `example_group_of` does for the examples). 太 needs no fallback (不太高兴 uses only words of group 4).
 The others: 请问 in questions (请问，这是什么？), 请 in names-countries (请说汉语。), 再 in everyday-actions (他明天再来。), and
 一点儿 and 有点儿 in shopping (这个贵一点儿。, 这个有点儿贵。). That made 43 pairs; the rest followed on 2026-12-07 (183 of
-185; 些 and 边 have no honest pair, examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md section 2).
+185, and 外国 and 国外 since TODO-6808: 185 of 187; 些 and 边 have no honest pair, examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md section 2).
 
 ### 2a. How a character is built
 
@@ -206,7 +221,7 @@ hint then says that none is told, or what the source says about the traditional 
 
 ## 3. Illustrations
 
-Hand-drawn SVG illustrations, one per concrete word (124 of the 309: 猫, 苹果, 杯子, 喝, 坐, 下雨, 医院 ...). They are not
+Hand-drawn SVG illustrations, one per concrete word (124 of the 311: 猫, 苹果, 杯子, 喝, 坐, 下雨, 医院 ...). They are not
 made by an image generator: Claude draws them by writing the SVG, the owner's decision of 2026-12-04 (recorded: drawn as
 SVG by Claude, owner's decision 2026-12-04; there is no generator, prompt, licence or setting to track, and the .svg
 files are the source).
@@ -216,7 +231,7 @@ files are the source).
   many balls) and `"contrast"` for a word that gets a contrast pair on its introduction page instead (section 2): pronouns,
   particles and grammar words, degree and time words, relations that need two things (和, 在), and words whose picture
   would be a different word (男 and 女 would show 男人 and 女人, 两 shows 二, 零 shows nothing, 汉字 would need writing).
-  124 entries are `picture`, 185 are `contrast`.
+  124 entries are `picture`, 187 are `contrast`.
 - A drawn picture is named on the entry: `"image": "ren.svg"` (a file name of lower-case letters, digits, - and _, unique, in
   course/images/) and `"imageAlt": "A person standing and smiling"` (what the picture shows, in a sentence of at most 140
   bytes, no "picture of"). An entry has both or neither, and only picture entries have them. Words not drawn yet stay marked
@@ -308,6 +323,8 @@ then on the course check requires every entry in exactly one group and 8 to 14 w
 - `id`, `title`, `goal`;
 - `batches`: its words in teaching order, words separated by spaces and batches of 3 to 5 words separated by `|`;
 - `requires`: group ids, and `skills`: skill ids (both space separated, empty when none);
+- `borrows` (optional): words of other groups the group's lines may use without requiring their groups, at most 6, never
+  a target of its lines (TODO-6560; me-and-you and numbers borrow 是 不 吗 好);
 - `reviewedBy`, `reviewedOn`: empty until a native speaker has read the group's content;
 - `contentComplete` (optional, default false): true once the group's words, pictures, examples, story and questions are finished;
   the course check then requires every word of the group to be marked picture or contrast and every picture word to have its
@@ -321,7 +338,8 @@ then on the course check requires every entry in exactly one group and 8 to 14 w
 
 The course check enforces: the requirement graph is acyclic, required groups and skills exist, batches have 3 to 5 words,
 no word is in two groups, and every word in a line or question is a word of its group or of a group it requires
-directly or through other groups (a word of no group, or of a group it does not require, is refused).
+directly or through other groups, or a word it borrows (a word of no group, or of a group it neither requires nor
+borrows, is refused).
 
 ## 6. Leaves
 

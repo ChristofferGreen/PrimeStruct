@@ -8,219 +8,310 @@
       "batches": "我 你 他 她|它 我们 你们 他们|她们 它们 们 人",
       "requires": "",
       "skills": "",
+      "borrows": "是 不 吗 好",
       "reviewedBy": "",
       "reviewedOn": "",
       "sentences": [
         {
-          "text": "我，你，他，她。",
-          "words": "我 ， 你 ， 他 ， 她 。",
-          "meaning": "I, you, he, she.",
-          "targets": "我 你 他 她",
-          "patterns": "",
+          "text": "是我。",
+          "words": "是 我 。",
+          "meaning": "It's me.",
+          "targets": "我",
+          "patterns": "G-shi",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "它，它们。",
-          "words": "它 ， 它们 。",
-          "meaning": "It, they (things).",
-          "targets": "它 它们",
+          "text": "是你吗？",
+          "words": "是 你 吗 ？",
+          "meaning": "Is it you?",
+          "targets": "你",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "是他们吗？",
+          "words": "是 他们 吗 ？",
+          "meaning": "Is it them?",
+          "targets": "他们",
+          "patterns": "G-personal-pronoun G-shi G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们好！",
+          "words": "你们 好 ！",
+          "meaning": "Hello, all of you!",
+          "targets": "你们",
           "patterns": "G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "我们，你们。",
-          "words": "我们 ， 你们 。",
-          "meaning": "We, you (all).",
-          "targets": "我们 你们",
-          "patterns": "G-personal-pronoun",
+          "text": "不是我，是他。",
+          "words": "不 是 我 ， 是 他 。",
+          "meaning": "It's not me, it's him.",
+          "targets": "我 他",
+          "patterns": "G-bu G-shi",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "他们，她们，它们。",
-          "words": "他们 ， 她们 ， 它们 。",
-          "meaning": "They (men or mixed), they (women), they (things).",
-          "targets": "他们 她们 它们",
-          "patterns": "G-personal-pronoun",
+          "text": "不是她们，是他们。",
+          "words": "不 是 她们 ， 是 他们 。",
+          "meaning": "It's not them (the women), it's them (the men).",
+          "targets": "她们 他们",
+          "patterns": "G-personal-pronoun G-bu G-shi",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "我，我们。",
-          "words": "我 ， 我们 。",
-          "meaning": "I, we.",
-          "targets": "我 我们",
-          "patterns": "G-personal-pronoun",
+          "text": "它不是人。",
+          "words": "它 不 是 人 。",
+          "meaning": "It isn't a person.",
+          "targets": "它 人",
+          "patterns": "G-bu G-shi",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "你，你们。",
-          "words": "你 ， 你们 。",
-          "meaning": "You, you (all).",
-          "targets": "你 你们",
-          "patterns": "G-personal-pronoun",
+          "text": "她们好吗？",
+          "words": "她们 好 吗 ？",
+          "meaning": "How are they (the women)?",
+          "targets": "她们",
+          "patterns": "G-personal-pronoun G-ma",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "他，他们。",
-          "words": "他 ， 他们 。",
-          "meaning": "He, they.",
-          "targets": "他 他们",
-          "patterns": "G-personal-pronoun",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
+          "text": "是她吗？不是，是他。",
+          "words": "是 她 吗 ？ 不 是 ， 是 他 。",
+          "meaning": "Is it her? No, it's him.",
+          "targets": "她 他",
+          "patterns": "G-shi G-ma G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
         },
         {
-          "text": "她，她们。",
-          "words": "她 ， 她们 。",
-          "meaning": "She, they (women).",
-          "targets": "她 她们",
-          "patterns": "G-personal-pronoun",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
+          "text": "是他们吗？不是，是我们。",
+          "words": "是 他们 吗 ？ 不 是 ， 是 我们 。",
+          "meaning": "Is it them? No, it's us.",
+          "targets": "他们 我们",
+          "patterns": "G-personal-pronoun G-shi G-ma G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
         },
         {
-          "text": "人，人们。",
-          "words": "人 ， 人 们 。",
-          "meaning": "Person, people.",
-          "targets": "人",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
+          "text": "是你们吗？是，是我们。",
+          "words": "是 你们 吗 ？ 是 ， 是 我们 。",
+          "meaning": "Is it you (all)? Yes, it's us.",
+          "targets": "你们 我们",
+          "patterns": "G-personal-pronoun G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
         },
         {
-          "text": "人，我，你。",
-          "words": "人 ， 我 ， 你 。",
-          "meaning": "A person, me, you.",
-          "targets": "人 我 你",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
+          "text": "是他吗？不是他，是她。",
+          "words": "是 他 吗 ？ 不 是 他 ， 是 她 。",
+          "meaning": "Is it him? It's not him, it's her.",
+          "targets": "他 她",
+          "patterns": "G-shi G-ma G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "是你吗？不是我，是他。",
+          "words": "是 你 吗 ？ 不 是 我 ， 是 他 。",
+          "meaning": "Was it you? It wasn't me, it was him.",
+          "targets": "你 我 他",
+          "patterns": "G-shi G-ma G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "是你们吗？不是，是她们。",
+          "words": "是 你们 吗 ？ 不 是 ， 是 她们 。",
+          "meaning": "Is it you (all)? No, it's them (the women).",
+          "targets": "你们 她们",
+          "patterns": "G-personal-pronoun G-shi G-ma G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们是人，它们不是人。",
+          "words": "我们 是 人 ， 它们 不 是 人 。",
+          "meaning": "We are people; they (the animals) are not.",
+          "targets": "我们 它们 人",
+          "patterns": "G-personal-pronoun G-shi G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是我，你是你。",
+          "words": "我 是 我 ， 你 是 你 。",
+          "meaning": "I am me and you are you.",
+          "targets": "我 你",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是他，我是我。",
+          "words": "他 是 他 ， 我 是 我 。",
+          "meaning": "He is him and I am me.",
+          "targets": "他 我",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们是你们，我们是我们。",
+          "words": "你们 是 你们 ， 我们 是 我们 。",
+          "meaning": "You are you and we are we.",
+          "targets": "你们 我们",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "是他们吗？不是，不是他们。",
+          "words": "是 他们 吗 ？ 不 是 ， 不 是 他们 。",
+          "meaning": "Is it them? No, it isn't them.",
+          "targets": "他们",
+          "patterns": "G-personal-pronoun G-shi G-ma G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "是你吗？是我，不是他。",
+          "words": "是 你 吗 ？ 是 我 ， 不 是 他 。",
+          "meaning": "Is it you? It's me, not him.",
+          "targets": "你 我 他",
+          "patterns": "G-shi G-ma G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
         }
       ],
       "story": [
         {
-          "text": "我，你。",
-          "words": "我 ， 你 。",
-          "meaning": "I, you.",
-          "targets": "我 你",
-          "patterns": "",
+          "text": "是你吗？",
+          "words": "是 你 吗 ？",
+          "meaning": "Is that you?",
+          "targets": "你",
+          "patterns": "G-shi G-ma",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "他，她，它。",
-          "words": "他 ， 她 ， 它 。",
-          "meaning": "He, she, it.",
-          "targets": "他 她 它",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
-        },
-        {
-          "text": "我们，你们。",
-          "words": "我们 ， 你们 。",
-          "meaning": "We, you (all).",
-          "targets": "我们 你们",
-          "patterns": "G-personal-pronoun",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
-        },
-        {
-          "text": "他们，她们，它们。",
-          "words": "他们 ， 她们 ， 它们 。",
-          "meaning": "They (men or mixed), they (women), they (things).",
-          "targets": "他们 她们 它们",
-          "patterns": "G-personal-pronoun",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
-        },
-        {
-          "text": "人，人们。",
-          "words": "人 ， 人 们 。",
-          "meaning": "Person, people.",
-          "targets": "人",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
-        },
-        {
-          "text": "我，我们。",
-          "words": "我 ， 我们 。",
-          "meaning": "I, we.",
+          "text": "不是我，是我们。",
+          "words": "不 是 我 ， 是 我们 。",
+          "meaning": "It's not just me, it's us.",
           "targets": "我 我们",
-          "patterns": "G-personal-pronoun",
+          "patterns": "G-personal-pronoun G-bu G-shi",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "你，你们。",
-          "words": "你 ， 你们 。",
-          "meaning": "You, you (all).",
-          "targets": "你 你们",
+          "text": "你们好！",
+          "words": "你们 好 ！",
+          "meaning": "Hello, all of you!",
+          "targets": "你们",
           "patterns": "G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "他，他们。",
-          "words": "他 ， 他们 。",
-          "meaning": "He, they.",
-          "targets": "他 他们",
-          "patterns": "G-personal-pronoun",
+          "text": "是他们吗？",
+          "words": "是 他们 吗 ？",
+          "meaning": "Is that them?",
+          "targets": "他们",
+          "patterns": "G-personal-pronoun G-shi G-ma",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
+        },
+        {
+          "text": "不是他们，是她们。",
+          "words": "不 是 他们 ， 是 她们 。",
+          "meaning": "It's not them (the men), it's them (the women).",
+          "targets": "他们 她们",
+          "patterns": "G-personal-pronoun G-bu G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "它是人吗？",
+          "words": "它 是 人 吗 ？",
+          "meaning": "Is that a person?",
+          "targets": "它 人",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "不，它不是人。",
+          "words": "不 ， 它 不 是 人 。",
+          "meaning": "No, it isn't a person.",
+          "targets": "它 人",
+          "patterns": "G-bu G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
         }
       ],
       "questions": [
         {
           "id": "me-and-you-q1",
           "kind": "choice",
-          "prompt": "In the story, which word means \"you\" for more than one person?",
-          "options": "你们 / 你 / 我们 / 他们",
-          "answers": "你们",
-          "words": "你们 你 我们 他们",
-          "why": "们 after a pronoun makes it plural: 你 is one person and 你们 is you all. 我们 is we and 他们 is they."
+          "prompt": "In the story, it is not 他们 at the door. Who is it?",
+          "options": "她们 / 他们 / 我 / 它",
+          "answers": "她们",
+          "words": "他们 她们 我 它",
+          "why": "The story says 不是他们，是她们: not them (the men), it is them, the women. 她们 is they, all women."
         },
         {
           "id": "me-and-you-q2",
           "kind": "choice",
-          "prompt": "Which word is used only for a group of women?",
-          "options": "她们 / 他们 / 它们",
-          "answers": "她们",
-          "words": "她们 他们 它们",
-          "why": "她 means she, and 们 makes it plural: 她们 is they, all women. 他们 is for men or a mixed group and 它们 is for things and animals."
+          "prompt": "What does the story say about 它?",
+          "options": "It is not a person. / It is a person. / It is us.",
+          "answers": "It is not a person.",
+          "words": "它",
+          "why": "它不是人: 不 before 是 says it is not, so it is not a person. 它 is it, for a thing or an animal."
         },
         {
           "id": "me-and-you-q3",
           "kind": "typed",
-          "prompt": "Write in characters: we (including me).",
+          "prompt": "Write in characters: you (more than one person).",
           "options": "",
-          "answers": "我们",
-          "words": "我们",
-          "why": "我 is I and 们 makes it plural, so 我们 is we. 你们 would be you all and 他们 they."
+          "answers": "你们",
+          "words": "你们",
+          "why": "你 is you and 们 makes it plural, so 你们 is you all, as in 你们好！ 我们 would be we and 他们 they."
         }
       ],
       "contrasts": [
@@ -4017,58 +4108,209 @@
       "batches": "零 一 二 三 四|五 六 七 八|九 十 百 千",
       "requires": "",
       "skills": "",
+      "borrows": "是 不 吗 好",
       "reviewedBy": "",
       "reviewedOn": "",
       "sentences": [
         {
-          "text": "一，二，三，四，五。",
-          "words": "一 ， 二 ， 三 ， 四 ， 五 。",
-          "meaning": "1, 2, 3, 4, 5.",
-          "targets": "一 二 三 四 五",
-          "patterns": "",
+          "text": "是三吗？",
+          "words": "是 三 吗 ？",
+          "meaning": "Is it three?",
+          "targets": "三",
+          "patterns": "G-shi G-ma",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "六，七，八，九，十。",
-          "words": "六 ， 七 ， 八 ， 九 ， 十 。",
-          "meaning": "6, 7, 8, 9, 10.",
-          "targets": "六 七 八 九 十",
-          "patterns": "",
+          "text": "不是三，是四。",
+          "words": "不 是 三 ， 是 四 。",
+          "meaning": "It's not three, it's four.",
+          "targets": "三 四",
+          "patterns": "G-bu G-shi",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "五，四，三，二，一，零。",
-          "words": "五 ， 四 ， 三 ， 二 ， 一 ， 零 。",
-          "meaning": "5, 4, 3, 2, 1, 0.",
-          "targets": "五 四 三 二 一 零",
-          "patterns": "",
+          "text": "是七，不是一。",
+          "words": "是 七 ， 不 是 一 。",
+          "meaning": "It's seven, not one.",
+          "targets": "七 一",
+          "patterns": "G-shi G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "是六，不是九。",
+          "words": "是 六 ， 不 是 九 。",
+          "meaning": "It's six, not nine.",
+          "targets": "六 九",
+          "patterns": "G-shi G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "是零吗？",
+          "words": "是 零 吗 ？",
+          "meaning": "Is it zero?",
+          "targets": "零",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "不是零，是十。",
+          "words": "不 是 零 ， 是 十 。",
+          "meaning": "It's not zero, it's ten.",
+          "targets": "零 十",
+          "patterns": "G-bu G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "是零，不是十。",
+          "words": "是 零 ， 不 是 十 。",
+          "meaning": "It's zero, not ten.",
+          "targets": "零 十",
+          "patterns": "G-shi G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "好，是八。",
+          "words": "好 ， 是 八 。",
+          "meaning": "OK, it's eight.",
+          "targets": "八",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "是一百零五。",
+          "words": "是 一 百 零 五 。",
+          "meaning": "It's one hundred and five.",
+          "targets": "一 百 零 五",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "是三吗？不是，是四。",
+          "words": "是 三 吗 ？ 不 是 ， 是 四 。",
+          "meaning": "Is it three? No, it's four.",
+          "targets": "三 四",
+          "patterns": "G-shi G-ma G-bu",
           "band": "medium",
           "difficulty": 2,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "二，四，六，八，十。",
-          "words": "二 ， 四 ， 六 ， 八 ， 十 。",
-          "meaning": "2, 4, 6, 8, 10.",
-          "targets": "二 四 六 八 十",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
+          "text": "是一百吗？不，一千。",
+          "words": "是 一 百 吗 ？ 不 ， 一 千 。",
+          "meaning": "Is it a hundred? No, a thousand.",
+          "targets": "一 百 千",
+          "patterns": "G-shi G-ma G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
         },
         {
-          "text": "一，三，五，七，九。",
-          "words": "一 ， 三 ， 五 ， 七 ， 九 。",
-          "meaning": "1, 3, 5, 7, 9.",
-          "targets": "一 三 五 七 九",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
+          "text": "是八吗？不是，是七。",
+          "words": "是 八 吗 ？ 不 是 ， 是 七 。",
+          "meaning": "Is it eight? No, it's seven.",
+          "targets": "八 七",
+          "patterns": "G-shi G-ma G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "是九十九吗？是。",
+          "words": "是 九 十 九 吗 ？ 是 。",
+          "meaning": "Is it ninety-nine? Yes.",
+          "targets": "九 十",
+          "patterns": "G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "是零吗？不是零，是十。",
+          "words": "是 零 吗 ？ 不 是 零 ， 是 十 。",
+          "meaning": "Is it zero? It's not zero, it's ten.",
+          "targets": "零 十",
+          "patterns": "G-shi G-ma G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "好，是三百六十。",
+          "words": "好 ， 是 三 百 六 十 。",
+          "meaning": "OK, it's three hundred and sixty.",
+          "targets": "三 百 六 十",
+          "patterns": "G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "一是一，二是二。",
+          "words": "一 是 一 ， 二 是 二 。",
+          "meaning": "One is one and two is two.",
+          "targets": "一 二",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "是十四，不是四十。",
+          "words": "是 十 四 ， 不 是 四 十 。",
+          "meaning": "It's fourteen, not forty.",
+          "targets": "十 四",
+          "patterns": "G-shi G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "是五百，不是五千。",
+          "words": "是 五 百 ， 不 是 五 千 。",
+          "meaning": "It's five hundred, not five thousand.",
+          "targets": "五 百 千",
+          "patterns": "G-shi G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "是一百零五，不是一百五。",
+          "words": "是 一 百 零 五 ， 不 是 一 百 五 。",
+          "meaning": "It's one hundred and five, not one hundred and fifty.",
+          "targets": "一 百 零 五",
+          "patterns": "G-shi G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "二十是二十，不是十二。",
+          "words": "二 十 是 二 十 ， 不 是 十 二 。",
+          "meaning": "Twenty is twenty, not twelve.",
+          "targets": "二 十",
+          "patterns": "G-shi G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
         },
         {
           "text": "十一",
@@ -4183,85 +4425,85 @@
       ],
       "story": [
         {
-          "text": "一，二，三！",
-          "words": "一 ， 二 ， 三 ！",
-          "meaning": "1, 2, 3!",
-          "targets": "一 二 三",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
+          "text": "四是四，十是十。",
+          "words": "四 是 四 ， 十 是 十 。",
+          "meaning": "Four is four and ten is ten.",
+          "targets": "四 十",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
         },
         {
-          "text": "四，五，六！",
-          "words": "四 ， 五 ， 六 ！",
-          "meaning": "4, 5, 6!",
-          "targets": "四 五 六",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "list"
+          "text": "十四是十四，四十是四十。",
+          "words": "十 四 是 十 四 ， 四 十 是 四 十 。",
+          "meaning": "Fourteen is fourteen and forty is forty.",
+          "targets": "十 四",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
         },
         {
-          "text": "七，八，九，十！",
-          "words": "七 ， 八 ， 九 ， 十 ！",
-          "meaning": "7, 8, 9, 10!",
-          "targets": "七 八 九 十",
-          "patterns": "",
+          "text": "是十四吗？",
+          "words": "是 十 四 吗 ？",
+          "meaning": "Is it fourteen?",
+          "targets": "十 四",
+          "patterns": "G-shi G-ma",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "十，二十，三十。",
-          "words": "十 ， 二 十 ， 三 十 。",
-          "meaning": "10, 20, 30.",
-          "targets": "十 二 三",
-          "patterns": "",
+          "text": "不是十四，是四十。",
+          "words": "不 是 十 四 ， 是 四 十 。",
+          "meaning": "It's not fourteen, it's forty.",
+          "targets": "十 四",
+          "patterns": "G-bu G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "好，是四十。",
+          "words": "好 ， 是 四 十 。",
+          "meaning": "OK, it's forty.",
+          "targets": "四 十",
+          "patterns": "G-shi",
           "band": "short",
           "difficulty": 1,
-          "kind": "list"
+          "kind": "sentence"
         },
         {
-          "text": "一百，二百，三百。",
-          "words": "一 百 ， 二 百 ， 三 百 。",
-          "meaning": "100, 200, 300.",
-          "targets": "一 百 二 三",
-          "patterns": "",
+          "text": "是一百五吗？",
+          "words": "是 一 百 五 吗 ？",
+          "meaning": "Is it one hundred and fifty?",
+          "targets": "一 百 五",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "不是，是一百零五。",
+          "words": "不 是 ， 是 一 百 零 五 。",
+          "meaning": "No, it's one hundred and five.",
+          "targets": "一 百 零 五",
+          "patterns": "G-bu G-shi",
           "band": "medium",
           "difficulty": 2,
-          "kind": "list"
-        },
-        {
-          "text": "一千，二千，三千。",
-          "words": "一 千 ， 二 千 ， 三 千 。",
-          "meaning": "1000, 2000, 3000.",
-          "targets": "一 千 二 三",
-          "patterns": "",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "list"
-        },
-        {
-          "text": "五，四，三，二，一，零！",
-          "words": "五 ， 四 ， 三 ， 二 ， 一 ， 零 ！",
-          "meaning": "5, 4, 3, 2, 1, 0!",
-          "targets": "五 四 三 二 一 零",
-          "patterns": "",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "list"
+          "kind": "sentence"
         }
       ],
       "questions": [
         {
           "id": "numbers-q1",
           "kind": "choice",
-          "prompt": "In the story, which number comes right after 九?",
-          "options": "十 / 八 / 一 / 五",
-          "answers": "十",
-          "words": "九 十 八 一 五",
-          "why": "The count goes 七, 八, 九, 十: ten comes after nine."
+          "prompt": "In the story, which number is it after the question about fourteen?",
+          "options": "四十 / 十四 / 四 / 十",
+          "answers": "四十",
+          "words": "四 十",
+          "why": "The answer to 是十四吗 is 不是十四，是四十: forty. 十四 is fourteen: the ten comes first, then four."
         },
         {
           "id": "numbers-q2",
@@ -23105,7 +23347,7 @@
       "id": "where-things-are",
       "title": "Where things are",
       "goal": "Say where something is",
-      "batches": "在 上 下 里 前|后 外 边 哪儿 哪里",
+      "batches": "在 上 下 里|前 后 外 外国 国外|边 哪儿 哪里",
       "requires": "places-town",
       "skills": "L2",
       "reviewedBy": "",
@@ -23893,9 +24135,9 @@
         },
         {
           "text": "他是外国人。",
-          "words": "他 是 外 国 人 。",
+          "words": "他 是 外国 人 。",
           "meaning": "He is a foreigner.",
-          "targets": "他 是 外 国 人",
+          "targets": "他 是 外国 人",
           "patterns": "G-locative-noun G-shi",
           "band": "short",
           "difficulty": 1,
@@ -23903,9 +24145,9 @@
         },
         {
           "text": "我有外国朋友。",
-          "words": "我 有 外 国 朋友 。",
+          "words": "我 有 外国 朋友 。",
           "meaning": "I have foreign friends.",
-          "targets": "我 有 外 国 朋友",
+          "targets": "我 有 外国 朋友",
           "patterns": "G-locative-noun G-you",
           "band": "short",
           "difficulty": 1,
@@ -23913,9 +24155,9 @@
         },
         {
           "text": "我的老师是外国人。",
-          "words": "我 的 老师 是 外 国 人 。",
+          "words": "我 的 老师 是 外国 人 。",
           "meaning": "My teacher is a foreigner.",
-          "targets": "我 老师 是 外 国 人",
+          "targets": "我 老师 是 外国 人",
           "patterns": "G-de G-locative-noun G-shi",
           "band": "medium",
           "difficulty": 2,
@@ -23923,19 +24165,19 @@
         },
         {
           "text": "我姐姐在国外工作。",
-          "words": "我 姐姐 在 国 外 工作 。",
+          "words": "我 姐姐 在 国外 工作 。",
           "meaning": "My older sister works abroad.",
-          "targets": "我 姐姐 在 国 外 工作",
+          "targets": "我 姐姐 在 国外 工作",
           "patterns": "G-locative-noun G-zai",
-          "band": "medium",
-          "difficulty": 2,
+          "band": "short",
+          "difficulty": 1,
           "kind": "sentence"
         },
         {
           "text": "他在国外。",
-          "words": "他 在 国 外 。",
+          "words": "他 在 国外 。",
           "meaning": "He is abroad.",
-          "targets": "他 在 国 外",
+          "targets": "他 在 国外",
           "patterns": "G-locative-noun G-zai",
           "band": "short",
           "difficulty": 1,
@@ -23943,9 +24185,9 @@
         },
         {
           "text": "他在国外，我在中国。",
-          "words": "他 在 国 外 ， 我 在 中国 。",
+          "words": "他 在 国外 ， 我 在 中国 。",
           "meaning": "He is abroad and I am in China.",
-          "targets": "他 在 国 外 我 中国",
+          "targets": "他 在 国外 我 中国",
           "patterns": "G-locative-noun G-zai",
           "band": "long",
           "difficulty": 3,
@@ -23953,9 +24195,9 @@
         },
         {
           "text": "她是中国人，她的朋友是外国人。",
-          "words": "她 是 中国 人 ， 她 的 朋友 是 外 国 人 。",
+          "words": "她 是 中国 人 ， 她 的 朋友 是 外国 人 。",
           "meaning": "She is Chinese and her friend is a foreigner.",
-          "targets": "她 是 中国 人 朋友 外 国",
+          "targets": "她 是 中国 人 朋友 外国",
           "patterns": "G-de G-locative-noun G-shi",
           "band": "long",
           "difficulty": 3,
@@ -23963,19 +24205,19 @@
         },
         {
           "text": "你有外国朋友吗？",
-          "words": "你 有 外 国 朋友 吗 ？",
+          "words": "你 有 外国 朋友 吗 ？",
           "meaning": "Do you have foreign friends?",
-          "targets": "你 有 外 国 朋友",
+          "targets": "你 有 外国 朋友",
           "patterns": "G-locative-noun G-ma G-you",
-          "band": "medium",
-          "difficulty": 2,
+          "band": "short",
+          "difficulty": 1,
           "kind": "sentence"
         },
         {
           "text": "我的老师是外国人，他的汉语很好。",
-          "words": "我 的 老师 是 外 国 人 ， 他 的 汉语 很 好 。",
+          "words": "我 的 老师 是 外国 人 ， 他 的 汉语 很 好 。",
           "meaning": "My teacher is a foreigner, and his Chinese is very good.",
-          "targets": "我 老师 是 外 国 人 他 汉语 很 好",
+          "targets": "我 老师 是 外国 人 他 汉语 很 好",
           "patterns": "G-de G-hen G-locative-noun G-shi",
           "band": "long",
           "difficulty": 3,
@@ -24057,6 +24299,86 @@
           "meaning": "There is a cup of tea and a glass of milk on the table.",
           "targets": "桌子 上 有 一 杯 茶 也 牛奶",
           "patterns": "G-locative-noun G-measure G-ye-dou G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她想去国外。",
+          "words": "她 想 去 国外 。",
+          "meaning": "She wants to go abroad.",
+          "targets": "她 想 去 国外",
+          "patterns": "G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈明年想去国外。",
+          "words": "我 妈妈 明年 想 去 国外 。",
+          "meaning": "My mother wants to go abroad next year.",
+          "targets": "妈妈 明年 想 去 国外",
+          "patterns": "G-xiang-yao G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他的朋友都在国外工作。",
+          "words": "他 的 朋友 都 在 国外 工作 。",
+          "meaning": "His friends all work abroad.",
+          "targets": "朋友 都 在 国外 工作",
+          "patterns": "G-de G-ye-dou G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我在中国工作，我哥哥在国外工作。",
+          "words": "我 在 中国 工作 ， 我 哥哥 在 国外 工作 。",
+          "meaning": "I work in China, and my older brother works abroad.",
+          "targets": "我 在 中国 工作 哥哥 国外",
+          "patterns": "G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她去国外了，现在不在家。",
+          "words": "她 去 国外 了 ， 现在 不 在 家 。",
+          "meaning": "She has gone abroad and is not at home now.",
+          "targets": "她 去 国外 现在 家",
+          "patterns": "G-le G-bu G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们都是外国人吗？",
+          "words": "他们 都 是 外国 人 吗 ？",
+          "meaning": "Are they all foreigners?",
+          "targets": "他们 都 是 外国 人",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我认识一个外国学生。",
+          "words": "我 认识 一 个 外国 学生 。",
+          "meaning": "I know a foreign student.",
+          "targets": "认识 外国 学生",
+          "patterns": "G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个外国朋友，他很喜欢中国菜。",
+          "words": "我 有 一 个 外国 朋友 ， 他 很 喜欢 中国 菜 。",
+          "meaning": "I have a foreign friend, and he likes Chinese food very much.",
+          "targets": "有 外国 朋友 喜欢 中国 菜",
+          "patterns": "G-you G-measure G-hen",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -24243,19 +24565,6 @@
           }
         },
         {
-          "word": "外",
-          "a": {
-            "text": "他是中国人。",
-            "words": "他 是 中国 人 。",
-            "meaning": "He is Chinese."
-          },
-          "b": {
-            "text": "他是外国人。",
-            "words": "他 是 外 国 人 。",
-            "meaning": "He is a foreigner."
-          }
-        },
-        {
           "word": "哪儿",
           "a": {
             "text": "他在家。",
@@ -24292,6 +24601,45 @@
             "text": "他住在中国。",
             "words": "他 住 在 中国 。",
             "meaning": "He lives in China."
+          }
+        },
+        {
+          "word": "外",
+          "a": {
+            "text": "他是外国人。",
+            "words": "他 是 外国 人 。",
+            "meaning": "He is a foreigner (外 before 国: of an outside country)."
+          },
+          "b": {
+            "text": "他在国外。",
+            "words": "他 在 国外 。",
+            "meaning": "He is abroad (外 after 国: outside the country)."
+          }
+        },
+        {
+          "word": "外国",
+          "a": {
+            "text": "他是中国人。",
+            "words": "他 是 中国 人 。",
+            "meaning": "He is Chinese."
+          },
+          "b": {
+            "text": "他是外国人。",
+            "words": "他 是 外国 人 。",
+            "meaning": "He is a foreigner."
+          }
+        },
+        {
+          "word": "国外",
+          "a": {
+            "text": "他在中国。",
+            "words": "他 在 中国 。",
+            "meaning": "He is in China."
+          },
+          "b": {
+            "text": "他在国外。",
+            "words": "他 在 国外 。",
+            "meaning": "He is abroad."
           }
         }
       ],
@@ -25911,9 +26259,9 @@
         },
         {
           "text": "我哥哥坐飞机去国外。",
-          "words": "我 哥哥 坐 飞机 去 国 外 。",
+          "words": "我 哥哥 坐 飞机 去 国外 。",
           "meaning": "My older brother flies abroad.",
-          "targets": "我 哥哥 坐 飞机 去 国 外",
+          "targets": "我 哥哥 坐 飞机 去 国外",
           "patterns": "G-locative-noun",
           "band": "medium",
           "difficulty": 2,

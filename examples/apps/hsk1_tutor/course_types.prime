@@ -198,6 +198,10 @@ WordGroup() {
   [String mut] batches{String{}}
   [String mut] requires{String{}}
   [String mut] skills{String{}}
+  // Words of other groups the lines of this group may use although it does not require them (TODO-6560), separated by
+  // spaces; optional. An entry group (me-and-you, numbers) borrows 是, 不, 吗 and 好 so its lines can be sentences. A
+  // borrowed word is taught in its own group: it is never a target of a line here, and the pages gloss it.
+  [String mut] borrows{String{}}
   [String mut] reviewedBy{String{}}
   [String mut] reviewedOn{String{}}
   // True once the group's content is finished (words, pictures, examples, story, questions): from then on the course check
