@@ -106,7 +106,7 @@ bool expandImportsInternal(const std::string &baseDir,
         i = skipLineComment(source, i);
         continue;
       }
-      if (source[i + 1] == '*') {
+      if (source[i + 1] == '*' && !isImportWildcardSlash(source, i)) {
         i = skipBlockComment(source, i);
         continue;
       }

@@ -22,6 +22,10 @@ size_t skipLineComment(const std::string &text, size_t start);
 
 size_t skipBlockComment(const std::string &text, size_t start);
 
+// True when the `/` at `pos` is followed by `*` and ends a slash path of an `import` statement, as in
+// `import /std/text/*`: there `/*` is a wildcard, not the start of a block comment.
+bool isImportWildcardSlash(const std::string &text, size_t pos);
+
 size_t skipWhitespaceAndComments(const std::string &text, size_t start);
 
 size_t findIncludePayloadEnd(const std::string &source, size_t start);

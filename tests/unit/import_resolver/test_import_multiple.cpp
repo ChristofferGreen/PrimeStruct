@@ -76,4 +76,26 @@ TEST_CASE("ignores nested duplicate imports") {
   CHECK(second == std::string::npos);
 }
 
+TEST_CASE("expands an import after wildcard import statements") {
+  const std::string libA = writeTemp("lib_after_wildcard.prime",
+                                     "// LIB_AFTER_WILDCARD\n[int]\nhelper_a(){ return(1) }\n");
+  const std::string srcPath = writeTemp("main_after_wildcard.prime",
+                                        "import /std/text/*\n"
+                                        "import /std/collections/*, /std/math/*\n"
+                                        "import<\"" +
+                                            libA +
+                                            "\">\n"
+                                            "/* import<\"missing_in_comment.prime\"> */\n"
+                                            "[int]\nmain(){ return(helper_a()/*note*/) }\n");
+
+  std::string source;
+  std::string error;
+  primec::ImportResolver resolver;
+  CHECK(resolver.expandImports(srcPath, source, error));
+  CHECK(error.empty());
+  CHECK(source.find("LIB_AFTER_WILDCARD") != std::string::npos);
+  CHECK(source.find("import /std/text/*\n") != std::string::npos);
+  CHECK(source.find("missing_in_comment.prime") != std::string::npos);
+}
+
 TEST_SUITE_END();

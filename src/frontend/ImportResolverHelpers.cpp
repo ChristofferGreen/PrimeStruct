@@ -11,6 +11,7 @@
 #include <limits>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <unordered_set>
 #include <utility>
@@ -149,6 +150,55 @@ size_t skipBlockComment(const std::string &text, size_t start) {
     return text.size();
   }
   return end + 2;
+}
+
+bool isImportWildcardSlash(const std::string &text, size_t pos) {
+  if (pos == 0 || pos + 1 >= text.size() || text[pos] != '/' || text[pos + 1] != '*') {
+    return false;
+  }
+  auto isPathChar = [](char c) {
+    return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_' || c == '/' || c == '.';
+  };
+  // The wildcard's own path must have a segment before the `/*`.
+  if (!isPathChar(text[pos - 1]) || text[pos - 1] == '/') {
+    return false;
+  }
+  // Walk back over this path and any earlier paths of the same statement (`import /a/*, /b/*`) to the keyword.
+  size_t end = pos;
+  bool firstPath = true;
+  while (true) {
+    size_t start = end;
+    while (start > 0 && isPathChar(text[start - 1])) {
+      --start;
+    }
+    if (start == end) {
+      return false;
+    }
+    const std::string_view token(text.data() + start, end - start);
+    if (token == "import") {
+      return !firstPath && (start == 0 || !isIncludeBoundaryChar(text[start - 1]));
+    }
+    if (token.front() != '/') {
+      return false;
+    }
+    firstPath = false;
+    end = start;
+    while (end > 0) {
+      const char c = text[end - 1];
+      if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == ',' || c == ';') {
+        --end;
+      } else if (c == '*' && end >= 2 && text[end - 2] == '/') {
+        // An earlier wildcard path: drop its `*` and keep its trailing `/` in the path.
+        --end;
+        break;
+      } else {
+        break;
+      }
+    }
+    if (end == 0) {
+      return false;
+    }
+  }
 }
 
 size_t skipWhitespaceAndComments(const std::string &text, size_t start) {

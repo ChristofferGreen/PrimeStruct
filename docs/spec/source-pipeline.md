@@ -13,6 +13,9 @@
    A stdlib file that `import</std/...>` spliced is in the stream once: the later stdlib pass for a language import
    (`import /std/math/*`) does not append it again, so the two spellings of one module never collide as duplicate
    definitions; the file's own nested `import /std/...` lines are still followed.
+   The walk skips strings and comments, except that a `/*` ending a slash path of an `import` statement
+   (`import /std/text/*`, `import /a/*, /b/*`) is the wildcard and not a block comment, so an `import<...>` after such
+   a line is expanded.
 2. **Text transforms:** the flattened stream is tokenized once into tokens carrying exact source `Span`s
    (`unitId`, byte `start`/`end`, `expandedFrom`), grouped into a balanced `TokenTree` (`()`, `[]`, `{}` groups; `<`
    and `>` kept as leaf punctuation), and passed through ordered `TokenTree -> TokenTree` transforms (operator sugar
