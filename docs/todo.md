@@ -135,7 +135,6 @@ of sync with them.
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
-| TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6800 | A container whose course failed shows Up with a 502, but the exit path does not linger | ready | hsk1-tutor |
@@ -526,21 +525,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the assessment can unlock once the other rules hold
   - stop_rule: listening first; speech and a reviewer path are a separate leaf.
   - notes: 2026-12-03, listening playback through the browser's speech synthesis is split out as TODO-6446; this leaf keeps bundled audio and the microphone.
-
-- [~] TODO-6439: A plain negative literal does not initialize an `[i64 mut]` binding
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a046ab5e9cc6c616a), 2026-12-07
-  - created_at: 2026-12-03
-  - phase: Language core (literal inference; found with TODO-6405)
-  - parallel_track: literal-inference
-  - scope: AGENTS.md and the README say to write plain literals and let the compiler add suffixes, but `[i64 mut] first{-1}` fails with `binding initializer type mismatch [PSC1005]`, so app code still writes `-1i64`. Make a plain integer literal (including a negative one) take the declared integer type of the binding when it fits, or say in the diagnostic to write `-1i64`.
-  - acceptance:
-    - the repro compiles and returns 0
-    - a test pins it and an out-of-range literal still errors
-    - full release gate green
-  - stop_rule: integer literal typing against a declared binding type only.
-  - repro: `[i64] pick() { [i64 mut] first{-1}  return(first) }` `[int] main() { return(0) }` with `primevm`.
 
 - [ ] TODO-6446: Listening items play Mandarin through the browser's speech synthesis
   - owner: ai

@@ -51,6 +51,13 @@ twice([i64] value) {
   CHECK(runMain("  [i64 mut] x{7}\n  assign(x, 9)\n  return(convert<i32>(x + five() + twice(3)))", nullptr, prelude) ==
         20);
   CHECK(runMain("  return(convert<i32>(twice(-2)))", nullptr, prelude) == -4);
+  // A negative literal initializes a mutable i64 binding, including one that is returned.
+  CHECK(
+      runMain("  return(convert<i32>(pick() - 1))",
+              nullptr,
+              prelude +
+                  "\n[i64 effects(none)]\npick() {\n  [i64 mut] first{-1}\n  return(first)\n}\n") ==
+      -2);
 }
 
 TEST_CASE("a plain literal is a u64 or f64 binding initializer and argument") {

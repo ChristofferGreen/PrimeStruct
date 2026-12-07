@@ -2814,6 +2814,7 @@ are left unarchived.
 | TODO-6432 | A long check function that takes a struct parameter fails VM lowering with "cannot resolve struct layout" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6436 | A local named like a root definition is reported as an ambiguous bare name | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6437 | Run the brief's section 9 acceptance checks against the running StepByStep binary | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6440 | A rubric answer that only contains a model answer is graded correct | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6441 | Placement answers set the wrong modality and no overall level | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6442 | A preview assessment attempt changes the learner's skill levels | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
