@@ -1,0 +1,361 @@
+// The word run (TODO-6591, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 2): "Practise this word" stays on
+// the word and asks a short sequence of steps.
+//
+//  * Recognize, then recall: each only when its track has no answer, is due or has no pass yet, so a learner who knows the word
+//    goes straight to sentences.
+//  * Sentences: the gap (frame A), a slot frame (B to E, or the picture frame I), the build (H) and the transfer (F or G). The first one follows the use
+//    level: the gap while the use track has no delayed pass, else the frame the level would show.
+//  * Two right sentence steps in a row end the run, and so does the end of the sequence or `run_sentence_limit()` sentence
+//    questions. The end page offers the next word of the Words list (TODO-6571) and the way back to Words.
+//  * A miss (graded Again on the use track, as every wrong use answer is) inserts the next easier step before going on: a typed
+//    build becomes tiles, tiles become a slot frame, a slot frame becomes a gap.
+//
+// The frame of a run's sentence question is fixed when it is asked (`runFrame`, `runPick`, `runTiles` on the learner), so the
+// page, the tiles and the grader see the run's frame instead of the one the use level would show (`use_frame_shown`). The run's
+// state is not exported: a restored or restarted learner is back in the normal session mix, as `wordRun` is.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[i32 effects(none)]
+run_recognize() {
+  return(0)
+}
+
+[i32 effects(none)]
+run_recall() {
+  return(1)
+}
+
+[i32 effects(none)]
+run_gap() {
+  return(2)
+}
+
+[i32 effects(none)]
+run_slot() {
+  return(3)
+}
+
+[i32 effects(none)]
+run_tiles() {
+  return(4)
+}
+
+[i32 effects(none)]
+run_typed() {
+  return(5)
+}
+
+[i32 effects(none)]
+run_transfer() {
+  return(6)
+}
+
+[i32 effects(none)]
+run_end() {
+  return(7)
+}
+
+// The first sentence step, chosen by the word's use level when it is asked.
+[i32 effects(none)]
+run_from_level() {
+  return(8)
+}
+
+// The most sentence questions one run asks, so a learner who keeps missing is not held on one word.
+[i32 effects(none)]
+run_sentence_limit() {
+  return(6)
+}
+
+// Forgets the run's steps: the next word of the run starts from its first step.
+[effects(none)]
+run_clear([Reference<Learner> mut] learner) {
+  learner.runStep = -1
+  learner.runResume = -1
+  learner.runRights = 0
+  learner.runAsked = 0
+  learner.runSentences = 0
+  learner.runFrame = -1
+  learner.runPick = 0
+  learner.runTiles = false
+}
+
+// Starts the run's steps on word `index`.
+[effects(none)]
+run_begin([Reference<Learner> mut] learner, [i32] index) {
+  run_clear(learner)
+  learner.wordRunAt = index
+  learner.runStep = run_recognize()
+}
+
+// Whether the pending use question of `hanzi` is a run question whose frame the run fixed.
+[bool effects(none)]
+run_frame_forced([Learner] learner, [Course] course, [StringView] hanzi) {
+  return(learner.wordRun && learner.runFrame >= 0 && learner.wordRunAt >= 0 && learner.wordRunAt < course.vocabulary.count() &&
+         course.vocabulary[learner.wordRunAt].hanzi.view().equals(hanzi))
+}
+
+// Whether the pending run question is a build to answer with tiles (a typed build that was missed).
+[bool effects(none)]
+run_tiles_forced([Learner] learner, [Course] course, [StringView] hanzi) {
+  return(run_frame_forced(learner, course, hanzi) && learner.runTiles)
+}
+
+// The stage whose slot pick (engine_slot_frames.prime `slot_frame_for_stage`) the pending use question of `hanzi` shows: the
+// run's pick when the run fixed the frame, else the use stage.
+[i32 effects(none)]
+use_slot_stage([Learner] learner, [Course] course, [StringView] hanzi) {
+  if(run_frame_forced(learner, course, hanzi) && learner.runPick > 0) {
+    return(learner.runPick)
+  }
+  return(use_stage(learner, hanzi))
+}
+
+// Whether a run asks track `direction` (0 recognition, 1 recall) of `hanzi`: it has no answer, is due, or has no pass yet.
+[bool effects(none)]
+run_track_needed([Learner] learner, [StringView] hanzi, [i32] direction, [i64] day) {
+  [i32] pos{word_track_pos(learner, hanzi, direction)}
+  return(pos < 0 || learner.words[pos].dueDay <= day || learner.words[pos].halfPasses == 0)
+}
+
+// Whether word `index` needs anything when a run moves on to it: a recognition or recall step, or a due use track.
+[bool effects(none)]
+run_word_needed([Learner] learner, [Course] course, [i32] index, [i64] day) {
+  [StringView] hanzi{course.vocabulary[index].hanzi.view()}
+  return(run_track_needed(learner, hanzi, 0, day) || run_track_needed(learner, hanzi, 1, day) || use_due(learner, hanzi, day))
+}
+
+// Whether a slot pick of `kind` is a run's transfer step (the answer frame F or the transform frame G); the other slot frames
+// (B to E and the picture frame I) are its slot step.
+[bool effects(none)]
+run_transfer_kind([i32] kind) {
+  return(kind == use_frame_answer() || kind == use_frame_transform())
+}
+
+// The first slot pick (from stage 1) that is a transfer frame (`transfer`) or a slot frame, or 0 when the word has none.
+[i32 effects(heap_alloc)]
+run_pick_of_kind([Reference<Learner> mut] learner, [Course] course, [StringView] hanzi, [bool] transfer) {
+  for([i32 mut] stage{1}; stage <= 8; ++stage) {
+    [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, stage)}
+    if(pick.kind == 0) {
+      return(0)
+    }
+    if(run_transfer_kind(pick.kind) == transfer) {
+      return(stage)
+    }
+  }
+  return(0)
+}
+
+// Fixes the frame of the run's next sentence question about `hanzi` in the sentence `choice`: `runStep` becomes the step that
+// can be asked (an inserted easier step that the word lacks goes further down, a harder one further up, and no transfer frame
+// ends the run), and `runFrame`, `runPick` and `runTiles` say how it is shown. The slot picks are memoised per turn, so they are
+// searched for the turn the question will have.
+[effects(heap_alloc)]
+run_fix_frame([Reference<Learner> mut] learner, [Course] course, [StringView] hanzi, [SentenceChoice] choice) {
+  learner.turn = learner.turn + 1
+  [bool] down{learner.runResume >= 0}
+  [i32 mut] step{learner.runStep}
+  learner.runFrame = -1
+  learner.runPick = 0
+  learner.runTiles = false
+  if(step == run_from_level()) {
+    [i32] stage{use_stage(learner, hanzi)}
+    step = run_typed()
+    if(stage == 0) {
+      step = run_gap()
+    } else {
+      [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, stage)}
+      if(pick.kind > 0) {
+        step = if(run_transfer_kind(pick.kind), then() { run_transfer() }, else() { run_slot() })
+      }
+    }
+  }
+  if(step == run_tiles()) {
+    learner.runFrame = use_frame_build()
+    learner.runTiles = true
+  }
+  if(step == run_slot()) {
+    [i32] at{run_pick_of_kind(learner, course, hanzi, false)}
+    if(at > 0) {
+      learner.runPick = at
+      learner.runFrame = learner.slotMemo.kinds[at - 1]
+    } else {
+      step = if(down, then() { run_gap() }, else() { run_typed() })
+    }
+  }
+  if(step == run_gap()) {
+    if(list_has(choice.words.view(), " ", hanzi)) {
+      learner.runFrame = use_frame_gap()
+    } else {
+      step = run_typed()
+    }
+  }
+  if(step == run_typed()) {
+    learner.runFrame = use_frame_build()
+  }
+  if(step == run_transfer()) {
+    [i32] at{run_pick_of_kind(learner, course, hanzi, true)}
+    if(at > 0) {
+      learner.runPick = at
+      learner.runFrame = learner.slotMemo.kinds[at - 1]
+    } else {
+      step = run_end()
+    }
+  }
+  learner.runStep = step
+  learner.turn = learner.turn - 1
+}
+
+// The step after `step` when it was answered (the sequence of plan section 2).
+[i32 effects(none)]
+run_after([i32] step) {
+  if(step == run_gap()) {
+    return(run_slot())
+  }
+  if(step == run_slot()) {
+    return(run_typed())
+  }
+  if(step == run_tiles() || step == run_typed()) {
+    return(run_transfer())
+  }
+  return(run_end())
+}
+
+// The easier step a miss on `step` inserts: a typed build becomes tiles (a build answered with `tiles` becomes a slot frame),
+// tiles become a slot frame, a slot frame becomes a gap, and a transfer becomes the build.
+[i32 effects(none)]
+run_easier([i32] step, [bool] tiles) {
+  if(step == run_typed()) {
+    return(if(tiles, then() { run_slot() }, else() { run_tiles() }))
+  }
+  if(step == run_tiles()) {
+    return(run_slot())
+  }
+  if(step == run_transfer()) {
+    return(run_typed())
+  }
+  return(run_gap())
+}
+
+// Moves the run on after its pending sentence question closed with `outcome` (0 right, 1 wrong, 2 nothing recorded); `tiles`
+// says the answer was built from tiles. A question that is not the run's changes nothing.
+[effects(none)]
+run_graded([Reference<Learner> mut] learner, [i32] outcome, [bool] tiles) {
+  if(!learner.wordRun || learner.runFrame < 0) {
+    return()
+  }
+  [i32] step{learner.runStep}
+  learner.runFrame = -1
+  learner.runPick = 0
+  learner.runTiles = false
+  learner.runSentences = learner.runSentences + 1
+  if(outcome == 1) {
+    learner.runRights = 0
+    if(learner.runResume < 0) {
+      learner.runResume = run_after(step)
+    }
+    learner.runStep = run_easier(step, tiles)
+    return()
+  }
+  if(outcome == 0) {
+    learner.runRights = learner.runRights + 1
+  }
+  if(learner.runRights >= 2) {
+    learner.runStep = run_end()
+    return()
+  }
+  if(learner.runResume >= 0) {
+    learner.runStep = learner.runResume
+    learner.runResume = -1
+    return()
+  }
+  learner.runStep = run_after(step)
+}
+
+// The turn that ends the run on its word: the message of plan section 2, and no pending question. `questionId` is the word's
+// vocabulary index; the page offers the next word and the way back to Words.
+[TutorTurn effects(heap_alloc)]
+run_end_turn([Reference<Learner> mut] learner, [Course] course) {
+  [i32] index{learner.wordRunAt}
+  [StringView] hanzi{course.vocabulary[index].hanzi.view()}
+  [String mut] message{String{}}
+  if(learner.runRights >= 2) {
+    message.append("Well done: ")
+    message.appendBytes(hanzi.data, hanzi.count())
+    message.append(" is in your sentences now.")
+  } else {
+    if(learner.runSentences > 0) {
+      message.append("That is enough of ")
+      message.appendBytes(hanzi.data, hanzi.count())
+      message.append(" for now: its sentences come back soon.")
+    } else {
+      message.appendBytes(hanzi.data, hanzi.count())
+      message.append(" is up to date for now.")
+    }
+  }
+  run_clear(learner)
+  learner.phase = stringFrom("idle")
+  learner.askKind = String{}
+  learner.itemId = String{}
+  [TutorTurn mut] turn{turn_of("runend", message)}
+  turn.questionId.appendI64(convert<i64>(index))
+  return(turn)
+}
+
+// The next question of the run on word `wordRunAt`, or its end turn; a turn with an empty kind when the word had nothing to ask
+// at all (the caller moves on).
+[TutorTurn effects(heap_alloc)]
+word_run_continue([Reference<Learner> mut] learner, [Course] course, [i64] day) {
+  [i32] index{learner.wordRunAt}
+  [StringView] hanzi{course.vocabulary[index].hanzi.view()}
+  learner.runFrame = -1
+  if(learner.runStep == run_recognize()) {
+    learner.runStep = run_recall()
+    if(run_track_needed(learner, hanzi, 0, day)) {
+      learner.runAsked = learner.runAsked + 1
+      return(word_ask_step(learner, course, index, WordStep{[direction] 0}))
+    }
+  }
+  if(learner.runStep == run_recall()) {
+    learner.runStep = run_from_level()
+    if(run_track_needed(learner, hanzi, 1, day) && word_track_pos(learner, hanzi, 0) >= 0) {
+      learner.runAsked = learner.runAsked + 1
+      return(word_ask_step(learner, course, index, WordStep{[direction] 1}))
+    }
+  }
+  if(learner.runStep == run_end() || learner.runSentences >= run_sentence_limit()) {
+    return(run_end_turn(learner, course))
+  }
+  [SentenceChoice] choice{pick_sentence_for_use(learner, course, hanzi)}
+  if(choice.found) {
+    run_fix_frame(learner, course, hanzi, choice)
+  }
+  if(!choice.found || learner.runStep == run_end()) {
+    if(learner.runAsked == 0) {
+      run_clear(learner)
+      return(TutorTurn{})
+    }
+    return(run_end_turn(learner, course))
+  }
+  learner.runAsked = learner.runAsked + 1
+  // `word_ask_step` clears nothing of the run: the frame fixed above stays with the question it asks.
+  [i32] frame{learner.runFrame}
+  [i32] pick{learner.runPick}
+  [bool] tiles{learner.runTiles}
+  [TutorTurn] turn{word_ask_step(learner, course, index, WordStep{[direction] 2, [choice] choice})}
+  learner.runFrame = frame
+  learner.runPick = pick
+  learner.runTiles = tiles
+  return(turn)
+}
+
+// Starts a run on word `index` (Practise this word): its first step, or a turn with an empty kind when it has nothing to ask.
+[TutorTurn effects(heap_alloc)]
+word_run_start([Reference<Learner> mut] learner, [Course] course, [i32] index, [i64] day) {
+  run_begin(learner, index)
+  return(word_run_continue(learner, course, day))
+}

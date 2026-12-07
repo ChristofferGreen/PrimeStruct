@@ -2895,6 +2895,7 @@ are left unarchived.
 | TODO-6588 | Slot frames: the word given, the learner fills the words around it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6589 | Answer and transform frames | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6592 | Due use reviews in the session mix | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6593 | Sentence templates with category slots | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6594 | Own sentence at the top level, never evidence | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |

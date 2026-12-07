@@ -255,55 +255,41 @@ word_unintroduced([Learner] learner, [Course] course, [i32] index) {
   return(word_track_pos(learner, hanzi, 0) < 0 && word_track_pos(learner, hanzi, 1) < 0 && !word_taught(learner, course, hanzi))
 }
 
-// The step of word `index` a word run asks now, direction -1 when the word needs nothing: recognition (a choice question)
-// first when it has no answer yet or is due, recall only after a recognition answer exists, when it has no answer yet or is
-// due, and the use track (a sentence, engine_use.prime) after that.
-[WordStep effects(heap_alloc)]
-word_run_step([Learner] learner, [Course] course, [i32] index, [i64] day) {
-  [StringView] hanzi{course.vocabulary[index].hanzi.view()}
-  [i32] recognition{word_track_pos(learner, hanzi, 0)}
-  [i32] recall{word_track_pos(learner, hanzi, 1)}
-  if(recognition < 0 || learner.words[recognition].dueDay <= day) {
-    return(WordStep{[direction] 0})
-  }
-  if(recall < 0 || learner.words[recall].dueDay <= day) {
-    return(WordStep{[direction] 1})
-  }
-  // Sentences come after the recall track has an answer: the use track is asked when it was never asked or is due, and a
-  // sentence fits the word.
-  if(use_due(learner, hanzi, day)) {
-    [SentenceChoice] choice{pick_sentence_for_use(learner, course, hanzi)}
-    if(choice.found) {
-      return(WordStep{[direction] 2, [choice] choice})
-    }
-  }
-  return(WordStep{})
-}
-
-// The next word of a word run: the word after `wordRunAt` in the Words list (wrapping round, never the same word) that needs
-// work. An "intro" turn (its `questionId` is the vocabulary index) says the word was never shown and its introduction page
-// comes first; an "end" turn (`questionId` "words") says no word needs work, and ends the run.
+// The next question of a word run: the next step of the run on `wordRunAt` (engine_word_run.prime) while it lasts, then the
+// word after `wordRunAt` in the Words list (wrapping round, never the same word) that needs work. An "intro" turn (its
+// `questionId` is the vocabulary index) says the word was never shown and its introduction page comes first; a "runend" turn
+// ends the run on its word; an "end" turn (`questionId` "words") says no word needs work, and ends the run.
 [TutorTurn effects(heap_alloc)]
 word_run_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
+  if(learner.runStep >= 0) {
+    [TutorTurn] next{word_run_continue(learner, course, day)}
+    if(next.kind.count() > 0) {
+      return(next)
+    }
+  }
   [i32] total{course.vocabulary.count()}
+  [i32] from{learner.wordRunAt}
   for([i32 mut] step{1}; step < total; ++step) {
-    [i32] index{remainder_i32(learner.wordRunAt + step + total, total)}
+    [i32] index{remainder_i32(from + step + total, total)}
     if(word_unintroduced(learner, course, index)) {
       [TutorTurn mut] intro{turn_of("intro", String{})}
       intro.questionId = stringFrom("")
       intro.questionId.appendI64(convert<i64>(index))
+      run_clear(learner)
       learner.wordRunAt = index
       learner.phase = stringFrom("idle")
       learner.askKind = String{}
       learner.itemId = String{}
       return(intro)
     }
-    [WordStep] next{word_run_step(learner, course, index, day)}
-    if(next.direction >= 0) {
-      learner.wordRunAt = index
-      return(word_ask_step(learner, course, index, next))
+    if(run_word_needed(learner, course, index, day)) {
+      [TutorTurn] first{word_run_start(learner, course, index, day)}
+      if(first.kind.count() > 0) {
+        return(first)
+      }
     }
   }
+  run_clear(learner)
   learner.wordRun = false
   learner.phase = stringFrom("idle")
   learner.askKind = String{}

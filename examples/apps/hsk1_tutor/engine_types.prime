@@ -197,6 +197,18 @@ Learner() {
   // session, and a restored or restarted learner is back in the normal session mix.
   [bool mut] wordRun{false}
   [i32 mut] wordRunAt{-1}
+  // The steps of the run on word `wordRunAt` (TODO-6591, engine_word_run.prime): the next step (-1 when the next word starts),
+  // the step to go on with after an inserted easier one (-1 none), right sentence answers in a row, questions and sentence
+  // questions asked, and the frame the run fixed for its pending sentence question (-1 none) with its slot pick and whether it
+  // is answered with tiles. Not exported, like `wordRun`.
+  [i32 mut] runStep{-1}
+  [i32 mut] runResume{-1}
+  [i32 mut] runRights{0}
+  [i32 mut] runAsked{0}
+  [i32 mut] runSentences{0}
+  [i32 mut] runFrame{-1}
+  [i32 mut] runPick{0}
+  [bool mut] runTiles{false}
   // The word group being learned: its id (empty when none), the batch within it and the step in that batch (engine_groups.prime):
   // five slots per word (card, recognition, recall, choice, quick exercise of a known word), then size check questions.
   [String mut] groupId{String{}}

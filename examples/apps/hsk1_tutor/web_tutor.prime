@@ -908,6 +908,9 @@ tutor_view([Course] course, [Reference<Learner> mut] learner, [TutorTurn] first,
   if(second.kind.view().equalsText("intro")) {
     return(word_run_intro_page(course, learner, first, second))
   }
+  if(second.kind.view().equalsText("runend")) {
+    return(word_run_end_page(course, learner, first, second))
+  }
   if(pending_index(learner, course) < 0 && word_pending_index(learner, course) < 0) {
     return(tutor_end_page(course, learner, first, second))
   }
@@ -929,6 +932,32 @@ word_run_intro_page([Course] course, [Learner] learner, [TutorTurn] first, [Tuto
   [String mut] href{stringFrom("/word?w=")}
   href.appendString(second.questionId)
   link_tag(page, href.view(), "btn primary", "Meet the word")
+  link_tag(page, "/words", "btn", "Back to Words")
+  page.endElement("div")
+  page.endElement("section")
+  focus_end(page)
+  return(page.out)
+}
+
+// The page at the end of a word run's steps on one word (TODO-6591): the last answer's notes, the run's message and the way
+// on: the next word of the Words list, or back to Words. `second.questionId` is the vocabulary index of the word.
+[String effects(heap_alloc)]
+word_run_end_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] second) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  focus_begin(page, learner, "Word finished", "Back to the map", "Word progress", 100, Place.practice)
+  write_turn_notes(page, first)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Word finished")
+  [i32] index{second.questionId.view().parseI32Or(-1)}
+  if(index >= 0 && index < course.vocabulary.count()) {
+    open_tag(page, "h1", "")
+    page.attribute("lang", "zh-Hans")
+    page.text(course.vocabulary[index].hanzi.view())
+    page.endElement("h1")
+  }
+  text_tag(page, "p", "", second.feedback.view())
+  open_tag(page, "div", "row")
+  link_tag(page, "/tutor?run=next", "btn primary", "Next word")
   link_tag(page, "/words", "btn", "Back to Words")
   page.endElement("div")
   page.endElement("section")

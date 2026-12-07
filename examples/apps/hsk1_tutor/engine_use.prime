@@ -109,9 +109,13 @@ use_sentence([Learner] learner, [Course] course, [StringView] hanzi) {
 }
 
 // The frame actually shown: the gap while the track has no delayed pass (it needs the word in the sentence), then the slot frames
-// the word has, one per stage (engine_slot_frames.prime), then the build.
+// the word has, one per stage (engine_slot_frames.prime), then the build. A word run fixes the frame of its own questions
+// (engine_word_run.prime).
 [i32 effects(heap_alloc)]
 use_frame_shown([Reference<Learner> mut] learner, [Course] course, [UseSentence] sentence, [StringView] hanzi) {
+  if(run_frame_forced(learner, course, hanzi)) {
+    return(learner.runFrame)
+  }
   [i32] stage{use_stage(learner, hanzi)}
   if(stage == 0) {
     if(list_has(sentence.words.view(), " ", hanzi)) {
@@ -236,7 +240,7 @@ use_tiles([Reference<Learner> mut] learner, [Course] course, [i32] index, [UseSe
   }
   [i32] stage{use_stage(learner, hanzi)}
   if(use_frame_is_slots(frame)) {
-    [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, stage)}
+    [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, use_slot_stage(learner, course, hanzi))}
     return(slot_tiles(course, taughtWords, pick.frame.view(), hanzi, turn, stage, pick.kind == use_frame_picture()))
   }
   [Item] item{use_build_item(sentence)}
@@ -423,6 +427,7 @@ use_close([Reference<Learner> mut] learner, [Course] course, [i32] index, [i32] 
   [bool] sameDay{pos >= 0 && !fsrs_is_new(learner.words[pos].card) && learner.words[pos].card.lastDay == day}
   [i64] days{use_record(learner, entry.hanzi.view(), outcome, tiles, day)}
   close_question(learner)
+  run_graded(learner, outcome, tiles)
   [TutorTurn mut] turn{turn_of(if(outcome == 0, then() { "correct" }, else() { "wrong" }), feedback)}
   turn.outcome = outcome
   [String mut] evidence{word_effect(learner, entry.hanzi.view(), 2, days, sameDay && outcome == 0, false)}
@@ -453,6 +458,7 @@ use_finish([Reference<Learner> mut] learner, [Course] course, [i32] index, [UseS
 [TutorTurn effects(heap_alloc)]
 use_lost([Reference<Learner> mut] learner) {
   close_question(learner)
+  run_graded(learner, 2, false)
   [TutorTurn mut] turn{turn_of("skipped", stringFrom("That sentence is not available any more. Nothing was recorded."))}
   turn.outcome = 2
   return(turn)

@@ -286,19 +286,29 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     if(wordChosen) {
       // Practise this word: any open question is set aside and the word is asked in the direction that needs it most. This
       // starts a word run: Next goes on with the following words of the Words list (engine_words.prime).
+      // The run stays on the word through its steps (engine_word_run.prime); a word with nothing to ask gets the direction
+      // that needs it most.
       tutor_park(learner)
       learner.wordRun = true
-      learner.wordRunAt = wordIndex
-      turn = word_ask_step(learner, app.course, wordIndex, practice_step(learner, app.course, wordIndex, day))
+      turn = word_run_start(learner, app.course, wordIndex, day)
+      if(turn.kind.count() == 0) {
+        learner.wordRunAt = wordIndex
+        turn = word_ask_step(learner, app.course, wordIndex, practice_step(learner, app.course, wordIndex, day))
+      }
+    }
+    // Next word, at the end of a run's steps on one word, goes on with the next word of the Words list.
+    [bool] runNext{!wordChosen && learner.wordRun && !word_pending(learner) && request.queryParam("run").view().equalsText("next")}
+    if(runNext) {
+      turn = word_run_next(learner, app.course, day)
     }
     [String] skill{request.queryParam("skill")}
     [bool] chosen{skill_pos(learner, skill.view()) >= 0}
-    // Opening the Tutor for a skill or for a session (not a reload of the open word question) ends a word run.
-    if(chosen || (!wordChosen && !(learner.wordRun && word_pending(learner)))) {
+    // Opening the Tutor for a skill or for a session (not a reload of the open word question, not Next word) ends a word run.
+    if(chosen || (!wordChosen && !runNext && !(learner.wordRun && word_pending(learner)))) {
       learner.wordRun = false
     }
     // A batch waiting at the card of its next word shows that card, not another question (engine_groups.prime).
-    if(!wordChosen && !chosen && !learner.phase.view().equalsText("asking") && group_intro_active(learner, app.course)) {
+    if(!wordChosen && !chosen && !runNext && !learner.phase.view().equalsText("asking") && group_intro_active(learner, app.course)) {
       [String mut] card{stringFrom("/group?id=")}
       card.appendString(learner.groupId)
       response.redirect(card.view())

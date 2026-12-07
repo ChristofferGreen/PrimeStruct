@@ -42,6 +42,15 @@ Rules:
   and "Back to Words".
 - In the normal session mix a due use track is one question (one frame), not a run.
 
+As built (TODO-6591, engine_word_run.prime): a track is skipped when it is not due and has at least a half pass. The first
+sentence step follows the use level (the gap at level new, else the frame the level would show), so a run of a word
+at a higher level starts further along. Whether a build was typed or tiled is read from the answer: a missed typed
+build comes back as tiles, a missed tile build as a slot frame, and a missed transfer as the build. A step the word
+has no frame for is skipped (towards the gap after a miss, towards the build otherwise), and a word without a
+transfer frame ends after the build. A run asks at most six sentence questions. Its end page says "Well done: 喝 is
+in your sentences now" after two rights in a row, and offers "Next word" (the next word of the Words list that needs
+work) and "Back to Words". The run's state is not saved: a restart puts the learner back in the session mix.
+
 ## 3. Partial-sentence frames
 
 Every frame shows the English meaning of the sentence the learner should end up with, or a scene, so the task has one

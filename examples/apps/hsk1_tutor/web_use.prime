@@ -184,7 +184,7 @@ write_use_question([/std/html/Writer mut] page, [Course] course, [Reference<Lear
       built = learner.draftBuilt
     }
     if(use_frame_is_slots(frame)) {
-      [SlotFramePick] pick{slot_frame_for_stage(learner, course, entry.hanzi.view(), use_stage(learner, entry.hanzi.view()))}
+      [SlotFramePick] pick{slot_frame_for_stage(learner, course, entry.hanzi.view(), use_slot_stage(learner, course, entry.hanzi.view()))}
       [String] placed{slot_tiles_fillers(tiles, built.view())}
       if(pick.kind == use_frame_answer()) {
         write_answer_stem(page, course, learner, pick.frame.view(), placed.view(), entry.hanzi.view())
@@ -203,15 +203,18 @@ write_use_question([/std/html/Writer mut] page, [Course] course, [Reference<Lear
       }
     }
     if(tilesAllowed) {
+      // A word run that stepped a typed build down shows its tiles (engine_word_run.prime).
+      [bool] runTiles{run_tiles_forced(learner, course, entry.hanzi.view())}
+      [bool] tilesOnly{runTiles || learner.inputMode.view().equalsText("tiles")}
       open_tag(page, "div", "answerbox")
-      page.attribute("data-answer", if(learner.inputMode.count() > 0, then() { "chosen" }, else() { "default" }))
+      page.attribute("data-answer", if(runTiles || learner.inputMode.count() > 0, then() { "chosen" }, else() { "default" }))
       write_tiles_input(page, learner, tiles, built.view())
       open_tag(page, "div", "typing")
       page.attribute("data-typing", "1")
-      if(learner.inputMode.view().equalsText("tiles")) {
+      if(tilesOnly) {
         page.booleanAttribute("hidden")
       }
-      write_typed_field(page, !learner.inputMode.view().equalsText("tiles"), "")
+      write_typed_field(page, !tilesOnly, "")
       page.endElement("div")
       page.endElement("div")
     } else {

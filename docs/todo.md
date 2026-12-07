@@ -150,7 +150,6 @@ of sync with them.
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6670 | optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added | ready | optcpp-struct-layout |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
-| TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
@@ -622,19 +621,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the pre-fix tree of the commit that added engine_distractors.prime compiles with optcpp without the local bindings
   - stop_rule: this family of temporary-receiver calls; no app changes.
   - repro: in that commit, undo the `builtText`, `shuffleKey` bindings and the `pending_tile_count` helper in main.prime and engine_slot_frames.prime, then `cd examples/apps/hsk1_tutor && primec --emit=optcpp main.prime -o x.cpp`.
-
-- [~] TODO-6591: The word run: from introduction to sentences, stopping early and stepping down
-  - owner: ai
-  - status: ready
-  - claimed_by: agent-6591 (worktree-agent-a910c9576b3986b58), 2026-12-07
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 2. Practise this word runs: introduction if new, recognize, recall (both skipped when not due and passed), gap, slot, build, transfer; it ends after two right sentence steps in a row; a miss inserts the next easier step (typed build, tiles, slot, gap) and grades the use track Again. Builds on TODO-6571's word run (Next stays on words).
-  - acceptance:
-    - web_tutor_check: a run for a known word starts with sentences; a miss steps down; two rights end the run
-  - stop_rule: the run's sequence.
-  - repro: practising a word only asks for the word itself.
 
 - [ ] TODO-6612: The sentence tags were derived by rules and have not been read by a person
   - owner: human

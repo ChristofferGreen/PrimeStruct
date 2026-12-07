@@ -94,6 +94,7 @@ slot_again([Learner] learner, [String] message) {
 slot_unsure_turn([Reference<Learner> mut] learner, [Course] course, [StringView] frame, [StringView] hanzi, [StringView] reason,
                  [UseSentence] sentence) {
   close_question(learner)
+  run_graded(learner, 2, false)
   [String mut] feedback{reason.toOwned()}
   feedback.append(" Nothing was recorded for this answer.")
   [String] model{slot_model_sentence(learner, course, frame, hanzi)}
@@ -118,7 +119,7 @@ slot_unsure_turn([Reference<Learner> mut] learner, [Course] course, [StringView]
 use_slot_answer([Reference<Learner> mut] learner, [Course] course, [i32] index, [UseSentence] sentence, [String] answer, [bool] tiles,
                 [i64] day) {
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
-  [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, use_stage(learner, hanzi))}
+  [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, use_slot_stage(learner, course, hanzi))}
   [StringView] frame{pick.frame.view()}
   [String mut] fillers{if(pick.kind == use_frame_answer(), then() { answer_fillers(answer.view(), list_piece(frame, " ", 1)) }, else() { slot_typed_fillers(answer.view()) })}
   [i32] slots{slot_open_count(frame)}
