@@ -816,9 +816,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: `/words`, `/progress`, session-end, and narrow-mobile nav layout only.
 
-- [ ] TODO-6960: Prevent learner state data loss (writeFileAtomic errors, corrupt-file quarantine) and fix `POST /import` 413
+- [~] TODO-6960: Prevent learner state data loss (writeFileAtomic errors, corrupt-file quarantine) and fix `POST /import` 413
   - owner: ai
   - status: ready
+  - claimed_by: sbs-b (worktree-agent-a22a9ca39176cf802), 2026-12-07
   - created_at: 2026-12-07
   - phase: HSK 1 tutor reliability & production quality
   - parallel_track: hsk1-tutor
