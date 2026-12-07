@@ -1677,9 +1677,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
 
-- [ ] TODO-6870: Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py`
+- [~] TODO-6870: Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py`
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ad994ef592a88e83e), 2026-12-07
   - created_at: 2026-12-06
   - phase: Repo architecture moonshot — Phase 0 (hygiene)
   - parallel_track: repo-architecture
