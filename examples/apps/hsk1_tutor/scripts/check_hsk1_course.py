@@ -1455,7 +1455,7 @@ def gap_items(d):
     unlinked = [p["id"] for p in d["points"] if p.get("kind") == "grammar" and not grammar_point_linked(p, d)]
     total = sum(1 for p in d["points"] if p.get("kind") == "grammar")
     gap_row("grammar points taught and practised", total - len(unlinked), total,
-            "TODO-6947: " + " ".join(unlinked) if unlinked else "")
+            " ".join(unlinked))
 
 
 def grammar_point_linked(point, d):
@@ -2099,6 +2099,11 @@ def main(report=False, gaps=False):
     if usage is not None:
         check_usage(usage, vocab)
 
+    linked = dict(lessons=lessons, items=items, groups=groups)
+    for point in points:
+        if point.get("kind") == "grammar" and not grammar_point_linked(point, linked):
+            problem(f"points.json {point.get('id')}", "is not taught and practised: it needs a skill, a lesson that names it, "
+                    "a check item that names it and a group line tagged with it (TODO-6947)")
     shortfalls = check_band_coverage(groups, counts)
     check_slots(slots if slots is not None else [], approved if approved is not None else [], vocabulary, groups, items)
     check_slot_cases(slots if slots is not None else [], vocabulary)
