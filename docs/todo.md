@@ -1269,9 +1269,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [ ] TODO-6793: Assigning a whole `array<T>` field of a struct is rejected
+- [~] TODO-6793: Assigning a whole `array<T>` field of a struct is rejected
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a7846f1bf68fb7a74), 2026-12-07
   - created_at: 2026-12-04
   - phase: Found while implementing TODO-6782 (array fields)
   - parallel_track: vm-structs
