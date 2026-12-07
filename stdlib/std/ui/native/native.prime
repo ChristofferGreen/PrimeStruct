@@ -2029,7 +2029,7 @@ Tabs() {
 // What happened to an item under a watched folder. `created`: it appeared (new, moved in, or put in place by a
 // rename, as far as the watch has seen); `changed`: its contents changed; `deleted`: it is gone (deleted or moved
 // away). A program that keeps a file's text open treats `created` like `changed` for that file.
-[public enum generate(Equal, NotEqual)]
+[public enum]
 FolderChangeKind() {
   unknown = 0i32
   created
@@ -2066,14 +2066,14 @@ FolderWatch() {
 }
 
 // What a process reports to `AppHandlers.onProcessEvent`: `output` (some of what it wrote) or `exit` (it ended).
-[public enum generate(Equal, NotEqual)]
+[public enum]
 ProcessEventKind() {
   output = 0i32
   exit
 }
 
 // Which stream wrote a piece of output.
-[public enum generate(Equal, NotEqual)]
+[public enum]
 ProcessStream() {
   unknown = 0i32
   standardOutput

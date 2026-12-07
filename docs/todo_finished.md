@@ -2819,6 +2819,7 @@ are left unarchived.
 | TODO-6424 | /std/json `Writer` has no number writers and `Document` no `asI32` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6428 | Sessions.open used a moved value for a Data that is not a plain number | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6428 | A struct constructor with missing fields says only `argument count mismatch` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6429 | Enums compare with `==` and `!=` without `generate(Equal, NotEqual)` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6431 | A `Reference<i32> mut` parameter bound to an integer field of a local struct does not write through | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6432 | A long check function that takes a struct parameter fails VM lowering with "cannot resolve struct layout" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6433 | `/std/file` opens a path that is not a literal and reads a whole file | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |

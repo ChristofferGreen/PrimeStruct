@@ -722,9 +722,10 @@ Colors() {
 ```
 
 Enum entry access uses static field syntax (`Colors.Blue`) and rewrites to brace construction (`Colors{[value] 5i32}`).
-Entries compare with `==` and `!=` when the enum also carries `generate(Equal, NotEqual)` (`[public enum
-generate(Equal, NotEqual)]`, as `/std/ui/events` `PointerButton` does); the comparison is the generated field-wise
-helper over `value` (docs/spec/transforms.md).
+Entries compare with `==` and `!=` by default: the `enum` transform generates the `Equal` and `NotEqual` helpers
+itself, the field-wise comparison over `value` (docs/spec/transforms.md). An explicit `generate(Equal, NotEqual)` is
+still accepted and merges with the default, and an `Equal` or `NotEqual` the enum defines itself is kept. Ordering
+(`<`) stays opt-in, since the order of an enum's entries is not always meaningful.
 
 ### Ownership and Mutability
 - `mut` marks writeable bindings.

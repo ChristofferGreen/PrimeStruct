@@ -74,7 +74,7 @@ const std::string ExpectedInterface = R"([namespace summary("Drawing.")] ui {
 
 const std::string ExpectedSymbols =
     R"({"interfaceHash":"6a2272927b91f1ff25f664c916dbb465c96bd2c249e20d7e634fb06bcdff2971","symbols":[
-{"path":"/ui/Color","kind":"enum","signature":"1aab50e10f98c0c75e4c8c6604d78352d1764849df4fbc070640362355058a02","content":"fa6da5a05dae4b3ec71a6cd93def74862c30b5f852a61a02e4fdee386f835e1b","closure":"9ead24982a2d2d361883be611405d689bb42998d902cce5a161a301259b554b9"},
+{"path":"/ui/Color","kind":"enum","signature":"1aab50e10f98c0c75e4c8c6604d78352d1764849df4fbc070640362355058a02","content":"5c657282d669f6a3d4eb2bf327ebdd06c9a9102bd9d32ef503cd2b5bea059c32","closure":"d953f082e2e22b16ad559a45a7b3b975b1642a6e99f63ba02db58a9fee715a12"},
 {"path":"/ui/Point","kind":"struct","signature":"201683163b9940949f39f0c40219bb0c01e00fea87681f1c2aad96fe8b2351fd","content":"9e772ebaa89b5078d1fa2a8bb9185fbf300ecbf9156b9d78e02e2c94a05d3e9f","closure":"17d54cdea8e2cea093bfbf86702b479c91e825bf5011b5ce9ec2b289408154e7"},
 {"path":"/ui/Point/sum","kind":"function","signature":"78b4448ca0821f428e7299133ddb171568d40186fb1d40ddef89543a41c00d17","content":"43edcd44d10417b873b376fc2cd1c59ded2d25a37d9de179c67710bf070b8a55","closure":"b1810f7cadd5afa8afc4f7a399414d9f0ed57afa13d95eb20dd432d2b2787405"},
 {"path":"/ui/add","kind":"function","signature":"f6491b80d09e1dad813c08745de5ee8c8566d0f28996fab9e832d3a365e90f0f","content":"dd6317c0ac407da82b238d954159a4265b592843619e1242ccce7d57af93ebc3","closure":"4473b258040824a50395092c5230dcf4fd3a1cb480e9b26798695084121b11a7"},

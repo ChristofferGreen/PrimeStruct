@@ -104,4 +104,46 @@ main() {
   CHECK(error.find("enum values must be integer literals") != std::string::npos);
 }
 
+TEST_CASE("enum entries compare with == and != by default") {
+  const std::string source = R"(
+[enum]
+Role() {
+  check
+  practice
+}
+
+[enum generate(Equal, NotEqual)]
+Level() {
+  low
+  high
+}
+
+[return<bool>]
+main() {
+  return(and(not_equal(Role.check, Role.practice), and(not(equal(Role.check, Role.practice)),
+                                                       not_equal(Level.low, Level.high))))
+}
+)";
+  std::string error;
+  CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+}
+
+TEST_CASE("enum ordering stays opt-in") {
+  const std::string source = R"(
+[enum]
+Role() {
+  check
+  practice
+}
+
+[return<bool>]
+main() {
+  return(less_than(Role.check, Role.practice))
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK_FALSE(error.empty());
+}
+
 TEST_SUITE_END();

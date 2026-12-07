@@ -13,7 +13,7 @@
       "callees": [],
       "callers": [],
       "children": ["/geometry/Axis", "/geometry/Point", "/geometry/double_it", "/geometry/helper", "/geometry/inner"],
-      "descendants": 7,
+      "descendants": 9,
       "instances": 0
     },
     {
@@ -24,6 +24,34 @@
       "summary": "",
       "source": {"unit": "primary", "file": "shapes.prime", "line": 16, "column": 3},
       "effects": {"declared": null, "inferred": []},
+      "callees": [],
+      "callers": [],
+      "children": ["/geometry/Axis/Equal", "/geometry/Axis/NotEqual"],
+      "descendants": 2,
+      "instances": 0
+    },
+    {
+      "path": "/geometry/Axis/Equal",
+      "kind": "function",
+      "visibility": "public",
+      "signature": {"parameters": ["[/geometry/Axis] left", "[/geometry/Axis] right"], "returns": "bool"},
+      "summary": "",
+      "source": {"unit": "primary", "file": "shapes.prime", "line": 16, "column": 3},
+      "effects": {"declared": [], "inferred": []},
+      "callees": [],
+      "callers": [],
+      "children": [],
+      "descendants": 0,
+      "instances": 0
+    },
+    {
+      "path": "/geometry/Axis/NotEqual",
+      "kind": "function",
+      "visibility": "public",
+      "signature": {"parameters": ["[/geometry/Axis] left", "[/geometry/Axis] right"], "returns": "bool"},
+      "summary": "",
+      "source": {"unit": "primary", "file": "shapes.prime", "line": 16, "column": 3},
+      "effects": {"declared": [], "inferred": []},
       "callees": [],
       "callers": [],
       "children": [],

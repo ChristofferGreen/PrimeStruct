@@ -163,7 +163,6 @@ of sync with them.
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6426 | There are no bitwise operators | ready | integer-ops |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
-| TODO-6429 | Enums compare with `==` and `!=` without `generate(Equal, NotEqual)` | ready | enum-equality |
 | TODO-6430 | Range `for([T] item : items) { ... }` as a transform that lowers to an index loop | ready | range-for |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-6435 | A vector element can be borrowed without copying it (`[Reference<Item>] item{...}`) | ready | element-references |
@@ -891,22 +890,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - every rewritten app still builds (`--emit=optexe`) and its existing tests pass (focused ctest cases, not the full suite: the owner's machine is slow)
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
-
-- [~] TODO-6429: Enums compare with `==` and `!=` without `generate(Equal, NotEqual)`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ae7b17161ff0c332a), 2026-12-07
-  - created_at: 2026-12-03
-  - phase: Language surface (docs/spec/type-system.md, enums)
-  - parallel_track: enum-equality
-  - scope: the owner's direction (2026-12-03): equality should be the default for enums. Today docs/spec/type-system.md says entries compare with `==` and `!=` only when the enum also carries `generate(Equal, NotEqual)`, so every enum that is compared (all four in the stdlib, for example `/std/ui/events` `PointerButton`) must say so. Make the `enum` transform generate `Equal` and `NotEqual` itself (an explicit `generate(Equal, NotEqual)` stays accepted, and a duplicate request is not an error). Ordering (`<`) stays opt-in, since an enum's order is not always meaningful. Update the spec and docs/CodeExamples.md, and drop the now-redundant `generate(Equal, NotEqual)` from the stdlib enums.
-  - acceptance:
-    - `[enum] Role() { check  practice }` with no `generate` compiles `Role.check == Role.practice` and `!=` on the VM and `optexe`
-    - an enum that keeps `generate(Equal, NotEqual)` still compiles; `<` on an enum without an ordering generate is still a clear error
-    - docs/spec/type-system.md and docs/CodeExamples.md describe the default; check_spec_docs.py passes
-    - focused tests (enum and transform tests); the full gate only if the transform change reaches beyond enums
-  - stop_rule: default equality for enums; structs keep opt-in `generate`.
-  - repro: `[enum] Role() { check  practice }` then `if(Role.check == Role.practice) { ... }` fails without `generate(Equal, NotEqual)` on the enum (docs/spec/type-system.md, Enum example).
 
 - [ ] TODO-6430: Range `for([T] item : items) { ... }` as a transform that lowers to an index loop
   - owner: ai

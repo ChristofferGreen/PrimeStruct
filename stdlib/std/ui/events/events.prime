@@ -8,7 +8,7 @@ namespace events {
   // Which pointer button an event is about. `none` is a pointer that moved, or a click that no button made, such as a
   // key that activated a button. The values are those of the retired /std/ui event records: -1 for no button, then
   // 0, 1 and 2.
-  [public enum generate(Equal, NotEqual)]
+  [public enum]
   PointerButton() {
     none = -1i32
     primary

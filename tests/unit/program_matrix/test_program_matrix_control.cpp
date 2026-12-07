@@ -1282,3 +1282,26 @@ main() {
   program.stdoutText = "2000\n";
   program_matrix::runProgramMatrix(program);
 }
+
+TEST_CASE("enum entries compare with == and != without a generate") {
+  // docs/spec/type-system.md, Enums: the enum transform generates Equal and NotEqual itself.
+  program_matrix::ProgramCase program;
+  program.name = "control_enum_default_equality";
+  program.source = R"(
+[enum]
+Role() {
+  check
+  practice
+}
+
+[int effects(none)]
+main() {
+  [Role] role{Role.practice}
+  if(role == Role.check) { return(1) }
+  if(role != Role.practice) { return(2) }
+  return(7)
+}
+)";
+  program.exitCode = 7;
+  program_matrix::runProgramMatrix(program);
+}

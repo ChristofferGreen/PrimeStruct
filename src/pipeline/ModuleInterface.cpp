@@ -348,6 +348,22 @@ std::string sectionOfDefinition(const Definition &definition,
   return sectionOf(definition.fullPath, structPaths);
 }
 
+// The `Equal` and `NotEqual` an enum gets by default: the enum's declaration in the interface makes them again where it
+// is read, so they are not printed (nor compiled into a library). A helper the enum defines itself has a body.
+bool isGeneratedEnumEqualityHelper(
+    const Definition &definition,
+    const std::unordered_map<std::string, const Definition *> &definitionsByPath) {
+  const std::string name = lastSegment(definition.fullPath);
+  if ((name != "Equal" && name != "NotEqual") || !definition.statements.empty() ||
+      !definition.returnExpr.has_value()) {
+    return false;
+  }
+  const auto parent = definitionsByPath.find(parentDefinitionPath(definition.fullPath));
+  std::string ignoredText;
+  return parent != definitionsByPath.end() &&
+         enumText(*parent->second, "", parent->second->fullPath, ignoredText);
+}
+
 // What the printer adds to a function declaration: the library it is imported from.
 std::string importedWord(const std::string &libraryName) {
   return "imported(" + libraryName + ")";
@@ -638,6 +654,10 @@ bool buildModuleInterface(const Program &program,
     definitions.emplace(entry.first, entry.second);
     definedPaths.insert(entry.first);
   }
+  std::unordered_map<std::string, const Definition *> definitionsByPath;
+  for (const Definition &definition : program.definitions) {
+    definitionsByPath.emplace(definition.fullPath, &definition);
+  }
   for (const Definition &definition : program.definitions) {
     const bool functionBox = isFunctionBoxInstance(definition) || isFunctionBoxMember(definition);
     if (definition.fullPath == entryPath || !definition.templateArgs.empty() ||
@@ -651,6 +671,9 @@ bool buildModuleInterface(const Program &program,
     const auto category = facts.categories.find(definition.fullPath);
     if (category != facts.categories.end() && category->second != "struct" &&
         category->second != "enum" && category->second != "sum") {
+      continue;
+    }
+    if (isGeneratedEnumEqualityHelper(definition, definitionsByPath)) {
       continue;
     }
     Item item;

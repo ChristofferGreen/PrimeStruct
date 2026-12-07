@@ -400,8 +400,9 @@ and no host calls, so it runs on the VM, the native backend and optexe.
 - `ChangeEvent` (`onChange`): `checked`, the new state of a check box, and `index`, the newly selected item of a popup
   or list (-1 when none). Each control sets the field it has.
 
-The enums and `Key` and `Modifiers` compare with `==` and `!=`: they are declared with `generate(Equal, NotEqual)`,
-and `==` on such a struct calls its generated `Equal`, `!=` its generated `NotEqual` (docs/spec/transforms.md). A
+The enums and `Key` and `Modifiers` compare with `==` and `!=`: an enum has the generated `Equal` and `NotEqual` by
+default, the two structs declare `generate(Equal, NotEqual)`, and `==` calls the generated `Equal`, `!=` the
+generated `NotEqual` (docs/spec/transforms.md). A
 `PointerButton` is an enum rather than a sum because its alternatives carry no payload, and an enum entry reads as a
 value (`PointerButton.secondary`) in a comparison, where a sum would need a `pick`. A handler reads:
 

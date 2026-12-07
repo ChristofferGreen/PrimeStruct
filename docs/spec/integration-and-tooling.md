@@ -168,7 +168,8 @@ private-definition diagnostic.
 - an enum in its surface form (`Red = 0i32`, `enum<i64>` for another backing type). Validation rewrites an enum to a
   struct with static entries and keeps no mark of it, so an enum is recognized by its shape (a `value` field and static
   entries of the struct's own type built from integer literals); a struct of that shape prints as an enum, which
-  validates to the same struct;
+  validates to the same struct. The `Equal` and `NotEqual` an enum gets by default are not printed (nor compiled into
+  a library): the enum declaration makes them again where the interface is read;
 - a function as a declaration: `[public, effects(io_out), return<i32>, imported(ui), summary("...")] add([i32] a,
   [i32] b{2i32}) {}`. The return type is the one validation resolved, so a function written without `return<...>`
   prints its inferred type. The effects are the ones the definition declares, sorted: a caller needs the effects a callee declares, and a function that declares none needs nothing of its caller, whatever its body does under the default effects. `mut`

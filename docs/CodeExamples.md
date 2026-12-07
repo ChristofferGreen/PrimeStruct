@@ -550,6 +550,28 @@ Why this is good:
 - The example still teaches that generated reflection owns the comparison contract.
 - The type can keep using `/Pair/Equal(left, right)` when explicit helper spelling is needed.
 
+### Enum Entries Compare Without a Generate
+
+An enum's entries compare with `==` and `!=` as declared; there is no
+`generate(Equal, NotEqual)` to add. Ordering (`<`) stays opt-in.
+
+```prime
+[enum]
+Role {
+  check
+  practice
+}
+
+[bool]
+is_practice([Role] role) {
+  return(role == Role.practice)
+}
+```
+
+Why this is good:
+- A category reads as a value in the comparison, with no helper plumbing.
+- The enum declaration stays a plain list of entries.
+
 ### Concise Local Binding with Labeled Construction
 
 When the initializer already makes the type obvious, prefer the concise local

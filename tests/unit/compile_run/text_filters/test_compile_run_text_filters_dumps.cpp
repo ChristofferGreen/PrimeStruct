@@ -94,7 +94,8 @@ main() {
       "./primec " + quoteShellArg(srcPath) + " --dump-stage ast-semantic > " + quoteShellArg(outPath);
   CHECK(runCommand(dumpCmd) == 0);
   const std::string ast = readFile(outPath);
-  CHECK(ast.find("[struct] /Colors()") != std::string::npos);
+  // An enum compares with `==` and `!=` by default: it becomes a struct that generates Equal and NotEqual.
+  CHECK(ast.find("[struct, generate(Equal, NotEqual)] /Colors()") != std::string::npos);
   CHECK(ast.find("[i32] value{0}") != std::string::npos);
   CHECK(ast.find("Red{/Colors(0)}") != std::string::npos);
   CHECK(ast.find("Green{/Colors(1)}") != std::string::npos);

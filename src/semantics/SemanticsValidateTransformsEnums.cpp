@@ -2,6 +2,7 @@
 
 #include "SemanticsHelpers.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -339,6 +340,43 @@ bool rewriteEnumDefinition(Definition &def, EnumValueMap &enumValues, std::strin
   return true;
 }
 
+// Entries of an enum compare with `==` and `!=` by default: the enum gets the generated `Equal` and `NotEqual`
+// helpers, merged into its own `generate(...)` when it has one. A helper the enum defines itself is kept.
+void addDefaultEnumEquality(Program &program, const EnumValueMap &enumValues) {
+  std::unordered_set<std::string> definedPaths;
+  for (const auto &def : program.definitions) {
+    definedPaths.insert(def.fullPath);
+  }
+  for (auto &def : program.definitions) {
+    if (enumValues.count(def.fullPath) == 0) {
+      continue;
+    }
+    Transform *generate = nullptr;
+    for (auto &transform : def.transforms) {
+      if (transform.name == "generate") {
+        generate = &transform;
+        break;
+      }
+    }
+    for (const char *helper : {"Equal", "NotEqual"}) {
+      if (definedPaths.count(def.fullPath + "/" + helper) > 0) {
+        continue;
+      }
+      if (generate == nullptr) {
+        Transform added;
+        added.name = "generate";
+        added.phase = TransformPhase::Auto;
+        def.transforms.push_back(std::move(added));
+        generate = &def.transforms.back();
+      }
+      if (std::find(generate->arguments.begin(), generate->arguments.end(), helper) ==
+          generate->arguments.end()) {
+        generate->arguments.push_back(helper);
+      }
+    }
+  }
+}
+
 } // namespace
 
 bool rewriteEnumDefinitions(Program &program, std::string &error) {
@@ -348,6 +386,7 @@ bool rewriteEnumDefinitions(Program &program, std::string &error) {
       return false;
     }
   }
+  addDefaultEnumEquality(program, enumValues);
   auto rewriteExpr = [&](auto &self, Expr &expr) -> bool {
     for (auto &arg : expr.mutableArgsSpan()) {
       if (!self(self, arg)) {
