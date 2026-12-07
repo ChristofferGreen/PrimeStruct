@@ -35,7 +35,40 @@ bool isNonOperandKeyword(const TokenTreeNode &node) {
          tok.text == "while" || tok.text == "loop";
 }
 
+// `looksLikeTemplateListClose` for a sequence that starts at `sequenceBegin`: the right operand of a
+// split `a -1` is parsed as a sequence of its own, so the scan for the opening `<` stops there.
+bool looksLikeTemplateListCloseFrom(const std::vector<TokenTreeNode> &nodes,
+                                    std::size_t sequenceBegin,
+                                    std::size_t closeIndex) {
+  if (closeIndex >= nodes.size() || !nodes[closeIndex].isLeaf() ||
+      nodes[closeIndex].token.kind != TokenKind::RAngle) {
+    return false;
+  }
+  int depth = 0;
+  std::size_t pos = closeIndex;
+  while (pos > sequenceBegin) {
+    --pos;
+    if (!nodes[pos].isLeaf()) {
+      continue;
+    }
+    const TokenKind kind = nodes[pos].token.kind;
+    if (kind == TokenKind::RAngle) {
+      ++depth;
+      continue;
+    }
+    if (kind == TokenKind::LAngle) {
+      if (depth == 0) {
+        std::size_t close = 0;
+        return text_filter::looksLikeTemplateList(nodes, pos, &close) && close == closeIndex;
+      }
+      --depth;
+    }
+  }
+  return false;
+}
+
 bool matchBinaryOperator(const std::vector<TokenTreeNode> &nodes,
+                         std::size_t sequenceBegin,
                          std::size_t idx,
                          int lhsEndLine,
                          BinaryOperatorMatch &out) {
@@ -77,7 +110,7 @@ bool matchBinaryOperator(const std::vector<TokenTreeNode> &nodes,
 
   switch (first.kind) {
     case TokenKind::RAngle:
-      if (text_filter::looksLikeTemplateListClose(nodes, idx)) {
+      if (looksLikeTemplateListCloseFrom(nodes, sequenceBegin, idx)) {
         return false;
       }
       out = {"greater_than", 5, false, 1, false, false, first};
@@ -163,134 +196,176 @@ std::vector<TokenTreeNode> buildBinaryCallNodes(const BinaryOperatorMatch &op,
   return result;
 }
 
-bool extendPostfixChain(const std::vector<TokenTreeNode> &nodes,
-                        std::size_t &pos,
-                        std::vector<TokenTreeNode> &operand,
-                        bool &fromParen,
-                        bool pickHead,
-                        bool &tookPickArms,
-                        bool allowTopLevelUnclosed,
-                        std::string &error) {
-  bool afterMember = false;
-  while (pos < nodes.size()) {
-    const TokenTreeNode &next = nodes[pos];
-    if (next.isolated) {
-      break;
+// One parsed expression: a run of sequence nodes, or a binary call of two parsed expressions. The
+// parser records these while it decides where an expression ends, and only takes nodes out of the
+// sequence once the whole expression parsed: a parse that fails leaves every node in place for the
+// fallback.
+struct ExpressionPlanNode {
+  bool isBinary = false;
+  // A run covers the sequence nodes [begin, end).
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  // A run that starts with the right half of a split `-1` or `/b` token uses this token for `begin`.
+  bool hasSplitHead = false;
+  Token splitHead = {};
+  BinaryOperatorMatch op = {};
+  std::size_t lhs = 0;
+  std::size_t rhs = 0;
+};
+
+// Rewrites the binary operators of one node sequence. A group's children are rewritten in place, at
+// most once, the first time a parse needs them; the rewrite depends only on the children, so a
+// group a failed parse already rewrote is kept as it is.
+class OperatorSequenceRewriter {
+public:
+  OperatorSequenceRewriter(std::vector<TokenTreeNode> &nodes, std::string &error)
+      : nodes_(nodes), groupRewritten_(nodes.size(), 0), error_(error) {
+  }
+
+  // Parses the expression at `pos` (the sequence starts at index 0). On success `pos` is past it,
+  // and `takeExpression` returns its rewritten nodes.
+  bool parseExpression(std::size_t &pos, bool allowTopLevelUnclosed) {
+    plan_.clear();
+    int lastLine = 0;
+    return parseExpressionWithPrecedence(pos, 0, 1, allowTopLevelUnclosed, rootPlan_, lastLine);
+  }
+
+  std::vector<TokenTreeNode> takeExpression() {
+    return materialize(rootPlan_);
+  }
+
+  bool rewriteGroupChildrenOnce(std::size_t index) {
+    if (groupRewritten_[index] != 0) {
+      return true;
     }
-    if (next.isLeaf() && next.token.kind == TokenKind::Invalid &&
-        next.token.text == "unterminated block comment") {
-      error = "unterminated block comment";
+    if (!applyOperatorsNodes(nodes_[index].children, error_, true)) {
       return false;
     }
-    if (next.isLeaf() && next.token.kind == TokenKind::Comment) {
-      break;
-    }
-    const Token *prevEnd = lastTokenInNode(operand.back());
-    const Token *nextFirst = firstTokenInNode(next);
-    if (prevEnd == nullptr || nextFirst == nullptr) {
-      break;
-    }
-    const bool adjacent = text_filter::tokensAdjacent(*prevEnd, *nextFirst);
-    const bool sawLineBreak = nextFirst->line != prevEnd->line;
-    if (sawLineBreak &&
-        (next.isGroup(TokenDelimiterKind::Bracket) ||
-         (next.isLeaf() && next.token.kind == TokenKind::LBracket))) {
-      break;
-    }
-    if (!fromParen && next.isLeaf() && next.token.kind == TokenKind::LAngle) {
-      std::size_t closeAngle = 0;
-      if (text_filter::looksLikeTemplateList(nodes, pos, &closeAngle)) {
-        for (std::size_t k = pos; k <= closeAngle; ++k) {
-          operand.push_back(nodes[k]);
+    groupRewritten_[index] = 1;
+    return true;
+  }
+
+private:
+  std::size_t addRun(std::size_t begin, std::size_t end) {
+    ExpressionPlanNode run;
+    run.begin = begin;
+    run.end = end;
+    plan_.push_back(std::move(run));
+    return plan_.size() - 1;
+  }
+
+  // Extends the operand nodes [operandBegin, pos) over postfix calls, indexing, member access,
+  // template arguments and brace construction.
+  bool extendPostfixChain(std::size_t &pos,
+                          bool &fromParen,
+                          bool pickHead,
+                          bool &tookPickArms,
+                          bool allowTopLevelUnclosed) {
+    std::vector<TokenTreeNode> &nodes = nodes_;
+    bool afterMember = false;
+    while (pos < nodes.size()) {
+      const TokenTreeNode &next = nodes[pos];
+      const TokenTreeNode &last = nodes[pos - 1];
+      if (next.isolated) {
+        break;
+      }
+      if (next.isLeaf() && next.token.kind == TokenKind::Invalid &&
+          next.token.text == "unterminated block comment") {
+        error_ = "unterminated block comment";
+        return false;
+      }
+      if (next.isLeaf() && next.token.kind == TokenKind::Comment) {
+        break;
+      }
+      const Token *prevEnd = lastTokenInNode(last);
+      const Token *nextFirst = firstTokenInNode(next);
+      if (prevEnd == nullptr || nextFirst == nullptr) {
+        break;
+      }
+      const bool adjacent = text_filter::tokensAdjacent(*prevEnd, *nextFirst);
+      const bool sawLineBreak = nextFirst->line != prevEnd->line;
+      if (sawLineBreak && (next.isGroup(TokenDelimiterKind::Bracket) ||
+                           (next.isLeaf() && next.token.kind == TokenKind::LBracket))) {
+        break;
+      }
+      if (!fromParen && next.isLeaf() && next.token.kind == TokenKind::LAngle) {
+        std::size_t closeAngle = 0;
+        if (text_filter::looksLikeTemplateList(nodes, pos, &closeAngle)) {
+          pos = closeAngle + 1;
+          afterMember = false;
+          continue;
         }
-        pos = closeAngle + 1;
+      }
+      const bool lastIsParenGroup = last.isGroup(TokenDelimiterKind::Paren);
+      const bool lastIsBracketGroup = last.isGroup(TokenDelimiterKind::Bracket);
+      const bool lastCanConstruct =
+          !fromParen && !lastIsParenGroup && !lastIsBracketGroup && last.isLeaf() &&
+          (last.token.kind == TokenKind::Identifier || last.token.kind == TokenKind::RAngle);
+      if (lastCanConstruct && adjacent && next.isGroup(TokenDelimiterKind::Brace)) {
+        if (!rewriteGroupChildrenOnce(pos)) {
+          return false;
+        }
+        ++pos;
         afterMember = false;
         continue;
       }
-    }
-    const bool lastIsParenGroup = operand.back().isGroup(TokenDelimiterKind::Paren);
-    const bool lastIsBracketGroup = operand.back().isGroup(TokenDelimiterKind::Bracket);
-    const bool lastCanConstruct =
-        !fromParen && !lastIsParenGroup && !lastIsBracketGroup && operand.back().isLeaf() &&
-        (operand.back().token.kind == TokenKind::Identifier ||
-         operand.back().token.kind == TokenKind::RAngle);
-    if (lastCanConstruct && adjacent && next.isGroup(TokenDelimiterKind::Brace)) {
-      TokenTreeNode braceCopy = next;
-      if (!applyOperatorsNodes(braceCopy.children, error, true)) {
+      if (lastCanConstruct && adjacent && next.isLeaf() && next.token.kind == TokenKind::LBrace) {
+        if (allowTopLevelUnclosed) {
+          return false;
+        }
+        error_ = "unterminated brace construction";
         return false;
       }
-      operand.push_back(std::move(braceCopy));
-      ++pos;
-      afterMember = false;
-      continue;
-    }
-    if (lastCanConstruct && adjacent && next.isLeaf() && next.token.kind == TokenKind::LBrace) {
-      if (allowTopLevelUnclosed) {
-        return false;
+      if (adjacent && next.isLeaf() && next.token.kind == TokenKind::Question) {
+        ++pos;
+        fromParen = false;
+        afterMember = false;
+        continue;
       }
-      error = "unterminated brace construction";
-      return false;
-    }
-    if (adjacent && next.isLeaf() && next.token.kind == TokenKind::Question) {
-      operand.push_back(next);
-      ++pos;
-      fromParen = false;
+      const bool prevAllowsDot = lastIsParenGroup || lastIsBracketGroup || afterMember ||
+                                 (last.isLeaf() && (last.token.kind == TokenKind::Identifier ||
+                                                    last.token.kind == TokenKind::Question));
+      if (adjacent && prevAllowsDot && next.isLeaf() && next.token.kind == TokenKind::Dot &&
+          pos + 1 < nodes.size() && !nodes[pos + 1].isolated && nodes[pos + 1].isLeaf() &&
+          nodes[pos + 1].token.kind == TokenKind::Identifier &&
+          !nodes[pos + 1].token.text.empty() && nodes[pos + 1].token.text[0] != '/' &&
+          text_filter::tokensAdjacent(next.token, nodes[pos + 1].token)) {
+        pos += 2;
+        afterMember = true;
+        fromParen = false;
+        continue;
+      }
       afterMember = false;
-      continue;
-    }
-    const bool prevAllowsDot =
-        lastIsParenGroup || lastIsBracketGroup || afterMember ||
-        (operand.back().isLeaf() &&
-         (operand.back().token.kind == TokenKind::Identifier ||
-          operand.back().token.kind == TokenKind::Question));
-    if (adjacent && prevAllowsDot && next.isLeaf() && next.token.kind == TokenKind::Dot &&
-        pos + 1 < nodes.size() && !nodes[pos + 1].isolated && nodes[pos + 1].isLeaf() &&
-        nodes[pos + 1].token.kind == TokenKind::Identifier &&
-        !nodes[pos + 1].token.text.empty() && nodes[pos + 1].token.text[0] != '/' &&
-        text_filter::tokensAdjacent(next.token, nodes[pos + 1].token)) {
-      operand.push_back(next);
-      operand.push_back(nodes[pos + 1]);
-      pos += 2;
-      afterMember = true;
-      fromParen = false;
-      continue;
-    }
-    afterMember = false;
-    const bool canCallParen =
-        !fromParen &&
-        (next.isGroup(TokenDelimiterKind::Paren) ||
-         (next.isLeaf() && next.token.kind == TokenKind::LParen));
-    const bool canIndexBracket =
-        (!fromParen || adjacent) &&
-        (next.isGroup(TokenDelimiterKind::Bracket) ||
-         (next.isLeaf() && next.token.kind == TokenKind::LBracket));
-    if (canCallParen || canIndexBracket) {
-      const bool isParen =
-          next.isGroup(TokenDelimiterKind::Paren) ||
-          (next.isLeaf() && next.token.kind == TokenKind::LParen);
+      const bool canCallParen =
+          !fromParen && (next.isGroup(TokenDelimiterKind::Paren) ||
+                         (next.isLeaf() && next.token.kind == TokenKind::LParen));
+      const bool canIndexBracket =
+          (!fromParen || adjacent) && (next.isGroup(TokenDelimiterKind::Bracket) ||
+                                       (next.isLeaf() && next.token.kind == TokenKind::LBracket));
+      if (!canCallParen && !canIndexBracket) {
+        break;
+      }
+      const bool isParen = next.isGroup(TokenDelimiterKind::Paren) ||
+                           (next.isLeaf() && next.token.kind == TokenKind::LParen);
       if (next.isLeaf()) {
         if (allowTopLevelUnclosed) {
           return false;
         }
-        error = isParen ? "unterminated call arguments" : "unterminated index expression";
+        error_ = isParen ? "unterminated call arguments" : "unterminated index expression";
         return false;
       }
-      TokenTreeNode groupCopy = next;
-      if (!applyOperatorsNodes(groupCopy.children, error, true)) {
+      if (!rewriteGroupChildrenOnce(pos)) {
         return false;
       }
-      operand.push_back(std::move(groupCopy));
       ++pos;
       fromParen = false;
       if (pickHead && isParen && !tookPickArms) {
         tookPickArms = true;
         if (pos < nodes.size() && !nodes[pos].isolated) {
           if (nodes[pos].isGroup(TokenDelimiterKind::Brace)) {
-            TokenTreeNode armsCopy = nodes[pos];
-            if (!applyOperatorsNodes(armsCopy.children, error, true)) {
+            if (!rewriteGroupChildrenOnce(pos)) {
               return false;
             }
-            operand.push_back(std::move(armsCopy));
             ++pos;
             break;
           }
@@ -298,152 +373,174 @@ bool extendPostfixChain(const std::vector<TokenTreeNode> &nodes,
             if (allowTopLevelUnclosed) {
               return false;
             }
-            error = "unterminated pick arms";
+            error_ = "unterminated pick arms";
             return false;
           }
         }
       }
-      continue;
     }
-    break;
+    return true;
   }
-  return true;
-}
 
-bool parsePrimaryExpression(const std::vector<TokenTreeNode> &nodes,
-                            std::size_t &pos,
-                            std::vector<TokenTreeNode> &out,
-                            std::string &error,
-                            bool allowTopLevelUnclosed) {
-  if (pos >= nodes.size() || nodes[pos].isolated) {
-    return false;
-  }
-  const TokenTreeNode &first = nodes[pos];
-  if (first.isLeaf()) {
-    if (first.token.kind == TokenKind::Invalid &&
-        first.token.text == "unterminated block comment") {
-      error = "unterminated block comment";
+  bool parsePrimaryExpression(std::size_t &pos,
+                              bool allowTopLevelUnclosed,
+                              std::size_t &planOut,
+                              int &lastLineOut) {
+    if (pos >= nodes_.size() || nodes_[pos].isolated) {
       return false;
     }
-    if (first.token.kind == TokenKind::String || first.token.kind == TokenKind::Number) {
-      out.clear();
-      out.push_back(first);
-      ++pos;
-      return true;
-    }
-    if (first.token.kind == TokenKind::LParen) {
-      if (!allowTopLevelUnclosed) {
-        error = "unterminated parenthesis";
-      }
-      return false;
-    }
-    if (first.token.kind != TokenKind::Identifier) {
-      return false;
-    }
-    std::vector<TokenTreeNode> operand;
-    operand.push_back(first);
+    const TokenTreeNode &first = nodes_[pos];
     std::size_t scanPos = pos + 1;
     bool fromParen = false;
-    bool tookPickArms = false;
-    const bool pickHead = (first.token.text == "pick");
-    if (!extendPostfixChain(nodes,
-                            scanPos,
-                            operand,
-                            fromParen,
-                            pickHead,
-                            tookPickArms,
-                            allowTopLevelUnclosed,
-                            error)) {
-      return false;
-    }
-    out = std::move(operand);
-    pos = scanPos;
-    return true;
-  }
-
-  if (first.isGroup(TokenDelimiterKind::Paren)) {
-    TokenTreeNode parenCopy = first;
-    if (!applyOperatorsNodes(parenCopy.children, error, true)) {
-      return false;
-    }
-    std::vector<TokenTreeNode> operand;
-    operand.push_back(std::move(parenCopy));
-    std::size_t scanPos = pos + 1;
-    bool fromParen = true;
-    bool tookPickArms = false;
-    if (!extendPostfixChain(nodes,
-                            scanPos,
-                            operand,
-                            fromParen,
-                            false,
-                            tookPickArms,
-                            allowTopLevelUnclosed,
-                            error)) {
-      return false;
-    }
-    out = std::move(operand);
-    pos = scanPos;
-    return true;
-  }
-
-  return false;
-}
-
-bool parseExpressionWithPrecedence(const std::vector<TokenTreeNode> &nodes,
-                                   std::size_t &pos,
-                                   int minPrec,
-                                   std::vector<TokenTreeNode> &out,
-                                   std::string &error,
-                                   bool allowTopLevelUnclosed) {
-  std::size_t scanPos = pos;
-  std::vector<TokenTreeNode> left;
-  if (!parsePrimaryExpression(nodes, scanPos, left, error, allowTopLevelUnclosed)) {
-    return false;
-  }
-
-  while (scanPos < nodes.size()) {
-    const Token *lhsEndTok = lastTokenInNodes(left);
-    const int lhsEndLine = lhsEndTok != nullptr ? lhsEndTok->line : 0;
-    BinaryOperatorMatch op;
-    if (!matchBinaryOperator(nodes, scanPos, lhsEndLine, op) || op.precedence < minPrec) {
-      break;
-    }
-
-    const int nextMin = op.precedence + (op.rightAssociative ? 0 : 1);
-    std::vector<TokenTreeNode> right;
-    if (op.splitsNegativeLiteral || op.splitsSlashIdentifier) {
-      const Token &orig = nodes[scanPos].token;
-      Token rhsTok = orig;
-      rhsTok.kind = op.splitsNegativeLiteral ? TokenKind::Number : TokenKind::Identifier;
-      rhsTok.text = orig.text.substr(1);
-      rhsTok.column = orig.column + 1;
-      rhsTok.span.start = orig.span.start + 1u;
-      std::vector<TokenTreeNode> syntheticNodes;
-      syntheticNodes.reserve(1 + nodes.size() - (scanPos + 1));
-      syntheticNodes.push_back(makeLeafNode(std::move(rhsTok)));
-      for (std::size_t k = scanPos + 1; k < nodes.size(); ++k) {
-        syntheticNodes.push_back(nodes[k]);
-      }
-      std::size_t synthPos = 0;
-      if (!parseExpressionWithPrecedence(syntheticNodes, synthPos, nextMin, right, error, false)) {
+    bool pickHead = false;
+    if (first.isLeaf()) {
+      if (first.token.kind == TokenKind::Invalid &&
+          first.token.text == "unterminated block comment") {
+        error_ = "unterminated block comment";
         return false;
       }
-      scanPos += synthPos;
+      if (first.token.kind == TokenKind::String || first.token.kind == TokenKind::Number) {
+        planOut = addRun(pos, scanPos);
+        lastLineOut = first.token.line;
+        pos = scanPos;
+        return true;
+      }
+      if (first.token.kind == TokenKind::LParen) {
+        if (!allowTopLevelUnclosed) {
+          error_ = "unterminated parenthesis";
+        }
+        return false;
+      }
+      if (first.token.kind != TokenKind::Identifier) {
+        return false;
+      }
+      pickHead = first.token.text == "pick";
+    } else if (first.isGroup(TokenDelimiterKind::Paren)) {
+      if (!rewriteGroupChildrenOnce(pos)) {
+        return false;
+      }
+      fromParen = true;
     } else {
-      std::size_t rhsPos = scanPos + op.consumedNodes;
-      if (!parseExpressionWithPrecedence(nodes, rhsPos, nextMin, right, error, false)) {
-        return false;
-      }
-      scanPos = rhsPos;
+      return false;
     }
-
-    left = buildBinaryCallNodes(op, std::move(left), std::move(right));
+    bool tookPickArms = false;
+    if (!extendPostfixChain(scanPos, fromParen, pickHead, tookPickArms, allowTopLevelUnclosed)) {
+      return false;
+    }
+    planOut = addRun(pos, scanPos);
+    lastLineOut = lastTokenInNode(nodes_[scanPos - 1])->line;
+    pos = scanPos;
+    return true;
   }
 
-  out = std::move(left);
-  pos = scanPos;
-  return true;
-}
+  // Parses the right operand of a `a -1` or `a /b` split: the token at `splitPos` loses its first
+  // character for the parse (and the result), and is put back afterwards.
+  bool parseSplitRightOperand(std::size_t &splitPos,
+                              const BinaryOperatorMatch &op,
+                              int minPrec,
+                              std::size_t &planOut,
+                              int &lastLineOut) {
+    const std::size_t slot = splitPos;
+    Token rhsTok = nodes_[slot].token;
+    rhsTok.kind = op.splitsNegativeLiteral ? TokenKind::Number : TokenKind::Identifier;
+    rhsTok.text = rhsTok.text.substr(1);
+    rhsTok.column += 1;
+    rhsTok.span.start += 1u;
+    Token original = std::exchange(nodes_[slot].token, std::move(rhsTok));
+    // The right operand is parsed as its own sequence starting at the split token.
+    const bool parsed =
+        parseExpressionWithPrecedence(splitPos, slot, minPrec, false, planOut, lastLineOut);
+    if (parsed) {
+      std::size_t leftmost = planOut;
+      while (plan_[leftmost].isBinary) {
+        leftmost = plan_[leftmost].lhs;
+      }
+      plan_[leftmost].hasSplitHead = true;
+      plan_[leftmost].splitHead = nodes_[slot].token;
+    }
+    nodes_[slot].token = std::move(original);
+    return parsed;
+  }
+
+  bool parseExpressionWithPrecedence(std::size_t &pos,
+                                     std::size_t sequenceBegin,
+                                     int minPrec,
+                                     bool allowTopLevelUnclosed,
+                                     std::size_t &planOut,
+                                     int &lastLineOut) {
+    std::size_t scanPos = pos;
+    std::size_t left = 0;
+    int leftLastLine = 0;
+    if (!parsePrimaryExpression(scanPos, allowTopLevelUnclosed, left, leftLastLine)) {
+      return false;
+    }
+
+    while (scanPos < nodes_.size()) {
+      BinaryOperatorMatch op;
+      if (!matchBinaryOperator(nodes_, sequenceBegin, scanPos, leftLastLine, op) ||
+          op.precedence < minPrec) {
+        break;
+      }
+      const int nextMin = op.precedence + (op.rightAssociative ? 0 : 1);
+      std::size_t right = 0;
+      int rightLastLine = 0;
+      if (op.splitsNegativeLiteral || op.splitsSlashIdentifier) {
+        if (!parseSplitRightOperand(scanPos, op, nextMin, right, rightLastLine)) {
+          return false;
+        }
+      } else {
+        std::size_t rhsPos = scanPos + op.consumedNodes;
+        if (!parseExpressionWithPrecedence(
+                rhsPos, sequenceBegin, nextMin, false, right, rightLastLine)) {
+          return false;
+        }
+        scanPos = rhsPos;
+      }
+      ExpressionPlanNode binary;
+      binary.isBinary = true;
+      binary.op = std::move(op);
+      binary.lhs = left;
+      binary.rhs = right;
+      plan_.push_back(std::move(binary));
+      left = plan_.size() - 1;
+      leftLastLine = rightLastLine;
+    }
+
+    planOut = left;
+    lastLineOut = leftLastLine;
+    pos = scanPos;
+    return true;
+  }
+
+  // Takes the nodes of a parsed expression out of the sequence. Groups are moved; leaves are copied,
+  // because later parses of this sequence look back at them (`looksLikeTemplateListCloseFrom`).
+  std::vector<TokenTreeNode> materialize(std::size_t planIndex) {
+    ExpressionPlanNode &plan = plan_[planIndex];
+    if (plan.isBinary) {
+      std::vector<TokenTreeNode> lhsNodes = materialize(plan.lhs);
+      std::vector<TokenTreeNode> rhsNodes = materialize(plan.rhs);
+      return buildBinaryCallNodes(plan_[planIndex].op, std::move(lhsNodes), std::move(rhsNodes));
+    }
+    std::vector<TokenTreeNode> run;
+    run.reserve(plan.end - plan.begin);
+    for (std::size_t k = plan.begin; k < plan.end; ++k) {
+      if (k == plan.begin && plan.hasSplitHead) {
+        run.push_back(makeLeafNode(std::move(plan.splitHead)));
+      } else if (nodes_[k].isGroup()) {
+        run.push_back(std::move(nodes_[k]));
+      } else {
+        run.push_back(nodes_[k]);
+      }
+    }
+    return run;
+  }
+
+  std::vector<TokenTreeNode> &nodes_;
+  std::vector<char> groupRewritten_;
+  std::vector<ExpressionPlanNode> plan_;
+  std::size_t rootPlan_ = 0;
+  std::string &error_;
+};
 
 } // namespace
 
@@ -453,6 +550,7 @@ bool applyOperatorsNodes(std::vector<TokenTreeNode> &nodes,
   error.clear();
   std::vector<TokenTreeNode> out;
   out.reserve(nodes.size());
+  OperatorSequenceRewriter rewriter(nodes, error);
 
   std::size_t i = 0;
   while (i < nodes.size()) {
@@ -525,9 +623,8 @@ bool applyOperatorsNodes(std::vector<TokenTreeNode> &nodes,
     }
 
     std::size_t exprPos = i;
-    std::vector<TokenTreeNode> rewritten;
-    if (parseExpressionWithPrecedence(nodes, exprPos, 1, rewritten, error, allowTopLevelUnclosed)) {
-      for (TokenTreeNode &node : rewritten) {
+    if (rewriter.parseExpression(exprPos, allowTopLevelUnclosed)) {
+      for (TokenTreeNode &node : rewriter.takeExpression()) {
         out.push_back(std::move(node));
       }
       i = exprPos;
@@ -537,18 +634,17 @@ bool applyOperatorsNodes(std::vector<TokenTreeNode> &nodes,
       return false;
     }
     if (nodes[i].isGroup()) {
-      TokenTreeNode group = std::move(nodes[i]);
-      if (!applyOperatorsNodes(group.children, error, true)) {
+      if (!rewriter.rewriteGroupChildrenOnce(i)) {
         return false;
       }
-      out.push_back(std::move(group));
-      ++i;
-      continue;
     }
     out.push_back(std::move(nodes[i]));
     ++i;
   }
 
+  // A rewritten sequence is usually shorter than its input (`a + b` becomes `plus(a, b)`); the filtered
+  // tree stays alive until it is flattened, so it should not keep the input's capacity.
+  out.shrink_to_fit();
   nodes = std::move(out);
   return true;
 }

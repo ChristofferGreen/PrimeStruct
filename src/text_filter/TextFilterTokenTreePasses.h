@@ -30,7 +30,8 @@ bool applyOperatorsNodes(std::vector<TokenTreeNode> &nodes,
 bool applyAppendOperatorsNodes(std::vector<TokenTreeNode> &nodes,
                                std::string &error);
 
-bool applyPerEnvelopeNodes(const std::vector<TokenTreeNode> &input,
+// Applies `filters` per envelope; consumes `input` (its groups are left without children).
+bool applyPerEnvelopeNodes(std::vector<TokenTreeNode> &input,
                            std::vector<TokenTreeNode> &output,
                            std::string &error,
                            const std::vector<std::string> &filters,

@@ -48,6 +48,12 @@ public:
                       TokenTree &output,
                       std::string &error,
                       const TextFilterOptions &options = {}) const;
+  // The same, taking `input` apart as it goes so that the input and output trees are not both alive
+  // in full; `input` is left unspecified.
+  bool applyTokenTree(TokenTree &&input,
+                      TokenTree &output,
+                      std::string &error,
+                      const TextFilterOptions &options = {}) const;
 };
 
 } // namespace primec

@@ -225,7 +225,8 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
-| TODO-6903 | The token-tree operator pass copies each nested group once per nesting level and the rest of a sequence per split literal | ready | semantic-memory |
+| TODO-6908 | The operator text filter loops forever on an `import<` without its closing `>` | ready | semantic-memory |
+| TODO-6909 | `math_vector` `pre_ast` peak RSS stays at 6.2 to 6.6 MB after the token-tree filter copies were removed | ready | semantic-memory |
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 
 ### Ready Now
@@ -1628,20 +1629,28 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
 
-- [~] TODO-6903: The token-tree operator pass copies each nested group once per nesting level and the rest of a sequence per split literal
+- [ ] TODO-6908: The operator text filter loops forever on an `import<` without its closing `>`
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-aee11aff1ddf6fe48), 2026-12-07
   - created_at: 2026-12-07
   - parallel_track: semantic-memory
-  - scope: After the 2026-12-07 token-tree memory fix the text filter's heap peak for one stdlib module is still about 18 to 25 times the string filter it replaced (measured with `TextFilterPipeline::apply` on `stdlib/std/math/vector.prime`, 9,241 bytes: 835,712 bytes over the starting heap, against 46,816 for the string filter at `3ddb16a69`; `matrix.prime`: 1,248,400 against 49,472). The "operators" round alone adds about 400 KB for `matrix.prime`: `parsePrimaryExpression` and `extendPostfixChain` (`src/text_filter/TextFilterOperators.cpp`) deep-copy each paren, bracket and brace group (`parenCopy`, `groupCopy`, `braceCopy`, `armsCopy`) before rewriting its children, so a group nested `d` deep is alive in `d` copies at once, and a failed expression parse throws the rewritten copy away and rewrites the group again from the original. `parseExpressionWithPrecedence` copies the whole rest of the sequence into `syntheticNodes` for every `a -1` or `a /b` split, which is quadratic in a long sequence. The envelope pass also keeps the input tree and the output tree alive together. Make the passes consume their input (move nodes, rewrite each group once) instead of copying.
-  - repro: build a harness that calls `primec::TextFilterPipeline().apply` on `stdlib/std/math/matrix.prime` with a counting global `operator new`, and compare the peak live heap with `enabledFilters = {"collections", "implicit-utf8"}` against the default filters; `primec benchmarks/semantic_memory/fixtures/math_vector.prime --entry /bench/main --dump-stage pre_ast` under `/usr/bin/time -l` shows the process cost (6.55 MB peak RSS after that fix, 5.23 MB at `3ddb16a69`).
+  - scope: `applyOperatorsNodes` (`src/text_filter/TextFilterOperators.cpp`) copies an import directive up to `findImportDirectiveEnd`, which returns the start index when no `>` follows; `i = importEnd` then never advances and the loop spins. The unary pass already guards this with `importEnd > i`. `primec` is shielded because the import resolver reports "unterminated import<...> directive" first, but any direct `TextFilterPipeline` user (tests, tools) hangs.
+  - repro: `primec::TextFilterPipeline().apply("import<\"./tra", out, error)` never returns (found while comparing truncated `.prime` files, e.g. the first 13 bytes of `examples/4.Transforms/trace_calls_consumer.prime`).
   - acceptance:
-    - the filtered text and flattened tokens of every tracked `.prime` file are byte-identical before and after (default filters, and with `implicit-i32` added)
-    - peak live heap of the filter on `stdlib/std/math/matrix.prime` at most twice the size of its initial token tree
+    - the call above returns, with output equal to the input or a diagnostic
+    - a unit test covers it
+  - stop_rule: the operator-pass import guard only.
+
+- [ ] TODO-6909: `math_vector` `pre_ast` peak RSS stays at 6.2 to 6.6 MB after the token-tree filter copies were removed
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - parallel_track: semantic-memory
+  - scope: TODO-6903 cut the filter heap peak on `stdlib/std/math/matrix.prime` from 1.30 MB to 0.67 MB, but `primec benchmarks/semantic_memory/fixtures/math_vector.prime --entry /bench/main --dump-stage pre_ast` peaks at 6.19 to 6.60 MB RSS (6.46 to 6.88 MB before), against 5.23 MB at `3ddb16a69` (string filter). Find what holds the rest of the high-water mark (filtered trees of the lazily imported modules, the kept `pre_ast` tree, malloc retention) and cut it.
+  - repro: the command above under `/usr/bin/time -l`, release build.
+  - acceptance:
     - `math_vector` `pre_ast` peak RSS at most 5.5 MB in release
-    - `math_vector` semantic-product worst peak back under its soft budget (13,125,000 in `benchmarks/semantic_memory_budget_policy.json`; the 2026-12-07 gate measured 13,303,808, so two such runs in a three-run history window fail the sustained-regression check)
-  - stop_rule: copy removal in the token-tree text-filter passes only; no change to what the filters rewrite.
+  - stop_rule: pre-parse stage memory only; no change to filter output.
 
 - [ ] TODO-6871: Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
   - owner: ai

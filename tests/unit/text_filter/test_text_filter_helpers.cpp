@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 TEST_SUITE_BEGIN("primestruct.text_filters.helpers");
@@ -363,6 +364,16 @@ TEST_CASE("token tree same-line and cross-line slash division rules") {
 
   CHECK(pipeline.apply("main(){\n  foo()\n  /bar()\n}\n", output, error));
   CHECK(output.find("divide") == std::string::npos);
+
+  // A split literal's right operand can split again, and follows a rewritten paren group.
+  CHECK(pipeline.apply("main(){ return(a -1 -2) }\n", output, error));
+  CHECK(output == "main(){ return(minus(minus(a, 1), 2)) }\n");
+  CHECK(pipeline.apply("main(){ x = (y + 1) -2 }\n", output, error));
+  CHECK(output == "main(){ assign(x, minus(plus(y, 1), 2)) }\n");
+  // A failed expression parse keeps the groups it rewrote: `= [e]` has no right operand, so the call
+  // and index groups are rewritten once and then kept as they are.
+  CHECK(pipeline.apply("main(){ foo(a + b)[c * d] = [e] }\n", output, error));
+  CHECK(output == "main(){ foo(plus(a, b))[multiply(c, d)] = [e] }\n");
 }
 
 TEST_CASE("token tree pipeline clears transient isolation flags") {
@@ -381,6 +392,23 @@ TEST_CASE("token tree pipeline clears transient isolation flags") {
         }
       };
   verifyClean(tree.nodes);
+
+  // Filtering a tree it may take apart gives the same tree as filtering a tree it must keep.
+  const primec::TokenTree source =
+      parseSourceTree("main(){ [operators] foo(a + b, -c)[i -1] = pick(x){ y = !z } }\n");
+  primec::TokenTree fromConst;
+  REQUIRE(pipeline.applyTokenTree(source, fromConst, error));
+  primec::TokenTree consumed = source;
+  primec::TokenTree fromMoved;
+  REQUIRE(pipeline.applyTokenTree(std::move(consumed), fromMoved, error));
+  const std::vector<primec::Token> constTokens = primec::flattenTokenTree(fromConst);
+  const std::vector<primec::Token> movedTokens = primec::flattenTokenTree(fromMoved);
+  REQUIRE(constTokens.size() == movedTokens.size());
+  for (std::size_t i = 0; i < constTokens.size(); ++i) {
+    CHECK(constTokens[i].text == movedTokens[i].text);
+    CHECK(constTokens[i].span.start == movedTokens[i].span.start);
+  }
+  CHECK(primec::formatTokenTree(fromMoved) == primec::formatTokenTree(fromConst));
 }
 
 TEST_SUITE_END();

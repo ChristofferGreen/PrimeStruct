@@ -102,7 +102,9 @@ void emitUnaryCall(const char *callName,
   out.push_back(std::move(group));
 }
 
-bool extendPostfixOperandChain(const std::vector<TokenTreeNode> &nodes,
+// Moves the postfix chain that continues `operand` out of `nodes`; once a rewrite has an operand it
+// always completes, so the moved nodes are never read again.
+bool extendPostfixOperandChain(std::vector<TokenTreeNode> &nodes,
                                std::size_t &index,
                                std::vector<TokenTreeNode> &operand,
                                bool allowBraceConstruction,
@@ -124,26 +126,26 @@ bool extendPostfixOperandChain(const std::vector<TokenTreeNode> &nodes,
       if (next.delimiter == TokenDelimiterKind::Paren ||
           next.delimiter == TokenDelimiterKind::Bracket ||
           (allowBraceConstruction && next.delimiter == TokenDelimiterKind::Brace)) {
-        TokenTreeNode copy = next;
-        if (!applyUnaryOperatorsNodes(copy.children, error)) {
+        TokenTreeNode group = std::move(nodes[index]);
+        if (!applyUnaryOperatorsNodes(group.children, error)) {
           return false;
         }
-        operand.push_back(std::move(copy));
+        operand.push_back(std::move(group));
         ++index;
         continue;
       }
       break;
     }
     if (next.token.kind == TokenKind::Question) {
-      operand.push_back(next);
+      operand.push_back(std::move(nodes[index]));
       ++index;
       continue;
     }
     if (next.token.kind == TokenKind::Dot && index + 1 < nodes.size() &&
         nodes[index + 1].isLeaf() && nodes[index + 1].token.kind == TokenKind::Identifier &&
         text_filter::tokensAdjacent(next.token, nodes[index + 1].token)) {
-      operand.push_back(next);
-      operand.push_back(nodes[index + 1]);
+      operand.push_back(std::move(nodes[index]));
+      operand.push_back(std::move(nodes[index + 1]));
       index += 2;
       continue;
     }
@@ -151,7 +153,7 @@ bool extendPostfixOperandChain(const std::vector<TokenTreeNode> &nodes,
       std::size_t closeAngle = 0;
       if (text_filter::looksLikeTemplateList(nodes, index, &closeAngle)) {
         for (std::size_t k = index; k <= closeAngle; ++k) {
-          operand.push_back(nodes[k]);
+          operand.push_back(std::move(nodes[k]));
         }
         index = closeAngle + 1;
         continue;
@@ -230,7 +232,7 @@ bool popLeftMutationOperand(std::vector<TokenTreeNode> &out,
   return true;
 }
 
-bool tryRewriteMutation(const std::vector<TokenTreeNode> &nodes,
+bool tryRewriteMutation(std::vector<TokenTreeNode> &nodes,
                         std::size_t &index,
                         std::vector<TokenTreeNode> &out,
                         TokenKind opKind,
@@ -250,7 +252,7 @@ bool tryRewriteMutation(const std::vector<TokenTreeNode> &nodes,
     if (index + 2 >= nodes.size() || nodes[index + 2].isolated) {
       return false;
     }
-    const TokenTreeNode &rightNode = nodes[index + 2];
+    TokenTreeNode &rightNode = nodes[index + 2];
     const Token *rightFirst = firstTokenInNode(rightNode);
     if (rightFirst == nullptr || !text_filter::tokensAdjacent(op2, *rightFirst)) {
       return false;
@@ -258,11 +260,11 @@ bool tryRewriteMutation(const std::vector<TokenTreeNode> &nodes,
     if (rightNode.isGroup(TokenDelimiterKind::Paren)) {
       std::size_t afterGroup = index + 3;
       std::vector<TokenTreeNode> chain;
-      TokenTreeNode parenCopy = rightNode;
-      if (!applyUnaryOperatorsNodes(parenCopy.children, error)) {
+      TokenTreeNode paren = std::move(rightNode);
+      if (!applyUnaryOperatorsNodes(paren.children, error)) {
         return false;
       }
-      chain.push_back(std::move(parenCopy));
+      chain.push_back(std::move(paren));
       if (!extendPostfixOperandChain(nodes, afterGroup, chain, false, error)) {
         return false;
       }
@@ -286,7 +288,7 @@ bool tryRewriteMutation(const std::vector<TokenTreeNode> &nodes,
       return false;
     }
     std::vector<TokenTreeNode> operand;
-    operand.push_back(rightNode);
+    operand.push_back(std::move(rightNode));
     std::size_t afterOperand = index + 3;
     if (!extendPostfixOperandChain(nodes, afterOperand, operand, false, error)) {
       return false;
@@ -324,7 +326,7 @@ bool tryRewriteMutation(const std::vector<TokenTreeNode> &nodes,
   return true;
 }
 
-bool tryRewriteNot(const std::vector<TokenTreeNode> &nodes,
+bool tryRewriteNot(std::vector<TokenTreeNode> &nodes,
                    std::size_t &index,
                    std::vector<TokenTreeNode> &out,
                    std::string &error) {
@@ -367,6 +369,8 @@ bool tryRewriteNot(const std::vector<TokenTreeNode> &nodes,
 
   std::vector<TokenTreeNode> operand;
   std::size_t afterOperand = rightStart;
+  // The end of the last source node of the operand, read before the operand loses its outer parens.
+  std::uint32_t operandSourceEnd = 0;
   if (nodes[rightStart].isLeaf() && nodes[rightStart].token.kind == TokenKind::Minus) {
     if (rightStart + 1 >= nodes.size() || nodes[rightStart + 1].isolated) {
       return false;
@@ -382,17 +386,18 @@ bool tryRewriteNot(const std::vector<TokenTreeNode> &nodes,
     std::vector<TokenTreeNode> innerSlice;
     afterOperand = rightStart + 2;
     if (nodes[rightStart + 1].isGroup(TokenDelimiterKind::Paren)) {
-      TokenTreeNode parenCopy = nodes[rightStart + 1];
-      if (!applyUnaryOperatorsNodes(parenCopy.children, error)) {
+      TokenTreeNode paren = std::move(nodes[rightStart + 1]);
+      if (!applyUnaryOperatorsNodes(paren.children, error)) {
         return false;
       }
-      innerSlice.push_back(std::move(parenCopy));
+      innerSlice.push_back(std::move(paren));
     } else {
-      innerSlice.push_back(nodes[rightStart + 1]);
+      innerSlice.push_back(std::move(nodes[rightStart + 1]));
     }
     if (!extendPostfixOperandChain(nodes, afterOperand, innerSlice, true, error)) {
       return false;
     }
+    operandSourceEnd = lastTokenInNode(innerSlice.back())->span.end;
     const Token *innerEnd = lastTokenInNodes(innerSlice);
     const std::uint32_t negateEnd =
         innerEnd != nullptr ? innerEnd->span.end : nodes[rightStart].token.span.end;
@@ -408,27 +413,26 @@ bool tryRewriteNot(const std::vector<TokenTreeNode> &nodes,
       return false;
     }
     if (nodes[rightStart].isGroup()) {
-      TokenTreeNode groupCopy = nodes[rightStart];
-      if (!applyUnaryOperatorsNodes(groupCopy.children, error)) {
+      TokenTreeNode group = std::move(nodes[rightStart]);
+      if (!applyUnaryOperatorsNodes(group.children, error)) {
         return false;
       }
-      operand.push_back(std::move(groupCopy));
+      operand.push_back(std::move(group));
     } else {
-      operand.push_back(nodes[rightStart]);
+      operand.push_back(std::move(nodes[rightStart]));
     }
     afterOperand = rightStart + 1;
     if (!extendPostfixOperandChain(nodes, afterOperand, operand, true, error)) {
       return false;
     }
+    operandSourceEnd = lastTokenInNode(operand.back())->span.end;
     operand = text_filter::stripOuterParenGroup(std::move(operand));
   }
 
   const Token *endTok = lastTokenInNodes(operand);
   std::uint32_t rawEnd = endTok != nullptr ? endTok->span.end : lastBang.span.end;
   if (rightStart < afterOperand) {
-    if (const Token *origEnd = lastTokenInNode(nodes[afterOperand - 1])) {
-      rawEnd = std::max(rawEnd, origEnd->span.end);
-    }
+    rawEnd = std::max(rawEnd, operandSourceEnd);
   }
   std::vector<TokenTreeNode> wrapped = std::move(operand);
   for (std::size_t k = bangEnd + 1; k > index; --k) {
@@ -444,7 +448,7 @@ bool tryRewriteNot(const std::vector<TokenTreeNode> &nodes,
   return true;
 }
 
-bool tryRewriteSimplePrefix(const std::vector<TokenTreeNode> &nodes,
+bool tryRewriteSimplePrefix(std::vector<TokenTreeNode> &nodes,
                             std::size_t &index,
                             std::vector<TokenTreeNode> &out,
                             TokenKind opKind,
@@ -470,18 +474,18 @@ bool tryRewriteSimplePrefix(const std::vector<TokenTreeNode> &nodes,
       nodes[index + 1].isolated) {
     return false;
   }
-  const TokenTreeNode &right = nodes[index + 1];
+  TokenTreeNode &right = nodes[index + 1];
   const Token *rightFirst = firstTokenInNode(right);
   if (rightFirst == nullptr || !text_filter::tokensAdjacent(opTok, *rightFirst)) {
     return false;
   }
   if (right.isGroup(TokenDelimiterKind::Paren)) {
     std::vector<TokenTreeNode> chain;
-    TokenTreeNode parenCopy = right;
-    if (!applyUnaryOperatorsNodes(parenCopy.children, error)) {
+    TokenTreeNode paren = std::move(right);
+    if (!applyUnaryOperatorsNodes(paren.children, error)) {
       return false;
     }
-    chain.push_back(std::move(parenCopy));
+    chain.push_back(std::move(paren));
     std::size_t afterOperand = index + 2;
     if (!extendPostfixOperandChain(nodes, afterOperand, chain, false, error)) {
       return false;
@@ -511,7 +515,7 @@ bool tryRewriteSimplePrefix(const std::vector<TokenTreeNode> &nodes,
     return false;
   }
   std::vector<TokenTreeNode> operand;
-  operand.push_back(right);
+  operand.push_back(std::move(right));
   std::size_t afterOperand = index + 2;
   if (!extendPostfixOperandChain(nodes, afterOperand, operand, true, error)) {
     return false;

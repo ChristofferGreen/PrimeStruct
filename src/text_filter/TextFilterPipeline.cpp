@@ -3,15 +3,25 @@
 #include "TextFilterTokenTreePasses.h"
 #include "primec/frontend/Lexer.h"
 
+#include <utility>
+
 namespace primec {
 
 bool TextFilterPipeline::applyTokenTree(const TokenTree &input,
                                         TokenTree &output,
                                         std::string &error,
                                         const TextFilterOptions &options) const {
+  TokenTree inputCopy = input;
+  return applyTokenTree(std::move(inputCopy), output, error, options);
+}
+
+bool TextFilterPipeline::applyTokenTree(TokenTree &&input,
+                                        TokenTree &output,
+                                        std::string &error,
+                                        const TextFilterOptions &options) const {
   error.clear();
   if (options.enabledFilters.empty() && options.rules.empty() && !options.allowEnvelopeTransforms) {
-    output = input;
+    output = std::move(input);
     return true;
   }
   return text_filter_detail::applyPerEnvelopeNodes(input.nodes,
@@ -39,7 +49,7 @@ bool TextFilterPipeline::applyToTokenTree(const std::string &input,
       return false;
     }
   }
-  return applyTokenTree(initialTree, output, error, options);
+  return applyTokenTree(std::move(initialTree), output, error, options);
 }
 
 bool TextFilterPipeline::apply(const std::string &input,

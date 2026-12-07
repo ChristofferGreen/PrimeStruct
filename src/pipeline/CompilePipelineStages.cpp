@@ -422,7 +422,8 @@ bool runCompilePipelineTransformStage(
   textOptions.rules = options.textTransformRules;
   textOptions.allowEnvelopeTransforms = options.allowEnvelopeTextTransforms;
 
-  if (!textPipeline.applyTokenTree(initialTree, out.tokenTree, error, textOptions)) {
+  // The filter takes the initial tree apart as it builds the filtered one.
+  if (!textPipeline.applyTokenTree(std::move(initialTree), out.tokenTree, error, textOptions)) {
     diagnosticSink.setSummary(error);
     return false;
   }
