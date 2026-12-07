@@ -3023,6 +3023,7 @@ are left unarchived.
 | TODO-6903 | The token-tree operator pass copies each nested group once per nesting level and the rest of a sequence per... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6904 | A typed answer to a slot frame stops the server: a one-byte slice of a Chinese character | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6905 | A slot frame can give a refused pair (＿＿ 去 茶), so every answer to it looks right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6908 | The operator text filter loops forever on an `import<` without its closing `>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 
 <!-- INDEX-END -->
 

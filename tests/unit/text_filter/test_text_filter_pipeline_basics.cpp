@@ -298,4 +298,27 @@ TEST_CASE("pipeline fails cleanly on unterminated block comment") {
   CHECK(error.find("unterminated block comment") != std::string::npos);
 }
 
+TEST_CASE("pipeline passes an import without its closing angle through unchanged") {
+  // The operator pass used to stop advancing on an `import<` with no `>` and never return.
+  const std::string sources[] = {
+      "import</std/io",
+      "import</std/io\n[return<int>]\nmain(){ return(1i32) }\n",
+  };
+  for (const std::string &source : sources) {
+    CAPTURE(source);
+    primec::TextFilterPipeline pipeline;
+    std::string output;
+    std::string error;
+    CHECK(pipeline.apply(source, output, error));
+    CHECK(error.empty());
+    CHECK(output == source);
+  }
+  // The truncated file of the original report also ends in an unterminated string.
+  primec::TextFilterPipeline pipeline;
+  std::string output;
+  std::string error;
+  CHECK(pipeline.apply("import<\"./tra", output, error));
+  CHECK(output.rfind("import<", 0) == 0);
+}
+
 TEST_SUITE_END();

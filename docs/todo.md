@@ -223,8 +223,8 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
-| TODO-6908 | The operator text filter loops forever on an `import<` without its closing `>` | ready | semantic-memory |
 | TODO-6909 | `math_vector` `pre_ast` peak RSS stays at 6.2 to 6.6 MB after the token-tree filter copies were removed | ready | semantic-memory |
+| TODO-6919 | The text filter writes "unterminated string literal" in place of an unterminated string | ready | semantic-memory |
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 
 ### Ready Now
@@ -1613,19 +1613,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
 
-- [~] TODO-6908: The operator text filter loops forever on an `import<` without its closing `>`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-aae50b335afee6403), 2026-12-07
-  - created_at: 2026-12-07
-  - parallel_track: semantic-memory
-  - scope: `applyOperatorsNodes` (`src/text_filter/TextFilterOperators.cpp`) copies an import directive up to `findImportDirectiveEnd`, which returns the start index when no `>` follows; `i = importEnd` then never advances and the loop spins. The unary pass already guards this with `importEnd > i`. `primec` is shielded because the import resolver reports "unterminated import<...> directive" first, but any direct `TextFilterPipeline` user (tests, tools) hangs.
-  - repro: `primec::TextFilterPipeline().apply("import<\"./tra", out, error)` never returns (found while comparing truncated `.prime` files, e.g. the first 13 bytes of `examples/4.Transforms/trace_calls_consumer.prime`).
-  - acceptance:
-    - the call above returns, with output equal to the input or a diagnostic
-    - a unit test covers it
-  - stop_rule: the operator-pass import guard only.
-
 - [ ] TODO-6909: `math_vector` `pre_ast` peak RSS stays at 6.2 to 6.6 MB after the token-tree filter copies were removed
   - owner: ai
   - status: ready
@@ -1636,6 +1623,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - acceptance:
     - `math_vector` `pre_ast` peak RSS at most 5.5 MB in release
   - stop_rule: pre-parse stage memory only; no change to filter output.
+
+- [ ] TODO-6919: The text filter writes "unterminated string literal" in place of an unterminated string
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-07
+  - parallel_track: semantic-memory
+  - scope: the lexer (`src/frontend/Lexer.cpp`, string reading) returns an unterminated string as a `TokenKind::Invalid` token whose text is the message "unterminated string literal"; the token-tree text filter neither reports it (as it does "unterminated block comment") nor keeps the source bytes, so the flattened output carries the message where the string was. Decide one of the two: the filter fails with the diagnostic, or it copies the original bytes; then make the passes and the flattener agree.
+  - repro: `primec::TextFilterPipeline().apply("import<\"./tra", out, error)` returns true with `out == "import<unterminated string literal"` (found with TODO-6908; any unterminated string, e.g. `main(){ x("abc }`, shows it).
+  - acceptance:
+    - the call above either returns false with an "unterminated string literal" diagnostic or returns the input unchanged
+    - a unit test in tests/unit/text_filter/ covers it; filtered output of every valid tracked `.prime` file stays byte-identical
+  - stop_rule: the unterminated-string token in the text filter only.
 
 - [ ] TODO-6871: Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
   - owner: ai

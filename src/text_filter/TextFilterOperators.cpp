@@ -569,8 +569,11 @@ bool applyOperatorsNodes(std::vector<TokenTreeNode> &nodes,
           nodes[i].token.kind == TokenKind::KeywordImport ||
           (nodes[i].token.kind == TokenKind::Identifier && nodes[i].token.text == "import");
       const int importLine = nodes[i].token.line;
-      if (isImport && isImportDirectiveAt(nodes, i)) {
-        const std::size_t importEnd = findImportDirectiveEnd(nodes, i);
+      // An `import<` without its closing `>` falls through to the same-line copy below, which
+      // passes it through unchanged; the import resolver reports it.
+      const std::size_t importEnd =
+          isImport && isImportDirectiveAt(nodes, i) ? findImportDirectiveEnd(nodes, i) : i;
+      if (importEnd > i) {
         for (std::size_t k = i; k < importEnd; ++k) {
           if (nodes[k].isLeaf() && nodes[k].token.kind == TokenKind::Invalid &&
               nodes[k].token.text == "unterminated block comment") {
