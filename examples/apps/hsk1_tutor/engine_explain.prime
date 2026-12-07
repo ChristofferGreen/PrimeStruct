@@ -112,7 +112,7 @@ explain_record([Reference<Learner> mut] learner, [StringView] skillId, [StringVi
   if(skill < 0 || text.count() == 0) {
     return(false)
   }
-  [StringView] kept{text.slice(0, min_i32(text.count(), explain_text_limit()))}
+  [StringView] kept{cut_text(text, explain_text_limit())}
   [i32] seq{learner.seq}
   learner.seq = seq + 1
   if(learner.explanations.count() >= explain_limit()) {

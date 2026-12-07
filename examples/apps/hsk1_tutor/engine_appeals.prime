@@ -93,7 +93,7 @@ appeal_add([Reference<Learner> mut] learner, [Course] course, [StringView] itemI
   if(!appeal_item_known(course, itemId) || answer.count() == 0) {
     return(0)
   }
-  [StringView] kept{answer.slice(0, min_i32(answer.count(), appeal_answer_limit()))}
+  [StringView] kept{cut_text(answer, appeal_answer_limit())}
   if(appeal_pos(learner, itemId, kept) >= 0) {
     return(2)
   }

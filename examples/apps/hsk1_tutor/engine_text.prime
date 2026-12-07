@@ -20,6 +20,27 @@ cp_width([i32] lead) {
   return(4)
 }
 
+// The code point of `text` that starts at byte `n`, as a view; empty when `n` does not start a whole code point (a stray byte of
+// invalid UTF-8 is skipped, never sliced: `slice` stops the program on a cut inside a code point, TODO-6904).
+[StringView effects(none)]
+cp_at([StringView] text, [i32] n) {
+  [i32] width{min_i32(cp_width(convert<i32>(text.byteAt(n))), text.count() - n)}
+  if(!text.isBoundary(n) || !text.isBoundary(n + width)) {
+    return(textOf(""))
+  }
+  return(text.slice(n, n + width))
+}
+
+// `text` cut to at most `limit` bytes, at a code point boundary (a cut inside a code point would stop the program, TODO-6904).
+[StringView effects(none)]
+cut_text([StringView] text, [i32] limit) {
+  [i32 mut] end{min_i32(text.count(), limit)}
+  while(end > 0 && !text.isBoundary(end)) {
+    end = end - 1
+  }
+  return(text.slice(0, end))
+}
+
 // The code points of `text`, in order.
 [vector<i32> effects(heap_alloc)]
 code_points([StringView] text) {

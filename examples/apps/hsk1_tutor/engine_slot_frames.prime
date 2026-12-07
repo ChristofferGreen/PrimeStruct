@@ -468,8 +468,9 @@ slot_typed_fillers([StringView] answer) {
           text.append(" ")
         }
         pending = false
-        [StringView] one{answer.slice(n, n + 1)}
+        [StringView] one{cp_at(answer, n)}
         text.appendBytes(one.data, one.count())
+        n = n + max_i32(one.count(), 1) - 1
       }
     }
   }
