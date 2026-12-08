@@ -220,6 +220,31 @@ pick([f64] value) {
   CHECK(runMain("  return(pick(0.5f64))", nullptr, prelude) == 2);
 }
 
+TEST_CASE("a plain float literal is an f64 method argument and keeps its digits in an f64 field") {
+  const std::string prelude = R"(
+[struct]
+Box() {
+  [f64 mut] v{0}
+
+  [mut effects(none)]
+  put([f64] x) {
+    this.v = x
+  }
+}
+
+[effects(none)]
+take([f64] x) {
+  [f64] ten{10.0}
+  return(convert<i32>(x * ten))
+}
+)";
+  CHECK(runMain("  [Box mut] b{Box{}}\n  b.put(2.5)\n  [f64] ten{10.0}\n"
+                "  return(take(2.5) + convert<i32>(b.v * ten))",
+                nullptr,
+                prelude) == 50);
+  CHECK(runMain("  [f64] a{2.5}\n  return(convert<i32>(a + a))") == 5);
+}
+
 TEST_CASE("a plain literal as the one positional brace-constructor value takes its field's type") {
   const std::string prelude = R"(
 [struct]

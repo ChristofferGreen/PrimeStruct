@@ -196,7 +196,6 @@ of sync with them.
 | TODO-6932 | A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper | ready | map-reference-reads |
 | TODO-6933 | A typed scalar argument of another width or float precision passes a user parameter | ready | float-widening |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
-| TODO-6941 | A plain float literal where an `f64` is expected keeps the bits of an `f32` | ready | float-literals |
 | TODO-6943 | `File<Mode>` cannot be opened by a path built at run time | ready | file-surface |
 
 ### Ready Now
@@ -245,22 +244,6 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
-
-- [~] TODO-6941: A plain float literal where an `f64` is expected keeps the bits of an `f32`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: Language core (literal inference; found with TODO-6424)
-  - parallel_track: float-literals
-  - scope: docs/spec/literals-and-composite-construction.md says a plain literal takes the expected type of a binding initializer, a call argument and a return (`[f64] h{1}` is `1.0f64`), and integer literals do. A plain float literal does not: `[f64] a{2.5}` stores the bit pattern of `2.5f32` in the `f64` slot (it reads back as `5.3e-315`), and so does `take(2.5)` for a `[f64]` parameter and `w.f64Value(2.5)` for a method; nothing is reported, on the VM and through `optexe`. A plain float literal next to an `f64` operand (`x * 10.0`, `read.asF64Or(n, 0.0) == 2.5`) stays `f32`, and the mix fails late as `VM lowering error: unsupported operand types for multiply [PSC2001]` (wasm: `wasm emitter value type mismatch`) instead of a semantic diagnostic. Give a plain float literal the expected `f64` at those sites as integer literals get theirs, and report a remaining `f32`/`f64` mix in semantics.
-  - acceptance:
-    - the repro exits 50 on the VM and through `optexe`; `[f64] x` then `x * 10.0` compiles and multiplies by ten
-    - an `f32` local times an `f64` local is a semantic diagnostic that names both types
-    - tests pin the binding, argument, method-argument, return and operand forms; full release gate green
-  - stop_rule: float literal typing at expected-type sites and the mixed-operand diagnostic; the implicit `f32` to `f64` widening of a typed value is TODO-6937.
-  - repro: `[struct] Box() { [f64 mut] v{0}  [mut effects(none)] put([f64] x) { this.v = x } }`, `[effects(none)] take([f64] x) { [f64] ten{10.0}  return(convert<i32>(x * ten)) }`, `[int effects(none)] main() { [Box mut] b{Box{}}  b.put(2.5)  [f64] ten{10.0}  return(take(2.5) + convert<i32>(b.v * ten)) }`: `primevm` exits 0, not 50 (`[f64] a{2.5}  return(convert<i32>(a + a))` exits 0, not 5).
-  - notes: tests/fixtures/json/round_trip.prime writes its `f64` literals with the `f64` suffix until this lands.
 
 - [ ] TODO-6943: `File<Mode>` cannot be opened by a path built at run time
   - owner: ai
