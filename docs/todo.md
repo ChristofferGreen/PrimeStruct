@@ -600,9 +600,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: run `./scripts/compile.sh --release` and read the times of `PrimeStruct_hsk1_native_build` and `PrimeStruct_hsk1_routes` in `build-release/Testing/Temporary/LastTest.log`.
   - notes: 2026-12-08 (sbs-c, 9118f6921 and 15a121fb9): the cost is the compiler, not the test layout. Measured alone: `primec --emit=optcpp` of main.prime 104 s (semantic validation about 74 s, IR passes about 1 s, `-O0`/`-O1`/`-O2` the same) and `clang++ -O0` of its 120 MB of C++ 76 s; engine_check_native 48 s plus 12 s; course_check_native 11 s plus 7 s. Nothing was built twice. Landed: course_check_native.prime is gone (engine_check_native runs the same `load_valid_course` and exits 101 with every problem, so the course entry runs it on the broken copies); `hsk1_watched.build_program` stamps primec by content and skips clang++ while the emitted C++ and shims are unchanged (alone, warm: build 62 s instead of 87 s, routes 127 s instead of 203 s); the beat counts the CPU time of clang's `-cc1` child (TODO-7026). clang++ flags gave nothing (front end about half; no unwind tables slower). Full gates with cold builds at load 40 to 120: native_build 252 s and 386 s, routes 590 s (killed, TODO-7026) and 975 s. The 200 s target needs TODO-7025 (semantic validation time) and TODO-6427 (C++ size); left open for them.
 
-- [ ] TODO-7025: Semantic validation of the StepByStep app takes about 74 s
+- [~] TODO-7025: Semantic validation of the StepByStep app takes about 74 s
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a4968a31c73527970), 2026-12-08
   - created_at: 2026-12-08
   - phase: compiler throughput (found in TODO-7018)
   - parallel_track: semantic-throughput
