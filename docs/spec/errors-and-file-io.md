@@ -206,7 +206,9 @@
     `/File/openRead(name.view())` opens it (VM and the optimized C++ backend). A missing file is its `FileError`
     (`ENOENT`). Any other path argument is an argument type mismatch (`expected string`). With `import /std/result/*`
     the open helpers return the stdlib `Result` sum, whose `ok` payload is the handle; `?` and `on_error` read it
-    the same way. `File<Mode>(view)` next to `import /std/file/*` is rejected (TODO-7063).
+    the same way. Next to `import /std/file/*` the constructor-shaped `File<Mode>(path)` calls the mode's open helper
+    (`/File/openRead`, `openWrite`, `openAppend`), so it takes the same path types: a `StringView` path picks the
+    `/std/file_path` overload.
 - **Methods (all return `Result<FileError>`):**
   - `readByte([i32 mut] value)` (reads one byte into `value`; leaves `value` unchanged on error)
   - `write(values...)` (variadic text write)

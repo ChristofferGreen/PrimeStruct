@@ -352,22 +352,15 @@ bool rewriteExperimentalGfxConstructors(Program &program, std::string &error) {
       if (!isFileOpenWrapperDefinition(currentDefinitionPath) && isSimpleCallName(expr, "File") &&
           expr.templateArgs().size() == 1 && expr.args().size() == 1 && !expr.hasBodyArguments &&
           expr.bodyArguments().empty() && !hasNamedArguments(expr.argNames())) {
-        if (expr.templateArgs().front() == "Read" && hasImportedDefinitionPath("/File/open_read")) {
-          expr.setName("/File/open_read");
-          expr.mutableNamespacePrefix().clear();
-          expr.mutableTemplateArgs().clear();
-          return true;
-        }
-        if (expr.templateArgs().front() == "Write" &&
-            hasImportedDefinitionPath("/File/open_write")) {
-          expr.setName("/File/open_write");
-          expr.mutableNamespacePrefix().clear();
-          expr.mutableTemplateArgs().clear();
-          return true;
-        }
-        if (expr.templateArgs().front() == "Append" &&
-            hasImportedDefinitionPath("/File/open_append")) {
-          expr.setName("/File/open_append");
+        // The mode's open helper takes the path; the camelCase helper is the overload family that
+        // `/std/file_path` extends with a `StringView` path, so a view argument picks that overload.
+        const std::string &mode = expr.templateArgs().front();
+        const std::string openHelper = mode == "Read"     ? "/File/openRead"
+                                       : mode == "Write"  ? "/File/openWrite"
+                                       : mode == "Append" ? "/File/openAppend"
+                                                          : std::string();
+        if (!openHelper.empty() && hasImportedDefinitionPath(openHelper)) {
+          expr.setName(openHelper);
           expr.mutableNamespacePrefix().clear();
           expr.mutableTemplateArgs().clear();
           return true;

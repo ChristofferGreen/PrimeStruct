@@ -269,8 +269,14 @@ TEST_CASE("readAll reads a file by a run-time path or answers its FileError thro
 // /std/file_path open helpers: a File<Mode> opened by a run-time path (a String), written, appended to and read back,
 // and the FileError of a missing file.
 namespace {
-// `withResult` imports /std/result, so the open helpers return the stdlib Result sum.
-std::string openByPathProgram(const std::filesystem::path &directory, bool withResult = false) {
+// `withResult` imports /std/result, so the open helpers return the stdlib Result sum; `constructorForm` opens with
+// `File<Mode>(name.view())` instead of the open helpers.
+std::string openByPathProgram(const std::filesystem::path &directory,
+                              bool withResult = false,
+                              bool constructorForm = false) {
+  auto open = [&](const std::string &mode) {
+    return (constructorForm ? "File<" + mode + ">" : "/File/open" + mode) + "(name.view())";
+  };
   return std::string("import /std/file/*\n") + (withResult ? "import /std/result/*\n" : "") +
          "import /std/file_path/*\n"
          "import /std/text/*\n"
@@ -278,13 +284,19 @@ std::string openByPathProgram(const std::filesystem::path &directory, bool withR
          "[return<Result<FileError>> effects(file_read, file_write, heap_alloc, io_out, io_err)"
          " on_error<FileError, /log_file_error>]\n"
          "round_trip([String] name) {\n"
-         "  [File<Write>] out{/File/openWrite(name.view())?}\n"
+         "  [File<Write>] out{" +
+         open("Write") +
+         "?}\n"
          "  out.writeLine(\"hi\")?\n"
          "  out.close()?\n"
-         "  [File<Append>] more{/File/openAppend(name.view())?}\n"
+         "  [File<Append>] more{" +
+         open("Append") +
+         "?}\n"
          "  more.writeLine(\"yo\")?\n"
          "  more.close()?\n"
-         "  [File<Read>] text{/File/openRead(name.view())?}\n"
+         "  [File<Read>] text{" +
+         open("Read") +
+         "?}\n"
          "  [i32 mut] first{0}\n"
          "  text.readByte(first)?\n"
          "  print_line(first)\n"
@@ -346,6 +358,16 @@ TEST_CASE("a File opened by a run-time path with the stdlib Result writes, appen
   checkOpenedFile(root, optexeOutput("open_result", openByPathProgram(root, true)));
 }
 
+TEST_CASE("a File constructed with a run-time path next to the file helpers opens on the VM") {
+  const std::filesystem::path root = makeOpenFixture("vm_open_constructor");
+  checkOpenedFile(root, vmOutput(openByPathProgram(root, false, true)));
+}
+
+TEST_CASE("a File constructed with a run-time path next to the file helpers opens through optexe") {
+  const std::filesystem::path root = makeOpenFixture("optexe_open_constructor");
+  checkOpenedFile(root, optexeOutput("open_constructor", openByPathProgram(root, false, true)));
+}
+
 TEST_CASE("a File path that is not text is an argument type mismatch") {
   ScriptEngine engine;
   const auto script = engine.compileSource("/file_open_number.prime", R"(
@@ -362,8 +384,29 @@ main() {
 }
 )");
   CHECK_FALSE(script.valid());
+  CHECK(script.diagnostics().find("no viable overload for /File/openRead") != std::string::npos);
+  CHECK(script.diagnostics().find("parameter path: expected string got i32") != std::string::npos);
+  CHECK(script.diagnostics().find("parameter path: expected StringView got i32") !=
+        std::string::npos);
+}
+
+TEST_CASE("a File path that is not text is an argument type mismatch without the view helpers") {
+  ScriptEngine engine;
+  const auto script = engine.compileSource("/file_open_number_plain.prime", R"(
+import /std/file/*
+
+[effects(file_read)]
+open_number() {
+  [Result<File<Read>, FileError>] opened{File<Read>(42)}
+}
+
+main() {
+  return(0)
+}
+)");
+  CHECK_FALSE(script.valid());
   CHECK(script.diagnostics().find(
-            "argument type mismatch for /File/open_read parameter path: expected string") !=
+            "argument type mismatch for /File/openRead parameter path: expected string") !=
         std::string::npos);
 }
 

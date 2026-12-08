@@ -190,7 +190,6 @@ of sync with them.
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
-| TODO-7063 | `File<Mode>(view)` is rejected when `/std/file` is imported | ready | file-surface |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7081 | Indexing a vector goes to a program's own root `at` taking a map | ready | map-reference-reads |
@@ -241,19 +240,6 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
-
-- [~] TODO-7063: `File<Mode>(view)` is rejected when `/std/file` is imported
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a71099fb673a2d232), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: File I/O (found by TODO-6943)
-  - parallel_track: file-surface
-  - scope: the lowerer opens `File<Mode>(path)` with a `StringView` path through the `__pstext_file_open` host function, and semantics accepts a `StringView` path, but with `import /std/file/*` the constructor-shaped call is rewritten to `/File/open_read([string] path)` (and the write/append forms) before that, so a view argument is an argument type mismatch. Route the rewrite to the `StringView` open helpers of `/std/file_path` when the argument is a view (or keep the builtin form for a view), so the constructor-shaped form takes the same path types as the open helpers.
-  - acceptance:
-    - `File<Read>(name.view())` with `import /std/file/*` and `import /std/file_path/*` opens the file on the VM and through `optexe`; a test covers it and a `[i32]` path still fails with `File requires string path argument` or an argument type mismatch
-  - stop_rule: the constructor-shaped form with a view path; no new open helpers.
-  - repro: `.lang-b`-style program: `import /std/file/*`, `/std/text/*`, `/std/text/view/*`; `[File<Read>] f{File<Read>(name.view())?}` for a `[String] name` in a function with `on_error<FileError, ...>`: argument type mismatch for `/File/open_read` (expected string). Without `import /std/file/*` the same line runs.
 
 - [~] TODO-7064: `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered
   - owner: ai
