@@ -308,7 +308,58 @@ bool TypeCheckerInference::canonicalizeInferredCollectionBinding(
   return true;
 }
 
+namespace {
+
+// A binding the inference starts from with nothing set: its result depends on the initializer and the scope only.
+bool isBlankBinding(const BindingInfo &binding) {
+  return binding.typeName.empty() && binding.typeTemplateArg.empty() &&
+         binding.typeCapabilityArg.empty() && !binding.isMutable && !binding.isCopy &&
+         !binding.isMove && !binding.isContainerView && !binding.isElementReference &&
+         !binding.isConstructionOnly && !binding.isEntryArgString && !binding.isUnsafeReference &&
+         binding.referenceRoot.empty() && !binding.isInferredKeyValueConstructorResult;
+}
+
+} // namespace
+
 bool TypeCheckerInference::inferBindingTypeFromInitializer(
+    const Expr &initializer,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    BindingInfo &bindingOut,
+    const Expr *bindingExpr) {
+  if (bindingExpr != nullptr || !isBlankBinding(bindingOut)) {
+    return inferBindingTypeFromInitializerImpl(
+        initializer, params, locals, bindingOut, bindingExpr);
+  }
+  const uint64_t localsRevision = state_.currentLocalBindingMemoRevision(&locals);
+  const ExprReturnKindMemoKey memoKey{
+      &initializer,
+      diagnostics_.currentDefinition(),
+      diagnostics_.currentExecution(),
+      params.empty() ? nullptr : params.data(),
+      params.size(),
+      &locals,
+      locals.size(),
+  };
+  const uint64_t fingerprint = exprMemoFingerprint(initializer);
+  if (const auto memoIt = inferBindingTypeMemo_.find(memoKey);
+      memoIt != inferBindingTypeMemo_.end() && memoIt->second.localsRevision == localsRevision &&
+      memoIt->second.fingerprint == fingerprint) {
+    bindingOut = memoIt->second.binding;
+    return memoIt->second.ok;
+  }
+  const uint64_t cycleHitsBefore = inferenceCycleHits_;
+  const bool ok =
+      inferBindingTypeFromInitializerImpl(initializer, params, locals, bindingOut, nullptr);
+  // An answer cut short by an inference cycle or a diagnostic is not kept.
+  if (cycleHitsBefore == inferenceCycleHits_ && diagnostics_.error().empty()) {
+    inferBindingTypeMemo_[memoKey] =
+        ExprBindingMemoValue{ok, bindingOut, localsRevision, fingerprint};
+  }
+  return ok;
+}
+
+bool TypeCheckerInference::inferBindingTypeFromInitializerImpl(
     const Expr &initializer,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,

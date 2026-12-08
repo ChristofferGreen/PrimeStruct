@@ -3141,6 +3141,7 @@ are left unarchived.
 | TODO-7022 | An unsure conversation verdict shows a name as its raw `~name:pinyin` token | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7023 | A `[String]` local bound to a string literal faults on its first use on the VM | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7024 | Indexing a `vector<T>` parameter needs `import /std/collections/*` where a local does not | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7025 | Semantic validation of the StepByStep app takes about 74 s | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7026 | The StepByStep build beat misses the CPU time of clang's `-cc1` child | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7031 | A `soa<T>` field of a struct counts wrong and leaks its column | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7032 | `get` on a second `soa<T>` element type resolves to the first one's specialization | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

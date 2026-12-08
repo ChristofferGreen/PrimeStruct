@@ -25,6 +25,7 @@ void TypeCheckerInference::resetForBuild() {
   inferExprReturnKindMemo_.clear();
   inferStructReturnMemo_.clear();
   structFieldReturnKindMemo_.clear();
+  inferBindingTypeMemo_.clear();
 }
 
 void TypeCheckerInference::releaseTransientCaches() {
@@ -34,6 +35,8 @@ void TypeCheckerInference::releaseTransientCaches() {
   inferStructReturnMemo_.rehash(0);
   structFieldReturnKindMemo_.clear();
   structFieldReturnKindMemo_.rehash(0);
+  inferBindingTypeMemo_.clear();
+  inferBindingTypeMemo_.rehash(0);
 }
 
 void TypeCheckerInference::resetPostMutationCaches() {

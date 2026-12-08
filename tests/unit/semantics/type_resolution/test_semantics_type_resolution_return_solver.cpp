@@ -597,4 +597,60 @@ main() {
   CHECK(error == "return type inference cycle requires explicit annotation on /Counter/spin");
 }
 
+namespace {
+
+// A program whose `measure` reads `top.items[i7].items[i6]...items[i0].words` through `depth` nested vector fields, the
+// receiver shape that made each extra level cost several times the previous one. `leafUse` is the statement that uses the
+// innermost element.
+std::string nestedItemChainSource(int depth, const std::string &leafUse) {
+  std::string source = "import /std/collections/*\n\n[struct]\nLeaf() {\n  [i32] words{0}\n}\n";
+  std::string inner = "Leaf";
+  for (int level = 0; level < depth; ++level) {
+    const std::string name = "Level" + std::to_string(level);
+    source += "\n[struct]\n" + name + "() {\n  [vector<" + inner + ">] items{vector<" + inner +
+              ">{}}\n}\n";
+    inner = name;
+  }
+  source += "\n[i32 effects(heap_alloc)]\nmeasure([" + inner + "] top) {\n  [i32 mut] total{0}\n";
+  std::string receiver = "top";
+  std::string indent = "  ";
+  for (int level = depth - 1; level >= 0; --level) {
+    const std::string index = "i" + std::to_string(level);
+    source += indent + "for([i32 mut] " + index + "{0}; " + index + " < " + receiver +
+              ".items.count(); ++" + index + ") {\n";
+    receiver += ".items[" + index + "]";
+    indent += "  ";
+  }
+  std::string use = leafUse;
+  for (size_t at = use.find("LEAF"); at != std::string::npos; at = use.find("LEAF")) {
+    use.replace(at, 4, receiver);
+  }
+  source += indent + use + "\n";
+  for (int level = 0; level < depth; ++level) {
+    indent.resize(indent.size() - 2);
+    source += indent + "}\n";
+  }
+  source += "  return(total)\n}\n\n[int effects(heap_alloc)]\nmain() {\n  [" + inner + "] top{" +
+            inner + "{}}\n  return(measure(top))\n}\n";
+  return source;
+}
+
+} // namespace
+
+// Eight nested element accesses validate; the binding of each receiver prefix is inferred once per scope, not once per
+// resolver that asks for it.
+TEST_CASE("a deep chain of nested element accesses validates") {
+  std::string error;
+  CHECK_MESSAGE(
+      validateProgram(nestedItemChainSource(8, "total = total + LEAF.words"), "/main", error),
+      error);
+}
+
+TEST_CASE("a deep chain of nested element accesses keeps its element type") {
+  std::string error;
+  CHECK_FALSE(
+      validateProgram(nestedItemChainSource(8, "[bool] wrong{LEAF.words}"), "/main", error));
+  CHECK(error.find("binding initializer type mismatch") != std::string::npos);
+}
+
 TEST_SUITE_END();

@@ -232,6 +232,12 @@ public:
                                        const std::unordered_map<std::string, BindingInfo> &locals,
                                        BindingInfo &bindingOut,
                                        const Expr *bindingExpr = nullptr);
+  bool
+  inferBindingTypeFromInitializerImpl(const Expr &initializer,
+                                      const std::vector<ParameterInfo> &params,
+                                      const std::unordered_map<std::string, BindingInfo> &locals,
+                                      BindingInfo &bindingOut,
+                                      const Expr *bindingExpr);
   bool inferCollectionBindingFromExpr(const Expr &expr,
                                       const std::vector<ParameterInfo> &params,
                                       const std::unordered_map<std::string, BindingInfo> &locals,
@@ -563,6 +569,13 @@ private:
     }
   };
 
+  struct ExprBindingMemoValue {
+    bool ok = false;
+    BindingInfo binding;
+    uint64_t localsRevision = 0;
+    uint64_t fingerprint = 0;
+  };
+
   struct ExprStructReturnMemoValue {
     std::string structPath;
     uint64_t localsRevision = 0;
@@ -683,6 +696,10 @@ private:
           inferStructReturnMemo_;
   std::unordered_map<StructFieldReturnKindMemoKey, ReturnKind, StructFieldReturnKindMemoKeyHash>
       structFieldReturnKindMemo_;
+  // The binding inferred from an initializer, by expression and scope (the same key as the return-kind memo): a
+  // receiver chain `a.items[i].items[j]` asks for the binding of each prefix from several resolvers.
+  std::unordered_map<ExprReturnKindMemoKey, ExprBindingMemoValue, ExprReturnKindMemoKeyHash>
+      inferBindingTypeMemo_;
   std::unordered_map<CallSnapshotMemoKey, CallSnapshotMemoEntry, CallSnapshotMemoKeyHash>
       callSnapshotMemo_;
   int callSnapshotMemoDepth_ = 0;
