@@ -1179,9 +1179,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [ ] TODO-7086: `numbers.at(i)` on a vector is an unknown call target beside a program's own root `at` taking a map
+- [~] TODO-7086: `numbers.at(i)` on a vector is an unknown call target beside a program's own root `at` taking a map
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-08
   - created_at: 2026-12-08
   - phase: Compiler bug found while doing TODO-7081 (map reads)
   - parallel_track: map-reference-reads
