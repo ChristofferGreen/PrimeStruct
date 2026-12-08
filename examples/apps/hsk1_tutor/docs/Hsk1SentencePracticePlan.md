@@ -132,7 +132,9 @@ Data:
   is accepted automatically, so 喝 + 茶 is right as soon as one sentence has it.
 - Picture fillers: a picture frame lists the fillers that match the picture (a person drinking tea: 茶, 水): the
   `imageFillers` field of an action's entry in course/vocabulary.json (TODO-6590), words that fill the slot after the word;
-  examples/apps/hsk1_tutor/scripts/check_hsk1_course.py checks that the slot rules accept each of them there.
+  examples/apps/hsk1_tutor/scripts/check_hsk1_course.py checks that the slot rules accept each of them there. An
+  action with no picture of its own (有, 去, 喜欢) lists pictured words only; its picture frame shows the picture of one
+  of them and the slot must hold that word (TODO-6952).
 - Approved pairs: pairs a reviewer approved from the flag queue (below), in course/approved_pairs.json.
 
 Grading:

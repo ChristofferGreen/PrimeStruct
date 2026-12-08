@@ -97,19 +97,22 @@ check_complete_group_pictures([vector<WordGroup>] groups, [vector<VocabEntry>] v
   }
 }
 
-// The fillers a picture lists for the picture frame (TODO-6590) come with a picture and are other vocabulary words. Whether
-// they fit the slot after the word is checked by examples/apps/hsk1_tutor/scripts/check_hsk1_course.py.
+// The fillers of the picture frame (TODO-6590) are other vocabulary words. A word with a picture lists what its picture shows; a
+// word with no picture of its own lists pictured words only, because the frame then shows the filler's picture (TODO-6952).
+// Whether they fit the slot after the word is checked by examples/apps/hsk1_tutor/scripts/check_hsk1_course.py.
 [effects(heap_alloc)]
 check_picture_fillers([vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
   for([i32 mut] n{0}; n < vocab.count(); ++n) {
     [StringView] fillers{vocab[n].imageFillers.view()}
-    if(fillers.count() > 0 && vocab[n].image.count() == 0) {
-      problems.report("vocabulary", vocab[n].hanzi.view(), "has imageFillers but no image")
-    }
     for([i32 mut] k{0}; k < list_count(fillers, " "); ++k) {
       [StringView] filler{list_piece(fillers, " ", k)}
-      if(vocab_index(vocab, filler) < 0 || filler.equals(vocab[n].hanzi.view())) {
+      [i32] at{vocab_index(vocab, filler)}
+      if(at < 0 || filler.equals(vocab[n].hanzi.view())) {
         problems.reportWord("vocabulary", vocab[n].hanzi.view(), "imageFillers has a word that is not another vocabulary word:", filler)
+      } else {
+        if(vocab[n].image.count() == 0 && vocab[at].image.count() == 0) {
+          problems.reportWord("vocabulary", vocab[n].hanzi.view(), "has no picture, so every imageFillers word needs one:", filler)
+        }
       }
     }
   }

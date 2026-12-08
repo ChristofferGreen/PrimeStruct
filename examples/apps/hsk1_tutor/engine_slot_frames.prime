@@ -6,6 +6,8 @@
 //  * I, picture:  the word's picture with ＿＿ 喝 ＿＿ (TODO-6590), for an action whose picture lists the fillers that match it
 //    (`imageFillers` of course/vocabulary.json: 茶 水 for 喝). It comes after D. The slot after the word must be one of those
 //    fillers: a word the rules accept there but the picture does not show (喝 牛奶) is wrong.
+//    An action with no picture of its own may list pictured words instead (有: 猫 狗 手机, TODO-6952): the frame shows the
+//    picture of the first one the learner has met, and the slot after the word must be that word.
 //
 // A frame is the words separated by spaces with `_` for a slot (engine_slots.prime). Which frames a word gets follows its slot
 // rules and categories: a word that takes something after it (a rule with an after side) gets B, an action or a measure word gets
@@ -437,15 +439,24 @@ slot_candidates([Course] course, [vector<String>] taughtWords, [StringView] hanz
   return(frames)
 }
 
-// The fillers the picture of `hanzi` lists for the slot after it (`imageFillers`), separated by spaces; empty when it has none or
-// no picture.
+// The fillers the picture frame of `hanzi` offers for the slot after it (`imageFillers`), separated by spaces; empty when it has
+// none. A word with a picture lists what its picture shows (喝: 茶 水); a word with no picture of its own lists pictured words, and
+// the frame shows the picture of one of them (有: 猫 狗 手机, TODO-6952). course_validate_images.prime checks both.
 [StringView effects(none)]
 slot_picture_fillers([Course] course, [StringView] hanzi) {
   [i32] at{vocab_index(course.vocabulary, hanzi)}
-  if(at < 0 || course.vocabulary[at].image.count() == 0) {
+  if(at < 0) {
     return(textOf(""))
   }
   return(course.vocabulary[at].imageFillers.view())
+}
+
+// Whether the picture frame of `hanzi` shows the picture of its filler rather than a picture of the word: the word has no picture
+// of its own and lists pictured fillers (TODO-6952).
+[bool effects(none)]
+slot_picture_shows_filler([Course] course, [StringView] hanzi) {
+  [i32] at{vocab_index(course.vocabulary, hanzi)}
+  return(at >= 0 && course.vocabulary[at].image.count() == 0 && course.vocabulary[at].imageFillers.count() > 0)
 }
 
 // The first met word the picture of `hanzi` lists, or an empty text.
@@ -458,6 +469,20 @@ slot_picture_word([Course] course, [vector<String>] taughtWords, [StringView] ha
     }
   }
   return(String{})
+}
+
+// The vocabulary position of the picture the picture frame of `hanzi` shows: the word's own, or the met filler's when the word
+// has none (slot_picture_word); -1 when there is none.
+[i32 effects(heap_alloc)]
+slot_picture_index([Course] course, [vector<String>] taughtWords, [StringView] hanzi) {
+  if(!slot_picture_shows_filler(course, hanzi)) {
+    return(vocab_index(course.vocabulary, hanzi))
+  }
+  [String] shown{slot_picture_word(course, taughtWords, hanzi)}
+  if(shown.count() == 0) {
+    return(-1)
+  }
+  return(vocab_index(course.vocabulary, shown.view()))
 }
 
 // The picture frame filled from the met words (`slot_trial`), with the slot after the word holding a met word the picture lists
@@ -504,13 +529,17 @@ slot_picture_pick([Course] course, [vector<String>] taughtWords, [StringView] ha
 }
 
 // Why the picture frame's answer `fillers` does not match the picture of `hanzi`: the word in the slot after `hanzi` is not one
-// the picture lists. Empty when it matches.
+// the picture lists, or, when the frame shows the picture of a filler, not that filler. Empty when it matches.
 [String effects(heap_alloc)]
-slot_picture_problem([Course] course, [StringView] frame, [StringView] fillers, [StringView] hanzi) {
+slot_picture_problem([Course] course, [StringView] frame, [StringView] fillers, [StringView] hanzi, [vector<String>] taughtWords) {
   [SlotSentence] sentence{fill_frame(frame, fillers)}
+  [bool] showsFiller{slot_picture_shows_filler(course, hanzi)}
+  [String] shown{slot_picture_word(course, taughtWords, hanzi)}
   for([i32 mut] pos{1}; pos < sentence.tokens.count(); ++pos) {
     [StringView] word{sentence.tokens[pos].view()}
-    if(sentence.isOpen[pos] == 1 && sentence.tokens[pos - 1].view().equals(hanzi) && !list_has(slot_picture_fillers(course, hanzi), " ", word)) {
+    [bool] listed{list_has(slot_picture_fillers(course, hanzi), " ", word)}
+    [bool] matches{if(showsFiller, then() { word.equals(shown.view()) }, else() { listed })}
+    if(sentence.isOpen[pos] == 1 && sentence.tokens[pos - 1].view().equals(hanzi) && !matches) {
       [String mut] reason{word.toOwned()}
       reason.append(" can go after ")
       reason.appendBytes(hanzi.data, hanzi.count())

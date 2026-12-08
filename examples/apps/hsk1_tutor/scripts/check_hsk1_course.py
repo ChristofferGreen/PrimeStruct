@@ -1857,10 +1857,12 @@ def check_pictures(vocabulary, groups):
 
 
 def check_picture_fillers(vocabulary, slots):
-    """The fillers a picture lists for its picture frame (frame I, TODO-6590; course_validate_images.prime): only an action with
-    a picture lists them, each is a vocabulary word other than the word, and each fits the slot after the word by the slot
-    rules, so a filler that matches the picture is never refused there."""
+    """The fillers of the picture frame (frame I, TODO-6590; course_validate_images.prime): only an action lists them, each is
+    a vocabulary word other than the word, and each fits the slot after the word by the slot rules, so a filler that matches
+    the picture is never refused there. An action with a picture lists what its picture shows; an action with no picture
+    lists pictured words only, because the frame then shows the filler's picture (TODO-6952)."""
     vocab = {v["hanzi"]: str(v.get("categories", "")).split() for v in vocabulary}
+    pictured = {v["hanzi"] for v in vocabulary if v.get("image")}
     for entry in vocabulary:
         fillers = str(entry.get("imageFillers", ""))
         if not fillers:
@@ -1868,7 +1870,9 @@ def check_picture_fillers(vocabulary, slots):
         word = entry.get("hanzi", "")
         where = f"vocabulary {word}"
         if not entry.get("image"):
-            problem(where, "has imageFillers but no image")
+            for filler in fillers.split():
+                if filler not in pictured:
+                    problem(where, f"has no picture, so every imageFillers word needs one: {filler}")
         if "action" not in vocab.get(word, []) or not slot_rule_for(slots, word, "after"):
             problem(where, "has imageFillers but is not an action with a slot rule for the word after it")
         for filler in fillers.split():

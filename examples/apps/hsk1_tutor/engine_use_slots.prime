@@ -148,7 +148,7 @@ use_slot_answer([Reference<Learner> mut] learner, [Course] course, [i32] index, 
   }
   if(pick.kind == use_frame_picture() && grade.verdict != slot_wrong()) {
     // The picture frame (TODO-6590): a word the rules accept after the word but the picture does not show is wrong.
-    [String] problem{slot_picture_problem(course, frame, fillers.view(), hanzi)}
+    [String] problem{slot_picture_problem(course, frame, fillers.view(), hanzi, taughtWords)}
     if(problem.count() > 0) {
       grade.verdict = slot_wrong()
       grade.reason = problem

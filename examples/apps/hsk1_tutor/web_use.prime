@@ -53,14 +53,21 @@ write_answer_stem([/std/html/Writer mut] page, [Course] course, [Learner] learne
 
 // The stem of the picture frame (TODO-6590): the word's picture, then the frame to fill so it says what the picture shows.
 [effects(heap_alloc)]
-write_picture_stem([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry, [StringView] frame, [StringView] fillers) {
+write_picture_stem([/std/html/Writer mut] page, [Course] course, [Learner] learner, [VocabEntry] entry, [StringView] frame,
+                   [StringView] fillers) {
+  // The word's own picture, or the picture of the met filler when the word has none (TODO-6952: 有 shows a cat).
+  [i32] shown{slot_picture_index(course, slot_taught_list(learner, course), entry.hanzi.view())}
+  if(shown < 0) {
+    write_slot_stem(page, course, frame, fillers, "Which words fit in the gaps? Tap one word for each gap, in order, or type the words separated by spaces.")
+    return()
+  }
   open_tag(page, "figure", "picture")
   [String mut] src{stringFrom("/images/")}
-  src.appendString(entry.image)
+  src.appendString(course.vocabulary[shown].image)
   page.voidElement("img")
   page.attribute("class", "wordpic")
   page.attribute("src", src.view())
-  page.attribute("alt", entry.imageAlt.view())
+  page.attribute("alt", course.vocabulary[shown].imageAlt.view())
   page.attribute("width", "160")
   page.attribute("height", "160")
   page.endElement("figure")
@@ -190,7 +197,7 @@ write_use_question([/std/html/Writer mut] page, [Course] course, [Reference<Lear
         write_answer_stem(page, course, learner, pick.frame.view(), placed.view(), entry.hanzi.view())
       } else {
         if(pick.kind == use_frame_picture()) {
-          write_picture_stem(page, course, entry, pick.frame.view(), placed.view())
+          write_picture_stem(page, course, learner, entry, pick.frame.view(), placed.view())
         } else {
           write_slot_stem(page, course, pick.frame.view(), placed.view(), "Which words fit in the gaps? Tap one word for each gap, in order, or type the words separated by spaces.")
         }
