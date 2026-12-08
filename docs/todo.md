@@ -923,9 +923,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [ ] TODO-6349: A `soa<T>` local leaks its column buffer at scope end
+- [~] TODO-6349: A `soa<T>` local leaks its column buffer at scope end
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
   - created_at: 2026-12-01
   - phase: Value lifecycle (found with the map and soa slot leaf)
   - parallel_track: soa-lifecycle
