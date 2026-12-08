@@ -204,12 +204,14 @@ bool classifyBuiltinArrayAccessNameForIrLowerer(
   };
 
   // Branch 3: std vector root, receiver-base-disambiguated bare spellings,
-  // then the plain concatenated-only legacy spelling under the wider
-  // "std/collections/" root.
+  // then the plain spellings under the wider "std/collections/" root: the
+  // concatenated legacy one and the bare `at`/`at_unsafe` leaf the stdlib
+  // uses for its own element reads, which a program's root `/at` cannot
+  // take over.
   if (tryAccept(stdVectorRootPrefix, "Vector", AccessAliasSpellingMode::kBareOnly)) {
     return true;
   }
-  if (tryAccept(stdCollectionsPrefix, {}, AccessAliasSpellingMode::kConcatenatedOnly)) {
+  if (tryAccept(stdCollectionsPrefix, {}, AccessAliasSpellingMode::kFull)) {
     return true;
   }
   if (scopedName.rfind(stdVectorRootPrefix, 0) == 0) {

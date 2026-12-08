@@ -116,7 +116,7 @@ namespace std {
     [MapValue<K, V> mut] out{mapNew<K, V>()}
     valueCount{entries.count()}
     for([i32 mut] index{0i32}, index < valueCount, index++) {
-      mapInsertEntry<K, V>(out, /at(entries, index))
+      mapInsertEntry<K, V>(out, /std/collections/at(entries, index))
     }
     return(out)
   }

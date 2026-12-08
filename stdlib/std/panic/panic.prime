@@ -6,7 +6,7 @@ namespace std {
   [public return<never> effects(none)]
   panic([i32] code) {
     [array<i32>] empty{array<i32>()}
-    /at(empty, code)
+    /std/collections/at(empty, code)
   }
   }
 }

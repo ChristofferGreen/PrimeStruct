@@ -213,7 +213,7 @@ namespace std {
     [i32] valueCount{values.count()}
     [mut] out{vectorAlloc<T>(valueCount, valueCount)}
     for([i32 mut] index{0i32}, index < valueCount, index++) {
-      vectorInitSlot<T>(out, index, /at(values, index))
+      vectorInitSlot<T>(out, index, /std/collections/at(values, index))
     }
     return(out)
   }

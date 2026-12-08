@@ -552,7 +552,8 @@ TEST_CASE("small stdlib wrappers stay source locked to inferred locals") {
   CHECK(vectorStdlib.find("[i32] valueCount{values.count()}") != std::string::npos);
   CHECK(vectorStdlib.find("[i32 mut] index{0i32}") != std::string::npos);
   CHECK(vectorStdlib.find("vectorAlloc<T>(valueCount, valueCount)") != std::string::npos);
-  CHECK(vectorStdlib.find("vectorInitSlot<T>(out, index, /at(values, index))") != std::string::npos);
+  CHECK(vectorStdlib.find("vectorInitSlot<T>(out, index, /std/collections/at(values, index))") !=
+        std::string::npos);
   // Internal helpers defined directly; short-named push/count/at wrappers removed in merge (TODO-4632)
   CHECK(vectorStdlib.find("vectorCount<T>([Vector<T>] values)") != std::string::npos);
   CHECK(vectorStdlib.find("vectorPush<T>([Vector<T> mut] values, [T move] value)") != std::string::npos);
@@ -620,7 +621,8 @@ TEST_CASE("small stdlib wrappers stay source locked to inferred locals") {
         std::string::npos);
   CHECK(soaPublic.find("/std/collections/soa/soa<T>([args<T>] values)") !=
         std::string::npos);
-  CHECK(soaPublic.find("/std/collections/soa/soaVectorPush<T>(out, /at(values, index))") !=
+  CHECK(soaPublic.find(
+            "/std/collections/soa/soaVectorPush<T>(out, /std/collections/at(values, index))") !=
         std::string::npos);
   CHECK(soaPublic.find("/std/collections/soa/single<T>([T move] value)") !=
         std::string::npos);

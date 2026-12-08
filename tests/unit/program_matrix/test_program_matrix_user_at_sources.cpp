@@ -312,4 +312,32 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// The stdlib reads a pack element with `/std/collections/at`, so a program's own root `at` taking a map does not take
+// over the map and vector constructors from values or `panic` (docs/spec/pointers-and-references.md).
+TEST_CASE("a user root at leaves the stdlib element reads alone") {
+  program_matrix::ProgramCase program;
+  program.name = "user_root_at_beside_stdlib_reads";
+  program.source = R"(
+import /std/collections/*
+import /std/panic/*
+
+[return<int> effects(none)]
+at([map<i32, string>] values, [i32] key) {
+  return(key)
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [map<i32, string>] values{map<i32, string>(1, "one"utf8, 2, "two"utf8)}
+  numbers{vector<i32>(5, 6, 7)}
+  if(values.count() > 5) {
+    panic(3)
+  }
+  return(values.count() * 10 + numbers.count())
+}
+)";
+  program.exitCode = 23;
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();
