@@ -1,6 +1,7 @@
 #include "TypeCheckerExprs.h"
 #include "NameResolver.h"
 #include "TypeCheckerInference.h"
+#include "SemanticsArrayCopyEffect.h"
 #include "SemanticsFieldModifiers.h"
 #include "SemanticsReadOnlyRoots.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
@@ -994,6 +995,17 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
                                      assignSoaFieldViewReceiver,
                                      assignSoaFieldViewName)) {
       return false;
+    }
+    if (targetIsName && !isParam(params, target.name())) {
+      // A `mut` array local takes a heap copy of an array place or call result.
+      if (const BindingInfo *targetBinding = findNamedBinding(target.name());
+          targetBinding != nullptr && isMutableArrayBinding(*targetBinding) &&
+          arrayValueCopiesIntoHeap(expr.args()[1]) &&
+          !effectChecker_.requireEffect("heap_alloc", effectCallerContext())) {
+        return failMutationBorrowDiagnostic("assign to mut array " + target.name() +
+                                            " copies the value into a heap buffer and requires "
+                                            "heap_alloc effect");
+      }
     }
     if (targetIsName) {
       state_.currentValidationState.borrowState.movedBindings.erase(target.name());

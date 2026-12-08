@@ -189,7 +189,7 @@ addPrimeStructManagedDoctestSuite(
 addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.bindings.assignments"
   ${PrimeStructManagedSemanticsCommon}
-  TOTAL_CASES 42
+  TOTAL_CASES 46
   SHARD_PREFIX "bindings_assignments"
 )
 
@@ -391,7 +391,7 @@ addPrimeStructManagedDoctestSuite(
   TARGET PrimeStruct_semantics_tests
   TIMEOUT 30
   LABEL "parallel-safe"
-  TOTAL_CASES 30
+  TOTAL_CASES 29
   CASES_PER_SHARD 3
 )
 

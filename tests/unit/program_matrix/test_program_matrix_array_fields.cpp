@@ -97,21 +97,21 @@ bump([array<i32> mut] p) {
   return(q[1] + p[1])
 }
 
-[array<i32>]
+[array<i32> effects(heap_alloc)]
 dup_array([array<i32>] src) {
   [array<i32> mut] c{src}
   c[0] = 50
   return(c)
 }
 
-[array<Slot>]
+[array<Slot> effects(heap_alloc)]
 dup_slots([array<Slot>] src) {
   [array<Slot> mut] c{src}
   c[0].id = 50
   return(c)
 }
 
-[array<i32>]
+[array<i32> effects(heap_alloc)]
 pick_array([array<i32>] src, [bool] first) {
   [array<i32> mut] c{src}
   if(first) {
@@ -122,7 +122,7 @@ pick_array([array<i32>] src, [bool] first) {
   return(c)
 }
 
-[array<i32>]
+[array<i32> effects(heap_alloc)]
 forward_array([array<i32>] src) {
   return(dup_array(src))
 }
@@ -132,17 +132,19 @@ pass_array([array<i32>] src) {
   return(src)
 }
 
-[array<i32>]
+[array<i32> effects(heap_alloc, io_out)]
 forward_pass([array<i32>] src) {
   return(pass_array(dup_array(src)))
 }
 
+[effects(heap_alloc)]
 dup_inferred([array<i32>] src) {
   [array<i32> mut] c{src}
   c[0] = 50
   return(c)
 }
 
+[effects(heap_alloc)]
 forward_inferred([array<i32>] src) {
   return(dup_inferred(src))
 }

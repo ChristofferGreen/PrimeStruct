@@ -129,6 +129,7 @@ public:
   PhaseStatus parseBindingTypeAndInitializer(BindingContext &ctx);
   PhaseStatus validateBindingInitializer(BindingContext &ctx);
   PhaseStatus resolveBindingStorageRoots(BindingContext &ctx);
+  PhaseStatus requireArrayCopyHeapAlloc(BindingContext &ctx);
   PhaseStatus recordSoaFieldViewBinding(BindingContext &ctx);
   PhaseStatus recordBinding(BindingContext &ctx);
 

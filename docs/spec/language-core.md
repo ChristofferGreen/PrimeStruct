@@ -409,6 +409,13 @@ module {
   active effects in the enclosing caller. Calling a lambda or `Function` value does not re-require the creator's
   effects in an already effectful caller, except that `[effects(none)]` callers reject invoking closures or
   `Function` values that carry any active effects.
+  Allocation is declared the same way: a collection literal that builds a heap buffer, a struct with an `array<T>`
+  field, and a `mut` `array<T>` local that copies an array place or a call result into a buffer of its own (the
+  binding `[array<i32> mut] b{a}` and `b = a`) require `heap_alloc` in the definition that runs them (`mut array
+  binding b copies its initializer into a heap buffer and requires heap_alloc effect`, `assign to mut array b copies
+  the value into a heap buffer and requires heap_alloc effect`). A `mut` array local bound to an array literal or to
+  `move(a)` takes that array over and allocates nothing; a `mut` array parameter borrows the caller's array, so
+  `assign` to it copies elements in place.
   Calls in the arguments of a top-level execution are checked against that execution's effects. `[host]` functions
   carry no effects. The diagnostic names the callee, the missing effect and the caller:
   ```

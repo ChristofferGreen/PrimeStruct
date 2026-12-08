@@ -11,6 +11,7 @@
 #include "primec/support/CollectionHelperNames.h"
 #include "SemanticsValidatorStatementBindingsHelpers.h"
 #include "SemanticsValidatorBindingContext.h"
+#include "SemanticsArrayCopyEffect.h"
 
 namespace primec::semantics {
 using namespace statementBindingsHelpers;
@@ -82,6 +83,20 @@ PhaseStatus TypeCheckerStatements::resolveBindingStorageRoots(BindingContext &ct
     return ctx.done(true);
   }
   return PhaseStatus::Continue;
+}
+
+// The rule that requires `heap_alloc` for a `mut` array binding that copies its initializer into a heap buffer.
+
+PhaseStatus TypeCheckerStatements::requireArrayCopyHeapAlloc(BindingContext &ctx) {
+  if (!isMutableArrayBinding(ctx.info) || !arrayValueCopiesIntoHeap(*ctx.initializer) ||
+      effectChecker_.requireEffect("heap_alloc", effectCallerContext())) {
+    return PhaseStatus::Continue;
+  }
+  return ctx.done(
+      failBindingDiagnostic(ctx,
+                            "mut array binding " + ctx.stmt.name() +
+                                " copies its initializer into a heap buffer and requires "
+                                "heap_alloc effect"));
 }
 
 } // namespace primec::semantics

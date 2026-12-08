@@ -148,7 +148,6 @@ of sync with them.
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-7012 | A call that returns an array and whose result is discarded leaks the returned buffer | ready | array-values |
 | TODO-7013 | Returning a read-only view of an array the callee owns hands the caller a freed buffer | ready | array-values |
 | TODO-7010 | A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call | ready | vm-structs |
@@ -1222,20 +1221,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [~] TODO-6807: A `mut` array copy allocates but needs no `effects(heap_alloc)`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a12f37867bed3914f), 2026-12-08
-  - created_at: 2026-12-04
-  - phase: Found while implementing TODO-6795 (mut array copies)
-  - parallel_track: array-values
-  - scope: A `mut` array binding from a place and `assign` to a `mut` array local allocate a heap buffer, but semantics does not require `effects(heap_alloc)` for them (a `vector<T>` literal does: `collection literal requires heap_alloc effect`), so an allocation hides behind a call that declares no effect. The repro in TODO-6795 compiles on a `main` with the default effects.
-  - acceptance:
-    - a `mut` array binding from an array place, and `assign` of an array place to a `mut` array local, are rejected without `effects(heap_alloc)` with a diagnostic naming the binding
-    - the program-matrix cases and stdlib code that copy arrays declare the effect
-  - stop_rule: the effect check for array copies.
-  - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
-
 - [ ] TODO-7012: A call that returns an array and whose result is discarded leaks the returned buffer
   - owner: ai
   - status: ready
@@ -1281,9 +1266,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-08
   - phase: Found while implementing TODO-6807 (heap_alloc for array copies)
   - parallel_track: array-values
-  - scope: `[vector<i32> mut] b{a}` with `a` a vector place, and a `[vector<i32> copy]` parameter given a place, copy the vector into a new heap buffer, but a definition with the default effects compiles them, so an allocation hides behind a call that declares no effect. A vector literal requires the effect (`collection literal requires heap_alloc effect`); the copies should too, as `mut` array copies do. The defaults are not widened.
+  - scope: `[vector<i32> mut] b{a}` with `a` a vector place, and a `[vector<i32> copy]` parameter given a place, copy the vector into a new heap buffer, but a definition with the default effects compiles them, so an allocation hides behind a call that declares no effect. A vector literal requires the effect (`collection literal requires heap_alloc effect`); the copies should too, as `mut` array copies do. An `[array<T> copy]` parameter, which owns a copy of its argument since TODO-6996, allocates the same way and needs no effect either (TODO-6807 covers `mut` array bindings and `assign` only). The defaults are not widened.
   - acceptance:
-    - a `mut` vector binding and `assign` to a `mut` vector local from a vector place, and a definition with a `copy` vector parameter, are rejected without `effects(heap_alloc)` with a diagnostic naming the binding or the parameter
+    - a `mut` vector binding and `assign` to a `mut` vector local from a vector place, and a definition with a `copy` vector or array parameter, are rejected without `effects(heap_alloc)` with a diagnostic naming the binding or the parameter
     - the stdlib, the example apps and the tests that copy vectors declare the effect
   - stop_rule: the effect check for vector copies.
   - repro: `import /std/collections/*`, `dupv([vector<i32>] a) { [vector<i32> mut] b{a} return(b[0]) }`, `first([vector<i32> copy] v) { return(v[0]) }`, `main` with `effects(heap_alloc, io_out)`: `[vector<i32>] a{vector<i32>{1, 2}}`, `return(dupv(a) + first(a))` with `primec --emit=vm` compiles.

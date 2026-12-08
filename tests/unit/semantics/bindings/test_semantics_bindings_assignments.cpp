@@ -1096,4 +1096,107 @@ main() {
   CHECK(found.line == 14);
 }
 
+TEST_CASE("an element of a read-only copy parameter of an array of structs cannot be assigned") {
+  // A `copy` array parameter owns its copy but stays read-only unless it is `copy mut`.
+  const AssignDiagnostic found = firstAssignDiagnostic(R"(
+import /std/text/*
+
+[struct]
+Slot() {
+  [i32 mut] id{1}
+  [i32] weight{2}
+}
+
+set_first([array<Slot> copy] src) {
+  src[0].id = 9
+  return(src[0].id)
+}
+
+[effects(heap_alloc)]
+main() {
+  [array<Slot> mut] a{array<Slot>{Slot{[id] 5}}}
+  return(set_first(a))
+}
+)");
+  CHECK(
+      found.message.find("assign target must be a mutable binding: src[...].id (src is a read-only "
+                         "parameter; take it as a [T copy mut] parameter)") == 0);
+  CHECK(found.line == 11);
+}
+
+TEST_CASE("a mut array binding from an array place requires heap_alloc") {
+  // The binding copies the place into a heap buffer: the allocation is declared, not inferred.
+  const AssignDiagnostic found = firstAssignDiagnostic(R"(
+import /std/text/*
+
+first_copy([array<i32>] a) {
+  [array<i32> mut] b{a}
+  return(b[0])
+}
+
+[effects(heap_alloc)]
+main() {
+  [array<i32>] a{array<i32>{1, 2}}
+  return(first_copy(a))
+}
+)");
+  CHECK(found.message.find("mut array binding b copies its initializer into a heap buffer and "
+                           "requires heap_alloc effect") == 0);
+  CHECK(found.line == 5);
+}
+
+TEST_CASE("assigning an array place to a mut array local requires heap_alloc") {
+  const AssignDiagnostic found = firstAssignDiagnostic(R"(
+import /std/text/*
+
+replace_first([array<i32>] a) {
+  [array<i32> mut] b{array<i32>{7}}
+  b = a
+  return(b[0])
+}
+
+[effects(heap_alloc)]
+main() {
+  [array<i32>] a{array<i32>{1, 2}}
+  return(replace_first(a))
+}
+)");
+  CHECK(found.message.find("assign to mut array b copies the value into a heap buffer and "
+                           "requires heap_alloc effect") == 0);
+  CHECK(found.line == 6);
+}
+
+TEST_CASE("a mut array copy with heap_alloc declared, a literal and a move need no more") {
+  std::string error;
+  primec::SemanticDiagnosticInfo info;
+  CHECK(validateProgramCollectingDiagnostics(R"(
+import /std/text/*
+
+[effects(heap_alloc)]
+first_copy([array<i32>] a) {
+  [array<i32> mut] b{a}
+  b = a
+  return(b[0])
+}
+
+[effects(none)]
+from_literal() {
+  [array<i32> mut] b{array<i32>{7}}
+  [array<i32> mut] c{move(b)}
+  c = array<i32>{8}
+  return(c[0])
+}
+
+[effects(heap_alloc)]
+main() {
+  [array<i32>] a{array<i32>{1, 2}}
+  return(first_copy(a) + from_literal())
+}
+)",
+                                             "/main",
+                                             error,
+                                             info));
+  CHECK(error.empty());
+}
+
 TEST_SUITE_END();

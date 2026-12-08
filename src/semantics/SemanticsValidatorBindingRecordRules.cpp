@@ -295,6 +295,7 @@ bool TypeCheckerStatements::validateBindingStatement(
                                    &TypeCheckerStatements::parseBindingTypeAndInitializer,
                                    &TypeCheckerStatements::validateBindingInitializer,
                                    &TypeCheckerStatements::resolveBindingStorageRoots,
+                                   &TypeCheckerStatements::requireArrayCopyHeapAlloc,
                                    &TypeCheckerStatements::validateBindingReference,
                                    &TypeCheckerStatements::recordSoaFieldViewBinding,
                                    &TypeCheckerStatements::recordBinding};
