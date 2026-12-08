@@ -701,9 +701,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: `import /std/collections/*  [return<int> effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }  [effects(heap_alloc), return<int>] main() { [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}  if(equal(at(values, 1i32), 1i32)) { return(7) }  return(3) }` with `primevm`: `comparisons do not support mixed string/numeric operands`.
   - notes: tried 2026-12-08 (lang-b): dropping the "an imported map helper keeps the call" loop in `hasUserRootAccessHelper` (SemanticsValidateKeyValueRewrites.cpp) makes semantics resolve the bare call to the user's `/at` (the semantic product's direct call target is `/at`) and the updated semantics test passes, but no program with a user root `/at` and the collections import lowers: the `Entry<i32, string>` mismatch is not the bare call at all, it is the stdlib's own explicit `/at(entries, index)` in the `map<K, V>([args<Entry<K, V>>])` constructor (stdlib/std/collections/map.prime:119), which semantics and the lowerer both resolve to the user's `/at`. That is TODO-7058; this leaf waits for it. Writing `entries.at(index)` there fails in the lowerer (`method-call target missing lowered definition: /array/at`) and `entries[index]` in semantics (`unknown call target: at`).
 
-- [ ] TODO-7058: A program's own root `/at` takes over the stdlib's explicit `/at` element reads
+- [~] TODO-7058: A program's own root `/at` takes over the stdlib's explicit `/at` element reads
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a71099fb673a2d232), 2026-12-08
   - created_at: 2026-12-08
   - phase: Compiler bug found while doing TODO-7053 (map reads)
   - parallel_track: map-reference-reads
