@@ -1,7 +1,9 @@
 // The one static script of StepByStep, served as /static/app.js (compiled into the program like the stylesheet). The pages
-// work without it; it adds five things: the answer box (or the first option) takes focus when a question opens, Enter does not submit an answer while an input method is composing (a Chinese
+// work without it; it adds these things: the answer box (or the first option) takes focus when a question opens, Enter does not submit an answer while an input method is composing (a Chinese
 // IME uses Enter to pick a candidate), the word buttons of a word-order question append their word to the answer, the tiles of a
-// sentence question move between the bank and the answer row, the number keys pick them and the Type / Tap words toggle switches
+// sentence question move between the bank and the answer row, the number keys pick them (Backspace takes the last one back), the
+// number keys 1-9 pick an option of a multiple-choice question, the Continue link after a miss or a quick lesson moves the focus
+// to the question it reveals, and the Type / Tap words toggle switches
 // without a reload (the choice is sent to /tutor/tile, and tiles are the default under 720 px until the learner chooses), and a copy
 // of the learner's state is kept in localStorage ("stepbystep-state") after each page, as a backup that Save and restore
 // can paste back.
@@ -133,7 +135,12 @@ script_text() {
   js(out, "    });")
   js(out, "    document.addEventListener('keydown', function (e) {")
   js(out, "      var t = e.target;")
-  js(out, "      if (tiles.hidden || e.ctrlKey || e.metaKey || e.altKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) { return; }")
+  js(out, "      if (tiles.hidden || tiles.offsetParent === null || e.ctrlKey || e.metaKey || e.altKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) { return; }")
+  js(out, "      if (e.key === 'Backspace') {")
+  js(out, "        var last = placed.querySelector('button.tile:last-child');")
+  js(out, "        if (last) { e.preventDefault(); last.click(); }")
+  js(out, "        return;")
+  js(out, "      }")
   js(out, "      var key = bank.querySelector('[data-key=\"' + e.key + '\"]');")
   js(out, "      if (key && !key.hidden) { e.preventDefault(); key.click(); }")
   js(out, "    });")
@@ -141,8 +148,24 @@ script_text() {
   js(out, "      setMode('tiles', false);")
   js(out, "    }")
   js(out, "  }")
-  js(out, "  var first = document.querySelector('form.ask #answer, form.ask input[type=radio]');")
-  js(out, "  if (first) { first.focus(); }")
+  js(out, "  document.addEventListener('keydown', function (e) {")
+  js(out, "    var t = e.target;")
+  js(out, "    if (e.ctrlKey || e.metaKey || e.altKey || !/^[1-9]$/.test(e.key)) { return; }")
+  js(out, "    if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type !== 'radio'))) { return; }")
+  js(out, "    var radios = document.querySelectorAll('form.ask input[type=radio]');")
+  js(out, "    var shown = [];")
+  js(out, "    for (var r = 0; r < radios.length; r++) { if (radios[r].offsetParent !== null) { shown.push(radios[r]); } }")
+  js(out, "    var pick = shown[parseInt(e.key, 10) - 1];")
+  js(out, "    if (pick) { e.preventDefault(); pick.checked = true; pick.focus(); }")
+  js(out, "  });")
+  js(out, "  var focusQuestion = function () {")
+  js(out, "    var q = document.querySelector('form.ask #answer, form.ask input[type=radio]');")
+  js(out, "    if (q && q.offsetParent !== null) { q.focus(); return true; }")
+  js(out, "    return false;")
+  js(out, "  };")
+  js(out, "  var go = document.querySelector('[data-continue]');")
+  js(out, "  if (go) { go.addEventListener('click', function () { setTimeout(focusQuestion, 0); }); }")
+  js(out, "  if (!focusQuestion() && go) { go.focus(); }")
   js(out, "  try {")
   js(out, "    fetch('/export.json', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : null; })")
   js(out, "      .then(function (t) { if (t) { localStorage.setItem('stepbystep-state', t); } });")

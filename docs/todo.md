@@ -144,7 +144,6 @@ of sync with them.
 | TODO-6954 | Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls | ready | hsk1-tutor |
 | TODO-6955 | Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard | ready | hsk1-tutor |
 | TODO-6956 | Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement) | ready | hsk1-tutor |
-| TODO-6957 | Fix Tutor feedback-vs-next-question rhythm, missing session Close button, keyboard shortcuts and `/own` IME guard | ready | hsk1-tutor |
 | TODO-6958 | Upgrade Story Reader UX with non-reflowing tap popover, `/word` links and persistent multi-question feedback | ready | hsk1-tutor |
 | TODO-6959 | Redesign `/words` (single search, status filters, clickable Hanzi, mobile cards) and learner-facing `/progress` + session end | ready | hsk1-tutor |
 | TODO-6960 | Prevent learner state data loss (writeFileAtomic errors, corrupt-file quarantine) and fix `POST /import` 413 | ready | hsk1-tutor |
@@ -722,21 +721,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - once the learner answers one item or starts a group/placement, the hero disappears and the normal Continue bar + map lead the page
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: first-visit hero on `/` only; do not redesign the SVG path map itself.
-
-- [~] TODO-6957: Fix Tutor feedback-vs-next-question rhythm, missing session Close button, keyboard shortcuts and `/own` IME guard
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-c (worktree agent-a0323a6ff4758101c), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor text-first UX (non-audio)
-  - parallel_track: hsk1-tutor
-  - scope: fix four core practice-loop UX defects: (1) in `web_tutor.prime:726-751`, separate wrong-answer / quick-lesson feedback from the next question (either an explicit "Continue" confirmation step on misses/lessons or a clearly isolated feedback panel so learners don't accidentally skim past explanations); (2) render the missing Close link in `session_slot` (`web_pages.prime:129-147`) as specified in `docs/Hsk1NavPlan.md:44` so learners can cleanly exit Tutor, Gate, Placement and Assessment sessions; (3) in `web_script.prime`, add `1-4` keyboard shortcuts for multiple-choice options and `Backspace` to remove the last placed word tile; (4) in `web_own.prime:42-49`, load `/static/app.js` and add `data-ime="1"` on the Chinese sentence input so IME Enter never prematurely submits.
-  - acceptance:
-    - Tutor, Gate, Placement and Assessment headers display a working Close link back to `/#here`
-    - multiple-choice questions respond to `1-4` keys, tile questions remove the last tile on `Backspace`, and `/own` guards Chinese IME composition
-    - a missed Tutor question or quick lesson is clearly reviewed before moving on
-    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
-  - stop_rule: these four Tutor/session UX fixes only.
 
 - [ ] TODO-6958: Upgrade Story Reader UX with non-reflowing tap popover, `/word` links and persistent multi-question feedback
   - owner: ai

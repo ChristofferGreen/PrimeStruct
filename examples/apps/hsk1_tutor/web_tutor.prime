@@ -716,8 +716,20 @@ write_pinyin_guide_link([/std/html/Writer mut] page) {
   page.endElement("p")
 }
 
+// Whether `turn` is worth reading before the next question (TODO-6957): a miss (a wrong answer or "I don't know"), an answer
+// the learner asked to be told, or a quick lesson, with something to read.
+[bool effects(none)]
+turn_needs_review([TutorTurn] turn) {
+  if(turn.feedback.count() == 0 && turn.explanation.count() == 0) {
+    return(false)
+  }
+  return(turn.outcome == 1 || turn.outcome == 4 || turn.kind.view().equalsText("lesson"))
+}
+
 // The Tutor screen: the notes of the last turn(s) and the pending question. `first` and `second` are the turns to show notes
-// for (an answer's turn and the next question's turn); a turn that asked nothing has empty notes.
+// for (an answer's turn and the next question's turn); a turn that asked nothing has empty notes. After a miss or a quick
+// lesson the question waits behind a Continue link (`#next`): the stylesheet hides `.after-review` until it is the target,
+// so the notes are read first, with or without the script.
 [String effects(heap_alloc)]
 tutor_page([Course] course, [Reference<Learner> mut] learner, [TutorTurn] first, [TutorTurn] second) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
@@ -727,6 +739,18 @@ tutor_page([Course] course, [Reference<Learner> mut] learner, [TutorTurn] first,
   write_lesson_words(page, course, first)
   write_turn_notes(page, second)
   write_lesson_words(page, course, second)
+  [bool] review{turn_needs_review(first) || turn_needs_review(second)}
+  if(review) {
+    open_tag(page, "div", "row review-go")
+    open_tag(page, "a", "btn primary")
+    page.attribute("href", "#next")
+    page.attribute("data-continue", "1")
+    page.text("Continue")
+    page.endElement("a")
+    page.endElement("div")
+    open_tag(page, "div", "after-review")
+    page.attribute("id", "next")
+  }
   [i32] index{pending_index(learner, course)}
   [i32] wordIndex{word_pending_index(learner, course)}
   if(index >= 0 && course.items[index].skill.view().equalsText("P1")) {
@@ -748,6 +772,9 @@ tutor_page([Course] course, [Reference<Learner> mut] learner, [TutorTurn] first,
     if(wordIndex >= 0) {
       write_word_question(page, course, learner)
     }
+  }
+  if(review) {
+    page.endElement("div")
   }
   if(learner.wordRun) {
     open_tag(page, "div", "row quiet-row")

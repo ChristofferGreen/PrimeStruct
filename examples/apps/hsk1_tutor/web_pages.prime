@@ -122,14 +122,21 @@ nav_more([/std/html/Writer mut] page, [Place] current) {
   page.endElement("details")
 }
 
-// The session slot of the header: only a progress bar. It sits between the brand and the menu and grows into that free
-// space, leaving the menu exactly where it is on every other page; on a narrow screen it fills its own row under the menu
-// (CSS only). The menu's Path item is the way out of a session.
+// The session slot of the header: the close link and the progress bar (docs/Hsk1NavPlan.md, "Inside a session"). It sits
+// between the brand and the menu and grows into that free space, leaving the menu exactly where it is on every other page;
+// on a narrow screen it fills its own row under the menu (CSS only). The close link goes back to the map; an open question
+// stays open, so the Tutor, Find my level, the assessment and a gate resume where they were.
 [effects(heap_alloc)]
 session_slot([/std/html/Writer mut] page, [StringView] title, [StringView] closeLabel, [StringView] what, [i32] percent) {
   open_tag(page, "div", "session")
   page.attribute("role", "group")
   page.attribute("aria-label", title)
+  open_tag(page, "a", "close")
+  page.attribute("href", "/#here")
+  page.attribute("aria-label", closeLabel)
+  page.attribute("title", closeLabel)
+  page.text("✕")
+  page.endElement("a")
   open_tag(page, "div", "track")
   page.attribute("role", "progressbar")
   page.attribute("aria-label", what)

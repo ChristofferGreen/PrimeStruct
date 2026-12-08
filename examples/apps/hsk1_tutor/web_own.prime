@@ -45,6 +45,7 @@ own_sentence_page([Course] course, [Learner] learner, [i64] day, [i32] index, [S
   page.attribute("type", "text")
   page.attribute("lang", "zh-Hans")
   page.attribute("autocomplete", "off")
+  page.attribute("data-ime", "1")
   page.attribute("required", "required")
   page.attribute("value", text)
   page.endElement("section")
@@ -53,6 +54,8 @@ own_sentence_page([Course] course, [Learner] learner, [i64] day, [i32] index, [S
   page.endElement("div")
   page.endForm()
   write_own_links(page, index)
+  // The script keeps Enter from sending the sentence while a Chinese input method is composing (data-ime above).
+  page.script("/static/app.js")
   layout_end(page)
   return(page.out)
 }
