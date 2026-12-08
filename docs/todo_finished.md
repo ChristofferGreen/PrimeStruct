@@ -3141,6 +3141,7 @@ are left unarchived.
 | TODO-7038 | A range `for` does not check its element type against the collection's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7040 | `push`, `get` and assignment on a `soa<T>` struct field fail | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7043 | Assigning a `string` to a `String` field is a type mismatch | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7045 | Importing `/std/collections/vector/*` breaks a `StringMap<i32>` beside a `vector<struct>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7048 | A `Function` call does not check the effects its lambda states | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7050 | A struct binding from a `Reference` result of another type passes semantics | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 

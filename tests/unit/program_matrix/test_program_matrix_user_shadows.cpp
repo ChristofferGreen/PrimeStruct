@@ -462,6 +462,47 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// The map's entry type keeps its name to the map module: a user struct named `Entry` is the user's struct in a vector
+// and its helpers, beside a map.
+TEST_CASE("a user struct named Entry is a struct in a vector beside a map") {
+  program_matrix::ProgramCase program;
+  program.name = "shadow_user_struct_named_entry";
+  program.source = R"(
+import /std/collections/vector/*
+import /std/collections/*
+
+[struct]
+Entry() {
+  [i32] key{0}
+  [i32] weight{1}
+}
+
+[i32 effects(heap_alloc)]
+distinct([vector<Entry>] log) {
+  [map<i32, i32> mut] seen{map<i32, i32>{}}
+  for([i32 mut] n{0}; n < log.count(); ++n) {
+    seen.insert(log[n].key, log[n].weight)
+  }
+  return(seen.count())
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [vector<Entry> mut] log{vector<Entry>{}}
+  log.push(Entry{[key] 4, [weight] 2})
+  log.push(Entry{[key] 5, [weight] 3})
+  log.push(Entry{[key] 4, [weight] 6})
+  [vector<Entry>] copied{log}
+  print_line(distinct(copied))
+  print_line(copied[2].weight)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "2\n6\n";
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_CASE("a user struct named Pointer is a struct in bindings, fields, parameters and returns") {
   program_matrix::ProgramCase program;
   program.name = "shadow_user_struct_named_pointer";

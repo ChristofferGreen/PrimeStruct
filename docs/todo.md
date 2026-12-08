@@ -158,7 +158,6 @@ of sync with them.
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
 | TODO-7070 | Assigning to a `soa<T>` local is an unknown method | ready | soa-lifecycle |
-| TODO-7045 | Importing `/std/collections/vector/*` breaks a `StringMap<i32>` beside a `vector<struct>` | ready | collections-imports |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
@@ -855,20 +854,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the repro prints 5 and 0 on the VM and `optexe`, and 5 on native without the heap line
     - a soa local assigned from a place (another soa local) gets a column of its own; a semantics test keeps a soa of another element type rejected
   - stop_rule: assignment to a `soa<T>` local; no change to soa fields.
-
-- [~] TODO-7045: Importing `/std/collections/vector/*` breaks a `StringMap<i32>` beside a `vector<struct>`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-af0ba72162014fe16), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Semantics (found with TODO-6980)
-  - parallel_track: collections-imports
-  - scope: a program that imports `/std/collections/vector/*` as well as `/std/collections/*`, `/std/text/view/*` and `/std/text/string_map/*`, and has a definition taking a `vector<Entry>` (`Entry` holds a `String`) that fills a `StringMap<i32>`, fails semantic validation inside the stdlib: `vector.prime:110:5: return type mismatch: expected map` in `/std/collections/vector/vectorCopyValue__t...`. Without the `/std/collections/vector/*` import the same program compiles and runs; a `StringMap<i32>` alone with that import is fine. The specialization of `vectorCopyValue<T>` seems to take a `map` return type from the other instantiation.
-  - repro: `primec --emit=vm` of `import /std/text/*`, `import /std/text/view/*`, `import /std/collections/vector/*`, `import /std/collections/*`, `import /std/text/string_map/*`, `[struct] Entry() { [String mut] item{String{}} }`, `[i32 effects(heap_alloc)] distinct([vector<Entry>] log) { [StringMap<i32> mut] seen{StringMap<i32>{}} for([i32 mut] n{0}; n < log.count(); ++n) { [StringView] item{log[n].item.view()} if(!seen.contains(item)) { seen.insert(item, n) } } return(seen.count()) }` and a `main` that pushes three entries and returns `distinct(log)`: `return type mismatch: expected map` (origin/master reports the same error).
-  - acceptance:
-    - the repro compiles and returns 2 with and without the `/std/collections/vector/*` import
-    - a semantics test pins it; a negative test keeps a real return type mismatch in a vector helper reported
-  - stop_rule: the `vectorCopyValue` specialization under the extra import; no change to StringMap.
 
 - [ ] TODO-6082: `borrowed binding: v (root: v, sink: v)` names the sink
   - owner: ai

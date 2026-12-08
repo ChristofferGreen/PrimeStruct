@@ -63,4 +63,92 @@ main() {
   CHECK(error.empty());
 }
 
+// A user struct named like the map's entry type stays the user's struct inside the vector helpers instantiated for
+// it, also when the program imports the vector module and fills a string map beside it.
+TEST_CASE("a user struct named Entry in a vector beside a string map validates") {
+  const std::string source = R"(
+import /std/text/*
+import /std/text/view/*
+import /std/collections/vector/*
+import /std/collections/*
+import /std/text/string_map/*
+
+[struct]
+Entry() {
+  [String mut] item{String{}}
+}
+
+[i32 effects(heap_alloc)]
+distinct([vector<Entry>] log) {
+  [StringMap<i32> mut] seen{StringMap<i32>{}}
+  for([i32 mut] n{0}; n < log.count(); ++n) {
+    [StringView] item{log[n].item.view()}
+    if(!seen.contains(item)) {
+      seen.insert(item, n)
+    }
+  }
+  return(seen.count())
+}
+
+[effects(heap_alloc)]
+main() {
+  [vector<Entry> mut] log{vector<Entry>{}}
+  log.push(Entry{stringFrom("a")})
+  log.push(Entry{stringFrom("b")})
+  log.push(Entry{stringFrom("a")})
+  return(distinct(log))
+}
+)";
+  std::string error;
+  CHECK(validateProgram(source, "/main", error));
+  CHECK(error.empty());
+}
+
+TEST_CASE("a user struct named Entry is not a map in return checks") {
+  const std::string prelude = R"(
+import /std/collections/vector/*
+import /std/collections/*
+
+[struct]
+Entry() {
+  [i32] value{0}
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(prelude + R"(
+[T]
+first_value<T>([vector<T>] values) {
+  return(0)
+}
+
+[effects(heap_alloc)]
+main() {
+  [vector<Entry> mut] values{vector<Entry>{}}
+  values.push(Entry{4})
+  [Entry] first{first_value<Entry>(values)}
+  return(first.value)
+}
+)",
+                              "/main",
+                              error));
+  CHECK(error.find("return type mismatch") != std::string::npos);
+  CHECK(error.find("Entry") != std::string::npos);
+
+  error.clear();
+  CHECK_FALSE(validateProgram(prelude + R"(
+[map<i32, i32> effects(heap_alloc)]
+make_map() {
+  return(Entry{4})
+}
+
+[effects(heap_alloc)]
+main() {
+  return(make_map().count())
+}
+)",
+                              "/main",
+                              error));
+  CHECK(error.find("return type mismatch") != std::string::npos);
+}
+
 TEST_SUITE_END();

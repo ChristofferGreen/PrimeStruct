@@ -690,6 +690,10 @@ value predicates in one `require<...>` transform.
   builtin types. A bare `File{}` or `Buffer{}` with no such struct is still an error. The names are
   listed in one place, `include/primec/support/BuiltinGenericTypes.h`; a site that matches such a name by spelling
   asks `spellingNamesBuiltinGenericType` instead of comparing the name, so a further name is added to that list only.
+- The map's entry type is named by its path only (`/std/collections/map/Entry<K, V>`). A bare `Entry` is an ordinary
+  struct name: a user struct named `Entry` is the user's struct everywhere, including in the vector helpers instantiated
+  for a `vector<Entry>` (which name the element type by its bare spelling) and next to a `map` or `StringMap` in the
+  same program; it is never taken for the key/value storage.
 - A program that defines its own `File` struct can also import `/std/file/*`. The templated spelling is always the
   builtin file handle: `File<Read>(path)` opens a file (inside the stdlib helpers as well), `[File<Read>]` is the
   handle type, and only the bare `File{...}` constructs the user's struct. The stdlib helpers keep their `/File/...`

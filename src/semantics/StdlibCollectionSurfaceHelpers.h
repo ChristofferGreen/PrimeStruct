@@ -63,12 +63,10 @@ inline bool isExperimentalCollectionBackingTypeName(
     std::string_view collectionName,
     std::string_view backingTypeName,
     std::string_view typeName) {
-  // A bare `Map` spelling is an ordinary struct name (the public
-  // `/std/collections/map/Map` wrapper or a user struct), never the
-  // builtin key/value backing identity.
-  if (typeName == backingTypeName && backingTypeName != "Map") {
-    return true;
-  }
+  // A bare `Map` or `Entry` spelling is an ordinary struct name (the public
+  // `/std/collections/map/Map` wrapper or a user struct, which a template
+  // instance names with its bare name), never the builtin key/value backing
+  // identity; only the backing path names it.
   std::string expected = experimentalCollectionConstructorRootLocal(collectionName);
   if (!expected.empty() && expected.front() == '/') {
     expected.erase(expected.begin());
