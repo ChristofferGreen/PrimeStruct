@@ -1,4 +1,4 @@
-"""Beats, watched commands and build stamps for the compiled StepByStep checks (check_hsk1_native.py,
+"""Beats, watched commands and stamped builds for the compiled StepByStep checks (check_hsk1_native.py,
 check_hsk1_routes.py).
 
 A line goes to the descriptor in PRIMESTRUCT_BEAT_FD (docs/TestWatchdog.md) before each command and, while the command
@@ -71,11 +71,52 @@ def run(command, capture=False, env=None, cwd=None):
 
 
 def stamp(root, paths, primec):
-    """A digest of the files and of the primec binary's size and time; a build is skipped while it is unchanged."""
+    """A digest of the files and of the primec binary's bytes; a build is skipped while it is unchanged (a relinked but
+    identical primec keeps it)."""
     digest = hashlib.sha256()
     for path in paths:
         digest.update(str(path.relative_to(root)).encode())
         digest.update(path.read_bytes())
-    info = pathlib.Path(primec).stat()
-    digest.update(f"{info.st_size}:{info.st_mtime_ns}".encode())
+    digest.update(pathlib.Path(primec).read_bytes())
     return digest.hexdigest()
+
+
+def build_program(primec, source, binary, clang_args, wanted):
+    """Builds source (a .prime file) into binary: `primec --emit=optcpp`, then `clang++ -O0` with clang_args (-I
+    folders and extra .cpp files), beating as run() does. wanted is the stamp of every input (stamp()); while
+    <binary>.stamp holds it, nothing runs. Otherwise primec runs, and clang++ only when its command, the C++ and the
+    files of clang_args differ from those the binary was built from (<binary>.cpp.sha256): a primec change that leaves
+    this program's C++ alone costs the primec step only. True when binary is built."""
+    binary = pathlib.Path(binary)
+    stamp_file = binary.with_name(binary.name + ".stamp")
+    cpp_file = binary.with_name(binary.name + ".cpp")
+    cpp_stamp = binary.with_name(binary.name + ".cpp.sha256")
+    if binary.exists() and stamp_file.exists() and stamp_file.read_text() == wanted:
+        print("up to date:", binary)
+        return True
+    stamp_file.unlink(missing_ok=True)
+    if run([primec, "--emit=optcpp", source, "-o", cpp_file]).returncode != 0:
+        print(f"FAIL: primec cannot compile {source}", file=sys.stderr)
+        return False
+    compile_command = ["clang++", "-std=c++23", "-O0", "-pthread", *map(str, clang_args), str(cpp_file), "-o", str(binary)]
+    digest = hashlib.sha256(" ".join(compile_command).encode())
+    inputs = [cpp_file]
+    for arg in map(str, clang_args):
+        if arg.startswith("-I"):
+            inputs += sorted(path for path in pathlib.Path(arg[2:]).iterdir() if path.is_file())
+        elif not arg.startswith("-"):
+            inputs.append(pathlib.Path(arg))
+    for path in inputs:
+        digest.update(path.read_bytes())
+    cpp_digest = digest.hexdigest()
+    if binary.exists() and cpp_stamp.exists() and cpp_stamp.read_text() == cpp_digest:
+        print("C++ unchanged, clang++ skipped:", binary)
+    else:
+        cpp_stamp.unlink(missing_ok=True)
+        if run(compile_command).returncode != 0:
+            print(f"FAIL: clang++ cannot compile {cpp_file}", file=sys.stderr)
+            return False
+        cpp_stamp.write_text(cpp_digest)
+    cpp_file.unlink()
+    stamp_file.write_text(wanted)
+    return True

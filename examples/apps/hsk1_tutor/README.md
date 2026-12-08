@@ -111,15 +111,17 @@ examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 6). It mirrors
 The compiled checks build native programs from this folder (`primec --emit=optcpp`, then `clang++ -O0`) and run under
 ctest; `scripts/check_hsk1_native.py --primec PRIMEC --build-dir DIR {build,course,engine}` runs them by hand:
 
-- `PrimeStruct_hsk1_native_build` builds `course_check_native.prime` and `engine_check_native.prime` (skipped while
-  nothing they read changed).
-- `PrimeStruct_hsk1_native_course` runs the app's own validators on the course, which must pass, and on broken copies
-  (an unknown word, a missing withheld item, a bad word in a reading piece, an unknown grammar point), where
-  `check_hsk1_course.py` must report the same problem: a Python rule that drifts from the app fails the entry.
-- `PrimeStruct_hsk1_native_engine` checks the scheduler, grading, slots, distractors and the state export on the course.
-- `PrimeStruct_hsk1_routes` (`scripts/check_hsk1_routes.py`) builds the app, starts it on a free loopback port with a
-  scratch `DATA_DIR`, checks the pages, `/healthz`, a 404, the export and import of the state and a refused import,
-  and stops it.
+- `PrimeStruct_hsk1_native_build` builds `engine_check_native.prime` (skipped while nothing it reads changed; only
+  `primec` runs when the compiler changed but the C++ it emits did not). The program loads the course with the app's
+  own validators first, and on a course that breaks one it prints every problem and exits 101.
+- `PrimeStruct_hsk1_native_course` runs it on broken copies of the course (an unknown word, a missing withheld item, a
+  bad word in a reading piece, an unknown grammar point), where `check_hsk1_course.py` must report the same problem: a
+  Python rule that drifts from the app fails the entry.
+- `PrimeStruct_hsk1_native_engine` runs it on the shipped course, which must pass the validators, and checks the
+  scheduler, grading, slots, distractors and the state export.
+- `PrimeStruct_hsk1_routes` (`scripts/check_hsk1_routes.py`) builds the app (stamped the same way), starts it on a free
+  loopback port with a scratch `DATA_DIR`, checks the pages, `/healthz`, a 404, the export and import of the state and
+  a refused import, and stops it.
 
 Before a deploy, `examples/apps/hsk1_tutor/scripts/check_hsk1_startup.py` (after `deploy/prepare.sh`) builds the app and
 starts it once on a course folder, and passes only when it listens; `--course DIR` checks a copy of the course (see

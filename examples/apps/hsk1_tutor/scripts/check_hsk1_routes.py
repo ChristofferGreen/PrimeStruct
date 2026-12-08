@@ -4,7 +4,8 @@
     examples/apps/hsk1_tutor/scripts/check_hsk1_routes.py --primec PRIMEC --build-dir DIR
 
 It builds examples/apps/hsk1_tutor/main.prime into DIR (`primec --emit=optcpp`, then `clang++ -O0` with the net and os
-shims, as check_hsk1_startup.py does; a stamp of the inputs skips the build when nothing changed), starts it with
+shims, as check_hsk1_startup.py does; hsk1_watched.build_program: a stamp of the inputs skips the build when nothing
+changed, and clang++ is skipped when primec changed but the C++ did not), starts it with
 PORT=0, BIND=loopback, a scratch DATA_DIR and the shipped course, reads the port from "listening on <port>" and checks:
 the pages answer 200 with HTML, /healthz says ok, an unknown path is 404, the exported state is JSON that /import takes
 back and exports unchanged, a pasted state that is not one and a POST without the form field are refused with 400,
@@ -30,35 +31,26 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import hsk1_watched  # noqa: E402
-from hsk1_watched import beat, run  # noqa: E402
+from hsk1_watched import beat  # noqa: E402
 
 APP = pathlib.Path(__file__).resolve().parents[1]
 ROOT = APP.parents[2]
-SHIMS = [ROOT / "stdlib/std/net/native/net_shim.cpp", ROOT / "stdlib/std/os/os_posix.cpp"]
+NET = ROOT / "stdlib/std/net/native"
+SHIMS = [NET / "net_shim.cpp", ROOT / "stdlib/std/os/os_posix.cpp"]
 
 
 def stamp(primec):
-    return hsk1_watched.stamp(ROOT, sorted(APP.glob("*.prime")) + sorted((ROOT / "stdlib").rglob("*.prime")) + SHIMS, primec)
+    shims = sorted(path for path in NET.iterdir() if path.is_file()) + SHIMS[1:]
+    return hsk1_watched.stamp(ROOT, sorted(APP.glob("*.prime")) + sorted((ROOT / "stdlib").rglob("*.prime")) + shims, primec)
 
 
 def build(primec, build_dir):
     build_dir.mkdir(parents=True, exist_ok=True)
     binary = build_dir / "hsk1_tutor"
-    stamp_file = build_dir / "app.stamp"
-    wanted = stamp(primec)
-    if binary.exists() and stamp_file.exists() and stamp_file.read_text() == wanted:
-        print("up to date:", binary)
-        return binary
-    stamp_file.unlink(missing_ok=True)
-    cpp = build_dir / "app.cpp"
-    for command in ([primec, "--emit=optcpp", APP / "main.prime", "-o", cpp],
-                    ["clang++", "-std=c++23", "-O0", "-pthread", f"-I{ROOT / 'stdlib/std/net/native'}", cpp, *SHIMS, "-o", binary]):
-        if run(command).returncode != 0:
-            print("FAIL: the app does not build:", command[0], file=sys.stderr)
-            return None
-    cpp.unlink()
-    stamp_file.write_text(wanted)
-    return binary
+    built = hsk1_watched.build_program(primec, APP / "main.prime", binary, [f"-I{NET}", *SHIMS], stamp(primec))
+    if not built:
+        print("FAIL: the app does not build", file=sys.stderr)
+    return binary if built else None
 
 
 class Client:

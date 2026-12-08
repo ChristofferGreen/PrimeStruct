@@ -532,10 +532,11 @@ add_test(
   NAME PrimeStruct_hsk1_course
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/examples/apps/hsk1_tutor/scripts/check_hsk1_course.py)
 set_tests_properties(PrimeStruct_hsk1_course PROPERTIES TIMEOUT 60)
-# TODO-6995, TODO-6998: the compiled StepByStep checks. One entry builds course_check_native and engine_check_native
-# (primec --emit=optcpp and clang++ -O0, about 1.5 minutes alone; a stamp of the inputs skips an unchanged build), the
-# others run them: the app's own course rules on the course and on broken copies (where check_hsk1_course.py must agree),
-# and the engine checks. The scripts beat before each command and while it uses CPU (scripts/hsk1_watched.py).
+# TODO-6995, TODO-6998, TODO-7018: the compiled StepByStep checks. One entry builds engine_check_native (primec
+# --emit=optcpp and clang++ -O0, about a minute alone; a stamp of the inputs skips an unchanged build, and clang++ is
+# skipped while the emitted C++ is unchanged), the others run it: the app's own course rules on broken copies of the
+# course (where check_hsk1_course.py must agree), and the course rules and engine checks on the shipped course. The
+# scripts beat before each command and while it uses CPU (scripts/hsk1_watched.py).
 set(PRIMESTRUCT_HSK1_NATIVE_DIR ${CMAKE_BINARY_DIR}/.primec_test_scratch/hsk1_native)
 foreach(primestructHsk1Action build course engine)
   if(primestructHsk1Action STREQUAL "build")
@@ -551,8 +552,7 @@ foreach(primestructHsk1Action build course engine)
 endforeach()
 set_tests_properties(PrimeStruct_hsk1_native_build PROPERTIES FIXTURES_SETUP hsk1_native)
 set_tests_properties(PrimeStruct_hsk1_native_course PrimeStruct_hsk1_native_engine PROPERTIES FIXTURES_REQUIRED hsk1_native)
-# TODO-6999: builds the StepByStep app (main.prime, optcpp and clang++ -O0, skipped while a stamp of its inputs is
-# unchanged), starts it on a free loopback port with a scratch DATA_DIR and checks its core routes, then stops it.
+# TODO-6999: builds the StepByStep app (main.prime, optcpp and clang++ -O0, stamped as above), starts it on a free loopback port with a scratch DATA_DIR and checks its core routes, then stops it.
 primestructWatchedCommand(testCommand 1800 ${Python3_EXECUTABLE}
           ${CMAKE_SOURCE_DIR}/examples/apps/hsk1_tutor/scripts/check_hsk1_routes.py
           --primec $<TARGET_FILE:primec> --build-dir ${CMAKE_BINARY_DIR}/.primec_test_scratch/hsk1_routes)

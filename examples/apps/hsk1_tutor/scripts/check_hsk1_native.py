@@ -3,17 +3,22 @@
 
     examples/apps/hsk1_tutor/scripts/check_hsk1_native.py --primec PRIMEC --build-dir DIR {build,course,engine}
 
-`build` turns examples/apps/hsk1_tutor/course_check_native.prime and engine_check_native.prime into native programs in DIR
-(`primec --emit=optcpp`, then `clang++ -O0`, as check_hsk1_startup.py does for the app). A stamp of the inputs (every
-.prime file of the app and the stdlib, os_posix.cpp and the primec binary) skips the build when nothing changed.
+`build` turns examples/apps/hsk1_tutor/engine_check_native.prime into a native program in DIR (`primec --emit=optcpp`,
+then `clang++ -O0`, as check_hsk1_startup.py does for the app; hsk1_watched.build_program). A stamp of the inputs (every
+.prime file of the app and the stdlib, os_posix.cpp and the primec binary) skips the build when nothing changed, and
+clang++ is skipped when primec changed but the C++ did not.
 
-`course` runs the app's own course rules (course_validate_*.prime, through course_check_native) on the shipped course,
-which must pass, and on broken copies of it (an unknown word, a missing withheld item, a bad word in a reading piece, an
-unknown grammar point). On each copy the native check and check_hsk1_course.py must both fail and both name the broken
-rule: a rule that one of them drops or words differently fails the entry, so the Python mirror cannot drift from the
-app unnoticed.
+engine_check_native loads the course with the app's own rules (load_valid_course: course_load.prime and
+course_validate_*.prime) before it checks the engine: on a course that breaks one it prints "FAIL course: " and every
+problem, as the server does before it refuses to start, and exits 101. So one program serves both checks:
 
-`engine` runs engine_check_native on the shipped course; it prints "FAIL <name>" for a wrong engine result.
+`course` runs it on broken copies of the course (an unknown word, a missing withheld item, a bad word in a reading
+piece, an unknown grammar point). On each copy the native program (exit 101) and check_hsk1_course.py must both fail and
+both name the broken rule: a rule that one of them drops or words differently fails the entry, so the Python mirror
+cannot drift from the app unnoticed.
+
+`engine` runs it on the shipped course, which must pass the course rules (else exit 101) and the engine checks; it
+prints "FAIL <name>" for a wrong engine result.
 
 A line goes to the descriptor in PRIMESTRUCT_BEAT_FD (docs/TestWatchdog.md) before each command and while it uses CPU
 (hsk1_watched.py).
@@ -32,7 +37,8 @@ from hsk1_watched import run  # noqa: E402
 APP = pathlib.Path(__file__).resolve().parents[1]
 ROOT = APP.parents[2]
 COURSE = APP / "course"
-PROGRAMS = ["course_check_native", "engine_check_native"]
+PROGRAM = "engine_check_native"
+COURSE_FAILED = 101  # the exit code of engine_check_native when the course breaks a rule
 
 
 def stamp(primec):
@@ -42,28 +48,13 @@ def stamp(primec):
 
 def build(primec, build_dir):
     build_dir.mkdir(parents=True, exist_ok=True)
-    stamp_file = build_dir / "stamp"
-    wanted = stamp(primec)
-    if stamp_file.exists() and stamp_file.read_text() == wanted and all((build_dir / p).exists() for p in PROGRAMS):
-        print("up to date:", ", ".join(PROGRAMS))
-        return 0
-    stamp_file.unlink(missing_ok=True)
-    for program in PROGRAMS:
-        cpp = build_dir / f"{program}.cpp"
-        if run([primec, "--emit=optcpp", APP / f"{program}.prime", "-o", cpp]).returncode != 0:
-            print(f"FAIL: primec cannot compile {program}.prime", file=sys.stderr)
-            return 1
-        binary = build_dir / program
-        if run(["clang++", "-std=c++23", "-O0", "-pthread", cpp, ROOT / "stdlib/std/os/os_posix.cpp", "-o", binary]).returncode != 0:
-            print(f"FAIL: clang++ cannot compile {program}.cpp", file=sys.stderr)
-            return 1
-        cpp.unlink()
-    stamp_file.write_text(wanted)
-    return 0
+    built = hsk1_watched.build_program(primec, APP / f"{PROGRAM}.prime", build_dir / PROGRAM,
+                                       [ROOT / "stdlib/std/os/os_posix.cpp"], stamp(primec))
+    return 0 if built else 1
 
 
 def native(build_dir, course):
-    result = run([build_dir / "course_check_native", course], capture=True)
+    result = run([build_dir / PROGRAM, course], capture=True)
     return result.returncode, result.stdout + result.stderr
 
 
@@ -124,32 +115,29 @@ BREAKS = [break_unknown_word, break_withheld, break_artifact_word, break_grammar
 
 def check_course(build_dir):
     failures = 0
-    code, text = native(build_dir, COURSE)
-    if code != 0 or "course ok" not in text:
-        print(f"FAIL: the shipped course breaks a rule of the app (exit {code}):\n{text}")
-        failures += 1
     scratch = build_dir / "broken"
     for breaker in BREAKS:
         shutil.rmtree(scratch, ignore_errors=True)
         shutil.copytree(COURSE, scratch, ignore=shutil.ignore_patterns("images", "licenses"))
         entry, message = breaker(scratch)
-        for tool, (code, text) in [("course_check_native", native(build_dir, scratch)), ("check_hsk1_course.py", python_check(scratch))]:
-            if code == 0 or not reports(text, entry, message):
+        for tool, failed, (code, text) in [(PROGRAM, lambda code: code == COURSE_FAILED, native(build_dir, scratch)),
+                                           ("check_hsk1_course.py", lambda code: code != 0, python_check(scratch))]:
+            if not failed(code) or not reports(text, entry, message):
                 print(f"FAIL: {breaker.__name__}: {tool} (exit {code}) does not report \"{message}\" for {entry}; "
                       f"it printed:\n{text.strip()}")
                 failures += 1
     shutil.rmtree(scratch, ignore_errors=True)
     if failures == 0:
-        print(f"PASS: the course passes the app's rules, and {len(BREAKS)} broken copies fail both checks with the same message")
+        print(f"PASS: {len(BREAKS)} broken copies of the course fail the app's rules and check_hsk1_course.py with the same message")
     return 1 if failures else 0
 
 
 def check_engine(build_dir):
-    result = run([build_dir / "engine_check_native", COURSE], capture=True)
+    result = run([build_dir / PROGRAM, COURSE], capture=True)
     print(result.stdout.rstrip())
     if result.returncode != 0:
         print(result.stderr.rstrip())
-        print(f"FAIL: engine_check_native exited {result.returncode}")
+        print(f"FAIL: {PROGRAM} exited {result.returncode}" + (" (the course breaks a rule of the app)" if result.returncode == COURSE_FAILED else ""))
         return 1
     return 0
 
@@ -163,8 +151,8 @@ def main():
     build_dir = pathlib.Path(args.build_dir).resolve()
     if args.action == "build":
         return build(args.primec, build_dir)
-    if not all((build_dir / p).exists() for p in PROGRAMS):
-        print(f"FAIL: run the build action first ({build_dir} has no programs)")
+    if not (build_dir / PROGRAM).exists():
+        print(f"FAIL: run the build action first ({build_dir} has no {PROGRAM})")
         return 1
     return check_course(build_dir) if args.action == "course" else check_engine(build_dir)
 

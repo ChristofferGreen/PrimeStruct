@@ -1,11 +1,13 @@
 // Compiled tests of the StepByStep engine (TODO-6995): FSRS numbers, evidence and levels, grading, slot grading,
 // distractors and the state export/import round trip, on the course folder (the first argument, else COURSE_DIR, else
-// examples/apps/hsk1_tutor/course). CTest builds it once with `primec --emit=optexe` (tests/RepoPolicyChecks.cmake,
-// PrimeStruct_hsk1_engine) and runs it from the repository root:
+// examples/apps/hsk1_tutor/course). CTest builds it once (examples/apps/hsk1_tutor/scripts/check_hsk1_native.py,
+// tests/RepoPolicyChecks.cmake) and runs it from the repository root; by hand:
 //   primec --emit=optexe examples/apps/hsk1_tutor/engine_check_native.prime -o engine_check \
 //     --link-arg stdlib/std/os/os_posix.cpp
-// Each failed check prints "FAIL <name>"; the exit code is the number of failures (at most 100), 101 when the course does
-// not load. It imports the engine without the web layer, so it builds in a fraction of the app's time.
+// Each failed check prints "FAIL <name>"; the exit code is the number of failures (at most 100). It loads the course with
+// the app's own rules first (load_valid_course), so it is the course check too: on a course that breaks one it prints
+// "FAIL course: " and every problem, as the server does before it refuses to start, and exits 101 (TODO-6998, TODO-7018).
+// It imports the engine without the web layer, so it builds in a fraction of the app's time.
 import<"./engine_course.prime">
 import<"./course_read_os.prime">
 import /std/collections/*
