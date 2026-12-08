@@ -633,9 +633,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors
   - stop_rule: remaining 8 communicative task scenarios only.
 
-- [ ] TODO-6954: Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls
+- [~] TODO-6954: Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls
   - owner: ai
   - status: ready
+  - claimed_by: sbs-c (worktree-agent-ae7a0c2973a7a9aea), 2026-12-08
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first UX (non-audio)
   - parallel_track: hsk1-tutor
