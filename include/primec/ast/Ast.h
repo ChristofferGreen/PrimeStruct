@@ -927,6 +927,9 @@ struct Definition {
   bool isGeneratedFunctionBox = false;
   int sourceLine = 0;
   int sourceColumn = 0;
+  // The position of the `}` that closes the definition's body; 0 for a definition the compiler wrote.
+  int sourceEndLine = 0;
+  int sourceEndColumn = 0;
   uint64_t semanticNodeId = 0;
   // Set on a template instance by monomorphization, for diagnostics: the template it instantiates
   // (`/consume`), the resolved template arguments, and the definition that first requested it.

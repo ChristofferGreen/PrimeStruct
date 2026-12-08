@@ -124,7 +124,6 @@ of sync with them.
 | TODO-6340 | The VM inspector v1 is part of development mode | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
-| TODO-6363 | The outline gives each definition its end position | ready | dev-outline |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
@@ -258,19 +257,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the table in docs/WebAppsPlan.md has load averages under 1 and no plain-HTTP row that is slower than the same server with more work
   - repro: run the benchmark script on a busy machine; the plain `serve` list page row comes out slower than `1 worker`.
   - stop_rule: re-measure and record; no server changes.
-
-- [~] TODO-6363: The outline gives each definition its end position
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a4968a31c73527970), 2026-12-09
-  - created_at: 2026-12-02
-  - phase: Development mode (found by TODO-6333)
-  - parallel_track: dev-outline
-  - scope: The `source` of an outline entry holds the line and column where the definition's name is written, because `Definition` records only that position. The box view opens the source at a span and an AI that edits a definition needs its range. Record the end line and column of each definition in the parser (`Definition::sourceEndLine`, `sourceEndColumn`), carry them through the rewrites that copy a definition, and write `endLine` and `endColumn` at the end of `source` (an added key, so `outlineVersion` stays 1).
-  - acceptance:
-    - the outline of tests/fixtures/outline/shapes.prime has the end of every definition, checked against the closing brace of the source
-    - a template instance and a namespace written in the source have the end of their definition; full release gate green
-  - stop_rule: the end position of a definition; no per-statement spans.
 
 - [ ] TODO-6367: One real Let's Encrypt staging certificate is obtained and renewed on a public machine
   - owner: person

@@ -4,6 +4,7 @@
 #include "test_compile_run_text_filters_helpers.h"
 
 #include <cstdlib>
+#include <regex>
 
 TEST_SUITE_BEGIN("primestruct.compile.run.text_filters");
 
@@ -73,6 +74,34 @@ bool matchesGolden(const std::string &actual, const std::string &goldenName) {
   return false;
 }
 
+// The `source` objects of the entries of `outline` written for `file`: {line, column, endLine, endColumn}.
+std::vector<std::vector<int>> sourceSpans(const std::string &outline, const std::string &file) {
+  const std::regex span("\"file\": \"" + file +
+                        "\", \"line\": ([0-9]+), \"column\": ([0-9]+), \"endLine\": ([0-9]+), "
+                        "\"endColumn\": ([0-9]+)\\}");
+  std::vector<std::vector<int>> spans;
+  for (auto it = std::sregex_iterator(outline.begin(), outline.end(), span);
+       it != std::sregex_iterator();
+       ++it) {
+    spans.push_back(
+        {std::stoi((*it)[1]), std::stoi((*it)[2]), std::stoi((*it)[3]), std::stoi((*it)[4])});
+  }
+  return spans;
+}
+
+// The character at a 1-based line and column of `text`, or 0 when there is none.
+char charAt(const std::string &text, int line, int column) {
+  std::istringstream lines(text);
+  std::string current;
+  for (int at = 1; std::getline(lines, current); ++at) {
+    if (at == line) {
+      return column >= 1 && static_cast<size_t>(column) <= current.size() ? current[column - 1]
+                                                                          : '\0';
+    }
+  }
+  return '\0';
+}
+
 } // namespace
 
 TEST_CASE("emit-outline of a program with namespaces, summaries and a struct matches the golden") {
@@ -124,6 +153,48 @@ TEST_CASE(
   const size_t mainEntry = run.out.find("\"path\": \"/main\"");
   REQUIRE(mainEntry != std::string::npos);
   CHECK(run.out.find("\"templateParameters\": []", mainEntry) != std::string::npos);
+}
+
+// Every definition written in shapes.prime, the namespaces included, ends at the `}` that closes it; a template
+// instance ends where its template does.
+TEST_CASE("emit-outline gives every definition the end of its body") {
+  const std::string source = readFile(fixturePath("shapes.prime").string());
+  const OutlineRun run = runOutline(fixturePath("shapes.prime"), "", "ends");
+  CHECK(run.exitCode == 0);
+  const std::vector<std::vector<int>> spans = sourceSpans(run.out, "shapes.prime");
+  // The Equal and NotEqual helpers the compiler writes for the enum have no `}` of their own.
+  CHECK(spans.size() == 11);
+  size_t ended = 0;
+  for (const std::vector<int> &span : spans) {
+    if (span[2] == 0) {
+      CHECK(span[3] == 0);
+      continue;
+    }
+    ++ended;
+    CHECK(span[2] > span[0]);
+    CHECK(charAt(source, span[2], span[3]) == '}');
+  }
+  CHECK(ended == 9);
+  CHECK(run.out.find("\"path\": \"/geometry\"") != std::string::npos);
+  CHECK(run.out.find("\"line\": 3, \"column\": 1, \"endLine\": 38, \"endColumn\": 1}") !=
+        std::string::npos);
+  const OutlineRun generics = runOutline(fixturePath("generics.prime"), "", "ends_generics");
+  CHECK(generics.out.find("\"line\": 9, \"column\": 1, \"endLine\": 14, \"endColumn\": 1}") !=
+        std::string::npos);
+}
+
+// A `}` inside a string or a nested block is not the end of the definition.
+TEST_CASE("emit-outline does not end a definition at a brace inside it") {
+  const std::string source =
+      writeTemp("outline_braces.prime",
+                "[public effects(io_out)]\nshow([i32] count) {\n"
+                "  print_line(\"}\")\n  if(count > 0) {\n    print_line(\"{\")\n  }\n}\n");
+  const OutlineRun run = runOutline(source, "", "braces");
+  CHECK(run.exitCode == 0);
+  CHECK(run.out.find("\"line\": 2, \"column\": 1, \"endLine\": 7, \"endColumn\": 1}") !=
+        std::string::npos);
+  CHECK(run.out.find("\"endLine\": 3,") == std::string::npos);
+  CHECK(run.out.find("\"endLine\": 6,") == std::string::npos);
 }
 
 TEST_CASE("emit-outline printed twice is byte-identical") {

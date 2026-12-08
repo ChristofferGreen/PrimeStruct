@@ -113,6 +113,9 @@ struct OutlineSource {
   std::string file;
   int line = 0;
   int column = 0;
+  // The `}` that closes the definition; 0 when it is not in the same file.
+  int endLine = 0;
+  int endColumn = 0;
 };
 
 // One entry of the outline: a definition, or a namespace (a written one or the prefix of a path).
@@ -163,6 +166,24 @@ displayFile(const std::string &file, SourceUnitKind kind, const std::string &bas
     return file.substr(baseDirectory.size() + 1);
   }
   return file;
+}
+
+// The `source` of a definition whose name is at `location`: the end is the closing `}` when it maps to the same file.
+OutlineSource outlineSourceOf(const Definition &definition,
+                              const SourceUnitLocation &location,
+                              const SourceLocationMapper &mapper,
+                              const ProgramOutlineOptions &options) {
+  OutlineSource source{std::string(sourceUnitKindName(location.unitKind)),
+                       displayFile(location.file, location.unitKind, options.baseDirectory),
+                       location.line,
+                       location.column};
+  const std::optional<SourceUnitLocation> end =
+      locate(mapper, definition.sourceEndLine, definition.sourceEndColumn);
+  if (end.has_value() && end->unitId == location.unitId && end->file == location.file) {
+    source.endLine = end->line;
+    source.endColumn = end->column;
+  }
+  return source;
 }
 
 std::string visibilityOf(const Definition &definition) {
@@ -311,11 +332,7 @@ std::map<std::string, OutlineNode> collectDefinitionNodes(const Program &program
     node.kind = kindOf(*definition, facts, categoryOfPath);
     node.visibility = visibilityOf(*definition);
     node.isStdlib = location->unitKind == SourceUnitKind::Stdlib;
-    node.source =
-        OutlineSource{std::string(sourceUnitKindName(location->unitKind)),
-                      displayFile(location->file, location->unitKind, options.baseDirectory),
-                      location->line,
-                      location->column};
+    node.source = outlineSourceOf(*definition, *location, mapper, options);
     const auto summary = facts.summaries.find(definition->fullPath);
     if (summary != facts.summaries.end()) {
       node.summary = summary->second;
@@ -418,11 +435,7 @@ void addGenericDefinitions(std::map<std::string, OutlineNode> &nodes,
                                                                 : "function";
       node.visibility = visibilityOf(definition);
       node.isStdlib = location->unitKind == SourceUnitKind::Stdlib;
-      node.source =
-          OutlineSource{std::string(sourceUnitKindName(location->unitKind)),
-                        displayFile(location->file, location->unitKind, options.baseDirectory),
-                        location->line,
-                        location->column};
+      node.source = outlineSourceOf(definition, *location, mapper, options);
       node.summary = semantics::definitionSummaryText(definition.transforms);
       for (const Transform &transform : definition.transforms) {
         if (transform.name == "effects" && transform.templateArgs.empty()) {
@@ -597,7 +610,9 @@ void writeNode(JsonWriter &json, const OutlineNode &node) {
     json.raw(", \"file\": ");
     json.string(node.source->file);
     json.raw(", \"line\": " + std::to_string(node.source->line) +
-             ", \"column\": " + std::to_string(node.source->column) + "}");
+             ", \"column\": " + std::to_string(node.source->column) +
+             ", \"endLine\": " + std::to_string(node.source->endLine) +
+             ", \"endColumn\": " + std::to_string(node.source->endColumn) + "}");
   } else {
     json.raw("null");
   }

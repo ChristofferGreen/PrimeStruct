@@ -255,7 +255,7 @@ primec --emit=outline main.prime
       "visibility": "public",
       "signature": {"parameters": ["[i32] value"], "returns": "i32"},
       "summary": "Adds one.",
-      "source": {"unit": "primary", "file": "main.prime", "line": 2, "column": 1},
+      "source": {"unit": "primary", "file": "main.prime", "line": 2, "column": 1, "endLine": 4, "endColumn": 1},
       "effects": {"declared": [], "inferred": []},
       "callees": [],
       "callers": ["/main"],
@@ -281,7 +281,7 @@ timing, process or machine-dependent text is written. One definition is one entr
 | `visibility` | `public` or `private`; `null` for a namespace |
 | `signature` | `{"parameters": [declaration text, ...], "returns": type}` for a function or method (resolved types, defaults printed as written); a generic function and a method of a generic struct have the types as written (`[T] value`, `T`; `auto` for an omitted result); `null` for everything else |
 | `summary` | The text of the `summary("...")` transform, `""` when there is none |
-| `source` | `{"unit": "primary"\|"import"\|"stdlib"\|"library", "file", "line", "column"}`, the position of the definition's name; `file` is relative to the directory of the primary file, and a stdlib file is written from `std/` on; `null` for a namespace that is only a path prefix |
+| `source` | `{"unit": "primary"\|"import"\|"stdlib"\|"library", "file", "line", "column", "endLine", "endColumn"}`, the position of the definition's name and of the `}` that closes its body (a template instance has the end of its template; `0` for a definition the compiler wrote); `file` is relative to the directory of the primary file, and a stdlib file is written from `std/` on; `null` for a namespace that is only a path prefix |
 | `effects` | `{"declared": [...] or null, "inferred": [...]}`: the set written with `[effects(...)]` (`null` when the definition has no `effects`, `[]` for `effects(none)`), and the set the definition and everything it calls demand together (`Program::inferredEffects`, docs/spec/language-core.md, effects) |
 | `callees`, `callers` | Paths of the listed definitions a definition calls, and that call it, through the path the validator resolved, a method call and a struct construction included; a closure counts for the definition it is written in. Empty for a namespace |
 | `children` | The entries directly beneath this path (a namespace's members, a struct's methods) |

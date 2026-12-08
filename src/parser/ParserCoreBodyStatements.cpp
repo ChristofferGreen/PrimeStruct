@@ -333,6 +333,8 @@ bool Parser::parseDefinitionBody(Definition &def, bool allowNoReturn, std::vecto
     }
     def.statements.push_back(std::move(statementExpr));
   }
+  def.sourceEndLine = tokens_[pos_].line;
+  def.sourceEndColumn = tokens_[pos_].column;
   expect(TokenKind::RBrace, "expected '}' to close body");
   if (const std::string namespaceError = namespaceDefinitionShapeError(def);
       !namespaceError.empty()) {

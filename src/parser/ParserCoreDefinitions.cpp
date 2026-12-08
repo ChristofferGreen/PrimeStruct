@@ -212,6 +212,8 @@ bool Parser::parseNamespace(std::vector<Definition> &defs, std::vector<Execution
       return false;
     }
   }
+  namespaceDef.sourceEndLine = tokens_[pos_].line;
+  namespaceDef.sourceEndColumn = tokens_[pos_].column;
   expect(TokenKind::RBrace, "expected '}'");
   // Members come first in the definition list, like the nested definitions of any other definition.
   defs.push_back(std::move(namespaceDef));
