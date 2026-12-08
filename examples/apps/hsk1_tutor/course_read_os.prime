@@ -52,6 +52,7 @@ read_course_texts([StringView] folder, [Reference<String> mut] error) {
   read_course_file(folder, "taiwan.json", texts.taiwan, error)
   read_course_file(folder, "usage.json", texts.usage, error)
   read_course_file(folder, "artifacts.json", texts.artifacts, error)
+  read_course_file(folder, "roleplays.json", texts.roleplays, error)
   return(texts)
 }
 

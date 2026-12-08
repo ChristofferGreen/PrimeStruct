@@ -1,0 +1,335 @@
+// The multi-turn text roleplays (TODO-6950, course/roleplays.json): a partner says a line, the learner answers in Chinese,
+// the answer is graded, and the next turn's lines follow the answer the learner chose (the `key` of the reply it met).
+//
+// How an answer is judged (`roleplay_grade`), for the replies of the turn that follow the learner's previous answer:
+//
+//  * right: it is one of a reply's accepted answers, compared without spaces and punctuation, with full-width letters folded
+//    and the standard equivalents written as one form (哪里 and 哪儿, engine_text.prime normalize_text);
+//  * otherwise, in the learner's own words: it must be written in characters; each clause (the text between punctuation
+//    marks) is cut into course words by longest match, the names of the scenario first (a part that starts no word is not
+//    guessed at: the answer is wrong, "not a word of this course"); the first reply whose `needs` it has and none of whose
+//    `avoid` words it has is the one it meets (none: wrong, with the turn's hint); then the slot grader (engine_slots.prime)
+//    judges every pair of neighbouring words of each clause as open slots: a refused pair or broken pattern is wrong with
+//    the rule's reason, a pair no rule covers leaves it `unchecked` (it passes, and the page says what it could not check
+//    and shows the model answer), and otherwise it passes as `own`.
+//
+// A turn that does not pass is asked again; after two misses (or "Show me an answer") the page shows a model answer to type.
+// Nothing is recorded: the conversation so far travels in the form (web_roleplay.prime), and the learner's state is not
+// read or changed.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// What a learner's answer to a turn is.
+[enum generate(Equal, NotEqual)]
+RoleVerdict() {
+  empty
+  right
+  own
+  unchecked
+  wrong
+}
+
+// The verdict on one answer: `reply` is the position of the reply it met (-1 for none), `reason` says why it is wrong or
+// what could not be checked.
+[struct]
+RoleGrade() {
+  [RoleVerdict mut] verdict{RoleVerdict.empty}
+  [i32 mut] reply{-1}
+  [String mut] reason{String{}}
+}
+
+// Whether the verdict lets the conversation go on.
+[bool effects(none)]
+role_passed([RoleVerdict] verdict) {
+  return(verdict == RoleVerdict.right || verdict == RoleVerdict.own || verdict == RoleVerdict.unchecked)
+}
+
+// The position of the roleplay `id`, or -1.
+[i32 effects(none)]
+roleplay_index([Course] course, [StringView] id) {
+  for([i32 mut] n{0}; n < course.roleplays.count(); ++n) {
+    if(course.roleplays[n].id.view().equals(id)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// Whether a line or reply limited to the answer `after` follows the answer `key` (an empty `after` follows every answer).
+[bool effects(none)]
+role_follows([StringView] after, [StringView] key) {
+  return(after.count() == 0 || after.equals(key))
+}
+
+// Adds the name tokens (`~name:pinyin`) of `words` to `names`, each once.
+[effects(heap_alloc)]
+role_collect_names([Reference<String> mut] names, [StringView] words) {
+  for([i32 mut] n{0}; n < list_count(words, " "); ++n) {
+    [StringView] token{list_piece(words, " ", n)}
+    if(token.startsWith(textOf("~"))) {
+      words_add(names, token)
+    }
+  }
+}
+
+// The name tokens of the roleplay at `at`: its lines, speakers and model answers, separated by spaces.
+[String effects(heap_alloc)]
+roleplay_names([Course] course, [i32] at) {
+  [String mut] names{String{}}
+  for([i32 mut] t{0}; t < course.roleplays[at].turns.count(); ++t) {
+    for([i32 mut] n{0}; n < course.roleplays[at].turns[t].lines.count(); ++n) {
+      role_collect_names(names, course.roleplays[at].turns[t].lines[n].line.words.view())
+      role_collect_names(names, course.roleplays[at].turns[t].lines[n].line.speaker.view())
+    }
+    for([i32 mut] n{0}; n < course.roleplays[at].turns[t].replies.count(); ++n) {
+      role_collect_names(names, course.roleplays[at].turns[t].replies[n].words.view())
+    }
+  }
+  return(names)
+}
+
+// The flat clause `text` (no spaces or punctuation) cut into course words by longest match, a name of `names` first, as
+// tokens separated by spaces; empty when some part starts no word (slot_cut_by_vocabulary with the scenario's names).
+[String effects(heap_alloc)]
+roleplay_cut([Course] course, [StringView] names, [StringView] text) {
+  [String mut] cut{String{}}
+  [i32 mut] at{0}
+  while(at < text.count()) {
+    [StringView] rest{text.slice(at, text.count())}
+    [i32 mut] taken{0}
+    for([i32 mut] n{0}; taken == 0 && n < list_count(names, " "); ++n) {
+      [StringView] token{list_piece(names, " ", n)}
+      [StringView] name{list_piece(token.slice(1, token.count()), ":", 0)}
+      if(name.count() > 0 && rest.startsWith(name)) {
+        words_append(cut, token)
+        taken = name.count()
+      }
+    }
+    if(taken == 0) {
+      [i32 mut] best{-1}
+      for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+        [StringView] hanzi{course.vocabulary[n].hanzi.view()}
+        if(hanzi.count() > 0 && rest.startsWith(hanzi) && (best < 0 || hanzi.count() > course.vocabulary[best].hanzi.count())) {
+          best = n
+        }
+      }
+      if(best < 0) {
+        return(String{})
+      }
+      words_append(cut, course.vocabulary[best].hanzi.view())
+      taken = course.vocabulary[best].hanzi.count()
+    }
+    at = at + taken
+  }
+  return(cut)
+}
+
+// The clauses of `text`: the runs between punctuation marks, each normalised (normalize_text); empty runs are dropped.
+[vector<String> effects(heap_alloc)]
+roleplay_clauses([StringView] text) {
+  [vector<String> mut] clauses{vector<String>()}
+  [vector<i32>] points{code_points(text)}
+  [String mut] current{String{}}
+  for([i32 mut] n{0}; n <= points.count(); ++n) {
+    if(n == points.count() || is_punct_cp(fold_width(points[n]))) {
+      [String] flat{normalize_text(current.view())}
+      if(flat.count() > 0) {
+        clauses.push(flat)
+      }
+      current = String{}
+    } else {
+      current.pushCodePoint(points[n])
+    }
+  }
+  return(clauses)
+}
+
+// Whether the words `tokens` (separated by spaces) hold every group of `needs` (groups separated by spaces, alternatives
+// in a group by `/`) and no word of `avoid`.
+[bool effects(heap_alloc)]
+roleplay_meets([StringView] tokens, [StringView] needs, [StringView] avoid) {
+  for([i32 mut] g{0}; g < list_count(needs, " "); ++g) {
+    [StringView] group{list_piece(needs, " ", g)}
+    [bool mut] found{false}
+    for([i32 mut] n{0}; n < list_count(group, "/"); ++n) {
+      found = found || list_has(tokens, " ", list_piece(group, "/", n))
+    }
+    if(!found) {
+      return(false)
+    }
+  }
+  for([i32 mut] n{0}; n < list_count(avoid, " "); ++n) {
+    if(list_has(tokens, " ", list_piece(avoid, " ", n))) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+// A wrong grade with `reason`.
+[RoleGrade effects(heap_alloc)]
+role_wrong([String copy] reason) {
+  [RoleGrade mut] grade{RoleGrade{}}
+  grade.verdict = RoleVerdict.wrong
+  grade.reason = reason
+  return(grade)
+}
+
+// The position of the first reply of turn `turn` of the roleplay at `at` that follows the answer `key`, or -1.
+[i32 effects(none)]
+roleplay_model_reply([Course] course, [i32] at, [i32] turn, [StringView] key) {
+  for([i32 mut] n{0}; n < course.roleplays[at].turns[turn].replies.count(); ++n) {
+    if(role_follows(course.roleplays[at].turns[turn].replies[n].after.view(), key)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The position of the reply of turn `turn` (after the answer `key`) one of whose accepted answers is `answer`, or -1.
+[i32 effects(heap_alloc)]
+roleplay_variant_reply([Course] course, [i32] at, [i32] turn, [StringView] key, [StringView] answer) {
+  [String] wanted{normalize_text(answer)}
+  for([i32 mut] n{0}; n < course.roleplays[at].turns[turn].replies.count(); ++n) {
+    [RoleReply] reply{course.roleplays[at].turns[turn].replies[n]}
+    if(role_follows(reply.after.view(), key)) {
+      for([i32 mut] v{0}; v < list_count(reply.answers.view(), "|"); ++v) {
+        if(normalize_text(list_piece(reply.answers.view(), "|", v)).view().equals(wanted.view())) {
+          return(n)
+        }
+      }
+    }
+  }
+  return(-1)
+}
+
+// Grades `answer` to turn `turn` of the roleplay at `at`, the learner's previous answer having had the key `key`. Reads the
+// course only.
+[RoleGrade effects(heap_alloc)]
+roleplay_grade([Course] course, [i32] at, [i32] turn, [StringView] key, [StringView] answer) {
+  if(normalize_text(answer).count() == 0) {
+    return(RoleGrade{})
+  }
+  [i32] variant{roleplay_variant_reply(course, at, turn, key, answer)}
+  if(variant >= 0) {
+    return(RoleGrade{[verdict] RoleVerdict.right, [reply] variant})
+  }
+  if(!has_hanzi(answer)) {
+    return(role_wrong(stringFrom("Write your answer in Chinese characters (switch on a Chinese keyboard), or use Show me an answer.")))
+  }
+  [String] names{roleplay_names(course, at)}
+  [vector<String>] clauses{roleplay_clauses(answer)}
+  [String mut] all{String{}}
+  [vector<String> mut] cuts{vector<String>()}
+  for([i32 mut] n{0}; n < clauses.count(); ++n) {
+    [String] cut{roleplay_cut(course, names.view(), clauses[n].view())}
+    if(cut.count() == 0) {
+      return(role_wrong(stringFrom("Part of your answer is not a word of this course or a name in this talk, so I cannot check it. Use the words you have met.")))
+    }
+    words_append(all, cut.view())
+    cuts.push(cut)
+  }
+  [RoleTurn] step{course.roleplays[at].turns[turn]}
+  [i32 mut] met{-1}
+  for([i32 mut] n{0}; met < 0 && n < step.replies.count(); ++n) {
+    if(role_follows(step.replies[n].after.view(), key) && roleplay_meets(all.view(), step.replies[n].needs.view(), step.replies[n].avoid.view())) {
+      met = n
+    }
+  }
+  if(met < 0) {
+    [String mut] reason{stringFrom("That does not answer yet. ")}
+    reason.appendString(step.hint)
+    return(role_wrong(reason))
+  }
+  [RoleGrade mut] grade{RoleGrade{[verdict] RoleVerdict.own, [reply] met}}
+  for([i32 mut] n{0}; n < cuts.count(); ++n) {
+    [String mut] frame{String{}}
+    for([i32 mut] k{0}; k < list_count(cuts[n].view(), " "); ++k) {
+      words_append(frame, textOf("_"))
+    }
+    [SlotGrade] slots{grade_slots_core(course, frame.view(), cuts[n].view(), textOf(""), false, false)}
+    if(slots.verdict == slot_wrong()) {
+      [RoleGrade mut] refused{role_wrong(slots.reason)}
+      refused.reply = met
+      return(refused)
+    }
+    if(slots.verdict == slot_unsure() && grade.verdict == RoleVerdict.own) {
+      grade.verdict = RoleVerdict.unchecked
+      grade.reason = slots.reason
+    }
+  }
+  return(grade)
+}
+
+// The answer keys of the finished turns in `path` ("tea.-.yes": keys separated by `.`, `-` for an empty key).
+[vector<String> effects(heap_alloc)]
+roleplay_path_keys([StringView] path) {
+  [vector<String> mut] keys{vector<String>()}
+  if(path.count() == 0) {
+    return(keys)
+  }
+  for([i32 mut] n{0}; n < list_count(path, "."); ++n) {
+    [StringView] key{list_piece(path, ".", n)}
+    keys.push(if(key.equalsText("-"), then() { String{} }, else() { key.toOwned() }))
+  }
+  return(keys)
+}
+
+// `path` with the answer key `key` added.
+[String effects(heap_alloc)]
+roleplay_path_add([StringView] path, [StringView] key) {
+  [String mut] next{path.toOwned()}
+  if(next.count() > 0) {
+    next.append(".")
+  }
+  if(key.count() == 0) {
+    next.append("-")
+  } else {
+    next.appendBytes(key.data, key.count())
+  }
+  return(next)
+}
+
+// Whether `keys` is a way through the first turns of the roleplay at `at`: no more keys than turns, and each the key of a
+// reply of its turn that follows the key before it.
+[bool effects(none)]
+roleplay_keys_valid([Course] course, [i32] at, [vector<String>] keys) {
+  if(keys.count() > course.roleplays[at].turns.count()) {
+    return(false)
+  }
+  for([i32 mut] t{0}; t < keys.count(); ++t) {
+    [StringView] before{if(t == 0, then() { textOf("") }, else() { keys[t - 1].view() })}
+    [bool mut] found{false}
+    for([i32 mut] n{0}; n < course.roleplays[at].turns[t].replies.count(); ++n) {
+      [RoleReply] reply{course.roleplays[at].turns[t].replies[n]}
+      found = found || (reply.key.view().equals(keys[t].view()) && role_follows(reply.after.view(), before))
+    }
+    if(!found) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+// The key the lines of turn `turn` follow: the answer key of the turn before, or empty for the first turn.
+[StringView effects(none)]
+roleplay_key_before([vector<String>] keys, [i32] turn) {
+  if(turn <= 0 || turn > keys.count()) {
+    return(textOf(""))
+  }
+  return(keys[turn - 1].view())
+}
+
+// How many roleplays practise the task `task`.
+[i32 effects(none)]
+roleplays_for_task([Course] course, [StringView] task) {
+  [i32 mut] found{0}
+  for([i32 mut] n{0}; n < course.roleplays.count(); ++n) {
+    if(course.roleplays[n].task.view().equals(task)) {
+      found = found + 1
+    }
+  }
+  return(found)
+}

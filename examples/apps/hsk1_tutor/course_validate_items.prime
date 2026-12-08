@@ -16,6 +16,7 @@ import<"./course_validate_forms.prime">
 import<"./course_validate_path.prime">
 import<"./course_validate_usage.prime">
 import<"./course_artifacts.prime">
+import<"./course_validate_roleplays.prime">
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
@@ -234,5 +235,6 @@ validate_course([Course] course) {
   validate_path(course.pathRegions, course.groups, course.skills, problems)
   validate_usage(course, problems)
   validate_artifacts(course, problems)
+  validate_roleplays(course, problems)
   return(problems)
 }

@@ -1,0 +1,423 @@
+// The conversation pages (TODO-6950): /roleplays lists the multi-turn roleplays by communicative task, and /roleplay?id=ID
+// plays one. Each turn shows the partner's lines (pinyin and meaning behind a "Help" disclosure), the task in English and a
+// text box; the answer is posted to /roleplay/answer and graded by engine_roleplay.prime. The conversation so far (the
+// answer keys, the learner's lines, the marks and the misses of the open turn) travels in hidden fields of that form, so the
+// page needs no script and no stored state; nothing about the learner is read or changed (the Practice badge aside).
+
+import<"./web_pages.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The conversation as the page shows it: the finished turns' answer keys (`path`, engine_roleplay.prime) and the learner's
+// lines (`said`) with their marks (`marks`, one letter per finished turn: r right, o own words, u own words not fully
+// checked, t right after a retry), the misses of the open turn, and what the last post did: the answer it carried, its
+// grade (`graded`) and whether the learner asked for an answer (`show`).
+[struct]
+RoleView() {
+  [String mut] path{String{}}
+  [vector<String> mut] said{vector<String>()}
+  [String mut] marks{String{}}
+  [i32 mut] miss{0}
+  [String mut] answer{String{}}
+  [RoleGrade mut] grade{RoleGrade{}}
+  [bool mut] graded{false}
+  [bool mut] show{false}
+}
+
+// The most bytes of an answer that are graded or carried along.
+[i32 effects(none)]
+roleplay_answer_limit() {
+  return(240)
+}
+
+// The name of the hidden field that carries the learner's line of turn `turn` ("said2").
+[String effects(heap_alloc)]
+roleplay_said_field([i32] turn) {
+  [String mut] name{stringFrom("said")}
+  name.appendString(number_string(turn))
+  return(name)
+}
+
+// "我要一杯茶。 (wǒ yào yī bēi chá): I want a cup of tea." for the reply at `reply` of turn `turn`.
+[String effects(heap_alloc)]
+roleplay_model_text([Course] course, [i32] at, [i32] turn, [i32] reply) {
+  [RoleReply] model{course.roleplays[at].turns[turn].replies[reply]}
+  [String mut] text{list_piece(model.answers.view(), "|", 0).toOwned()}
+  text.append(" (")
+  text.appendString(line_pinyin(course, GroupLine{[words] model.words}))
+  text.append("): ")
+  text.appendString(model.meaning)
+  return(text)
+}
+
+// One line of the partner: the speaker and the text, then the pinyin and the meaning behind "Help".
+[effects(heap_alloc)]
+write_role_line([/std/html/Writer mut] page, [Course] course, [RoleLine] line) {
+  open_tag(page, "div", "rp-line")
+  open_tag(page, "p", "story-line")
+  page.attribute("lang", "zh-Hans")
+  write_story_speaker(page, line.line.speaker.view())
+  text_tag(page, "span", "", line.line.text.view())
+  page.endElement("p")
+  open_tag(page, "details", "rp-help")
+  text_tag(page, "summary", "", "Help")
+  open_tag(page, "p", "")
+  page.attribute("lang", "zh-Latn-pinyin")
+  page.text(line_pinyin(course, line.line).view())
+  page.endElement("p")
+  text_tag(page, "p", "muted", line.line.meaning.view())
+  page.endElement("details")
+  page.endElement("div")
+}
+
+// The partner's lines of turn `turn` (or the ending when `turn` is the number of turns) after the answer key `key`.
+[effects(heap_alloc)]
+write_role_lines([/std/html/Writer mut] page, [Course] course, [i32] at, [i32] turn, [StringView] key) {
+  [Roleplay] scenario{course.roleplays[at]}
+  if(turn >= scenario.turns.count()) {
+    for([i32 mut] n{0}; n < scenario.ending.count(); ++n) {
+      if(role_follows(scenario.ending[n].after.view(), key)) {
+        write_role_line(page, course, scenario.ending[n])
+      }
+    }
+    return()
+  }
+  for([i32 mut] n{0}; n < scenario.turns[turn].lines.count(); ++n) {
+    if(role_follows(scenario.turns[turn].lines[n].after.view(), key)) {
+      write_role_line(page, course, scenario.turns[turn].lines[n])
+    }
+  }
+}
+
+// The mark letter of a first-try verdict.
+[string effects(none)]
+roleplay_verdict_mark([RoleVerdict] verdict) {
+  if(verdict == RoleVerdict.right) {
+    return("r")
+  }
+  if(verdict == RoleVerdict.own) {
+    return("o")
+  }
+  return("u")
+}
+
+// The label of a mark letter.
+[string effects(none)]
+roleplay_mark_label([StringView] mark) {
+  if(mark.equalsText("r")) {
+    return("Right")
+  }
+  if(mark.equalsText("o")) {
+    return("Your own words")
+  }
+  if(mark.equalsText("u")) {
+    return("Not fully checked")
+  }
+  return("After a retry")
+}
+
+// The learner's line of a finished turn with its mark.
+[effects(heap_alloc)]
+write_role_said([/std/html/Writer mut] page, [StringView] said, [StringView] mark) {
+  open_tag(page, "p", "story-line rp-you")
+  open_tag(page, "span", "speaker")
+  page.attribute("lang", "zh-Hans")
+  page.text("我：")
+  page.endElement("span")
+  open_tag(page, "span", "")
+  page.attribute("lang", "zh-Hans")
+  page.text(said)
+  page.endElement("span")
+  page.text(" ")
+  text_tag(page, "span", if(mark.equalsText("t") || mark.equalsText("u"), then() { "tag" }, else() { "tag good" }), textOf(roleplay_mark_label(mark)))
+  page.endElement("p")
+}
+
+// The feedback on the answer that just finished turn `turn` (met the reply at `reply`).
+[String effects(heap_alloc)]
+roleplay_pass_feedback([Course] course, [i32] at, [i32] turn, [RoleView] view) {
+  [i32] reply{view.grade.reply}
+  [String mut] text{String{}}
+  if(view.grade.verdict == RoleVerdict.right) {
+    text = stringFrom("Right. ")
+    text.appendString(course.roleplays[at].turns[turn].replies[reply].meaning)
+    if(!normalize_text(view.answer.view()).view().equals(normalize_text(list_piece(course.roleplays[at].turns[turn].replies[reply].answers.view(), "|", 0)).view())) {
+      text.append(" The model answer: ")
+      text.appendString(roleplay_model_text(course, at, turn, reply))
+    }
+    return(text)
+  }
+  if(view.grade.verdict == RoleVerdict.own) {
+    text = stringFrom("Good: that answers it, and every pair of words fits. The model answer: ")
+  } else {
+    text = stringFrom("That answers it, but I can't check all of it. ")
+    text.appendString(view.grade.reason)
+    text.append(" A sure answer: ")
+  }
+  text.appendString(roleplay_model_text(course, at, turn, reply))
+  return(text)
+}
+
+// The form of the open turn `turn` after the answer key `key`: the task, the feedback on a miss, the model answer once it
+// is shown, the text box and the buttons. The hidden fields carry the conversation so far.
+[effects(heap_alloc)]
+write_role_form([/std/html/Writer mut] page, [Course] course, [i32] at, [i32] turn, [StringView] key, [RoleView] view) {
+  [RoleTurn] step{course.roleplays[at].turns[turn]}
+  open_tag(page, "form", "storyq")
+  page.attribute("method", "post")
+  page.attribute("action", "/roleplay/answer#answer")
+  page.input("hidden", "rp", course.roleplays[at].id.view())
+  page.input("hidden", "path", view.path.view())
+  page.input("hidden", "marks", view.marks.view())
+  page.input("hidden", "miss", number_string(view.miss).view())
+  for([i32 mut] t{0}; t < view.said.count(); ++t) {
+    [String] field{roleplay_said_field(t)}
+    page.input("hidden", field.view(), view.said[t].view())
+  }
+  open_tag(page, "label", "stem")
+  page.attribute("for", "answer")
+  [String mut] task{stringFrom("Your turn: ")}
+  task.appendString(step.prompt)
+  page.text(task.view())
+  page.endElement("label")
+  page.voidElement("input")
+  page.attribute("type", "text")
+  page.attribute("id", "answer")
+  page.attribute("name", "answer")
+  page.attribute("class", "storyanswer")
+  page.attribute("lang", "zh-Hans")
+  page.attribute("autocomplete", "off")
+  page.attribute("autocapitalize", "off")
+  page.attribute("spellcheck", "false")
+  page.attribute("data-ime", "1")
+  page.attribute("maxlength", "80")
+  page.booleanAttribute("autofocus")
+  if(view.answer.count() > 0) {
+    page.attribute("value", view.answer.view())
+  }
+  [bool] missed{view.graded && view.grade.verdict == RoleVerdict.wrong}
+  [bool] blank{view.graded && view.grade.verdict == RoleVerdict.empty}
+  [bool] model{view.show || view.miss >= 2}
+  if(missed || blank || model) {
+    open_tag(page, "section", "notes")
+    page.attribute("role", "status")
+    page.attribute("aria-label", "About your answer")
+    if(missed) {
+      [String mut] text{stringFrom("Not yet. ")}
+      text.appendString(view.grade.reason)
+      text_tag(page, "p", "feedback", text.view())
+    }
+    if(blank) {
+      text_tag(page, "p", "feedback", "Write an answer first.")
+    }
+    if(model) {
+      [i32] reply{roleplay_model_reply(course, at, turn, key)}
+      [String mut] text{stringFrom("An answer that works: ")}
+      text.appendString(roleplay_model_text(course, at, turn, reply))
+      text.append(" Type it to go on.")
+      open_tag(page, "p", "")
+      page.attribute("lang", "en")
+      page.text(text.view())
+      page.endElement("p")
+    }
+    page.endElement("section")
+  }
+  open_tag(page, "div", "row")
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn primary")
+  page.text("Check")
+  page.endElement("button")
+  if(!model) {
+    page.beginElement("button")
+    page.attribute("type", "submit")
+    page.attribute("class", "btn")
+    page.attribute("name", "show")
+    page.attribute("value", "1")
+    page.text("Show me an answer")
+    page.endElement("button")
+  }
+  page.endElement("div")
+  page.endForm()
+}
+
+// Whether `marks` has exactly `count` mark letters (r, o, u or t) and nothing else.
+[bool effects(none)]
+roleplay_marks_valid([StringView] marks, [i32] count) {
+  if(marks.count() != count) {
+    return(false)
+  }
+  for([i32 mut] n{0}; n < marks.count(); ++n) {
+    [u8] mark{marks.byteAt(n)}
+    if(mark != 114u8 && mark != 111u8 && mark != 117u8 && mark != 116u8) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+// How many finished turns in `marks` passed on the first try (every mark but t).
+[i32 effects(none)]
+roleplay_first_tries([StringView] marks) {
+  [i32 mut] found{0}
+  for([i32 mut] n{0}; n < marks.count(); ++n) {
+    if(marks.byteAt(n) != 116u8) {
+      found = found + 1
+    }
+  }
+  return(found)
+}
+
+// The end of a finished conversation: how it went and where to go next.
+[effects(heap_alloc)]
+write_role_summary([/std/html/Writer mut] page, [Course] course, [i32] at, [RoleView] view) {
+  open_tag(page, "section", "card passed")
+  page.attribute("aria-label", "Conversation finished")
+  page.attribute("id", "answer")
+  text_tag(page, "h2", "", "Conversation finished")
+  [String mut] line{number_string(roleplay_first_tries(view.marks.view()))}
+  line.append(" of ")
+  line.appendString(number_string(course.roleplays[at].turns.count()))
+  line.append(" turns answered on the first try. Nothing is recorded: talk again as often as you like.")
+  text_tag(page, "p", "", line.view())
+  open_tag(page, "div", "row")
+  [String mut] again{stringFrom("/roleplay?id=")}
+  again.appendString(course.roleplays[at].id)
+  link_tag(page, again.view(), "btn primary", "Talk again")
+  link_tag(page, "/roleplays", "btn", "All conversations")
+  link_tag(page, "/#here", "btn", "Back to the map")
+  page.endElement("div")
+  page.endElement("section")
+}
+
+// The page of the roleplay at `at` in the state `view`. `dueCount` is the Practice badge.
+[String effects(heap_alloc)]
+roleplay_page([Course] course, [i32] at, [i32] dueCount, [RoleView] view) {
+  [Roleplay] scenario{course.roleplays[at]}
+  [vector<String>] keys{roleplay_path_keys(view.path.view())}
+  [i32] done{keys.count()}
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, scenario.title.view(), Place.words, dueCount, false)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Conversation")
+  text_tag(page, "h1", "", scenario.title.view())
+  text_tag(page, "p", "", scenario.setting.view())
+  [i32] point{point_index(course.points, scenario.task.view())}
+  if(point >= 0) {
+    [String mut] task{stringFrom("Practises: ")}
+    task.appendString(course.points[point].text)
+    task.append(".")
+    text_tag(page, "p", "small muted", task.view())
+  }
+  text_tag(page, "p", "muted", "Answer each line in Chinese characters. An answer in your own words counts when it answers the line with course words; open Help under a line for its pinyin and meaning.")
+  open_tag(page, "div", "story")
+  page.attribute("aria-live", "polite")
+  for([i32 mut] t{0}; t < done; ++t) {
+    write_role_lines(page, course, at, t, roleplay_key_before(keys, t))
+    [StringView] said{if(t < view.said.count(), then() { view.said[t].view() }, else() { textOf("") })}
+    write_role_said(page, said, view.marks.view().slice(t, t + 1))
+    if(t == done - 1 && view.graded && role_passed(view.grade.verdict)) {
+      open_tag(page, "section", "notes")
+      page.attribute("role", "status")
+      page.attribute("aria-label", "About your answer")
+      text_tag(page, "p", "feedback", roleplay_pass_feedback(course, at, t, view).view())
+      page.endElement("section")
+    }
+  }
+  write_role_lines(page, course, at, done, roleplay_key_before(keys, done))
+  page.endElement("div")
+  page.endElement("section")
+  if(done < scenario.turns.count()) {
+    write_role_form(page, course, at, done, roleplay_key_before(keys, done), view)
+  } else {
+    write_role_summary(page, course, at, view)
+  }
+  layout_end(page)
+  return(page.out)
+}
+
+// /roleplays: every conversation under the communicative task it practises.
+[String effects(heap_alloc)]
+roleplays_page([Course] course, [i32] dueCount) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Conversations", Place.words, dueCount, false)
+  write_words_switch(page, 3)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Speaking in text")
+  text_tag(page, "h1", "", "Conversations")
+  text_tag(page, "p", "muted", "Short talks of three to five turns: read what the other person says and answer in Chinese characters. Each answer is checked before the talk goes on, and what you answer changes what comes next. Nothing is recorded.")
+  open_tag(page, "ul", "plain checklist")
+  for([i32 mut] p{0}; p < course.points.count(); ++p) {
+    if(course.points[p].kind.view().equalsText("task") && roleplays_for_task(course, course.points[p].id.view()) > 0) {
+      for([i32 mut] n{0}; n < course.roleplays.count(); ++n) {
+        if(course.roleplays[n].task.view().equals(course.points[p].id.view())) {
+          [String mut] href{stringFrom("/roleplay?id=")}
+          href.appendString(course.roleplays[n].id)
+          open_tag(page, "li", "")
+          link_tag(page, href.view(), "", course.roleplays[n].title.view())
+          [String mut] line{number_string(course.roleplays[n].turns.count())}
+          line.append(" turns. ")
+          line.appendString(course.points[p].text)
+          text_tag(page, "p", "small", line.view())
+          page.endElement("li")
+        }
+      }
+    }
+  }
+  page.endElement("ul")
+  if(course.roleplays.count() == 0) {
+    text_tag(page, "p", "muted", "No conversation has been written yet.")
+  }
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}
+
+// How many communicative tasks have a conversation, and how many tasks the syllabus has.
+[i32 effects(none)]
+roleplay_tasks_covered([Course] course) {
+  [i32 mut] found{0}
+  for([i32 mut] p{0}; p < course.points.count(); ++p) {
+    if(course.points[p].kind.view().equalsText("task") && roleplays_for_task(course, course.points[p].id.view()) > 0) {
+      found = found + 1
+    }
+  }
+  return(found)
+}
+
+[i32 effects(none)]
+roleplay_tasks_total([Course] course) {
+  [i32 mut] found{0}
+  for([i32 mut] p{0}; p < course.points.count(); ++p) {
+    if(course.points[p].kind.view().equalsText("task")) {
+      found = found + 1
+    }
+  }
+  return(found)
+}
+
+// The coverage audit's list of communicative tasks without a conversation (a `<details>` like the gap lists).
+[effects(heap_alloc)]
+write_roleplay_gaps([/std/html/Writer mut] page, [Course] course) {
+  open_tag(page, "details", "gaps")
+  [String mut] summary{stringFrom("Communicative tasks without a conversation: ")}
+  summary.appendString(number_string(roleplay_tasks_total(course) - roleplay_tasks_covered(course)))
+  text_tag(page, "summary", "", summary.view())
+  [String mut] ids{String{}}
+  for([i32 mut] p{0}; p < course.points.count(); ++p) {
+    if(course.points[p].kind.view().equalsText("task") && roleplays_for_task(course, course.points[p].id.view()) == 0) {
+      if(ids.count() > 0) {
+        ids.append(", ")
+      }
+      ids.appendString(course.points[p].id)
+    }
+  }
+  if(ids.count() == 0) {
+    ids.append("None.")
+  }
+  text_tag(page, "p", "", ids.view())
+  link_tag(page, "/roleplays", "", "All conversations")
+  page.endElement("details")
+}

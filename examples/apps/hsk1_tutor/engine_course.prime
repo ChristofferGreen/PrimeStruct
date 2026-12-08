@@ -8,6 +8,7 @@ import<"./course_validate_items.prime">
 import<"./course_pairs.prime">
 import<"./course_coverage.prime">
 import<"./course_load.prime">
+import<"./course_load_roleplays.prime">
 import<"./engine_fsrs.prime">
 import<"./engine_types.prime">
 import<"./engine_text.prime">
@@ -46,6 +47,7 @@ import<"./engine_groups.prime">
 import<"./engine_group_steps.prime">
 import<"./engine_gates.prime">
 import<"./engine_story.prime">
+import<"./engine_roleplay.prime">
 import<"./engine_appeals.prime">
 import<"./engine_explain.prime">
 import<"./engine_state.prime">

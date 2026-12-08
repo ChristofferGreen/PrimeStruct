@@ -408,6 +408,51 @@ ReadingArtifact() {
   [vector<GroupQuestion> mut] questions{vector<GroupQuestion>()}
 }
 
+// A line of a roleplay partner (course/roleplays.json, TODO-6950): the line itself (`speaker`, `text`, `words`, `meaning`
+// as on a story line) and `after`, the answer key of the learner's previous turn that brings it (empty: always shown).
+[struct]
+RoleLine() {
+  [GroupLine mut] line{GroupLine{}}
+  [String mut] after{String{}}
+}
+
+// One way the learner may answer a roleplay turn. `answers` are the accepted variants separated by `|` (the first is the
+// model, spelled by `words`); `needs` are the words an answer in the learner's own words must have (groups separated by
+// spaces, alternatives in a group by `/`) and `avoid` the words it must not have. `key` names the reply for the lines and
+// replies of the next turn (`after`); `after` limits the reply to one answer of the turn before.
+[struct]
+RoleReply() {
+  [String mut] key{String{}}
+  [String mut] after{String{}}
+  [String mut] answers{String{}}
+  [String mut] words{String{}}
+  [String mut] meaning{String{}}
+  [String mut] needs{String{}}
+  [String mut] avoid{String{}}
+}
+
+// One turn of a roleplay: what the partner says, what the learner is asked to do (`prompt`), what a reply that does not
+// answer is told (`hint`), and the replies.
+[struct]
+RoleTurn() {
+  [vector<RoleLine> mut] lines{vector<RoleLine>()}
+  [String mut] prompt{String{}}
+  [String mut] hint{String{}}
+  [vector<RoleReply> mut] replies{vector<RoleReply>()}
+}
+
+// A multi-turn text roleplay (TODO-6950) practising the communicative task `task` (a `kind: "task"` point): a setting in
+// English, 3 to 5 turns and the partner's last lines (`ending`).
+[struct]
+Roleplay() {
+  [String mut] id{String{}}
+  [String mut] task{String{}}
+  [String mut] title{String{}}
+  [String mut] setting{String{}}
+  [vector<RoleTurn> mut] turns{vector<RoleTurn>()}
+  [vector<RoleLine> mut] ending{vector<RoleLine>()}
+}
+
 // The whole course as the engine and the web app read it.
 [struct]
 Course() {
@@ -433,6 +478,8 @@ Course() {
   [vector<UsageNote> mut] usageNotes{vector<UsageNote>()}
   [vector<UsageCompare> mut] usageCompare{vector<UsageCompare>()}
   [vector<ReadingArtifact> mut] artifacts{vector<ReadingArtifact>()}
+  // The multi-turn roleplays (course/roleplays.json, TODO-6950).
+  [vector<Roleplay> mut] roleplays{vector<Roleplay>()}
   // Every pair of neighbouring words in the course's checked sentences and the approved pairs, as `|left right|left right|`
   // (a name counts as `~`); derived when the course loads (course_pairs.prime), never stored in a file.
   [String mut] attested{String{}}

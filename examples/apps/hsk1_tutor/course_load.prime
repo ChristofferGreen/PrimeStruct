@@ -49,6 +49,7 @@ CourseTexts() {
   [String mut] taiwan{String{}}
   [String mut] usage{String{}}
   [String mut] artifacts{String{}}
+  [String mut] roleplays{String{}}
 }
 
 // "<file>: entry N (id): <problem>" (the id is the entry's "id", "hanzi" or "number" when it has one).
@@ -851,6 +852,9 @@ parse_course([CourseTexts] texts) {
   if(error.count() == 0 && texts.artifacts.count() > 0) {
     read_artifacts(texts.artifacts, loaded.course, error)
   }
+  if(error.count() == 0 && texts.roleplays.count() > 0) {
+    read_roleplays(texts.roleplays, loaded.course, error)
+  }
   if(error.count() == 0) {
     loaded.course.attested = derive_attested_pairs(loaded.course.items, loaded.course.groups, loaded.course.approvedPairs)
   }
@@ -907,6 +911,9 @@ problem_file([StringView] message) {
   }
   if(message.startsWith(textOf("approved "))) {
     return(stringFrom("approved_pairs.json"))
+  }
+  if(message.startsWith(textOf("roleplay "))) {
+    return(stringFrom("roleplays.json"))
   }
   if(message.startsWith(textOf("item ")) || message.startsWith(textOf("placement "))) {
     return(stringFrom("items_*.json or placement.json"))

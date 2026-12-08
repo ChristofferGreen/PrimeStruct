@@ -30,6 +30,8 @@
 //   GET  /stories           the word groups that have a story    GET /story?group=ID  one story: every word a button, then its questions
 //   GET  /reading?id=ID     an everyday reading piece (chat, menu, sign, timetable): every word a link, then its questions
 //   POST /story/lookup      a tap (group, tap="line-position"): scores the lookup, redirects back with its popover open (&open=)
+//   GET  /roleplays         the conversations (multi-turn text roleplays, TODO-6950)   GET /roleplay?id=ID  one conversation
+//   POST /roleplay/answer   grades one turn (rp, path, marks, saidN, miss, answer or show=1); records nothing
 //   POST /story/answer      grades one story question (group, question, answer) and shows the page with the feedback of it and of the kept-ID answers
 //   GET  /coverage          the coverage audit and the searchable vocabulary inventory (?q=)
 //   GET  /export            the state as JSON and a form to paste it back    GET /export.json  the same as a file
@@ -70,6 +72,7 @@ import<"./web_characters.prime">
 import<"./web_ask.prime">
 import<"./web_story.prime">
 import<"./web_reading.prime">
+import<"./web_roleplay.prime">
 import<"./web_pinyin.prime">
 import<"./web_images.prime">
 import<"./web_strokes.prime">
@@ -958,6 +961,68 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
       }
     }
     send_page(response, learner, story_page(app.course, learner, at, today_number(), answers, shown, ""))
+  })
+  // The conversations (TODO-6950) read the course only: no session is opened, no cookie is set and nothing is saved. The
+  // conversation so far comes back in the answer form's hidden fields (web_roleplay.prime); a state that does not fit the
+  // roleplay starts it again.
+  app.view("/roleplays", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    send_html(response, roleplays_page(app.course, saved_due_count(app, request)))
+  })
+  app.view("/roleplay", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    [String] id{request.queryParam("id")}
+    [i32] at{roleplay_index(app.course, id.view())}
+    if(at < 0) {
+      response.redirect("/roleplays")
+      return()
+    }
+    send_html(response, roleplay_page(app.course, at, saved_due_count(app, request), RoleView{}))
+  })
+  app.post("/roleplay/answer", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [String] id{request.formParam("rp")}
+    [i32] at{roleplay_index(app.course, id.view())}
+    if(at < 0) {
+      response.redirect("/roleplays")
+      return()
+    }
+    [String mut] restart{stringFrom("/roleplay?id=")}
+    restart.appendString(app.course.roleplays[at].id)
+    [RoleView mut] view{RoleView{}}
+    view.path = request.formParam("path")
+    view.marks = request.formParam("marks")
+    [vector<String>] keys{roleplay_path_keys(view.path.view())}
+    [i32] turn{keys.count()}
+    if(turn >= app.course.roleplays[at].turns.count() || !roleplay_keys_valid(app.course, at, keys) ||
+       !roleplay_marks_valid(view.marks.view(), turn)) {
+      response.redirect(restart.view())
+      return()
+    }
+    for([i32 mut] t{0}; t < turn; ++t) {
+      [String] field{roleplay_said_field(t)}
+      [String] said{request.formParam(field.view())}
+      view.said.push(cut_text(said.view(), roleplay_answer_limit()).toOwned())
+    }
+    view.miss = min_i32(max_i32(request.formParam("miss").view().parseI32Or(0), 0), 9)
+    [String] answer{request.formParam("answer")}
+    view.answer = cut_text(answer.view(), roleplay_answer_limit()).toOwned()
+    if(request.formParam("show").view().equalsText("1")) {
+      view.show = true
+    } else {
+      [StringView] before{roleplay_key_before(keys, turn)}
+      view.grade = roleplay_grade(app.course, at, turn, before, view.answer.view())
+      view.graded = true
+      if(role_passed(view.grade.verdict)) {
+        [RoleReply] reply{app.course.roleplays[at].turns[turn].replies[view.grade.reply]}
+        view.path = roleplay_path_add(view.path.view(), reply.key.view())
+        view.marks.append(if(view.miss > 0, then() { "t" }, else() { roleplay_verdict_mark(view.grade.verdict) }))
+        view.said.push(view.answer.view().toOwned())
+        view.miss = 0
+      } else {
+        if(view.grade.verdict == RoleVerdict.wrong) {
+          view.miss = view.miss + 1
+        }
+      }
+    }
+    send_html(response, roleplay_page(app.course, at, saved_due_count(app, request), view))
   })
   app.post("/tutor/flag", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

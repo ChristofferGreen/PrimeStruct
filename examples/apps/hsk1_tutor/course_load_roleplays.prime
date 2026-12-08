@@ -1,0 +1,94 @@
+// Reads course/roleplays.json (TODO-6950) into `Course.roleplays`: an array of scenarios {id, task, title, setting, turns,
+// ending}. A turn is {lines, prompt, hint, replies}; a line is a story line {speaker, text, words, meaning} with an optional
+// `after`; a reply is {key, answers, words, meaning, needs} with optional `avoid` and `after`. The meaning of the fields is in
+// course_types.prime (Roleplay); the rules about them are course_validate_roleplays.prime.
+
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+// The partner lines in the array field `name` ("lines" or "ending") of `entry`.
+[vector<RoleLine> effects(heap_alloc)]
+read_role_lines([Document] doc, [i32] entry, [string] name, [StringView] where, [i32] index, [Reference<String> mut] error) {
+  [vector<RoleLine> mut] lines{vector<RoleLine>()}
+  if(!need_field_list(doc, entry, name, where, index, error)) {
+    return(lines)
+  }
+  [i32] list{doc.get(entry, textOf(name))}
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] node{doc.at(list, n)}
+    [RoleLine mut] line{RoleLine{}}
+    line.line = read_group_line(doc, node, where, n, error)
+    read_text(doc, node, "speaker", where, n, line.line.speaker, error)
+    read_optional_text(doc, node, "after", line.after)
+    lines.push(line)
+  }
+  return(lines)
+}
+
+// The replies of the turn `entry`.
+[vector<RoleReply> effects(heap_alloc)]
+read_role_replies([Document] doc, [i32] entry, [StringView] where, [i32] index, [Reference<String> mut] error) {
+  [vector<RoleReply> mut] replies{vector<RoleReply>()}
+  if(!need_field_list(doc, entry, "replies", where, index, error)) {
+    return(replies)
+  }
+  [i32] list{doc.get(entry, textOf("replies"))}
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] node{doc.at(list, n)}
+    [RoleReply mut] reply{RoleReply{}}
+    read_optional_text(doc, node, "key", reply.key)
+    read_optional_text(doc, node, "after", reply.after)
+    read_text(doc, node, "answers", where, n, reply.answers, error)
+    read_text(doc, node, "words", where, n, reply.words, error)
+    read_text(doc, node, "meaning", where, n, reply.meaning, error)
+    read_text(doc, node, "needs", where, n, reply.needs, error)
+    read_optional_text(doc, node, "avoid", reply.avoid)
+    replies.push(reply)
+  }
+  return(replies)
+}
+
+// The turns of the scenario `entry`.
+[vector<RoleTurn> effects(heap_alloc)]
+read_role_turns([Document] doc, [i32] entry, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  [vector<RoleTurn> mut] turns{vector<RoleTurn>()}
+  if(!need_field_list(doc, entry, "turns", file, index, error)) {
+    return(turns)
+  }
+  [i32] list{doc.get(entry, textOf("turns"))}
+  [String mut] where{file.toOwned()}
+  where.append(" (turns)")
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] node{doc.at(list, n)}
+    [RoleTurn mut] turn{RoleTurn{}}
+    turn.lines = read_role_lines(doc, node, "lines", where.view(), n, error)
+    read_text(doc, node, "prompt", where.view(), n, turn.prompt, error)
+    read_text(doc, node, "hint", where.view(), n, turn.hint, error)
+    turn.replies = read_role_replies(doc, node, where.view(), n, error)
+    turns.push(turn)
+  }
+  return(turns)
+}
+
+// Reads roleplays.json into `course`.
+[effects(heap_alloc)]
+read_roleplays([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("roleplays.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [Roleplay mut] scenario{Roleplay{}}
+    read_text(doc, entry, "id", file, n, scenario.id, error)
+    read_text(doc, entry, "task", file, n, scenario.task, error)
+    read_text(doc, entry, "title", file, n, scenario.title, error)
+    read_text(doc, entry, "setting", file, n, scenario.setting, error)
+    scenario.turns = read_role_turns(doc, entry, file, n, error)
+    scenario.ending = read_role_lines(doc, entry, "ending", file, n, error)
+    course.roleplays.push(scenario)
+  }
+}

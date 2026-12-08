@@ -331,10 +331,11 @@ write_switch_link([/std/html/Writer mut] page, [StringView] href, [StringView] l
 write_words_switch([/std/html/Writer mut] page, [i32] current) {
   page.beginElement("nav")
   page.attribute("class", "switch")
-  page.attribute("aria-label", "Words, stories and characters")
+  page.attribute("aria-label", "Words, stories, characters and conversations")
   write_switch_link(page, "/words", "Words", current == 0)
   write_switch_link(page, "/stories", "Stories", current == 1)
   write_switch_link(page, "/characters", "Characters", current == 2)
+  write_switch_link(page, "/roleplays", "Conversations", current == 3)
   page.endElement("nav")
 }
 

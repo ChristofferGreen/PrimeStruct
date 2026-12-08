@@ -138,8 +138,7 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6968 | Story lines have uneven gaps: a space before punctuation and between tappable words | ready | hsk1-tutor |
-| TODO-6950 | Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios | ready | hsk1-tutor |
-| TODO-6951 | Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice | blocked | hsk1-tutor |
+| TODO-6951 | Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice | ready | hsk1-tutor |
 | TODO-6993 | Index the O(N^2) lookups of the HSK 1 course validators so cold start validates in under 5 s | ready | hsk1-tutor |
 | TODO-6994 | Remove the unused `course_make.prime` and fix the stale HSK 1 README references | ready | hsk1-tutor |
 | TODO-6995 | Run a compiled HSK 1 engine test program in CTest | ready | hsk1-tutor |
@@ -556,7 +555,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-07
   - phase: HSK 1 tutor content gaps
   - parallel_track: hsk1-tutor
-  - scope: 140 contrast pairs (course/groups.json, groups 6 to 29), 4 comparisons and 10 usage notes (course/usage.json: ta-tamen, wo-women, youxie-yixie, bian; 大家 它 这个 这些 那些 外边 口 些 遍 真) and 10 templates (course/templates.json, T-speak-language to T-class-today) were written without a native reader. TODO-6716 covers the group sentences, stories and questions, not the contrast pairs or the templates. Points to judge first: 这个歌很好 (首 is not a course word), 他们一半是学生, 现在很早, 我女儿两岁 and the 这个书 note. TODO-6946 (2026-12-07, sbs-a) adds 41 items and lessons 26 to 31 in course/items_sentence.json, items_reading.json and lessons.json and 309 grammar tags on group lines; its new sentences are listed in that commit's report and wait for the same reader. TODO-6947 (2026-12-07, sbs-a) adds 19 items and lessons 32 and 33 and 2066 rule-derived grammar tags (the same caveat as TODO-6612); its new sentences are listed in that commit's report. sbs-a TODO-6965 commit: /characters component index and part drill, per-learner recognition character tracking. sbs-a d718c93d0 (2026-12-08): 你们都是真好朋友！ in group very-also-all is now 你们都是好朋友！. sbs-a TODO-6966 commit (2026-12-08): assessment scenarios SC3 and SC4 (course/items_reading.json) and 10 medium-band lines in groups greetings and people; full text with glosses in examples/apps/hsk1_tutor/docs/review/content-2026-12.md. sbs-a TODO-6952 commit (2026-12-08): 33 templates (course/templates.json, T-pronoun-at-home to T-tomorrow-do), 14 difficulty-4 check items, the C2-c1, C2-r1 and L2-w2 fixes and imageFillers for 11 actions with no picture; every template fill and item is in the same review file. sbs-a TODO-6953 commit (2026-12-08): 23 register notes in course/usage.json (岁 to 没事) and 20 confusable groups in course/confusables.json (午 牛 to 有 友), listed in the same review file. sbs-c TODO-6964 commit (2026-12-08): 12 everyday reading pieces (chats, a card, signs, a menu, timetables, a weather report) in course/artifacts.json; every piece with its English gloss, questions and answers is in examples/apps/hsk1_tutor/docs/review/artifacts-2026-12.md.
+  - scope: 140 contrast pairs (course/groups.json, groups 6 to 29), 4 comparisons and 10 usage notes (course/usage.json: ta-tamen, wo-women, youxie-yixie, bian; 大家 它 这个 这些 那些 外边 口 些 遍 真) and 10 templates (course/templates.json, T-speak-language to T-class-today) were written without a native reader. TODO-6716 covers the group sentences, stories and questions, not the contrast pairs or the templates. Points to judge first: 这个歌很好 (首 is not a course word), 他们一半是学生, 现在很早, 我女儿两岁 and the 这个书 note. TODO-6946 (2026-12-07, sbs-a) adds 41 items and lessons 26 to 31 in course/items_sentence.json, items_reading.json and lessons.json and 309 grammar tags on group lines; its new sentences are listed in that commit's report and wait for the same reader. TODO-6947 (2026-12-07, sbs-a) adds 19 items and lessons 32 and 33 and 2066 rule-derived grammar tags (the same caveat as TODO-6612); its new sentences are listed in that commit's report. sbs-a TODO-6965 commit: /characters component index and part drill, per-learner recognition character tracking. sbs-a d718c93d0 (2026-12-08): 你们都是真好朋友！ in group very-also-all is now 你们都是好朋友！. sbs-a TODO-6966 commit (2026-12-08): assessment scenarios SC3 and SC4 (course/items_reading.json) and 10 medium-band lines in groups greetings and people; full text with glosses in examples/apps/hsk1_tutor/docs/review/content-2026-12.md. sbs-a TODO-6952 commit (2026-12-08): 33 templates (course/templates.json, T-pronoun-at-home to T-tomorrow-do), 14 difficulty-4 check items, the C2-c1, C2-r1 and L2-w2 fixes and imageFillers for 11 actions with no picture; every template fill and item is in the same review file. sbs-a TODO-6953 commit (2026-12-08): 23 register notes in course/usage.json (岁 to 没事) and 20 confusable groups in course/confusables.json (午 牛 to 有 友), listed in the same review file. sbs-c TODO-6964 commit (2026-12-08): 12 everyday reading pieces (chats, a card, signs, a menu, timetables, a weather report) in course/artifacts.json; every piece with its English gloss, questions and answers is in examples/apps/hsk1_tutor/docs/review/artifacts-2026-12.md. sbs-b TODO-6950 commit (2026-12-08): 7 text conversations in course/roleplays.json (RP-classmate to RP-dinner), every turn, accepted answer and gloss in examples/apps/hsk1_tutor/docs/review/roleplay-2026-12.md.
   - acceptance:
     - every pair, note and template is read, wrong lines are corrected or removed, and the reader is named in examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md
   - stop_rule: the content of 2026-12-07 only.
@@ -601,24 +600,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: spacing of tappable words only.
   - repro: open `/story?group=greetings` as a new learner and read the lines 你认识李明？ and 请！请！.
 
-- [~] TODO-6950: Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-b (worktree-agent-a815a60a65b424e9b), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor text-first content (non-audio)
-  - parallel_track: hsk1-tutor
-  - scope: 0 of 15 official `kind: "task"` entries in `examples/apps/hsk1_tutor/course/points.json` are linked in lessons or items, and only 4 single-turn static `roleplay` items exist (`A4-c2`, `A4-w1..w3`). Add a multi-turn text dialogue/roleplay schema, loader/validator, engine, and web UI (3 to 5 turns per scenario, grading each learner turn via accepted variants and `engine_slots.prime`, with natural reply branching or detail variation across turns and no-JS POST support), and author the first 7 HSK 3.0 communicative task scenarios linked to their `points.json` task IDs.
-  - acceptance:
-    - a learner can complete a 3-5 turn text roleplay scenario end-to-end with per-turn grading and feedback, with or without JavaScript
-    - 7 of 15 `kind: "task"` entries in `course/points.json` are linked to validated multi-turn scenarios
-    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeed
-  - stop_rule: multi-turn engine plus first 7 tasks; remaining 8 tasks are TODO-6951.
-
 - [ ] TODO-6951: Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6950
+  - status: ready
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first content (non-audio)
   - parallel_track: hsk1-tutor

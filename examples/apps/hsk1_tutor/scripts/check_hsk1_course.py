@@ -2076,6 +2076,163 @@ def check_form_rules(items, skills):
             problem(f"form {form}", "every answer to the reply of a scenario must name a time (点) and a place (在)")
 
 
+# Multi-turn roleplays (roleplays.json, TODO-6950): mirrored by course_validate_roleplays.prime, and the free-answer judge of
+# engine_roleplay.prime (roleplay_cut, roleplay_reply_for) is mirrored by roleplay_cut and roleplay_route below.
+ROLEPLAY_TURNS = (3, 5)
+ROLEPLAY_KEY = re.compile(r"^[a-z]*$")
+ROLEPLAY_PUNCT = set("。，、？！,.?!")
+
+
+def roleplay_names(scenario):
+    """The `~name:pinyin` tokens of a scenario's lines and model answers, by the name in characters."""
+    names = {}
+    lines = list(scenario.get("ending", []))
+    for turn in scenario.get("turns", []):
+        lines += turn.get("lines", []) + turn.get("replies", [])
+    for line in lines:
+        for token in str(line.get("words", "")).split() + [str(line.get("speaker", ""))]:
+            if token.startswith("~") and ":" in token:
+                names[token[1:].split(":")[0]] = token
+    return names
+
+
+def roleplay_flat(text):
+    return "".join(c for c in text if not c.isspace() and c not in ROLEPLAY_PUNCT)
+
+
+def roleplay_cut(text, vocab, names):
+    """Greedy longest match of a flat clause: a name of the scenario first, else the longest vocabulary word (mirrors
+    roleplay_cut in engine_roleplay.prime); None when some part starts no word."""
+    tokens, at = [], 0
+    while at < len(text):
+        name = next((n for n in names if text.startswith(n, at)), None)
+        if name:
+            tokens.append(names[name])
+            at += len(name)
+            continue
+        best = max((w for w in vocab if text.startswith(w, at)), key=len, default=None)
+        if best is None:
+            return None
+        tokens.append(best)
+        at += len(best)
+    return tokens
+
+
+def roleplay_clauses(text):
+    clauses, current = [], ""
+    for c in text:
+        if c in ROLEPLAY_PUNCT:
+            if current.strip():
+                clauses.append(current)
+            current = ""
+        else:
+            current += c
+    if current.strip():
+        clauses.append(current)
+    return clauses
+
+
+def roleplay_matches(reply, tokens):
+    """Whether the words `tokens` meet the reply's `needs` (every group, a group being words separated by /) and have none
+    of its `avoid` words (engine_roleplay.prime roleplay_meets)."""
+    for group in str(reply.get("needs", "")).split():
+        if not any(word in tokens for word in group.split("/")):
+            return False
+    return not any(word in tokens for word in str(reply.get("avoid", "")).split())
+
+
+def roleplay_applies(entry, key):
+    return not entry.get("after") or entry.get("after") == key
+
+
+def check_roleplays(roleplays, points, vocabulary, slots):
+    """roleplays.json: 3 to 5 turns linked to a communicative task, every line and model answer in course words, every
+    accepted answer cut into course words (names of the scenario aside), met by the needs of its own reply and not refused by
+    a slot rule, and a line and a reply for every way into a turn."""
+    if not isinstance(roleplays, list):
+        problem("roleplays.json", "must be a JSON array")
+        return
+    vocab = {v["hanzi"]: str(v.get("categories", "")).split() for v in vocabulary}
+    tasks = {p.get("id") for p in points if p.get("kind") == "task"}
+    unique("roleplays.json", [r.get("id") for r in roleplays], "roleplay id")
+    for scenario in roleplays:
+        sid = scenario.get("id", "?")
+        where = f"roleplays.json {sid}"
+        for field in ("id", "task", "title", "setting"):
+            if not scenario.get(field):
+                problem(where, f"has no {field}")
+        if scenario.get("task") not in tasks:
+            problem(where, f"task {scenario.get('task')!r} is not a task of points.json")
+        turns = scenario.get("turns", [])
+        if not ROLEPLAY_TURNS[0] <= len(turns) <= ROLEPLAY_TURNS[1]:
+            problem(where, f"has {len(turns)} turns (it needs {ROLEPLAY_TURNS[0]} to {ROLEPLAY_TURNS[1]})")
+        names = roleplay_names(scenario)
+        keys_before = [""]
+        for t, turn in enumerate(turns + [None]):
+            here = f"{where} turn {t + 1}" if turn is not None else f"{where} ending"
+            lines = turn.get("lines", []) if turn is not None else scenario.get("ending", [])
+            for line in lines:
+                check_tokens(here, line.get("words", ""), vocab)
+                if spelled(line.get("words", "").split()) != line.get("text"):
+                    problem(here, f"the words of {line.get('text')!r} do not spell it")
+                if not line.get("meaning"):
+                    problem(here, f"{line.get('text')!r} has no meaning")
+                speaker = str(line.get("speaker", ""))
+                if not (speaker in vocab or (speaker.startswith("~") and ":" in speaker)):
+                    problem(here, f"speaker {speaker!r} is neither a vocabulary word nor ~name:pinyin")
+                if line.get("after") and line.get("after") not in keys_before:
+                    problem(here, f"line {line.get('text')!r} follows the unknown answer key {line.get('after')!r}")
+            if turn is None:
+                break
+            for key in keys_before:
+                if not any(roleplay_applies(line, key) for line in lines):
+                    problem(here, f"has no line after the answer key {key!r}")
+                if not any(roleplay_applies(reply, key) for reply in turn.get("replies", [])):
+                    problem(here, f"has no reply after the answer key {key!r}")
+            for field in ("prompt", "hint"):
+                if not turn.get(field):
+                    problem(here, f"has no {field}")
+            replies = turn.get("replies", [])
+            unique(here, [r.get("key") for r in replies if r.get("key")], "answer key")
+            for reply in replies:
+                key = reply.get("key", "")
+                if not ROLEPLAY_KEY.match(key):
+                    problem(here, f"answer key {key!r} is not lower-case letters")
+                if reply.get("after") and reply.get("after") not in keys_before:
+                    problem(here, f"a reply follows the unknown answer key {reply.get('after')!r}")
+                answers = [a for a in str(reply.get("answers", "")).split("|")]
+                if not answers or not all(a.strip() for a in answers):
+                    problem(here, "has a reply with an empty answer")
+                    continue
+                check_tokens(here, reply.get("words", ""), vocab)
+                if spelled(reply.get("words", "").split()) != answers[0]:
+                    problem(here, f"the words of the model answer {answers[0]!r} do not spell it")
+                if not reply.get("meaning"):
+                    problem(here, f"the model answer {answers[0]!r} has no meaning")
+                if not str(reply.get("needs", "")).strip():
+                    problem(here, f"the reply {answers[0]!r} has no needs")
+                for word in str(reply.get("needs", "")).replace("/", " ").split() + str(reply.get("avoid", "")).split():
+                    if word not in vocab and word not in names.values():
+                        problem(here, f"needs or avoid word {word!r} is not a vocabulary word or a name of the scenario")
+                for answer in answers:
+                    tokens = roleplay_cut(roleplay_flat(answer), vocab, names)
+                    if tokens is None:
+                        problem(here, f"accepted answer {answer!r} is not made of course words")
+                        continue
+                    for prior in keys_before:
+                        if not roleplay_applies(reply, prior):
+                            continue
+                        routed = next((r for r in replies if roleplay_applies(r, prior) and roleplay_matches(r, tokens)), None)
+                        if routed is not reply:
+                            problem(here, f"accepted answer {answer!r} does not meet the needs of its own reply first")
+                    for clause in roleplay_clauses(answer):
+                        clause_tokens = roleplay_cut(roleplay_flat(clause), vocab, names) or []
+                        verdict = fill_state(slots, vocab, clause_tokens, [True] * len(clause_tokens))
+                        if verdict not in ("right", "unsure"):
+                            problem(here, f"accepted answer {answer!r} is refused by the slot grader: {verdict}")
+            keys_before = sorted({r.get("key", "") for r in replies})
+
+
 def vocab_words(vocab):
     return [v["hanzi"] for v in vocab]
 
@@ -2096,6 +2253,7 @@ def main(report=False, gaps=False):
     path = load("path.json")
     taiwan = load("taiwan.json")
     usage = load("usage.json")
+    roleplays = load("roleplays.json")
     load("strokes.json")
     strokes_text = (COURSE / "strokes.json").read_text(encoding="utf-8") if (COURSE / "strokes.json").exists() else ""
 
@@ -2253,6 +2411,8 @@ def main(report=False, gaps=False):
     check_taiwan(taiwan if taiwan is not None else [], vocab)
     if usage is not None:
         check_usage(usage, vocab)
+    if roleplays is not None:
+        check_roleplays(roleplays, points, vocabulary, slots if slots is not None else [])
 
     linked = dict(lessons=lessons, items=items, groups=groups)
     for point in points:

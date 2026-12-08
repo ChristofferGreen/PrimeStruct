@@ -1,0 +1,247 @@
+// Rules for the multi-turn roleplays (course/roleplays.json, TODO-6950): a scenario has an id no other has, a title, a
+// setting and a communicative task of points.json, and 3 to 5 turns; every partner line and model answer is made of
+// vocabulary words, names (`~name:pinyin`) and punctuation and spells its text; every turn has a prompt, a hint and replies
+// whose keys are distinct lower-case words; a line or reply that follows an answer (`after`) names a key of the turn before;
+// and every way into a turn (each key of the turn before) brings at least one line and one reply. Each rule is one small
+// function that reports into `Problems`; `validate_roleplays` runs them. examples/apps/hsk1_tutor/scripts/check_hsk1_course.py
+// checks the same things and, beyond them, that every accepted answer is made of course words, meets the needs of its own
+// reply first and is not refused by a slot rule.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import<"./course_validate_group_content.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The fewest and the most turns a roleplay may have.
+[i32 effects(none)]
+roleplay_min_turns() {
+  return(3)
+}
+
+[i32 effects(none)]
+roleplay_max_turns() {
+  return(5)
+}
+
+// Whether `key` is empty or only lower-case ASCII letters.
+[bool effects(none)]
+roleplay_key_valid([StringView] key) {
+  for([i32 mut] n{0}; n < key.count(); ++n) {
+    [i32] byte{convert<i32>(key.byteAt(n))}
+    if(byte < 97 || byte > 122) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+// Whether `after` is empty or one of `keys`.
+[bool effects(none)]
+roleplay_after_known([vector<String>] keys, [StringView] after) {
+  if(after.count() == 0) {
+    return(true)
+  }
+  for([i32 mut] n{0}; n < keys.count(); ++n) {
+    if(keys[n].view().equals(after)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The tokens of `words` joined without the `~` marks and pinyin of names: the text they spell. A token that is no
+// vocabulary word, name or punctuation is reported.
+[String effects(heap_alloc)]
+roleplay_spelled([vector<VocabEntry>] vocab, [StringView] id, [StringView] words, [Reference<Problems>] problems) {
+  [String mut] joined{String{}}
+  for([i32 mut] n{0}; n < list_count(words, " "); ++n) {
+    [StringView] token{list_piece(words, " ", n)}
+    if(token.startsWith(textOf("~"))) {
+      [StringView] name{token.slice(1, token.count())}
+      if(list_count(name, ":") != 2 || list_piece(name, ":", 1).count() == 0) {
+        problems.reportWord("roleplay", id, "has a name token without pinyin (write ~name:pinyin):", token)
+      }
+      [StringView] shown{list_piece(name, ":", 0)}
+      joined.appendBytes(shown.data, shown.count())
+    } else {
+      joined.appendBytes(token.data, token.count())
+      if(!token_is_punctuation(token) && vocab_index(vocab, token) < 0) {
+        problems.reportWord("roleplay", id, "uses a word that is not in vocabulary.json:", token)
+      }
+    }
+  }
+  return(joined)
+}
+
+// A partner line: its words spell its text, it has a meaning and a speaker (a vocabulary word or a name), and its `after`
+// is a key of the turn before.
+[effects(heap_alloc)]
+check_roleplay_line([vector<VocabEntry>] vocab, [StringView] id, [RoleLine] line, [vector<String>] keysBefore,
+                    [Reference<Problems>] problems) {
+  [String] joined{roleplay_spelled(vocab, id, line.line.words.view(), problems)}
+  if(line.line.text.count() == 0 || !joined.view().equals(line.line.text.view())) {
+    problems.reportWord("roleplay", id, "has a line whose words do not spell it:", line.line.text.view())
+  }
+  if(line.line.meaning.count() == 0) {
+    problems.reportWord("roleplay", id, "has a line without a meaning:", line.line.text.view())
+  }
+  [StringView] speaker{line.line.speaker.view()}
+  if(speaker.count() == 0 || (!speaker.startsWith(textOf("~")) && vocab_index(vocab, speaker) < 0)) {
+    problems.reportWord("roleplay", id, "has a line whose speaker is no vocabulary word or name:", line.line.text.view())
+  }
+  if(!roleplay_after_known(keysBefore, line.after.view())) {
+    problems.reportWord("roleplay", id, "has a line after an unknown answer key:", line.after.view())
+  }
+}
+
+// The words of `needs` or `avoid` (groups separated by spaces, alternatives by `/`) are vocabulary words or names.
+[effects(heap_alloc)]
+check_roleplay_needs([vector<VocabEntry>] vocab, [StringView] id, [StringView] list, [Reference<Problems>] problems) {
+  for([i32 mut] g{0}; g < list_count(list, " "); ++g) {
+    [StringView] group{list_piece(list, " ", g)}
+    for([i32 mut] n{0}; n < list_count(group, "/"); ++n) {
+      [StringView] word{list_piece(group, "/", n)}
+      if(!word.startsWith(textOf("~")) && vocab_index(vocab, word) < 0) {
+        problems.reportWord("roleplay", id, "needs or avoids a word that is not in vocabulary.json:", word)
+      }
+    }
+  }
+}
+
+// A reply: a key of lower-case letters, an `after` of the turn before, accepted answers, a model spelled by its words, a
+// meaning and the words an own answer needs.
+[effects(heap_alloc)]
+check_roleplay_reply([vector<VocabEntry>] vocab, [StringView] id, [RoleReply] reply, [vector<String>] keysBefore,
+                     [Reference<Problems>] problems) {
+  if(!roleplay_key_valid(reply.key.view())) {
+    problems.reportWord("roleplay", id, "has an answer key that is not lower-case letters:", reply.key.view())
+  }
+  if(!roleplay_after_known(keysBefore, reply.after.view())) {
+    problems.reportWord("roleplay", id, "has a reply after an unknown answer key:", reply.after.view())
+  }
+  for([i32 mut] n{0}; n < list_count(reply.answers.view(), "|"); ++n) {
+    if(list_piece(reply.answers.view(), "|", n).count() == 0) {
+      problems.reportWord("roleplay", id, "has an empty accepted answer in:", reply.answers.view())
+    }
+  }
+  [String] joined{roleplay_spelled(vocab, id, reply.words.view(), problems)}
+  if(!joined.view().equals(list_piece(reply.answers.view(), "|", 0))) {
+    problems.reportWord("roleplay", id, "has a model answer its words do not spell:", reply.answers.view())
+  }
+  if(reply.meaning.count() == 0 || reply.needs.count() == 0) {
+    problems.reportWord("roleplay", id, "has a reply without a meaning or needs:", reply.answers.view())
+  }
+  check_roleplay_needs(vocab, id, reply.needs.view(), problems)
+  check_roleplay_needs(vocab, id, reply.avoid.view(), problems)
+}
+
+// Whether the line or reply limited to `after` comes after the answer `key`.
+[bool effects(none)]
+roleplay_follows([StringView] after, [StringView] key) {
+  return(after.count() == 0 || after.equals(key))
+}
+
+// Every key of the turn before brings at least one line and one reply of `turn`.
+[effects(heap_alloc)]
+check_roleplay_ways_in([StringView] id, [RoleTurn] turn, [vector<String>] keysBefore, [Reference<Problems>] problems) {
+  for([i32 mut] k{0}; k < keysBefore.count(); ++k) {
+    [bool mut] line{false}
+    for([i32 mut] n{0}; n < turn.lines.count(); ++n) {
+      line = line || roleplay_follows(turn.lines[n].after.view(), keysBefore[k].view())
+    }
+    [bool mut] reply{false}
+    for([i32 mut] n{0}; n < turn.replies.count(); ++n) {
+      reply = reply || roleplay_follows(turn.replies[n].after.view(), keysBefore[k].view())
+    }
+    if(!line || !reply) {
+      problems.reportWord("roleplay", id, "has a turn with no line or no reply after the answer key:", keysBefore[k].view())
+    }
+  }
+}
+
+// Whether `keys` holds `key` (the empty key too).
+[bool effects(none)]
+roleplay_has_key([vector<String>] keys, [StringView] key) {
+  for([i32 mut] n{0}; n < keys.count(); ++n) {
+    if(keys[n].view().equals(key)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The keys of the replies of `turn`, each once; two replies with the same non-empty key are reported.
+[vector<String> effects(heap_alloc)]
+roleplay_turn_keys([StringView] id, [RoleTurn] turn, [Reference<Problems>] problems) {
+  [vector<String> mut] keys{vector<String>()}
+  for([i32 mut] n{0}; n < turn.replies.count(); ++n) {
+    [StringView] key{turn.replies[n].key.view()}
+    if(roleplay_has_key(keys, key)) {
+      if(key.count() > 0) {
+        problems.reportWord("roleplay", id, "has two replies with the answer key", key)
+      }
+    } else {
+      keys.push(key.toOwned())
+    }
+  }
+  return(keys)
+}
+
+// One turn: a prompt, a hint and replies; its lines and replies; the ways into it.
+[effects(heap_alloc)]
+check_roleplay_turn([vector<VocabEntry>] vocab, [StringView] id, [RoleTurn] turn, [vector<String>] keysBefore,
+                    [Reference<Problems>] problems) {
+  if(turn.prompt.count() == 0 || turn.hint.count() == 0 || turn.replies.count() == 0) {
+    problems.report("roleplay", id, "has a turn without a prompt, a hint or replies")
+  }
+  for([i32 mut] n{0}; n < turn.lines.count(); ++n) {
+    check_roleplay_line(vocab, id, turn.lines[n], keysBefore, problems)
+  }
+  for([i32 mut] n{0}; n < turn.replies.count(); ++n) {
+    check_roleplay_reply(vocab, id, turn.replies[n], keysBefore, problems)
+  }
+  check_roleplay_ways_in(id, turn, keysBefore, problems)
+}
+
+// The scenario's own fields: an id, a title, a setting, a task of points.json and 3 to 5 turns.
+[effects(heap_alloc)]
+check_roleplay_head([vector<SyllabusPoint>] points, [Roleplay] scenario, [Reference<Problems>] problems) {
+  [StringView] id{scenario.id.view()}
+  if(id.count() == 0 || scenario.title.count() == 0 || scenario.setting.count() == 0) {
+    problems.report("roleplay", id, "needs an id, a title and a setting")
+  }
+  [i32] at{point_index(points, scenario.task.view())}
+  if(at < 0 || !points[at].kind.view().equalsText("task")) {
+    problems.reportWord("roleplay", id, "names no communicative task of points.json:", scenario.task.view())
+  }
+  if(scenario.turns.count() < roleplay_min_turns() || scenario.turns.count() > roleplay_max_turns()) {
+    problems.report("roleplay", id, "needs 3 to 5 turns")
+  }
+}
+
+// Runs the roleplay rules over the course.
+[effects(heap_alloc)]
+validate_roleplays([Course] course, [Reference<Problems>] problems) {
+  for([i32 mut] r{0}; r < course.roleplays.count(); ++r) {
+    [Roleplay] scenario{course.roleplays[r]}
+    [StringView] id{scenario.id.view()}
+    for([i32 mut] e{0}; e < r; ++e) {
+      if(course.roleplays[e].id.view().equals(id)) {
+        problems.report("roleplay", id, "has the id of an earlier roleplay")
+      }
+    }
+    check_roleplay_head(course.points, scenario, problems)
+    [vector<String> mut] keys{vector<String>()}
+    keys.push(String{})
+    for([i32 mut] t{0}; t < scenario.turns.count(); ++t) {
+      check_roleplay_turn(course.vocabulary, id, scenario.turns[t], keys, problems)
+      keys = roleplay_turn_keys(id, scenario.turns[t], problems)
+    }
+    for([i32 mut] n{0}; n < scenario.ending.count(); ++n) {
+      check_roleplay_line(course.vocabulary, id, scenario.ending[n], keys, problems)
+    }
+  }
+}

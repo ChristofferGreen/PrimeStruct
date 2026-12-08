@@ -52,6 +52,14 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
 - **Words** (`/words`): every vocabulary entry with its pinyin, meaning and the status of its three review tracks, recognition
   (Hanzi to meaning), recall (meaning to Hanzi) and use (the word in a sentence; no question grades it yet), each scheduled by FSRS-6; "Practise this word" asks it now. The Tutor mixes
   one word review into every third question.
+- **Conversations** (`/roleplays`, TODO-6950, `engine_roleplay.prime`, `web_roleplay.prime`, `course/roleplays.json`):
+  multi-turn text roleplays of the HSK 3.0 communicative tasks, 3 to 5 turns each. The partner's lines are in characters
+  (pinyin and meaning under Help); the learner types each answer. An accepted answer is right; an answer in the learner's own
+  words passes when it is made of course words, has the words the reply needs and no slot rule refuses a pair of it (a pair
+  no rule covers passes as "not fully checked"); the reply it meets picks the partner's next lines. After two misses or on
+  "Show me an answer" the model answer is shown. Nothing is recorded: the talk so far travels in the form, so it works
+  without the script. The coverage audit counts the tasks that have a conversation. The judging rules and every scenario
+  are in `docs/review/roleplay-2026-12.md` (native review: TODO-6888).
 - **Find my level**: five questions, no feedback until the end.
 - **Assessment**: the final assessment (below). **Coverage audit** (`/coverage`): syllabus figures, gaps and the
   searchable vocabulary inventory.
