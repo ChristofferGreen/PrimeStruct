@@ -1884,4 +1884,39 @@ inferred_forward([i32] id) {
                         "8\n9\n103\n14\n");
 }
 
+TEST_CASE("a definition whose inferred result is a vector field returns a copy") {
+  // No declared result type and `return(b.items)` of a vector field: the result is a copy of the field, owned by the
+  // caller like any returned vector, also through a `Reference` and for elements with a `String`.
+  runVectorOwnerProgram("inferred_vector_field_results",
+                        R"(
+[struct]
+Box() {
+  [vector<i32> mut] items{vector<i32>{1, 2}}
+  [vector<Named> mut] names{vector<Named>{}}
+}
+
+[effects(heap_alloc)]
+field_items([Box] b) {
+  return(b.items)
+}
+
+[effects(heap_alloc)]
+field_names([Reference<Box>] b) {
+  return(b.names)
+}
+)",
+                        R"(
+    [Box mut] b{Box{}}
+    b.names.push(Named{label(4)})
+    print_line(field_items(b)[1])
+    [vector<i32> mut] got{field_items(b)}
+    got[0] = 9
+    print_line(got[0] * 10 + b.items[0])
+    field_items(b)
+    [vector<Named>] names{field_names(location(b))}
+    print_line(first_byte(names[0].text) + field_names(location(b)).count())
+)",
+                        "2\n91\n53\n");
+}
+
 TEST_SUITE_END();

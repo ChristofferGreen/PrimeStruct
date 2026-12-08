@@ -1181,7 +1181,9 @@ bool TypeCheckerStatements::validateReturnStatement(
             }
             return failReturnDiagnostic(returnTypeMismatchDiagnostic(structIt->second, actualStruct, expectedType));
           }
-        } else if (exprKind != ReturnKind::Array) {
+        } else if (exprKind != ReturnKind::Array &&
+                   !isInferredCollectionReturnValue(
+                       inference_, stmt.args().front(), params, locals)) {
           return failReturnDiagnostic("return type mismatch: expected array");
         }
       } else if (exprKind != ReturnKind::Unknown && exprKind != returnKind) {

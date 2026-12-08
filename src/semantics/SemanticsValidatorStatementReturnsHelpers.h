@@ -3,6 +3,7 @@
 // Helpers shared by the SemanticsValidatorStatementReturns*.cpp units (split out of
 // SemanticsValidatorStatementReturns.cpp without changes, TODO-5384).
 #include "SemanticsHelpers.h"
+#include "SemanticsInferredCollectionReturn.h"
 #include "SemanticsValidationTypes.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"

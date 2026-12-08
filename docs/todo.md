@@ -144,7 +144,6 @@ of sync with them.
 | TODO-7025 | Semantic validation of the StepByStep app takes about 74 s | ready | semantic-throughput |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-7033 | A definition with an inferred result that returns a vector field is rejected with `expected array` | ready | vm-structs |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-7043 | Assigning a `string` to a `String` field is a type mismatch | ready | string-literal-locals |
@@ -1136,20 +1135,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the three leaves above exist as task blocks with their own scope, acceptance and stop_rule
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
-
-- [~] TODO-7033: A definition with an inferred result that returns a vector field is rejected with `expected array`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Found while implementing TODO-7010 (inferred vector results)
-  - parallel_track: vm-structs
-  - scope: `field_items([Box] b) { return(b.items) }` with `b.items` a `vector<i32>` field and no declared result type fails semantic validation with `return type mismatch: expected array`; with `[vector<i32>]` declared the same body compiles and returns a copy of the field. The inferred result of a vector field return should be `vector<T>` as for a vector local (the published return fact names `return_kind="array"` for vectors, which the field's type is compared against).
-  - acceptance:
-    - the repro prints 2 on the VM, native and optexe, and the call result is a fresh copy (heap blocks back to their start after a binding of it)
-    - a semantics test covers the inferred field return; a negative test keeps a mismatched second `return` (a scalar) rejected
-  - stop_rule: the inferred result type of a returned vector field.
-  - repro: `import /std/collections/*`, `[struct] Box() { [vector<i32> mut] items{vector<i32>{1, 2}} }`, `[effects(heap_alloc)] field_inferred([Box] b) { return(b.items) }`, `main` with `effects(heap_alloc, io_out)`: `[Box] b{Box{}}`, `return(field_inferred(b)[1])` with `primec --emit=vm` (fails with `return type mismatch: expected array`).
 
 - [ ] TODO-6425: A text file cannot be embedded in a program as a constant
   - owner: ai

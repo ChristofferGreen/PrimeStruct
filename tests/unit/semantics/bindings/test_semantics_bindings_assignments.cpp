@@ -1422,4 +1422,49 @@ TEST_CASE("get of a soa of another element type is rejected") {
   CHECK(error.find("binding initializer type mismatch") != std::string::npos);
 }
 
+namespace {
+
+// A definition with no declared result type returning the vector field of a `Box`; `$MORE$` is more of its body.
+std::string inferredFieldReturnProgram(const std::string &more) {
+  std::string source = R"(
+import /std/collections/*
+
+[struct]
+Box() {
+  [vector<i32> mut] items{vector<i32>{1, 2}}
+}
+
+[effects(heap_alloc)]
+field_items([Box] b, [bool] whole) {
+  if(whole) {
+    return(b.items)
+  }
+  $MORE$
+}
+
+[effects(heap_alloc)]
+main() {
+  [Box] b{Box{}}
+  return(field_items(b, true)[1])
+}
+)";
+  source.replace(source.find("$MORE$"), 6, more);
+  return source;
+}
+
+} // namespace
+
+// The inferred result of a returned vector field is the field's `vector<T>`, as for a vector local.
+TEST_CASE("an inferred result can return a vector field") {
+  std::string error;
+  CHECK(validateProgram(inferredFieldReturnProgram("return(vector<i32>{3})"), "/main", error));
+  CHECK(error.empty());
+}
+
+TEST_CASE("an inferred vector field result rejects a scalar return") {
+  std::string error;
+  CHECK_FALSE(validateProgram(inferredFieldReturnProgram("return(3)"), "/main", error));
+  CHECK(error.find("conflicting return types on /field_items") != std::string::npos);
+}
+
 TEST_SUITE_END();

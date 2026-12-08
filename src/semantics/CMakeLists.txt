@@ -259,6 +259,7 @@ set(_primestruct_semantics_sources
   SemanticsValidatorBindingInitializerRules.cpp
   SemanticsValidatorBindingStorageRules.cpp
   SemanticsArrayCopyEffect.cpp
+  SemanticsInferredCollectionReturn.cpp
   SemanticsValidatorBindingReferenceResolver.cpp
   SemanticsValidatorBindingReferenceRules.cpp
   SemanticsValidatorBindingRecordRules.cpp
