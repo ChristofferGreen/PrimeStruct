@@ -1299,9 +1299,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: `copy` parameters of arrays of structs.
   - repro: `[struct] Slot { [i32 mut] id{1} [i32] weight{2} }`, `first_id([array<Slot> copy] src) { return(src[0].id) }`, `first_number([array<i32> copy] src) { return(src[0]) }`, `main` with `effects(heap_alloc, io_out)`: `[array<Slot> mut] a{array<Slot>{Slot{[id] 5}}}`, `[array<i32> mut] n{array<i32>{6}}`, `print_line(first_number(n))`, `print_line(first_id(a))` with `primec --emit=vm`.
 
-- [ ] TODO-6997: A definition cannot return an `array<T>` of structs that own a `String`
+- [~] TODO-6997: A definition cannot return an `array<T>` of structs that own a `String`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a12f37867bed3914f), 2026-12-08
   - created_at: 2026-12-08
   - phase: Found while implementing TODO-6944 (returned arrays of structs)
   - parallel_track: array-values
