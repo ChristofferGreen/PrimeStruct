@@ -2,6 +2,8 @@
 // model answer next to their own text and marks it met or not met. With no reviewer yet the mark is the learner's own, and the
 // record says so ("self-checked"). Level 5 also needs a transfer item (engine_explain.prime); this page only records the
 // explanation. Showing the model answer after the text is what a self-check is, so it never appears before the learner wrote one.
+// TODO-6966: the text must be substantive (engine_explain.prime explain_text_problem) before the rubric is shown, and Met
+// needs every rubric point ticked; the server checks both, the `required` attributes only spare a round trip.
 
 import /std/collections/*
 import /std/html/*
@@ -29,19 +31,40 @@ write_explain_heading([/std/html/Writer mut] page, [Course] course, [i32] pos) {
   text_tag(page, "h1", "", head.view())
 }
 
-// The start of the step: the prompt and a text box.
+// A `role="alert"` error paragraph with `message`, or nothing when it is empty.
+[effects(heap_alloc)]
+write_explain_error([/std/html/Writer mut] page, [StringView] message) {
+  if(message.count() == 0) {
+    return()
+  }
+  open_tag(page, "p", "error")
+  page.attribute("role", "alert")
+  page.text(message)
+  page.endElement("p")
+}
+
+// How many rubric points of the skill at `pos` the learner ticked on the Met form (checkboxes c0, c1, ...).
+[i32 effects(heap_alloc)]
+explain_confirmed([Course] course, [i32] pos, [Request] request) {
+  [i32 mut] ticked{0}
+  for([i32 mut] n{0}; n < explain_criteria_count(course, pos); ++n) {
+    [String mut] name{stringFrom("c")}
+    name.appendString(number_text(convert<i64>(n)))
+    if(request.formParam(name.view()).view().equalsText("1")) {
+      ticked = ticked + 1
+    }
+  }
+  return(ticked)
+}
+
+// The start of the step: the prompt, what a good explanation does, and a text box holding `text` (kept after a refusal).
 [String effects(heap_alloc)]
-explain_page([Course] course, [Learner] learner, [i64] day, [i32] pos, [StringView] message) {
+explain_page([Course] course, [Learner] learner, [i64] day, [i32] pos, [StringView] message, [StringView] text) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   layout_begin(page, "Explain", Place.progress, due_count(learner, day), false)
   write_explain_heading(page, course, pos)
   text_tag(page, "p", "muted", "Level 5 needs a new harder item answered on your own and an explanation of the skill in your own words. Write it, then you see what a good explanation covers and mark your own as met or not met.")
-  if(message.count() > 0) {
-    open_tag(page, "p", "error")
-    page.attribute("role", "alert")
-    page.text(message)
-    page.endElement("p")
-  }
+  write_explain_error(page, message)
   page.beginForm("post", "/explain/check")
   page.attribute("class", "ask")
   page.input("hidden", "skill", course.skills[pos].id.view())
@@ -51,14 +74,27 @@ explain_page([Course] course, [Learner] learner, [i64] day, [i32] pos, [StringVi
   page.attribute("for", "explanation")
   page.text(course.skills[pos].explainPrompt.view())
   page.endElement("label")
+  text_tag(page, "p", "small", "A good explanation does three things:")
+  open_tag(page, "ul", "how")
+  text_tag(page, "li", "", "says the rule in your own words, not only the answer;")
+  text_tag(page, "li", "", "gives at least one Chinese example, a word or a short sentence;")
+  text_tag(page, "li", "", "says how you tell the cases apart or check yourself.")
+  page.endElement("ul")
   page.beginElement("textarea")
   page.attribute("id", "explanation")
   page.attribute("name", "text")
   page.attribute("rows", "6")
   page.attribute("lang", "en")
+  page.attribute("minlength", number_text(convert<i64>(explain_min_letters())).view())
   page.attribute("required", "required")
+  page.text(text)
   page.endElement("textarea")
-  text_tag(page, "p", "small", "You can write in English and use Chinese examples. The model answer comes next.")
+  [String mut] note{stringFrom("You can write in English and use Chinese examples: at least ")}
+  note.appendString(number_text(convert<i64>(explain_min_letters())))
+  note.append(" letters or characters. Next you see the ")
+  note.appendString(number_text(convert<i64>(explain_criteria_count(course, pos))))
+  note.append(" points it is checked against and a model answer.")
+  text_tag(page, "p", "small", note.view())
   page.endElement("section")
   open_tag(page, "div", "row")
   page.button("Show what a good explanation covers")
@@ -69,12 +105,14 @@ explain_page([Course] course, [Learner] learner, [i64] day, [i32] pos, [StringVi
   return(page.out)
 }
 
-// The self-check: the learner's text, the rubric, the model answer and the two marks.
+// The self-check: the learner's text, the model answer, and the Met form with one checkbox per rubric point (all must be
+// ticked) beside the Not met yet form. `message` is the reason a mark was refused, or empty.
 [String effects(heap_alloc)]
-explain_check_page([Course] course, [Learner] learner, [i64] day, [i32] pos, [StringView] text) {
+explain_check_page([Course] course, [Learner] learner, [i64] day, [i32] pos, [StringView] text, [StringView] message) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   layout_begin(page, "Explain", Place.progress, due_count(learner, day), false)
   write_explain_heading(page, course, pos)
+  write_explain_error(page, message)
   open_tag(page, "section", "card")
   text_tag(page, "h2", "", "Your explanation")
   text_tag(page, "p", "", course.skills[pos].explainPrompt.view())
@@ -83,32 +121,48 @@ explain_check_page([Course] course, [Learner] learner, [i64] day, [i32] pos, [St
   page.endElement("blockquote")
   page.endElement("section")
   open_tag(page, "section", "card")
-  text_tag(page, "h2", "", "What a good explanation covers")
-  open_tag(page, "ul", "how")
-  for([i32 mut] n{0}; n < list_count(course.skills[pos].explainCriteria.view(), "|"); ++n) {
-    text_tag(page, "li", "", list_piece(course.skills[pos].explainCriteria.view(), "|", n))
-  }
-  page.endElement("ul")
   text_tag(page, "h2", "", "A model answer")
   text_tag(page, "p", "", course.skills[pos].explainModel.view())
   page.endElement("section")
   open_tag(page, "section", "card")
   text_tag(page, "h2", "", "Mark it")
-  text_tag(page, "p", "muted", "No reviewer checks this, so you do. Mark it met only if your text covers each point above. The record says it is self-checked.")
-  open_tag(page, "div", "row")
-  for([i32 mut] n{0}; n < 2; ++n) {
-    page.beginForm("post", "/explain/mark")
-    page.input("hidden", "skill", course.skills[pos].id.view())
-    page.input("hidden", "text", text)
-    page.input("hidden", "met", if(n == 0, then() { "1" }, else() { "0" }))
-    page.beginElement("button")
-    page.attribute("type", "submit")
-    page.attribute("class", if(n == 0, then() { "btn primary" }, else() { "btn" }))
-    page.text(if(n == 0, then() { "Met" }, else() { "Not met yet" }))
-    page.endElement("button")
-    page.endForm()
+  text_tag(page, "p", "muted", "No reviewer checks this, so you do. Tick each point your text covers. Met needs every point ticked; the record says it is self-checked.")
+  page.beginForm("post", "/explain/mark")
+  page.input("hidden", "skill", course.skills[pos].id.view())
+  page.input("hidden", "text", text)
+  page.input("hidden", "met", "1")
+  open_tag(page, "fieldset", "ticks")
+  text_tag(page, "legend", "", "My explanation")
+  for([i32 mut] n{0}; n < explain_criteria_count(course, pos); ++n) {
+    [String mut] name{stringFrom("c")}
+    name.appendString(number_text(convert<i64>(n)))
+    page.beginElement("label")
+    page.input("checkbox", name.view(), "1")
+    page.booleanAttribute("required")
+    page.text(list_piece(course.skills[pos].explainCriteria.view(), "|", n))
+    page.endElement("label")
   }
+  page.endElement("fieldset")
+  open_tag(page, "div", "row")
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn primary")
+  page.text("Met: it covers every point")
+  page.endElement("button")
   page.endElement("div")
+  page.endForm()
+  page.beginForm("post", "/explain/mark")
+  page.input("hidden", "skill", course.skills[pos].id.view())
+  page.input("hidden", "text", text)
+  page.input("hidden", "met", "0")
+  open_tag(page, "div", "row")
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn")
+  page.text("Not met yet")
+  page.endElement("button")
+  page.endElement("div")
+  page.endForm()
   page.endElement("section")
   layout_end(page)
   return(page.out)

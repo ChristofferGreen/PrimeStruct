@@ -594,6 +594,7 @@
       "batches": "你好 好 谢谢 不客气 对不起|没关系 没事 再见 见 请|请问 喂 认识 高兴",
       "requires": "me-and-you",
       "skills": "",
+      "borrows": "是 很 也 吗 先生",
       "reviewedBy": "",
       "reviewedOn": "",
       "sentences": [
@@ -805,6 +806,46 @@
           "patterns": "G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好！我很高兴认识你们。",
+          "words": "你好 ！ 我 很 高兴 认识 你们 。",
+          "meaning": "Hello! I am very glad to meet you all.",
+          "targets": "你好 高兴 认识",
+          "patterns": "G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢！我们也很高兴认识你们。",
+          "words": "谢谢 ！ 我们 也 很 高兴 认识 你们 。",
+          "meaning": "Thank you! We are also very glad to meet you all.",
+          "targets": "谢谢 高兴 认识",
+          "patterns": "G-ye-dou G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好！请问，你认识他们吗？",
+          "words": "你好 ！ 请问 ， 你 认识 他们 吗 ？",
+          "meaning": "Hello! Excuse me, do you know them?",
+          "targets": "你好 请问 认识",
+          "patterns": "G-ma G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，你好！请问你是王先生吗？",
+          "words": "喂 ， 你好 ！ 请问 你 是 ~王:wáng 先生 吗 ？",
+          "meaning": "Hello (on the phone)! Excuse me, are you Mr. Wang?",
+          "targets": "喂 你好 请问",
+          "patterns": "G-interjection G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
           "kind": "sentence"
         }
       ],
@@ -1113,6 +1154,7 @@
       "batches": "是 不 学生 老师 朋友|医生 同学 先生 女士 男|女 您 大家 小朋友",
       "requires": "me-and-you",
       "skills": "G1",
+      "borrows": "的 吗",
       "reviewedBy": "",
       "reviewedOn": "",
       "sentences": [
@@ -1554,6 +1596,66 @@
           "patterns": "G-personal-pronoun G-shi",
           "band": "short",
           "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "王先生是我朋友的老师。",
+          "words": "~王:wáng 先生 是 我 朋友 的 老师 。",
+          "meaning": "Mr. Wang is my friend's teacher.",
+          "targets": "先生 是 朋友 老师",
+          "patterns": "G-shi G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "李女士不是我们的老师。",
+          "words": "~李:lǐ 女士 不 是 我们 的 老师 。",
+          "meaning": "Ms. Li is not our teacher.",
+          "targets": "女士 不 是 老师",
+          "patterns": "G-bu G-shi G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "您是不是王先生？",
+          "words": "您 是 不 是 ~王:wáng 先生 ？",
+          "meaning": "Are you Mr. Wang?",
+          "targets": "您 是 不 先生",
+          "patterns": "G-affirm-neg-question G-personal-pronoun G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你是我们的老师吗？",
+          "words": "你 是 我们 的 老师 吗 ？",
+          "meaning": "Are you our teacher?",
+          "targets": "是 老师",
+          "patterns": "G-shi G-de G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "小朋友，你是不是学生？",
+          "words": "小朋友 ， 你 是 不 是 学生 ？",
+          "meaning": "Little one, are you a student?",
+          "targets": "小朋友 是 不 学生",
+          "patterns": "G-affirm-neg-question G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的同学不是医生。",
+          "words": "我 的 同学 不 是 医生 。",
+          "meaning": "My classmate is not a doctor.",
+          "targets": "同学 不 是 医生",
+          "patterns": "G-de G-bu G-shi",
+          "band": "medium",
+          "difficulty": 2,
           "kind": "sentence"
         }
       ],

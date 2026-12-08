@@ -1,7 +1,8 @@
 // Rules for the assessment forms (TODO-6410, brief section 7): every withheld item names the form it belongs to, every skill has
 // at least one withheld item in each of the three mixed forms A, B and C, a withheld item is never also a check in the practice
-// rotation, and the two integrative scenarios SC1 and SC2 are three steps (read a message with a changed time, ask where to
-// meet, reply with the time and the place) whose reply is scored by a rubric over a time and a place.
+// rotation, and the four integrative scenarios SC1 to SC4 are three steps (read a message with a changed time, ask where to
+// meet, reply with the time and the place) whose reply is scored by a rubric over a time and a place. A retry takes the least
+// exposed scenario (engine_assessment.prime), which groups the steps by their id prefix, so a step's id starts with its form.
 
 import<"./course_types.prime">
 import<"./course_lookup.prime">
@@ -10,7 +11,13 @@ import /std/collections/*
 import /std/text/*
 import /std/text/view/*
 
-// A withheld item has a form from the known set; every other item has none.
+// The integrative scenario forms, space-separated.
+[string effects(none)]
+scenario_forms() {
+  return("SC1 SC2 SC3 SC4")
+}
+
+// A withheld item has a form from the known set; every other item has none. A scenario step's id starts with its form.
 [effects(heap_alloc)]
 check_form_tag([Item] item, [Reference<Problems>] problems) {
   [bool] withheld{item.role.view().equalsText("withheld")}
@@ -22,8 +29,13 @@ check_form_tag([Item] item, [Reference<Problems>] problems) {
     problems.report("item", item.id.view(), "only a withheld item has a form")
     return()
   }
-  if(withheld && !list_has(textOf("A B C SC1 SC2"), " ", item.form.view())) {
-    problems.report("item", item.id.view(), "form is not A, B, C, SC1 or SC2")
+  [bool] scenario{list_has(textOf(scenario_forms()), " ", item.form.view())}
+  if(withheld && !scenario && !list_has(textOf("A B C"), " ", item.form.view())) {
+    problems.report("item", item.id.view(), "form is not A, B, C, SC1, SC2, SC3 or SC4")
+    return()
+  }
+  if(withheld && scenario && !list_piece(item.id.view(), "-", 0).equals(item.form.view())) {
+    problems.reportWord("item", item.id.view(), "is a scenario step whose id does not start with its form", item.form.view())
   }
 }
 
@@ -125,6 +137,7 @@ validate_forms([vector<Item>] items, [vector<SkillNode>] skills, [Reference<Prob
     check_withheld_is_not_check(items, items[n], problems)
   }
   check_skill_forms(skills, items, problems)
-  check_scenario_form(items, textOf("SC1"), problems)
-  check_scenario_form(items, textOf("SC2"), problems)
+  for([i32 mut] n{0}; n < list_count(textOf(scenario_forms()), " "); ++n) {
+    check_scenario_form(items, list_piece(textOf(scenario_forms()), " ", n), problems)
+  }
 }

@@ -27,6 +27,93 @@ explain_text_limit() {
   return(1000)
 }
 
+// The fewest letters, digits and Chinese characters an explanation needs before it can be checked (TODO-6966). Spaces and
+// punctuation do not count, so a blank box or a row of dots is no explanation.
+[i32 effects(none)]
+explain_min_letters() {
+  return(40)
+}
+
+// The fewest different letters, digits and characters: a key held down ("aaaa...") is no explanation either.
+[i32 effects(none)]
+explain_min_distinct() {
+  return(10)
+}
+
+// How many letters, digits and Chinese characters `text` holds, and how many different ones, as count * 10000 + distinct.
+[i32 effects(heap_alloc)]
+explain_letter_counts([StringView] text) {
+  [vector<i32>] points{code_points(text)}
+  [vector<i32> mut] seen{vector<i32>()}
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [i32] cp{lower_cp(fold_width(points[n]))}
+    if(!is_space_cp(cp) && !is_punct_cp(cp)) {
+      total = total + 1
+      [bool mut] known{false}
+      for([i32 mut] m{0}; m < seen.count(); ++m) {
+        if(seen[m] == cp) {
+          known = true
+        }
+      }
+      if(!known) {
+        seen.push(cp)
+      }
+    }
+  }
+  return(total * 10000 + seen.count())
+}
+
+// Why `text` cannot be checked as an explanation of the skill at `pos`, or an empty text: it is too short, it repeats one
+// key, or it copies the prompt.
+[String effects(heap_alloc)]
+explain_text_problem([Course] course, [i32] pos, [StringView] text) {
+  [i32] counts{explain_letter_counts(text)}
+  [i32] letters{counts / 10000}
+  if(letters < explain_min_letters()) {
+    [String mut] message{stringFrom("Write a few sentences in your own words: at least ")}
+    message.appendString(number_text(convert<i64>(explain_min_letters())))
+    message.append(" letters or characters, not counting spaces and punctuation (you wrote ")
+    message.appendString(number_text(convert<i64>(letters)))
+    message.append(").")
+    return(message)
+  }
+  if(remainder_i32(counts, 10000) < explain_min_distinct()) {
+    return(stringFrom("Write real sentences: the text repeats the same few letters."))
+  }
+  if(normalize_text(text).view().equals(normalize_text(course.skills[pos].explainPrompt.view()).view()) ||
+     normalize_text(text).view().equals(normalize_text(course.skills[pos].explainModel.view()).view())) {
+    return(stringFrom("Write it in your own words: a copy of the question or the model answer does not count."))
+  }
+  return(String{})
+}
+
+// How many rubric points the skill at `pos` has (the `|`-separated criteria of course.json).
+[i32 effects(none)]
+explain_criteria_count([Course] course, [i32] pos) {
+  return(list_count(course.skills[pos].explainCriteria.view(), "|"))
+}
+
+// Why the explanation cannot be marked as `met` with `confirmed` rubric points ticked, or an empty text. Not met is always
+// recorded; met needs a text that passes explain_text_problem and every rubric point ticked.
+[String effects(heap_alloc)]
+explain_mark_problem([Course] course, [i32] pos, [StringView] text, [bool] met, [i32] confirmed) {
+  if(!met) {
+    return(String{})
+  }
+  [String] textProblem{explain_text_problem(course, pos, text)}
+  if(textProblem.count() > 0) {
+    return(textProblem)
+  }
+  if(confirmed < explain_criteria_count(course, pos)) {
+    [String mut] message{stringFrom("Tick each point your explanation covers. Met needs all ")}
+    message.appendString(number_text(convert<i64>(explain_criteria_count(course, pos))))
+    message.append(" ticked; if one is missing, choose Not met yet.")
+    return(message)
+  }
+  return(String{})
+}
+
 // The basis of an explanation the learner checked against the model answer.
 [string effects(none)]
 self_checked_basis() {

@@ -93,7 +93,7 @@ Item() {
   [String mut] skill{String{}}
   [String mut] role{String{}}
   // The assessment form a withheld item belongs to (TODO-6410): "A", "B" or "C" for the three mixed skill forms (every skill
-  // has at least one withheld item in each) or "SC1" or "SC2" for the steps of an integrative scenario; empty for every other
+  // has at least one withheld item in each) or "SC1" to "SC4" for the steps of an integrative scenario; empty for every other
   // role. course_validate_forms.prime checks it.
   [String mut] form{String{}}
   [i32 mut] lesson{0}

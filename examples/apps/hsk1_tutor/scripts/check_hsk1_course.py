@@ -1930,9 +1930,14 @@ def check_skill_items(skills, items):
         problem("placement items", "there must be exactly five placement items")
 
 
+# The integrative scenarios of the final assessment (course_validate_forms.prime scenario_forms). A retry takes the least
+# exposed one (engine_assessment.prime assessment_scenario_form), which groups the steps by the id prefix.
+SCENARIO_FORMS = ("SC1", "SC2", "SC3", "SC4")
+
+
 def check_form_rules(items, skills):
     """course_validate_forms.prime: form tags, no withheld item that is also a check, forms A, B and C per skill and the
-    two integrative scenarios SC1 and SC2."""
+    four integrative scenarios SC1 to SC4, whose step ids start with the form."""
     for name, item in items:
         where = f"{name} {item.get('id', '?')}"
         withheld = item.get("role") == "withheld"
@@ -1941,8 +1946,10 @@ def check_form_rules(items, skills):
             problem(where, "a withheld item has no form")
         elif not withheld and form:
             problem(where, "only a withheld item has a form")
-        elif withheld and form not in ("A", "B", "C", "SC1", "SC2"):
-            problem(where, "form is not A, B, C, SC1 or SC2")
+        elif withheld and form not in ("A", "B", "C") + SCENARIO_FORMS:
+            problem(where, "form is not A, B, C, SC1, SC2, SC3 or SC4")
+        elif withheld and form in SCENARIO_FORMS and not item.get("id", "").startswith(form + "-"):
+            problem(where, f"a step of scenario {form} must have an id that starts with {form}-")
         if withheld:
             for _, other in items:
                 if (other.get("role") == "check" and other.get("skill") == item.get("skill")
@@ -1955,7 +1962,7 @@ def check_form_rules(items, skills):
             found = sum(1 for i in withheld_items if i.get("skill") == skill and i.get("form", "") == form)
             if found == 0:
                 problem(f"skill {skill}", f"has no withheld item in form {form}")
-    for form in ("SC1", "SC2"):
+    for form in SCENARIO_FORMS:
         steps = [i for i in withheld_items if i.get("form", "") == form]
         if len(steps) != 3:
             problem(f"form {form}", "a scenario has three steps: a message, a question about the place and a reply")

@@ -770,7 +770,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       response.redirect("/progress")
       return()
     }
-    response.html(explain_page(app.course, learner, today_number(), pos, textOf("")))
+    response.html(explain_page(app.course, learner, today_number(), pos, textOf(""), textOf("")))
   })
   app.post("/explain/check", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -782,12 +782,13 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       response.redirect("/progress")
       return()
     }
-    if(text.count() == 0) {
+    [String] problem{explain_text_problem(app.course, pos, text.view())}
+    if(problem.count() > 0) {
       response.status = 400
-      response.html(explain_page(app.course, learner, today_number(), pos, textOf("Write your explanation first, then you can compare it with the model answer.")))
+      response.html(explain_page(app.course, learner, today_number(), pos, problem.view(), text.view()))
       return()
     }
-    response.html(explain_check_page(app.course, learner, today_number(), pos, text.view()))
+    response.html(explain_check_page(app.course, learner, today_number(), pos, text.view(), textOf("")))
   })
   app.post("/explain/mark", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -798,6 +799,12 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     [i32] pos{explain_skill_pos(app.course, learner, skill.view())}
     if(pos < 0 || text.count() == 0) {
       response.redirect("/progress")
+      return()
+    }
+    [String] problem{explain_mark_problem(app.course, pos, text.view(), met.view().equalsText("1"), explain_confirmed(app.course, pos, request))}
+    if(problem.count() > 0) {
+      response.status = 400
+      response.html(explain_check_page(app.course, learner, today_number(), pos, text.view(), problem.view()))
       return()
     }
     explain_record(learner, skill.view(), text.view(), met.view().equalsText("1"), textOf(self_checked_basis()), today_number())
