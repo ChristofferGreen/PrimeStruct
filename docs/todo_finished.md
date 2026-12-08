@@ -3106,6 +3106,7 @@ are left unarchived.
 | TODO-6996 | A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6997 | A definition cannot return an `array<T>` of structs that own a `String` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6998 | Run the native HSK 1 course validator in CTest next to the Python check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6999 | Check core HSK 1 routes against a started server in CTest | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7014 | Story lines on a phone start a new line with punctuation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7015 | Conversation field keeps the last answer; sync code is off screen and its field unstyled | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 

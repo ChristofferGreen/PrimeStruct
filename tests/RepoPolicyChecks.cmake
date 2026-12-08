@@ -551,6 +551,13 @@ foreach(primestructHsk1Action build course engine)
 endforeach()
 set_tests_properties(PrimeStruct_hsk1_native_build PROPERTIES FIXTURES_SETUP hsk1_native)
 set_tests_properties(PrimeStruct_hsk1_native_course PrimeStruct_hsk1_native_engine PROPERTIES FIXTURES_REQUIRED hsk1_native)
+# TODO-6999: builds the StepByStep app (main.prime, optcpp and clang++ -O0, skipped while a stamp of its inputs is
+# unchanged), starts it on a free loopback port with a scratch DATA_DIR and checks its core routes, then stops it.
+primestructWatchedCommand(testCommand 1800 ${Python3_EXECUTABLE}
+          ${CMAKE_SOURCE_DIR}/examples/apps/hsk1_tutor/scripts/check_hsk1_routes.py
+          --primec $<TARGET_FILE:primec> --build-dir ${CMAKE_BINARY_DIR}/.primec_test_scratch/hsk1_routes)
+add_test(NAME PrimeStruct_hsk1_routes COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_hsk1_routes PROPERTIES TIMEOUT 1800)
 
 # TODO-5368: docs/PrimeStruct.md is an index of docs/spec/*.md parts.
 add_test(
