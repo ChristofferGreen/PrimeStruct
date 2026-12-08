@@ -741,9 +741,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
 
-- [ ] TODO-7043: Assigning a `string` to a `String` field is a type mismatch
+- [~] TODO-7043: Assigning a `string` to a `String` field is a type mismatch
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a7a2d0775df0312e5), 2026-12-08
   - created_at: 2026-12-08
   - phase: Language surface (docs/spec/strings-and-views.md)
   - parallel_track: string-literal-locals
