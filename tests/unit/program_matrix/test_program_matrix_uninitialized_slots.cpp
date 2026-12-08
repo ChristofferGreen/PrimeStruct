@@ -749,4 +749,47 @@ main() {
   runSlotProgram("mutex_of_map_slot", source, "3 4h 4 0h");
 }
 
+// `Mutex<soa<T>>` keeps the whole soa record in a slot; a `locked` body takes it as a `Reference<soa<T>>`, which
+// names the record the stdlib soa helpers take, so `count_ref` and `get` read the column in place.
+TEST_CASE("a Mutex of a soa hands its body a reference the soa helpers take") {
+  const std::string source = R"(
+import /std/text/*
+import /std/collections/*
+import /std/collections/soa/*
+import /std/sync/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0}
+}
+
+[effects(heap_alloc), soa<Particle>]
+make_particles([i32] base) {
+  [soa<Particle> mut] out{soa<Particle>{}}
+  out.push(Particle{base})
+  out.push(Particle{base + 1})
+  out.push(Particle{base + 2})
+  return(out)
+}
+
+[effects(lock, heap_alloc, io_out)]
+main() {
+  [i32] start{heapLiveBlocks()}
+  if(true) {
+    cell{Mutex<soa<Particle>>{make_particles(10)}}
+    print_line(cell.locked([]([Reference<soa<Particle>>] values) {
+      return(/std/collections/soa/count_ref<Particle>(values))
+    }))
+    print_line(cell.locked([]([Reference<soa<Particle>>] values) {
+      [Particle] third{get(values, 2)}
+      return(third.x)
+    }))
+  }
+  print_line(heapLiveBlocks() - start)
+  return(0)
+}
+)";
+  runSlotProgram("mutex_of_soa_slot", source, "3 12 0h", false);
+}
+
 TEST_SUITE_END();

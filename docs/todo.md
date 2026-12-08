@@ -162,7 +162,6 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-6351 | A `Reference<soa<T>>` parameter does not match the stdlib helpers' `SoaVector<T>` | ready | soa-lifecycle |
 | TODO-7026 | A `soa<T>` field of a struct counts wrong and leaks its column | ready | soa-lifecycle |
 | TODO-7027 | `get` on a second `soa<T>` element type resolves to the first one's specialization | ready | soa-lifecycle |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
@@ -937,21 +936,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - or twenty consecutive release gates pass with no kill, then this leaf is closed as not reproducible
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
-
-- [~] TODO-6351: A `Reference<soa<T>>` parameter does not match the stdlib helpers' `SoaVector<T>`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
-  - created_at: 2026-12-01
-  - phase: Value lifecycle (found with the map and soa slot leaf)
-  - parallel_track: soa-lifecycle
-  - scope: a parameter or lambda parameter declared `[Reference<soa<Particle>>] values` gets the raw-hash path of TODO-6349, so a soa helper call on it (`/std/collections/soa/count_ref<Particle>(values)`) fails in lowering with `struct parameter type mismatch: expected /std/collections/soa/SoaVector__tdd6edf08e597bb3d, got SoaVector<Particle>`. That is why a `Mutex<soa<Particle>>` body cannot use the soa API on the borrowed value (the `.count()` form is an unknown call at semantic validation). The native backend test `native public soa type spelling keeps generated identity rejection` pins the same gap.
-  - acceptance:
-    - a `Mutex<soa<Particle>>` program whose `locked` body calls `/std/collections/soa/count_ref<Particle>(values)` and `get` runs on the VM, `optexe` and native, and is added to the program matrix
-    - the native test that pins the rejection is changed to the accepted behavior, with the reason in the commit
-    - full release gate green
-  - stop_rule: the type identity of declared `Reference<soa<T>>` and `Pointer<soa<T>>` bindings.
-  - repro: `primec --emit=vm` of a program with `cell{Mutex<soa<Particle>>{s}}` and `cell.locked([]([Reference<soa<Particle>>] values) { return(/std/collections/soa/count_ref<Particle>(values)) })`.
 
 - [ ] TODO-7026: A `soa<T>` field of a struct counts wrong and leaks its column
   - owner: ai

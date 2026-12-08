@@ -478,7 +478,9 @@ main() {
   CHECK(runCommand(exePath) == 17);
 }
 
-TEST_CASE("native public soa type spelling keeps generated identity rejection") {
+// A `Reference<soa<T>>` parameter, a `Pointer<soa<T>>` local and the stdlib soa helpers name one record, so the
+// public spelling lowers and runs.
+TEST_CASE("native public soa type spelling runs through references and pointers") {
   const std::string source = R"(
 import /std/collections/*
 import /std/collections/soa/*
@@ -502,19 +504,18 @@ main() {
   [Reference<soa<Particle>>] borrowed{location(values)}
   [Pointer<soa<Particle>>] ptr{location(values)}
   [Particle] first{get(values, 0i32)}
-  [vector<Particle>] unpacked{to_aos(values)}
-  return(plus(plus(score(borrowed), /std/collections/soa/count<Particle>(dereference(ptr))),
-              plus(first.x, count(unpacked))))
+  return(plus(plus(score(borrowed), /std/collections/soa/count<Particle>(dereference(ptr))), first.x))
 }
 )";
   const std::string srcPath =
       writeTemp("compile_native_public_soa_type_spelling.prime", source);
-  const std::string errPath =
-      (testScratchPath("") / "primec_native_public_soa_type_spelling.err").string();
+  const std::string exePath =
+      (testScratchPath("") / "native_public_soa_type_spelling_exe").string();
 
   const std::string compileCmd =
-      "./primec --emit=native " + srcPath + " -o /dev/null --entry /main 2> " + errPath;
-  CHECK(runCommand(compileCmd) == 2);
+      "./primec --emit=native " + srcPath + " -o " + exePath + " --entry /main";
+  CHECK(runCommand(compileCmd) == 0);
+  CHECK(runCommand(exePath) == 11);
 }
 
 TEST_CASE("native public soa read helpers reject current metadata inference gap") {

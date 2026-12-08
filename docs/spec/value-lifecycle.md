@@ -374,7 +374,8 @@
   - A `String` slot works the same way. A slot of a `map<K, V>` holds the whole table, the stdlib `MapValue<K, V>` record
     (eleven slots: a header, the key vector and the payload vector, each its own five-slot record), and a slot of a
     `soa<T>` holds the whole `SoaVector<T>` record (six slots: the column of `T`). `alloc<uninitialized<map<K, V>>>(n)`
-    and `alloc<uninitialized<soa<T>>>(n)` size the block in those records, so `Mutex<map<K, V>>` lowers.
+    and `alloc<uninitialized<soa<T>>>(n)` size the block in those records, so `Mutex<map<K, V>>`
+    and `Mutex<soa<T>>` lower (a `locked` body's `Reference<soa<T>>` names the record the stdlib soa helpers take).
     `init(*slot, v)` of a named owner or a temporary hands the buffers over (the owner's drop flag is released, as for
     any slot of a struct), `borrow(*slot)` reads the stored value in place, `take(*slot)` moves it out as an owning
     value and `drop(*slot)` runs the destroy helpers of the record's vectors or column once, so the heap is back at its

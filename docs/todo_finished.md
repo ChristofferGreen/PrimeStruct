@@ -2763,6 +2763,7 @@ are left unarchived.
 | TODO-6348 | A web example runs on HTTPS with ACME | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6349 | A `soa<T>` local leaks its column buffer at scope end | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6350 | `count` of a `Reference<soa<T>>` reads the record header | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6351 | A `Reference<soa<T>>` parameter does not match the stdlib helpers' `SoaVector<T>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6352 | `.at(key)` on the `Reference<map<K, V>>` a `Mutex` body or `borrow(*slot)` gives has no lowered definition | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6353 | `if(values.contains(key))` on a `Mutex<map>` body's reference is not a bool | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6354 | `.at(key)` on a `map` local initialized from `take(*slot)` is an unknown call | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
