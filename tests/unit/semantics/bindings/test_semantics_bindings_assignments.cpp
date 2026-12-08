@@ -1107,6 +1107,7 @@ Slot() {
   [i32] weight{2}
 }
 
+[effects(heap_alloc)]
 set_first([array<Slot> copy] src) {
   src[0].id = 9
   return(src[0].id)
@@ -1121,7 +1122,7 @@ main() {
   CHECK(
       found.message.find("assign target must be a mutable binding: src[...].id (src is a read-only "
                          "parameter; take it as a [T copy mut] parameter)") == 0);
-  CHECK(found.line == 11);
+  CHECK(found.line == 12);
 }
 
 TEST_CASE("a mut array binding from an array place requires heap_alloc") {
@@ -1191,6 +1192,140 @@ from_literal() {
 main() {
   [array<i32>] a{array<i32>{1, 2}}
   return(first_copy(a) + from_literal())
+}
+)",
+                                             "/main",
+                                             error,
+                                             info));
+  CHECK(error.empty());
+}
+
+TEST_CASE("a mut vector binding or assign from a vector place requires heap_alloc") {
+  // The local copies the place into a buffer of its own: the allocation is declared, not inferred.
+  const AssignDiagnostic binding = firstAssignDiagnostic(R"(
+import /std/collections/*
+
+first_copy([vector<i32>] a) {
+  [vector<i32> mut] b{a}
+  return(b[0])
+}
+
+[effects(heap_alloc)]
+main() {
+  [vector<i32>] a{vector<i32>{1, 2}}
+  return(first_copy(a))
+}
+)");
+  CHECK(binding.message.find("mut vector binding b copies its initializer into a heap buffer and "
+                             "requires heap_alloc effect") == 0);
+  CHECK(binding.line == 5);
+  // `move(a)` takes the vector over and allocates nothing; `b = src` copies the place `src`.
+  const AssignDiagnostic assigned = firstAssignDiagnostic(R"(
+import /std/collections/*
+
+replace_first([vector<i32> move] a, [vector<i32> move] src) {
+  [vector<i32> mut] b{move(a)}
+  b = src
+  return(b[0])
+}
+
+[effects(heap_alloc)]
+main() {
+  [vector<i32> mut] m{vector<i32>{3}}
+  [vector<i32> mut] n{vector<i32>{4}}
+  return(replace_first(move(m), move(n)))
+}
+)");
+  CHECK(assigned.message.find("assign to mut vector b copies the value into a heap buffer and "
+                              "requires heap_alloc effect") == 0);
+  CHECK(assigned.line == 6);
+}
+
+TEST_CASE("a definition with a copy vector or array parameter requires heap_alloc") {
+  // The parameter copies its argument on entry, whatever the call passes.
+  const AssignDiagnostic vectorParameter = firstAssignDiagnostic(R"(
+import /std/collections/*
+
+first([vector<i32> copy] v) {
+  return(v[0])
+}
+
+[effects(heap_alloc)]
+main() {
+  [vector<i32>] a{vector<i32>{1, 2}}
+  return(first(a))
+}
+)");
+  CHECK(vectorParameter.message.find("copy parameter v copies its argument into a heap buffer and "
+                                     "requires heap_alloc effect") == 0);
+  CHECK(vectorParameter.line == 4);
+  const AssignDiagnostic arrayParameter = firstAssignDiagnostic(R"(
+import /std/text/*
+
+first([array<i32> copy] values) {
+  return(values[0])
+}
+
+[effects(heap_alloc)]
+main() {
+  [array<i32>] a{array<i32>{1, 2}}
+  return(first(a))
+}
+)");
+  CHECK(arrayParameter.message.find("copy parameter values copies its argument into a heap buffer "
+                                    "and requires heap_alloc effect") == 0);
+  CHECK(arrayParameter.line == 4);
+  // A generic definition that spells the collection type copies one whatever `T` is.
+  const AssignDiagnostic genericParameter = firstAssignDiagnostic(R"(
+import /std/collections/*
+
+first<T>([vector<T> copy] v) {
+  return(v[0])
+}
+
+[effects(heap_alloc)]
+main() {
+  [vector<i32>] a{vector<i32>{1, 2}}
+  return(first<i32>(a))
+}
+)");
+  CHECK(genericParameter.message.find("copy parameter v copies its argument into a heap buffer and "
+                                      "requires heap_alloc effect") == 0);
+  CHECK(genericParameter.line == 4);
+}
+
+TEST_CASE("vector copies with heap_alloc declared and vector views need no more") {
+  std::string error;
+  primec::SemanticDiagnosticInfo info;
+  CHECK(validateProgramCollectingDiagnostics(R"(
+import /std/collections/*
+
+[effects(heap_alloc)]
+copies([vector<i32>] a, [vector<i32> copy] b) {
+  [vector<i32> mut] c{a}
+  c = b
+  return(c[0])
+}
+
+[effects(none)]
+views([vector<i32>] a, [vector<i32> mut] b) {
+  [vector<i32>] view{a}
+  b[0] = view[0]
+  return(b[0])
+}
+
+// What copying a `T` allocates depends on `T`: a generic `[T copy]` parameter needs no effect.
+[effects(none)]
+own_copy<T>([T copy] value) {
+  return(value)
+}
+
+[effects(heap_alloc)]
+main() {
+  [vector<i32>] a{vector<i32>{1, 2}}
+  [vector<i32> mut] m{vector<i32>{3}}
+  [vector<i32>] c{own_copy<vector<i32>>(a)}
+  return(copies(a, a) + views(a, m) + c[0])
 }
 )",
                                              "/main",

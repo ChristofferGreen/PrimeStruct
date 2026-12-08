@@ -3109,6 +3109,7 @@ are left unarchived.
 | TODO-6998 | Run the native HSK 1 course validator in CTest next to the Python check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6999 | Check core HSK 1 routes against a started server in CTest | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7010 | A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7011 | A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7012 | A call that returns an array and whose result is discarded leaks the returned buffer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7013 | Returning a read-only view of an array the callee owns hands the caller a freed buffer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7014 | Story lines on a phone start a new line with punctuation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

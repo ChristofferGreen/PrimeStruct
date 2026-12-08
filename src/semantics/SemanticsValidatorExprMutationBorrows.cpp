@@ -997,14 +997,21 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
       return false;
     }
     if (targetIsName && !isParam(params, target.name())) {
-      // A `mut` array local takes a heap copy of an array place or call result.
+      // A `mut` array local takes a heap copy of an array place or call result, a `mut` vector local one of a
+      // vector place.
       if (const BindingInfo *targetBinding = findNamedBinding(target.name());
-          targetBinding != nullptr && isMutableArrayBinding(*targetBinding) &&
-          arrayValueCopiesIntoHeap(expr.args()[1]) &&
-          !effectChecker_.requireEffect("heap_alloc", effectCallerContext())) {
-        return failMutationBorrowDiagnostic("assign to mut array " + target.name() +
-                                            " copies the value into a heap buffer and requires "
-                                            "heap_alloc effect");
+          targetBinding != nullptr) {
+        const bool copiesArray =
+            isMutableArrayBinding(*targetBinding) && arrayValueCopiesIntoHeap(expr.args()[1]);
+        const bool copiesVector =
+            isMutableVectorBinding(*targetBinding) && vectorValueCopiesIntoHeap(expr.args()[1]);
+        if ((copiesArray || copiesVector) &&
+            !effectChecker_.requireEffect("heap_alloc", effectCallerContext())) {
+          return failMutationBorrowDiagnostic(
+              std::string(copiesArray ? "assign to mut array " : "assign to mut vector ") +
+              target.name() +
+              " copies the value into a heap buffer and requires heap_alloc effect");
+        }
       }
     }
     if (targetIsName) {

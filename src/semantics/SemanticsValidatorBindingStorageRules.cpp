@@ -85,18 +85,23 @@ PhaseStatus TypeCheckerStatements::resolveBindingStorageRoots(BindingContext &ct
   return PhaseStatus::Continue;
 }
 
-// The rule that requires `heap_alloc` for a `mut` array binding that copies its initializer into a heap buffer.
+// The rule that requires `heap_alloc` for a `mut` array or vector binding that copies its initializer into a heap
+// buffer.
 
 PhaseStatus TypeCheckerStatements::requireArrayCopyHeapAlloc(BindingContext &ctx) {
-  if (!isMutableArrayBinding(ctx.info) || !arrayValueCopiesIntoHeap(*ctx.initializer) ||
+  const bool copiesArray =
+      isMutableArrayBinding(ctx.info) && arrayValueCopiesIntoHeap(*ctx.initializer);
+  const bool copiesVector =
+      isMutableVectorBinding(ctx.info) && vectorValueCopiesIntoHeap(*ctx.initializer);
+  if ((!copiesArray && !copiesVector) ||
       effectChecker_.requireEffect("heap_alloc", effectCallerContext())) {
     return PhaseStatus::Continue;
   }
-  return ctx.done(
-      failBindingDiagnostic(ctx,
-                            "mut array binding " + ctx.stmt.name() +
-                                " copies its initializer into a heap buffer and requires "
-                                "heap_alloc effect"));
+  return ctx.done(failBindingDiagnostic(
+      ctx,
+      std::string(copiesArray ? "mut array binding " : "mut vector binding ") + ctx.stmt.name() +
+          " copies its initializer into a heap buffer and "
+          "requires heap_alloc effect"));
 }
 
 } // namespace primec::semantics

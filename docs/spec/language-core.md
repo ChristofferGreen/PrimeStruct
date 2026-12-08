@@ -415,7 +415,12 @@ module {
   binding b copies its initializer into a heap buffer and requires heap_alloc effect`, `assign to mut array b copies
   the value into a heap buffer and requires heap_alloc effect`). A `mut` array local bound to an array literal or to
   `move(a)` takes that array over and allocates nothing; a `mut` array parameter borrows the caller's array, so
-  `assign` to it copies elements in place.
+  `assign` to it copies elements in place. A `mut` `vector<T>` local copies a vector place the same way (`mut vector
+  binding b copies its initializer into a heap buffer and requires heap_alloc effect`, and `assign to mut vector b
+  ...` for `b = a`), and a `[array<T> copy]` or `[vector<T> copy]` parameter copies its argument on entry, so the
+  definition that declares it needs `heap_alloc` (`copy parameter v copies its argument into a heap buffer and
+  requires heap_alloc effect`). A read-only or `mut` collection parameter is a view and allocates nothing. A generic
+  `[T copy]` parameter is not counted when `T` is a collection: what it allocates depends on `T`.
   Calls in the arguments of a top-level execution are checked against that execution's effects. `[host]` functions
   carry no effects. The diagnostic names the callee, the missing effect and the caller:
   ```

@@ -1,5 +1,6 @@
 #include "TypeChecker.h"
 #include "NameResolver.h"
+#include "SemanticsArrayCopyEffect.h"
 
 #include "SemanticsWorkerSymbolMerge.h"
 #include "SemanticsFunctionAddressDeclarations.h"
@@ -428,6 +429,20 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
           }
           return false;
         }
+      }
+    }
+    // A `copy` array or vector parameter copies its argument into a heap buffer on entry.
+    for (const ParameterInfo &param : defParams) {
+      if (isCopiedCollectionParameter(param.binding, def.instanceTemplateArgs) &&
+          !effectChecker_.requireEffect("heap_alloc", effectCallerContext())) {
+        const auto paramIt =
+            std::find_if(def.parameters.begin(), def.parameters.end(), [&](const Expr &candidate) {
+              return candidate.name() == param.name;
+            });
+        return failPassesDefinitionsDiagnostic(
+            paramIt != def.parameters.end() ? &*paramIt : nullptr,
+            "copy parameter " + param.name +
+                " copies its argument into a heap buffer and requires heap_alloc effect");
       }
     }
     OnErrorScope onErrorScope(state_, onErrorHandler);

@@ -169,6 +169,7 @@ first_bag_values([vector<Bag>] bags) {
   return(bags[0].values)
 }
 
+[effects(heap_alloc)]
 first_slot_id([array<Slot> copy] src) {
   return(src[0].id + src.count())
 }
