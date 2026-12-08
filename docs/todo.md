@@ -843,9 +843,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [ ] TODO-7040: `push`, `get` and assignment on a `soa<T>` struct field fail
+- [~] TODO-7040: `push`, `get` and assignment on a `soa<T>` struct field fail
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-af0ba72162014fe16), 2026-12-08
   - created_at: 2026-12-08
   - phase: Value lifecycle (found with TODO-7031, soa struct fields)
   - parallel_track: soa-lifecycle
