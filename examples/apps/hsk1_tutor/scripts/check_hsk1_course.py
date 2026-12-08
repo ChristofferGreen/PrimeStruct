@@ -1395,6 +1395,20 @@ def check_confusables(groups, characters):
         seen.add(key)
 
 
+def check_sound_alikes(groups, vocabulary):
+    """Every set of one-character course words with the same toned pinyin (他 她 它, 前 钱) sits in one sound group of
+    confusables.json, so a learner who misses one is shown the others (TODO-6953)."""
+    by_sound = {}
+    for entry in vocabulary:
+        hanzi, pinyin = entry.get("hanzi", ""), str(entry.get("pinyin", "")).strip().lower()
+        if len(hanzi) == 1 and pinyin:
+            by_sound.setdefault(pinyin, set()).add(hanzi)
+    sound_groups = [set(g.get("chars", "").split()) for g in groups if isinstance(g, dict) and g.get("kind") == "sound"]
+    for pinyin, chars in sorted(by_sound.items()):
+        if len(chars) > 1 and not any(chars <= group for group in sound_groups):
+            problem("confusables.json", f"no sound group holds all of {' '.join(sorted(chars))} ({pinyin})")
+
+
 def han_runs(text):
     """The runs of Han characters in a piece of prose."""
     return re.findall("[㐀-鿿豈-﫿]+", text)
@@ -2160,6 +2174,7 @@ def main(report=False, gaps=False):
     forms = check_traditional(traditional, vocab, course_chars) if traditional is not None else {}
     check_script_notes(script_notes if script_notes is not None else [], forms, course_chars)
     check_confusables(confusables if confusables is not None else [], course_chars)
+    check_sound_alikes(confusables if confusables is not None else [], vocabulary)
     check_path(path if path is not None else [], groups, skills)
     check_pictures(vocabulary, groups)
     check_taiwan(taiwan if taiwan is not None else [], vocab)

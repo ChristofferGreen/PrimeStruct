@@ -211,3 +211,63 @@ An action with no picture of its own now shows the picture of the word in its sl
 
 Points to judge first: 我喜欢这个电视 (电视 as a set, not a programme), 老师对我说不客气 without a thank-you before it, 我和老师说你好
 (跟 may be more usual), 飞机来了, 我买了一点儿茶, and A1-c25 asked with 几个人 where 几口人 is the set phrase.
+
+## 3. TODO-6953: register notes, confusable groups and the Tutor contrast
+
+### Register notes (course/usage.json `register`)
+
+Each note is shown with the word; the Chinese in it is every course word, and names are written in pinyin.
+
+- 岁: To ask a child's age, say 你几岁？ 几 expects a small number. Asking an adult you have just met how old they are is personal, as in many places, so it is usually left out.
+- 家: 家 is both home and family: 回家 is to go home, and 我家有四个人 counts the people of a family. 你家在哪儿？ is a friendly question when you get to know someone.
+- 口: 口 counts people only in the set question about a family and its answer: 你家有几口人？ 我家有三口人。 个 works too: 我家有三个人。
+- 块: 块 is the yuan as people say it in a shop: 十块. Prices are spoken with 块 and written with 元.
+- 元: 元 is the yuan as it is written on price tags, menus and receipts: 十元. In a shop people say 块.
+- 多少: 这个多少钱？ is the everyday way to ask a price in any shop. It is not rude; 请问 before it sounds softer.
+- 吃: 吃了吗？ (have you eaten?) is an old friendly greeting between people who know each other, not an invitation. A short 吃了 is enough as an answer.
+- 喝: A host often offers tea or water: 喝茶吗？ or 请喝茶。 Taking it with a 谢谢 is polite.
+- 茶: Tea is often offered to a guest at home, and many restaurants bring it to the table: 请喝茶。
+- 一下: 一下 after a verb makes a request softer, like a quick try: 请看一下, 我问一下. It sounds friendlier than the verb alone.
+- 一点儿: 一点儿 softens a request: 请说慢一点儿. 我会说一点儿汉语 (I can speak a little Chinese) is also the usual modest answer when someone says your Chinese is good.
+- 老师: A teacher is called by family name and 老师, as in Wáng lǎoshī (Teacher Wang). Students greet a teacher with 老师好, and 老师 alone is a polite way to call one.
+- 医生: A doctor is called by family name and 医生, like a teacher: Wáng yīshēng.
+- 先生: 先生 after a family name is Mr: Wáng xiānsheng is Mr Wang. It is polite and a little formal, for a man you do not know well.
+- 女士: 女士 after a family name is Ms: Lǐ nǚshì is Ms Li. It is polite and formal, and it is common in announcements and on letters.
+- 小朋友: Adults call any child 小朋友 in a friendly way, also a child they do not know: 小朋友，你好！
+- 哥哥: 哥哥 is also a friendly way to call a young man a little older than you who is not family.
+- 姐姐: 姐姐 is also a friendly way to call a young woman a little older than you who is not family.
+- 大家: 大家好 greets a whole group at once: a teacher to a class, or someone who starts to speak to a room.
+- 名字: 你叫什么名字？ asks a name. To an older person or a teacher, 您 is more polite: 您叫什么名字？
+- 吧: 吧 turns a sentence into a soft suggestion: 我们去吧. It sounds friendlier than an order.
+- 不要: 不要 tells someone not to do something: 不要说话. It is direct; 请 before it makes it softer: 请不要说话。
+- 没事: 没事 is an easy, friendly answer among friends to 对不起, and often to 谢谢 too: it is nothing.
+
+### Confusable groups (course/confusables.json)
+
+A missed word that has one of these characters now shows its group and line in the Tutor feedback, after
+"Easy to mix up by shape:" or "Easy to mix up by sound:".
+
+- look 午 牛: 午 (noon, in 中午 and 下午) has no stroke sticking out at the top. In 牛 (in 牛奶) the middle stroke goes up through the top line.
+- look 日 白 百: 日 (sun, day) is a closed box with one line inside. 白 (white, in 白天) is 日 with a short stroke on top. 百 (hundred) is 白 with one more line across the top.
+- look 大 天: 天 (sky, day) is 大 (big) with one more line across the top.
+- look 米 来: 来 (to come) is 米 (rice, in 米饭) with one more line across the top.
+- look 了 子: 子 (child, in 儿子) is 了 with one more line across the middle.
+- look 子 字: 字 (character) is 子 (child) under a roof.
+- look 几 儿: In 几 (how many) a line closes the top. 儿 (in 哪儿) is two strokes that stand apart, with nothing on top.
+- look 们 问 间: All three have the same door shape. 们 (in 我们) has the person part on the left of it, 问 (to ask) has 口 inside it, and 间 (in 房间) has 日 inside it.
+- look 我 找: 找 (to look for) has the hand part on the left. 我 (I) has one more slanting stroke at the top left.
+- look 那 哪: 哪 (which, in 哪儿) is 那 (that) with 口 on the left. Question words often have this mouth part: 哪, 吗, 呢.
+- look 妈 吗: Both have the same right part and sound ma. 妈 (mum) has the woman part 女 on the left; 吗 (the question word) has 口 on the left.
+- sound 前 钱: Both are qián. 前 is in front (前面); 钱 is money (多少钱).
+- sound 做 坐: Both are zuò. 做 is to do or make (做饭); 坐 is to sit or to travel by (坐车).
+- sound 见 件: Both are jiàn. 见 is to see or meet (再见); 件 counts clothes and matters (一件衣服).
+- sound 课 客: Both are kè. 课 is a class (上课); 客 is in 不客气 (you are welcome).
+- sound 知 只: Both are zhī. 知 is in 知道 (to know); 只 counts animals (一只猫).
+- sound 七 期: Both are qī. 七 is seven; 期 is in 星期 (week).
+- sound 一 衣 医: All three are yī. 一 is one; 衣 is in 衣服 (clothes); 医 is in 医生 and 医院.
+- sound 十 时: Both are shí. 十 is ten; 时 is in 时候 and 时间 (time).
+- sound 有 友: Both are yǒu. 有 is to have; 友 is in 朋友 (friend), where it is said lightly.
+
+Points to judge first: the 吃了吗 greeting note (it may read as dated), 口 limited to the family question,
+哥哥 and 姐姐 for people who are not family, 有 友 as a sound pair (友 is light in 朋友), and the stroke wording of
+午 牛 and 我 找.

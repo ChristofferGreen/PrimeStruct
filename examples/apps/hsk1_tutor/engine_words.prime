@@ -485,6 +485,10 @@ word_finish([Reference<Learner> mut] learner, [Course] course, [i32] outcome, [S
   [TutorTurn mut] turn{turn_of(if(outcome == 0, then() { "correct" }, else() { "wrong" }), feedback)}
   turn.outcome = outcome
   turn.evidence = word_effect(learner, entry.hanzi.view(), direction, days, sameDay && outcome == 0, help != 0 && outcome == 0)
+  if(outcome != 0) {
+    // A missed word whose character is easy to confuse shows the contrast (TODO-6953).
+    turn.explanation = confusable_contrast(course, entry.hanzi.view())
+  }
   return(turn)
 }
 

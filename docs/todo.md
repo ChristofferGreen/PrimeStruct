@@ -140,7 +140,6 @@ of sync with them.
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6950 | Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios | ready | hsk1-tutor |
 | TODO-6951 | Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice | blocked | hsk1-tutor |
-| TODO-6953 | Expand cultural/pragmatic usage notes and in-course confusable character groups with targeted contrast drills | ready | hsk1-tutor |
 | TODO-6954 | Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls | ready | hsk1-tutor |
 | TODO-6955 | Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard | ready | hsk1-tutor |
 | TODO-6956 | Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement) | ready | hsk1-tutor |
@@ -579,7 +578,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-07
   - phase: HSK 1 tutor content gaps
   - parallel_track: hsk1-tutor
-  - scope: 140 contrast pairs (course/groups.json, groups 6 to 29), 4 comparisons and 10 usage notes (course/usage.json: ta-tamen, wo-women, youxie-yixie, bian; 大家 它 这个 这些 那些 外边 口 些 遍 真) and 10 templates (course/templates.json, T-speak-language to T-class-today) were written without a native reader. TODO-6716 covers the group sentences, stories and questions, not the contrast pairs or the templates. Points to judge first: 这个歌很好 (首 is not a course word), 他们一半是学生, 现在很早, 我女儿两岁 and the 这个书 note. TODO-6946 (2026-12-07, sbs-a) adds 41 items and lessons 26 to 31 in course/items_sentence.json, items_reading.json and lessons.json and 309 grammar tags on group lines; its new sentences are listed in that commit's report and wait for the same reader. TODO-6947 (2026-12-07, sbs-a) adds 19 items and lessons 32 and 33 and 2066 rule-derived grammar tags (the same caveat as TODO-6612); its new sentences are listed in that commit's report. sbs-a TODO-6965 commit: /characters component index and part drill, per-learner recognition character tracking. sbs-a d718c93d0 (2026-12-08): 你们都是真好朋友！ in group very-also-all is now 你们都是好朋友！. sbs-a TODO-6966 commit (2026-12-08): assessment scenarios SC3 and SC4 (course/items_reading.json) and 10 medium-band lines in groups greetings and people; full text with glosses in examples/apps/hsk1_tutor/docs/review/content-2026-12.md. sbs-a TODO-6952 commit (2026-12-08): 33 templates (course/templates.json, T-pronoun-at-home to T-tomorrow-do), 14 difficulty-4 check items, the C2-c1, C2-r1 and L2-w2 fixes and imageFillers for 11 actions with no picture; every template fill and item is in the same review file.
+  - scope: 140 contrast pairs (course/groups.json, groups 6 to 29), 4 comparisons and 10 usage notes (course/usage.json: ta-tamen, wo-women, youxie-yixie, bian; 大家 它 这个 这些 那些 外边 口 些 遍 真) and 10 templates (course/templates.json, T-speak-language to T-class-today) were written without a native reader. TODO-6716 covers the group sentences, stories and questions, not the contrast pairs or the templates. Points to judge first: 这个歌很好 (首 is not a course word), 他们一半是学生, 现在很早, 我女儿两岁 and the 这个书 note. TODO-6946 (2026-12-07, sbs-a) adds 41 items and lessons 26 to 31 in course/items_sentence.json, items_reading.json and lessons.json and 309 grammar tags on group lines; its new sentences are listed in that commit's report and wait for the same reader. TODO-6947 (2026-12-07, sbs-a) adds 19 items and lessons 32 and 33 and 2066 rule-derived grammar tags (the same caveat as TODO-6612); its new sentences are listed in that commit's report. sbs-a TODO-6965 commit: /characters component index and part drill, per-learner recognition character tracking. sbs-a d718c93d0 (2026-12-08): 你们都是真好朋友！ in group very-also-all is now 你们都是好朋友！. sbs-a TODO-6966 commit (2026-12-08): assessment scenarios SC3 and SC4 (course/items_reading.json) and 10 medium-band lines in groups greetings and people; full text with glosses in examples/apps/hsk1_tutor/docs/review/content-2026-12.md. sbs-a TODO-6952 commit (2026-12-08): 33 templates (course/templates.json, T-pronoun-at-home to T-tomorrow-do), 14 difficulty-4 check items, the C2-c1, C2-r1 and L2-w2 fixes and imageFillers for 11 actions with no picture; every template fill and item is in the same review file. sbs-a TODO-6953 commit (2026-12-08): 23 register notes in course/usage.json (岁 to 没事) and 20 confusable groups in course/confusables.json (午 牛 to 有 友), listed in the same review file.
   - acceptance:
     - every pair, note and template is read, wrong lines are corrected or removed, and the reader is named in examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md
   - stop_rule: the content of 2026-12-07 only.
@@ -637,20 +636,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - 15 of 15 `kind: "task"` entries in `course/points.json` are linked to validated multi-turn scenarios
     - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors
   - stop_rule: remaining 8 communicative task scenarios only.
-
-- [~] TODO-6953: Expand cultural/pragmatic usage notes and in-course confusable character groups with targeted contrast drills
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-a (worktree agent-ab802782cbb72dbf2), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor text-first content (non-audio)
-  - parallel_track: hsk1-tutor
-  - scope: only 11 words in `course/usage.json` currently carry a `register`/pragmatic note (mostly basic greetings), and `course/confusables.json` has only 6 groups (3 look-alike, 3 sound-alike). Add practical cultural/pragmatic notes in `course/usage.json` for everyday HSK 1 social contexts (age/kinship `岁`/`家`/`口`, money/shopping `块`/`元`/`多少`, dining/hosting `请`/`吃`/`喝`, time/politeness hedges `一下`/`一点儿`), expand `course/confusables.json` to cover all valid in-course look-alike and sound-alike character pairs among the 250 course characters (e.g., `午/牛`, `日/白`, `天/大`, `米/来`, `喝/渴`-free in-course pairs, `子/字`, `几/儿`, `电/田`-free in-course pairs, `八/入`-free in-course pairs), and trigger a targeted confusable-contrast follow-up in the Tutor when a learner misses a character belonging to a confusable group.
-  - acceptance:
-    - `course/usage.json` includes at least 25 pragmatic/register notes and `course/confusables.json` covers all verified in-course look-alike and sound-alike pairs (validated against the 250 course characters)
-    - missing a word whose character is in a confusable group surfaces its confusable contrast in Tutor feedback or probe options
-    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeed
-  - stop_rule: pragmatic notes, in-course confusable groups, and Tutor contrast hook only; no out-of-course characters added.
 
 - [ ] TODO-6954: Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls
   - owner: ai

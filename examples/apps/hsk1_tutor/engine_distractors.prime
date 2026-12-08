@@ -52,6 +52,40 @@ confusable_partner([StringView] word) {
   return(textOf(""))
 }
 
+// The position in course/confusables.json of the first group that holds a character of `word` (大 in 大学 is in the group
+// 大 太 天), or -1 (TODO-6953).
+[i32 effects(heap_alloc)]
+confusable_group_of([Course] course, [StringView] word) {
+  [vector<i32>] points{code_points(word)}
+  for([i32 mut] g{0}; g < course.confusables.count(); ++g) {
+    [StringView] chars{course.confusables[g].chars.view()}
+    for([i32 mut] n{0}; n < points.count(); ++n) {
+      for([i32 mut] k{0}; k < list_count(chars, " "); ++k) {
+        [vector<i32>] member{code_points(list_piece(chars, " ", k))}
+        if(member.count() == 1 && member[0] == points[n]) {
+          return(g)
+        }
+      }
+    }
+  }
+  return(-1)
+}
+
+// The contrast a missed `word` gets in the Tutor's feedback when one of its characters is easy to confuse (TODO-6953): the
+// group's characters and its line, such as "Easy to mix up: 大 太 天. 太 is 大 with a dot under it ...". Empty otherwise.
+[String effects(heap_alloc)]
+confusable_contrast([Course] course, [StringView] word) {
+  [i32] group{confusable_group_of(course, word)}
+  if(group < 0) {
+    return(String{})
+  }
+  [String mut] text{stringFrom(if(course.confusables[group].kind.view().equalsText("sound"), then() { "Easy to mix up by sound: " }, else() { "Easy to mix up by shape: " }))}
+  text.appendString(course.confusables[group].chars)
+  text.append(". ")
+  text.appendString(course.confusables[group].note)
+  return(text)
+}
+
 // Whether two words have a character in common (他 and 她 do not, 学生 and 学校 do).
 [bool effects(heap_alloc)]
 shares_character([StringView] a, [StringView] b) {
