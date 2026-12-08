@@ -50,7 +50,7 @@ import /std/web/*
 // One todo. Its id stays the same while others are added and deleted, so a button can name it in its route.
 [struct]
 Todo() {
-  [i32] id{0i32}
+  [i32] id{0}
   [String] title{String{}}
   [bool mut] done{false}
 }
@@ -58,7 +58,7 @@ Todo() {
 // What a session remembers: how many times its visitor has loaded the page.
 [struct]
 Visits() {
-  [i32 mut] count{0i32}
+  [i32 mut] count{0}
 }
 
 // The app's state: the todos in the order they were added, the id the next one gets, and the visitors' sessions.
@@ -66,29 +66,29 @@ Visits() {
 TodoList() {
   [Sessions<Visits> mut] sessions{Sessions<Visits>{Visits{}}}
   [vector<Todo> mut] todos{vector<Todo>()}
-  [i32 mut] nextId{1i32}
+  [i32 mut] nextId{1}
 
   [mut effects(heap_alloc)]
   add([String] title) {
     this.todos.push(Todo{[id] this.nextId, [title] title})
-    this.nextId = this.nextId + 1i32
+    this.nextId = this.nextId + 1
   }
 
   // The index of todo `id`, or -1 when there is none.
-  [return<i32> effects(none)]
+  [i32 effects(none)]
   indexOf([i32] id) {
-    for([i32 mut] index{0i32}; index < this.todos.count(); ++index) {
+    for([i32 mut] index{0}; index < this.todos.count(); ++index) {
       if(this.todos[index].id == id) {
         return(index)
       }
     }
-    return(-1i32)
+    return(-1)
   }
 
   [mut effects(none)]
   toggle([i32] id) {
     [i32] index{this.indexOf(id)}
-    if(index >= 0i32) {
+    if(index >= 0) {
       [bool] done{this.todos[index].done}
       this.todos[index].done = !done
     }
@@ -97,7 +97,7 @@ TodoList() {
   [mut effects(heap_alloc)]
   remove([i32] id) {
     [i32] index{this.indexOf(id)}
-    if(index >= 0i32) {
+    if(index >= 0) {
       this.todos.remove_at(index)
     }
   }
@@ -116,7 +116,7 @@ write_style([/std/html/Writer mut] page) {
 }
 
 // The route of a button that acts on todo `id`: "/todos/<id>/<action>".
-[return<String> effects(heap_alloc)]
+[String effects(heap_alloc)]
 todo_route([i32] id, [StringView] action) {
   [String mut] route{stringFrom("/todos/")}
   route.appendI64(convert<i64>(id))
@@ -151,7 +151,7 @@ write_todo([/std/html/Writer mut] page, [Todo] todo) {
 // The items of the list, read-only: the page writes them inside `<ul id="todos">`.
 [effects(heap_alloc)]
 write_items([Reference</std/html/Writer>] page, [TodoList] list) {
-  for([i32 mut] index{0i32}; index < list.todos.count(); ++index) {
+  for([i32 mut] index{0}; index < list.todos.count(); ++index) {
     write_todo(page, list.todos[index])
   }
 }
@@ -163,7 +163,7 @@ write_todos([Reference</std/html/Writer>] page, [Reference<TodoList>] list) {
 }
 
 // The whole page: the visit count, the form that adds a todo, then the list.
-[return<String> effects(heap_alloc)]
+[String effects(heap_alloc)]
 todo_page([TodoList] list, [i32] visits) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   page.beginPage("Todos")
@@ -190,19 +190,19 @@ todo_page([TodoList] list, [i32] visits) {
 }
 
 // The id in a /todos/:id/... route, or 0, which no todo has.
-[return<i32> effects(none)]
+[i32 effects(none)]
 todo_id([Request] request) {
   [StringView] id{request.pathParam("id")}
-  return(id.parseI32Or(0i32))
+  return(id.parseI32Or(0))
 }
 
-[return<WebApp<TodoList>> effects(heap_alloc, io_err)]
+[WebApp<TodoList> effects(heap_alloc, io_err)]
 todo_app() {
   [WebApp<TodoList> mut] app{WebApp<TodoList>{[state] TodoList{}}}
   app.region("todos", write_todos)
   app.get("/", []([Reference<TodoList>] list, [Request] request, [Reference<Response>] response) {
     [Reference<Visits> mut] visits{list.sessions.open(request, response)}
-    visits.count = visits.count + 1i32
+    visits.count = visits.count + 1
     response.html(todo_page(list, visits.count))
   })
   app.post("/todos", []([Reference<TodoList>] list, [Request] request, [Reference<Response>] response) {
@@ -230,14 +230,14 @@ log_serve_error([ServeError] err) {
 }
 
 // The environment variable `name`, or `fallback` when it is not set.
-[return<String> effects(heap_alloc)]
+[String effects(heap_alloc)]
 setting([string] name, [string] fallback) {
   return(envOr(stringFrom(name), stringFrom(fallback)))
 }
 
 // The ACME authority's directory URL for ACME_DIRECTORY: staging when it is empty or "staging", the real authority for
 // "production", and otherwise the URL itself.
-[return<String> effects(heap_alloc)]
+[String effects(heap_alloc)]
 acme_directory_setting() {
   [String] name{setting("ACME_DIRECTORY", "staging")}
   if(name.equalsText("staging")) {
@@ -250,7 +250,7 @@ acme_directory_setting() {
 }
 
 // The ACME configuration for `domain` and `state` with the rest from the environment.
-[return<AcmeConfig> effects(heap_alloc)]
+[AcmeConfig effects(heap_alloc)]
 acme_settings([String] domain, [String] state) {
   [AcmeConfig mut] acme{acme_config(domain.view(), setting("ACME_EMAIL", "").view(), state.view())}
   acme.directoryUrl = acme_directory_setting()
@@ -262,47 +262,47 @@ acme_settings([String] domain, [String] state) {
 // Serves HTTPS with a certificate from the ACME authority for `domain`: the certificate in the state folder when it is
 // still good, otherwise a new one (the authority validates the domain on the plain-HTTP port, which this program listens
 // on until the server takes it over), and a task that renews it before it expires and swaps it in without a restart.
-[return<int> effects(heap_alloc, io_err, net_io, file_read, file_write, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+[int effects(heap_alloc, io_err, net_io, file_read, file_write, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
 serve_with_acme([String] domain, [String] state, [ServerConfig] base) {
   [AcmeConfig mut] acme{acme_settings(domain, state)}
   if(!acme.termsOfServiceAgreed) {
-    print_line_error("ACME needs ACME_AGREE_TERMS=yes: read the authority's terms of service, then agree to them"utf8)
-    return(1i32)
+    print_line_error("ACME needs ACME_AGREE_TERMS=yes: read the authority's terms of service, then agree to them")
+    return(1)
   }
   // The first certificate: no server yet, so this program answers the authority on the plain-HTTP port itself.
-  [i32] challenges{listen(base.redirectPort, 16i32)}
-  if(challenges < 0i32) {
+  [i32] challenges{listen(base.redirectPort, 16)}
+  if(challenges < 0) {
     log_serve_error(ServeError{[code] challenges})
-    return(1i32)
+    return(1)
   }
   acme.challengeListener = challenges
   [i32] context{acme_context(acme)}
   close(challenges)
-  acme.challengeListener = -1i32
-  if(context <= 0i32) {
-    print_line_error("no certificate: the reason is logged above"utf8)
-    return(1i32)
+  acme.challengeListener = -1
+  if(context <= 0) {
+    print_line_error("no certificate: the reason is logged above")
+    return(1)
   }
-  [i32] hsts{setting("HSTS_SECONDS", "0").view().parseI32Or(0i32)}
+  [i32] hsts{setting("HSTS_SECONDS", "0").view().parseI32Or(0)}
   [ServerConfig] config{ServerConfig{[port] base.port, [loopbackOnly] base.loopbackOnly, [workers] base.workers,
                                      [tls] context, [redirectPort] base.redirectPort, [hstsSeconds] hsts,
                                      [acmeChallenges] acme_challenge_folder(acme)}}
   [Task<void>] renewals{[spawn] acme_renew_loop(acme, context)}
   serveWorkers(withRequestLog(todo_app()), config)?
   wait(renewals)
-  return(0i32)
+  return(0)
 }
 
-[return<int> effects(heap_alloc, io_err, net_io, file_read, file_write, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+[int effects(heap_alloc, io_err, net_io, file_read, file_write, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
 main([array<string>] args) {
   // The arguments win over the environment. (The optimized backends count the arguments in `main` only.)
   [String mut] domain{setting("DOMAIN", "")}
   [String mut] state{setting("STATE_FOLDER", "todo_web_state")}
-  if(args.count() > 1i32) {
-    domain = argumentText(1i32)
+  if(args.count() > 1) {
+    domain = argumentText(1)
   }
-  if(args.count() > 2i32) {
-    state = argumentText(2i32)
+  if(args.count() > 2) {
+    state = argumentText(2)
   }
   [bool] acmeMode{!domain.empty()}
   [String] portText{setting("PORT", if(acmeMode, then() { "443" }, else() { "8080" }))}
@@ -312,13 +312,13 @@ main([array<string>] args) {
   [String] certificate{setting("TLS_CERT_FILE", "")}
   [String] key{setting("TLS_KEY_FILE", "")}
   // 0 serves plain HTTP; a context that cannot be made (a missing file) is a negative code that `serveWorkers` returns.
-  [i32] context{if(certificate.empty(), then() { 0i32 }, else() { tlsContextFromFiles(certificate, key) })}
-  [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080i32), [loopbackOnly] bind.equalsText("loopback"),
-                                     [workers] workers.view().parseI32Or(0i32), [tls] context,
-                                     [redirectPort] redirectPort.view().parseI32Or(-1i32)}}
+  [i32] context{if(certificate.empty(), then() { 0 }, else() { tlsContextFromFiles(certificate, key) })}
+  [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080), [loopbackOnly] bind.equalsText("loopback"),
+                                     [workers] workers.view().parseI32Or(0), [tls] context,
+                                     [redirectPort] redirectPort.view().parseI32Or(-1)}}
   if(acmeMode) {
     return(serve_with_acme(domain, state, config))
   }
   serveWorkers(withRequestLog(todo_app()), config)?
-  return(0i32)
+  return(0)
 }

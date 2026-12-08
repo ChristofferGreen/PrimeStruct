@@ -33,9 +33,9 @@ Greeter() {
 }
 
 // The greeting of click number `count`.
-[return<String> effects(heap_alloc)]
+[String effects(heap_alloc)]
 greeting([i32] count) {
-  if(count == 1i32) {
+  if(count == 1) {
     return(stringFrom("Hello!"))
   }
   [String mut] line{stringFrom("Hello again! That makes ")}
@@ -47,16 +47,16 @@ greeting([i32] count) {
 // Each line of `text` as a paragraph.
 [effects(heap_alloc)]
 write_lines([Writer mut] page, [StringView] text) {
-  [i32 mut] start{0i32}
+  [i32 mut] start{0}
   while(start < text.count()) {
     [i32] end{text.indexOfFrom("\n", start)}
     page.element("p", text.slice(start, end))
-    start = end + 1i32
+    start = end + 1
   }
 }
 
 // The page: a heading, the greetings so far and the button.
-[return<String> effects(heap_alloc)]
+[String effects(heap_alloc)]
 greeting_page([Reference<Greeter>] greeter, [Control] hello) {
   [Writer mut] page{Writer{}}
   page.beginPage("Hello")
@@ -68,12 +68,12 @@ greeting_page([Reference<Greeter>] greeter, [Control] hello) {
   return(page.out)
 }
 
-[return<WebApp<Greeter>> effects(heap_alloc, io_err)]
+[WebApp<Greeter> effects(heap_alloc, io_err)]
 hello_app() {
   [WebApp<Greeter> mut] app{WebApp<Greeter>{[state] Greeter{}}}
   // `said` belongs to this closure alone and lasts from click to click, because the closure is made once, here.
-  [mut] sayHello{[mut said{0i32}]([Reference<Greeter>] greeter, [PointerEvent] event) {
-    said = said + 1i32
+  [mut] sayHello{[mut said{0}]([Reference<Greeter>] greeter, [PointerEvent] event) {
+    said = said + 1
     greeter.say(greeting(said))
   }}
   [Control] hello{app.button("hello", "Say hello", sayHello)}
@@ -89,7 +89,7 @@ log_serve_error([ServeError] err) {
   print_line_error(err.why())
 }
 
-[return<int> effects(heap_alloc, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+[int effects(heap_alloc, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
 main() {
   [String] portText{envOr(stringFrom("PORT"), stringFrom("8080"))}
   [String] bind{envOr(stringFrom("BIND"), stringFrom("all"))}
@@ -98,10 +98,10 @@ main() {
   [String] key{envOr(stringFrom("TLS_KEY_FILE"), stringFrom(""))}
   [String] redirectPort{envOr(stringFrom("REDIRECT_PORT"), stringFrom("-1"))}
   // 0 serves plain HTTP; a context that cannot be made (a missing file) is a negative code that `serveWorkers` returns.
-  [i32] context{if(certificate.empty(), then() { 0i32 }, else() { tlsContextFromFiles(certificate, key) })}
-  [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080i32), [loopbackOnly] bind.equalsText("loopback"),
-                                     [workers] workers.view().parseI32Or(0i32), [tls] context,
-                                     [redirectPort] redirectPort.view().parseI32Or(-1i32)}}
+  [i32] context{if(certificate.empty(), then() { 0 }, else() { tlsContextFromFiles(certificate, key) })}
+  [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080), [loopbackOnly] bind.equalsText("loopback"),
+                                     [workers] workers.view().parseI32Or(0), [tls] context,
+                                     [redirectPort] redirectPort.view().parseI32Or(-1)}}
   serveWorkers(withRequestLog(hello_app()), config)?
-  return(0i32)
+  return(0)
 }

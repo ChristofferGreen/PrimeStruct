@@ -82,7 +82,7 @@ EditorCommands() {
 }
 
 // 0 = Save, 1 = Don't Save, 2 = Cancel.
-[return<i32> effects(heap_alloc)]
+[i32 effects(heap_alloc)]
 ask_to_save([App] app) {
   return(app.alert("Do you want to save the changes?",
                    stringFrom("Your changes will be lost if you do not save them."),
@@ -91,15 +91,15 @@ ask_to_save([App] app) {
 
 // Selects the number-th tab (1 to 9) of the tab's group; 9 is the last tab, as in
 // other macOS apps. Numbers past the last tab do nothing.
-[return<bool> effects(none)]
+[bool effects(none)]
 select_tab([Window] tab, [i32] number) {
   [i32] count{tab.tabCount()}
-  [i32 mut] index{number - 1i32}
-  if(number == 9i32) {
-    index = count - 1i32
+  [i32 mut] index{number - 1}
+  if(number == 9) {
+    index = count - 1
   }
   [bool mut] selected{false}
-  if(index >= 0i32 && index < count) {
+  if(index >= 0 && index < count) {
     [Window] target{tab.tabAt(index)}
     selected = target.select()
   }
@@ -108,101 +108,101 @@ select_tab([Window] tab, [i32] number) {
 
 // The preferences, kept between runs (the settings window changes them): the first value of each is the
 // default of a first launch. Every text view shows the editor ones.
-[return<bool> effects(none)]
+[bool effects(none)]
 apply_preferences([App] app, [TextView] view) {
   view.setLineNumbers(app.boolPref("lineNumbers", false))
   view.setWrapping(app.boolPref("wrapLines", true))
-  view.setFontSize(app.intPref("fontSize", 13i32))
+  view.setFontSize(app.intPref("fontSize", 13))
   view.setMarkdownEditing(true)
   return(true)
 }
 
 // The sizes the settings window's pop-up offers, in its order.
-[return<i32> effects(none)]
+[i32 effects(none)]
 font_size_at([i32] index) {
-  [i32 mut] size{13i32}
-  if(index == 0i32) {
-    size = 11i32
+  [i32 mut] size{13}
+  if(index == 0) {
+    size = 11
   }
-  if(index == 1i32) {
-    size = 12i32
+  if(index == 1) {
+    size = 12
   }
-  if(index == 3i32) {
-    size = 14i32
+  if(index == 3) {
+    size = 14
   }
-  if(index == 4i32) {
-    size = 16i32
+  if(index == 4) {
+    size = 16
   }
-  if(index == 5i32) {
-    size = 18i32
+  if(index == 5) {
+    size = 18
   }
-  if(index == 6i32) {
-    size = 20i32
+  if(index == 6) {
+    size = 20
   }
-  if(index == 7i32) {
-    size = 24i32
+  if(index == 7) {
+    size = 24
   }
   return(size)
 }
 
-[return<i32> effects(none)]
+[i32 effects(none)]
 font_size_index([i32] size) {
-  [i32 mut] index{2i32}
-  if(size == 11i32) {
-    index = 0i32
+  [i32 mut] index{2}
+  if(size == 11) {
+    index = 0
   }
-  if(size == 12i32) {
-    index = 1i32
+  if(size == 12) {
+    index = 1
   }
-  if(size == 14i32) {
-    index = 3i32
+  if(size == 14) {
+    index = 3
   }
-  if(size == 16i32) {
-    index = 4i32
+  if(size == 16) {
+    index = 4
   }
-  if(size == 18i32) {
-    index = 5i32
+  if(size == 18) {
+    index = 5
   }
-  if(size == 20i32) {
-    index = 6i32
+  if(size == 20) {
+    index = 6
   }
-  if(size == 24i32) {
-    index = 7i32
+  if(size == 24) {
+    index = 7
   }
   return(index)
 }
 
 // True when both texts are the same bytes.
-[return<bool> effects(none)]
+[bool effects(none)]
 same_text([String] a, [String] b) {
   [bool mut] same{a.count() == b.count()}
-  [i32 mut] index{0i32}
+  [i32 mut] index{0}
   while(same && index < a.count()) {
     if(a.byteAt(index) != b.byteAt(index)) {
       same = false
     }
-    index = index + 1i32
+    index = index + 1
   }
   return(same)
 }
 
 // "/Applications/Xcode.app" is "Xcode".
-[return</std/text/String> effects(heap_alloc)]
+[/std/text/String effects(heap_alloc)]
 application_name([String] path) {
   [i32] size{path.count()}
-  [i32 mut] start{0i32}
-  [i32 mut] index{0i32}
+  [i32 mut] start{0}
+  [i32 mut] index{0}
   while(index < size) {
-    if(convert<i32>(path.byteAt(index)) == 47i32) {
-      start = index + 1i32
+    if(convert<i32>(path.byteAt(index)) == 47) {
+      start = index + 1
     }
-    index = index + 1i32
+    index = index + 1
   }
   [i32 mut] end{size}
-  if(size - start > 4i32) {
-    [String] tail{path.substr(size - 4i32, size)}
+  if(size - start > 4) {
+    [String] tail{path.substr(size - 4, size)}
     if(tail.equalsText(".app")) {
-      end = size - 4i32
+      end = size - 4
     }
   }
   [String mut] name{path.substr(start, end)}
@@ -213,19 +213,19 @@ application_name([String] path) {
 }
 
 // "md,markdown" starts with "md".
-[return</std/text/String> effects(heap_alloc)]
+[/std/text/String effects(heap_alloc)]
 first_extension([String] list) {
   [i32] size{list.count()}
-  [i32 mut] end{0i32}
-  while(end < size && convert<i32>(list.byteAt(end)) != 44i32) {
-    end = end + 1i32
+  [i32 mut] end{0}
+  while(end < size && convert<i32>(list.byteAt(end)) != 44) {
+    end = end + 1
   }
-  return(list.substr(0i32, end))
+  return(list.substr(0, end))
 }
 
 // The row of a file type in the Files list: "✓ Markdown (.md, .markdown) - TextEdit": a check mark when the chosen
 // application already is the default of the type's first extension, then the application that is.
-[return</std/text/String> effects(heap_alloc)]
+[/std/text/String effects(heap_alloc)]
 type_line([App] app, [i32] index, [String] chosen) {
   [String] extensionList{app.documentTypeExtensions(index)}
   [String] current{app.defaultApp(first_extension(extensionList))}
@@ -238,14 +238,14 @@ type_line([App] app, [i32] index, [String] chosen) {
   [String] typeName{app.documentTypeName(index)}
   line.appendString(typeName)
   line.append(" (.")
-  [i32 mut] at{0i32}
+  [i32 mut] at{0}
   while(at < extensionList.count()) {
-    if(convert<i32>(extensionList.byteAt(at)) == 44i32) {
+    if(convert<i32>(extensionList.byteAt(at)) == 44) {
       line.append(", .")
     } else {
       line.pushByte(extensionList.byteAt(at))
     }
-    at = at + 1i32
+    at = at + 1
   }
   line.append(") - ")
   if(current.empty()) {
@@ -259,15 +259,15 @@ type_line([App] app, [i32] index, [String] chosen) {
 
 // Shows, for every file type, which application is its default (a check mark when it is PrimeScroll). These are the
 // only system lookups of the file types, and they happen when the settings window is built or its button was pressed.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 refresh_files([App] app, [u64] listHandle) {
   [String] thisApp{app.appPath()}
   [ItemList] list{[handle] listHandle}
   [i32] count{app.documentTypeCount()}
-  [i32 mut] index{0i32}
+  [i32 mut] index{0}
   while(index < count) {
     list.setItem(index, type_line(app, index, thisApp))
-    index = index + 1i32
+    index = index + 1
   }
   return(true)
 }
@@ -287,9 +287,9 @@ Settings() {
 }
 
 // Builds the settings window (tabs General, Editor and Markdown) from the current preferences.
-[return<Settings> effects(heap_alloc)]
+[Settings effects(heap_alloc)]
 build_settings([App] app) {
-  [Window] created{app.window("Settings", 420i32, 260i32)}
+  [Window] created{app.window("Settings", 420, 260)}
   created.setSettingsStyle()
 
   [Form] general{app.form()}
@@ -312,7 +312,7 @@ build_settings([App] app) {
   size.addItem("18")
   size.addItem("20")
   size.addItem("24")
-  size.select(font_size_index(app.intPref("fontSize", 13i32)))
+  size.select(font_size_index(app.intPref("fontSize", 13)))
   editor.row("Font size", size.widget())
 
   [Form] markdown{app.form()}
@@ -324,7 +324,7 @@ build_settings([App] app) {
   lock.addItem("Linearly")
   lock.addItem("By block")
   lock.addItem("With the cursor")
-  lock.select(app.intPref("scrollMode", 2i32))
+  lock.select(app.intPref("scrollMode", 2))
   markdown.row("Scroll source and preview", lock.widget())
 
   [Tabs] tabs{app.tabs()}
@@ -336,10 +336,10 @@ build_settings([App] app) {
   [ItemList] types{app.itemList()}
   [String] chosenNow{app.appPath()}
   [i32] typeCount{app.documentTypeCount()}
-  [i32 mut] typeIndex{0i32}
+  [i32 mut] typeIndex{0}
   while(typeIndex < typeCount) {
     types.addItem(type_line(app, typeIndex, chosenNow))
-    typeIndex = typeIndex + 1i32
+    typeIndex = typeIndex + 1
   }
   files.control(types.widget())
   [Button] apply{app.button("Make Default")}
@@ -357,39 +357,39 @@ build_settings([App] app) {
 }
 
 // Documents are the windows other than the settings window.
-[return<i32> effects(none)]
+[i32 effects(none)]
 count_documents([App] app, [u64] settingsWindow) {
-  [i32 mut] count{0i32}
-  [i32 mut] index{0i32}
+  [i32 mut] count{0}
+  [i32 mut] index{0}
   while(index < app.windowCount()) {
     [Window] each{app.windowAt(index)}
     if(each.handle != settingsWindow) {
-      count = count + 1i32
+      count = count + 1
     }
-    index = index + 1i32
+    index = index + 1
   }
   return(count)
 }
 
 // The window the user works on: the active one, or the first document while the settings window is active.
-[return<Window> effects(none)]
+[Window effects(none)]
 document_window([App] app, [u64] settingsWindow) {
   [Window mut] found{app.activeWindow()}
   if(found.handle == settingsWindow) {
-    [i32 mut] index{app.windowCount() - 1i32}
-    while(index >= 0i32) {
+    [i32 mut] index{app.windowCount() - 1}
+    while(index >= 0) {
       [Window] each{app.windowAt(index)}
       if(each.handle != settingsWindow) {
         found = each
       }
-      index = index - 1i32
+      index = index - 1
     }
   }
   return(found)
 }
 
 // A file named *.md or *.markdown shows its preview when the preference asks for it.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 ends_with_text([String] text, [string] suffix, [i32] length) {
   [i32] size{text.count()}
   [bool mut] same{false}
@@ -400,11 +400,11 @@ ends_with_text([String] text, [string] suffix, [i32] length) {
   return(same)
 }
 
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 preview_if_markdown([App] app, [Window] tab, [String] path) {
   [bool mut] shown{false}
   if(app.boolPref("previewMarkdown", false)) {
-    if(ends_with_text(path, ".md", 3i32) || ends_with_text(path, ".markdown", 9i32)) {
+    if(ends_with_text(path, ".md", 3) || ends_with_text(path, ".markdown", 9)) {
       shown = tab.setPreview(true)
     }
   }
@@ -412,60 +412,60 @@ preview_if_markdown([App] app, [Window] tab, [String] path) {
 }
 
 // The Heading and Table menus, built once for the toolbar and once for the Format menu (a menu has one parent).
-[return<bool> effects(none)]
+[bool effects(none)]
 add_heading_items([Menu] menu, [CommandRange] heading) {
-  menu.commandItem("Heading 1", "", heading.at(1i32))
-  menu.commandItem("Heading 2", "", heading.at(2i32))
-  menu.commandItem("Heading 3", "", heading.at(3i32))
+  menu.commandItem("Heading 1", "", heading.at(1))
+  menu.commandItem("Heading 2", "", heading.at(2))
+  menu.commandItem("Heading 3", "", heading.at(3))
   menu.separator()
-  menu.commandItem("Paragraph", "", heading.at(0i32))
+  menu.commandItem("Paragraph", "", heading.at(0))
   return(true)
 }
 
-[return<bool> effects(none)]
+[bool effects(none)]
 add_block_items([Menu] menu, [CommandRange] format) {
-  menu.commandItem("Bulleted List", "", format.at(7i32))
-  menu.commandItem("Numbered List", "", format.at(8i32))
-  menu.commandItem("Task List", "", format.at(9i32))
+  menu.commandItem("Bulleted List", "", format.at(7))
+  menu.commandItem("Numbered List", "", format.at(8))
+  menu.commandItem("Task List", "", format.at(9))
   menu.separator()
-  menu.commandItem("Quote", "", format.at(10i32))
-  menu.commandItem("Code Block", "", format.at(11i32))
-  menu.commandItem("Horizontal Rule", "", format.at(12i32))
+  menu.commandItem("Quote", "", format.at(10))
+  menu.commandItem("Code Block", "", format.at(11))
+  menu.commandItem("Horizontal Rule", "", format.at(12))
   return(true)
 }
 
-[return<bool> effects(none)]
+[bool effects(none)]
 add_table_items([Menu] menu, [EditorCommands] commands) {
-  menu.commandItem("Insert 2 by 2", "", commands.table.at(0i32))
-  menu.commandItem("Insert 3 by 3", "", commands.table.at(1i32))
-  menu.commandItem("Insert 4 by 3", "", commands.table.at(2i32))
-  menu.commandItem("Insert 5 by 4", "", commands.table.at(3i32))
+  menu.commandItem("Insert 2 by 2", "", commands.table.at(0))
+  menu.commandItem("Insert 3 by 3", "", commands.table.at(1))
+  menu.commandItem("Insert 4 by 3", "", commands.table.at(2))
+  menu.commandItem("Insert 5 by 4", "", commands.table.at(3))
   menu.separator()
-  menu.commandItem("Format Table", "", commands.format.at(14i32))
-  menu.commandItem("Add Row", "", commands.format.at(15i32))
-  menu.commandItem("Add Column", "", commands.format.at(16i32))
-  menu.commandItem("Delete Row", "", commands.format.at(17i32))
-  menu.commandItem("Delete Column", "", commands.format.at(18i32))
+  menu.commandItem("Format Table", "", commands.format.at(14))
+  menu.commandItem("Add Row", "", commands.format.at(15))
+  menu.commandItem("Add Column", "", commands.format.at(16))
+  menu.commandItem("Delete Row", "", commands.format.at(17))
+  menu.commandItem("Delete Column", "", commands.format.at(18))
   menu.separator()
-  menu.commandItem("Align Left", "", commands.align.at(0i32))
-  menu.commandItem("Align Center", "", commands.align.at(1i32))
-  menu.commandItem("Align Right", "", commands.align.at(2i32))
+  menu.commandItem("Align Left", "", commands.align.at(0))
+  menu.commandItem("Align Center", "", commands.align.at(1))
+  menu.commandItem("Align Right", "", commands.align.at(2))
   return(true)
 }
 
 // The toolbar of a markdown window, built when the first one needs it: the view mode, the inline marks, a heading menu,
 // a menu of block formats and the tables (menus keep it short enough for a window of the default width).
-[return<Toolbar> effects(none)]
+[Toolbar effects(none)]
 build_toolbar([App] app, [EditorCommands] commands) {
   [Toolbar] bar{app.toolbar()}
   bar.commandSegments("Editor|Split|Preview", commands.mode)
   bar.separator()
-  bar.commandButton("Bold", "bold", commands.format.at(0i32))
-  bar.commandButton("Italic", "italic", commands.format.at(1i32))
-  bar.commandButton("Strikethrough", "strikethrough", commands.format.at(2i32))
-  bar.commandButton("Code", "chevron.left.forwardslash.chevron.right", commands.format.at(3i32))
-  bar.commandButton("Link", "link", commands.format.at(4i32))
-  bar.commandButton("Image", "photo", commands.format.at(5i32))
+  bar.commandButton("Bold", "bold", commands.format.at(0))
+  bar.commandButton("Italic", "italic", commands.format.at(1))
+  bar.commandButton("Strikethrough", "strikethrough", commands.format.at(2))
+  bar.commandButton("Code", "chevron.left.forwardslash.chevron.right", commands.format.at(3))
+  bar.commandButton("Link", "link", commands.format.at(4))
+  bar.commandButton("Image", "photo", commands.format.at(5))
   bar.separator()
   [Menu] headings{app.menu("Heading")}
   [bool] headingItems{add_heading_items(headings, commands.heading)}
@@ -481,7 +481,7 @@ build_toolbar([App] app, [EditorCommands] commands) {
 }
 
 // The toolbar of a script window: Run and Stop, and a button that hides or shows the output pane.
-[return<Toolbar> effects(none)]
+[Toolbar effects(none)]
 build_script_toolbar([App] app, [EditorCommands] commands) {
   [Toolbar] bar{app.toolbar()}
   bar.commandButton("Run", "play.fill", commands.run)
@@ -493,19 +493,19 @@ build_script_toolbar([App] app, [EditorCommands] commands) {
 
 // Which toolbar a window shows: 1 the markdown one (a markdown file, or its preview is on), 2 the script one (a
 // PrimeStruct file), 0 none.
-[return<i32> effects(heap_alloc)]
+[i32 effects(heap_alloc)]
 toolbar_kind([Window] tab) {
-  [i32 mut] kind{0i32}
+  [i32 mut] kind{0}
   if(tab.hasPreview()) {
-    kind = 1i32
+    kind = 1
   }
-  if(kind == 0i32 && tab.hasPath()) {
+  if(kind == 0 && tab.hasPath()) {
     [String] path{tab.path()}
-    if(ends_with_text(path, ".md", 3i32) || ends_with_text(path, ".markdown", 9i32)) {
-      kind = 1i32
+    if(ends_with_text(path, ".md", 3) || ends_with_text(path, ".markdown", 9)) {
+      kind = 1
     }
-    if(ends_with_text(path, ".prime", 6i32)) {
-      kind = 2i32
+    if(ends_with_text(path, ".prime", 6)) {
+      kind = 2
     }
   }
   return(kind)
@@ -514,40 +514,40 @@ toolbar_kind([Window] tab) {
 // Shows the toolbar of kind `wanted` (1 markdown, 2 script) on the document windows that want it (building it on the
 // first) and takes the toolbar off the windows that want none; returns the toolbar, which is built once. Call it once
 // for each kind.
-[return<Toolbar> effects(heap_alloc)]
+[Toolbar effects(heap_alloc)]
 sync_toolbars([App] app, [u64] settingsWindow, [Toolbar] known, [i32] wanted, [EditorCommands] commands) {
   [Toolbar mut] bar{known}
-  [i32 mut] index{0i32}
+  [i32 mut] index{0}
   while(index < app.windowCount()) {
     [Window] each{app.windowAt(index)}
     if(each.handle != settingsWindow) {
       [i32] kind{toolbar_kind(each)}
       if(kind == wanted) {
         if(bar.handle == 0u64) {
-          if(wanted == 1i32) {
+          if(wanted == 1) {
             bar = build_toolbar(app, commands)
           } else {
             bar = build_script_toolbar(app, commands)
           }
         }
         [bool] shown{each.setToolbar(bar)}
-        if(wanted == 1i32) {
+        if(wanted == 1) {
           [Command] mode{commands.mode.at(each.previewMode())}
           [bool] selected{each.selectToolbarCommand(mode)}
         }
       }
-      if(kind == 0i32) {
+      if(kind == 0) {
         [bool] hidden{each.hideToolbar()}
       }
     }
-    index = index + 1i32
+    index = index + 1
   }
   return(bar)
 }
 
 // Runs the tab's text as a script; the pane under the editor shows the output, and the end of the run is the command
 // `done`.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 run_script([Window] tab, [Command] done) {
   [TextView] view{tab.content()}
   [String] source{view.text()}
@@ -564,19 +564,19 @@ run_script([Window] tab, [Command] done) {
 }
 
 // A format command acts on the text; in the preview-only mode there is no text to see, so the window shows both first.
-[return<bool> effects(none)]
+[bool effects(none)]
 format_text([Window] tab, [i32] operation, [i32] a, [i32] b) {
-  if(tab.previewMode() == 2i32) {
-    [bool] split{tab.setPreviewMode(1i32)}
+  if(tab.previewMode() == 2) {
+    [bool] split{tab.setPreviewMode(1)}
   }
   [TextView] view{tab.content()}
   return(view.markdownEdit(operation, a, b))
 }
 
 // A new document: a window with its own text view, joined to host's tabs.
-[return<Window> effects(none)]
+[Window effects(none)]
 new_tab([App] app, [Window] host) {
-  [Window] created{app.window("Untitled", 880i32, 480i32)}
+  [Window] created{app.window("Untitled", 880, 480)}
   [TextView] view{app.textView()}
   view.setMonospace(true)
   apply_preferences(app, view)
@@ -588,9 +588,9 @@ new_tab([App] app, [Window] host) {
 
 // A document of a restored session: a tab right after `host`, behind the selected one, so nothing of it is laid out
 // or built (its toolbar, its preview's page) until the user picks it.
-[return<Window> effects(none)]
+[Window effects(none)]
 background_tab([App] app, [Window] host) {
-  [Window] created{app.window("Untitled", 880i32, 480i32)}
+  [Window] created{app.window("Untitled", 880, 480)}
   [TextView] view{app.textView()}
   view.setMonospace(true)
   apply_preferences(app, view)
@@ -601,7 +601,7 @@ background_tab([App] app, [Window] host) {
 
 // Writes the tab's text to its file (asking for one with Save As, or when it has
 // none yet). True when the text was saved.
-[return<bool> effects(none)]
+[bool effects(none)]
 save_document([App] app, [Window] tab, [bool] chooseFile) {
   [TextView] view{tab.content()}
   [bool mut] saved{false}
@@ -633,23 +633,23 @@ save_document([App] app, [Window] tab, [bool] chooseFile) {
 }
 
 // True when the tab's unsaved text is dealt with (saved or given up).
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 confirm_discard([App] app, [Window] tab) {
   [TextView] view{tab.content()}
   [bool mut] go{true}
   if(view.isModified()) {
     [i32] answer{ask_to_save(app)}
-    if(answer == 2i32) {
+    if(answer == 2) {
       go = false
     }
-    if(answer == 0i32) {
+    if(answer == 0) {
       go = save_document(app, tab, false)
     }
   }
   return(go)
 }
 
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 close_tab([App] app, [Window] tab) {
   [bool] go{confirm_discard(app, tab)}
   if(go) {
@@ -660,7 +660,7 @@ close_tab([App] app, [Window] tab) {
 
 // Opens `chosen` in a new tab, or in this one while it is still an untouched
 // untitled document; a file that opened joins the recent files.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 open_path([App] app, [Window] tab, [String] chosen) {
   if(!chosen.empty()) {
     [TextView] current{tab.content()}
@@ -689,7 +689,7 @@ open_path([App] app, [Window] tab, [String] chosen) {
 }
 
 // Asks for a file and opens it.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 open_document([App] app, [Window] tab, [u64] settingsWindow) {
   [String] chosen{app.openPanel("Open")}
   [bool mut] opened{false}
@@ -702,22 +702,22 @@ open_document([App] app, [Window] tab, [u64] settingsWindow) {
 // Remembers the files the tabs hold (in tab-bar order) and which tab is active, so the next launch
 // brings them back, with the preview mode of each tab ("0" the text alone, "1" split, "2" the preview alone, in the
 // order of the files). Untitled tabs have nothing to reopen.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 save_session([App] app, [Window] current) {
   app.listClear("session.files")
   app.listClear("session.previews")
   [i32] count{current.tabCount()}
-  [i32 mut] active{0i32}
-  [i32 mut] saved{0i32}
-  [i32 mut] index{0i32}
+  [i32 mut] active{0}
+  [i32 mut] saved{0}
+  [i32 mut] index{0}
   while(index < count) {
     [Window] each{current.tabAt(index)}
     if(each.hasPath()) {
       app.listAdd("session.files", each.path())
-      if(each.previewMode() == 2i32) {
+      if(each.previewMode() == 2) {
         app.listAdd("session.previews", stringFrom("2"))
       } else {
-        if(each.previewMode() == 1i32) {
+        if(each.previewMode() == 1) {
           app.listAdd("session.previews", stringFrom("1"))
         } else {
           app.listAdd("session.previews", stringFrom("0"))
@@ -726,35 +726,35 @@ save_session([App] app, [Window] current) {
       if(each.handle == current.handle) {
         active = saved
       }
-      saved = saved + 1i32
+      saved = saved + 1
     }
-    index = index + 1i32
+    index = index + 1
   }
   app.setIntPref("session.active", active)
   return(true)
 }
 
 // Shows the preview of a restored tab when the last session had it on.
-[return<bool> effects(none)]
+[bool effects(none)]
 restore_preview([App] app, [Window] tab, [i32] position) {
   [bool mut] shown{false}
   if(position < app.listCount("session.previews")) {
     [String] flag{app.listGet("session.previews", position)}
     if(flag.equalsText("0")) {
-      shown = tab.setPreviewMode(0i32)
+      shown = tab.setPreviewMode(0)
     }
     if(flag.equalsText("1")) {
-      shown = tab.setPreviewMode(1i32)
+      shown = tab.setPreviewMode(1)
     }
     if(flag.equalsText("2")) {
-      shown = tab.setPreviewMode(2i32)
+      shown = tab.setPreviewMode(2)
     }
   }
   return(shown)
 }
 
 // `folder/name`.
-[return<String> effects(heap_alloc)]
+[String effects(heap_alloc)]
 folder_entry([String] folder, [string] name) {
   [String mut] entry{String{}}
   entry.appendString(folder)
@@ -765,7 +765,7 @@ folder_entry([String] folder, [string] name) {
 
 // True when `folder` looks like a PrimeStruct project: a `main.prime` or `make.prime` at its root, or a `.ps` folder.
 // Opening such a folder turns on the editor's development mode.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 is_project_folder([App] app, [String] folder) {
   if(app.isFile(folder_entry(folder, "main.prime")) || app.isFile(folder_entry(folder, "make.prime"))) {
     return(true)
@@ -774,13 +774,13 @@ is_project_folder([App] app, [String] folder) {
 }
 
 // True when `path` is a file under `folder` (not the folder itself).
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 is_inside_folder([String] path, [String] folder) {
   [i32] size{folder.count()}
   [bool mut] inside{false}
-  if(path.count() > size + 1i32) {
-    [String] head{path.substr(0i32, size)}
-    inside = same_text(head, folder) && convert<i32>(path.byteAt(size)) == 47i32
+  if(path.count() > size + 1) {
+    [String] head{path.substr(0, size)}
+    inside = same_text(head, folder) && convert<i32>(path.byteAt(size)) == 47
   }
   return(inside)
 }
@@ -789,18 +789,18 @@ is_inside_folder([String] path, [String] folder) {
 // file that is gone is skipped. It runs after the first frame, so the window is on screen first: when the first window
 // holds a document by then (the file the system asked the app to open at launch), the session's tabs open behind it,
 // without that file twice, and the first window stays selected. Returns how many tabs hold a file of the session.
-[return<i32> effects(heap_alloc)]
+[i32 effects(heap_alloc)]
 restore_session([App] app, [Window] first) {
   [TextView] firstView{first.content()}
   [bool] keepFirst{first.hasPath() || firstView.isModified()}
   [i32] saved{app.listCount("session.files")}
-  [i32 mut] opened{0i32}
+  [i32 mut] opened{0}
   // Each tab opens right after the one before it, behind the selected one.
   [Window mut] last{first}
   // The place among the opened tabs of the file at the saved active place: a skipped file shifts the tabs after it.
-  [i32] savedActive{app.intPref("session.active", 0i32)}
-  [i32 mut] chosenIndex{0i32}
-  [i32 mut] position{0i32}
+  [i32] savedActive{app.intPref("session.active", 0)}
+  [i32 mut] chosenIndex{0}
+  [i32 mut] position{0}
   while(position < saved) {
     [String] path{app.listGet("session.files", position)}
     [bool mut] already{false}
@@ -808,21 +808,21 @@ restore_session([App] app, [Window] first) {
       already = same_text(first.path(), path)
     }
     if(already) {
-      opened = opened + 1i32
+      opened = opened + 1
       if(position == savedActive) {
-        chosenIndex = opened - 1i32
+        chosenIndex = opened - 1
       }
     } else {
-      if(opened == 0i32 && !keepFirst) {
+      if(opened == 0 && !keepFirst) {
         if(firstView.loadFile(path)) {
           first.setPath(path)
           first.setTitle(path)
           firstView.highlight(path)
           [bool] firstPreviewed{preview_if_markdown(app, first, path)}
           [bool] firstRestored{restore_preview(app, first, position)}
-          opened = 1i32
+          opened = 1
           if(position == savedActive) {
-            chosenIndex = opened - 1i32
+            chosenIndex = opened - 1
           }
         }
       } else {
@@ -834,9 +834,9 @@ restore_session([App] app, [Window] first) {
           extraView.highlight(path)
           [bool] extraPreviewed{preview_if_markdown(app, extra, path)}
           [bool] extraRestored{restore_preview(app, extra, position)}
-          opened = opened + 1i32
+          opened = opened + 1
           if(position == savedActive) {
-            chosenIndex = opened - 1i32
+            chosenIndex = opened - 1
           }
           last = extra
         } else {
@@ -844,12 +844,12 @@ restore_session([App] app, [Window] first) {
         }
       }
     }
-    position = position + 1i32
+    position = position + 1
   }
   // The session's tabs open behind the first one: a document opened at launch keeps the selection, otherwise the
   // tab that was active is selected.
   if(!keepFirst) {
-    if(opened > 1i32 && chosenIndex < first.tabCount()) {
+    if(opened > 1 && chosenIndex < first.tabCount()) {
       [Window] chosen{first.tabAt(chosenIndex)}
       chosen.select()
     }
@@ -859,7 +859,7 @@ restore_session([App] app, [Window] first) {
 
 // `view` reads `path` again and shows the line it had at the top, or the last line when the new text is shorter. False
 // when the file cannot be read; the view is then as it was.
-[return<bool> effects(none)]
+[bool effects(none)]
 load_keeping_scroll([TextView] view, [String] path) {
   [i32] first{view.firstLine()}
   [bool mut] loaded{view.loadFile(path)}
@@ -872,7 +872,7 @@ load_keeping_scroll([TextView] view, [String] path) {
 // The tab shows `path` again as another program changed it: a tab with no unsaved edits loads the new text, a tab with
 // unsaved edits keeps its text and says in its title that the file changed on disk (saving clears it). True when the tab
 // loaded the new text.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 follow_disk([Window] tab, [String] path) {
   [TextView] view{tab.content()}
   [bool mut] reloaded{false}
@@ -896,7 +896,7 @@ follow_disk([Window] tab, [String] path) {
 // File > Reload: `tab` shows its file again as it is on disk, with the colours and the preview of it, and no mark of a
 // change on disk. A tab with unsaved edits first asks whether to throw them away (0 Reload, 1 Cancel). A file that cannot
 // be read leaves the tab as it was and says so. True when the tab shows the text of the disk.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 reload_document([App] app, [Window] tab) {
   [bool mut] reloaded{false}
   if(tab.hasPath()) {
@@ -906,7 +906,7 @@ reload_document([App] app, [Window] tab) {
       [i32] answer{app.alert("Do you want to reload the file?",
                              stringFrom("Your changes will be lost and the file will be read again from disk."),
                              "Reload\nCancel")}
-      go = answer == 0i32
+      go = answer == 0
     }
     if(go) {
       reloaded = reload_from_disk(app, tab)
@@ -918,7 +918,7 @@ reload_document([App] app, [Window] tab) {
 // `tab` shows its file again as it is on disk, dropping unsaved edits, with the colours and the preview of it and no
 // mark of a change on disk. A file that cannot be read leaves the tab as it was and says so. True when the tab shows
 // the text of the disk.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 reload_from_disk([App] app, [Window] tab) {
   [TextView] view{tab.content()}
   [String] path{tab.path()}
@@ -939,7 +939,7 @@ reload_from_disk([App] app, [Window] tab) {
 // or saved it changes nothing. A changed file replaces the text of a tab with no unsaved edits. A tab with unsaved
 // edits asks: Save writes its text over the disk version, Reload shows the disk version, Cancel keeps the edits and
 // leaves the tab marked as changed on disk.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 check_open_tab([App] app, [Window] tab) {
   [TextView] view{tab.content()}
   [bool mut] handled{false}
@@ -949,10 +949,10 @@ check_open_tab([App] app, [Window] tab) {
       [i32] answer{app.alert("The file changed on disk and this tab has unsaved changes.",
                              stringFrom("Save writes your text over the disk version; Reload discards your changes."),
                              "Save\nReload\nCancel")}
-      if(answer == 0i32) {
+      if(answer == 0) {
         handled = save_document(app, tab, false)
       }
-      if(answer == 1i32) {
+      if(answer == 1) {
         handled = reload_from_disk(app, tab)
       }
     } else {
@@ -965,10 +965,10 @@ check_open_tab([App] app, [Window] tab) {
 // Opens `requested` (a file the system asks the app to open, or one chosen in File > Open, Open Recent or the folder
 // tree), or selects the tab that already holds it and checks it against the disk: macOS also reports a file named on
 // the command line as such a request.
-[return<bool> effects(heap_alloc)]
+[bool effects(heap_alloc)]
 open_or_select([App] app, [Window] tab, [String] requested, [u64] settingsWindow) {
   [bool mut] found{false}
-  [i32 mut] index{0i32}
+  [i32 mut] index{0}
   while(!found && index < app.windowCount()) {
     [Window] each{app.windowAt(index)}
     if(each.handle != settingsWindow && each.hasPath()) {
@@ -979,7 +979,7 @@ open_or_select([App] app, [Window] tab, [String] requested, [u64] settingsWindow
         }
       }
     }
-    index = index + 1i32
+    index = index + 1
   }
   [bool mut] opened{found}
   if(!found) {
@@ -990,19 +990,19 @@ open_or_select([App] app, [Window] tab, [String] requested, [u64] settingsWindow
 
 // The width, in layout units, the box view is described for when its area is `area` wide (0 while the area has no width
 // yet): the area's own width, but never narrower than the boxes can use, so a narrower area scrolls sideways.
-[return<i32> effects(none)]
+[i32 effects(none)]
 box_view_width([i32] area) {
-  if(area <= 0i32) {
-    return(640i32)
+  if(area <= 0) {
+    return(640)
   }
-  if(area < 320i32) {
-    return(320i32)
+  if(area < 320) {
+    return(320)
   }
   return(area)
 }
 
 // `view` as an owned `String`.
-[return<String> effects(heap_alloc)]
+[String effects(heap_alloc)]
 owned_text([StringView] view) {
   [String mut] copy{String{}}
   appendView(copy, view)
@@ -1010,16 +1010,16 @@ owned_text([StringView] view) {
 }
 
 // The path of the box that holds the box at `path` (`/app/Port` for `/app/Port/open`), empty for a top-level box.
-[return<String> effects(heap_alloc)]
+[String effects(heap_alloc)]
 parent_path([String] path) {
-  [i32 mut] at{path.count() - 1i32}
-  while(at >= 0i32 && convert<i32>(path.byteAt(at)) != 47i32) {
-    at = at - 1i32
+  [i32 mut] at{path.count() - 1}
+  while(at >= 0 && convert<i32>(path.byteAt(at)) != 47) {
+    at = at - 1
   }
-  if(at <= 0i32) {
+  if(at <= 0) {
     return(String{})
   }
-  return(path.substr(0i32, at))
+  return(path.substr(0, at))
 }
 
 // Draws a display description (`/std/outline` `describe`) with the display's native boxes, labels and badges: one node
@@ -1028,16 +1028,16 @@ parent_path([String] path) {
 BoxPainter() {
   [public Document mut] description{Document{}}
   [public Display mut] display{Display{}}
-  [public i32 mut] offsetY{0i32}
-  [public i32 mut] nodes{0i32}
+  [public i32 mut] offsetY{0}
+  [public i32 mut] nodes{0}
 
-  [return<i32> effects(none)]
+  [i32 effects(none)]
   number([i32] node, [StringView] key) {
-    return(convert<i32>(this.description.asI64Or(this.description.get(node, key), 0i64)))
+    return(convert<i32>(this.description.asI64Or(this.description.get(node, key), 0)))
   }
 
   // The node of the description's view box.
-  [return<i32> effects(none)]
+  [i32 effects(none)]
   top() {
     [i32] document{this.description.root()}
     return(this.description.get(document, "root"))
@@ -1045,7 +1045,7 @@ BoxPainter() {
 
   [mut effects(heap_alloc)]
   paint([i32] node, [u64] parent, [i32] depth) {
-    if(depth > 64i32) {
+    if(depth > 64) {
       return()
     }
     [bool] isBox{this.description.text(this.description.get(node, "type")).equalsText("box")}
@@ -1058,16 +1058,16 @@ BoxPainter() {
     if(isBox) {
       [String] id{owned_text(this.description.text(this.description.get(node, "id")))}
       [u64] box{this.display.addBox(parent, x, y, width, height, color, id)}
-      this.nodes = this.nodes + 1i32
+      this.nodes = this.nodes + 1
       [i32 mut] child{this.description.firstChild(this.description.get(node, "children"))}
-      while(box != 0u64 && child >= 0i32) {
-        this.paint(child, box, depth + 1i32)
+      while(box != 0u64 && child >= 0) {
+        this.paint(child, box, depth + 1)
         child = this.description.nextSibling(child)
       }
       return()
     }
     [String] text{owned_text(this.description.text(this.description.get(node, "text")))}
-    this.nodes = this.nodes + 1i32
+    this.nodes = this.nodes + 1
     if(isBadge) {
       [u64] badge{this.display.addBadge(parent, x, y, width, height, color, text)}
     } else {
@@ -1126,8 +1126,8 @@ Editor() {
   // opened); `boxWindows[i]` drew version `boxVersions[i]`, so a window that opens later draws too, and `boxSeenKey`
   // is the state of the outline run the view last saw. All of it stays idle outside development mode.
   [public String mut] boxEntered{String{}}
-  [public i32 mut] boxVersion{0i32}
-  [public i32 mut] boxSeenKey{-1i32}
+  [public i32 mut] boxVersion{0}
+  [public i32 mut] boxSeenKey{-1}
   [public vector<u64> mut] boxWindows{vector<u64>()}
   [public vector<i32> mut] boxVersions{vector<i32>()}
   // The width of its area that `boxWindows[i]` drew for: the window draws again when the user changes the area's width
@@ -1135,14 +1135,14 @@ Editor() {
   [public vector<i32> mut] boxWidths{vector<i32>()}
 
   // The state of the outline run as the view shows it: the results so far, whether a run goes, whether the last failed.
-  [return<i32> effects(none)]
+  [i32 effects(none)]
   boxStateKey() {
-    [i32 mut] key{this.outline.runs * 4i32}
+    [i32 mut] key{this.outline.runs * 4}
     if(this.outline.running()) {
-      key = key + 1i32
+      key = key + 1
     }
     if(this.outline.failedLast) {
-      key = key + 2i32
+      key = key + 2
     }
     return(key)
   }
@@ -1151,7 +1151,7 @@ Editor() {
   [mut effects(heap_alloc)]
   resetBoxView() {
     this.boxEntered = String{}
-    this.boxVersion = this.boxVersion + 1i32
+    this.boxVersion = this.boxVersion + 1
     this.boxWindows = vector<u64>()
     this.boxVersions = vector<i32>()
     this.boxWidths = vector<i32>()
@@ -1170,8 +1170,8 @@ Editor() {
         note.append("There is no .prime file to build at the top of the project, so there is no outline.")
       }
     }
-    [u64] noted{shown.addLabel(0u64, 8i32, 8i32, note.count() * 8i32, 16i32, stringFrom("muted"), note)}
-    [bool] sized{shown.setSize(note.count() * 8i32 + 16i32, 32i32)}
+    [u64] noted{shown.addLabel(0u64, 8, 8, note.count() * 8, 16, stringFrom("muted"), note)}
+    [bool] sized{shown.setSize(note.count() * 8 + 16, 32)}
   }
 
   // Draws the box view in `shown`: the outline's description of the box entered, with a row at the top that goes back up
@@ -1190,8 +1190,8 @@ Editor() {
         this.boxEntered = String{}
       }
     }
-    [i32 mut] offset{0i32}
-    [i32 mut] rowWidth{0i32}
+    [i32 mut] offset{0}
+    [i32 mut] rowWidth{0}
     if(!this.boxEntered.empty()) {
       [String mut] label{String{}}
       label.append("< ")
@@ -1201,10 +1201,10 @@ Editor() {
       } else {
         label.appendString(up)
       }
-      rowWidth = label.count() * 8i32 + 8i32
-      [u64] row{shown.addBox(0u64, 8i32, 8i32, rowWidth, 20i32, stringFrom("link"), stringFrom(".."))}
-      [u64] rowLabel{shown.addLabel(row, 12i32, 10i32, label.count() * 8i32, 16i32, stringFrom("link"), label)}
-      offset = 36i32
+      rowWidth = label.count() * 8 + 8
+      [u64] row{shown.addBox(0u64, 8, 8, rowWidth, 20, stringFrom("link"), stringFrom(".."))}
+      [u64] rowLabel{shown.addLabel(row, 12, 10, label.count() * 8, 16, stringFrom("link"), label)}
+      offset = 36
     }
     [String] description{describe(latest.view(), this.boxEntered.view(), box_view_width(shown.areaWidth()))}
     [BoxPainter mut] painter{BoxPainter{}}
@@ -1212,7 +1212,7 @@ Editor() {
     painter.offsetY = offset
     painter.description = parse(description.view())
     [i32] root{painter.top()}
-    painter.paint(root, 0u64, 0i32)
+    painter.paint(root, 0u64, 0)
     [i32] width{painter.number(root, "width")}
     [i32] height{painter.number(root, "height")}
     [bool] sized{shown.setSize(width, height + offset)}
@@ -1224,7 +1224,7 @@ Editor() {
   [mut effects(heap_alloc)]
   syncBoxView() {
     if(!this.developmentMode) {
-      if(this.boxWindows.count() > 0i32) {
+      if(this.boxWindows.count() > 0) {
         this.boxWindows = vector<u64>()
         this.boxVersions = vector<i32>()
         this.boxWidths = vector<i32>()
@@ -1234,14 +1234,14 @@ Editor() {
     [i32] key{this.boxStateKey()}
     if(key != this.boxSeenKey) {
       this.boxSeenKey = key
-      this.boxVersion = this.boxVersion + 1i32
+      this.boxVersion = this.boxVersion + 1
     }
-    [i32 mut] index{0i32}
+    [i32 mut] index{0}
     while(index < this.app.windowCount()) {
       [Window] each{this.app.windowAt(index)}
       if(each.handle != this.settings.window) {
-        [i32 mut] slot{-1i32}
-        for([i32 mut] seen{0i32}; seen < this.boxWindows.count(); ++seen) {
+        [i32 mut] slot{-1}
+        for([i32 mut] seen{0}; seen < this.boxWindows.count(); ++seen) {
           if(this.boxWindows[seen] == each.handle) {
             slot = seen
           }
@@ -1249,9 +1249,9 @@ Editor() {
         [Display] shown{each.developmentDisplay()}
         if(shown.started()) {
           [i32] areaWidth{shown.areaWidth()}
-          if(slot < 0i32 || this.boxVersions[slot] != this.boxVersion || this.boxWidths[slot] != areaWidth) {
+          if(slot < 0 || this.boxVersions[slot] != this.boxVersion || this.boxWidths[slot] != areaWidth) {
             this.drawBoxView(shown)
-            if(slot < 0i32) {
+            if(slot < 0) {
               this.boxWindows.push(each.handle)
               this.boxVersions.push(this.boxVersion)
               this.boxWidths.push(areaWidth)
@@ -1262,7 +1262,7 @@ Editor() {
           }
         }
       }
-      index = index + 1i32
+      index = index + 1
     }
   }
 
@@ -1275,7 +1275,7 @@ Editor() {
     }
     if(id.equalsText("..")) {
       this.boxEntered = parent_path(this.boxEntered)
-      this.boxVersion = this.boxVersion + 1i32
+      this.boxVersion = this.boxVersion + 1
       return()
     }
     [String] latest{this.outline.latest()}
@@ -1286,11 +1286,11 @@ Editor() {
     if(!place.leaf) {
       this.boxEntered = String{}
       this.boxEntered.appendString(id)
-      this.boxVersion = this.boxVersion + 1i32
+      this.boxVersion = this.boxVersion + 1
       return()
     }
     [String mut] source{String{}}
-    if(place.file.count() > 0i32 && convert<i32>(place.file.byteAt(0i32)) == 47i32) {
+    if(place.file.count() > 0 && convert<i32>(place.file.byteAt(0)) == 47) {
       source.appendString(place.file)
     } else {
       source.appendString(this.projectFolder)
@@ -1308,7 +1308,7 @@ Editor() {
   // A command starts: the toolbars follow and the session is saved after it. Gives the window the command acts on: the
   // active one, or the first document while the settings window is active (the commands of its menu act on a
   // document), except that Close (`closing`) closes the settings window itself.
-  [mut effects(heap_alloc) return<Window>]
+  [mut effects(heap_alloc) Window]
   startCommand([bool] closing) {
     this.commanded = true
     [Window mut] tab{this.app.activeWindow()}
@@ -1319,16 +1319,16 @@ Editor() {
   }
 
   // Every document shows the editor preferences; the View menu and the settings window show them too.
-  [return<bool> effects(none)]
+  [bool effects(none)]
   refreshPreferences() {
-    [i32 mut] index{0i32}
+    [i32 mut] index{0}
     while(index < this.app.windowCount()) {
       [Window] each{this.app.windowAt(index)}
       if(each.handle != this.settings.window) {
         [TextView] eachView{each.content()}
         apply_preferences(this.app, eachView)
       }
-      index = index + 1i32
+      index = index + 1
     }
     this.viewMenu.setCommandChecked(this.commands.lineNumbers, this.app.boolPref("lineNumbers", false))
     this.viewMenu.setCommandChecked(this.commands.wrap, this.app.boolPref("wrapLines", true))
@@ -1336,12 +1336,12 @@ Editor() {
     numbersBox.setChecked(this.app.boolPref("lineNumbers", false))
     [CheckBox] wrapBox{[handle] this.settings.wrap}
     wrapBox.setChecked(this.app.boolPref("wrapLines", true))
-    [i32] mode{this.app.intPref("scrollMode", 2i32)}
-    [i32 mut] choice{0i32}
-    while(choice < 4i32) {
+    [i32] mode{this.app.intPref("scrollMode", 2)}
+    [i32 mut] choice{0}
+    while(choice < 4) {
       [Command] scrollItem{this.commands.scroll.at(choice)}
       this.scrollMenu.setCommandChecked(scrollItem, choice == mode)
-      choice = choice + 1i32
+      choice = choice + 1
     }
     [Popup] scrollChoice{[handle] this.settings.lock}
     scrollChoice.select(mode)
@@ -1349,11 +1349,11 @@ Editor() {
   }
 
   // Rebuilds File > Open Recent from the recent files list; returns how many files it shows.
-  [return<i32> effects(none)]
+  [i32 effects(none)]
   refreshRecent() {
     this.recentMenu.clear()
     [i32] shown{this.recentMenu.addRecentFileCommands(this.commands.recent)}
-    if(shown > 0i32) {
+    if(shown > 0) {
       this.recentMenu.separator()
     }
     this.recentMenu.commandItem("Clear Menu", "", this.commands.recentClear)
@@ -1363,8 +1363,8 @@ Editor() {
   // The toolbars follow what each window holds: a markdown file or its preview, or a script.
   [mut effects(heap_alloc)]
   syncToolbars() {
-    this.markdownBar = sync_toolbars(this.app, this.settings.window, this.markdownBar, 1i32, this.commands)
-    this.scriptBar = sync_toolbars(this.app, this.settings.window, this.scriptBar, 2i32, this.commands)
+    this.markdownBar = sync_toolbars(this.app, this.settings.window, this.markdownBar, 1, this.commands)
+    this.scriptBar = sync_toolbars(this.app, this.settings.window, this.scriptBar, 2, this.commands)
   }
 
   // File > Reload is enabled while the document the commands act on has a file; the menu is told only when that changes.
@@ -1384,7 +1384,7 @@ Editor() {
   // After every event: what the handlers changed shows, and the session is saved after a command. Closing the last
   // tab ends the app like Quit does, so the session stays as it was before it closed; the settings window is not a
   // document and goes with the last one. False when the app ends.
-  [mut effects(heap_alloc) return<bool>]
+  [mut effects(heap_alloc) bool]
   afterEvent() {
     if(this.preferencesChanged) {
       [bool] shown{this.refreshPreferences()}
@@ -1400,7 +1400,7 @@ Editor() {
     }
     this.syncBoxView()
     this.syncReloadItem()
-    if(this.commanded && !this.sessionPending && count_documents(this.app, this.settings.window) > 0i32) {
+    if(this.commanded && !this.sessionPending && count_documents(this.app, this.settings.window) > 0) {
       [bool] remembered{save_session(this.app, document_window(this.app, this.settings.window))}
     }
     if(this.quitRequested) {
@@ -1411,7 +1411,7 @@ Editor() {
     this.preferencesChanged = false
     this.recentChanged = false
     this.quitRequested = false
-    if(count_documents(this.app, this.settings.window) == 0i32) {
+    if(count_documents(this.app, this.settings.window) == 0) {
       if(this.settings.window != 0u64) {
         [Window] leaving{[handle] this.settings.window}
         leaving.close()
@@ -1427,8 +1427,8 @@ Editor() {
     if(this.sessionPending) {
       this.sessionPending = false
       [i32] restored{restore_session(this.app, first)}
-      if(this.app.listCount("session.folder") > 0i32) {
-        [String] saved{this.app.listGet("session.folder", 0i32)}
+      if(this.app.listCount("session.folder") > 0) {
+        [String] saved{this.app.listGet("session.folder", 0)}
         [bool] reopened{this.showFolder(saved)}
       }
       this.documentsChanged = true
@@ -1438,7 +1438,7 @@ Editor() {
   // Shows `path` as the folder: its tree in the sidebar of every document, a watch on it (the one on the folder before
   // is stopped), a place in the recent files and in the session. False, and nothing changed, for a path that is not a
   // folder that can be read.
-  [mut effects(heap_alloc) return<bool>]
+  [mut effects(heap_alloc) bool]
   showFolder([String] path) {
     [bool mut] shown{false}
     if(this.app.isFolder(path)) {
@@ -1483,7 +1483,7 @@ Editor() {
   rebuildOutline() {
     if(this.developmentMode) {
       [String] chosen{this.app.projectEntry(this.projectFolder)}
-      if(chosen.count() > 0i32) {
+      if(chosen.count() > 0) {
         [String mut] entry{String{}}
         entry.appendString(this.projectFolder)
         entry.append("/")
@@ -1493,7 +1493,7 @@ Editor() {
         arguments.appendString(this.projectFolder)
         arguments.append("\n")
         arguments.appendString(entry)
-        [bool] started{this.outline.start(this.app, stringFrom("primec"), arguments, this.projectFolder, 60000i32)}
+        [bool] started{this.outline.start(this.app, stringFrom("primec"), arguments, this.projectFolder, 60000)}
       }
     }
   }
@@ -1505,16 +1505,16 @@ Editor() {
   }
 
   // True when a change to `path` can change the outline: a `.prime` file inside the project.
-  [return<bool> effects(heap_alloc)]
+  [bool effects(heap_alloc)]
   affectsOutline([String] path) {
-    return(this.developmentMode && ends_with_text(path, ".prime", 6i32) && is_inside_folder(path, this.projectFolder))
+    return(this.developmentMode && ends_with_text(path, ".prime", 6) && is_inside_folder(path, this.projectFolder))
   }
 
   // The tree is the sidebar of every document window (the settings window has none); the window that holds it already
   // changes nothing.
   [mut effects(heap_alloc)]
   syncSidebars() {
-    [i32 mut] index{0i32}
+    [i32 mut] index{0}
     while(index < this.app.windowCount()) {
       [Window] each{this.app.windowAt(index)}
       if(each.handle != this.settings.window) {
@@ -1523,7 +1523,7 @@ Editor() {
           [bool] developing{each.setDevelopmentArea(this.developmentMode)}
         }
       }
-      index = index + 1i32
+      index = index + 1
     }
     this.developmentApplied = this.developmentMode
   }
@@ -1549,7 +1549,7 @@ Editor() {
       this.rebuildOutline()
     }
     if(change.kind == FolderChangeKind.created || change.kind == FolderChangeKind.changed) {
-      [i32 mut] index{0i32}
+      [i32 mut] index{0}
       while(index < this.app.windowCount()) {
         [Window] each{this.app.windowAt(index)}
         if(each.handle != this.settings.window && each.hasPath()) {
@@ -1557,7 +1557,7 @@ Editor() {
             [bool] followed{follow_disk(each, change.path)}
           }
         }
-        index = index + 1i32
+        index = index + 1
       }
     }
   }
@@ -1619,7 +1619,7 @@ Editor() {
 
   // File > Close: the active window closes, the settings window too.
   // File > Reload: the active tab reads its file again (after asking, when it holds unsaved edits).
-  [mut effects(heap_alloc) return<bool>]
+  [mut effects(heap_alloc) bool]
   reloadDocument() {
     [Window] tab{this.startCommand(false)}
     return(reload_document(this.app, tab))
@@ -1695,21 +1695,21 @@ Editor() {
   // Insert Table: `size` 0 to 3 is 2 by 2, 3 by 3, 4 by 3 or 5 by 4 (columns by rows).
   [mut effects(heap_alloc)]
   insertTable([i32] size) {
-    [i32 mut] columns{2i32}
-    [i32 mut] rows{2i32}
-    if(size == 1i32) {
-      columns = 3i32
-      rows = 3i32
+    [i32 mut] columns{2}
+    [i32 mut] rows{2}
+    if(size == 1) {
+      columns = 3
+      rows = 3
     }
-    if(size == 2i32) {
-      columns = 4i32
-      rows = 3i32
+    if(size == 2) {
+      columns = 4
+      rows = 3
     }
-    if(size == 3i32) {
-      columns = 5i32
-      rows = 4i32
+    if(size == 3) {
+      columns = 5
+      rows = 4
     }
-    this.formatText(13i32, columns, rows)
+    this.formatText(13, columns, rows)
   }
 
   // The scroll mode 0 to 3: the settings window's choice, or View > Scroll Preview (`command`).
@@ -1761,18 +1761,18 @@ Editor() {
       [bool] remembered{save_session(this.app, document_window(this.app, this.settings.window))}
     }
     [bool mut] go{true}
-    while(go && count_documents(this.app, this.settings.window) > 0i32) {
+    while(go && count_documents(this.app, this.settings.window) > 0) {
       [Window] next{document_window(this.app, this.settings.window)}
       go = close_tab(this.app, next)
     }
-    if(!this.sessionPending && count_documents(this.app, this.settings.window) > 0i32) {
+    if(!this.sessionPending && count_documents(this.app, this.settings.window) > 0) {
       [bool] again{save_session(this.app, document_window(this.app, this.settings.window))}
     }
   }
 
   // A request to quit: `afterEvent` closes the tabs and ends the app when none is left, so the handler itself keeps
   // it running.
-  [mut return<bool> effects(none)]
+  [mut bool effects(none)]
   requestQuit() {
     this.quitRequested = true
     return(false)
@@ -1784,7 +1784,7 @@ Editor() {
     [String] chosenApp{this.app.appPath()}
     [ItemList] picks{[handle] this.settings.list}
     [i32] pickCount{picks.count()}
-    [i32 mut] pickAt{0i32}
+    [i32 mut] pickAt{0}
     [String mut] pickedExtensions{String{}}
     while(pickAt < pickCount) {
       if(picks.isSelected(pickAt)) {
@@ -1794,7 +1794,7 @@ Editor() {
         }
         pickedExtensions.appendString(typeExtensions)
       }
-      pickAt = pickAt + 1i32
+      pickAt = pickAt + 1
     }
     if(!pickedExtensions.empty()) {
       this.app.setDefaultApp(pickedExtensions, chosenApp)
@@ -1804,7 +1804,7 @@ Editor() {
   }
 }
 
-[return<int> effects(heap_alloc)]
+[int effects(heap_alloc)]
 main([array<string>] args) {
   [App] app{start_app("PrimeScroll")}
 
@@ -1824,28 +1824,28 @@ main([array<string>] args) {
     editor.togglePreference("wrapLines", true)
   })
   commands.preview = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.togglePreview() })
-  commands.scroll = handlers.commandRange(4i32, []([Reference<Editor>] editor, [i32] mode) {
+  commands.scroll = handlers.commandRange(4, []([Reference<Editor>] editor, [i32] mode) {
     editor.chooseScrollMode(mode, true)
   })
-  commands.mode = handlers.commandRange(3i32, []([Reference<Editor>] editor, [i32] mode) { editor.showMode(mode) })
-  commands.format = handlers.commandRange(22i32, []([Reference<Editor>] editor, [i32] operation) {
-    editor.formatText(operation, 0i32, 0i32)
+  commands.mode = handlers.commandRange(3, []([Reference<Editor>] editor, [i32] mode) { editor.showMode(mode) })
+  commands.format = handlers.commandRange(22, []([Reference<Editor>] editor, [i32] operation) {
+    editor.formatText(operation, 0, 0)
   })
-  commands.heading = handlers.commandRange(4i32, []([Reference<Editor>] editor, [i32] level) {
-    editor.formatText(6i32, level, 0i32)
+  commands.heading = handlers.commandRange(4, []([Reference<Editor>] editor, [i32] level) {
+    editor.formatText(6, level, 0)
   })
-  commands.table = handlers.commandRange(4i32, []([Reference<Editor>] editor, [i32] size) { editor.insertTable(size) })
-  commands.align = handlers.commandRange(3i32, []([Reference<Editor>] editor, [i32] side) {
-    editor.formatText(19i32, side + 1i32, 0i32)
+  commands.table = handlers.commandRange(4, []([Reference<Editor>] editor, [i32] size) { editor.insertTable(size) })
+  commands.align = handlers.commandRange(3, []([Reference<Editor>] editor, [i32] side) {
+    editor.formatText(19, side + 1, 0)
   })
-  commands.tab = handlers.commandRange(9i32, []([Reference<Editor>] editor, [i32] index) {
-    editor.selectTab(index + 1i32)
+  commands.tab = handlers.commandRange(9, []([Reference<Editor>] editor, [i32] index) {
+    editor.selectTab(index + 1)
   })
   commands.run = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.runScript() })
   commands.stop = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.stopScript() })
   commands.output = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.toggleOutput() })
   commands.scriptDone = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.noteCommand() })
-  commands.recent = handlers.commandRange(10i32, []([Reference<Editor>] editor, [i32] index) {
+  commands.recent = handlers.commandRange(10, []([Reference<Editor>] editor, [i32] index) {
     editor.openRecent(index)
   })
   commands.recentClear = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
@@ -1910,8 +1910,8 @@ main([array<string>] args) {
     return(going)
   })
 
-  app.setPreviewScrollMode(app.intPref("scrollMode", 2i32))
-  [Window] first{app.window("Untitled", 880i32, 480i32)}
+  app.setPreviewScrollMode(app.intPref("scrollMode", 2))
+  [Window] first{app.window("Untitled", 880, 480)}
   first.setAutosaveName("PrimeScroll")
   [TextView] firstView{app.textView()}
   firstView.setMonospace(true)
@@ -1957,23 +1957,23 @@ main([array<string>] args) {
   edit.addToBar()
 
   [Menu] formatMenu{app.menu("Format")}
-  formatMenu.commandItem("Bold", "cmd+b", commands.format.at(0i32))
-  formatMenu.commandItem("Italic", "cmd+i", commands.format.at(1i32))
-  formatMenu.commandItem("Strikethrough", "cmd+shift+x", commands.format.at(2i32))
-  formatMenu.commandItem("Code", "cmd+e", commands.format.at(3i32))
+  formatMenu.commandItem("Bold", "cmd+b", commands.format.at(0))
+  formatMenu.commandItem("Italic", "cmd+i", commands.format.at(1))
+  formatMenu.commandItem("Strikethrough", "cmd+shift+x", commands.format.at(2))
+  formatMenu.commandItem("Code", "cmd+e", commands.format.at(3))
   formatMenu.separator()
-  formatMenu.commandItem("Link", "cmd+k", commands.format.at(4i32))
-  formatMenu.commandItem("Image", "", commands.format.at(5i32))
+  formatMenu.commandItem("Link", "cmd+k", commands.format.at(4))
+  formatMenu.commandItem("Image", "", commands.format.at(5))
   formatMenu.separator()
   [Menu] headingMenu{app.menu("Heading")}
   [bool] headingItems{add_heading_items(headingMenu, commands.heading)}
   formatMenu.submenu("Heading", headingMenu)
-  formatMenu.commandItem("Bulleted List", "", commands.format.at(7i32))
-  formatMenu.commandItem("Numbered List", "", commands.format.at(8i32))
-  formatMenu.commandItem("Task List", "", commands.format.at(9i32))
-  formatMenu.commandItem("Quote", "", commands.format.at(10i32))
-  formatMenu.commandItem("Code Block", "", commands.format.at(11i32))
-  formatMenu.commandItem("Horizontal Rule", "", commands.format.at(12i32))
+  formatMenu.commandItem("Bulleted List", "", commands.format.at(7))
+  formatMenu.commandItem("Numbered List", "", commands.format.at(8))
+  formatMenu.commandItem("Task List", "", commands.format.at(9))
+  formatMenu.commandItem("Quote", "", commands.format.at(10))
+  formatMenu.commandItem("Code Block", "", commands.format.at(11))
+  formatMenu.commandItem("Horizontal Rule", "", commands.format.at(12))
   formatMenu.separator()
   [Menu] tableMenu{app.menu("Table")}
   [bool] tableItems{add_table_items(tableMenu, commands)}
@@ -1994,14 +1994,14 @@ main([array<string>] args) {
   viewMenu.commandItem("Wrap Lines", "", commands.wrap)
   viewMenu.commandItem("Show Markdown Preview", "cmd+shift+m", commands.preview)
   viewMenu.followPreviewCommand(commands.preview)
-  viewMenu.commandItem("Editor", "cmd+alt+1", commands.mode.at(0i32))
-  viewMenu.commandItem("Split View", "cmd+alt+2", commands.mode.at(1i32))
-  viewMenu.commandItem("Preview", "cmd+alt+3", commands.mode.at(2i32))
+  viewMenu.commandItem("Editor", "cmd+alt+1", commands.mode.at(0))
+  viewMenu.commandItem("Split View", "cmd+alt+2", commands.mode.at(1))
+  viewMenu.commandItem("Preview", "cmd+alt+3", commands.mode.at(2))
   [Menu] scrollMenu{app.menu("Scroll Preview")}
-  scrollMenu.commandItem("Independently", "", commands.scroll.at(0i32))
-  scrollMenu.commandItem("Linearly", "", commands.scroll.at(1i32))
-  scrollMenu.commandItem("By Block", "", commands.scroll.at(2i32))
-  scrollMenu.commandItem("With the Cursor", "", commands.scroll.at(3i32))
+  scrollMenu.commandItem("Independently", "", commands.scroll.at(0))
+  scrollMenu.commandItem("Linearly", "", commands.scroll.at(1))
+  scrollMenu.commandItem("By Block", "", commands.scroll.at(2))
+  scrollMenu.commandItem("With the Cursor", "", commands.scroll.at(3))
   viewMenu.submenu("Scroll Preview", scrollMenu)
   viewMenu.addToBar()
 
@@ -2014,15 +2014,15 @@ main([array<string>] args) {
   windowMenu.moveTabToNewWindow()
   windowMenu.mergeAllWindows()
   windowMenu.separator()
-  windowMenu.commandItem("Show Tab 1", "cmd+1", commands.tab.at(0i32))
-  windowMenu.commandItem("Show Tab 2", "cmd+2", commands.tab.at(1i32))
-  windowMenu.commandItem("Show Tab 3", "cmd+3", commands.tab.at(2i32))
-  windowMenu.commandItem("Show Tab 4", "cmd+4", commands.tab.at(3i32))
-  windowMenu.commandItem("Show Tab 5", "cmd+5", commands.tab.at(4i32))
-  windowMenu.commandItem("Show Tab 6", "cmd+6", commands.tab.at(5i32))
-  windowMenu.commandItem("Show Tab 7", "cmd+7", commands.tab.at(6i32))
-  windowMenu.commandItem("Show Tab 8", "cmd+8", commands.tab.at(7i32))
-  windowMenu.commandItem("Show Last Tab", "cmd+9", commands.tab.at(8i32))
+  windowMenu.commandItem("Show Tab 1", "cmd+1", commands.tab.at(0))
+  windowMenu.commandItem("Show Tab 2", "cmd+2", commands.tab.at(1))
+  windowMenu.commandItem("Show Tab 3", "cmd+3", commands.tab.at(2))
+  windowMenu.commandItem("Show Tab 4", "cmd+4", commands.tab.at(3))
+  windowMenu.commandItem("Show Tab 5", "cmd+5", commands.tab.at(4))
+  windowMenu.commandItem("Show Tab 6", "cmd+6", commands.tab.at(5))
+  windowMenu.commandItem("Show Tab 7", "cmd+7", commands.tab.at(6))
+  windowMenu.commandItem("Show Tab 8", "cmd+8", commands.tab.at(7))
+  windowMenu.commandItem("Show Last Tab", "cmd+9", commands.tab.at(8))
   windowMenu.separator()
   windowMenu.bringAllToFront()
   windowMenu.addToBarAsWindow()
@@ -2035,8 +2035,8 @@ main([array<string>] args) {
                              [recentMenu] recentMenu}}
 
   // A file named on the command line opens in the first tab.
-  if(args.count() > 1i32) {
-    [String] named{argumentText(1i32)}
+  if(args.count() > 1) {
+    [String] named{argumentText(1)}
     if(firstView.loadFile(named)) {
       first.setPath(named)
       first.setTitle(named)
@@ -2053,11 +2053,11 @@ main([array<string>] args) {
 
   // Without a file on the command line the last session comes back after the first frame (`restoreSession`), unless the
   // preferences say no: the window is on screen before the session's tabs, toolbars and previews are built.
-  editor.sessionPending = args.count() <= 1i32 && app.boolPref("restoreSession", true)
+  editor.sessionPending = args.count() <= 1 && app.boolPref("restoreSession", true)
   first.show()
   editor.syncToolbars()
 
   handlers.state = editor
   app.run(handlers)
-  return(0i32)
+  return(0)
 }

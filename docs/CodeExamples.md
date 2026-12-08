@@ -1093,7 +1093,7 @@ region and let the form name it: with the stdlib's fragment script the click the
 [struct]
 TodoList() {
   [vector<Todo> mut] todos{vector<Todo>()}
-  [i32 mut] nextId{1i32}
+  [i32 mut] nextId{1}
   // add, toggle and remove change `todos`
 }
 
@@ -1110,7 +1110,7 @@ button_form([Writer mut] page, [String] action, [StringView] label) {
 // The items, read-only: the page writes them inside `<ul id="todos">`.
 [effects(heap_alloc)]
 write_items([Reference<Writer>] page, [TodoList] list) {
-  for([i32 mut] index{0i32}; index < list.todos.count(); ++index) {
+  for([i32 mut] index{0}; index < list.todos.count(); ++index) {
     write_todo(page, list.todos[index])
   }
 }
@@ -1121,7 +1121,7 @@ write_todos([Reference<Writer>] page, [Reference<TodoList>] list) {
   write_items(page, list)
 }
 
-[return<WebApp<TodoList>> effects(heap_alloc, io_err)]
+[WebApp<TodoList> effects(heap_alloc, io_err)]
 todo_app() {
   [WebApp<TodoList> mut] app{WebApp<TodoList>{[state] TodoList{}}}
   app.region("todos", write_todos)

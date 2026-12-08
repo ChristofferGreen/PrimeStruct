@@ -12,15 +12,15 @@ import /std/text/*
 import /std/text/view/*
 
 // The routes of the app.
-[return<Router> effects(heap_alloc)]
+[Router effects(heap_alloc)]
 hello_routes() {
   [Router mut] router{Router{}}
   router.get("/", []([Request] request, [Reference<Response>] response) {
     response.text("hello\n", "text/plain")
   })
   // The visitor count lives in the closure, so the route's handler keeps it between requests.
-  [mut] greet{[mut greeted{0i32}]([Request] request, [Reference<Response>] response) {
-    greeted = greeted + 1i32
+  [mut] greet{[mut greeted{0}]([Request] request, [Reference<Response>] response) {
+    greeted = greeted + 1
     response.body.append("hello, ")
     response.body.appendBytes(request.query.data, request.query.count())
     response.body.append(" (visitor ")
@@ -38,13 +38,13 @@ log_serve_error([ServeError] err) {
   print_line_error(err.why())
 }
 
-[return<int> effects(heap_alloc, io_err, net_io, file_read) on_error<ServeError, log_serve_error>]
+[int effects(heap_alloc, io_err, net_io, file_read) on_error<ServeError, log_serve_error>]
 main() {
   [String] portText{envOr(stringFrom("PORT"), stringFrom("8080"))}
   [String] bind{envOr(stringFrom("BIND"), stringFrom("all"))}
   // BIND=loopback keeps the server on 127.0.0.1 (tests, local use); a container needs every interface.
-  [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080i32), [loopbackOnly] bind.equalsText("loopback")}}
+  [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080), [loopbackOnly] bind.equalsText("loopback")}}
   [Router mut] router{hello_routes()}
   serve(withRequestLog(router), config)?
-  return(0i32)
+  return(0)
 }

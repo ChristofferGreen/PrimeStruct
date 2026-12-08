@@ -17,7 +17,7 @@
 import /std/build/*
 
 // `<dir>/<name>`: one backend library inside the build directory.
-[return<String> effects(heap_alloc)]
+[String effects(heap_alloc)]
 library_path([String] dir, [string] name) {
   [String mut] path{dir}
   path.append("/")
@@ -25,7 +25,7 @@ library_path([String] dir, [string] name) {
   return(path)
 }
 
-[return<Graph> effects(heap_alloc)]
+[Graph effects(heap_alloc)]
 build([Build mut] b) {
   [String] buildDir{b.option("build_dir", "../../../build-release", "CMake build directory with the UI backend libraries, relative to this folder")}
   [String] backend{b.option("backend", "appkit", "UI backend to link: appkit or headless")}
@@ -35,7 +35,7 @@ build([Build mut] b) {
   [Compiler mut] cc{b.compiler()}
   cc.emit(if(direct, then() { "native" }, else() { "optexe" }))
   // The script passes no level, and `primec` optimizes a native program at level 2 then; the runner always passes one.
-  cc.optimize(2i32)
+  cc.optimize(2)
   if(direct) {
     cc.linkArg("@executable_path/libps_ui_appkit.dylib")
     b.copy("appkit_dylib", library_path(buildDir, "libps_ui_appkit.dylib").view(), "libps_ui_appkit.dylib")

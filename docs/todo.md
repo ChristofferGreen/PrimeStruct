@@ -136,7 +136,7 @@ of sync with them.
 | TODO-7017 | StepByStep answers HEAD requests with 405 | blocked | hsk1-tutor |
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | ready | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
-| TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
+| TODO-7102 | The HSK 1 tutor's PrimeStruct code uses the surface style | ready | example-style-hsk1 |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-7096 | A function whose result is a `Reference<T>` is expanded at every call site | ready | emit-size |
 | TODO-7097 | The optcpp emitter writes one statement per stack operation | ready | emit-size |
@@ -500,19 +500,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the QR drawing of the existing link only; no change to the code, its lifetime or the redeem flow.
   - repro: make a sync code on /export: the card shows the code and the link only.
 
-- [~] TODO-6413: Example apps and the style guide's app sample use the surface style
+- [ ] TODO-7102: The HSK 1 tutor's PrimeStruct code uses the surface style
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-09
-  - created_at: 2026-12-03
-  - phase: Docs and examples (docs/CodeExamples.md)
-  - parallel_track: example-style
-  - scope: rewrite `examples/apps/*/main.prime` (text_editor, todo_web, web_app, hello_button, http_hello) and the app sample in docs/CodeExamples.md (around the `TodoList` with `nextId{1i32}`) in the surface style that docs/CodeExamples.md "Surface Style vs Canonical Form" documents: plain integer and string literals where the compiler adds the suffix, `[T]` instead of `[return<T>]` on definitions, and no effects the compiler adds automatically. The `examples/apps/hsk1_tutor/*.prime` code is included only for the files TODO-6412 keeps (validator, audit, engine, web app); its course struct literals move to JSON there. Decided 2026-12-03 by the owner after agent-written app code copied the canonical, suffix-heavy style. Behaviour must not change.
+  - created_at: 2026-12-09
+  - phase: Docs and examples (docs/CodeExamples.md), split from TODO-6413
+  - parallel_track: example-style-hsk1
+  - scope: the `examples/apps/hsk1_tutor/*.prime` part of TODO-6413, left out there because that app belongs to the hsk1-tutor lane: rewrite its PrimeStruct files (validator, audit, engine, web app; `rg -c "[0-9]i(32|64)" examples/apps/hsk1_tutor` counts 205 lines with suffixed literals in 21 files on 2026-12-09) in the surface style of docs/CodeExamples.md "Surface Style vs Canonical Form": plain integer and string literals where the compiler adds the suffix, `[T]` instead of `[return<T>]` on definitions, no effects the compiler adds automatically. Leave the mask arithmetic as it is (another worker's). Behaviour must not change: the `--emit=vm --dump-stage ir_lowered` output of `main.prime` before and after is byte-identical when only spellings change (how TODO-6413 checked the other apps).
   - acceptance:
-    - `rg -c "[0-9]i(32|64)" examples/apps` drops to the places where a plain literal does not work, each one with a short comment or a filed TODO leaf (repro included) explaining why the suffix stays
-    - every rewritten app still builds (`--emit=optexe`) and its existing tests pass (focused ctest cases, not the full suite: the owner's machine is slow)
-    - the docs/CodeExamples.md app sample is re-checked with the current compiler
-  - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
+    - `rg -c "[0-9]i(32|64)" examples/apps/hsk1_tutor` drops to the places where a plain literal does not work, each with a comment or a filed leaf
+    - the IR dump of `main.prime` is unchanged; `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp main.prime` still pass
+  - stop_rule: style only, in examples/apps/hsk1_tutor; no API or behaviour change.
+  - repro: `rg -c "[0-9]i(32|64)" examples/apps/hsk1_tutor` lists suffixed literals in 21 files.
 
 - [ ] TODO-5821: The first toolbar of a launch does not hold up the first frame
   - owner: human

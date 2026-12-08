@@ -17,7 +17,7 @@ import /std/os/*
 import /std/text/*
 import /std/text/view/*
 
-[return<Router> effects(heap_alloc, file_read)]
+[Router effects(heap_alloc, file_read)]
 app_routes() {
   [Router mut] router{Router{}}
   router.get("/healthz", []([Request] request, [Reference<Response>] response) {
@@ -39,7 +39,7 @@ app_routes() {
   })
   router.get("/static/*", []([Request] request, [Reference<Response>] response) {
     [String] root{envOr(stringFrom("STATIC_DIR"), stringFrom("public"))}
-    serve_file(response, root.view(), request.path.slice(8i32, request.path.count()), 1048576i32)
+    serve_file(response, root.view(), request.path.slice(8, request.path.count()), 1048576)
   })
   return(router)
 }
@@ -50,12 +50,12 @@ log_serve_error([ServeError] err) {
   print_line_error(err.why())
 }
 
-[return<int> effects(heap_alloc, io_err, net_io, file_read) on_error<ServeError, log_serve_error>]
+[int effects(heap_alloc, io_err, net_io, file_read) on_error<ServeError, log_serve_error>]
 main() {
   [String] portText{envOr(stringFrom("PORT"), stringFrom("8080"))}
   [String] bind{envOr(stringFrom("BIND"), stringFrom("all"))}
-  [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080i32), [loopbackOnly] bind.equalsText("loopback")}}
+  [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080), [loopbackOnly] bind.equalsText("loopback")}}
   [Router mut] router{app_routes()}
   serve(withRequestLog(router), config)?
-  return(0i32)
+  return(0)
 }
