@@ -146,7 +146,7 @@ of sync with them.
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-7021 | A definition with an inferred result that returns a vector field is rejected with `expected array` | ready | vm-structs |
+| TODO-7028 | A definition with an inferred result that returns a vector field is rejected with `expected array` | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6426 | There are no bitwise operators | ready | integer-ops |
@@ -1216,7 +1216,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [ ] TODO-7021: A definition with an inferred result that returns a vector field is rejected with `expected array`
+- [ ] TODO-7028: A definition with an inferred result that returns a vector field is rejected with `expected array`
   - owner: ai
   - status: ready
   - created_at: 2026-12-08
