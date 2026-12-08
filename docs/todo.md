@@ -768,9 +768,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
 
-- [ ] TODO-7023: A `[String]` local bound to a string literal faults on its first use on the VM
+- [~] TODO-7023: A `[String]` local bound to a string literal faults on its first use on the VM
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
   - created_at: 2026-12-08
   - phase: Language surface (docs/spec/strings-and-views.md)
   - parallel_track: string-literal-locals
