@@ -717,9 +717,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: read-lock migration, stroke cache, export-polling fix, and `fsrs_log` guard only.
 
-- [ ] TODO-6962: Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations)
+- [~] TODO-6962: Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations)
   - owner: ai
   - status: ready
+  - claimed_by: sbs-b (worktree-agent-a22a9ca39176cf802), 2026-12-08
   - created_at: 2026-12-07
   - phase: HSK 1 tutor reliability & production quality
   - parallel_track: hsk1-tutor
