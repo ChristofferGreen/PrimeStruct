@@ -1192,9 +1192,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the `at`/`at_unsafe` method on a vector beside a user root `at`; no change to the map methods.
   - repro: `import /std/collections/*  [int effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }  [int effects(heap_alloc)] main() { [vector<i32> mut] numbers{vector<i32>()}  numbers.push(5)  numbers.push(9)  return(numbers.at(1)) }` with `primevm`: `Semantic error: unknown call target: at`.
 
-- [ ] TODO-7087: A vector argument to an `array<T>` parameter is not reported as a type mismatch
+- [~] TODO-7087: A vector argument to an `array<T>` parameter is not reported as a type mismatch
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-08
   - created_at: 2026-12-08
   - phase: Compiler bug found while doing TODO-7081 (map reads)
   - parallel_track: call-argument-types
