@@ -730,9 +730,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the QR drawing of the existing link only; no change to the code, its lifetime or the redeem flow.
   - repro: make a sync code on /export: the card shows the code and the link only.
 
-- [ ] TODO-6932: A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper
+- [~] TODO-6932: A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
   - created_at: 2026-12-07
   - phase: Compiler bug found while doing TODO-6352 (map reads)
   - parallel_track: map-reference-reads
