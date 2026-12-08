@@ -240,4 +240,65 @@ TEST_CASE("a plain float literal or a convert next to an f64 operand compiles") 
                 error);
 }
 
+TEST_CASE("a typed integer argument of another width needs convert") {
+  SUBCASE("i32 local for i64") {
+    std::string error;
+    CHECK_FALSE(validateSurface(R"(
+[i64 effects(none)] wide([i64] v) { return(v) }
+[int effects(none)] main() {
+  [i32] a{1}
+  [i64] y{wide(a)}
+  return(0)
+}
+)",
+                                error));
+    CHECK(error.find("argument type mismatch for /wide parameter v: expected i64 got i32; write "
+                     "convert<i64>(...)") != std::string::npos);
+  }
+  SUBCASE("i64 local for i32") {
+    std::string error;
+    CHECK_FALSE(validateSurface(R"(
+[i32 effects(none)] narrow([i32] v) { return(v) }
+[int effects(none)] main() {
+  [i64] a{1}
+  [i32] y{narrow(a)}
+  return(0)
+}
+)",
+                                error));
+    CHECK(error.find("argument type mismatch for /narrow parameter v: expected i32 got i64; write "
+                     "convert<i32>(...)") != std::string::npos);
+  }
+  SUBCASE("f64 local for f32") {
+    std::string error;
+    CHECK_FALSE(validateSurface(R"(
+[f32 effects(none)] half([f32] v) { return(v) }
+[int effects(none)] main() {
+  [f64] a{0.1}
+  [f32] y{half(a)}
+  return(0)
+}
+)",
+                                error));
+    CHECK(error.find("argument type mismatch for /half parameter v: expected f32 got f64; write "
+                     "convert<f32>(...)") != std::string::npos);
+  }
+}
+
+TEST_CASE("a plain integer literal or a convert passes an integer parameter of another width") {
+  std::string error;
+  CHECK(validateSurface(R"(
+[i64 effects(none)] wide([i64] v) { return(v) }
+[int effects(none)] main() {
+  [i32] a{1}
+  [i64] y{wide(5)}
+  [i64] z{wide(-3)}
+  [i64] w{wide(convert<i64>(a))}
+  return(convert<int>(y + z + w))
+}
+)",
+                        error));
+  CHECK(error.empty());
+}
+
 TEST_SUITE_END();

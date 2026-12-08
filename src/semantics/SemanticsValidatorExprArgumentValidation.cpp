@@ -740,6 +740,20 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
                                         typeNameForReturnKind(actualKind) + "; write convert<" +
                                         typeNameForReturnKind(expectedKind) + ">(...)");
     }
+    // A typed integer value of another width converts only explicitly; an integer literal keeps adapting.
+    auto isFixedIntegerKind = [](ReturnKind kind) {
+      return kind == ReturnKind::Int || kind == ReturnKind::Int64 || kind == ReturnKind::UInt64 ||
+             kind == ReturnKind::UInt8;
+    };
+    if (isFixedIntegerKind(expectedKind) && isFixedIntegerKind(actualKind) &&
+        actualKind != expectedKind && arg.kind() != Expr::Kind::Literal) {
+      return failArgumentValidation(arg,
+                                    "argument type mismatch for " + diagnosticResolved +
+                                        " parameter " + param.name + ": expected " +
+                                        typeNameForReturnKind(expectedKind) + " got " +
+                                        typeNameForReturnKind(actualKind) + "; write convert<" +
+                                        typeNameForReturnKind(expectedKind) + ">(...)");
+    }
     if (isSoftwareNumericParamCompatible(expectedKind, actualKind)) {
       return true;
     }

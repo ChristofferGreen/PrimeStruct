@@ -3073,6 +3073,7 @@ are left unarchived.
 | TODO-6930 | A use-after-move diagnostic in a program with imports names the move by its line in the merged source | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6931 | IR validation refuses a valid large function with "local-slot analysis exceeds supported limit" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6932 | A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6933 | A typed scalar argument of another width or float precision passes a user parameter | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6936 | A plain literal as the single positional argument of a brace constructor is not retyped to its field | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6937 | An `f32` value initializes an `f64` binding without `convert` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6938 | A bare type name in a stdlib module means the struct its own file imports | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

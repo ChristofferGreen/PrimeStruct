@@ -262,7 +262,7 @@ int_in_range([Document] doc, [i32] node, [i32] low, [i32] high) {
 
 // Whether `node` is an array of four whole numbers from 0 to `high`.
 [bool effects(none)]
-four_numbers([Document] doc, [i32] node, [i64] high) {
+four_numbers([Document] doc, [i32] node, [i32] high) {
   if(!doc.isArray(node) || doc.count(node) != 4) {
     return(false)
   }

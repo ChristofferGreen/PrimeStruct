@@ -193,7 +193,6 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
-| TODO-6933 | A typed scalar argument of another width or float precision passes a user parameter | ready | float-widening |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-6943 | `File<Mode>` cannot be opened by a path built at run time | ready | file-surface |
 
@@ -650,22 +649,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the code page keeps working without JavaScript and the code is still shown only on the page that answers `/sync/new`
   - stop_rule: the QR drawing of the existing link only; no change to the code, its lifetime or the redeem flow.
   - repro: make a sync code on /export: the card shows the code and the link only.
-
-- [~] TODO-6933: A typed scalar argument of another width or float precision passes a user parameter
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a7a2d0775df0312e5), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: Compiler bug found while looking at TODO-6937 (conversions)
-  - parallel_track: float-widening
-  - scope: docs/spec/literals-and-composite-construction.md says a typed value never converts implicitly, and a binding (`[i64] x{a}` for an `i32` `a`), an assignment and a `return` reject another width, but a call to a user-defined function accepts it: `wide(a)` with `[i64] v` and an `[i32] a` local, and `half(a)` with `[f32] v` and an `[f64] a` local (a narrowing), both validate and run. `validateArgumentTypeAgainstParam` (src/semantics/SemanticsValidatorExprArgumentValidation.cpp) has a kind check that should reject them; find why it is not reached for these calls.
-  - acceptance:
-    - both repros are rejected with `argument type mismatch for /wide parameter v: expected i64 got i32` (and the f32 form)
-    - plain literals keep adapting to the parameter (`wide(5)` still works)
-    - full release gate green
-  - stop_rule: scalar kind checks of user-defined call arguments; no change to literal typing. Whether `f32` widens to `f64` is TODO-6937.
-  - repro: `[i64 effects(none)] wide([i64] v) { return(v) }` `[int effects(none)] main() { [i32] a{1}  [i64] y{wide(a)}  return(0) }` with `primevm`: exits 0. Same with `[f32 effects(none)] half([f32] v) { return(v) }` and `[f64] a{0.1}  [f32] y{half(a)}`.
-  - notes: the kind check is reached; `isSoftwareNumericParamCompatible` (src/semantics/SemanticsHelpersCore.cpp) accepts every integer kind and `bool` for an integer or float parameter before it. The `half(a)` form (a float of the other width) and integer or bool values at float parameters are rejected now; the integer widths at integer parameters remain. Tried 2026-12-08 (lang-b): rejecting a non-literal integer of another width at an integer parameter (a check before `isSoftwareNumericParamCompatible` in validateArgumentTypeAgainstParam) rejects w1, keeps `wide(5)`, and every example app still compiles except hsk1_tutor: examples/apps/hsk1_tutor/engine_state.prime:270 passes `four_numbers`'s `[i64] high` to `int_in_range`'s `[i32] high` (the only site). That app line needs its owner's edit (`convert<i32>(high)` or an `[i32] high`) before this lands.
 
 - [ ] TODO-6413: Example apps and the style guide's app sample use the surface style
   - owner: ai

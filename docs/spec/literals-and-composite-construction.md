@@ -15,7 +15,9 @@
   operand's type. A value that does not fit (`== 300` against a `u8`, `-1` as a `u64`, an integer an `f64` or `f32` cannot
   hold exactly) is a diagnostic (`integer literal 300 does not fit u8`). Where overloads disagree about the
   expected type the literal stays `i32`. Only literals adapt: a typed value never converts implicitly (`convert<T>`
-  is still required). An explicit suffix keeps its type: `[i64] x{5i32}` is a type mismatch, only a literal written
+  is still required), at a call argument too: an `[i32]` local passed to an `[i64]` parameter, or an `f64` to an
+  `[f32]` one, is `argument type mismatch for /wide parameter v: expected i64 got i32; write convert<i64>(...)`.
+  An explicit suffix keeps its type: `[i64] x{5i32}` is a type mismatch, only a literal written
   without a suffix adapts (the parser knows which `i32` suffixes the text filter added). A plain literal beyond the
   `i32` range (`[i64] big{5000000000}`, `[u64] top{18446744073709551615}`) is kept by the parser and takes an
   expected `i64` or `u64`, or the `u64` of a builtin operator's other operand, when the value fits; with any other
