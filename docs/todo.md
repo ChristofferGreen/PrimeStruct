@@ -968,9 +968,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the struct path of `soa<T>` locals, parameters and fields and their scope-end destroy; no change to the soa API.
   - repro: `primec --emit=vm` of a program that imports `/std/text/*`, `/std/collections/*` and `/std/collections/soa/*`, declares `[reflect struct] Particle() { [i32] x{0i32} }` and a `[effects(heap_alloc), return<int>] use_local() { [soa<Particle> mut] out{soa<Particle>{}}  out.push(Particle{9i32})  return(count(out)) }`, and prints `heapLiveBlocks() - start` after `use_local()` in `main`: it prints 1 where 0 is expected.
 
-- [ ] TODO-6350: `count` of a `Reference<soa<T>>` reads the record header
+- [~] TODO-6350: `count` of a `Reference<soa<T>>` reads the record header
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
   - created_at: 2026-12-01
   - phase: Value lifecycle (found with the map and soa slot leaf)
   - parallel_track: soa-lifecycle
