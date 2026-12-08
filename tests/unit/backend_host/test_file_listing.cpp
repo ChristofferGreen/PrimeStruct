@@ -266,4 +266,92 @@ TEST_CASE("readAll reads a file by a run-time path or answers its FileError thro
         expectedReadAll());
 }
 
+// /std/file_path open helpers: a File<Mode> opened by a run-time path (a String), written, appended to and read back,
+// and the FileError of a missing file.
+namespace {
+std::string openByPathProgram(const std::filesystem::path &directory) {
+  return std::string("import /std/file/*\n") +
+         "import /std/file_path/*\n"
+         "import /std/text/*\n"
+         "import /std/text/view/*\n\n"
+         "[return<Result<FileError>> effects(file_read, file_write, heap_alloc, io_out, io_err)"
+         " on_error<FileError, /log_file_error>]\n"
+         "round_trip([String] name) {\n"
+         "  [File<Write>] out{/File/openWrite(name.view())?}\n"
+         "  out.writeLine(\"hi\")?\n"
+         "  out.close()?\n"
+         "  [File<Append>] more{/File/openAppend(name.view())?}\n"
+         "  more.writeLine(\"yo\")?\n"
+         "  more.close()?\n"
+         "  [File<Read>] text{/File/openRead(name.view())?}\n"
+         "  [i32 mut] first{0}\n"
+         "  text.readByte(first)?\n"
+         "  print_line(first)\n"
+         "  return(Result.ok())\n"
+         "}\n\n"
+         "[effects(io_err)]\n"
+         "log_file_error([FileError] err) {\n"
+         "  print_line_error(err.why())\n"
+         "}\n\n"
+         "[effects(io_out, file_read)]\n"
+         "show_missing([String] name) {\n"
+         "  [Result<File<Read>, FileError>] opened{/File/openRead(name.view())}\n"
+         "  print_line(Result.why(opened))\n"
+         "}\n\n"
+         "[effects(file_read, file_write, heap_alloc, io_out, io_err)]\n"
+         "main() {\n"
+         "  round_trip(stringFrom(\"" +
+         (directory / "notes.txt").string() +
+         "\"))\n"
+         "  show_missing(stringFrom(\"" +
+         (directory / "missing.txt").string() +
+         "\"))\n"
+         "  return(0)\n"
+         "}\n";
+}
+
+std::filesystem::path makeOpenFixture(const std::string &name) {
+  const std::filesystem::path root = scratch(name);
+  std::filesystem::remove_all(root);
+  std::filesystem::create_directories(root);
+  return root;
+}
+
+void checkOpenedFile(const std::filesystem::path &root, const std::string &output) {
+  CHECK(output == "104\nENOENT\n");
+  CHECK(readFile((root / "notes.txt").string()) == "hi\nyo\n");
+}
+} // namespace
+
+TEST_CASE("a File opened by a run-time path writes, appends and reads on the VM") {
+  const std::filesystem::path root = makeOpenFixture("vm_open");
+  checkOpenedFile(root, vmOutput(openByPathProgram(root)));
+}
+
+TEST_CASE("a File opened by a run-time path writes, appends and reads through optexe") {
+  const std::filesystem::path root = makeOpenFixture("optexe_open");
+  checkOpenedFile(root, optexeOutput("open", openByPathProgram(root)));
+}
+
+TEST_CASE("a File path that is not text is an argument type mismatch") {
+  ScriptEngine engine;
+  const auto script = engine.compileSource("/file_open_number.prime", R"(
+import /std/file/*
+import /std/file_path/*
+
+[effects(file_read)]
+open_number() {
+  [Result<File<Read>, FileError>] opened{File<Read>(42)}
+}
+
+main() {
+  return(0)
+}
+)");
+  CHECK_FALSE(script.valid());
+  CHECK(script.diagnostics().find(
+            "argument type mismatch for /File/open_read parameter path: expected string") !=
+        std::string::npos);
+}
+
 TEST_SUITE_END();

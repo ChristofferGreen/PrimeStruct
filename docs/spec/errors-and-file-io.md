@@ -201,8 +201,12 @@
 - **Construction:** `/File/openRead(path)`, `/File/openWrite(path)`, and `/File/openAppend(path)` return
   `Result<File<Mode>, FileError>`. The imported constructor-shaped `File<Mode>(path)` form is legacy compatibility
   helper syntax that routes through the same mode-specific open helpers; it is not value construction syntax.
-  - `path` is a `string` (string literal or literal-backed binding in VM/native). A path built at run time (a
-    `String`) cannot open a `File<Mode>` yet (TODO-6943); `/std/file_path` `readAll` reads a whole file by such a path.
+  - `path` is a `string` (string literal or literal-backed binding in VM/native) or a `StringView`. A path built at
+    run time is a `String`; `import /std/file_path/*` adds the `StringView` forms of the three open helpers, so
+    `/File/openRead(name.view())` opens it (VM and the optimized C++ backend). A missing file is its `FileError`
+    (`ENOENT`). Any other path argument is an argument type mismatch (`expected string`). With `import /std/result/*`
+    a `File` Result does not run yet (TODO-7065), and `File<Mode>(view)` next to `import /std/file/*` is rejected
+    (TODO-7063).
 - **Methods (all return `Result<FileError>`):**
   - `readByte([i32 mut] value)` (reads one byte into `value`; leaves `value` unchanged on error)
   - `write(values...)` (variadic text write)

@@ -53,6 +53,21 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
     const ResolveStringTableTargetWithLocalsForWriteFn &resolveStringTableTarget,
     const EmitInstructionFn &emitInstruction,
     std::string &error);
+// The host function that opens a file by a byte-range path (`__pstext_file_open(path, pathCount, mode)`).
+inline constexpr const char *FileOpenByViewHostName = "std/file/__pstext_file_open";
+// `File<Mode>(view)` with a `StringView` path: the view's bytes and count and the mode (0 Read, 1 Write, 2 Append) go
+// to the host function `fileOpenHostImport` names, which leaves the packed handle the `FileOpen*` instructions leave.
+// `viewFieldSlots` gives the slots of the view's `data` and `fieldLength` fields.
+FileConstructorCallEmitResult tryEmitFileOpenByViewCall(
+    const Expr &expr,
+    const LocalMap &localsIn,
+    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    const std::function<bool(int32_t &, int32_t &)> &viewFieldSlots,
+    const ExprLocalsPredicateFn &emitExpr,
+    const std::function<int32_t()> &allocTempLocal,
+    const std::function<uint64_t()> &fileOpenHostImport,
+    const EmitInstructionFn &emitInstruction,
+    std::string &error);
 bool resolveFileWriteValueOpcode(LocalInfo::ValueKind kind, IrOpcode &opcodeOut);
 bool emitFileWriteStep(const Expr &arg,
                        int32_t handleIndex,

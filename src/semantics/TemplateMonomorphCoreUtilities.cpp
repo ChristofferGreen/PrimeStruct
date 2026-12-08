@@ -1,6 +1,7 @@
 #include "TemplateMonomorphCoreUtilities.h"
 
 #include "OverloadTypeMatching.h"
+#include "TemplateMonomorphFallbackTypeInference.h"
 #include "TemplateMonomorphSetupUtilities.h"
 
 #include <algorithm>
@@ -519,14 +520,52 @@ std::optional<std::string> callArgumentTypeTextForOverloadSelection(const Expr &
   return std::nullopt;
 }
 
-
-RequirementOverloadViability evaluateRequirementOverloadViability(
-    const Definition &def,
-    const Expr &expr,
+// The type of a method-call argument on a named local or parameter (`name.view()`): the `return<T>` the one
+// non-generic method of the receiver's struct declares. Anything else keeps every overload viable.
+std::optional<std::string> methodCallArgumentTypeTextForOverloadSelection(
+    const Expr &arg,
     const Context &ctx,
     const LocalTypeMap *locals,
-    const std::vector<semantics::ParameterInfo> *params,
-    bool exactConcreteTypeMatch) {
+    const std::vector<semantics::ParameterInfo> *params) {
+  if (arg.kind() != Expr::Kind::Call || !arg.isMethodCall || arg.isBinding || arg.args().empty() ||
+      arg.name().empty() || arg.name().front() == '/' ||
+      arg.args().front().kind() != Expr::Kind::Name) {
+    return std::nullopt;
+  }
+  const std::optional<std::string> receiverType =
+      requirementOverloadArgumentTypeText(arg.args().front(), locals, params);
+  if (!receiverType.has_value() || receiverType->find('<') != std::string::npos) {
+    return std::nullopt;
+  }
+  const std::string structPath = resolveStructLikeTypePathForTemplatedVectorFallback(
+      *receiverType, arg.namespacePrefix(), ctx);
+  const std::string methodPath = structPath + "/" + arg.name();
+  if (structPath.empty() || ctx.helperOverloads.count(methodPath) > 0) {
+    return std::nullopt;
+  }
+  const auto defIt = ctx.sourceDefs.find(methodPath);
+  if (defIt == ctx.sourceDefs.end() || !defIt->second.templateArgs.empty()) {
+    return std::nullopt;
+  }
+  for (const auto &transform : defIt->second.transforms) {
+    if (transform.name == "return" && transform.templateArgs.size() == 1) {
+      const std::string &typeText = transform.templateArgs.front();
+      if (typeText.empty() || typeText == "auto" || typeText == "void") {
+        return std::nullopt;
+      }
+      return typeText;
+    }
+  }
+  return std::nullopt;
+}
+
+RequirementOverloadViability
+evaluateRequirementOverloadViability(const Definition &def,
+                                     const Expr &expr,
+                                     const Context &ctx,
+                                     const LocalTypeMap *locals,
+                                     const std::vector<semantics::ParameterInfo> *params,
+                                     bool exactConcreteTypeMatch) {
   RequirementOverloadViability result;
   const bool hasRequireTransform = definitionHasRequireTransform(def);
   semantics::RequirementPredicateDefinitionContext requirementContext;
@@ -548,6 +587,9 @@ RequirementOverloadViability evaluateRequirementOverloadViability(
       std::optional<std::string> argType = requirementOverloadArgumentTypeText(argExpr, locals, params);
       if (!argType.has_value()) {
         argType = callArgumentTypeTextForOverloadSelection(argExpr, ctx);
+      }
+      if (!argType.has_value()) {
+        argType = methodCallArgumentTypeTextForOverloadSelection(argExpr, ctx, locals, params);
       }
       if (argType.has_value() &&
           std::find(def.templateArgs.begin(),
@@ -677,7 +719,6 @@ RequirementOverloadViability evaluateRequirementOverloadViability(
   }
   return result;
 }
-
 
 std::string formatRequirementOverloadCandidateSummary(
     const HelperOverloadEntry &entry,

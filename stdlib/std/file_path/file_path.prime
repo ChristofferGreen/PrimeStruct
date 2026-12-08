@@ -54,3 +54,19 @@ namespace file_path {
 
 }
 }
+
+// `File<Mode>` opened by a path built at run time: the `StringView` forms of the `/File` open helpers of `/std/file`.
+[public effects(file_read), return<Result<File<Read>, FileError>>]
+/File/openRead([StringView] path) {
+  return(File<Read>(path))
+}
+
+[public effects(file_write), return<Result<File<Write>, FileError>>]
+/File/openWrite([StringView] path) {
+  return(File<Write>(path))
+}
+
+[public effects(file_write), return<Result<File<Append>, FileError>>]
+/File/openAppend([StringView] path) {
+  return(File<Append>(path))
+}

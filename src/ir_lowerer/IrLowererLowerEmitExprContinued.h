@@ -375,6 +375,52 @@
         if (fileErrorWhyCallResult == ir_lowerer::FileErrorWhyCallEmitResult::Error) {
           return false;
         }
+        const auto fileByViewResult = ir_lowerer::tryEmitFileOpenByViewCall(
+            expr,
+            localsIn,
+            [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+              return inferStructExprPath(valueExpr, valueLocals);
+            },
+            [&](int32_t &dataSlotOut, int32_t &lengthSlotOut) {
+              StructSlotLayoutInfo viewLayout;
+              if (!resolveStructSlotLayout("/std/text/view/StringView", viewLayout)) {
+                return false;
+              }
+              for (const StructSlotFieldInfo &field : viewLayout.fields) {
+                if (field.name == "data") {
+                  dataSlotOut = field.slotOffset;
+                } else if (field.name == "fieldLength") {
+                  lengthSlotOut = field.slotOffset;
+                }
+              }
+              return dataSlotOut >= 0 && lengthSlotOut >= 0;
+            },
+            [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+              return emitExpr(valueExpr, valueLocals);
+            },
+            [&]() { return allocTempLocal(); },
+            [&]() {
+              auto &imports = setupStage.outModule->hostImports;
+              for (size_t i = 0; i < imports.size(); ++i) {
+                if (imports[i].name == ir_lowerer::FileOpenByViewHostName) {
+                  return static_cast<uint64_t>(i);
+                }
+              }
+              IrHostImport open;
+              open.name = ir_lowerer::FileOpenByViewHostName;
+              open.parameters = {IrHostValueKind::U64, IrHostValueKind::U64, IrHostValueKind::I32};
+              open.returnKind = IrHostValueKind::U64;
+              imports.push_back(std::move(open));
+              return static_cast<uint64_t>(imports.size() - 1);
+            },
+            [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+            error);
+        if (fileByViewResult == ir_lowerer::FileConstructorCallEmitResult::Emitted) {
+          return true;
+        }
+        if (fileByViewResult == ir_lowerer::FileConstructorCallEmitResult::Error) {
+          return false;
+        }
         const auto fileConstructorResult = ir_lowerer::tryEmitFileConstructorCall(
             expr,
             localsIn,

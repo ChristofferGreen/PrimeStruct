@@ -3080,6 +3080,7 @@ are left unarchived.
 | TODO-6939 | /std/web and /std/acme/client write `Writer` again | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6941 | A plain float literal where an `f64` is expected keeps the bits of an `f32` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6942 | A test certificate is not exactly two days long when the clock ticks between its dates | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6943 | `File<Mode>` cannot be opened by a path built at run time | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6944 | A definition that returns an `array<T>` of structs is rejected on the VM | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6945 | `mut` array locals of structs holding a `String` share and leak their elements | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6946 | Wire the first 10 unlinked HSK 3.0 L1 grammar points into lessons, skills, items and group patterns | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |

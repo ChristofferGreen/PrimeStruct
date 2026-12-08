@@ -193,7 +193,9 @@ of sync with them.
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
-| TODO-6943 | `File<Mode>` cannot be opened by a path built at run time | ready | file-surface |
+| TODO-7063 | `File<Mode>(view)` is rejected when `/std/file` is imported | ready | file-surface |
+| TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
+| TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 
 ### Ready Now
 
@@ -242,19 +244,41 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [~] TODO-6943: `File<Mode>` cannot be opened by a path built at run time
+- [ ] TODO-7063: `File<Mode>(view)` is rejected when `/std/file` is imported
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-a7a2d0775df0312e5), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor findings (split from TODO-6433)
+  - created_at: 2026-12-08
+  - phase: File I/O (found by TODO-6943)
   - parallel_track: file-surface
-  - scope: `File<Read>(path)` and `/File/openRead(path)` take a `[string]`, a literal's handle, so a `String` path (an environment variable, a folder argument joined with a name) cannot open a file; `/std/file_path` `readAll` (TODO-6433) reads a whole file by a `StringView` path, but there is no open handle to read a byte at a time or to write. A stdlib overload `/File/openRead([StringView] path)` that returns a host call's packed handle (descriptor low, errno high, as `FileOpenRead` packs it) is refused when `/std/result` is imported: `no inferred sum variant for /std/result/Result__arity2... accepts payload` (only the builtin producers and `FileError.status`/`result<T>` are converted to the sum). Open by a `StringView` path either in the lowerer (`File<Mode>(view)` lowered to a `__pstext_file_open(path, pathCount, mode)` text host function in include/primec/runtime/VmTextHeapBody.inc, which serves the VM and the optimized C++ runtime) or by teaching the Result-sum conversion a packed host result, and keep `File<Mode>` move-only with its close on scope exit.
+  - scope: the lowerer opens `File<Mode>(path)` with a `StringView` path through the `__pstext_file_open` host function, and semantics accepts a `StringView` path, but with `import /std/file/*` the constructor-shaped call is rewritten to `/File/open_read([string] path)` (and the write/append forms) before that, so a view argument is an argument type mismatch. Route the rewrite to the `StringView` open helpers of `/std/file_path` when the argument is a view (or keep the builtin form for a view), so the constructor-shaped form takes the same path types as the open helpers.
   - acceptance:
-    - `/File/openRead(name.view())`, `openWrite` and `openAppend` with a `String` name open the file on the VM and through `optexe`, with and without `import /std/result/*`; a missing file is its `FileError` (`ENOENT`)
-    - a negative test keeps the diagnostic of a non-text path argument; docs/spec/errors-and-file-io.md (File I/O, Construction) names the accepted path types; full release gate green
-  - stop_rule: opening by a run-time path; no directory listing, streaming or new read methods.
-  - repro: `[String mut] name{stringFrom("a.txt")}` then `[File<Read>] f{/File/openRead(name.view())?}` in a `main` with `on_error<FileError, ...>`: no viable overload (the path parameter is `[string]`).
+    - `File<Read>(name.view())` with `import /std/file/*` and `import /std/file_path/*` opens the file on the VM and through `optexe`; a test covers it and a `[i32]` path still fails with `File requires string path argument` or an argument type mismatch
+  - stop_rule: the constructor-shaped form with a view path; no new open helpers.
+  - repro: `.lang-b`-style program: `import /std/file/*`, `/std/text/*`, `/std/text/view/*`; `[File<Read>] f{File<Read>(name.view())?}` for a `[String] name` in a function with `on_error<FileError, ...>`: argument type mismatch for `/File/open_read` (expected string). Without `import /std/file/*` the same line runs.
+
+- [ ] TODO-7064: `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: File I/O (found by TODO-6943)
+  - parallel_track: file-surface
+  - scope: a templated helper `/File/openRead<Path>([Path] path) { return(File<Read>(path)) }` breaks even a `string` path: the instance body's `File` call carries the namespace prefix `/File`, so the lowerer resolves `/File/File` instead of the builtin `File` and reports no lowered definition. Resolve the builtin `File` (and other builtin generic constructors) in a call whose namespace prefix is the `/File` helper namespace, the way a non-template helper body resolves it.
+  - acceptance:
+    - a templated `/File` helper calling `File<Read>(path)` lowers and opens a file on the VM; a test covers it
+  - stop_rule: the namespaced builtin `File` call in template instances.
+  - repro: add `[public effects(file_read), return<Result<File<Read>, FileError>>] /File/openText<Path>([Path] path) { return(File<Read>(path)) }` to a program importing `/std/file/*` and call `/File/openText("a.txt")?`: lowering fails on `/File/File`.
+
+- [ ] TODO-7065: Opening a `File` with `/std/result` imported fails on the VM
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: File I/O (found by TODO-6943)
+  - parallel_track: file-surface
+  - scope: with `import /std/result/*`, `Result<File<Mode>, FileError>` is the stdlib Result sum, but the lowered open helpers disagree on its form. The inlined `return(File<Read>(path))` of `/File/openRead` copies the packed open result as if it were sum storage, because `isPackedResultReturnValue` (src/ir_lowerer/IrLowererReturnShapes.cpp) infers no integer kind for the builtin `File<Mode>(path)` call. Treating that call as packed there makes the return build sum storage, but then the caller's `?` on `/File/openRead(...)` still decodes it as a packed value. Both fail with `VM error: unaligned indirect address in IR`, for a literal path and for a `StringView` path alike (also on origin/master d4ddb8442). Make the return and the `?`/binding consumers of a `File` open agree on the sum form when `/std/result` is imported.
+  - acceptance:
+    - `/File/openRead("...")?` and `/File/openRead(name.view())?` (with `/std/file_path`) open and read a file with `import /std/result/*` on the VM and through `optexe`; the `file_listing` open-by-path test gains its `/std/result` variant
+  - stop_rule: File open results under the stdlib Result sum; no other Result producers.
+  - repro: `import /std/file/*` and `import /std/result/*`; in a function with `on_error<FileError, ...>` write `[File<Read>] f{/File/openRead("README.md")?}`, then `f.readByte(b)?` and `print_line(b)`; `primevm` stops with `VM error: unaligned indirect address in IR: 3`. Without `import /std/result/*` it prints the first byte.
 
 - [ ] TODO-6940: The todo_web outline golden failed once in a full gate and passed alone
   - owner: ai

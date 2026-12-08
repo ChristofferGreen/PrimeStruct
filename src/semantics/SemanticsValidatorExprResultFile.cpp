@@ -137,7 +137,10 @@ bool TypeCheckerExprs::validateExprResultFileBuiltins(
     if (!validateExpr(params, locals, expr.args().front())) {
       return false;
     }
-    if (!isStringExpr(expr.args().front())) {
+    // A `StringView` names a path built at run time (the VM and the optimized C++ backend open it by its bytes).
+    if (!isStringExpr(expr.args().front()) &&
+        inference_.inferStructReturnPath(expr.args().front(), params, locals) !=
+            "/std/text/view/StringView") {
       return failResultFileDiagnostic("File requires string path argument");
     }
     return true;

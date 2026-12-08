@@ -891,6 +891,34 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     }
     return true;
   }
+  // `File<Mode>(view)`: `__pstext_file_open(path, pathCount, mode)` opens the file whose path is the byte range for
+  // reading (mode 0), writing (1) or appending (2) and packs the result as the `FileOpen*` instructions do: the
+  // descriptor in the low 32 bits, or the errno in the high 32 bits.
+  if (name == "__pstext_file_open") {
+    const uint64_t pathCount = args[1];
+    std::string path;
+    if (pathCount != 0) {
+      const uint8_t *first = core.byteSpan(args[0], pathCount);
+      if (first == nullptr) {
+        error = "invalid text range: " + std::to_string(pathCount) + " bytes at " + std::to_string(args[0]);
+        return false;
+      }
+      path.assign(reinterpret_cast<const char *>(first), static_cast<size_t>(pathCount));
+    }
+    const int mode = static_cast<int>(static_cast<int32_t>(args[2]));
+    const int flags = mode == 1 ? (O_WRONLY | O_CREAT | O_TRUNC)
+                      : mode == 2 ? (O_WRONLY | O_CREAT | O_APPEND)
+                                  : O_RDONLY;
+    errno = 0;
+    const int fd = path.empty() ? -1 : ::open(path.c_str(), flags, 0644);
+    if (fd < 0) {
+      const int code = path.empty() ? ENOENT : (errno != 0 ? errno : EIO);
+      result = static_cast<uint64_t>(static_cast<uint32_t>(code)) << 32;
+    } else {
+      result = static_cast<uint64_t>(static_cast<uint32_t>(fd));
+    }
+    return true;
+  }
   // A directory listing: `__pstext_dir_list(path, pathCount, destination, capacity)` writes one line per entry,
   // sorted bytewise by name, "<kind> <size> <seconds> <name>\n", into a byte region and returns the size of the whole
   // listing (nothing is written when it exceeds `capacity`, so a caller asks with a capacity of 0 first) or the negated

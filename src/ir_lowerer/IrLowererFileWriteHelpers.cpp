@@ -190,6 +190,56 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
       error);
 }
 
+FileConstructorCallEmitResult tryEmitFileOpenByViewCall(
+    const Expr &expr,
+    const LocalMap &localsIn,
+    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    const std::function<bool(int32_t &, int32_t &)> &viewFieldSlots,
+    const ExprLocalsPredicateFn &emitExpr,
+    const std::function<int32_t()> &allocTempLocal,
+    const std::function<uint64_t()> &fileOpenHostImport,
+    const EmitInstructionFn &emitInstruction,
+    std::string &error) {
+  const std::string directPath = resolveScopedExprPath(expr);
+  if (expr.isMethodCall || !(directPath == "File" || directPath == "/std/file/File") ||
+      expr.templateArgs().size() != 1 || expr.args().size() != 1 ||
+      expr.args().front().kind() == Expr::Kind::StringLiteral ||
+      !spellingNamesBuiltinGenericType("File", expr.templateArgs().size(), true)) {
+    return FileConstructorCallEmitResult::NotMatched;
+  }
+  const Expr &pathExpr = expr.args().front();
+  if (inferStructExprPath(pathExpr, localsIn) != "/std/text/view/StringView") {
+    return FileConstructorCallEmitResult::NotMatched;
+  }
+  const std::string &mode = expr.templateArgs().front();
+  const uint64_t modeCode = mode == "Read" ? 0 : mode == "Write" ? 1 : mode == "Append" ? 2 : 3;
+  if (modeCode == 3) {
+    error = "File requires Read, Write, or Append mode";
+    return FileConstructorCallEmitResult::Error;
+  }
+  int32_t dataSlot = -1;
+  int32_t lengthSlot = -1;
+  if (!viewFieldSlots(dataSlot, lengthSlot)) {
+    error = "File with a StringView path needs the fields of /std/text/view/StringView";
+    return FileConstructorCallEmitResult::Error;
+  }
+  // The view is the address of its record: read its bytes and its count from it.
+  if (!emitExpr(pathExpr, localsIn)) {
+    return FileConstructorCallEmitResult::Error;
+  }
+  const int32_t viewLocal = allocTempLocal();
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(viewLocal));
+  for (const int32_t slot : {dataSlot, lengthSlot}) {
+    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(viewLocal));
+    emitInstruction(IrOpcode::PushI64, static_cast<uint64_t>(slot) * IrSlotBytes);
+    emitInstruction(IrOpcode::AddI64, 0);
+    emitInstruction(IrOpcode::LoadIndirect, 0);
+  }
+  emitInstruction(IrOpcode::PushI32, modeCode);
+  emitInstruction(IrOpcode::CallHost, fileOpenHostImport());
+  return FileConstructorCallEmitResult::Emitted;
+}
+
 bool resolveFileWriteValueOpcode(LocalInfo::ValueKind kind, IrOpcode &opcodeOut) {
   if (kind == LocalInfo::ValueKind::Int32 || kind == LocalInfo::ValueKind::Bool) {
     opcodeOut = IrOpcode::FileWriteI32;
