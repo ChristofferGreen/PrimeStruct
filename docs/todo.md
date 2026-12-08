@@ -268,9 +268,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the namespaced builtin `File` call in template instances.
   - repro: add `[public effects(file_read), return<Result<File<Read>, FileError>>] /File/openText<Path>([Path] path) { return(File<Read>(path)) }` to a program importing `/std/file/*` and call `/File/openText("a.txt")?`: lowering fails on `/File/File`.
 
-- [ ] TODO-7065: Opening a `File` with `/std/result` imported fails on the VM
+- [~] TODO-7065: Opening a `File` with `/std/result` imported fails on the VM
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a71099fb673a2d232), 2026-12-08
   - created_at: 2026-12-08
   - phase: File I/O (found by TODO-6943)
   - parallel_track: file-surface
