@@ -14,7 +14,7 @@ IMAGE=local/stepbystep:latest
 WAIT_SECONDS=${WAIT_SECONDS:-300}
 
 docker rm -f "$NEXT" >/dev/null 2>&1
-docker run -d --name "$NEXT" --restart no --network "$NAME" -v "$HOME/hsk1-tutor/data:/data" \
+docker run -d --name "$NEXT" --restart no --network "$NAME" -v "$HOME/hsk1-tutor/data:/data" -e SECURE_COOKIES=1 \
   --label cosmos-network-name="$NAME" --label cosmos-force-network-secured=true "$IMAGE" >/dev/null || exit 1
 
 waited=0

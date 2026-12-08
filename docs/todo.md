@@ -143,7 +143,6 @@ of sync with them.
 | TODO-6954 | Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls | ready | hsk1-tutor |
 | TODO-6955 | Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard | ready | hsk1-tutor |
 | TODO-6961 | Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard) | ready | hsk1-tutor |
-| TODO-6962 | Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations) | ready | hsk1-tutor |
 | TODO-6963 | Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift | ready | hsk1-tutor |
 | TODO-6964 | Add authentic HSK 1 real-world reading artifacts (chat threads, menus, signs, schedules, receipts) across regions | ready | hsk1-tutor |
 | TODO-6967 | Add passwordless cross-device sync code (and QR link) so learners can seamlessly switch phone and desktop | ready | hsk1-tutor |
@@ -246,7 +245,7 @@ of sync with them.
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
-- HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code), and engineering hardening (`TODO-6961` `app.view`/stroke cache/no export polling/async save/`fsrs_log` guard; `TODO-6962` HTTP security; `TODO-6963` native engine/route tests & validator speed/consolidation). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
+- HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code), and engineering hardening (`TODO-6961` `app.view`/stroke cache/no export polling/async save/`fsrs_log` guard; `TODO-6963` native engine/route tests & validator speed/consolidation). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
 
 ### Execution Queue
 
@@ -672,20 +671,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `fsrs_log` returns a finite sentinel on non-positive inputs instead of looping
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: read-lock migration, stroke cache, export-polling fix, and `fsrs_log` guard only.
-
-- [~] TODO-6962: Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations)
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-b (worktree-agent-a22a9ca39176cf802), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor reliability & production quality
-  - parallel_track: hsk1-tutor
-  - scope: close production web security gaps in `examples/apps/hsk1_tutor/main.prime` and `deploy/`: (1) add a `SECURE_COOKIES` env var (enabled in `deploy/` production docs/config) so `sid` and `learner` cookies carry `; Secure` behind TLS reverse proxies; (2) write learner state files with `secret: true` (`0600`) in `save_learner` (`main.prime:110`); (3) emit `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: same-origin` on HTML responses; (4) ensure state-mutating actions (`/group` start, `/story` open, `/tutor` session start) do not mutate durable learner state on cross-site top-level `GET` navigations (or use explicit `POST` forms / `Sec-Fetch-Site` check) and validate redirect query/fragment parameters in `/map` and `/story/lookup`.
-  - acceptance:
-    - `SECURE_COOKIES=1` sets `; Secure` on both `sid` and `learner` cookies, state files are created `0600`, and HTML responses carry the security headers
-    - cross-site `GET` requests cannot mutate learner state and redirect parameters are strictly validated
-    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
-  - stop_rule: cookie flags, file permissions, response headers, and `GET`-mutation hardening only.
 
 - [ ] TODO-6963: Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift
   - owner: ai

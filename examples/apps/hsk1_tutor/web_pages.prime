@@ -988,6 +988,19 @@ write_limits_note([/std/html/Writer mut] page) {
   page.endElement("section")
 }
 
+// The page a link from another site gets instead of a page that would change the learner's progress (TODO-6962): nothing
+// has happened yet, and Continue opens `target` (the same address, now from this site).
+[String effects(heap_alloc)]
+cross_site_page([Learner] learner, [i64] day, [StringView] target) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Continue", Place.none, due_count(learner, day), false)
+  text_tag(page, "h1", "", "Continue to StepByStep")
+  text_tag(page, "p", "muted", "This link came from another site, so nothing has changed yet. Continue if you meant to open it.")
+  link_tag(page, target, "btn", "Continue")
+  layout_end(page)
+  return(page.out)
+}
+
 // One-click restore of the copy of the state that the script keeps in this browser's localStorage (TODO-6960): a form,
 // hidden until the script (web_script.prime) finds a valid copy, fills its field with it and shows it. It posts to
 // /import like the paste box, so the copy is checked the same way.

@@ -96,6 +96,14 @@ that fails this way in front of the proxy.
 | `WORKERS` | worker threads, `0` is one per processor | `0` |
 | `DATA_DIR` | folder for the state files, created if missing | `state` (`/data` in the image) |
 | `COURSE_DIR` | folder of the ten course JSON files | `examples/apps/hsk1_tutor/course` (`/course` in the image) |
+| `SECURE_COOKIES` | `1` adds `Secure` to the `sid` and `learner` cookies, so the browser sends them over HTTPS only; set it whenever the site is served through an HTTPS proxy (`swap.sh` does) | off |
+
+Security: the learners' state files are written readable by their owner only (`0600`, in a `DATA_DIR` the program
+creates as `0700`). Every HTML page carries `Content-Security-Policy` (scripts and stylesheets from the site itself only;
+`style` attributes are allowed), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and
+`Referrer-Policy: same-origin`. A link from another site (`Sec-Fetch-Site: cross-site` or `same-site`) to `/tutor`,
+`/story` or `/group` gets a page with a Continue link and changes nothing; the program has no TLS of its own, so behind
+the proxy run it with `SECURE_COOKIES=1`.
 
 Editing the course is editing those files and restarting. At startup the program reads `course.json`, `vocabulary.json`,
 `lessons.json`, `points.json`, `items_sound.json`, `items_sentence.json`, `items_location.json`, `items_reading.json`,
