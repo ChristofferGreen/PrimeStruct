@@ -584,9 +584,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-6984: The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京)
+- [~] TODO-6984: The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京)
   - owner: ai
   - status: ready
+  - claimed_by: sbs-a (worktree agent-aa344d1a7a0990f16), 2026-12-08
   - created_at: 2026-12-08
   - phase: HSK 1 tutor grading (found writing the TODO-6951 conversations)
   - parallel_track: hsk1-tutor
