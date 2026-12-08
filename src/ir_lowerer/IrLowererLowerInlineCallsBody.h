@@ -727,6 +727,36 @@
               [&](const Expr &candidate) {
                 return stateOut.isBuiltinVectorElementPlace(candidate, callerLocals);
               });
+      // An `array<T>` parameter reads struct elements by their slots; a `copy` one owns a copy of the caller's array.
+      if (const auto arrayIt = calleeLocals.find(param.name());
+          arrayIt != calleeLocals.end() && arrayIt->second.kind == LocalInfo::Kind::Array &&
+          !arrayIt->second.isArgsPack) {
+        ir_lowerer::applyArrayParameterElementInfo(
+            arrayIt->second,
+            param,
+            [&](const std::string &typeName,
+                const std::string &namespacePrefix,
+                std::string &pathOut) {
+              return resolveStructTypeName(typeName, namespacePrefix, pathOut);
+            },
+            [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
+              return resolveStructSlotLayout(path, layoutOut);
+            },
+            [&](const std::string &path) { return setupStage.defMap.count(path) != 0; });
+        if (argExpr != nullptr && !fileScopeStack.empty() &&
+            ir_lowerer::parameterHasTransform(param, "copy")) {
+          ir_lowerer::bindArrayCopyParameter(
+              arrayIt->second,
+              *argExpr,
+              callerLocals,
+              temporaryArg,
+              resolveDefinitionCall,
+              function.instructions,
+              [&]() { return allocTempLocal(); },
+              setupStage);
+          continue;
+        }
+      }
       // A builtin `vector<T>` `copy` parameter gets a buffer of its own, except from a fresh vector
       // (a constructor or a call returning one) or `move(x)`, which the callee takes over; a fresh vector passed
       // to a read-only parameter belongs to the callee too. The callee's scope frees it

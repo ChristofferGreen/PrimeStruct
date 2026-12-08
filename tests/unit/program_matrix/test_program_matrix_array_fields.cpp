@@ -167,6 +167,33 @@ first_bag_values([vector<Bag>] bags) {
   return(bags[0].values)
 }
 
+first_slot_id([array<Slot> copy] src) {
+  return(src[0].id + src.count())
+}
+
+[effects(heap_alloc)]
+bump_slots([array<Slot> copy mut] src) {
+  src[0].id = 40
+  return(src[0].id)
+}
+
+[effects(heap_alloc)]
+bump_numbers([array<i32> copy mut] src) {
+  src[0] = 40
+  return(src[0])
+}
+
+[effects(heap_alloc)]
+first_note_text([array<Note> copy] src) {
+  return(src[0].text.count() + src.count())
+}
+
+[effects(heap_alloc)]
+rewrite_note([array<Note> copy mut] src) {
+  src[0].text = stringFrom("x")
+  return(src[0].text.count())
+}
+
 [effects(heap_alloc)]
 sum_bag([Bag] bag) {
   return(bag.values[0] + bag.values[1] + bag.values.count())
@@ -678,6 +705,27 @@ TEST_CASE("assigning an array local of structs holding Strings replaces its elem
     print_line(a[0].text.count())
 )",
                  "4\n5\n2\n9\n2\n5\n1\n1\n2\n");
+}
+
+// A `copy` parameter of an array owns a copy of the caller's array: a write through it never reaches the caller, the
+// copied elements run their copy code, and the callee's scope end destroys them and frees the buffer. A temporary
+// argument is the callee's as it is.
+
+TEST_CASE("a copy parameter of an array of structs owns a copy of the caller's array") {
+  runNoteProgram("array_copy_parameters",
+                 R"(
+    [array<Slot> mut] slots{array<Slot>{Slot{[id] 5}, Slot{}}}
+    print_line(first_slot_id(slots))
+    print_line(bump_slots(slots) + slots[0].id)
+    print_line(first_slot_id(dup_slots(slots)) + first_slot_id(array<Slot>{Slot{[id] 3}}))
+    [array<i32> mut] numbers{array<i32>{6}}
+    print_line(bump_numbers(numbers) + numbers[0])
+    [array<Note> mut] notes{array<Note>{Note{[text] stringFrom("abcdefgh")}}}
+    print_line(first_note_text(notes))
+    print_line(rewrite_note(notes) + notes[0].text.count())
+    print_line(first_note_text(array<Note>{Note{[text] stringFrom("abc")}, Note{}}))
+)",
+                 "7\n45\n56\n46\n9\n9\n5\n");
 }
 
 // A struct built or returned inside an expression and only read through a field lives to the end of the statement

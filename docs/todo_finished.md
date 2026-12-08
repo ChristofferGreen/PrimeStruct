@@ -3097,6 +3097,7 @@ are left unarchived.
 | TODO-6990 | Load the script on the story page so a word tap is a background post | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6991 | Remove the stray tracked copy docs/todo_archive/2026-12.md-e | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6992 | The pinyin guide said the app writes dictionary tones while the word list writes 不 and 一 changed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6996 | A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 
 <!-- INDEX-END -->
 

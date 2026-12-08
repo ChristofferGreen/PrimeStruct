@@ -2,7 +2,11 @@
 
 #include "primec/ir_lowerer/IrLowererFlowHelpers.h"
 #include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
+#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
 #include "primec/ir_lowerer/IrLowererReturnedArray.h"
+#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "primec/support/CollectionHelperNames.h"
+#include "primec/support/TypeText.h"
 
 namespace primec::ir_lowerer {
 
@@ -396,6 +400,66 @@ void bindOwnedArrayLocal(
   }
   setupStage.dropEntries.push_back(std::move(entry));
   setupStage.fileScopeStack.back().push_back(-static_cast<int32_t>(setupStage.dropEntries.size()));
+}
+
+void applyArrayParameterElementInfo(
+    LocalInfo &info,
+    const Expr &param,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
+    const std::function<bool(const std::string &)> &hasDefinition) {
+  if (info.kind != LocalInfo::Kind::Array || info.isArgsPack ||
+      info.valueKind != LocalInfo::ValueKind::Unknown || info.structFieldCount != 0 ||
+      (!info.structTypeName.empty() && !isCollectionVectorTypeText(info.structTypeName))) {
+    return;
+  }
+  const std::string_view arrayTypeName =
+      collection_helpers::formatCollectionFamily(collection_helpers::CollectionFamily::Array)
+          .substr(1);
+  for (const Transform &transform : param.transforms()) {
+    if (transform.templateArgs.size() != 1 ||
+        normalizeCollectionBindingTypeName(transform.name) != arrayTypeName) {
+      continue;
+    }
+    std::string elementPath;
+    StructSlotLayoutInfo elementLayout;
+    if (!resolveStructTypeName(trimTemplateTypeText(transform.templateArgs.front()),
+                               param.namespacePrefix(),
+                               elementPath) ||
+        !resolveLayout(elementPath, elementLayout) || elementLayout.totalSlots <= 0) {
+      return;
+    }
+    info.structTypeName.clear();
+    info.vectorStructElementSlotCount = elementLayout.totalSlots;
+    info.arrayStructElementsArePlain =
+        !arrayElementNeedsLifecycleCode(elementPath, resolveLayout, hasDefinition);
+    info.arrayElementLifecyclePath = info.arrayStructElementsArePlain ? std::string{} : elementPath;
+    return;
+  }
+}
+
+void bindArrayCopyParameter(
+    LocalInfo &info,
+    const Expr &arg,
+    const LocalMap &callerLocals,
+    bool isTemporaryArgument,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    std::vector<IrInstruction> &instructions,
+    const Int32ProviderFn &allocTempLocal,
+    LowerSetupStageState &setupStage) {
+  // The copy is the callee's own, as a `mut` binding from a place is; a read-only `copy` parameter still owns it.
+  LocalInfo owned = info;
+  owned.isMutable = true;
+  bindOwnedArrayLocal(owned,
+                      arg,
+                      callerLocals,
+                      isTemporaryArgument,
+                      resolveDefinitionCall,
+                      instructions,
+                      allocTempLocal,
+                      setupStage);
+  info.dropFlagLocal = owned.dropFlagLocal;
 }
 
 } // namespace primec::ir_lowerer

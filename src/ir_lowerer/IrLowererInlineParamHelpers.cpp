@@ -545,8 +545,11 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
     }
 
     // Uniform-field structs lower as array handles; a copy parameter still gets struct storage.
+    // An `array<T>` of structs names the collection record of its element type, not a struct: it binds like any array
+    // (the callee's body copies a `copy` parameter, `bindArrayCopyParameter`).
     const bool isCopiedStructArray = isCopyParam && paramInfo.kind == LocalInfo::Kind::Array &&
-                                     !paramInfo.structTypeName.empty();
+                                     !paramInfo.structTypeName.empty() &&
+                                     !isCollectionVectorTypeText(paramInfo.structTypeName);
     if (orderedArg != nullptr && orderedArg->kind() == Expr::Kind::Name && !isCopiedStructArray &&
         isDirectSequentialHandle(paramInfo)) {
       auto argIt = callerLocals.find(orderedArg->name());

@@ -391,7 +391,7 @@ addPrimeStructManagedDoctestSuite(
   TARGET PrimeStruct_semantics_tests
   TIMEOUT 30
   LABEL "parallel-safe"
-  TOTAL_CASES 29
+  TOTAL_CASES 30
   CASES_PER_SHARD 3
 )
 

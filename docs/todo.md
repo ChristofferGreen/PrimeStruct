@@ -150,7 +150,6 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6997 | A definition cannot return an `array<T>` of structs that own a `String` | ready | array-values |
-| TODO-6996 | A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch | ready | array-values |
 | TODO-7003 | A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call | ready | vm-structs |
 | TODO-7004 | A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
@@ -1235,20 +1234,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the program-matrix cases and stdlib code that copy arrays declare the effect
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
-
-- [~] TODO-6996: A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a12f37867bed3914f), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: Found while implementing TODO-6945 (array local element lifecycle)
-  - parallel_track: array-values
-  - scope: A definition taking `[array<Slot> copy] src` stops lowering at the call with `VM lowering error: struct parameter type mismatch: expected /std/collections/vector/Vector__t..., got <unknown>`; `[array<i32> copy]` works. Semantics asks for `[T copy]` when a borrowed array of structs that own a `String` is assigned to a `mut` array, so that suggestion cannot be followed either. A `copy` array parameter of structs should receive its own copy of the caller's array (elements copied with their copy helpers) and destroy it at the end of the call.
-  - acceptance:
-    - the repro prints 6 and 5 on the VM, native and optexe
-    - a program-matrix case covers a `copy` parameter of plain structs and of structs holding a `String`, with the live heap blocks and string heap back to their start
-  - stop_rule: `copy` parameters of arrays of structs.
-  - repro: `[struct] Slot { [i32 mut] id{1} [i32] weight{2} }`, `first_id([array<Slot> copy] src) { return(src[0].id) }`, `first_number([array<i32> copy] src) { return(src[0]) }`, `main` with `effects(heap_alloc, io_out)`: `[array<Slot> mut] a{array<Slot>{Slot{[id] 5}}}`, `[array<i32> mut] n{array<i32>{6}}`, `print_line(first_number(n))`, `print_line(first_id(a))` with `primec --emit=vm`.
 
 - [~] TODO-6997: A definition cannot return an `array<T>` of structs that own a `String`
   - owner: ai

@@ -15,6 +15,7 @@
 #include "primec/ir_lowerer/IrLowererLowerInlineCallGpuLocalsStep.h"
 #include "primec/ir_lowerer/IrLowererLowerInlineCallReturnValueStep.h"
 #include "primec/ir_lowerer/IrLowererLowerInlineCallStatementStep.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayLocal.h"
 #include "IrLowererRecursionAnalysis.h"
 #include "IrLowererRequirementContractHelpers.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"

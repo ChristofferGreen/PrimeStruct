@@ -1324,4 +1324,30 @@ main() {
   CHECK(error.empty());
 }
 
+TEST_CASE("an element of a read-only copy parameter of an array of structs cannot be assigned") {
+  const std::string source = R"(
+[struct]
+Slot() {
+  [i32 mut] id{1}
+  [i32] weight{2}
+}
+
+set_first([array<Slot> copy] src) {
+  src[0].id = 9
+  return(src[0].id)
+}
+
+[effects(heap_alloc)]
+main() {
+  [array<Slot> mut] a{array<Slot>{Slot{[id] 5}}}
+  return(set_first(a))
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK(error.find("assign target must be a mutable binding: src[...].id (src is a read-only "
+                   "parameter; take it as a "
+                   "[T copy mut] parameter)") != std::string::npos);
+}
+
 TEST_SUITE_END();

@@ -33,6 +33,30 @@ void bindOwnedArrayLocal(
     const Int32ProviderFn &allocTempLocal,
     LowerSetupStageState &setupStage);
 
+// Gives the local of an `array<T>` parameter `param` of struct elements what an array local of them has: the slots
+// of an element and whether its copy or destroy runs code (`arrayElementLifecyclePath`), instead of the collection
+// record its type names. Does nothing for another parameter.
+void applyArrayParameterElementInfo(
+    LocalInfo &info,
+    const Expr &param,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
+    const std::function<bool(const std::string &)> &hasDefinition);
+
+// A `copy` parameter of type `array<T>` (`info` its local, holding the pointer to the argument `arg`): the callee's
+// body owns a copy of the caller's array, made as for a `mut` array local bound from `arg` (bindOwnedArrayLocal), and
+// its scope end destroys the copied elements and frees the buffer. A temporary argument is the callee's as it is.
+void bindArrayCopyParameter(
+    LocalInfo &info,
+    const Expr &arg,
+    const LocalMap &callerLocals,
+    bool isTemporaryArgument,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    std::vector<IrInstruction> &instructions,
+    const Int32ProviderFn &allocTempLocal,
+    LowerSetupStageState &setupStage);
+
 // Slots per element of an `array<T>` local that can own a copy of its elements: 1 for a scalar `T`, the struct's
 // slot count for a struct `T` (its copy and destroy code, if any, runs per element: `arrayElementLifecyclePath`),
 // 0 for any other local.
