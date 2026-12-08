@@ -104,7 +104,19 @@ creates as `0700`). Every HTML page carries `Content-Security-Policy` (scripts a
 `style` attributes are allowed), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and
 `Referrer-Policy: same-origin`. A link from another site (`Sec-Fetch-Site: cross-site` or `same-site`) to `/tutor`,
 `/story` or `/group` gets a page with a Continue link and changes nothing; the program has no TLS of its own, so behind
-the proxy run it with `SECURE_COOKIES=1`.
+the proxy run it with `SECURE_COOKIES=1`. Every answer the program writes itself (pages, `/static/*`, `/export.json`)
+also carries `X-Content-Type-Options: nosniff` and `Strict-Transport-Security: max-age=31536000; includeSubDomains`,
+which a browser ignores over plain HTTP.
+
+Cosmos proxy (TODO-7016): by default Cosmos deletes the `Content-Security-Policy`, `Strict-Transport-Security`,
+`X-Content-Type-Options`, `X-XSS-Protection` and CORS headers of the program's answers and sets its own, so a browser
+gets `Content-Security-Policy: frame-ancestors 'self'` instead of the program's policy. The route setting that stops
+this is `DisableHeaderHardening` (`"DisableHeaderHardening": true` in the `StepByStep` entry of
+`HTTPConfig.ProxyConfig.Routes` in `/var/lib/cosmos/cosmos.config.json`; the route form of Cosmos 0.24 has no box for
+it, so edit the file and restart the `cosmos-server` container). With it on, Cosmos adds none of those headers for the
+route and the program's own arrive unchanged; the program sends all of them but the obsolete `X-XSS-Protection` and
+needs no CORS. Check with `curl -s -D - -o /dev/null https://stepbystep.heuristics.art/`: the policy must hold
+`script-src 'self'`.
 
 Editing the course is editing those files and restarting. At startup the program reads `course.json`, `vocabulary.json`,
 `lessons.json`, `points.json`, `items_sound.json`, `items_sentence.json`, `items_location.json`, `items_reading.json`,

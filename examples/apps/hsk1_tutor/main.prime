@@ -265,10 +265,26 @@ prepare([HskApp] app, [Reference<Learner> mut] learner, [Request] request, [Refe
 [effects(heap_alloc)]
 send_html([Reference<Response>] response, [String] page) {
   response.header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
-  response.header("X-Content-Type-Options", "nosniff")
   response.header("X-Frame-Options", "DENY")
   response.header("Referrer-Policy", "same-origin")
+  harden(response)
   response.html(page)
+}
+
+// The headers of every answer this file writes, pages and files alike (TODO-7016): no MIME sniffing, and HTTPS only
+// for a year. The proxy used to add both; with its header hardening off for this route (deploy/README.md) they must
+// come from here. A browser ignores Strict-Transport-Security on plain HTTP, so a local run is unaffected.
+[effects(heap_alloc)]
+harden([Reference<Response>] response) {
+  response.header("X-Content-Type-Options", "nosniff")
+  response.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+}
+
+// A stylesheet, script, JSON or plain-text answer with the headers of `harden`.
+[effects(heap_alloc)]
+send_text([Reference<Response>] response, [StringView] text, [StringView] type) {
+  harden(response)
+  response.text(text, type)
 }
 
 // Whether the browser says a request comes from another site (`Sec-Fetch-Site: cross-site`, or `same-site` for another
@@ -384,7 +400,7 @@ gate_for([HskApp] app, [Learner] learner) {
 [effects(heap_alloc)]
 serve_style([Reference<Response>] response) {
   response.header("Cache-Control", "no-cache")
-  response.text(stylesheet_text().view(), "text/css; charset=utf-8")
+  send_text(response, stylesheet_text().view(), "text/css; charset=utf-8")
 }
 
 // The page after an answer: when the answer closed its question, the next question follows the feedback in the same page.
@@ -619,7 +635,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     }
     save_learner(app, learner)
     if(request.formParam("quiet").count() > 0) {
-      response.text("ok", "text/plain; charset=utf-8")
+      send_text(response, "ok", "text/plain; charset=utf-8")
       return()
     }
     send_page(response, learner, tutor_view(app.course, learner, TutorTurn{}, TutorTurn{}))
@@ -1199,12 +1215,12 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     if(slot >= 0) {
       [Reference<Learner>] held{app.sessions.read(slot)}
       if(held.skills.count() > 0 && !sync_stale(app.sync, held)) {
-        response.text(export_state(held, app.course).view(), "application/json")
+        send_text(response, export_state(held, app.course).view(), "application/json")
         return()
       }
     }
     [Learner] learner{saved_learner(app, request)}
-    response.text(export_state(learner, app.course).view(), "application/json")
+    send_text(response, export_state(learner, app.course).view(), "application/json")
   })
   app.post("/import", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -1233,7 +1249,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
   app.post("/sync/new", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     if(sync_foreign_post(request)) {
       response.status = 403
-      response.text("Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
+      send_text(response, "Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
       return()
     }
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -1258,7 +1274,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
   app.post("/sync/cancel", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     if(sync_foreign_post(request)) {
       response.status = 403
-      response.text("Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
+      send_text(response, "Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
       return()
     }
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -1272,7 +1288,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
   app.post("/sync/redeem", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     if(sync_foreign_post(request)) {
       response.status = 403
-      response.text("Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
+      send_text(response, "Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
       return()
     }
     [i64] now{wallSeconds()}
@@ -1367,7 +1383,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
   })
   app.view("/static/app.js", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     response.header("Cache-Control", "no-cache")
-    response.text(script_text().view(), "text/javascript; charset=utf-8")
+    send_text(response, script_text().view(), "text/javascript; charset=utf-8")
   })
   app.view("/images/:name", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     serve_image(response, app.courseDir.view(), request.pathParam("name"))
@@ -1379,7 +1395,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
   })
   app.view("/static/strokes.js", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     response.header("Cache-Control", "no-cache")
-    response.text(strokes_script_text().view(), "text/javascript; charset=utf-8")
+    send_text(response, strokes_script_text().view(), "text/javascript; charset=utf-8")
   })
   // One word's introduction page (the Words page links it); it reads the course only, so no session is opened.
   app.view("/word", []([HskApp] app, [Request] request, [Reference<Response>] response) {
@@ -1464,7 +1480,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     response.redirect("/#here")
   })
   app.view("/healthz", []([HskApp] app, [Request] request, [Reference<Response>] response) {
-    response.text("ok", "text/plain; charset=utf-8")
+    send_text(response, "ok", "text/plain; charset=utf-8")
   })
   return(app)
 }
