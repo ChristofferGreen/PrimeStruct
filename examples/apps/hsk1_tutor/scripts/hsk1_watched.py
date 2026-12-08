@@ -4,7 +4,9 @@ check_hsk1_routes.py).
 A line goes to the descriptor in PRIMESTRUCT_BEAT_FD (docs/TestWatchdog.md) before each command and, while the command
 runs, whenever its process used more CPU time since the last look (once a second at most), as SystemProcessRunner does
 for the clang++ step of primec: a clang++ compile of the app's C++ is one silent unit that a loaded gate can stretch past
-the silence limit, and a child that stopped working gets no beat, so the watchdog still catches it.
+the silence limit, and a child that stopped working gets no beat, so the watchdog still catches it. The CPU time of the
+command's descendants counts too (TODO-7026): clang++ is a driver that compiles in a `clang -cc1` child, and while only
+the driver was measured a loaded gate saw no beat for 180 s in the middle of the app's compile.
 """
 import ctypes
 import ctypes.util
@@ -42,6 +44,36 @@ def cpu_time(pid):
         return None
 
 
+def child_pids(pid):
+    """The pids of the children of process pid (empty when they cannot be read)."""
+    if sys.platform == "darwin":
+        global _libproc
+        if _libproc is None:
+            _libproc = ctypes.CDLL(ctypes.util.find_library("proc") or "/usr/lib/libproc.dylib")
+        buffer = (ctypes.c_int * 1024)()
+        count = _libproc.proc_listchildpids(ctypes.c_int(pid), buffer, ctypes.sizeof(buffer))
+        return [child for child in buffer[:max(count, 0)] if child > 0]
+    children = []
+    for task in pathlib.Path(f"/proc/{pid}/task").glob("*/children"):
+        try:
+            children += [int(child) for child in task.read_text().split()]
+        except (OSError, ValueError):
+            pass
+    return children
+
+
+def tree_cpu_times(pid):
+    """The CPU time (cpu_time) of process pid and of each of its descendants that can be read, by pid."""
+    times, pending = {}, [pid]
+    while pending and len(times) < 256:
+        current = pending.pop()
+        used = cpu_time(current)
+        if used is not None:
+            times[current] = used
+        pending += child_pids(current)
+    return times
+
+
 def beat(text):
     fd = os.environ.get("PRIMESTRUCT_BEAT_FD")
     if fd:
@@ -57,16 +89,16 @@ def run(command, capture=False, env=None, cwd=None):
     beat("command: " + " ".join(command)[:180])
     pipe = subprocess.PIPE if capture else None
     with subprocess.Popen(command, stdout=pipe, stderr=pipe, text=True, env=env, cwd=cwd) as process:
-        last = cpu_time(process.pid) or 0
+        last = tree_cpu_times(process.pid)
         while True:
             try:
                 out, err = process.communicate(timeout=1)
                 break
             except subprocess.TimeoutExpired:
-                used = cpu_time(process.pid)
-                if used is not None and used > last:
-                    last = used
+                used = tree_cpu_times(process.pid)
+                if any(time > last.get(pid, 0) for pid, time in used.items()):
                     beat(pathlib.Path(command[0]).name + " is running")
+                last = used
     return subprocess.CompletedProcess(command, process.returncode, out, err)
 
 
