@@ -324,7 +324,8 @@
   and destroys nothing. A `soa<T>` local initialized by `soa<T>{}`, `take(slot)` or a call whose result type is
   declared `soa<T>` owns it too: its column is destroyed when its scope ends, and a discarded call result of that
   type is destroyed at the end of its statement; a binding of a soa place, a `soa<T>` parameter and a
-  `Reference<soa<T>>` are views. A local, a parameter and the stdlib soa helpers name one record for `soa<T>`, the
+  `Reference<soa<T>>` are views; `count` through a `Reference<soa<T>>` (also one borrowed from a soa slot) or a
+  dereferenced `Pointer<soa<T>>` reads the column's count. A local, a parameter and the stdlib soa helpers name one record for `soa<T>`, the
   stdlib `SoaVector<T>` specialization, also for an element type named inside a namespace. A builtin `vector<T>` field of a struct (including a closure's by-value capture and the
   closure a `Function` box holds) owns its buffer too: destroying the struct destroys the field's elements and frees
   the buffer. A move hands the buffer over without a second owner, and a record that does not own its buffer (a view,

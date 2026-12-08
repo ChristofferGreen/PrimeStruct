@@ -658,6 +658,61 @@ main() {
   runSlotProgram("soa_namespaced_element", source, "206 0h", false);
 }
 
+// `count` through a `Reference<soa<T>>`, a dereferenced `Pointer<soa<T>>` and a `Reference` borrowed from a soa slot
+// reads the column's count, as the soa local does; a `Reference<vector<T>>` keeps the vector's.
+TEST_CASE("count reads a soa through a reference or a pointer") {
+  const std::string source = R"(
+import /std/text/*
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0}
+}
+
+[effects(heap_alloc), soa<Particle>]
+make_particles() {
+  [soa<Particle> mut] out{soa<Particle>{}}
+  out.push(Particle{1})
+  out.push(Particle{2})
+  out.push(Particle{3})
+  return(out)
+}
+
+[effects(heap_alloc)]
+vector_reference_count() {
+  [vector<i32> mut] numbers{vector<i32>{4, 5}}
+  [Reference<vector<i32>>] numbersRef{location(numbers)}
+  return(count(numbersRef))
+}
+
+[unsafe effects(heap_alloc, io_out)]
+main() {
+  [i32] start{heapLiveBlocks()}
+  if(true) {
+    [soa<Particle> mut] owner{make_particles()}
+    [Reference<soa<Particle>>] stored{location(owner)}
+    print_line(count(stored))
+    [Pointer<soa<Particle>>] pointer{location(owner)}
+    print_line(count(dereference(pointer)))
+    [Pointer<uninitialized<soa<Particle>>> mut] slot{/std/intrinsics/memory/alloc<uninitialized<soa<Particle>>>(1)}
+    init(*slot, make_particles())
+    [Reference<soa<Particle>>] borrowed{borrow(*slot)}
+    print_line(count(borrowed))
+    [Particle] third{get(borrowed, 2)}
+    print_line(third.x)
+    drop(*slot)
+    /std/intrinsics/memory/free(slot)
+  }
+  print_line(vector_reference_count())
+  print_line(heapLiveBlocks() - start)
+  return(0)
+}
+)";
+  runSlotProgram("soa_count_through_reference", source, "3 3 3 3 2 0h", false);
+}
+
 // `Mutex<map<i32, i32>>` owns the table in a map slot: the handle's copies share it, and its last destroy frees both
 // buffers, the slot and the control cell.
 TEST_CASE("a Mutex of a map owns the table in a slot") {

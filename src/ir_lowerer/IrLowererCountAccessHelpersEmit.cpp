@@ -44,6 +44,28 @@ bool isDereferencedVectorRecordTarget(const Expr &target) {
          target.args().size() == 1;
 }
 
+// A `Reference<soa<T>>` or `Pointer<soa<T>>` local: it holds the address of a stdlib soa record, whose count is the
+// column's, two slots in (after the record header and the column header).
+bool isSoaRecordAddressLocal(const LocalInfo &info) {
+  static const std::string soaRecordPrefix = soa_paths::collectionPath(
+      soa_paths::publicSoaFolder(), soa_paths::soaBackingTypeName() + "__");
+  return (info.kind == LocalInfo::Kind::Reference || info.kind == LocalInfo::Kind::Pointer) &&
+         info.structTypeName.rfind(soaRecordPrefix, 0) == 0;
+}
+
+// The local `target` names, or the one `dereference(target)` reads through, when it holds a soa record's address.
+const LocalInfo *soaRecordAddressLocal(const Expr &target, const LocalMap &locals) {
+  const Expr *name = &target;
+  if (isDereferencedVectorRecordTarget(target)) {
+    name = &target.args().front();
+  }
+  if (name->kind() != Expr::Kind::Name) {
+    return nullptr;
+  }
+  const auto it = locals.find(name->name());
+  return it != locals.end() && isSoaRecordAddressLocal(it->second) ? &it->second : nullptr;
+}
+
 } // namespace
 
 CountAccessCallEmitResult tryEmitCountAccessCall(
@@ -317,6 +339,13 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return emitExpr(target, localsIn);
   };
   const auto emitDynamicVectorCount = [&](const Expr &target) {
+    if (const LocalInfo *soaAddress = soaRecordAddressLocal(target, localsIn)) {
+      emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(soaAddress->index));
+      emitInstruction(IrOpcode::PushI64, 2ull * IrSlotBytes);
+      emitInstruction(IrOpcode::AddI64, 0);
+      emitInstruction(IrOpcode::LoadIndirect, 0);
+      return true;
+    }
     if (target.kind() == Expr::Kind::Name) {
       auto it = localsIn.find(target.name());
       if (it != localsIn.end() && !it->second.isArgsPack) {

@@ -162,7 +162,6 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-6350 | `count` of a `Reference<soa<T>>` reads the record header | ready | soa-lifecycle |
 | TODO-6351 | A `Reference<soa<T>>` parameter does not match the stdlib helpers' `SoaVector<T>` | ready | soa-lifecycle |
 | TODO-7026 | A `soa<T>` field of a struct counts wrong and leaks its column | ready | soa-lifecycle |
 | TODO-7027 | `get` on a second `soa<T>` element type resolves to the first one's specialization | ready | soa-lifecycle |
@@ -938,20 +937,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - or twenty consecutive release gates pass with no kill, then this leaf is closed as not reproducible
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
-
-- [~] TODO-6350: `count` of a `Reference<soa<T>>` reads the record header
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
-  - created_at: 2026-12-01
-  - phase: Value lifecycle (found with the map and soa slot leaf)
-  - parallel_track: soa-lifecycle
-  - scope: `count(r)` of `[Reference<soa<Particle>>] r{location(owner)}` loads the first slot of the record (the header, the slot count minus one, 5 for the six-slot `SoaVector`) where the local `owner` itself gives the count at slot 2. `emitDynamicVectorCount` (src/ir_lowerer/IrLowererCountAccessHelpersEmit.cpp) takes slot 2 only for a local whose struct path is the soa backing type; a `Reference` or `Pointer` local with the raw-hash path (see TODO-6349) falls through to the generic vector read. `get(r, i)` through the same reference reads the right element.
-  - acceptance:
-    - the repro prints 3 on the VM, `optexe` and native; a `Pointer<soa<T>>` local and a `Reference<soa<T>>` borrowed from a slot (`borrow(*slot)`) count right too
-    - full release gate green
-  - stop_rule: the count of a borrowed or pointed-to soa value.
-  - repro: `primec --emit=vm` of a program that builds a `soa<Particle>` of three pushes in `owner`, takes `[Reference<soa<Particle>>] stored{location(owner)}` and prints `count(stored)`: it prints 5.
 
 - [~] TODO-6351: A `Reference<soa<T>>` parameter does not match the stdlib helpers' `SoaVector<T>`
   - owner: ai
