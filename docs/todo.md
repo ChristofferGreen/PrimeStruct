@@ -257,9 +257,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the constructor-shaped form with a view path; no new open helpers.
   - repro: `.lang-b`-style program: `import /std/file/*`, `/std/text/*`, `/std/text/view/*`; `[File<Read>] f{File<Read>(name.view())?}` for a `[String] name` in a function with `on_error<FileError, ...>`: argument type mismatch for `/File/open_read` (expected string). Without `import /std/file/*` the same line runs.
 
-- [ ] TODO-7064: `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered
+- [~] TODO-7064: `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a71099fb673a2d232), 2026-12-08
   - created_at: 2026-12-08
   - phase: File I/O (found by TODO-6943)
   - parallel_track: file-surface
