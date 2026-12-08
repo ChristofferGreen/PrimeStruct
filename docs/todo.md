@@ -146,7 +146,6 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
-| TODO-7043 | Assigning a `string` to a `String` field is a type mismatch | ready | string-literal-locals |
 | TODO-7048 | A `Function` call does not check the effects its lambda states | ready | lambda-effects |
 | TODO-7053 | With the collections import a bare `at(m, k)` ignores a user root `at` taking the map | ready | map-reference-reads |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
@@ -662,20 +661,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - every rewritten app still builds (`--emit=optexe`) and its existing tests pass (focused ctest cases, not the full suite: the owner's machine is slow)
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
-
-- [~] TODO-7043: Assigning a `string` to a `String` field is a type mismatch
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a7a2d0775df0312e5), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Language surface (docs/spec/strings-and-views.md)
-  - parallel_track: string-literal-locals
-  - scope: a `string` where a `String` is expected copies the text at a binding, a local assignment, a parameter, a brace-constructor field and a return (the expected-type conversion in src/semantics/TemplateMonomorphTextViewConversions.cpp), but an assignment to a field (`h.text = "abcd"`) is not an expected-type site, so it fails with `assign value type mismatch: expected /std/text/String, got string`. The same gap holds for StringView fields. Found while doing TODO-7023.
-  - acceptance:
-    - the repro prints 4 on the VM and through `optexe`
-    - a program-matrix case pins the field assignment; full release gate green
-  - stop_rule: field assignments as expected-type sites; no new conversion.
-  - repro: `import /std/text/*  [struct] Holder() { [String mut] text{String{}} }  [effects(heap_alloc, io_out)] main() { [Holder mut] h{Holder{}}  h.text = "abcd"  print_line(h.text.count()) }`: `assign value type mismatch: expected /std/text/String, got string`.
 
 - [~] TODO-7048: A `Function` call does not check the effects its lambda states
   - owner: ai

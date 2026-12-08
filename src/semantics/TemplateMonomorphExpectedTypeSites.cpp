@@ -116,31 +116,38 @@ std::string resolveReceiverTypePath(const std::string &typeName,
   }
 }
 
+// The struct path of a receiver expression (through a `Reference` or `Pointer`); empty when it is not known.
+std::string receiverStructPath(const Expr &receiver, const ExpectedTypeScope &scope) {
+  Context &ctx = scope.ctx;
+  std::string receiverPath = resolveStructLikeExprPathForTemplatedVectorFallback(
+      receiver, scope.locals, scope.namespacePrefix, ctx, scope.allowMathBare);
+  if (receiverPath.empty()) {
+    semantics::BindingInfo receiverInfo;
+    if (!inferBindingTypeForMonomorph(
+            receiver, scope.params, scope.locals, scope.allowMathBare, ctx, receiverInfo)) {
+      return {};
+    }
+    const bool borrowed =
+        receiverInfo.typeName == "Reference" || receiverInfo.typeName == "Pointer";
+    receiverPath =
+        resolveReceiverTypePath(borrowed ? receiverInfo.typeTemplateArg : receiverInfo.typeName,
+                                scope.namespacePrefix,
+                                ctx);
+  }
+  if (receiverPath.empty() || receiverPath.front() != '/') {
+    return {};
+  }
+  return receiverPath;
+}
+
 // The definitions a call or method call can target, before monomorphization: one, or the same-arity overloads of a
 // family in overload order. A generic candidate is null (its parameter types are not known here).
 std::vector<const Definition *> conversionCallees(const Expr &expr, const ExpectedTypeScope &scope) {
   Context &ctx = scope.ctx;
   std::string path;
   if (expr.isMethodCall) {
-    std::string receiverPath = resolveStructLikeExprPathForTemplatedVectorFallback(
-        expr.args().front(), scope.locals, scope.namespacePrefix, ctx, scope.allowMathBare);
+    const std::string receiverPath = receiverStructPath(expr.args().front(), scope);
     if (receiverPath.empty()) {
-      semantics::BindingInfo receiverInfo;
-      if (!inferBindingTypeForMonomorph(expr.args().front(),
-                                        scope.params,
-                                        scope.locals,
-                                        scope.allowMathBare,
-                                        ctx,
-                                        receiverInfo)) {
-        return {};
-      }
-      const bool borrowed = receiverInfo.typeName == "Reference" || receiverInfo.typeName == "Pointer";
-      receiverPath =
-          resolveReceiverTypePath(borrowed ? receiverInfo.typeTemplateArg : receiverInfo.typeName,
-                                  scope.namespacePrefix,
-                                  ctx);
-    }
-    if (receiverPath.empty() || receiverPath.front() != '/') {
       return {};
     }
     path = receiverPath + "/" + expr.name();
@@ -287,6 +294,36 @@ bool constructorBlockValues(const Expr &expr) {
                       [](const Expr &value) { return value.isBinding; });
 }
 
+// Whether a field's declared type names a template parameter of its struct. A generic struct converts only at the
+// other fields: the type of such a field is the same in every instance.
+bool fieldTypeNamesTemplateParam(const Definition &structDef, const Transform &type) {
+  if (structDef.templateArgs.empty()) {
+    return false;
+  }
+  std::vector<std::string> texts{type.name};
+  texts.insert(texts.end(), type.templateArgs.begin(), type.templateArgs.end());
+  for (const std::string &text : texts) {
+    size_t pos = 0;
+    while (pos < text.size()) {
+      if (!(std::isalnum(static_cast<unsigned char>(text[pos])) || text[pos] == '_')) {
+        ++pos;
+        continue;
+      }
+      const size_t start = pos;
+      while (pos < text.size() &&
+             (std::isalnum(static_cast<unsigned char>(text[pos])) || text[pos] == '_')) {
+        ++pos;
+      }
+      if (std::find(structDef.templateArgs.begin(),
+                    structDef.templateArgs.end(),
+                    text.substr(start, pos - start)) != structDef.templateArgs.end()) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 bool rewriteBraceConstructorSite(Expr &expr,
                                  const std::vector<const ExpectedTypeConversion *> &conversions,
                                  const ExpectedTypeScope &scope,
@@ -307,32 +344,6 @@ bool rewriteBraceConstructorSite(Expr &expr,
     return true;
   }
   const Definition &structDef = defIt->second;
-  // A generic struct converts at the fields whose declared type does not name one of its template parameters: the
-  // type of such a field is the same in every instance.
-  auto namesTemplateParam = [&](const Transform &type) {
-    std::vector<std::string> texts{type.name};
-    texts.insert(texts.end(), type.templateArgs.begin(), type.templateArgs.end());
-    for (const std::string &text : texts) {
-      size_t pos = 0;
-      while (pos < text.size()) {
-        if (!(std::isalnum(static_cast<unsigned char>(text[pos])) || text[pos] == '_')) {
-          ++pos;
-          continue;
-        }
-        const size_t start = pos;
-        while (pos < text.size() &&
-               (std::isalnum(static_cast<unsigned char>(text[pos])) || text[pos] == '_')) {
-          ++pos;
-        }
-        if (std::find(structDef.templateArgs.begin(),
-                      structDef.templateArgs.end(),
-                      text.substr(start, pos - start)) != structDef.templateArgs.end()) {
-          return true;
-        }
-      }
-    }
-    return false;
-  };
   std::vector<const Expr *> fields;
   for (const Expr &stmt : structDef.statements) {
     bool isStatic = false;
@@ -364,7 +375,7 @@ bool rewriteBraceConstructorSite(Expr &expr,
       field = fields[positional++];
     }
     const Transform *type = field == nullptr ? nullptr : bindingTypeTransform(*field);
-    if (type != nullptr && !namesTemplateParam(*type) &&
+    if (type != nullptr && !fieldTypeNamesTemplateParam(structDef, *type) &&
         !convertAtSingle(
             values[i], active, ExpectedType{*type, structDef.namespacePrefix}, scope, error)) {
       return false;
@@ -433,6 +444,39 @@ bool rewriteAssignmentSite(Expr &expr,
   return convertAtSingle(expr.mutableArgs()[1], active, expected, scope, error);
 }
 
+// `receiver.field = value`: the field's declared type, in its struct's namespace.
+bool rewriteFieldAssignmentSite(Expr &expr,
+                                const std::vector<const ExpectedTypeConversion *> &active,
+                                const ExpectedTypeScope &scope,
+                                std::string &error) {
+  Expr &value = expr.mutableArgs()[1];
+  if (std::none_of(active.begin(), active.end(), [&](const ExpectedTypeConversion *conversion) {
+        return conversion->mayConvert(value, scope);
+      })) {
+    return true;
+  }
+  const Expr &target = expr.args().front();
+  const std::string structPath = receiverStructPath(target.args().front(), scope);
+  auto defIt =
+      structPath.empty() ? scope.ctx.sourceDefs.end() : scope.ctx.sourceDefs.find(structPath);
+  if (defIt == scope.ctx.sourceDefs.end() || !isStructDefinition(defIt->second)) {
+    return true;
+  }
+  const Definition &structDef = defIt->second;
+  for (const Expr &field : structDef.statements) {
+    if (!field.isBinding || field.name() != target.name()) {
+      continue;
+    }
+    const Transform *type = bindingTypeTransform(field);
+    if (type == nullptr || fieldTypeNamesTemplateParam(structDef, *type)) {
+      return true;
+    }
+    return convertAtSingle(
+        value, active, ExpectedType{*type, structDef.namespacePrefix}, scope, error);
+  }
+  return true;
+}
+
 } // namespace
 
 bool isFieldQualifierTransformName(const std::string &name) {
@@ -491,6 +535,11 @@ bool rewriteExpectedTypeSites(Expr &expr,
   if (!expr.isMethodCall && !expr.isBraceConstructor && expr.args().size() == 2 &&
       expr.name() == "assign" && expr.args().front().kind() == Expr::Kind::Name) {
     return rewriteAssignmentSite(expr, active, scope, error);
+  }
+  if (!expr.isMethodCall && !expr.isBraceConstructor && expr.args().size() == 2 &&
+      expr.name() == "assign" && expr.args().front().kind() == Expr::Kind::Call &&
+      expr.args().front().isFieldAccess && expr.args().front().args().size() == 1) {
+    return rewriteFieldAssignmentSite(expr, active, scope, error);
   }
   if (expr.isBraceConstructor) {
     return rewriteBraceConstructorSite(expr, active, scope, error);

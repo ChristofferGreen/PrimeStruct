@@ -336,4 +336,19 @@ TEST_CASE("a string literal copied into a String binding needs heap_alloc") {
         std::string::npos);
 }
 
+TEST_CASE("a string literal assigned to a String field needs heap_alloc") {
+  const std::string head =
+      "import /std/text/*\n\n[struct]\nHolder() {\n  [String mut] text{String{}}\n}\n\n";
+  const std::string body =
+      "  [Holder mut] h{Holder{}}\n  h.text = \"abcd\"\n  return(h.text.count())\n}\n";
+  const std::string accepted = head + "[effects(heap_alloc) return<int>]\nmain() {\n" + body;
+  std::string error;
+  CHECK_MESSAGE(validateProgram(accepted, "/main", error), error);
+  const std::string rejected = head + "[effects(none) return<int>]\nmain() {\n" + body;
+  error.clear();
+  CHECK_FALSE(validateProgram(rejected, "/main", error));
+  CHECK(error.find("/std/text/stringFrom requires heap_alloc effect in /main") !=
+        std::string::npos);
+}
+
 TEST_SUITE_END();

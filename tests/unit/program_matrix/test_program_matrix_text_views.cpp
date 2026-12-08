@@ -364,3 +364,41 @@ main() {
   program.onlyConfigs = {"vm-step-O0", "vm-O0", "vm-O2", "optexe-O2"};
   program_matrix::runProgramMatrix(program);
 }
+
+// An assignment to a field is an expected-type site too: a literal assigned to a String field copies the text and one
+// assigned to a StringView field views it, through a local and through `this` in a method.
+TEST_CASE("a string literal assigned to a String or StringView field converts") {
+  program_matrix::ProgramCase program;
+  program.name = "owned_text_field_assignment";
+  program.source = R"(
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Holder() {
+  [String mut] text{String{}}
+  [StringView mut] label{StringView{}}
+
+  [effects(heap_alloc) mut]
+  rename() {
+    this.text = "renamed"
+  }
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [Holder mut] h{Holder{}}
+  h.text = "abcd"
+  print_line(h.text.count())
+  h.label = "xy"
+  print_line(h.label.count())
+  h.rename()
+  print_line(h.text.count())
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "4\n2\n7\n";
+  program.onlyConfigs = {"vm-step-O0", "vm-O0", "vm-O2", "optexe-O2"};
+  program_matrix::runProgramMatrix(program);
+}

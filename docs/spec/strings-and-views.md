@@ -201,10 +201,10 @@ Every operation keeps the text valid UTF-8.
   `String.from(text)` (copies a `string`), `String.from(x)` for numbers and `bool`, `String.withCapacity(n)`,
   `String.fromUtf8(bytes)` (`Result<String, TextError>`), and `text.toOwned()`. Initializing a `String` binding,
   field or parameter from a `string` copies the text: `[String] name{"draft"}`. The compiler writes the copy as
-  `/std/text/stringFrom(text)` at a binding, an assignment to a local, a call argument, a brace-constructor field
-  and a `return`, so the definition needs `heap_alloc` (`/std/text/stringFrom requires heap_alloc effect in /main`);
-  an overload that takes the `string` itself is the exact match and wins. An assignment to a field
-  (`h.text = "draft"`) does not convert yet (TODO-7043).
+  `/std/text/stringFrom(text)` at a binding, an assignment to a local or to a field (`h.text = "draft"`,
+  `this.text = "draft"`), a call argument, a brace-constructor field and a `return`, so the definition needs
+  `heap_alloc` (`/std/text/stringFrom requires heap_alloc effect in /main`); an overload that takes the `string`
+  itself is the exact match and wins.
 - While a `string` borrowed from a `String` is live, the `String` cannot be changed or moved (the slice rules above).
 
 ### Memory
@@ -418,8 +418,8 @@ to compile the view code. `TextView` is taken by the native-UI widget.
 - **A `string` where a view is expected:** a string literal, or any `string` value, converts to a `StringView` where
   one is expected, as if written `textOf(value)`: a call or method-call argument for a `[StringView]` parameter
   (each value of an `[args<StringView>]` parameter too), a brace-constructor argument for a `StringView` field (of a
-  generic struct too, for a field whose type does not name a template parameter), the
-  initializer of a `[StringView]` binding, an assignment to a `StringView` local or parameter, and the value returned
+  generic struct too, for a field whose type does not name a template parameter), the initializer of a
+  `[StringView]` binding, an assignment to a `StringView` local, parameter or field, and the value returned
   from a definition that returns a `StringView`. Template monomorphization inserts the `textOf` call once it knows the
   declared type, so the program lowers exactly as if the call were written out. The `string` may be a field
   (`record.name`), an element of an `array`, `vector`, `args` or `map` of `string` (`words[i]`), or a `string` field of such an
