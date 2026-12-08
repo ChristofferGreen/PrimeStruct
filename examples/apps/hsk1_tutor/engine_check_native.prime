@@ -223,6 +223,8 @@ check_slots([Reference<Checks> mut] c, [Course] course) {
   c.expect(slots_verdict(course, textOf("我 去 _"), textOf("~北京:běijīng:place")) == slot_right(),
            "a name marked as a place after 去 is right")
   c.expect(slots_verdict(course, textOf("我 去 _"), textOf("~李明:lǐmíng")) == slot_wrong(), "a person after 去 is wrong")
+  c.expect(slots_verdict(course, textOf("我 去 家 _"), textOf("~李明:lǐmíng")) == slot_wrong(), "a name after 家 is wrong")
+  c.expect(slots_verdict(course, textOf("我 回 _"), textOf("家")) == slot_right(), "家 after 回 stays right")
 }
 
 [effects(heap_alloc)]

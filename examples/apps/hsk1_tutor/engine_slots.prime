@@ -209,10 +209,23 @@ pair_attested([Course] course, [StringView] left, [StringView] right) {
   return(course.attested.view().contains(key.view()))
 }
 
+// Whether `right` is a person's name right after the place word `left` (家 李明): a name tells whose place it is, so it goes
+// before the place (李明 家), never after it (TODO-7021).
+[bool effects(none)]
+name_after_place([Course] course, [StringView] left, [StringView] right) {
+  if(!right.startsWith(textOf("~")) || !token_categories(course, right).equalsText("person")) {
+    return(false)
+  }
+  return(list_has(token_categories(course, left), " ", textOf("place")))
+}
+
 // The verdict for the pair `left right`; `skipRight` leaves out the before side of `right` (it follows a phrase), so a pair
-// whose left word has no rule is accepted then (nothing is left to judge).
+// whose left word has no rule is accepted then (nothing is left to judge). A name right after a place is refused.
 [i32 effects(heap_alloc)]
 pair_verdict([Course] course, [StringView] left, [StringView] right, [bool] skipRight) {
+  if(name_after_place(course, left, right)) {
+    return(side_reject())
+  }
   if(pair_attested(course, left, right)) {
     return(side_accept())
   }
@@ -234,6 +247,10 @@ append_view([Reference<String> mut] out, [StringView] text) {
 [String effects(heap_alloc)]
 pair_reason([Course] course, [StringView] left, [StringView] right, [bool] skipRight) {
   [String mut] reason{String{}}
+  if(name_after_place(course, left, right)) {
+    reason.append("A name goes before the place it owns, like 李明 家, not after it.")
+    return(reason)
+  }
   if(after_side(course, left, right) == side_reject()) {
     [i32] at{rule_index(course, left, false)}
     if(course.slots[at].afterHint.count() > 0) {

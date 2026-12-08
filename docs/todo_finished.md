@@ -3110,6 +3110,7 @@ are left unarchived.
 | TODO-6999 | Check core HSK 1 routes against a started server in CTest | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7014 | Story lines on a phone start a new line with punctuation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7015 | Conversation field keeps the last answer; sync code is off screen and its field unstyled | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7021 | The slot grader accepts a name right after 家: 我去家李明 is graded right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 
 <!-- INDEX-END -->
 

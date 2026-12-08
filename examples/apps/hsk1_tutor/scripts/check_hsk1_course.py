@@ -533,7 +533,10 @@ def name_before_place(vocab, tokens, index):
 
 
 def slot_pair_state(slots, vocab, left, right, skip_right):
-    """The verdict of the pair (left, right), mirroring pair_verdict in engine_slots.prime without attested pairs."""
+    """The verdict of the pair (left, right), mirroring pair_verdict in engine_slots.prime without attested pairs. A person's
+    name right after a place word (家 李明) is refused: the name goes before the place (name_after_place, TODO-7021)."""
+    if right.startswith("~") and slot_cats(vocab, right) == ["person"] and "place" in slot_cats(vocab, left):
+        return "no"
     a_rule = slot_rule_for(slots, left, "after")
     a = side_of(a_rule, "after", right, slot_cats(vocab, right)) if a_rule else "none"
     b = "yes"
@@ -764,6 +767,10 @@ SLOT_REFUSE = [
     "现在 个 喝",
     "我 去 ~李明:lǐmíng",
     "我 去 ~李明:lǐmíng 吃",
+    # A name goes before the place it owns, never after it (TODO-7021).
+    "我 去 家 ~李明:lǐmíng",
+    "我 回 家 ~李明:lǐmíng",
+    "我 在 学校 ~李明:lǐmíng",
 ]
 
 

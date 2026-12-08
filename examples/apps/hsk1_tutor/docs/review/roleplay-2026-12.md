@@ -872,3 +872,14 @@ after 去 is still refused. Please check that these verdicts are right:
 - 我在王家吃饭。 "I eat at the Wangs' home." (now not refused)
 - 我去北京。 "I am going to Beijing." (right once 北京 is written as a place name; no course line uses that yet)
 - 我去李明。 (still wrong: a person cannot follow 去 without a place)
+
+## A name after a place (TODO-7021, 2026-12-08)
+
+The slot grader accepted a person's name right after a place word, so 我去家李明 met the reply `home` of `RP-after-class`
+turn 1 and was graded "Good". A name right after a place word is now refused, with the reason "A name goes before the
+place it owns, like 李明 家, not after it." Please check that these verdicts and the example in the reason are right:
+
+- 我去家李明。 (now wrong: the name belongs before 家)
+- 我回家李明。 / 我在学校李明。 (now wrong for the same reason)
+- 我去李明家。 "I am going to Li Ming's home." (still right)
+- 我回家。 "I am going home." (still right)

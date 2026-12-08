@@ -138,7 +138,6 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
-| TODO-7021 | The slot grader accepts a name right after 家: 我去家李明 is graded right | ready | hsk1-tutor |
 | TODO-7022 | An unsure conversation verdict shows a name as its raw `~name:pinyin` token | ready | hsk1-tutor |
 | TODO-7016 | The Cosmos proxy replaces the StepByStep Content-Security-Policy with its own | ready | hsk1-tutor |
 | TODO-7020 | `/std/http` answers HEAD on a GET route or view with 405 | ready | http-server |
@@ -585,19 +584,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a reviewer signs the tags off or lists corrections
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
-
-- [~] TODO-7021: The slot grader accepts a name right after 家: 我去家李明 is graded right
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-a (worktree agent-a609bfbc6d6667e8c), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: HSK 1 tutor grading (found by TODO-6984)
-  - parallel_track: hsk1-tutor
-  - scope: The rule of the place words (course/slots.json, 家 学校 商店 ...) lists `person` in `after` (for 学校 老师 and the like), so a name right after a place passes every pair: in `RP-after-class` turn 1 the answer 我去家李明 meets the reply `home` (needs 家) and the page says "Good: that answers it, and every pair of words fits". Refuse a person's name (`~name:pinyin`) right after a place word in engine_slots.prime and in `fill_state` of scripts/check_hsk1_course.py, or narrow the place rule's `after`, without refusing the course sentences and SLOT_ACCEPT frames that pass today.
-  - acceptance:
-    - 我去家李明 is wrong in `RP-after-class` turn 1 (POST /roleplay/answer) and in check_hsk1_course.py; 我去李明家 and 我回家 stay right; the course check reports 0 problems
-  - stop_rule: a name after a place word only.
-  - repro: start the app and `curl -s -X POST localhost:$PORT/roleplay/answer --data-urlencode rp=RP-after-class --data-urlencode answer=我去家李明` shows "Good: that answers it, and every pair of words fits".
 
 - [ ] TODO-7022: An unsure conversation verdict shows a name as its raw `~name:pinyin` token
   - owner: ai
