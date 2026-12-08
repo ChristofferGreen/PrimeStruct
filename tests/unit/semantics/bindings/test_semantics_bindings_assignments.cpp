@@ -1467,4 +1467,40 @@ TEST_CASE("an inferred vector field result rejects a scalar return") {
   CHECK(error.find("conflicting return types on /field_items") != std::string::npos);
 }
 
+// A vector assigned to a vector field through a `Reference` has the field's element type.
+TEST_CASE("a vector field assigned through a Reference rejects another element type") {
+  std::string error;
+  CHECK_FALSE(validateProgram(R"(
+import /std/text/*
+import /std/collections/*
+
+[struct]
+Entry() {
+  [String mut] item{String{}}
+}
+
+[struct]
+Holder() {
+  [vector<Entry> mut] log{vector<Entry>{}}
+}
+
+[effects(heap_alloc)]
+shrink([Reference<Holder> mut] holder) {
+  [vector<i32> mut] shorter{vector<i32>{1}}
+  holder.log = shorter
+}
+
+[effects(heap_alloc)]
+main() {
+  [Holder mut] holder{Holder{}}
+  shrink(location(holder))
+  return(holder.log.count())
+}
+)",
+                              "/main",
+                              error));
+  CHECK(error.find("assign value type mismatch: expected vector<Entry>, got vector<i32>") !=
+        std::string::npos);
+}
+
 TEST_SUITE_END();

@@ -1919,4 +1919,55 @@ field_names([Reference<Box>] b) {
                         "2\n91\n53\n");
 }
 
+TEST_CASE("a vector local assigned to a field through a Reference is copied") {
+  // `holder.log = shorter` through a `[Reference<Holder> mut]` parameter copies the local with its elements' `String`s;
+  // the local is destroyed when the callee ends, the field keeps its own buffer and the caller can grow it.
+  runVectorOwnerProgram("vector_field_assigned_through_reference",
+                        R"(
+[struct]
+Entry() {
+  [String mut] item{String{}}
+  [i32] seq{0}
+}
+
+[struct]
+Holder() {
+  [String] name{String{}}
+  [vector<Entry> mut] log{vector<Entry>{}}
+}
+
+[effects(heap_alloc)]
+shrink([Reference<Holder> mut] holder) {
+  [i32] total{holder.log.count()}
+  if(total <= 3) {
+    return()
+  }
+  [vector<Entry> mut] shorter{vector<Entry>{}}
+  for([i32 mut] i{0}; i < total; i = i + 2) {
+    shorter.push(holder.log[i])
+  }
+  holder.log = shorter
+}
+)",
+                        R"(
+    [Holder mut] holder{Holder{}}
+    for([i32 mut] n{0}; n < 10; ++n) {
+      [String mut] name{String{}}
+      for([i32 mut] k{0}; k <= n; ++k) {
+        name.pushByte(convert<u8>(97))
+      }
+      holder.log.push(Entry{[item] name, [seq] n})
+    }
+    shrink(location(holder))
+    holder.log.push(Entry{[item] label(2), [seq] 100})
+    [i32 mut] sum{0}
+    for([i32 mut] i{0}; i < holder.log.count(); ++i) {
+      sum = sum + holder.log[i].seq + holder.log[i].item.count()
+    }
+    print_line(sum)
+    print_line(holder.log.count())
+)",
+                        "146\n6\n");
+}
+
 TEST_SUITE_END();

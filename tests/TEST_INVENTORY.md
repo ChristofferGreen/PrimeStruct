@@ -8765,7 +8765,7 @@ Total: 12252 test cases across 718 files.
 - parses public requirement syntax after text-filter normalization
 - parses public ct_if statement and expression branch syntax
 
-## program_matrix (669 tests, 47 files)
+## program_matrix (670 tests, 47 files)
 
 ### test_program_matrix_array_fields.cpp
 
@@ -9566,6 +9566,7 @@ Total: 12252 test cases across 718 files.
 - assigning a vector place to a vector field gives the field a copy of its own
 - a definition whose inferred result is a vector hands the vector over
 - a definition whose inferred result is a vector field returns a copy
+- a vector local assigned to a field through a Reference is copied
 
 ### test_program_matrix_vm_sync_replay.cpp
 
@@ -9871,7 +9872,7 @@ Total: 12252 test cases across 718 files.
 - lock misuse faults in threads mode as it does on the default schedule
 - 32-bit and 64-bit atomics answer as they do on the default schedule
 
-## semantics/bindings (336 tests, 9 files)
+## semantics/bindings (337 tests, 9 files)
 
 ### test_semantics_bindings_assignments.cpp
 
@@ -9929,6 +9930,7 @@ Total: 12252 test cases across 718 files.
 - get of a soa of another element type is rejected
 - an inferred result can return a vector field
 - an inferred vector field result rejects a scalar return
+- a vector field assigned through a Reference rejects another element type
 
 ### test_semantics_bindings_control_flow.cpp
 

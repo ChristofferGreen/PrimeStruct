@@ -580,25 +580,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
       `vector<StringView>` push) is still refused
   - stop_rule: the escape rule for parameters that copy (StringMap keys); no change to StringMap itself.
 
-- [~] TODO-6981: Assigning a local `vector<struct>` to a field through a `Reference` leaves a dangling vector
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: IR lowering (found by TODO-6960)
-  - scope: `holder.log = shorter`, where `holder` is a `[Reference<Holder> mut]` parameter, `log` a
-    `vector<Entry>` field (Entry has a String) and `shorter` a local `vector<Entry>`, compiles, but the field then points at
-    the local's freed storage: the next use of `holder.log` faults ("VM error: invalid indirect address in IR") on
-    optexe/optcpp. `holder.log = move(shorter)` and clear-then-push both work; the HSK 1 log compaction uses `move`.
-  - repro: in a function `shrink([Reference<Holder> mut] holder)` build `[vector<Entry> mut] shorter` from every second
-    entry of `holder.log` (push copies), then `holder.log = shorter`; in `main` push ten `Entry{[item] name, [seq] n}`,
-    call `shrink(holder)`, push one more entry and sum `seq + item.count()` over the log. `primec --emit=optexe` and run:
-    exit 3 with `VM error: invalid indirect address in IR`; with `move(shorter)` it prints 148.
-  - acceptance:
-    - the repro prints 148 without `move`, on optexe and the VM (a copy assignment deep-copies, or the local is not
-      freed under the field)
-  - stop_rule: copy assignment of vector fields through a Reference; no change to `move`.
-
 - [ ] TODO-6982: Let a `serveWorkers` handler write a file after the write lock is released
   - owner: ai
   - status: ready
