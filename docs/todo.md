@@ -146,7 +146,8 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
-| TODO-7053 | With the collections import a bare `at(m, k)` ignores a user root `at` taking the map | ready | map-reference-reads |
+| TODO-7053 | With the collections import a bare `at(m, k)` ignores a user root `at` taking the map | blocked | map-reference-reads |
+| TODO-7058 | A program's own root `/at` takes over the stdlib's explicit `/at` element reads | ready | map-reference-reads |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -661,10 +662,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
 
-- [~] TODO-7053: With the collections import a bare `at(m, k)` ignores a user root `at` taking the map
+- [ ] TODO-7053: With the collections import a bare `at(m, k)` ignores a user root `at` taking the map
   - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a7a2d0775df0312e5), 2026-12-08
+  - status: blocked
+  - blocked_on: TODO-7058
   - created_at: 2026-12-08
   - phase: Compiler bug found while doing TODO-6932 (map reads)
   - parallel_track: map-reference-reads
@@ -674,6 +675,21 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the bare `at`/`at_unsafe` call with a user root helper and the map helpers imported; method spellings unchanged.
   - repro: `import /std/collections/*  [return<int> effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }  [effects(heap_alloc), return<int>] main() { [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}  if(equal(at(values, 1i32), 1i32)) { return(7) }  return(3) }` with `primevm`: `comparisons do not support mixed string/numeric operands`.
+  - notes: tried 2026-12-08 (lang-b): dropping the "an imported map helper keeps the call" loop in `hasUserRootAccessHelper` (SemanticsValidateKeyValueRewrites.cpp) makes semantics resolve the bare call to the user's `/at` (the semantic product's direct call target is `/at`) and the updated semantics test passes, but no program with a user root `/at` and the collections import lowers: the `Entry<i32, string>` mismatch is not the bare call at all, it is the stdlib's own explicit `/at(entries, index)` in the `map<K, V>([args<Entry<K, V>>])` constructor (stdlib/std/collections/map.prime:119), which semantics and the lowerer both resolve to the user's `/at`. That is TODO-7058; this leaf waits for it. Writing `entries.at(index)` there fails in the lowerer (`method-call target missing lowered definition: /array/at`) and `entries[index]` in semantics (`unknown call target: at`).
+
+- [ ] TODO-7058: A program's own root `/at` takes over the stdlib's explicit `/at` element reads
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Compiler bug found while doing TODO-7053 (map reads)
+  - parallel_track: map-reference-reads
+  - scope: the stdlib reads an element of an `args<T>` pack or an array with the explicit root path `/at(values, index)` (stdlib/std/collections/map.prime `map<K, V>([args<Entry<K, V>>])`, vector.prime `vector<T>([args<T>])`, soa.prime `soa<T>([args<T>])`, panic.prime `panic`). When the program defines its own root `/at` (for example one taking a map, which docs/spec/pointers-and-references.md allows), semantics resolves those stdlib calls to the user's definition (the semantic product's direct call target is `/at` with the user's `i32` result) without checking the argument against its first parameter, and the VM lowerer then fails: `struct parameter type mismatch: expected Entry<i32, string>, got <unknown>` at the map constructor, or `expected MapValue<i32, string>` in panic.prime:9. Make the stdlib's element read immune to a user root `/at` (a spelling the program cannot shadow, or resolution that takes the user's `/at` only when its first parameter matches the argument) in semantics and the lowerer alike.
+  - acceptance:
+    - the repro returns 1 on the VM and through `optexe`; a program with a user root `/at` taking a map still receives its bare `at(m, k)` calls
+    - a program-matrix case pins a user root `/at` next to a stdlib map built from entries and a `vector<T>` built from values
+    - full release gate green
+  - stop_rule: the stdlib's explicit root `/at` / `/at_unsafe` element reads; no change to user-visible `at` resolution.
+  - repro: `import /std/collections/*  [return<int> effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }  [effects(heap_alloc), return<int>] main() { [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}  return(values.count()) }` with `primevm`: `VM lowering error: struct parameter type mismatch: expected Entry<i32, string>, got <unknown>` (the same program with the root helper renamed returns 1).
 
 - [ ] TODO-5821: The first toolbar of a launch does not hold up the first frame
   - owner: human
