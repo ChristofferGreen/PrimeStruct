@@ -329,7 +329,7 @@ write_sync_card([/std/html/Writer mut] page, [StringView] code, [StringView] lin
     }
   }
   open_tag(page, "div", "row")
-  page.beginForm("post", "/sync/new")
+  page.beginForm("post", "/sync/new#sync")
   page.button(if(code.count() > 0, then() { "Make a new code" }, else() { "Make a sync code" }))
   page.endForm()
   if(code.count() > 0 || expires > now) {

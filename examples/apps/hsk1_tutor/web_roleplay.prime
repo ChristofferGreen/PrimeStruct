@@ -196,10 +196,11 @@ write_role_form([/std/html/Writer mut] page, [Course] course, [i32] at, [i32] tu
   page.attribute("data-ime", "1")
   page.attribute("maxlength", "80")
   page.booleanAttribute("autofocus")
-  if(view.answer.count() > 0) {
+  [bool] missed{view.graded && view.grade.verdict == RoleVerdict.wrong}
+  // Only a missed answer comes back for correcting; a new turn starts with an empty field.
+  if(missed && view.answer.count() > 0) {
     page.attribute("value", view.answer.view())
   }
-  [bool] missed{view.graded && view.grade.verdict == RoleVerdict.wrong}
   [bool] blank{view.graded && view.grade.verdict == RoleVerdict.empty}
   [bool] model{view.show || view.miss >= 2}
   if(missed || blank || model) {
