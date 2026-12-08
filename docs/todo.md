@@ -831,9 +831,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: field values of brace constructors; no change to the lowering.
   - repro: `[struct] Holder() { [f64] v{0.0} }  [int effects(none)] main() { [f32] a{0.1}  [Holder] h{Holder{a}}  return(0) }` with `primevm`.
 
-- [ ] TODO-6974: An `f64` and an `f32` operand of a builtin operator fail only in VM lowering
+- [~] TODO-6974: An `f64` and an `f32` operand of a builtin operator fail only in VM lowering
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a78f088b09467b932), 2026-12-08
   - created_at: 2026-12-08
   - phase: Language core (conversions; found with TODO-6937)
   - parallel_track: float-widening
