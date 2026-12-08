@@ -138,6 +138,7 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
+| TODO-6968 | Story lines have uneven gaps: a space before punctuation and between tappable words | ready | hsk1-tutor |
 | TODO-6950 | Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios | ready | hsk1-tutor |
 | TODO-6951 | Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice | blocked | hsk1-tutor |
 | TODO-6963 | Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift | ready | hsk1-tutor |
@@ -602,6 +603,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a reviewer signs the tags off or lists corrections
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
+
+- [ ] TODO-6968: Story lines have uneven gaps: a space before punctuation and between tappable words
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: HSK 1 tutor story reader (found in a browser look after TODO-6958)
+  - parallel_track: hsk1-tutor
+  - scope: on `/story?group=greetings` the tappable words are inline elements with their own padding and the whitespace between them is kept, so a line reads `你 认识 李明？`, `请 ！` and `我 好 高兴 ！`: a gap between words that Chinese text does not have, a gap before the punctuation, and none next to a name that is not tappable. Lay the tappable words out without gaps (no whitespace between the inline elements, padding that does not add width, the dotted underline kept), in `web_story.prime`, the reading pieces of `web_reading.prime` and `web_style.prime`.
+  - acceptance:
+    - in a browser at 800 px and 375 px a story line and a reading piece line show no gap before punctuation and even spacing between characters, and a tap still opens the popover on the right word
+  - stop_rule: spacing of tappable words only.
+  - repro: open `/story?group=greetings` as a new learner and read the lines 你认识李明？ and 请！请！.
 
 - [~] TODO-6950: Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios
   - owner: ai
