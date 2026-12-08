@@ -1206,9 +1206,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: vector arguments to array parameters; no other argument conversions.
   - repro: `import /std/collections/*  [int effects(none)] foo([array<i32>] values, [i32] key) { return(key) }  [int effects(heap_alloc)] main() { [vector<i32> mut] numbers{vector<i32>()}  numbers.push(5)  return(foo(numbers, 1)) }` with `primevm`: exits 1, no diagnostic.
 
-- [ ] TODO-7088: A string literal is not taken as a `StringView` argument on a view of an imported struct's field
+- [~] TODO-7088: A string literal is not taken as a `StringView` argument on a view of an imported struct's field
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-08
   - created_at: 2026-12-08
   - phase: Compiler bug found while doing TODO-6368 (ACME bad-nonce test)
   - parallel_track: text-view-arguments
