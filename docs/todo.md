@@ -600,9 +600,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: spacing of tappable words only.
   - repro: open `/story?group=greetings` as a new learner and read the lines 你认识李明？ and 请！请！.
 
-- [ ] TODO-6951: Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice
+- [~] TODO-6951: Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice
   - owner: ai
   - status: ready
+  - claimed_by: sbs-b (worktree-agent-a815a60a65b424e9b), 2026-12-08
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first content (non-audio)
   - parallel_track: hsk1-tutor
