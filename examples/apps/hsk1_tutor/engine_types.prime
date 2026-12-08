@@ -166,6 +166,9 @@ Learner() {
   // it clears it. `saveBlocked` keeps the session from writing over a state file that exists but could not be read.
   [String mut] notice{String{}}
   [bool mut] saveBlocked{false}
+  // The revision of the state file this copy was read at or last wrote (TODO-6967, web_sync.prime): in memory only, not
+  // exported. A copy older than the server's revision of the file is read again before it is used or saved.
+  [i32 mut] revision{0}
   [i32 mut] target{5}
   [String mut] focus{String{}}
   [bool mut] audio{false}

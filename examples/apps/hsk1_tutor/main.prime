@@ -35,6 +35,8 @@
 //   POST /story/answer      grades one story question (group, question, answer) and shows the page with the feedback of it and of the kept-ID answers
 //   GET  /coverage          the coverage audit and the searchable vocabulary inventory (?q=)
 //   GET  /export            the state as JSON and a form to paste it back    GET /export.json  the same as a file
+//   POST /sync/new /sync/cancel   makes (or revokes) this learner's sync code, shown once on Save and restore (TODO-6967)
+//   GET  /sync              the form for a sync code (the link's `#code` fills it)   POST /sync/redeem (code, confirm=1)  this browser continues that learner
 //   POST /import            checks the pasted state (or a JSON body), then replaces the learner's
 //   POST /session /target /focus /save     session length (5, 10 or 20), mastery target (4 or 5), focus skill, save now
 //   GET  /static/style.css /static/app.js  the stylesheet and the one script, static files compiled into the program     GET /healthz  "ok"
@@ -73,6 +75,7 @@ import<"./web_ask.prime">
 import<"./web_story.prime">
 import<"./web_reading.prime">
 import<"./web_roleplay.prime">
+import<"./web_sync.prime">
 import<"./web_pinyin.prime">
 import<"./web_images.prime">
 import<"./web_strokes.prime">
@@ -101,6 +104,8 @@ HskApp() {
   [String mut] strokesText{String{}}
   // SECURE_COOKIES=1 (behind an HTTPS proxy): the "sid" and "learner" cookies carry `Secure` (TODO-6962).
   [bool mut] secureCookies{false}
+  // The open sync codes, the revisions of the learners' state files and the wrong-code window (TODO-6967), in memory only.
+  [SyncStore mut] sync{SyncStore{}}
 }
 
 [String effects(heap_alloc)]
@@ -115,14 +120,26 @@ state_path([HskApp] app, [StringView] pid) {
 
 // Writes the learner's state to its file. A learner without an id (the random source failed) is not saved, and neither is
 // one whose file exists but could not be read (`saveBlocked`, see `prepare`). A failed write is logged and the next page
-// warns the learner (`notice`) instead of losing the answer silently (TODO-6960).
-[effects(heap_alloc, file_write)]
-save_learner([HskApp] app, [Reference<Learner> mut] learner) {
+// warns the learner (`notice`) instead of losing the answer silently (TODO-6960). A copy older than the file (another
+// browser that shares the file saved since this copy was read, TODO-6967) is not written: it is read again and the learner
+// is told, so a stale tab or device never overwrites newer turns. A write raises the file's revision.
+[effects(heap_alloc, file_read, file_write)]
+save_learner([Reference<HskApp>] app, [Reference<Learner> mut] learner) {
   if(learner.pid.count() == 0 || learner.saveBlocked) {
+    return()
+  }
+  [i32] current{sync_revision(app.sync, learner.pid.view())}
+  if(current > learner.revision) {
+    reload_learner(app, learner, current)
+    learner.notice = stringFrom("Your progress changed on another device or tab, so this last step was not saved. The page now shows your latest progress.")
     return()
   }
   [String] text{export_state(learner, app.course)}
   [i32] code{writeFileAtomic(state_path(app, learner.pid.view()), text.view().bytes(), true)}
+  if(code == 0) {
+    learner.revision = current + 1
+    sync_set_revision(app.sync, learner.pid.view(), current + 1)
+  }
   if(code != 0) {
     [String mut] line{stringFrom("cannot save learner state ")}
     line.appendString(learner.pid)
@@ -131,6 +148,24 @@ save_learner([HskApp] app, [Reference<Learner> mut] learner) {
     logLine(line)
     learner.notice = stringFrom("Your progress could not be saved on the server just now. Keep a copy from Save and restore until this message stops appearing.")
   }
+}
+
+// Reads the learner's state file again into the session's copy (its id kept), at the file's revision `revision`. A file
+// that cannot be read or imported leaves the copy as it is and blocks saving for the session.
+[effects(heap_alloc, file_read)]
+reload_learner([HskApp] app, [Reference<Learner> mut] learner, [i32] revision) {
+  [String mut] text{String{}}
+  if(readFile(state_path(app, learner.pid.view()), text, 4194304) == 0) {
+    [ImportResult] loaded{import_state(text.view(), app.course)}
+    if(loaded.ok) {
+      [Learner mut] fresh{loaded.learner}
+      fresh.pid = learner.pid
+      fresh.revision = revision
+      learner = fresh
+      return()
+    }
+  }
+  learner.saveBlocked = true
 }
 
 // Keeps an unreadable state file as `<file>.corrupt.<seconds>` before the learner starts again, so that the next save
@@ -161,6 +196,15 @@ quarantine_state([String] path, [String] text) {
 [effects(heap_alloc, file_read, file_write)]
 prepare([HskApp] app, [Reference<Learner> mut] learner, [Request] request, [Reference<Response>] response) {
   if(learner.skills.count() > 0) {
+    // Another browser that shares this state file saved since this copy was read (TODO-6967): read it again first, so this
+    // request acts on the latest progress.
+    if(!sync_stale(app.sync, learner)) {
+      return()
+    }
+    reload_learner(app, learner, sync_revision(app.sync, learner.pid.view()))
+    if(request.method.equalsText("POST") && learner.notice.count() == 0) {
+      learner.notice = stringFrom("Your progress changed on another device, so this page uses your latest progress.")
+    }
     return()
   }
   [StringView] cookie{request.cookie("learner")}
@@ -211,6 +255,7 @@ prepare([HskApp] app, [Reference<Learner> mut] learner, [Request] request, [Refe
     fresh.notice = stringFrom("Your saved progress could not be read just now. Nothing you do in this visit is saved; please come back later, or restore a backup from Save and restore.")
   }
   fresh.pid = pid
+  fresh.revision = sync_revision(app.sync, pid.view())
   learner = fresh
 }
 
@@ -307,7 +352,8 @@ saved_due_count([HskApp] app, [Request] request) {
   [i32] slot{app.sessions.find(request)}
   if(slot >= 0) {
     [Reference<Learner>] held{app.sessions.read(slot)}
-    if(held.skills.count() > 0) {
+    // A copy older than the file (another browser saved since, TODO-6967) is not used: the file is read instead.
+    if(held.skills.count() > 0 && !sync_stale(app.sync, held)) {
       return(due_count(held, today_number()))
     }
   }
@@ -1124,7 +1170,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     [i32] slot{app.sessions.find(request)}
     if(slot >= 0) {
       [Reference<Learner>] held{app.sessions.read(slot)}
-      if(held.skills.count() > 0) {
+      if(held.skills.count() > 0 && !sync_stale(app.sync, held)) {
         [AssessmentGate] gate{assessment_gate(held, app.course, report)}
         send_html(response, coverage_page(app.course, held, today_number(), report, gate, query.view()))
         return()
@@ -1139,7 +1185,11 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     prepare(app, learner, request, response)
     [String] done{request.queryParam("imported")}
     [bool] imported{done.view().equalsText("1")}
-    send_page(response, learner, export_page(app.course, learner, today_number(), if(imported, then() { "State imported." }, else() { "" }), false))
+    [bool] synced{request.queryParam("synced").view().equalsText("1")}
+    [StringView] message{if(imported, then() { textOf("State imported.") }, else() {
+      if(synced, then() { textOf("This browser now continues your progress from the other device.") }, else() { textOf("") }) })}
+    send_page(response, learner, export_page(app.course, learner, today_number(), message, false, textOf(""), textOf(""),
+                                             sync_code_expiry(app.sync, learner.pid.view(), wallSeconds())))
   })
   // The state as a file, read-only (the session's, else `saved_learner`): the script's backup copy asks for it, so it
   // must not take the write lock.
@@ -1148,7 +1198,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     [i32] slot{app.sessions.find(request)}
     if(slot >= 0) {
       [Reference<Learner>] held{app.sessions.read(slot)}
-      if(held.skills.count() > 0) {
+      if(held.skills.count() > 0 && !sync_stale(app.sync, held)) {
         response.text(export_state(held, app.course).view(), "application/json")
         return()
       }
@@ -1165,14 +1215,111 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     [ImportResult] loaded{import_state(text.view(), app.course)}
     if(!loaded.ok) {
       response.status = 400
-      send_page(response, learner, export_page(app.course, learner, today_number(), loaded.error.view(), true))
+      send_page(response, learner, export_page(app.course, learner, today_number(), loaded.error.view(), true, textOf(""), textOf(""),
+                                               sync_code_expiry(app.sync, learner.pid.view(), wallSeconds())))
       return()
     }
     [Learner mut] replaced{loaded.learner}
     replaced.pid = learner.pid
+    // The file's revision as this session read it (prepare reads a newer file first), so the import is saved (TODO-6967).
+    replaced.revision = learner.revision
     learner = replaced
     save_learner(app, learner)
     response.redirect("/export?imported=1")
+  })
+  // Moving to another device (TODO-6967, web_sync.prime). A post from another site is refused, so a page elsewhere cannot
+  // switch this browser to someone else's progress. The code is shown only on the page that answers /sync/new, never
+  // logged and never put in an address the server sees (the link carries it after `#`).
+  app.post("/sync/new", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    if(sync_foreign_post(request)) {
+      response.status = 403
+      response.text("Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
+      return()
+    }
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    // The file must hold this browser's latest progress before another browser reads it.
+    save_learner(app, learner)
+    [i64] now{wallSeconds()}
+    [String mut] code{String{}}
+    if(learner.pid.count() > 0 && !learner.saveBlocked) {
+      code = sync_open_code(app.sync, learner.pid.view(), now)
+    }
+    response.header("Cache-Control", "no-store")
+    if(code.count() == 0) {
+      send_page(response, learner, export_page(app.course, learner, today_number(), textOf("A sync code cannot be made just now. Try again later."), true,
+                                               textOf(""), textOf(""), 0))
+      return()
+    }
+    [String] link{sync_link(request, app.secureCookies, code.view())}
+    send_page(response, learner, export_page(app.course, learner, today_number(), textOf(""), false, code.view(), link.view(),
+                                             now + sync_code_lifetime()))
+  })
+  app.post("/sync/cancel", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    if(sync_foreign_post(request)) {
+      response.status = 403
+      response.text("Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
+      return()
+    }
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    sync_cancel_code(app.sync, learner.pid.view(), wallSeconds())
+    response.redirect("/export#sync")
+  })
+  app.view("/sync", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    send_html(response, sync_page(saved_due_count(app, request), textOf(""), false))
+  })
+  app.post("/sync/redeem", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    if(sync_foreign_post(request)) {
+      response.status = 403
+      response.text("Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
+      return()
+    }
+    [i64] now{wallSeconds()}
+    if(!request.formParam("confirm").view().equalsText("1")) {
+      response.status = 400
+      send_html(response, sync_page(0, textOf("Tick the box to confirm that this browser switches to the other device's progress."), true))
+      return()
+    }
+    if(sync_locked(app.sync, now)) {
+      response.status = 429
+      send_html(response, sync_page(0, textOf("Too many wrong codes were tried on this server. Wait 10 minutes and try again."), true))
+      return()
+    }
+    [String] typed{request.formParam("code")}
+    [String] pid{sync_take_code(app.sync, typed.view(), now)}
+    if(pid.count() == 0) {
+      response.status = 400
+      send_html(response, sync_page(0, textOf("That code does not work. A code works once, for 10 minutes: make a new one on the other device."), true))
+      return()
+    }
+    [Learner mut] moved{new_learner(app.course)}
+    [String mut] text{String{}}
+    [i32] read{readFile(state_path(app, pid.view()), text, 4194304)}
+    if(read == 0) {
+      [ImportResult] loaded{import_state(text.view(), app.course)}
+      if(!loaded.ok) {
+        response.status = 500
+        send_html(response, sync_page(0, textOf("The other device's progress cannot be read just now. Nothing changed here."), true))
+        return()
+      }
+      moved = loaded.learner
+    } else {
+      if(read != -102) {
+        response.status = 500
+        send_html(response, sync_page(0, textOf("The other device's progress cannot be read just now. Nothing changed here."), true))
+        return()
+      }
+    }
+    moved.pid = pid
+    moved.revision = sync_revision(app.sync, pid.view())
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    learner = moved
+    [bool] wasSecure{response.secure}
+    response.secure = wasSecure || app.secureCookies
+    response.setCookie("learner", pid.view(), 31536000)
+    response.secure = wasSecure
+    response.redirect("/export?synced=1")
   })
   app.post("/session", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

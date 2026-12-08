@@ -1,0 +1,383 @@
+// Moving to another device without an account (TODO-6967): the Save and restore page makes a sync code, the other browser
+// enters it at /sync (or opens the link, whose code is in the fragment after `#`, so it never reaches a server log), and
+// after an explicit confirmation that browser's `learner` cookie names the same state file as the first one.
+//
+// The code is a bearer secret for the learner's whole state, so:
+//  * it is 60 bits from the operating system's random source (`randomHex`, getentropy), written as 12 characters of
+//    Crockford base32 in three groups (ABCD-EFGH-JKMN); a typed code is read case-insensitively, O as 0 and I and L as 1;
+//  * it lives in the server's memory only, for 10 minutes, and works once; making a new code or pressing Cancel revokes
+//    the open one, and a restart forgets every code;
+//  * wrong codes are counted for the whole server: after 10 wrong codes in a 10-minute window no code is accepted until the
+//    window ends (an attacker can block pairing for everyone for that long, but not guess: 10 guesses in 2^60);
+//  * it is never logged, never put in a query string, and a cross-site post to the sync routes is refused.
+//
+// Two browsers that share a state file are kept apart by a revision number per learner, held in memory (`SyncStore`):
+// every save raises it, a session whose learner is older reloads the file before it acts (`sync_stale`), and a save from an
+// older copy is refused and the copy reloaded (`save_learner`), so a stale tab or device never silently overwrites newer
+// turns. The saved state file does not change.
+
+import<"./web_pages.prime">
+import /std/collections/*
+import /std/html/*
+import /std/http/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+// An open sync code: the normalised code, the learner id it pairs with, and when it stops working (wall seconds).
+[struct]
+SyncCode() {
+  [String mut] code{String{}}
+  [String mut] pid{String{}}
+  [i64 mut] expires{0}
+}
+
+// The revision of one learner's state file: raised by every save of this server since it started.
+[struct]
+SyncRevision() {
+  [String mut] pid{String{}}
+  [i32 mut] revision{0}
+}
+
+// The server's sync state, in memory only: the open codes, the revisions, and the wrong-code window.
+[struct]
+SyncStore() {
+  [vector<SyncCode> mut] codes{vector<SyncCode>()}
+  [vector<SyncRevision> mut] revisions{vector<SyncRevision>()}
+  [i64 mut] windowStart{0}
+  [i32 mut] wrongCodes{0}
+}
+
+// How long a code works, in seconds.
+[i64 effects(none)]
+sync_code_lifetime() {
+  return(600)
+}
+
+// How many wrong codes the server accepts in one window of `sync_code_lifetime` seconds.
+[i32 effects(none)]
+sync_wrong_limit() {
+  return(10)
+}
+
+// The most codes open at once (a new code beyond it drops the oldest).
+[i32 effects(none)]
+sync_code_limit() {
+  return(1000)
+}
+
+// The 32 digits of Crockford base32.
+[string effects(none)]
+sync_alphabet() {
+  return("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
+}
+
+// The value of a lower-case hex digit (0 for anything else).
+[i32 effects(none)]
+sync_hex_value([u8] digit) {
+  [i32] byte{convert<i32>(digit)}
+  if(byte >= 48 && byte <= 57) {
+    return(byte - 48)
+  }
+  if(byte >= 97 && byte <= 102) {
+    return(byte - 87)
+  }
+  return(0)
+}
+
+// A new code of 12 base32 digits (60 bits) from the first 15 hex digits of 8 random bytes; empty when the random source
+// fails.
+[String effects(heap_alloc)]
+sync_new_code() {
+  [String] hex{randomHex(8)}
+  [String mut] code{String{}}
+  if(hex.count() < 15) {
+    return(code)
+  }
+  [StringView] alphabet{textOf(sync_alphabet())}
+  // Three hex digits are 12 bits, two base32 digits are 10: take the 60 bits five at a time.
+  [i32 mut] bits{0}
+  [i32 mut] held{0}
+  for([i32 mut] n{0}; n < 15; ++n) {
+    bits = bits * 16 + sync_hex_value(hex.byteAt(n))
+    held = held + 4
+    while(held >= 5) {
+      [i32] shift{held - 5}
+      [i32 mut] divisor{1}
+      for([i32 mut] k{0}; k < shift; ++k) {
+        divisor = divisor * 2
+      }
+      [i32] digit{bits / divisor}
+      code.pushByte(alphabet.byteAt(digit))
+      bits = bits - digit * divisor
+      held = shift
+    }
+  }
+  return(code)
+}
+
+// `code` as shown: ABCD-EFGH-JKMN.
+[String effects(heap_alloc)]
+sync_code_shown([StringView] code) {
+  [String mut] shown{String{}}
+  for([i32 mut] n{0}; n < code.count(); ++n) {
+    if(n > 0 && (n / 4) * 4 == n) {
+      shown.append("-")
+    }
+    shown.pushByte(code.byteAt(n))
+  }
+  return(shown)
+}
+
+// A typed code in the stored form: spaces and dashes dropped, letters upper-cased, O read as 0 and I and L as 1. Any other
+// byte that is no base32 digit makes it empty. At most 32 bytes are read.
+[String effects(heap_alloc)]
+sync_normalize_code([StringView] typed) {
+  [String mut] code{String{}}
+  [StringView] alphabet{textOf(sync_alphabet())}
+  for([i32 mut] n{0}; n < typed.count() && n < 32; ++n) {
+    [i32 mut] byte{convert<i32>(typed.byteAt(n))}
+    if(byte >= 97 && byte <= 122) {
+      byte = byte - 32
+    }
+    if(byte == 79) {
+      byte = 48
+    }
+    if(byte == 73 || byte == 76) {
+      byte = 49
+    }
+    if(byte != 32 && byte != 45) {
+      [bool mut] known{false}
+      for([i32 mut] k{0}; k < alphabet.count(); ++k) {
+        known = known || convert<i32>(alphabet.byteAt(k)) == byte
+      }
+      if(!known) {
+        return(String{})
+      }
+      code.pushByte(convert<u8>(byte))
+    }
+  }
+  return(code)
+}
+
+// The revision of the learner `pid` (0 when this server has not saved it yet).
+[i32 effects(none)]
+sync_revision([SyncStore] store, [StringView] pid) {
+  for([i32 mut] n{0}; n < store.revisions.count(); ++n) {
+    if(store.revisions[n].pid.view().equals(pid)) {
+      return(store.revisions[n].revision)
+    }
+  }
+  return(0)
+}
+
+// Records `revision` as the revision of `pid`.
+[effects(heap_alloc)]
+sync_set_revision([Reference<SyncStore> mut] store, [StringView] pid, [i32] revision) {
+  for([i32 mut] n{0}; n < store.revisions.count(); ++n) {
+    if(store.revisions[n].pid.view().equals(pid)) {
+      store.revisions[n].revision = revision
+      return()
+    }
+  }
+  store.revisions.push(SyncRevision{[pid] pid.toOwned(), [revision] revision})
+}
+
+// Whether the session's copy of `learner` is older than the state file (another browser saved since it was read).
+[bool effects(none)]
+sync_stale([SyncStore] store, [Learner] learner) {
+  return(learner.pid.count() > 0 && sync_revision(store, learner.pid.view()) > learner.revision)
+}
+
+// The open codes without the expired ones and without those of `pid` (pass an empty `pid` to keep every learner's).
+[vector<SyncCode> effects(heap_alloc)]
+sync_codes_kept([SyncStore] store, [StringView] pid, [i64] now) {
+  [vector<SyncCode> mut] kept{vector<SyncCode>()}
+  for([i32 mut] n{0}; n < store.codes.count(); ++n) {
+    [bool] mine{pid.count() > 0 && store.codes[n].pid.view().equals(pid)}
+    if(store.codes[n].expires > now && !mine) {
+      kept.push(store.codes[n])
+    }
+  }
+  return(kept)
+}
+
+// Makes a code for `pid` (any open code of `pid` is revoked) and returns it; empty when the random source failed.
+[String effects(heap_alloc)]
+sync_open_code([Reference<SyncStore> mut] store, [StringView] pid, [i64] now) {
+  [String] code{sync_new_code()}
+  store.codes = sync_codes_kept(store, pid, now)
+  if(code.count() == 0) {
+    return(code)
+  }
+  if(store.codes.count() >= sync_code_limit()) {
+    [vector<SyncCode> mut] newer{vector<SyncCode>()}
+    for([i32 mut] n{1}; n < store.codes.count(); ++n) {
+      newer.push(store.codes[n])
+    }
+    store.codes = newer
+  }
+  store.codes.push(SyncCode{[code] code.view().toOwned(), [pid] pid.toOwned(), [expires] now + sync_code_lifetime()})
+  return(code)
+}
+
+// Revokes the open code of `pid`.
+[effects(heap_alloc)]
+sync_cancel_code([Reference<SyncStore> mut] store, [StringView] pid, [i64] now) {
+  store.codes = sync_codes_kept(store, pid, now)
+}
+
+// Whether the wrong-code limit is reached in the current window (a window older than the code lifetime starts again).
+[bool effects(none)]
+sync_locked([Reference<SyncStore> mut] store, [i64] now) {
+  if(now - store.windowStart >= sync_code_lifetime()) {
+    store.windowStart = now
+    store.wrongCodes = 0
+  }
+  return(store.wrongCodes >= sync_wrong_limit())
+}
+
+// Uses the code `typed`: the learner id it pairs with, and the code is gone; empty (and one more wrong code counted) when
+// no open code matches.
+[String effects(heap_alloc)]
+sync_take_code([Reference<SyncStore> mut] store, [StringView] typed, [i64] now) {
+  [String] code{sync_normalize_code(typed)}
+  store.codes = sync_codes_kept(store, textOf(""), now)
+  [String mut] pid{String{}}
+  [vector<SyncCode> mut] kept{vector<SyncCode>()}
+  for([i32 mut] n{0}; n < store.codes.count(); ++n) {
+    if(code.count() == 12 && pid.count() == 0 && store.codes[n].code.view().equals(code.view())) {
+      pid = store.codes[n].pid.view().toOwned()
+    } else {
+      kept.push(store.codes[n])
+    }
+  }
+  store.codes = kept
+  if(pid.count() == 0) {
+    store.wrongCodes = store.wrongCodes + 1
+  }
+  return(pid)
+}
+
+// When the open code of `pid` stops working, or 0 when it has none.
+[i64 effects(none)]
+sync_code_expiry([SyncStore] store, [StringView] pid, [i64] now) {
+  for([i32 mut] n{0}; n < store.codes.count(); ++n) {
+    if(store.codes[n].pid.view().equals(pid) && store.codes[n].expires > now) {
+      return(store.codes[n].expires)
+    }
+  }
+  return(0)
+}
+
+// Whether a post comes from another site: `Sec-Fetch-Site` says so, or an `Origin` header names another host than `Host`.
+[bool effects(heap_alloc)]
+sync_foreign_post([Request] request) {
+  [StringView] site{request.header("Sec-Fetch-Site")}
+  if(site.equalsText("cross-site") || site.equalsText("same-site")) {
+    return(true)
+  }
+  [StringView] origin{request.header("Origin")}
+  if(origin.count() == 0) {
+    return(false)
+  }
+  [i32] slashes{origin.indexOf("//")}
+  [StringView] host{if(slashes >= 0, then() { origin.slice(slashes + 2, origin.count()) }, else() { origin })}
+  return(!host.equals(request.header("Host")))
+}
+
+// The link that opens /sync with `code` in the fragment, on the host the request named.
+[String effects(heap_alloc)]
+sync_link([Request] request, [bool] secure, [StringView] code) {
+  [String mut] link{stringFrom(if(secure, then() { "https://" }, else() { "http://" }))}
+  [StringView] host{request.header("Host")}
+  link.appendBytes(host.data, host.count())
+  link.append("/sync#")
+  link.appendString(sync_code_shown(code))
+  return(link)
+}
+
+// The card of the Save and restore page that makes a code, or shows the open one (`code` and `link` are empty unless it
+// was just made: the code is shown only once, on the page that answers the post).
+[effects(heap_alloc)]
+write_sync_card([/std/html/Writer mut] page, [StringView] code, [StringView] link, [i64] expires, [i64] now) {
+  open_tag(page, "section", "card")
+  page.attribute("id", "sync")
+  text_tag(page, "h2", "", "Use another device")
+  text_tag(page, "p", "muted", "Continue on a phone or another computer without copying anything: make a code here, then enter it on the other device at /sync. That device then shares this progress, and both stay up to date.")
+  if(code.count() > 0) {
+    text_tag(page, "p", "", "Your code (it works once, for 10 minutes):")
+    open_tag(page, "p", "synccode")
+    page.attribute("aria-label", "Sync code")
+    page.text(sync_code_shown(code).view())
+    page.endElement("p")
+    text_tag(page, "p", "small", "Or open this link on the other device. Anyone who has the code or the link before it is used can take over this progress, so do not share it.")
+    open_tag(page, "p", "")
+    page.voidElement("input")
+    page.attribute("type", "text")
+    page.attribute("class", "synclink")
+    page.attribute("readonly", "readonly")
+    page.attribute("aria-label", "Sync link")
+    page.attribute("value", link)
+    page.endElement("p")
+  } else {
+    if(expires > now) {
+      [String mut] open{stringFrom("A code made earlier still works for ")}
+      open.appendString(number_string(convert<i32>((expires - now + 59) / 60)))
+      open.append(" minutes. Make a new one to see a code again; the old one then stops working.")
+      text_tag(page, "p", "small", open.view())
+    }
+  }
+  open_tag(page, "div", "row")
+  page.beginForm("post", "/sync/new")
+  page.button(if(code.count() > 0, then() { "Make a new code" }, else() { "Make a sync code" }))
+  page.endForm()
+  if(code.count() > 0 || expires > now) {
+    page.beginForm("post", "/sync/cancel")
+    page.button("Cancel the code")
+    page.endForm()
+  }
+  page.endElement("div")
+  page.endElement("section")
+}
+
+// /sync: the form that pairs this browser with a code (the script fills it from the link's fragment).
+[String effects(heap_alloc)]
+sync_page([i32] dueCount, [StringView] message, [bool] failed) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Use another device", Place.more, dueCount, false)
+  text_tag(page, "h1", "", "Continue your progress here")
+  text_tag(page, "p", "muted", "On the device that has your progress, open Save and restore and make a sync code. Enter it here.")
+  if(message.count() > 0) {
+    open_tag(page, "p", if(failed, then() { "error" }, else() { "ok" }))
+    page.attribute("role", if(failed, then() { "alert" }, else() { "status" }))
+    page.text(message)
+    page.endElement("p")
+  }
+  open_tag(page, "section", "card")
+  page.beginForm("post", "/sync/redeem")
+  page.label("sync-code", "Sync code")
+  page.voidElement("input")
+  page.attribute("type", "text")
+  page.attribute("id", "sync-code")
+  page.attribute("name", "code")
+  page.attribute("autocomplete", "off")
+  page.attribute("autocapitalize", "characters")
+  page.attribute("spellcheck", "false")
+  page.attribute("maxlength", "20")
+  page.attribute("required", "required")
+  open_tag(page, "label", "check")
+  page.voidElement("input")
+  page.attribute("type", "checkbox")
+  page.attribute("name", "confirm")
+  page.attribute("value", "1")
+  page.attribute("required", "required")
+  page.text(" This browser stops using its own progress and continues the other device's progress. (Save a copy first on Save and restore if you want to keep it.)")
+  page.endElement("label")
+  page.button("Continue here")
+  page.endForm()
+  page.endElement("section")
+  page.script("/static/app.js")
+  layout_end(page)
+  return(page.out)
+}

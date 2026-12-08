@@ -139,12 +139,12 @@ of sync with them.
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6968 | Story lines have uneven gaps: a space before punctuation and between tappable words | ready | hsk1-tutor |
 | TODO-6984 | The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京) | ready | hsk1-tutor |
+| TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
 | TODO-6993 | Index the O(N^2) lookups of the HSK 1 course validators so cold start validates in under 5 s | ready | hsk1-tutor |
 | TODO-6994 | Remove the unused `course_make.prime` and fix the stale HSK 1 README references | ready | hsk1-tutor |
 | TODO-6995 | Run a compiled HSK 1 engine test program in CTest | ready | hsk1-tutor |
 | TODO-6998 | Run the native HSK 1 course validator in CTest next to the Python check | ready | hsk1-tutor |
 | TODO-6999 | Check core HSK 1 routes against a started server in CTest | ready | hsk1-tutor |
-| TODO-6967 | Add passwordless cross-device sync code (and QR link) so learners can seamlessly switch phone and desktop | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
@@ -752,19 +752,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
       that says to read through the `Reference`
   - stop_rule: concurrent read-only copies of a session value in views; no change to the write lock.
 
-- [~] TODO-6967: Add passwordless cross-device sync code (and QR link) so learners can seamlessly switch phone and desktop
+- [ ] TODO-6985: Show the StepByStep sync link as a QR code drawn by the app
   - owner: ai
   - status: ready
-  - claimed_by: sbs-b (worktree-agent-a815a60a65b424e9b), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor text-first UX (non-audio)
+  - created_at: 2026-12-08
+  - phase: HSK 1 tutor text-first UX (non-audio; follow-up of TODO-6967)
   - parallel_track: hsk1-tutor
-  - scope: learner state is currently bound to a single browser's `learner` cookie (`DATA_DIR/<pid>.json`), forcing manual JSON copy-paste on `/export` to switch between phone and laptop. Add a zero-account, zero-database cross-device sync flow on `/export`: generate a high-entropy human-readable sync code (and copyable link / SVG QR code) that binds another browser's `learner` cookie to the same server-side state after an explicit POST confirmation, with optimistic turn-number conflict handling so two open tabs/devices never silently clobber each other's latest progress.
+  - scope: TODO-6967 shows the one-time sync code and a link (`/sync#CODE`) on Save and restore but no QR code: the app must draw it itself (no outside QR service or library), and no QR decoder was available to check a hand-written encoder (no zbarimg, OpenCV, qrcode or segno on the machine). Add a QR encoder (byte mode, version 3 or 4, error correction M, mask choice) in its own unit and draw the link as an inline SVG on the page that shows the code, with no new external resource and the CSP unchanged.
   - acceptance:
-    - a learner can pair a second browser/device via sync code or link and immediately see and continue their progress without copying JSON
-    - concurrent stale writes from another tab/device do not silently overwrite newer turns
-    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
-  - stop_rule: cookie-binding sync code, QR/link UI, and stale-write protection on existing JSON file storage only; no user accounts or passwords.
+    - the QR code of the link decodes to the same link with a real decoder (a phone camera, or a decoder installed for the check), and a unit test pins the encoder against published test vectors
+    - the code page keeps working without JavaScript and the code is still shown only on the page that answers `/sync/new`
+  - stop_rule: the QR drawing of the existing link only; no change to the code, its lifetime or the redeem flow.
+  - repro: make a sync code on /export: the card shows the code and the link only.
 
 - [ ] TODO-6463: The VM's `pow` and `exp` are far off for ordinary arguments
   - owner: ai

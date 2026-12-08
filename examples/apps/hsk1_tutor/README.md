@@ -67,6 +67,9 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
   day are kept and listed with what the course expected (and exported). A flag gives no credit and changes no level; the
   course owner adds the variant to the item's answers in the course files, and the item counts when it is answered again.
 - **Save and restore** (`/export`): copy or download the state as versioned JSON; a pasted state is validated first.
+- **Use another device** (`/export`, then `/sync` on the other device): a one-time sync code (60 random bits, 10
+  minutes, single use, revocable) or its link lets a second browser continue the same progress without copying JSON;
+  two browsers that share it never overwrite each other's newer progress. No account or password.
 
 ## The final assessment
 

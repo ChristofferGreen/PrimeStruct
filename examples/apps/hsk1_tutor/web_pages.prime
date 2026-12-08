@@ -1018,7 +1018,8 @@ write_backup_restore([/std/html/Writer mut] page) {
 
 // The save and restore page: the state as JSON to copy, a form to paste it back, and the result of the last import.
 [String effects(heap_alloc)]
-export_page([Course] course, [Learner] learner, [i64] day, [StringView] message, [bool] failed) {
+export_page([Course] course, [Learner] learner, [i64] day, [StringView] message, [bool] failed, [StringView] syncCode,
+            [StringView] syncLink, [i64] syncExpires) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   layout_begin(page, "Save and restore", Place.more, due_count(learner, day), false)
   text_tag(page, "h1", "", "Save and restore")
@@ -1046,6 +1047,7 @@ export_page([Course] course, [Learner] learner, [i64] day, [StringView] message,
   page.endElement("textarea")
   link_tag(page, "/export.json", "btn", "Download as a file")
   page.endElement("section")
+  write_sync_card(page, syncCode, syncLink, syncExpires, wallSeconds())
   write_history(page, course, learner)
   write_limits_note(page)
   open_tag(page, "section", "card")
