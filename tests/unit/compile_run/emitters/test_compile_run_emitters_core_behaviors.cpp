@@ -666,7 +666,7 @@ main() {
 
 TEST_CASE("C++ emitter uses copy to force by-value params") {
   const std::string source = R"(
-[return<int> effects(none)]
+[return<int> effects(heap_alloc)]
 sum([vector<i32>] values, [copy vector<i32>] copy_values) {
   return(0i32)
 }

@@ -789,7 +789,9 @@ main() {
   CHECK(readFile(errPath).find("soa helper requires import /std/collections/soa/*: to_aos") != std::string::npos);
 }
 
-TEST_CASE("no-import root soa canonical to_aos_ref helper form rejects in C++ emitter") {
+// `soa<Particle>` and the `SoaVector<Particle>` the stdlib helper takes name one record, so `to_aos_ref` of a
+// location lowers and runs.
+TEST_CASE("root soa canonical to_aos_ref helper form runs") {
   const std::string source = R"(
 import /std/collections/*
 import /std/collections/soa/*
@@ -802,25 +804,15 @@ Particle() {
 [effects(heap_alloc), return<int>]
 main() {
   [soa<Particle> mut] values{soa<Particle>()}
+  values.push(Particle{4})
+  values.push(Particle{6})
   [vector<Particle>] unpacked{/std/collections/soa/to_aos_ref<Particle>(location(values))}
-  return(count(unpacked))
+  return(count(unpacked) * 10 + unpacked[1].x)
 }
 )";
   const std::string srcPath = writeTemp("compile_root_soa_to_aos_ref_form_exe.prime", source);
-  const std::string errPath =
-      (testScratchPath("") / "primec_root_soa_to_aos_ref_form_exe.err").string();
-  const std::string compileCmd =
-      "./primec --emit=vm " + srcPath + " -o /dev/null --entry /main 2> " + errPath;
-  CHECK(runCommand(compileCmd) == 2);
-  // TODO-5050 to_aos_ref gap (RESOLVED): a real `to_aos_ref<T>` stdlib
-  // function now exists, so this no longer fails semantic validation with
-  // "unknown method". It still fails to compile, but later, at IR
-  // lowering, with a distinct (narrower, not investigated further here)
-  // struct-parameter-type-mismatch error - `soa<Particle>` and
-  // `SoaVector<Particle>` apparently monomorphize to two different
-  // specialized struct paths that don't line up through this call shape.
-  CHECK(readFile(errPath).find("struct parameter type mismatch") !=
-        std::string::npos);
+  const std::string compileCmd = "./primec --emit=vm " + srcPath + " --entry /main";
+  CHECK(runCommand(compileCmd) == 26);
 }
 
 TEST_CASE("experimental SoaVector canonical to_aos_ref helper form rejects in C++ emitter") {

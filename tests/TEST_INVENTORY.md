@@ -1301,7 +1301,7 @@ Total: 12222 test cases across 715 files.
 - rejects experimental soa stdlib to-aos method on wrapper surface in C++ emitter
 - no-import root soa to_aos bare and direct helper forms reject
 - no-import root soa to_aos method helper forms reject during semantics in C++ emitter
-- no-import root soa canonical to_aos_ref helper form rejects in C++ emitter
+- root soa canonical to_aos_ref helper form runs
 - experimental SoaVector canonical to_aos_ref helper form rejects in C++ emitter
 - direct experimental soaVectorToAos helpers on builtin soa reject in C++ emitter
 - runs experimental soa stdlib non-empty to-aos helper in C++ emitter
