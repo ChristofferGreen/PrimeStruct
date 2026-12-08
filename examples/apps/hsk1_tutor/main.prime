@@ -39,7 +39,7 @@
 //   GET  /word?w=N          the introduction page of one vocabulary entry (reads the course only)   GET /groups  the word groups
 //   GET  /group?id=ID       enters a group: the short card of the learner's place in its batch, or its exercises (/tutor)
 //   POST /group/next        step=N: Got it on a card; the word's exercises follow in the Tutor, then the next card
-//   GET  /strokes/<char>    the strokes and median lines of one character as JSON (read from strokes.json when asked, never at startup)
+//   GET  /strokes/<char>    the strokes and median lines of one character as JSON (strokes.json is read once at startup and kept in memory)
 //   GET  /static/strokes.js the stroke animation script, loaded only by the word page
 //   GET  /images/<file>.svg the word picture course/images/<file>.svg (image/svg+xml, cached 30 days; 404 for any other name)
 // A visitor gets a session cookie ("sid", in memory, 30 minutes idle) and a persistent cookie ("learner", one year): the
@@ -92,6 +92,8 @@ HskApp() {
   [Course mut] course{Course{}}
   [String mut] dataDir{stringFrom("state")}
   [String mut] courseDir{stringFrom("examples/apps/hsk1_tutor/course")}
+  // course/strokes.json, read once at startup (TODO-6961): /strokes/<char> answers from memory.
+  [String mut] strokesText{String{}}
   // SECURE_COOKIES=1 (behind an HTTPS proxy): the "sid" and "learner" cookies carry `Secure` (TODO-6962).
   [bool mut] secureCookies{false}
 }
@@ -273,11 +275,37 @@ send_page([Reference<Response>] response, [Reference<Learner> mut] learner, [Str
   send_html(response, shown)
 }
 
+// The learner for a read-only route (`app.view`, TODO-6961) when no session holds it in memory: the state file named by
+// the "learner" cookie, else a new learner. It only reads: no session is opened, no cookie is set and nothing is
+// written, so it runs under the read lock beside other readers. A view reads a learner in memory through the
+// `Reference` of `sessions.read` and never copies it: copying it on two workers at once faults (TODO-6983).
+[Learner effects(heap_alloc, file_read)]
+saved_learner([HskApp] app, [Request] request) {
+  [StringView] cookie{request.cookie("learner")}
+  if(session_id_valid(cookie)) {
+    [String mut] text{String{}}
+    if(readFile(state_path(app, cookie), text, 4194304) == 0) {
+      [ImportResult] loaded{import_state(text.view(), app.course)}
+      if(loaded.ok) {
+        return(loaded.learner)
+      }
+    }
+  }
+  return(new_learner(app.course))
+}
+
 // The Practice badge for a page that opens no session (/about, /ask, a standalone /word): the number of skill reviews due
-// today in the learner's saved state, found through the "learner" cookie. It only reads: no session is opened, no cookie
-// is set and nothing is written. A visitor with no cookie, or whose file is missing or unreadable, has no badge.
+// today for the visitor's session in memory, or else in the saved state (the file is read only when no session holds the
+// learner). A visitor with no cookie, or whose file is missing or unreadable, has no badge.
 [i32 effects(heap_alloc, file_read)]
 saved_due_count([HskApp] app, [Request] request) {
+  [i32] slot{app.sessions.find(request)}
+  if(slot >= 0) {
+    [Reference<Learner>] held{app.sessions.read(slot)}
+    if(held.skills.count() > 0) {
+      return(due_count(held, today_number()))
+    }
+  }
   [StringView] cookie{request.cookie("learner")}
   if(!session_id_valid(cookie)) {
     return(0)
@@ -327,6 +355,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
   state.course = course
   state.dataDir = dataDir
   state.courseDir = courseDir
+  state.strokesText = read_strokes(courseDir.view())
   [WebApp<HskApp> mut] app{WebApp<HskApp>{[state] state}}
   app.get("/", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -340,12 +369,12 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
   })
   // A quick question reads the course only: no session is opened, so nothing about the learner can change. The menu's
   // Practice badge comes from the saved state, read without writing (saved_due_count).
-  app.get("/ask", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+  app.view("/ask", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     [String] query{request.queryParam("q")}
     send_html(response, ask_page(app.course, query.view(), saved_due_count(app, request)))
   })
   // The credits read nothing about the learner: no session is opened.
-  app.get("/about", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+  app.view("/about", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     send_html(response, about_page(saved_due_count(app, request)))
   })
   app.get("/start/pinyin",[]([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
@@ -998,13 +1027,23 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     [i32] pick{request.queryParam("pick").view().parseI32Or(-1)}
     send_page(response, learner, characters_page(app.course, learner, today_number(), drill, number, pick))
   })
-  app.get("/coverage", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
-    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
-    prepare(app, learner, request, response)
+  // The coverage audit reads the course and the learner only (the session's, else `saved_learner`): a view, under the
+  // read lock.
+  app.view("/coverage", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     [CoverageReport] report{course_coverage(app.course)}
-    [AssessmentGate] gate{assessment_gate(learner, app.course, report)}
     [String] query{request.queryParam("q")}
-    send_page(response, learner, coverage_page(app.course, learner, today_number(), report, gate, query.view()))
+    [i32] slot{app.sessions.find(request)}
+    if(slot >= 0) {
+      [Reference<Learner>] held{app.sessions.read(slot)}
+      if(held.skills.count() > 0) {
+        [AssessmentGate] gate{assessment_gate(held, app.course, report)}
+        send_html(response, coverage_page(app.course, held, today_number(), report, gate, query.view()))
+        return()
+      }
+    }
+    [Learner] learner{saved_learner(app, request)}
+    [AssessmentGate] gate{assessment_gate(learner, app.course, report)}
+    send_html(response, coverage_page(app.course, learner, today_number(), report, gate, query.view()))
   })
   app.get("/export", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -1013,10 +1052,19 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     [bool] imported{done.view().equalsText("1")}
     send_page(response, learner, export_page(app.course, learner, today_number(), if(imported, then() { "State imported." }, else() { "" }), false))
   })
-  app.get("/export.json", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
-    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
-    prepare(app, learner, request, response)
+  // The state as a file, read-only (the session's, else `saved_learner`): the script's backup copy asks for it, so it
+  // must not take the write lock.
+  app.view("/export.json", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     response.header("Content-Disposition", "attachment; filename=\"stepbystep-state.json\"")
+    [i32] slot{app.sessions.find(request)}
+    if(slot >= 0) {
+      [Reference<Learner>] held{app.sessions.read(slot)}
+      if(held.skills.count() > 0) {
+        response.text(export_state(held, app.course).view(), "application/json")
+        return()
+      }
+    }
+    [Learner] learner{saved_learner(app, request)}
     response.text(export_state(learner, app.course).view(), "application/json")
   })
   app.post("/import", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
@@ -1078,27 +1126,27 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     save_learner(app, learner)
     response.redirect("/export")
   })
-  app.get("/static/style.css", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+  app.view("/static/style.css", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     serve_style(response)
   })
-  app.get("/static/app.js", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+  app.view("/static/app.js", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     response.header("Cache-Control", "no-cache")
     response.text(script_text().view(), "text/javascript; charset=utf-8")
   })
-  app.get("/images/:name", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+  app.view("/images/:name", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     serve_image(response, app.courseDir.view(), request.pathParam("name"))
   })
-  // The strokes of one character, read from strokes.json when asked; no session is opened.
-  app.get("/strokes/:name", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+  // The strokes of one character, from strokes.json in memory; no session is opened.
+  app.view("/strokes/:name", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     [String] hanzi{request.pathParamDecoded("name")}
-    serve_strokes(response, app.course, app.courseDir.view(), hanzi.view())
+    serve_strokes(response, app.course, app.strokesText.view(), hanzi.view())
   })
-  app.get("/static/strokes.js", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+  app.view("/static/strokes.js", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     response.header("Cache-Control", "no-cache")
     response.text(strokes_script_text().view(), "text/javascript; charset=utf-8")
   })
   // One word's introduction page (the Words page links it); it reads the course only, so no session is opened.
-  app.get("/word", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+  app.view("/word", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     [i32] index{request.queryParam("w").view().parseI32Or(-1)}
     if(index < 0 || index >= app.course.vocabulary.count()) {
       response.redirect("/words")
@@ -1179,7 +1227,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     }
     response.redirect("/#here")
   })
-  app.get("/healthz",[]([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+  app.view("/healthz", []([HskApp] app, [Request] request, [Reference<Response>] response) {
     response.text("ok", "text/plain; charset=utf-8")
   })
   return(app)

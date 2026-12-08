@@ -141,7 +141,6 @@ of sync with them.
 | TODO-6950 | Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios | ready | hsk1-tutor |
 | TODO-6951 | Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice | blocked | hsk1-tutor |
 | TODO-6955 | Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard | ready | hsk1-tutor |
-| TODO-6961 | Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard) | ready | hsk1-tutor |
 | TODO-6963 | Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift | ready | hsk1-tutor |
 | TODO-6964 | Add authentic HSK 1 real-world reading artifacts (chat threads, menus, signs, schedules, receipts) across regions | ready | hsk1-tutor |
 | TODO-6967 | Add passwordless cross-device sync code (and QR link) so learners can seamlessly switch phone and desktop | ready | hsk1-tutor |
@@ -244,7 +243,7 @@ of sync with them.
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
-- HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code), and engineering hardening (`TODO-6961` `app.view`/stroke cache/no export polling/async save/`fsrs_log` guard; `TODO-6963` native engine/route tests & validator speed/consolidation). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
+- HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code), and engineering hardening (`TODO-6963` native engine/route tests & validator speed/consolidation). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
 
 ### Execution Queue
 
@@ -646,20 +645,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: visual/text pinyin chart, sandhi drills, and IME fix only; audio playback attaches later in TODO-6438/TODO-6446.
 
-- [~] TODO-6961: Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard)
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-b (worktree-agent-a22a9ca39176cf802), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor reliability & production quality
-  - parallel_track: hsk1-tutor
-  - scope: fix five server performance/correctness bottlenecks: (1) switch read-only routes in `main.prime` (`/healthz`, `/static/*`, `/images/:name`, `/strokes/:name`, `/about`, `/ask`, `/word`, `/coverage`) from `app.get` to `app.view` so they run under the `RwLock` read lock instead of serializing behind every state save; (2) parse/cache `course/strokes.json` (510 KB) in memory at startup instead of re-reading from disk on every `/strokes/:name` request (`web_strokes.prime:70-84`), and stop `saved_due_count` (`main.prime:145-160`) from re-reading/re-parsing `<pid>.json` from disk on every `/about`, `/ask`, and `/word` request when the session is already in memory; (3) avoid holding the global write lock across synchronous `fsync()` in `save_learner` (serialize snapshot under lock, flush atomic file outside lock or per-learner lock); (4) stop `web_script.prime:146-149` from calling `fetch('/export.json')` on every page load (only trigger after state-mutating pages/turns, restoring the documented no-session invariant on `/about`, `/ask`, and `/word`); (5) guard `fsrs_log(x)` in `engine_fsrs.prime:51-61` against `x <= 0.0` or NaN so it can never infinite-loop.
-  - acceptance:
-    - read-only routes use `app.view`, `/strokes/:name` serves from memory with zero disk reads per request, and visiting `/about`, `/ask`, or `/word` with JS enabled opens zero sessions
-    - `fsrs_log` returns a finite sentinel on non-positive inputs instead of looping
-    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
-  - stop_rule: read-lock migration, stroke cache, export-polling fix, and `fsrs_log` guard only.
-
 - [ ] TODO-6963: Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift
   - owner: ai
   - status: ready
@@ -709,6 +694,47 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the repro prints 148 without `move`, on optexe and the VM (a copy assignment deep-copies, or the local is not
       freed under the field)
   - stop_rule: copy assignment of vector fields through a Reference; no change to `move`.
+
+- [ ] TODO-6982: Let a `serveWorkers` handler write a file after the write lock is released
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: /std/http (split from TODO-6961)
+  - scope: a non-view handler of `serveWorkers` runs entirely inside the `RwLock` write lock, and `/std/os`
+    `writeFileAtomic` always `fsync`s, so StepByStep's `save_learner` (examples/apps/hsk1_tutor/main.prime) holds the
+    global write lock through a disk flush on every answer and every other learner waits. Add a stdlib way to finish
+    durable I/O outside the lock and in order per file: for example a `Response`/handler hook that runs a closure after
+    the write lock is released, or a /std/http writer task with a channel of (path, bytes) jobs that writes atomically in
+    arrival order. Then move `save_learner`'s write there (serialize under the lock, write after it).
+  - repro: start the app (`PORT=18876 DATA_DIR=... ./hsk1_tutor`), run two clients that POST `/save` in a loop; each
+    request holds the write lock for the `fsync` of `writeFileAtomic` (ps_os_write_file_atomic in
+    stdlib/std/os/os_posix.cpp), so GETs of other learners' session pages queue behind it.
+  - acceptance:
+    - a handler can hand a file write to run after the lock, in order per path, with its error reported back (logged)
+    - StepByStep saves through it and no `fsync` runs while the write lock is held; two saves of one learner never land
+      out of order
+  - stop_rule: the after-lock write mechanism and its use in save_learner; no change to what is saved.
+
+- [ ] TODO-6983: Copying a session value in two `serveWorkers` views at once faults
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: optcpp/optexe runtime or /std/http sessions (found by TODO-6961)
+  - scope: in an `app.view` handler (read lock, several workers at once), `[Learner] held{app.sessions.read(slot)}`
+    copies the session's value (a struct with `vector<struct>` and `String` fields). When two workers make that copy of
+    the same session at the same time, the server exits with `VM error: invalid indirect address in IR: <address>`.
+    Reading through the `Reference` (`[Reference<Learner>] held{app.sessions.read(slot)}`) under the same load is fine,
+    so StepByStep's /export.json and /coverage views read through the `Reference` and never copy. A read-only copy should
+    be safe under the read lock, or the compiler should refuse it in a view.
+  - repro: in examples/apps/hsk1_tutor/main.prime change the /export.json view to copy the session learner
+    (`[Learner] learner{app.sessions.read(slot)}` when `slot >= 0`, then `export_state(learner, app.course)`); build with
+    `deploy/prepare.sh` and the `--emit=optcpp` output under clang++ -O0, start with `WORKERS=2`, GET /tutor once with a
+    cookie jar, then send 8 concurrent GET /export.json with that jar: the server dies after the first answer with
+    `VM error: invalid indirect address in IR`.
+  - acceptance:
+    - the repro answers 80 concurrent copies without a fault, or the copy is a compile error in a view with a diagnostic
+      that says to read through the `Reference`
+  - stop_rule: concurrent read-only copies of a session value in views; no change to the write lock.
 
 - [ ] TODO-6964: Add authentic HSK 1 real-world reading artifacts (chat threads, menus, signs, schedules, receipts) across regions
   - owner: ai

@@ -46,9 +46,20 @@ fsrs_exp([f64] x) {
   return(sum)
 }
 
-// ln x for x > 0 by halving into [1/sqrt 2, sqrt 2] and the series 2 * atanh((m-1)/(m+1)).
+// ln x for x > 0 by halving into [1/sqrt 2, sqrt 2] and the series 2 * atanh((m-1)/(m+1)). Zero, a negative number and
+// NaN give -745 (about ln of the smallest double) and infinity 710, finite sentinels: the halving loops below would never
+// end on them (TODO-6961).
 [f64 effects(none)]
 fsrs_log([f64] x) {
+  [f64] lowest{-745.0}
+  [f64] highest{710.0}
+  if(!(x > 0.0)) {
+    return(lowest)
+  }
+  // x - x is NaN only for infinity once x > 0.
+  if(!(x - x == 0.0)) {
+    return(highest)
+  }
   [f64 mut] m{x}
   [i32 mut] halvings{0}
   while(m > 1.4142135623730951f64) {

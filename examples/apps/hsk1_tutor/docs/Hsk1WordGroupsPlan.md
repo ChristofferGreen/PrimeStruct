@@ -205,8 +205,8 @@ Public License. The owner accepted these terms for commercial use. Only the subs
 - `course/characters.json`: per character the kind (`pictograph`, `meaning_sound`, `idea_compound`, `origin_lost`),
   `parts` (`part:role`, role `meaning` or `sound`), a one-line English hint and the stroke count; read at startup and
   validated when the course loads and by `examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` (a vocabulary character without a record fails both);
-- `course/strokes.json`: outlines and medians for the stroke animation, about 500 KB, read only by the page that animates
-  (TODO-6500), never at startup; checked by `examples/apps/hsk1_tutor/scripts/check_hsk1_strokes.py`;
+- `course/strokes.json`: outlines and medians for the stroke animation, about 500 KB, served to the page that animates
+  (TODO-6500); the server reads it once at startup and serves it from memory (TODO-6961); checked by `examples/apps/hsk1_tutor/scripts/check_hsk1_strokes.py`;
 - `course/licenses/`: `LGPL`, `APL-LICENSE`, `MAKEMEAHANZI-COPYING` and a README naming the sources and stating that the
   files are modified subsets; the container image ships them next to the data. The credits are on the app's `/about`
   page (footer link "About and credits").

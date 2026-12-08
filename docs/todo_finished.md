@@ -3079,6 +3079,7 @@ are left unarchived.
 | TODO-6958 | Upgrade Story Reader UX with non-reflowing tap popover, `/word` links and persistent multi-question feedback | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6959 | Redesign `/words` (single search, status filters, clickable Hanzi, mobile cards) and learner-facing `/progr... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6960 | Prevent learner state data loss (writeFileAtomic errors, corrupt-file quarantine) and fix `POST /import` 413 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6961 | Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `f... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6962 | Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6965 | Track all 246 official recognition characters in `points.json` and add component/radical grouping drills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6966 | Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

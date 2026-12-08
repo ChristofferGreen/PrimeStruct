@@ -1,13 +1,12 @@
 // The stroke order of a character (TODO-6500, examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 2a): `GET /strokes/<character>` answers the
 // outlines and median lines of one character as JSON, and `/static/strokes.js` (loaded only by the word introduction page)
-// draws them and animates the order. The data is course/strokes.json (about 500 KB, one line per character); the app never
-// reads it at startup, only when a stroke request arrives, and then keeps just the one line it needs. The character is the
-// path segment, percent-encoded (`/strokes/%E6%88%91`), and must have a record in characters.json, so no other name reaches
-// the disk. The pages work without the script: it only adds the animation.
+// draws them and animates the order. The data is course/strokes.json (about 500 KB, one line per character); the server
+// reads it once at startup (`read_strokes`) and answers each request from memory, under the read lock (TODO-6961). The
+// character is the path segment, percent-encoded (`/strokes/%E6%88%91`), and must have a record in characters.json. The
+// pages work without the script: it only adds the animation.
 //
-// `stroke_entry` and `strokes_answer` work on text (the checks run them on the VM with a sample); `serve_strokes` reads the
-// file first (the server only, it needs /std/os). The VM cannot open a file by a computed name, which is why the server path
-// is the only one that touches the disk, as for the pictures (web_images.prime).
+// `stroke_entry` and `strokes_answer` work on text; `read_strokes` is the only part that touches the disk (it needs
+// /std/os), as for the pictures (web_images.prime).
 
 import<"./course_types.prime">
 import<"./course_lookup.prime">
@@ -64,22 +63,28 @@ stroke_character_valid([Course] course, [StringView] hanzi) {
   return(hanzi.count() > 0 && code_points(hanzi).count() == 1 && character_index(course.characters, hanzi) >= 0)
 }
 
-// Sends the strokes of `hanzi` read from `<folder>/strokes.json`: 404 when it is not a character of the course or the file
-// has no entry for it.
-[effects(heap_alloc, file_read)]
-serve_strokes([Reference<Response>] response, [Course] course, [StringView] folder, [StringView] hanzi) {
-  if(!stroke_character_valid(course, hanzi)) {
-    response.status = 404
-    return()
-  }
+// The text of `<folder>/strokes.json`, read once when the server starts; empty when it is missing or too big (every
+// stroke request then answers 404, as a missing file always did).
+[String effects(heap_alloc, file_read)]
+read_strokes([StringView] folder) {
   [String mut] path{folder.toOwned()}
   path.append("/strokes.json")
   [String mut] text{String{}}
   if(readFile(path, text, strokes_file_limit()) != 0) {
+    return(String{})
+  }
+  return(text)
+}
+
+// Sends the strokes of `hanzi` from `text`, the strokes.json the server keeps in memory: 404 when it is not a character of
+// the course or the file has no entry for it. No disk read.
+[effects(heap_alloc)]
+serve_strokes([Reference<Response>] response, [Course] course, [StringView] text, [StringView] hanzi) {
+  if(!stroke_character_valid(course, hanzi)) {
     response.status = 404
     return()
   }
-  [String] entry{stroke_entry(text.view(), hanzi)}
+  [String] entry{stroke_entry(text, hanzi)}
   strokes_answer(response, entry.view())
 }
 

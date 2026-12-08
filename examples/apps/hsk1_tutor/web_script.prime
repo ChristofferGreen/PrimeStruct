@@ -5,7 +5,8 @@
 // number keys 1-9 pick an option of a multiple-choice question, the Continue link after a miss or a quick lesson moves the focus
 // to the question it reveals, and the Type / Tap words toggle switches
 // without a reload (the choice is sent to /tutor/tile, and tiles are the default under 720 px until the learner chooses), and a copy
-// of the learner's state is kept in localStorage ("stepbystep-state") after each page, as a backup that Save and restore
+// of the learner's state is kept in localStorage ("stepbystep-state") as a backup: a session page names its answer counter and
+// question number (`data-state` on `<main>`), and /export.json is fetched only when they differ from the copy's. Save and restore
 // offers to restore in one click (its "Restore from browser backup" form). A copy with a lower answer counter (`seq`) never
 // replaces the kept one, so a learner whose server state was lost or reset keeps the backup.
 
@@ -192,6 +193,9 @@ script_text() {
   js(out, "      restore.querySelector('input[name=state]').value = kept;")
   js(out, "      restore.hidden = false;")
   js(out, "    }")
+  js(out, "    var main = document.querySelector('main[data-state]');")
+  js(out, "    var copy = kept ? backupOf(kept) : null;")
+  js(out, "    if (!main || (copy && main.getAttribute('data-state') === copy.seq + '-' + copy.turn)) { return; }")
   js(out, "    fetch('/export.json', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : null; })")
   js(out, "      .then(function (t) {")
   js(out, "        var now = t ? backupOf(t) : null;")

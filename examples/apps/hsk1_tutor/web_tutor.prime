@@ -67,6 +67,13 @@ focus_begin([/std/html/Writer mut] page, [Learner] learner, [StringView] title, 
   page.beginElement("main")
   page.attribute("id", "content")
   page.attribute("class", "focus")
+  // The answer counter and the question number: the script refreshes its backup copy of the state only when they differ
+  // from the copy's (TODO-6961).
+  [String mut] state{String{}}
+  state.appendI64(convert<i64>(learner.seq))
+  state.append("-")
+  state.appendI64(convert<i64>(learner.turn))
+  page.attribute("data-state", state.view())
 }
 
 [effects(heap_alloc)]
