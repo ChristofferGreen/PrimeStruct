@@ -237,6 +237,26 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
     }
     return NumericDomain::Unknown;
   };
+  // An `f32` and an `f64` operand need `convert<f64>(...)` (or `convert<f32>`): neither widens implicitly. A plain
+  // float literal is left out, since it takes the type of an `f64` operand next to it.
+  auto hasMixedFloatWidth = [&](const std::vector<Expr> &args) -> bool {
+    bool sawF32 = false;
+    bool sawF64 = false;
+    for (const auto &arg : args) {
+      if (arg.kind() == Expr::Kind::FloatLiteral && arg.hasImplicitSuffix && arg.floatWidth == 32) {
+        continue;
+      }
+      const ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
+      sawF32 = sawF32 || kind == ReturnKind::Float32;
+      sawF64 = sawF64 || kind == ReturnKind::Float64;
+    }
+    return sawF32 && sawF64;
+  };
+  auto mixedFloatWidthDiagnostic = [&](const std::string &what) -> bool {
+    return failNumericDiagnostic(what +
+                                 " do not support mixed f64/f32 operands; write convert<f64>(...) "
+                                 "or convert<f32>(...)");
+  };
   auto hasMixedNumericDomain = [&](const std::vector<Expr> &args) -> bool {
     bool sawFixed = false;
     bool sawSoftware = false;
@@ -495,6 +515,9 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
       if (hasMixedNumericCategory(expr.args())) {
         return failNumericDiagnostic("arithmetic operators do not support mixed int/float operands");
       }
+      if (hasMixedFloatWidth(expr.args())) {
+        return mixedFloatWidthDiagnostic("arithmetic operators");
+      }
     } else if (leftPointer && !isNumericExpr(params, locals, expr.args()[1])) {
       return failNumericDiagnostic("arithmetic operators require numeric operands in " +
                                    state_.currentValidationState.context.definitionPath);
@@ -551,6 +574,9 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
         }
         if (hasMixedNumericCategory(expr.args())) {
           return failNumericDiagnostic("comparisons do not support mixed int/float operands");
+        }
+        if (hasMixedFloatWidth(expr.args())) {
+          return mixedFloatWidthDiagnostic("comparisons");
         }
       }
     }

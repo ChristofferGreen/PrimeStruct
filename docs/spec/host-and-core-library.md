@@ -182,7 +182,9 @@ main() {
   be numeric (`i32`, `i64`, `u64`, `f32`, `f64`); bool/string/pointer operands are rejected. Mixed signed/unsigned
   integer operands are rejected in VM/native lowering (`u64` only combines with `u64`), and `negate` rejects unsigned
   operands. Pointer arithmetic is only defined for `plus`/`minus` with a pointer on the left and an integer offset (see
-  Pointer arithmetic below).
+  Pointer arithmetic below). An `f32` and an `f64` operand are rejected by the validator (`arithmetic operators do
+  not support mixed f64/f32 operands; write convert<f64>(...) or convert<f32>(...)`, and the same for comparisons); a
+  plain float literal next to an `f64` operand (`w * 10.0`) is an `f64`.
   Integer overflow wraps: `i32` `plus`/`minus`/`multiply`/`divide`/`negate` produce the result modulo 2^32 (two's
   complement, so `plus(2147483647i32, 1i32)` is `-2147483648i32` and compares less than zero) and `i64`/`u64` wrap
   modulo 2^64, identically on the VM, native, `optexe`, wasm, GLSL and `--emit=exe` (TODO-5477). Lowering implements the

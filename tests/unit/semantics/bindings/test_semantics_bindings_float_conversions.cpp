@@ -175,4 +175,69 @@ TEST_CASE("a brace-constructor field takes a plain literal, its own type or a co
                 error);
 }
 
+TEST_CASE("an f64 and an f32 operand of a builtin operator need convert") {
+  SUBCASE("arithmetic") {
+    std::string error;
+    CHECK_FALSE(validateSurface(R"(
+[int effects(none)] main() {
+  [f32] a{0.1}
+  [f64] w{1.0}
+  [f64] y{w + a}
+  return(0)
+}
+)",
+                                error));
+    CHECK(error.find("arithmetic operators do not support mixed f64/f32 operands; write "
+                     "convert<f64>(...)") != std::string::npos);
+  }
+  SUBCASE("comparison") {
+    std::string error;
+    CHECK_FALSE(validateSurface(R"(
+[int effects(none)] main() {
+  [f32] a{0.1}
+  [f64] w{1.0}
+  if(w == a) {
+    return(1)
+  }
+  return(0)
+}
+)",
+                                error));
+    CHECK(
+        error.find("comparisons do not support mixed f64/f32 operands; write convert<f64>(...)") !=
+        std::string::npos);
+  }
+  SUBCASE("suffixed f32 literal next to an f64") {
+    std::string error;
+    CHECK_FALSE(validateSurface(R"(
+[int effects(none)] main() {
+  [f64] w{1.0}
+  [f64] y{w * 2.0f32}
+  return(0)
+}
+)",
+                                error));
+    CHECK(error.find("arithmetic operators do not support mixed f64/f32 operands") !=
+          std::string::npos);
+  }
+}
+
+TEST_CASE("a plain float literal or a convert next to an f64 operand compiles") {
+  std::string error;
+  CHECK_MESSAGE(validateSurface(R"(
+[int effects(none)] main() {
+  [f32] a{0.1}
+  [f64] w{1.0}
+  [f64] y{w * 10.0 + convert<f64>(a)}
+  [f32] z{a * 0.5 - convert<f32>(w)}
+  if(w < 0.5 || y == convert<f64>(a) || z > a) {
+    return(1)
+  }
+  return(0)
+}
+)",
+                                error),
+                error);
+}
+
 TEST_SUITE_END();

@@ -3087,6 +3087,7 @@ are left unarchived.
 | TODO-6966 | Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6972 | A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6973 | A struct field given a value of another numeric type fails only in VM lowering | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6974 | An `f64` and an `f32` operand of a builtin operator fail only in VM lowering | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6975 | A sed backup with merge conflict markers is tracked under docs/todo_archive | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6990 | Load the script on the story page so a word tap is a background post | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6991 | Remove the stray tracked copy docs/todo_archive/2026-12.md-e | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
