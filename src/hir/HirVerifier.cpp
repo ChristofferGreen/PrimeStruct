@@ -403,6 +403,22 @@ bool verifyHirModule(const HirModule &module, std::string &errorOut) {
   errorOut.clear();
   VerifyContext ctx{module, errorOut, {}, {}, {}, nullptr};
 
+  if (module.hasSoftwareNumericType &&
+      !ctx.checkNonEmptySymbol(module.firstSoftwareNumericTypeId,
+                               "HirModule::firstSoftwareNumericTypeId")) {
+    return false;
+  }
+  if ((module.hasRuntimeReflectionPath || module.runtimeReflectionUsesObjectTable) &&
+      !ctx.checkNonEmptySymbol(module.firstRuntimeReflectionPathId,
+                               "HirModule::firstRuntimeReflectionPathId")) {
+    return false;
+  }
+  for (const auto &[aliasId, targetId] : module.importAliasTargets) {
+    if (!ctx.checkNonEmptySymbol(aliasId, "HirModule::importAliasTargets key") ||
+        !ctx.checkNonEmptySymbol(targetId, "HirModule::importAliasTargets value")) {
+      return false;
+    }
+  }
   if (module.entryDefId != InvalidDefId && module.findFunction(module.entryDefId) == nullptr) {
     return ctx.fail("entryDefId does not refer to a valid HirFunction");
   }
@@ -478,6 +494,16 @@ bool verifyHirModule(const HirModule &module, std::string &errorOut) {
       if (!ctx.checkNonEmptySymbol(loc.nameId, "HirLocalDecl::nameId") ||
           !ctx.checkTypeId(loc.typeId, "HirLocalDecl::typeId")) {
         return false;
+      }
+      for (HirExprId argId : loc.defaultInitArgs) {
+        if (!verifyExpr(ctx, argId)) {
+          return false;
+        }
+      }
+      for (HirStmtId stmtId : loc.defaultInitBodyStmts) {
+        if (!verifyStmt(ctx, stmtId)) {
+          return false;
+        }
       }
     }
     for (LocalId paramId : fn.paramLocalIds) {

@@ -307,6 +307,13 @@ bool registerStructDeclaration(HirLowerContext &ctx, const Definition &def, HirS
     HirStructField field;
     field.nameId = ctx.intern(stmt.name());
     field.fieldIndex = fieldIdx;
+    if (hasTransformNamed(stmt.transforms(), "pod")) {
+      field.category = HirStructFieldCategory::Pod;
+    } else if (hasTransformNamed(stmt.transforms(), "handle")) {
+      field.category = HirStructFieldCategory::Handle;
+    } else if (hasTransformNamed(stmt.transforms(), "gpu_lane")) {
+      field.category = HirStructFieldCategory::GpuLane;
+    }
     field.isMutable = hasTransformNamed(stmt.transforms(), "mut");
     field.isStatic = hasTransformNamed(stmt.transforms(), "static");
     field.isPublic = hasTransformNamed(stmt.transforms(), "public");
@@ -426,6 +433,7 @@ bool lowerFunctionDefinition(HirLowerContext &ctx, const Definition &def, HirFun
   fn.isGeneratedFunctionForwarder = def.isGeneratedFunctionForwarder;
   fn.isGeneratedFunctionBox = def.isGeneratedFunctionBox;
   fn.hasReturnStatement = def.hasReturnStatement;
+  fn.hasExplicitReturnTransform = hasTransformNamed(def.transforms, "return");
   if (!def.instanceOfTemplate.empty()) {
     fn.templateOriginPathId = ctx.intern(def.instanceOfTemplate);
   }
@@ -465,11 +473,13 @@ bool lowerFunctionDefinition(HirLowerContext &ctx, const Definition &def, HirFun
     for (const auto &cap : cs.activeCapabilities) {
       fn.activeCapabilityIds.push_back(ctx.intern(cap));
     }
+    fn.hasResolvedEffects = true;
   } else if (const auto effIt = ctx.program.inferredEffects.find(def.fullPath);
              effIt != ctx.program.inferredEffects.end()) {
     for (const std::string &eff : effIt->second) {
       fn.activeEffectIds.push_back(ctx.intern(eff));
     }
+    fn.hasResolvedEffects = true;
   }
 
   if (const auto oeIt = ctx.facts.onErrorByPath.find(def.fullPath);
@@ -518,10 +528,36 @@ bool lowerFunctionDefinition(HirLowerContext &ctx, const Definition &def, HirFun
     pDecl.nameId = ctx.intern(param.name());
     pDecl.scopePathId = ctx.intern(def.fullPath);
     pDecl.isParam = true;
+    pDecl.hasDefaultBodyArguments = param.hasBodyArguments;
     extractBindingModifiers(param, pDecl);
     const std::string nsPrefix =
         param.namespacePrefix().empty() ? def.namespacePrefix : param.namespacePrefix();
-    pDecl.typeId = resolveBindingTypeId(ctx, param, nsPrefix, {});
+    pDecl.typeId = tryResolveExplicitOrFactBindingTypeId(ctx, param, nsPrefix);
+    for (const Expr &arg : param.args()) {
+      HirExprId argId = InvalidHirExprId;
+      bool handled = false;
+      if (pDecl.typeId != InvalidTypeId && param.args().size() == 1) {
+        if (!tryLowerSumInitializerForBinding(ctx, pDecl.typeId, arg, argId, handled)) {
+          return false;
+        }
+      }
+      if (!handled && !lowerExprToHir(ctx, arg, argId)) {
+        return false;
+      }
+      pDecl.defaultInitArgs.push_back(argId);
+    }
+    for (const auto &argName : param.argNames()) {
+      pDecl.defaultInitArgNames.push_back(argName.has_value() ? ctx.intern(*argName)
+                                                              : InvalidSymbolId);
+    }
+    if (!param.bodyArguments().empty()) {
+      if (!lowerBlockStmtsToHir(ctx, param.bodyArguments(), pDecl.defaultInitBodyStmts, true)) {
+        return false;
+      }
+    }
+    if (pDecl.typeId == InvalidTypeId) {
+      pDecl.typeId = resolveBindingTypeId(ctx, param, nsPrefix, pDecl.defaultInitArgs);
+    }
     if (param.semanticNodeId != 0) {
       if (const auto bIt = ctx.facts.bindingByExprId.find(param.semanticNodeId);
           bIt != ctx.facts.bindingByExprId.end() && bIt->second != nullptr) {
@@ -604,6 +640,7 @@ bool lowerExecutionEntry(HirLowerContext &ctx, const Execution &exec, HirExecuti
     for (const auto &cap : sumIt->second->activeCapabilities) {
       hirExec.activeCapabilityIds.push_back(ctx.intern(cap));
     }
+    hirExec.hasResolvedEffects = true;
   }
 
   ctx.currentScopePath = exec.fullPath;
@@ -672,6 +709,36 @@ bool lowerAstToHir(const Program &program,
 
   buildSemanticFactLookups(semanticProgram, ctx.facts);
   populateImportAliases(ctx);
+  outModule.importAliasTargets.reserve(ctx.importAliases.size());
+  for (const auto &[aliasName, targetPath] : ctx.importAliases) {
+    if (!aliasName.empty() && !targetPath.empty()) {
+      outModule.importAliasTargets.insert_or_assign(ctx.intern(aliasName), ctx.intern(targetPath));
+    }
+  }
+  {
+    const auto &preflight = semanticProgram.publishedLowererPreflightFacts;
+    outModule.hasSoftwareNumericType =
+        preflight.hasSoftwareNumericType || preflight.firstSoftwareNumericTypeId != InvalidSymbolId;
+    if (preflight.firstSoftwareNumericTypeId != InvalidSymbolId) {
+      const std::string_view swType = semanticProgramResolveCallTargetString(
+          semanticProgram, preflight.firstSoftwareNumericTypeId);
+      if (!swType.empty()) {
+        outModule.firstSoftwareNumericTypeId = ctx.intern(swType);
+      }
+    }
+    outModule.hasRuntimeReflectionPath =
+        preflight.hasRuntimeReflectionPath ||
+        preflight.firstRuntimeReflectionPathId != InvalidSymbolId ||
+        preflight.firstRuntimeReflectionPathIsObjectTable;
+    outModule.runtimeReflectionUsesObjectTable = preflight.firstRuntimeReflectionPathIsObjectTable;
+    if (preflight.firstRuntimeReflectionPathId != InvalidSymbolId) {
+      const std::string_view rrPath = semanticProgramResolveCallTargetString(
+          semanticProgram, preflight.firstRuntimeReflectionPathId);
+      if (!rrPath.empty()) {
+        outModule.firstRuntimeReflectionPathId = ctx.intern(rrPath);
+      }
+    }
+  }
 
   // Pass 1: Classify and allocate every DefId up front so vector storage stays fixed.
   std::vector<const Definition *> structDefs;

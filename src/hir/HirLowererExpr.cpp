@@ -554,14 +554,14 @@ std::string resolveCallTargetPathFromFacts(const HirLowerContext &ctx,
   std::string spPath;
   if (expr.semanticNodeId != 0) {
     if (!expr.isMethodCall) {
-      if (const auto it = ctx.facts.directCallByExprId.find(expr.semanticNodeId);
-          it != ctx.facts.directCallByExprId.end() && it->second != nullptr) {
-        spPath = resolveSemanticSymbol(ctx.semanticProgram, {}, it->second->resolvedPathId);
+      if (const auto it = ctx.facts.bridgeChoiceByExprId.find(expr.semanticNodeId);
+          it != ctx.facts.bridgeChoiceByExprId.end() && it->second != nullptr) {
+        spPath = resolveSemanticSymbol(ctx.semanticProgram, {}, it->second->chosenPathId);
       }
       if (spPath.empty()) {
-        if (const auto it = ctx.facts.bridgeChoiceByExprId.find(expr.semanticNodeId);
-            it != ctx.facts.bridgeChoiceByExprId.end() && it->second != nullptr) {
-          spPath = resolveSemanticSymbol(ctx.semanticProgram, {}, it->second->chosenPathId);
+        if (const auto it = ctx.facts.directCallByExprId.find(expr.semanticNodeId);
+            it != ctx.facts.directCallByExprId.end() && it->second != nullptr) {
+          spPath = resolveSemanticSymbol(ctx.semanticProgram, {}, it->second->resolvedPathId);
         }
       }
     } else {

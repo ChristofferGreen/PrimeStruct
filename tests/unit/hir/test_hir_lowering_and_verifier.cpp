@@ -552,4 +552,87 @@ main() {
   CHECK(error.find("unresolved paramLocalId in HirLambdaExpr") != std::string::npos);
 }
 
+TEST_CASE("hir captures field categories param defaults import aliases and preflight facts") {
+  const std::string source = R"(
+import /Helper
+
+namespace Helper {
+  [public i32]
+  helper([i32] x{7}) {
+    return(x)
+  }
+}
+
+[struct]
+DeviceState {
+  [pod i32] tag{1}
+  [handle i64] fd{2i64}
+  [gpu_lane i32] lane{3}
+}
+
+[return<int>]
+main() {
+  [DeviceState] st{DeviceState{1, 2i64, 3}}
+  return(st.tag + helper())
+}
+)";
+  primec::HirModule hir;
+  std::string error;
+  CAPTURE(error);
+  REQUIRE(compileToVerifiedHir(source, hir, error));
+  CHECK(error.empty());
+
+  const primec::HirStruct *st = findHirStructByPath(hir, "/DeviceState");
+  REQUIRE(st != nullptr);
+  REQUIRE(st->fields.size() == 3);
+  CHECK(st->fields[0].category == primec::HirStructFieldCategory::Pod);
+  CHECK(st->fields[1].category == primec::HirStructFieldCategory::Handle);
+  CHECK(st->fields[2].category == primec::HirStructFieldCategory::GpuLane);
+
+  const primec::HirFunction *helperFn = findHirFunctionByPath(hir, "/Helper/helper");
+  REQUIRE(helperFn != nullptr);
+  REQUIRE(helperFn->paramLocalIds.size() == 1);
+  const primec::HirLocalDecl *param = helperFn->findLocal(helperFn->paramLocalIds.front());
+  REQUIRE(param != nullptr);
+  CHECK(param->defaultInitArgs.size() == 1);
+
+  const primec::HirFunction *mainFn = findHirFunctionByPath(hir, "/main");
+  REQUIRE(mainFn != nullptr);
+  CHECK(mainFn->hasExplicitReturnTransform);
+  CHECK(mainFn->hasResolvedEffects);
+
+  const auto aliasKey = hir.symbols.lookup("helper");
+  const auto aliasTarget = hir.symbols.lookup("/Helper/helper");
+  REQUIRE(aliasKey.has_value());
+  REQUIRE(aliasTarget.has_value());
+  const auto aliasIt = hir.importAliasTargets.find(*aliasKey);
+  REQUIRE(aliasIt != hir.importAliasTargets.end());
+  CHECK(aliasIt->second == *aliasTarget);
+
+  primec::HirModule badPreflight = hir;
+  badPreflight.hasSoftwareNumericType = true;
+  badPreflight.firstSoftwareNumericTypeId = primec::InvalidSymbolId;
+  CHECK_FALSE(primec::verifyHirModule(badPreflight, error));
+  CHECK(error.find("firstSoftwareNumericTypeId") != std::string::npos);
+
+  primec::HirModule badReflection = hir;
+  badReflection.hasRuntimeReflectionPath = true;
+  badReflection.firstRuntimeReflectionPathId = primec::InvalidSymbolId;
+  CHECK_FALSE(primec::verifyHirModule(badReflection, error));
+  CHECK(error.find("firstRuntimeReflectionPathId") != std::string::npos);
+
+  primec::HirModule badParamDefault = hir;
+  bool mutatedDefault = false;
+  for (primec::HirFunction &fn : badParamDefault.functions) {
+    if (fn.id == helperFn->id) {
+      fn.locals[helperFn->paramLocalIds.front() - 1].defaultInitArgs[0] = 999999;
+      mutatedDefault = true;
+      break;
+    }
+  }
+  REQUIRE(mutatedDefault);
+  CHECK_FALSE(primec::verifyHirModule(badParamDefault, error));
+  CHECK(error.find("out-of-range HirExprId") != std::string::npos);
+}
+
 TEST_SUITE_END();

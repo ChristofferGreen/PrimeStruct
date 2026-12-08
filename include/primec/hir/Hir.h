@@ -40,10 +40,18 @@ enum class HirStructCategory : uint8_t {
   Sum,
 };
 
+enum class HirStructFieldCategory : uint8_t {
+  Default,
+  Pod,
+  Handle,
+  GpuLane,
+};
+
 struct HirStructField {
   SymbolId nameId = InvalidSymbolId;
   uint32_t fieldIndex = 0;
   TypeId typeId = InvalidTypeId;
+  HirStructFieldCategory category = HirStructFieldCategory::Default;
   std::vector<HirExprId> defaultInitArgs;
   std::vector<SymbolId> defaultInitArgNames;
   std::vector<HirStmtId> defaultInitBodyStmts;
@@ -84,6 +92,10 @@ struct HirLocalDecl {
   SymbolId nameId = InvalidSymbolId;
   TypeId typeId = InvalidTypeId;
   SymbolId scopePathId = InvalidSymbolId;
+  std::vector<HirExprId> defaultInitArgs;
+  std::vector<SymbolId> defaultInitArgNames;
+  std::vector<HirStmtId> defaultInitBodyStmts;
+  bool hasDefaultBodyArguments = false;
   bool isParam = false;
   bool isImplicitThis = false;
   bool isMutable = false;
@@ -149,6 +161,8 @@ struct HirFunction {
   bool isGeneratedFunctionForwarder = false;
   bool isGeneratedFunctionBox = false;
   bool hasReturnStatement = false;
+  bool hasExplicitReturnTransform = false;
+  bool hasResolvedEffects = false;
   bool hasResultType = false;
   bool resultTypeHasValue = false;
   TypeId resultValueTypeId = InvalidTypeId;
@@ -185,6 +199,7 @@ struct HirExecution {
   std::vector<HirLocalDecl> locals;
   std::vector<HirStmtId> bodyStmts;
   bool hasBodyArguments = false;
+  bool hasResolvedEffects = false;
   std::vector<TypeId> specializationTypeArgs;
   std::vector<SymbolId> activeEffectIds;
   std::vector<SymbolId> activeCapabilityIds;
@@ -451,9 +466,16 @@ struct HirModule {
   SymbolId entryPathId = InvalidSymbolId;
   DefId entryDefId = InvalidDefId;
 
+  bool hasSoftwareNumericType = false;
+  SymbolId firstSoftwareNumericTypeId = InvalidSymbolId;
+  bool hasRuntimeReflectionPath = false;
+  SymbolId firstRuntimeReflectionPathId = InvalidSymbolId;
+  bool runtimeReflectionUsesObjectTable = false;
+
   std::vector<SymbolId> sourceImports;
   std::vector<SymbolId> imports;
   std::vector<SymbolId> operatorRewriteDemand;
+  std::unordered_map<SymbolId, SymbolId> importAliasTargets;
 
   std::vector<HirStruct> structs;
   std::vector<HirFunction> functions;

@@ -521,6 +521,19 @@ TypeId resolveDefinitionReturnTypeId(HirLowerContext &ctx, const Definition &def
   if (extractExplicitReturnTypeText(def, explicitReturnText)) {
     if (const TypeId tid = internResolvedTypeText(ctx, explicitReturnText, def.namespacePrefix);
         tid != InvalidTypeId) {
+      if (const auto retIt = ctx.facts.returnFactByPath.find(def.fullPath);
+          retIt != ctx.facts.returnFactByPath.end() && retIt->second != nullptr) {
+        const SemanticProgramReturnFact &rf = *retIt->second;
+        const std::string structText =
+            resolveSemanticSymbol(ctx.semanticProgram, rf.structPath, rf.structPathId);
+        if (!structText.empty() && ctx.structPaths.count(structText) > 0 &&
+            extractStructPathFromTypeId(ctx, tid) != structText) {
+          if (const TypeId stTid = internResolvedTypeText(ctx, structText, def.namespacePrefix);
+              stTid != InvalidTypeId) {
+            return stTid;
+          }
+        }
+      }
       return tid;
     }
   }
@@ -530,14 +543,15 @@ TypeId resolveDefinitionReturnTypeId(HirLowerContext &ctx, const Definition &def
     const SemanticProgramReturnFact &rf = *retIt->second;
     const std::string bindingText =
         resolveSemanticSymbol(ctx.semanticProgram, rf.bindingTypeText, rf.bindingTypeTextId);
-    if (!bindingText.empty() && bindingText != "unknown") {
+    const std::string structText =
+        resolveSemanticSymbol(ctx.semanticProgram, rf.structPath, rf.structPathId);
+    if (!bindingText.empty() && bindingText != "unknown" &&
+        (structText.empty() || (bindingText != "struct" && bindingText != "array"))) {
       if (const TypeId tid = internResolvedTypeText(ctx, bindingText, def.namespacePrefix);
           tid != InvalidTypeId) {
         return tid;
       }
     }
-    const std::string structText =
-        resolveSemanticSymbol(ctx.semanticProgram, rf.structPath, rf.structPathId);
     if (!structText.empty() && structText != "unknown") {
       if (const TypeId tid = internResolvedTypeText(ctx, structText, def.namespacePrefix);
           tid != InvalidTypeId) {

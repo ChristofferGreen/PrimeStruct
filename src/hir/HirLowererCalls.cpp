@@ -170,6 +170,15 @@ bool typesMatchStructAndTemplateWrapper(const HirLowerContext &ctx,
   if (argCt == nullptr || paramStructPath.empty() || argCt->typeArgs.empty()) {
     return false;
   }
+  if (argCt->kind != TypeKind::Struct && argCt->kind != TypeKind::Named) {
+    return false;
+  }
+  if (argCt->kind == TypeKind::Named) {
+    const std::string_view wrapperBase = ctx.module.resolveSymbol(argCt->baseNameId);
+    if (wrapperBase == "vector" || wrapperBase == "array" || wrapperBase == "args") {
+      return false;
+    }
+  }
   const auto stIt = ctx.structDefIdByPath.find(paramStructPath);
   if (stIt == ctx.structDefIdByPath.end()) {
     return false;
