@@ -1234,9 +1234,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: release of discarded returned arrays.
   - repro: `import /std/text/*`, `[array<i32> effects(heap_alloc)] dup_numbers([array<i32>] src) { [array<i32> mut] c{src} return(c) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()`, then in an `if(true)` block `[array<i32> mut] a{array<i32>{1, 2}}`, `dup_numbers(a)`, `print_line(a[0])`, then printing the change, with `primec --emit=vm` (prints 1 and 1).
 
-- [ ] TODO-7013: Returning a read-only view of an array the callee owns hands the caller a freed buffer
+- [~] TODO-7013: Returning a read-only view of an array the callee owns hands the caller a freed buffer
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
   - created_at: 2026-12-08
   - phase: Found while implementing TODO-6997 (returned arrays of structs that own a String)
   - parallel_track: array-values
