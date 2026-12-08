@@ -141,6 +141,7 @@ of sync with them.
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
 | TODO-7016 | The Cosmos proxy replaces the StepByStep Content-Security-Policy with its own | ready | hsk1-tutor |
 | TODO-7017 | StepByStep answers HEAD requests with 405 | ready | hsk1-tutor |
+| TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
@@ -685,6 +686,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the README names the proxy setting
   - stop_rule: the proxy header only; no change to the app's policy.
   - repro: `curl -s -D - -o /dev/null https://stepbystep.heuristics.art/ | grep -i content-security` prints `frame-ancestors 'self'` only.
+
+- [ ] TODO-7018: The StepByStep build and route CTest entries add about 700 s to a loaded gate
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: HSK 1 tutor reliability (follow-up of TODO-6995, TODO-6998 and TODO-6999)
+  - parallel_track: hsk1-tutor
+  - scope: in the release gate that landed them, `PrimeStruct_hsk1_native_build` took 442 s (about 78 s alone) and `PrimeStruct_hsk1_routes` 253 s; the other two entries took 31 s and 12 s. Both slow entries emit optcpp and run `clang++ -O0` on a large generated file, and the route entry builds the whole app a second time. Make them cheaper rather than raising a timeout: share one stamped build between the entries where the programs allow it, build only what each check needs, and measure again in a full gate.
+  - acceptance:
+    - a full `./scripts/compile.sh --release` reports the wall time of the four `PrimeStruct_hsk1_*` entries, and the two slow ones together take under 200 s in that loaded gate
+    - the entries still fail on a broken course copy and on a route that returns the wrong status
+  - stop_rule: the cost of these CTest entries only; no new checks.
+  - repro: run `./scripts/compile.sh --release` and read the times of `PrimeStruct_hsk1_native_build` and `PrimeStruct_hsk1_routes` in `build-release/Testing/Temporary/LastTest.log`.
 
 - [ ] TODO-7017: StepByStep answers HEAD requests with 405
   - owner: ai
