@@ -755,9 +755,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: field assignments as expected-type sites; no new conversion.
   - repro: `import /std/text/*  [struct] Holder() { [String mut] text{String{}} }  [effects(heap_alloc, io_out)] main() { [Holder mut] h{Holder{}}  h.text = "abcd"  print_line(h.text.count()) }`: `assign value type mismatch: expected /std/text/String, got string`.
 
-- [ ] TODO-7048: A `Function` call does not check the effects its lambda states
+- [~] TODO-7048: A `Function` call does not check the effects its lambda states
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a7a2d0775df0312e5), 2026-12-08
   - created_at: 2026-12-08
   - phase: Language surface (docs/spec/value-lifecycle.md)
   - parallel_track: lambda-effects
