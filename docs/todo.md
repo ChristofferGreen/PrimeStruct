@@ -137,7 +137,7 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
-| TODO-6968 | Story lines have uneven gaps: a space before punctuation and between tappable words | ready | hsk1-tutor |
+| TODO-7014 | Story lines on a phone start a new line with punctuation | ready | hsk1-tutor |
 | TODO-6984 | The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京) | ready | hsk1-tutor |
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
 | TODO-6993 | Index the O(N^2) lookups of the HSK 1 course validators so cold start validates in under 5 s | ready | hsk1-tutor |
@@ -587,17 +587,16 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-6968: Story lines have uneven gaps: a space before punctuation and between tappable words
+- [ ] TODO-7014: Story lines on a phone start a new line with punctuation
   - owner: ai
   - status: ready
   - created_at: 2026-12-08
-  - phase: HSK 1 tutor story reader (found in a browser look after TODO-6958)
+  - phase: HSK 1 tutor story reader (found in the 375 px check of TODO-6968)
   - parallel_track: hsk1-tutor
-  - scope: on `/story?group=greetings` the tappable words are inline elements with their own padding and the whitespace between them is kept, so a line reads `你 认识 李明？`, `请 ！` and `我 好 高兴 ！`: a gap between words that Chinese text does not have, a gap before the punctuation, and none next to a name that is not tappable. Lay the tappable words out without gaps (no whitespace between the inline elements, padding that does not add width, the dotted underline kept), in `web_story.prime`, the reading pieces of `web_reading.prime` and `web_style.prime`.
+  - scope: on `/story?group=greetings` at 375 px a line wraps between a tappable word and the punctuation after it, so `！` or `，` stands alone at the start of the next line (`请` / `！`). Each word and each punctuation mark is its own inline box, and a browser may break between two such boxes. Keep a punctuation mark on the line of the token before it (wrap the pair in one no-wrap span when the next token is punctuation) in `web_story.prime` and `web_reading.prime`.
   - acceptance:
-    - in a browser at 800 px and 375 px a story line and a reading piece line show no gap before punctuation and even spacing between characters, and a tap still opens the popover on the right word
-  - stop_rule: spacing of tappable words only.
-  - repro: open `/story?group=greetings` as a new learner and read the lines 你认识李明？ and 请！请！.
+    - at 375 px no line of `/story?group=greetings` or `/reading?id=hello-chat` starts with punctuation, and a tap still opens the popover on the right word
+  - stop_rule: line breaking before punctuation only.
 
 - [ ] TODO-6984: The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京)
   - owner: ai

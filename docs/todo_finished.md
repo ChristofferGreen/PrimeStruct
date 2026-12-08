@@ -3092,6 +3092,7 @@ are left unarchived.
 | TODO-6965 | Track all 246 official recognition characters in `points.json` and add component/radical grouping drills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6966 | Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6967 | Add passwordless cross-device sync code (and QR link) so learners can seamlessly switch phone and desktop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6968 | Story lines have uneven gaps: a space before punctuation and between tappable words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6972 | A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6973 | A struct field given a value of another numeric type fails only in VM lowering | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6974 | An `f64` and an `f32` operand of a builtin operator fail only in VM lowering | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
