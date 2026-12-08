@@ -1321,9 +1321,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: embedding text and binary files as constants; no resource directory or watcher.
   - repro: `[string] css{embed("web_style.css")}` then `response.text(textOf(css), "text/css")` (what examples/apps/hsk1_tutor/web_style.prime wanted).
 
-- [ ] TODO-6426: There are no bitwise operators
+- [~] TODO-6426: There are no bitwise operators
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a6d3b5851e6bdd3fb), 2026-12-08
   - created_at: 2026-12-03
   - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: integer-ops
