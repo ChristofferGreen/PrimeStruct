@@ -580,9 +580,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-6980: `StringMap.insert` of a view into a container element is refused as an escaping slice
+- [~] TODO-6980: `StringMap.insert` of a view into a container element is refused as an escaping slice
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
   - created_at: 2026-12-08
   - phase: Semantics (found by TODO-6960)
   - scope: `/std/text/string_map` `StringMap<V>.insert(key, value)` copies the key bytes into its pool, but the
