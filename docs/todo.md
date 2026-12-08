@@ -140,7 +140,6 @@ of sync with them.
 | TODO-6984 | The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京) | ready | hsk1-tutor |
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
 | TODO-6993 | Index the O(N^2) lookups of the HSK 1 course validators so cold start validates in under 5 s | ready | hsk1-tutor |
-| TODO-6994 | Remove the unused `course_make.prime` and fix the stale HSK 1 README references | ready | hsk1-tutor |
 | TODO-6995 | Run a compiled HSK 1 engine test program in CTest | ready | hsk1-tutor |
 | TODO-6998 | Run the native HSK 1 course validator in CTest next to the Python check | ready | hsk1-tutor |
 | TODO-6999 | Check core HSK 1 routes against a started server in CTest | ready | hsk1-tutor |
@@ -238,7 +237,7 @@ of sync with them.
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
-- HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code), and engineering hardening (TODO-6963 split: `TODO-6993` validator speed, `TODO-6994` dead file and README, `TODO-6995` engine tests in CTest, `TODO-6998` native validator in CTest, `TODO-6999` route tests). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
+- HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code), and engineering hardening (TODO-6963 split: `TODO-6993` validator speed, `TODO-6995` engine tests in CTest, `TODO-6998` native validator in CTest, `TODO-6999` route tests). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
 
 ### Execution Queue
 
@@ -610,19 +609,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - cold start (course read + parse + validate, up to "listening on") of `scripts/check_hsk1_startup.py` is under 5 s on the -O0 build and the before/after seconds are recorded in the commit
     - the old and new validator print the same messages on the shipped course and on broken copies (unknown word, missing withheld item, bad artifact word, unlinked grammar point)
   - stop_rule: validator and lookup speed only; no rule added or removed.
-
-- [~] TODO-6994: Remove the unused `course_make.prime` and fix the stale HSK 1 README references
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-c (worktree-agent-a62c41bcdf6938ce4), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: HSK 1 tutor reliability & production quality (split from TODO-6963)
-  - parallel_track: hsk1-tutor
-  - scope: `examples/apps/hsk1_tutor/course_make.prime` (builders for the removed VM checks) is imported by nothing; `examples/apps/hsk1_tutor/README.md` names `course_check_native.prime` (removed 2026-12-04) and says the use track has no question that grades it (TODO-6587 added sentence questions).
-  - acceptance:
-    - `course_make.prime` is gone and `primec --emit=optcpp main.prime` still compiles
-    - README's Words and Checks sections describe current behaviour and name only files that exist
-  - stop_rule: the dead file and README text only.
 
 - [~] TODO-6995: Run a compiled HSK 1 engine test program in CTest
   - owner: ai

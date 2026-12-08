@@ -50,7 +50,7 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
   explanation prompt, sees the rubric and a model answer next to their text, and marks it met or not met. No reviewer
   exists yet, so the record says `self-checked`; the Skill Map shows the basis and the export carries every explanation.
 - **Words** (`/words`): every vocabulary entry with its pinyin, meaning and the status of its three review tracks, recognition
-  (Hanzi to meaning), recall (meaning to Hanzi) and use (the word in a sentence; no question grades it yet), each scheduled by FSRS-6; "Practise this word" asks it now. The Tutor mixes
+  (Hanzi to meaning), recall (meaning to Hanzi) and use (the word in a sentence, asked by the sentence questions above), each scheduled by FSRS-6; "Practise this word" asks it now. The Tutor mixes
   one word review into every third question.
 - **Conversations** (`/roleplays`, TODO-6950, `engine_roleplay.prime`, `web_roleplay.prime`, `course/roleplays.json`):
   multi-turn text roleplays of the HSK 3.0 communicative tasks, 3 to 5 turns each. The partner's lines are in characters
@@ -106,5 +106,6 @@ second). `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --senten
 full course rules (`course_validate_*.prime`) run when the server loads the course: a course that breaks one stops the
 server before it listens. The code is checked by compiling it: `primec --emit=optcpp main.prime` from this folder.
 
-The VM checks the shipped course folder. To check a copy of the course, build `course_check_native.prime` (the link
-argument is the same as for the server) and run it with `COURSE_DIR` or the folder as its argument; see its header.
+The app itself is the authority on the course: `examples/apps/hsk1_tutor/scripts/check_hsk1_startup.py` (after
+`deploy/prepare.sh`) builds it and starts it once on a course folder, and passes only when it listens; `--course DIR`
+checks a copy of the course (see `deploy/README.md`).
