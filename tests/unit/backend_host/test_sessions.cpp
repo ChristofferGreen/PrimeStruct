@@ -350,7 +350,7 @@ TEST_CASE("open in a read-only view is a compile error on the VM") {
                 error);
 }
 
-// A copy of the session's data bound as another struct type is refused, not copied as that type.
+// A copy of the session's data bound as another struct type is refused in semantic validation, naming both types.
 TEST_CASE("a view that binds the session's data as another struct is a compile error on the VM") {
   std::string source = readFile(ServerFixture);
   const std::string copyLine = "  [Visits] held{site.sessions.read(slot)}\n";
@@ -370,9 +370,10 @@ TEST_CASE("a view that binds the session's data as another struct is a compile e
   IrModule module;
   std::string error;
   CHECK_FALSE(compileFixtureForVm(module, error, path));
-  CHECK_MESSAGE(
-      (error.find("held") != std::string::npos && error.find("mismatch") != std::string::npos),
-      error);
+  CHECK_MESSAGE((error.find("binding initializer type mismatch") != std::string::npos &&
+                 error.find("SessionConfig") != std::string::npos &&
+                 error.find("Visits") != std::string::npos),
+                error);
 }
 
 TEST_CASE("session cookies reach the same data over loopback through optexe under serve") {

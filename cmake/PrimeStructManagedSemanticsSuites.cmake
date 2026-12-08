@@ -191,7 +191,7 @@ addPrimeStructManagedDoctestSuite(
 addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.bindings.pointers"
   ${PrimeStructManagedSemanticsCommon}
-  TOTAL_CASES 131
+  TOTAL_CASES 132
   SHARD_PREFIX "bindings_pointers"
 )
 

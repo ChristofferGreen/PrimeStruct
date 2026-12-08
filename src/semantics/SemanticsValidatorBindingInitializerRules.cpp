@@ -21,6 +21,30 @@ using namespace statementBindingsHelpers;
 
 namespace {
 
+// The struct a Reference or Pointer initializer refers to, by full path, when it is another struct than the
+// binding's `expectedStruct`; empty when it is the same struct or either does not resolve to a struct.
+std::string
+referencedStructMismatch(const BindingInfo &initializer,
+                         const std::string &expectedStruct,
+                         const std::function<std::string(const std::string &)> &resolveStruct) {
+  const std::string wrapper = normalizeBindingTypeName(initializer.typeName);
+  if (expectedStruct.empty() || (wrapper != "Reference" && wrapper != "Pointer") ||
+      initializer.typeTemplateArg.empty()) {
+    return {};
+  }
+  const std::string referencedStruct =
+      resolveStruct(normalizeBindingTypeName(initializer.typeTemplateArg));
+  if (referencedStruct.empty()) {
+    return {};
+  }
+  auto withoutSpecialization = [](const std::string &path) {
+    return path.substr(0, path.find("__t"));
+  };
+  return withoutSpecialization(referencedStruct) == withoutSpecialization(expectedStruct)
+             ? std::string{}
+             : referencedStruct;
+}
+
 bool isPrimitiveScalarReturnKind(ReturnKind kind) {
   switch (kind) {
   case ReturnKind::Int:
@@ -345,6 +369,23 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
       }
       const std::string expectedStruct =
           resolveStructTypePath(expectedType, namespacePrefix, state_.structNames);
+      // A struct binding from a call returning a Reference or Pointer copies the referenced struct, which must be
+      // the binding's own (an imported struct name resolves through the imports).
+      if (hasInitializerBindingInfo) {
+        auto resolveStruct = [&](const std::string &typeName) {
+          const std::string path =
+              nameResolver_.resolveMethodStructTypePath(typeName, namespacePrefix);
+          return state_.structNames.count(path) > 0 ? path : std::string{};
+        };
+        const std::string referenced = referencedStructMismatch(
+            initializerBindingInfo, resolveStruct(expectedType), resolveStruct);
+        if (!referenced.empty()) {
+          return ctx.done(failBindingDiagnostic(
+              ctx,
+              "binding initializer type mismatch: expected " + resolveStruct(expectedType) +
+                  ", got " + initializerBindingInfo.typeName + "<" + referenced + ">"));
+        }
+      }
       // The `map<K, V>(...)` literal spelling (builtin or its rewritten stdlib
       // constructor) intentionally initializes the public `Map` wrapper.
       std::string builtinCollectionName;

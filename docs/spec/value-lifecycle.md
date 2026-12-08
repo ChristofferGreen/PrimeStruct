@@ -201,7 +201,8 @@
   initializer is moved in without a copy. A call whose declared result is a `Reference<T>` or `Pointer<T>`
   (`[Learner] held{app.sessions.read(slot)}`) yields a place another binding owns, not a temporary: a struct binding
   from it is a copy with the struct's copy helpers (its `String`s and vectors get storage of their own), and the
-  place keeps its value. A `push` whose argument is an element of the same vector
+  place keeps its value; `T` must be the binding's own struct, or semantic validation reports `binding initializer
+  type mismatch: expected /Evidence, got Reference</Learner>`. A `push` whose argument is an element of the same vector
   (`rows.push(rows[0i32])`) works: the element is read where the buffer moved to when the push grows it, and like any
   struct or vector pushed from a place (an element, a field, a borrowed parameter) it is copied, so the vector and the
   place each own their own String and vector buffers.

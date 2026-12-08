@@ -3181,4 +3181,63 @@ TEST_CASE("a vector element Reference keeps its vector unchanged until its last 
         "Reference binding requires mutable root: values");
 }
 
+// A struct binding from a call returning `Reference<T>` copies the referenced struct: it must be the binding's own
+// type, and semantic validation names both types when it is not.
+TEST_CASE("a struct binding from a Reference result checks the referenced struct") {
+  const std::string prelude = R"(
+import /std/text/*
+import /std/collections/*
+
+[struct]
+Evidence() {
+  [String] item{String{}}
+  [i32] seq{0}
+}
+
+[struct]
+Learner() {
+  [String] name{String{}}
+  [vector<Evidence> mut] log{vector<Evidence>{}}
+}
+
+[struct]
+Store() {
+  [vector<Learner> mut] values{vector<Learner>{}}
+
+  [unsafe effects(none), return<Reference<Learner>>]
+  read([i32] slot) {
+    return(/std/collections/vector/vectorElementRef<Learner>(this.values, slot))
+  }
+}
+)";
+  std::string error;
+  CHECK(validateProgram(prelude + R"(
+[effects(heap_alloc)]
+main() {
+  [Store mut] store{Store{}}
+  store.values.push(Learner{})
+  [Learner] held{store.read(0)}
+  return(held.log.count())
+}
+)",
+                        "/main",
+                        error));
+  CHECK(error.empty());
+  error.clear();
+  CHECK_FALSE(validateProgram(prelude + R"(
+[effects(heap_alloc)]
+main() {
+  [Store mut] store{Store{}}
+  store.values.push(Learner{})
+  [Evidence] held{store.read(0)}
+  return(held.seq)
+}
+)",
+                              "/main",
+                              error));
+  CHECK(error.find(
+            "binding initializer type mismatch: expected /Evidence, got Reference</Learner>") !=
+        std::string::npos);
+}
+
 TEST_SUITE_END();

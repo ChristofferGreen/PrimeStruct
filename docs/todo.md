@@ -159,7 +159,6 @@ of sync with them.
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
 | TODO-7070 | Assigning to a `soa<T>` local is an unknown method | ready | soa-lifecycle |
 | TODO-7045 | Importing `/std/collections/vector/*` breaks a `StringMap<i32>` beside a `vector<struct>` | ready | collections-imports |
-| TODO-7050 | A struct binding from a `Reference` result of another type passes semantics | ready | diagnostics-types |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
@@ -856,20 +855,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the repro prints 5 and 0 on the VM and `optexe`, and 5 on native without the heap line
     - a soa local assigned from a place (another soa local) gets a column of its own; a semantics test keeps a soa of another element type rejected
   - stop_rule: assignment to a `soa<T>` local; no change to soa fields.
-
-- [~] TODO-7050: A struct binding from a `Reference` result of another type passes semantics
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-af0ba72162014fe16), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Semantics (found with TODO-6983)
-  - parallel_track: diagnostics-types
-  - scope: `[Evidence] held{store.read(0)}` where `read` is declared `[return<Reference<Learner>>]` validates, and only the VM lowering refuses it (`VM lowering error: struct binding initializer type mismatch on held`, PSC2001), so the message names no types and comes from a backend. Semantic validation should compare the binding's type with the referenced type and report a binding type mismatch naming both.
-  - repro: a program with `[struct] Evidence() { [String] item{String{}} [i32] seq{0} }`, `[struct] Learner() { [String] name{String{}} [vector<Evidence> mut] log{vector<Evidence>{}} }`, `[struct] Store() { [vector<Learner> mut] values{vector<Learner>{}} [unsafe effects(none), return<Reference<Learner>>] read([i32] slot) { return(/std/collections/vector/vectorElementRef<Learner>(this.values, slot)) } }` and `[effects(heap_alloc)] wrong([Store] store) { [Evidence] held{store.read(0)} return(held.seq) }`: `primec --emit=vm` fails in lowering, not in semantics.
-  - acceptance:
-    - the repro fails in semantic validation with a binding type mismatch that names `Evidence` and `Learner`
-    - a semantics test pins it; `[Learner] held{store.read(0)}` still validates and copies
-  - stop_rule: the type check of a struct binding from a Reference or Pointer result; no change to the copy.
 
 - [~] TODO-7045: Importing `/std/collections/vector/*` breaks a `StringMap<i32>` beside a `vector<struct>`
   - owner: ai
