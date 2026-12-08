@@ -149,7 +149,6 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-7075 | A struct method with an omitted return type that calls a Channel method is an internal compiler error | ready | inferred-void-methods |
 | TODO-7076 | StepByStep saves learners through a `FileWriter` | ready | stepbystep-saves |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
@@ -697,20 +696,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - or twenty consecutive release gates pass with no kill, then this leaf is closed as not reproducible
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
-
-- [~] TODO-7075: A struct method with an omitted return type that calls a Channel method is an internal compiler error
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a4968a31c73527970), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Semantics (found with TODO-6982)
-  - parallel_track: inferred-void-methods
-  - scope: a struct method whose return type is omitted and whose body ends in a void call on a `Channel` field (`[effects(channel)] close() { this.jobs.close() }`) passes semantics, but the lowerer stops with `internal compiler error (please report it): missing semantic-product callable result metadata: /Queue/close`. The same method with `[void effects(channel)]` compiles and runs. A definition that only holds such a struct as a field and runs a lambda under `RwLock.write` reports the same error for itself (`/record_turn`), so the error names the wrong definition too.
-  - repro: `primec --emit=vm` of `import /std/sync/*`, `[struct] Queue() { [Channel<i32>] jobs{Channel<i32>{[capacity] 4}} [effects(channel)] close() { this.jobs.close() } }` and `[int effects(heap_alloc, channel)] main() { [Queue] queue{Queue{}} queue.close() return(3) }`: `VM lowering error: internal compiler error ... /Queue/close` (origin/master the same); with `[void effects(channel)]` it returns 3.
-  - acceptance:
-    - the repro returns 3 on the VM and optexe with the return type omitted
-    - a semantics or lowering test pins it; a method whose omitted return type cannot be inferred still gets a diagnostic, not an internal error
-  - stop_rule: the result metadata of methods with an omitted void return; no change to Channel.
 
 - [ ] TODO-7076: StepByStep saves learners through a `FileWriter`
   - owner: ai

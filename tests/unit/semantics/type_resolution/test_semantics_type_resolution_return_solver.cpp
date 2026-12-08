@@ -513,4 +513,76 @@ main() {
   CHECK(defaultError.empty());
 }
 
+// A method that leaves its result type out and ends in a void call on a field reads the field through its implicit
+// `this`: `this.jobs.close()` is the Channel's void `close`, not the file helper of that name, so the method's result
+// is void in the semantic product (the lowerer stopped with an internal error on `Result<FileError>`).
+TEST_CASE("an omitted result of a method ending in a void field method call is void") {
+  const std::string source = R"(
+import /std/sync/*
+
+[struct]
+Queue() {
+  [Channel<i32>] jobs{Channel<i32>{[capacity] 4}}
+
+  [effects(channel)]
+  close() {
+    this.jobs.close()
+  }
+}
+
+[int effects(heap_alloc, channel)]
+main() {
+  [Queue] queue{Queue{}}
+  queue.close()
+  return(3)
+}
+)";
+  const std::filesystem::path path = makeTempSemanticSourcePath();
+  {
+    std::ofstream file(path);
+    file << source;
+  }
+  primec::Options options;
+  options.inputPath = path.string();
+  options.entryPath = "/main";
+  options.emitKind = "vm";
+  options.dumpStage = "semantic_product";
+  primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
+  primec::CompilePipelineOutput output;
+  primec::CompilePipelineErrorStage errorStage = primec::CompilePipelineErrorStage::None;
+  std::string error;
+  const bool ok = primec::runCompilePipeline(options, output, errorStage, error, nullptr);
+  std::error_code ec;
+  std::filesystem::remove(path, ec);
+  REQUIRE_MESSAGE(ok, error);
+  CHECK(output.dumpOutput.find(
+            "definition_path=\"/Queue/close\" return_kind=\"void\" struct_path=\"\" "
+            "binding_type_text=\"void\"") != std::string::npos);
+  CHECK(output.dumpOutput.find("Result<FileError>") == std::string::npos);
+}
+
+// A method whose omitted result cannot be inferred is a diagnostic, not an internal error.
+TEST_CASE("an omitted method result that cannot be inferred is a diagnostic") {
+  const std::string source = R"(
+[struct]
+Counter() {
+  [i32 mut] value{0i32}
+
+  spin() {
+    return(this.spin())
+  }
+}
+
+[return<int>]
+main() {
+  [Counter] counter{Counter{}}
+  counter.spin()
+  return(3i32)
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK(error == "return type inference cycle requires explicit annotation on /Counter/spin");
+}
+
 TEST_SUITE_END();

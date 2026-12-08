@@ -3157,6 +3157,7 @@ are left unarchived.
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7070 | Assigning to a `soa<T>` local is an unknown method | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7075 | A struct method with an omitted return type that calls a Channel method is an internal compiler error | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7081 | Indexing a vector goes to a program's own root `at` taking a map | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7093 | A `soa<T>` local made by a call with an inferred result leaks its column | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 

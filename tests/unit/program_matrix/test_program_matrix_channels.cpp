@@ -658,4 +658,75 @@ TEST_CASE("the browser Wasm profile rejects a program with a channel by name") {
                 wasm.err);
 }
 
+// Methods that leave their result type out and end in a void call on a `Channel` field (`this.jobs.close()`) are void
+// methods, also when another definition reaches them through a struct field under `RwLock.write`.
+TEST_CASE("methods with an omitted result that end in a Channel call are void") {
+  program_matrix::ProgramCase program;
+  program.name = "channel_inferred_void_methods";
+  program.source = R"(
+import /std/sync/*
+
+[struct]
+Queue() {
+  [Channel<i32>] jobs{Channel<i32>{[capacity] 64}}
+
+  [effects(channel)]
+  put([i32] value) {
+    this.jobs.send(value)
+  }
+
+  [effects(channel)]
+  close() {
+    this.jobs.close()
+  }
+}
+
+[struct]
+Journal() {
+  [Queue] queue{Queue{}}
+  [i32 mut] turns{0}
+}
+
+[effects(heap_alloc, lock, channel)]
+record_turn([RwLock<Journal>] journal) {
+  [mut] answer{[]([Reference<Journal>] state) {
+    state.turns = state.turns + 1
+    state.queue.put(state.turns * 10)
+  }}
+  journal.write(answer)
+}
+
+[effects(channel)]
+drain([Channel<i32>] jobs) {
+  [i32 mut] total{0}
+  [bool mut] open{true}
+  while(open) {
+    pick(jobs.receive()) {
+      none {
+        open = false
+      }
+      some(job) {
+        total = total + job
+      }
+    }
+  }
+  return(total)
+}
+
+[effects(heap_alloc, lock, channel, io_out)]
+main() {
+  [Queue] queue{Queue{}}
+  [RwLock<Journal>] journal{RwLock<Journal>{Journal{[queue] queue}}}
+  record_turn(journal)
+  record_turn(journal)
+  queue.close()
+  print_line(drain(queue.jobs))
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "30\n";
+  runChannelProgram(program);
+}
+
 TEST_SUITE_END();

@@ -286,7 +286,9 @@ explicit `utf8`/`ascii` suffix.** `ascii` enforces 7-bit ASCII (the compiler rej
   `single_type_to_return`) and rely on inference; canonical/bottom-level syntax always carries an explicit concrete
   `return<T>` after monomorphisation, and the base-level tree contains no templates or `auto`. Example surface: `main()
   { return(0) }` → canonical: `[return<i32>] main() { return(0i32) }`. If all return paths yield no value,
-  `return<auto>` resolves to `return<void>`.
+  `return<auto>` resolves to `return<void>`. A method's inference reads fields through its implicit `this`, so a
+  method ending in `this.jobs.close()` on a `Channel` field returns what `Channel.close()` does (`void`), not the
+  `Result<FileError>` of the file helper of that name.
 - **Default convenience:** the `single_type_to_return` transform rewrites a single bare envelope in the transform list
   into `return<envelope>` (e.g., `[i32] main()` → `[return<i32>] main()`), and it is enabled by default (disable via
   `--no-semantic-transforms` or override the semantic transform list). If the bare envelope is `auto`, the transform

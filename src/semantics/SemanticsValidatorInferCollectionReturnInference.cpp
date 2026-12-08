@@ -238,7 +238,16 @@ bool TypeCheckerInference::inferDefinitionReturnBindingUncached(const Definition
                                               buildDefinitionValidationState(def));
 
   std::vector<ParameterInfo> defParams;
-  defParams.reserve(def.parameters.size());
+  defParams.reserve(def.parameters.size() + 1);
+  // A method's implicit `this`, so `this.jobs.close()` resolves through the field's type.
+  if (const auto paramsIt = state_.paramsByDef.find(def.fullPath);
+      paramsIt != state_.paramsByDef.end() && !paramsIt->second.empty() &&
+      paramsIt->second.front().name == "this" &&
+      std::none_of(def.parameters.begin(), def.parameters.end(), [](const Expr &param) {
+        return param.name() == "this";
+      })) {
+    defParams.push_back(paramsIt->second.front());
+  }
   for (const auto &paramExpr : def.parameters) {
     ParameterInfo paramInfo;
     paramInfo.name = paramExpr.name();
