@@ -523,16 +523,24 @@ import /std/sync/*
 [struct]
 Queue() {
   [Channel<i32>] jobs{Channel<i32>{[capacity] 4}}
+  [i32 mut] closes{0}
+
+  [mut effects(channel)]
+  close() {
+    this.jobs.close()
+    this.closes = this.closes + 1
+  }
 
   [effects(channel)]
-  close() {
+  shut() {
     this.jobs.close()
   }
 }
 
 [int effects(heap_alloc, channel)]
 main() {
-  [Queue] queue{Queue{}}
+  [Queue mut] queue{Queue{}}
+  queue.shut()
   queue.close()
   return(3)
 }
@@ -555,6 +563,10 @@ main() {
   std::error_code ec;
   std::filesystem::remove(path, ec);
   REQUIRE_MESSAGE(ok, error);
+  CHECK(output.dumpOutput.find(
+            "definition_path=\"/Queue/shut\" return_kind=\"void\" struct_path=\"\" "
+            "binding_type_text=\"void\"") != std::string::npos);
+  // A void method that ends in an assignment through `this` stays void, not the assigned type.
   CHECK(output.dumpOutput.find(
             "definition_path=\"/Queue/close\" return_kind=\"void\" struct_path=\"\" "
             "binding_type_text=\"void\"") != std::string::npos);

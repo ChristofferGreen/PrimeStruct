@@ -221,6 +221,13 @@ bool TypeCheckerInference::inferDefinitionReturnBindingUncached(const Definition
     bindingOut = cachedBindingIt->second;
     return true;
   }
+  // A definition already resolved as void is void, whatever its last statement yields.
+  if (const auto kindIt = state_.returnKinds.find(def.fullPath);
+      kindIt != state_.returnKinds.end() && kindIt->second == ReturnKind::Void) {
+    bindingOut = BindingInfo{};
+    bindingOut.typeName = "void";
+    return true;
+  }
 
   if (!returnBindingInferenceStack_.insert(def.fullPath).second) {
     ++inferenceCycleHits_;
