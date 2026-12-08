@@ -1119,9 +1119,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: embedding text and binary files as constants; no resource directory or watcher.
   - repro: `[string] css{embed("web_style.css")}` then `response.text(textOf(css), "text/css")` (what examples/apps/hsk1_tutor/web_style.prime wanted).
 
-- [ ] TODO-6427: A program with a large constant table emits megabytes of C++ and compiles for minutes
+- [~] TODO-6427: A program with a large constant table emits megabytes of C++ and compiles for minutes
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-af0ba72162014fe16), 2026-12-08
   - created_at: 2026-12-03
   - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: emit-size
