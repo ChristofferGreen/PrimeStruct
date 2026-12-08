@@ -269,8 +269,9 @@ TEST_CASE("readAll reads a file by a run-time path or answers its FileError thro
 // /std/file_path open helpers: a File<Mode> opened by a run-time path (a String), written, appended to and read back,
 // and the FileError of a missing file.
 namespace {
-std::string openByPathProgram(const std::filesystem::path &directory) {
-  return std::string("import /std/file/*\n") +
+// `withResult` imports /std/result, so the open helpers return the stdlib Result sum.
+std::string openByPathProgram(const std::filesystem::path &directory, bool withResult = false) {
+  return std::string("import /std/file/*\n") + (withResult ? "import /std/result/*\n" : "") +
          "import /std/file_path/*\n"
          "import /std/text/*\n"
          "import /std/text/view/*\n\n"
@@ -331,6 +332,18 @@ TEST_CASE("a File opened by a run-time path writes, appends and reads on the VM"
 TEST_CASE("a File opened by a run-time path writes, appends and reads through optexe") {
   const std::filesystem::path root = makeOpenFixture("optexe_open");
   checkOpenedFile(root, optexeOutput("open", openByPathProgram(root)));
+}
+
+TEST_CASE(
+    "a File opened by a run-time path with the stdlib Result writes, appends and reads on the VM") {
+  const std::filesystem::path root = makeOpenFixture("vm_open_result");
+  checkOpenedFile(root, vmOutput(openByPathProgram(root, true)));
+}
+
+TEST_CASE("a File opened by a run-time path with the stdlib Result writes, appends and reads "
+          "through optexe") {
+  const std::filesystem::path root = makeOpenFixture("optexe_open_result");
+  checkOpenedFile(root, optexeOutput("open_result", openByPathProgram(root, true)));
 }
 
 TEST_CASE("a File path that is not text is an argument type mismatch") {

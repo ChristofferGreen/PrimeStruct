@@ -205,8 +205,8 @@
     run time is a `String`; `import /std/file_path/*` adds the `StringView` forms of the three open helpers, so
     `/File/openRead(name.view())` opens it (VM and the optimized C++ backend). A missing file is its `FileError`
     (`ENOENT`). Any other path argument is an argument type mismatch (`expected string`). With `import /std/result/*`
-    a `File` Result does not run yet (TODO-7065), and `File<Mode>(view)` next to `import /std/file/*` is rejected
-    (TODO-7063).
+    the open helpers return the stdlib `Result` sum, whose `ok` payload is the handle; `?` and `on_error` read it
+    the same way. `File<Mode>(view)` next to `import /std/file/*` is rejected (TODO-7063).
 - **Methods (all return `Result<FileError>`):**
   - `readByte([i32 mut] value)` (reads one byte into `value`; leaves `value` unchanged on error)
   - `write(values...)` (variadic text write)

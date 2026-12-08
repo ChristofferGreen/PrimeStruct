@@ -3148,6 +3148,7 @@ are left unarchived.
 | TODO-7050 | A struct binding from a `Reference` result of another type passes semantics | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7053 | With the collections import a bare `at(m, k)` ignores a user root `at` taking the map | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7058 | A program's own root `/at` takes over the stdlib's explicit `/at` element reads | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 
 <!-- INDEX-END -->
 

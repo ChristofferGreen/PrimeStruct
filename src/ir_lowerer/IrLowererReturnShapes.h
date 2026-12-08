@@ -15,6 +15,11 @@
 
 namespace primec::ir_lowerer {
 
+// Whether a call is a builtin `File` operation that yields a packed Result whatever Result the program imports:
+// `File<Mode>(path)` (the handle, or the error code in the high half) or a builtin method of a `File` handle local
+// (`write_line`, `close`, ...; the error code, zero on success).
+bool isBuiltinFilePackedResultCall(const Expr &expr, const LocalMap &locals);
+
 // Whether a returned value is an integer that is not sum storage: a packed Result. `returnsStdlibResultSum` says
 // whether a call's callee is declared to return the stdlib Result sum; `inferStructPath` and `inferKind` read the
 // value's struct path and scalar kind.

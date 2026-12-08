@@ -10,6 +10,7 @@
 #include "primec/ir_lowerer/IrLowererInlineStructArgHelpers.h"
 #include "primec/ir_lowerer/IrLowererOnErrorHelpers.h"
 #include "IrLowererRequirementContractHelpers.h"
+#include "IrLowererReturnShapes.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
 #include "primec/ir_lowerer/IrLowererStructLayoutHelpers.h"

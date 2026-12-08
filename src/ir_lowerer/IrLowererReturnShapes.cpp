@@ -1,12 +1,14 @@
 #include "IrLowererReturnShapes.h"
 
 #include "IrLowererCollectionRecordShapes.h"
+#include "IrLowererLowerInferenceSharedHelpers.h"
 #include "IrLowererRecursionAnalysis.h"
 #include "primec/ir_lowerer/IrLowererFlowHelpers.h"
 #include "primec/ir_lowerer/IrLowererResultHelpers.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
 #include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
 #include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "primec/support/BuiltinGenericTypes.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::ir_lowerer {
@@ -148,6 +150,23 @@ realCallPackedResultSlots(const Definition &def,
   return payloadInfo.slotCount;
 }
 
+bool isBuiltinFilePackedResultCall(const Expr &expr, const LocalMap &locals) {
+  if (expr.kind() != Expr::Kind::Call) {
+    return false;
+  }
+  if (!expr.isMethodCall) {
+    return expr.args().size() == 1 &&
+           isBuiltinFileHandleCall(expr.templateArgs().size(),
+                                   expr.name() == "File" ? "/File" : expr.name());
+  }
+  if (expr.args().empty() || expr.args().front().kind() != Expr::Kind::Name ||
+      !isInferenceFileHandleMethodName(expr.name())) {
+    return false;
+  }
+  const auto receiverIt = locals.find(expr.args().front().name());
+  return receiverIt != locals.end() && receiverIt->second.isFileHandle;
+}
+
 bool isPackedResultReturnValue(
     const Expr &valueExpr,
     const LocalMap &locals,
@@ -165,6 +184,9 @@ bool isPackedResultReturnValue(
       return true;
     }
   } else if (valueExpr.kind() == Expr::Kind::Call) {
+    if (isBuiltinFilePackedResultCall(valueExpr, locals)) {
+      return true;
+    }
     if (const Definition *callee = resolveDefinitionCall(valueExpr);
         callee != nullptr && returnsStdlibResultSum(*callee)) {
       return false;

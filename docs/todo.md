@@ -268,19 +268,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the namespaced builtin `File` call in template instances.
   - repro: add `[public effects(file_read), return<Result<File<Read>, FileError>>] /File/openText<Path>([Path] path) { return(File<Read>(path)) }` to a program importing `/std/file/*` and call `/File/openText("a.txt")?`: lowering fails on `/File/File`.
 
-- [~] TODO-7065: Opening a `File` with `/std/result` imported fails on the VM
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a71099fb673a2d232), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: File I/O (found by TODO-6943)
-  - parallel_track: file-surface
-  - scope: with `import /std/result/*`, `Result<File<Mode>, FileError>` is the stdlib Result sum, but the lowered open helpers disagree on its form. The inlined `return(File<Read>(path))` of `/File/openRead` copies the packed open result as if it were sum storage, because `isPackedResultReturnValue` (src/ir_lowerer/IrLowererReturnShapes.cpp) infers no integer kind for the builtin `File<Mode>(path)` call. Treating that call as packed there makes the return build sum storage, but then the caller's `?` on `/File/openRead(...)` still decodes it as a packed value. Both fail with `VM error: unaligned indirect address in IR`, for a literal path and for a `StringView` path alike (also on origin/master d4ddb8442). Make the return and the `?`/binding consumers of a `File` open agree on the sum form when `/std/result` is imported.
-  - acceptance:
-    - `/File/openRead("...")?` and `/File/openRead(name.view())?` (with `/std/file_path`) open and read a file with `import /std/result/*` on the VM and through `optexe`; the `file_listing` open-by-path test gains its `/std/result` variant
-  - stop_rule: File open results under the stdlib Result sum; no other Result producers.
-  - repro: `import /std/file/*` and `import /std/result/*`; in a function with `on_error<FileError, ...>` write `[File<Read>] f{/File/openRead("README.md")?}`, then `f.readByte(b)?` and `print_line(b)`; `primevm` stops with `VM error: unaligned indirect address in IR: 3`. Without `import /std/result/*` it prints the first byte.
-
 - [ ] TODO-6940: The todo_web outline golden failed once in a full gate and passed alone
   - owner: ai
   - status: ready

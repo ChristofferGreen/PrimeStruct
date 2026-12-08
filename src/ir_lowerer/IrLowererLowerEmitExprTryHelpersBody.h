@@ -157,6 +157,24 @@ if (((!resultInfo.isResult &&
             return !elementType.empty() &&
                    payload.structPath == specializedCollectionVectorRecordPathForElementType(elementType);
           };
+          // Whether the try operand's ok value is stored as this sum payload; a `File<Mode>` handle is an i64.
+          auto resultValueMatchesSumPayload = [&](const LoweredSumPayloadStorageInfo &payload) {
+            if (payloadIsVectorRecordOfResultValue(payload)) {
+              return true;
+            }
+            if (resultInfo.valueCollectionKind != LocalInfo::Kind::Value ||
+                resultInfo.valueMapKeyKind != LocalInfo::ValueKind::Unknown) {
+              return false;
+            }
+            if (resultInfo.valueIsFileHandle) {
+              return !payload.isAggregate && payload.valueKind == LocalInfo::ValueKind::Int64;
+            }
+            if (payload.isAggregate) {
+              return !resultInfo.valueStructType.empty() &&
+                     payload.structPath == resultInfo.valueStructType;
+            }
+            return resultInfo.valueStructType.empty() && payload.valueKind == resultInfo.valueKind;
+          };
           auto stdlibResultSumMatchesTryInfo = [&](const Definition &candidateDef) -> bool {
             if (!sumHelpers.isStdlibResultSumDefinition(candidateDef)) {
               return false;
@@ -180,20 +198,7 @@ if (((!resultInfo.isResult &&
               return false;
             }
             auto payloadMatchesValue = [&](const LoweredSumPayloadStorageInfo &payload) {
-              if (payloadIsVectorRecordOfResultValue(payload)) {
-                return true;
-              }
-              if (resultInfo.valueCollectionKind != LocalInfo::Kind::Value ||
-                  resultInfo.valueMapKeyKind != LocalInfo::ValueKind::Unknown ||
-                  resultInfo.valueIsFileHandle) {
-                return false;
-              }
-              if (payload.isAggregate) {
-                return !resultInfo.valueStructType.empty() &&
-                       payload.structPath == resultInfo.valueStructType;
-              }
-              return resultInfo.valueStructType.empty() &&
-                     payload.valueKind == resultInfo.valueKind;
+              return resultValueMatchesSumPayload(payload);
             };
             auto payloadMatchesError = [&](const LoweredSumPayloadStorageInfo &payload) {
               std::string errorStructPath;
@@ -383,20 +388,7 @@ if (((!resultInfo.isResult &&
 
             auto resultValueMatchesPayload =
                 [&](const LoweredSumPayloadStorageInfo &payload) -> bool {
-              if (payloadIsVectorRecordOfResultValue(payload)) {
-                return true;
-              }
-              if (resultInfo.valueCollectionKind != LocalInfo::Kind::Value ||
-                  resultInfo.valueMapKeyKind != LocalInfo::ValueKind::Unknown ||
-                  resultInfo.valueIsFileHandle) {
-                return false;
-              }
-              if (payload.isAggregate) {
-                return !resultInfo.valueStructType.empty() &&
-                       payload.structPath == resultInfo.valueStructType;
-              }
-              return resultInfo.valueStructType.empty() &&
-                     payload.valueKind == resultInfo.valueKind;
+              return resultValueMatchesSumPayload(payload);
             };
 
             auto resultErrorMatchesPayload =
@@ -459,6 +451,10 @@ if (((!resultInfo.isResult &&
                     LocalInfo::ValueKind::Unknown;
                 return valueUsesPackedScalar && errorUsesPackedScalar;
               };
+              // A builtin `File` open or handle method yields a packed Result even when `Result` is the stdlib sum.
+              if (ir_lowerer::isBuiltinFilePackedResultCall(operandExpr, localsIn)) {
+                return nullptr;
+              }
               if (operandExpr.kind() == Expr::Kind::Name) {
                 auto operandIt = localsIn.find(operandExpr.name());
                 if (operandIt != localsIn.end()) {
