@@ -1299,9 +1299,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
 
-- [ ] TODO-6996: A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch
+- [~] TODO-6996: A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a12f37867bed3914f), 2026-12-08
   - created_at: 2026-12-07
   - phase: Found while implementing TODO-6945 (array local element lifecycle)
   - parallel_track: array-values
