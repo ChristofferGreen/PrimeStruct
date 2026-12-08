@@ -561,9 +561,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the QR drawing of the existing link only; no change to the code, its lifetime or the redeem flow.
   - repro: make a sync code on /export: the card shows the code and the link only.
 
-- [ ] TODO-6413: Example apps and the style guide's app sample use the surface style
+- [~] TODO-6413: Example apps and the style guide's app sample use the surface style
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-09
   - created_at: 2026-12-03
   - phase: Docs and examples (docs/CodeExamples.md)
   - parallel_track: example-style
