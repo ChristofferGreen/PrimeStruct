@@ -141,7 +141,8 @@ of sync with them.
 | TODO-7021 | The slot grader accepts a name right after 家: 我去家李明 is graded right | ready | hsk1-tutor |
 | TODO-7022 | An unsure conversation verdict shows a name as its raw `~name:pinyin` token | ready | hsk1-tutor |
 | TODO-7016 | The Cosmos proxy replaces the StepByStep Content-Security-Policy with its own | ready | hsk1-tutor |
-| TODO-7017 | StepByStep answers HEAD requests with 405 | ready | hsk1-tutor |
+| TODO-7020 | `/std/http` answers HEAD on a GET route or view with 405 | ready | http-server |
+| TODO-7017 | StepByStep answers HEAD requests with 405 | blocked | hsk1-tutor |
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
@@ -714,10 +715,24 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the cost of these CTest entries only; no new checks.
   - repro: run `./scripts/compile.sh --release` and read the times of `PrimeStruct_hsk1_native_build` and `PrimeStruct_hsk1_routes` in `build-release/Testing/Temporary/LastTest.log`.
 
-- [~] TODO-7017: StepByStep answers HEAD requests with 405
+- [ ] TODO-7020: `/std/http` answers HEAD on a GET route or view with 405
   - owner: ai
   - status: ready
-  - claimed_by: sbs-a (worktree agent-aa344d1a7a0990f16), 2026-12-08
+  - created_at: 2026-12-08
+  - phase: HTTP server (found by TODO-7017, StepByStep)
+  - parallel_track: http-server
+  - scope: `viewIndex` (stdlib/std/http/http.prime) matches a view only for `GET`, and `Router.call` / `AppRouter.call` / `WebApp.call` match a route's method exactly, so a `HEAD` request on a path that only GET serves is answered `405 Method Not Allowed`; and `Response.serializeConnection` always writes the body, so the server could not answer HEAD correctly even if a route matched. RFC 9110 section 9.3.2: HEAD is answered as GET with the same status and headers (including `Content-Length` of the GET body) and no body. Make a HEAD request match the GET routes and views (under the read lock for a view, as `readsOnly` does for GET), and have `serve` / `serveWorkers` send the head without the body for a HEAD request while keeping `Content-Length`; keep-alive must still work after a HEAD.
+  - acceptance:
+    - a test program with an `AppRouter` view and a `get` route answers `HEAD` on both with the GET status and headers and no body bytes, and a following request on the same keep-alive connection is answered correctly
+    - `HEAD` on a path that only `post` serves is still 405, and an unknown path 404
+    - a HEAD on a view still runs under the read lock (`readsOnly` is true for it)
+  - stop_rule: HEAD for GET routes and views in `/std/http`; no other methods, no change to GET handling.
+  - repro: start any `serveWorkers` app with a view on `/` (examples/apps/hsk1_tutor built per deploy/README.md, or `todo_web`) and run `curl -sI http://127.0.0.1:$PORT/`: it prints `HTTP/1.1 405 Method Not Allowed` while `curl -s -D - -o /dev/null` on the same path prints `200 OK`.
+
+- [ ] TODO-7017: StepByStep answers HEAD requests with 405
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7020
   - created_at: 2026-12-08
   - phase: HSK 1 tutor deployment (found in the live check)
   - parallel_track: hsk1-tutor
@@ -726,6 +741,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `curl -sI` on `/`, `/words` and `/static/app.js` returns 200 with the same headers as GET and no body
     - a HEAD request changes no learner state
   - stop_rule: HEAD on GET routes only.
+  - notes: 2026-12-08 (sbs-a): nothing to do in the app. `/std/http` matches views for GET only (`viewIndex`), so HEAD falls through to the routes and gets 405, and `Response.serializeConnection` always writes the body, so an app-side wrapper could answer HEAD only with `Content-Length: 0` (not the GET headers) or by sending the body, and a wrapper around the `WebApp` would also lose the read lock of `serveWorkers` for every view. TODO-7020 adds HEAD to `/std/http`; once it lands, recheck this leaf's acceptance on a local build (GET / sets the `sid` and `learner` cookies but writes no state file, so a HEAD that runs the view changes no learner state).
   - repro: `curl -sI https://stepbystep.heuristics.art/ | head -1` prints `HTTP/2 405`.
 
 - [ ] TODO-6985: Show the StepByStep sync link as a QR code drawn by the app
