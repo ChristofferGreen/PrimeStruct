@@ -99,7 +99,9 @@ TEST_CASE("isKeyValueSurfaceTypeName covers known-true and known-false anchor ca
   // this function's actual, established contract operates on an
   // already-split base name, not a full templated spelling.
   CHECK_FALSE(primec::semantics::isKeyValueSurfaceTypeName("Map<i32, string>"));
-  CHECK(primec::semantics::isKeyValueSurfaceTypeName("Entry"));
+  // The map's entry type is named by its path only: a bare `Entry` is an ordinary struct name, such as a program's own.
+  CHECK_FALSE(primec::semantics::isKeyValueSurfaceTypeName("Entry"));
+  CHECK(primec::semantics::isKeyValueSurfaceTypeName("std/collections/experimental_map/Entry"));
   CHECK_FALSE(primec::semantics::isKeyValueSurfaceTypeName("i32"));
   CHECK_FALSE(primec::semantics::isKeyValueSurfaceTypeName("array"));
   CHECK_FALSE(primec::semantics::isKeyValueSurfaceTypeName(""));
