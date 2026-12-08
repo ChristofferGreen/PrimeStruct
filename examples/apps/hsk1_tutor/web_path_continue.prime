@@ -274,7 +274,47 @@ write_path_day([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
   page.endElement("div")
 }
 
-// The learning path page: the Continue bar, the map with the review camp, what the old Today screen showed, then the list.
+// Whether `/` opens with the welcome card (TODO-6956): a learner who has done nothing (`learner_is_new`), has never been asked a
+// question and has not started a word group.
+[bool effects(heap_alloc)]
+learner_first_visit([Learner] learner, [i64] day) {
+  return(learner_is_new(learner, day) && learner.turn == 0 && learner.groupId.count() == 0 && learner.groupProgress.count() == 0)
+}
+
+// The welcome card above the map on a first visit (TODO-6956): what StepByStep does in one line and the two ways to begin, from
+// zero (the pinyin intro, then the first stop) or with some Chinese (Find my level, five questions). Both go through the sounds
+// guide first until the learner has seen it, as the same links under the map do.
+[effects(heap_alloc)]
+write_welcome([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+  open_tag(page, "section", "card welcome")
+  page.attribute("aria-labelledby", "welcome-h")
+  open_tag(page, "h2", "")
+  page.attribute("id", "welcome-h")
+  page.text("Welcome to StepByStep")
+  page.endElement("h2")
+  text_tag(page, "p", "muted", "One question at a time along a path of word groups, with reviews that bring back what you have learned.")
+  open_tag(page, "div", "starts2")
+  open_tag(page, "div", "start")
+  text_tag(page, "h3", "", "New to Mandarin")
+  text_tag(page, "p", "small", "A quick intro to pinyin and tones, then the first stop of the path.")
+  [String mut] first{stringFrom("/start/pinyin?next=beginning")}
+  if(learner.guideSeen && course.skills.count() > 0) {
+    first = stringFrom("/tutor?skill=")
+    first.appendString(course.skills[0].id)
+  }
+  link_tag(page, first.view(), "btn primary", "Start from the beginning")
+  page.endElement("div")
+  open_tag(page, "div", "start")
+  text_tag(page, "h3", "", "Know some Chinese")
+  text_tag(page, "p", "small", "Five questions show where you stand and suggest where to start.")
+  link_tag(page, if(learner.guideSeen, then() { "/placement" }, else() { "/start/pinyin?next=placement" }), "btn", "Find my level")
+  page.endElement("div")
+  page.endElement("div")
+  page.endElement("section")
+}
+
+// The learning path page: the Continue bar, the map with the review camp, what the old Today screen showed, then the list. On a
+// first visit the welcome card comes before them all.
 [String effects(heap_alloc)]
 path_page([Course] course, [Learner] learner, [i64] day) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
@@ -287,6 +327,9 @@ path_page([Course] course, [Learner] learner, [i64] day) {
   } else {
     [i32] here{path_here(stops, course, learner)}
     [bool] fresh{learner_is_new(learner, day)}
+    if(learner_first_visit(learner, day)) {
+      write_welcome(page, course, learner)
+    }
     write_path_bar(page, course, learner, day, stops, here, due.count())
     link_tag(page, "#pathlist", "skip", "Skip the map to the list")
     [vector<PathStop>] wide{path_stops_wide(course, learner)}

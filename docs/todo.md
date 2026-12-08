@@ -142,7 +142,6 @@ of sync with them.
 | TODO-6951 | Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice | blocked | hsk1-tutor |
 | TODO-6954 | Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls | ready | hsk1-tutor |
 | TODO-6955 | Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard | ready | hsk1-tutor |
-| TODO-6956 | Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement) | ready | hsk1-tutor |
 | TODO-6961 | Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard) | ready | hsk1-tutor |
 | TODO-6962 | Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations) | ready | hsk1-tutor |
 | TODO-6963 | Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift | ready | hsk1-tutor |
@@ -659,20 +658,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - warm-up #3 loads `/static/app.js` and carries `data-ime="1"`
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: visual/text pinyin chart, sandhi drills, and IME fix only; audio playback attaches later in TODO-6438/TODO-6446.
-
-- [~] TODO-6956: Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement)
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-c (worktree agent-a0323a6ff4758101c), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor text-first UX (non-audio)
-  - parallel_track: hsk1-tutor
-  - scope: on first visit to `/` (`examples/apps/hsk1_tutor/web_path_continue.prime:279-302`), the `<h1>` is visually hidden and "How it works", "Find my level", and "Start from the beginning" are buried below the entire 29-stop SVG map. When a learner has zero completed turns (`learner.turn == 0` and no placement/group progress), render a concise, calm welcome card above the map with two clear paths ("New to Mandarin → Quick Pinyin intro or Stop 1" and "Know some Chinese → 5-question Find my level") plus a one-line explanation of how StepByStep works, and collapse it automatically once the learner starts.
-  - acceptance:
-    - a brand-new visitor on `/` sees the onboarding choice above the fold on desktop and mobile before the SVG map
-    - once the learner answers one item or starts a group/placement, the hero disappears and the normal Continue bar + map lead the page
-    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
-  - stop_rule: first-visit hero on `/` only; do not redesign the SVG path map itself.
 
 - [ ] TODO-6961: Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard)
   - owner: ai
