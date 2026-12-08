@@ -160,7 +160,6 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-7032 | `get` on a second `soa<T>` element type resolves to the first one's specialization | ready | soa-lifecycle |
 | TODO-7040 | `push`, `get` and assignment on a `soa<T>` struct field fail | ready | soa-lifecycle |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
@@ -904,21 +903,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - or twenty consecutive release gates pass with no kill, then this leaf is closed as not reproducible
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
-
-- [~] TODO-7032: `get` on a second `soa<T>` element type resolves to the first one's specialization
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Value lifecycle (found with TODO-6349, soa locals)
-  - parallel_track: soa-lifecycle
-  - scope: with two soa element types in one program, `bs.get(0)` of a `soa<B>` fails semantic validation with `binding initializer type mismatch` when `as.get(0)` of a `soa<A>` comes first: the method call resolves to the `get` of the first specialization. One soa element type per program works. A `soa<T>` parameter's `get(values, 0)` fails the same way in some programs.
-  - acceptance:
-    - the repro returns 3 on the VM, `optexe` and native
-    - a semantics test with two soa element types covers `get`, `ref` and `count`; a negative test keeps a `[B] b{as.get(0)}` (the wrong element type) rejected
-    - full release gate green
-  - stop_rule: method resolution on soa values of different element types.
-  - repro: `primec --emit=vm` of a program importing `/std/collections/*` and `/std/collections/soa/*` with `[reflect struct] A() { [i32] x{0} }`, `[reflect struct] B() { [i32] y{0} }` and `[effects(heap_alloc)] main() { [soa<A> mut] as{soa<A>{}}  as.push(A{1})  [soa<B> mut] bs{soa<B>{}}  bs.push(B{2})  [A] a{as.get(0)}  [B] b{bs.get(0)}  return(a.x + b.y) }`: it fails with `binding initializer type mismatch` at `[B] b{bs.get(0)}`.
 
 - [ ] TODO-7040: `push`, `get` and assignment on a `soa<T>` struct field fail
   - owner: ai

@@ -201,8 +201,8 @@ pickBorrowed([Reference<SoaVector<Particle>>] values) {
 [effects(heap_alloc), return<int>]
 main() {
   [SoaVector<Particle> mut] values{soaVectorNew<Particle>()}
-  return(plus(pickBorrowed(location(values)).ref(0i32),
-              ref_ref(pickBorrowed(location(values)), 0i32)))
+  return(plus(pickBorrowed(location(values)).ref(0i32).x,
+              ref_ref(pickBorrowed(location(values)), 0i32).x))
 }
 )";
   const std::string srcPath =
@@ -223,7 +223,8 @@ main() {
   // soa ref_ref targets on same-path helpers" test), a templated
   // same-path shadow does not take priority. Since `values` is empty
   // here, the real helper's array indexing now correctly fails at
-  // runtime instead of silently returning the shadow's fixed 19i32.
+  // runtime instead of silently returning the shadow's fixed 19i32. Both
+  // calls return a Reference<Particle>, so the sum reads their fields.
   CHECK(runCommand(compileCmd) == 3);
   CHECK(readFile(errPath).find("array index out of bounds") != std::string::npos);
 }

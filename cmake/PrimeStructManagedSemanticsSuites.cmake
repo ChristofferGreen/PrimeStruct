@@ -198,7 +198,7 @@ addPrimeStructManagedDoctestSuite(
 addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.bindings.assignments"
   ${PrimeStructManagedSemanticsCommon}
-  TOTAL_CASES 50
+  TOTAL_CASES 52
   SHARD_PREFIX "bindings_assignments"
 )
 

@@ -581,6 +581,13 @@ std::string NameResolver::resolveExprConcreteCallPath(
     }
     const std::string samePathSoaCandidateBase =
         canonicalSamePathSoaHelperBase(candidatePath);
+    // A call already named by its specialization (`get__t<hash>` of one soa element type) is that definition: the
+    // shared base would answer for every element type.
+    if (!samePathSoaCandidateBase.empty() && samePathSoaCandidateBase != candidatePath &&
+        stripSamePathSoaSpecializationSuffix(candidatePath) != candidatePath &&
+        pathExists(candidatePath)) {
+      return candidatePath;
+    }
     if (!samePathSoaCandidateBase.empty() &&
         hasDefinitionFamilyPath(samePathSoaCandidateBase)) {
       if (!expr.isMethodCall) {

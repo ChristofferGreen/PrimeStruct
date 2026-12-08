@@ -863,4 +863,61 @@ main() {
   runSlotProgram("soa_struct_field", source, "2 0h 3134 0h 0 0h", false);
 }
 
+// With two soa element types in one program, `get`, `ref` and `count` on each soa (as a method, as a call and on a
+// `soa<T>` parameter) take the specialization of its own element type.
+TEST_CASE("soa helpers of two element types resolve to their own specialization") {
+  const std::string source = R"(
+import /std/text/*
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+A() {
+  [i32] x{0}
+}
+
+[reflect struct]
+B() {
+  [i32] y{0}
+}
+
+[effects(none)]
+first_b([soa<B>] values) {
+  [B] b{get(values, 0)}
+  return(b.y)
+}
+
+[effects(none)]
+first_a([soa<A>] values) {
+  [A] a{values.get(0)}
+  return(a.x)
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [i32] start{heapLiveBlocks()}
+  if(true) {
+    [soa<A> mut] as{soa<A>{}}
+    as.push(A{1})
+    as.push(A{5})
+    [soa<B> mut] bs{soa<B>{}}
+    bs.push(B{2})
+    [A] a{as.get(1)}
+    [B] b{bs.get(0)}
+    [B] again{get(bs, 0)}
+    print_line(a.x + b.y + again.y)
+    print_line(as.count() * 10 + bs.count() + count(as) * 100)
+    print_line(first_a(as) * 10 + first_b(bs))
+    [Reference<B>] rb{bs.ref(0)}
+    [Reference<A>] ra{ref(as, 1)}
+    print_line(rb.y * 10 + ra.x)
+  }
+  print_line(heapLiveBlocks() - start)
+  return(0)
+}
+)";
+  // The Wasm emitter has no soa columns.
+  runSlotProgram("soa_two_element_types", source, "9 221 12 25 0h", false);
+}
+
 TEST_SUITE_END();

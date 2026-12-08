@@ -556,7 +556,8 @@ main() {
   CHECK(error.empty());
 }
 
-TEST_CASE("experimental soa stdlib ref method reports current dereference diagnostic") {
+// `ref` returns a `Reference<T>` of the receiver's own specialization, so `dereference` of it validates.
+TEST_CASE("experimental soa stdlib ref method result can be dereferenced") {
   const std::string source = R"(
 import /std/collections/soa/*
 
@@ -572,9 +573,8 @@ main() {
 }
 )";
   std::string error;
-  CHECK_FALSE(validateProgram(source, "/main", error));
-  INFO(error);
-  CHECK(error.find("dereference requires a pointer or reference") != std::string::npos);
+  CHECK(validateProgram(source, "/main", error));
+  CHECK(error.empty());
 }
 
 TEST_CASE("experimental soa stdlib ref method pass-through reports current helper path") {

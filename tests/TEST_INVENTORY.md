@@ -9469,6 +9469,7 @@ Total: 12252 test cases across 718 files.
 - a Mutex of a map owns the table in a slot
 - a Mutex of a soa hands its body a reference the soa helpers take
 - a soa field owns its column and frees it with its struct
+- soa helpers of two element types resolve to their own specialization
 
 ### test_program_matrix_user_at_sources.cpp
 
@@ -9869,7 +9870,7 @@ Total: 12252 test cases across 718 files.
 - lock misuse faults in threads mode as it does on the default schedule
 - 32-bit and 64-bit atomics answer as they do on the default schedule
 
-## semantics/bindings (332 tests, 9 files)
+## semantics/bindings (334 tests, 9 files)
 
 ### test_semantics_bindings_assignments.cpp
 
@@ -9923,6 +9924,8 @@ Total: 12252 test cases across 718 files.
 - a definition with a copy vector or array parameter requires heap_alloc
 - vector copies with heap_alloc declared and vector views need no more
 - a soa field rejects a soa of another element type
+- soa helpers of a second element type validate
+- get of a soa of another element type is rejected
 
 ### test_semantics_bindings_control_flow.cpp
 
@@ -10409,7 +10412,7 @@ Total: 12252 test cases across 718 files.
 - experimental soa stdlib get helper accepts direct soa wildcard import
 - experimental soa stdlib get method reports current helper path
 - experimental soa stdlib ref helper accepts direct soa wildcard import
-- experimental soa stdlib ref method reports current dereference diagnostic
+- experimental soa stdlib ref method result can be dereferenced
 - experimental soa stdlib ref method pass-through reports current helper path
 - experimental soa standalone ref method reports current binding diagnostic
 - experimental soa standalone ref method push conflict reports current binding diagnostic

@@ -1369,4 +1369,57 @@ main() {
                    "soa<Other>") != std::string::npos);
 }
 
+namespace {
+
+// Two soa element types; `$INIT$` is the initializer of a `[B] b` binding.
+std::string twoSoaElementTypesProgram(const std::string &initializer) {
+  std::string source = R"(
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+A() {
+  [i32] x{0}
+}
+
+[reflect struct]
+B() {
+  [i32] y{0}
+}
+
+[effects(heap_alloc)]
+main() {
+  [soa<A> mut] as{soa<A>{}}
+  as.push(A{1})
+  [soa<B> mut] bs{soa<B>{}}
+  bs.push(B{2})
+  [A] a{as.get(0)}
+  [Reference<A>] ra{as.ref(0)}
+  [B] b{$INIT$}
+  [Reference<B>] rb{ref(bs, 0)}
+  return(a.x + ra.x + b.y + rb.y + count(as) + bs.count())
+}
+)";
+  source.replace(source.find("$INIT$"), 6, initializer);
+  return source;
+}
+
+} // namespace
+
+// `get` of a soa takes the specialization of its own element type, also after a soa of another type was read.
+TEST_CASE("soa helpers of a second element type validate") {
+  for (const std::string initializer : {"bs.get(0)", "get(bs, 0)"}) {
+    CAPTURE(initializer);
+    std::string error;
+    CHECK(validateProgram(twoSoaElementTypesProgram(initializer), "/main", error));
+    CHECK(error.empty());
+  }
+}
+
+TEST_CASE("get of a soa of another element type is rejected") {
+  std::string error;
+  CHECK_FALSE(validateProgram(twoSoaElementTypesProgram("as.get(0)"), "/main", error));
+  CHECK(error.find("binding initializer type mismatch") != std::string::npos);
+}
+
 TEST_SUITE_END();
