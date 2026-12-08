@@ -11,6 +11,38 @@
 namespace primec::semantics {
 namespace {
 
+// The fixed-width scalars a field holds exactly as declared: a value of another of them needs `convert<T>(...)`.
+bool isFixedScalarKind(ReturnKind kind) {
+  switch (kind) {
+  case ReturnKind::Int:
+  case ReturnKind::Int64:
+  case ReturnKind::UInt64:
+  case ReturnKind::UInt8:
+  case ReturnKind::Float32:
+  case ReturnKind::Float64:
+  case ReturnKind::Bool:
+    return true;
+  default:
+    return false;
+  }
+}
+
+// The diagnostic for a field value of another fixed-width scalar type, or empty when the value's type fits. A plain
+// literal was already retyped to the field's type where its value fits.
+std::string fieldScalarMismatch(const std::string &structPath,
+                                const std::string &fieldName,
+                                ReturnKind expectedKind,
+                                ReturnKind actualKind) {
+  if (expectedKind == actualKind || !isFixedScalarKind(expectedKind) ||
+      !isFixedScalarKind(actualKind)) {
+    return {};
+  }
+  const std::string expected = typeNameForReturnKind(expectedKind);
+  return "field initializer type mismatch for " + structPath + " field " + fieldName +
+         ": expected " + expected + " got " + typeNameForReturnKind(actualKind) +
+         "; write convert<" + expected + ">(...)";
+}
+
 bool isConstructorBlockArgument(const Expr &expr) {
   return expr.kind() == Expr::Kind::Call && expr.name() == "block" && expr.hasBodyArguments &&
          expr.args().empty() && expr.templateArgs().empty() && !hasNamedArguments(expr.argNames());
@@ -255,6 +287,20 @@ bool TypeCheckerExprs::validateExprResolvedStructConstructorCall(
       if (!isPrivateFieldAccessible(resolved,
                                     accessPath.empty() ? expr.namespacePrefix() : accessPath)) {
         return failStructConstructorDiagnostic(privateFieldDiagnostic(resolved, fieldParam.name));
+      }
+    }
+    if (fieldParam.binding.typeTemplateArg.empty()) {
+      const ReturnKind expectedKind =
+          returnKindForTypeName(normalizeBindingTypeName(fieldParam.binding.typeName));
+      if (isFixedScalarKind(expectedKind)) {
+        const std::string mismatch =
+            fieldScalarMismatch(*context.diagnosticResolved,
+                                fieldParam.name,
+                                expectedKind,
+                                inference_.inferExprReturnKind(*arg, params, locals));
+        if (!mismatch.empty()) {
+          return diagnostics_.failExprDiagnostic(*arg, mismatch);
+        }
       }
     }
     const std::string expectedTypeText = expectedBindingTypeText(fieldParam.binding);

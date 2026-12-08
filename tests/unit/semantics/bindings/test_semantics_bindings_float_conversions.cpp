@@ -91,7 +91,8 @@ TEST_CASE("a plain literal or a convert passes a float parameter") {
                 error);
 }
 
-TEST_CASE("a plain integer literal beyond the exact f32 range is a diagnostic at an f32 parameter") {
+TEST_CASE(
+    "a plain integer literal beyond the exact f32 range is a diagnostic at an f32 parameter") {
   std::string error;
   CHECK_FALSE(validateSurface(R"(
 [f32 effects(none)] take32([f32] v) { return(v) }
@@ -101,7 +102,77 @@ TEST_CASE("a plain integer literal beyond the exact f32 range is a diagnostic at
 }
 )",
                               error));
-  CHECK(error.find("integer literal 16777217 is not exactly representable as f32") != std::string::npos);
+  CHECK(error.find("integer literal 16777217 is not exactly representable as f32") !=
+        std::string::npos);
+}
+
+TEST_CASE("a brace-constructor field value of another scalar type needs convert") {
+  SUBCASE("positional f32 for an f64 field") {
+    std::string error;
+    CHECK_FALSE(validateSurface(R"(
+[struct] Holder() { [f64] v{0.0} }
+[int effects(none)] main() {
+  [f32] a{0.1}
+  [Holder] h{Holder{a}}
+  return(0)
+}
+)",
+                                error));
+    CHECK(error.find(
+              "field initializer type mismatch for /Holder field v: expected f64 got f32; write "
+              "convert<f64>(...)") != std::string::npos);
+  }
+  SUBCASE("labeled i32 for an i64 field") {
+    std::string error;
+    CHECK_FALSE(validateSurface(R"(
+[struct] Holder() { [i64] v{0} }
+[int effects(none)] main() {
+  [i32] a{1}
+  [Holder] h{Holder{[v] a}}
+  return(0)
+}
+)",
+                                error));
+    CHECK(error.find(
+              "field initializer type mismatch for /Holder field v: expected i64 got i32; write "
+              "convert<i64>(...)") != std::string::npos);
+  }
+  SUBCASE("bool for an i32 field") {
+    std::string error;
+    CHECK_FALSE(validateSurface(R"(
+[struct] Holder() { [i32] v{0} }
+[int effects(none)] main() {
+  [Holder] h{Holder{true}}
+  return(0)
+}
+)",
+                                error));
+    CHECK(
+        error.find("field initializer type mismatch for /Holder field v: expected i32 got bool") !=
+        std::string::npos);
+  }
+}
+
+TEST_CASE("a brace-constructor field takes a plain literal, its own type or a convert") {
+  std::string error;
+  CHECK_MESSAGE(validateSurface(R"(
+[struct] Holder() {
+  [f64] wide{0.0}
+  [f32] narrow{0.0}
+  [i64] count{0}
+  [u8] small{0}
+}
+[int effects(none)] main() {
+  [f32] a{0.1}
+  [i32] n{2}
+  [Holder] first{Holder{1, 2, 3, 4}}
+  [Holder] second{Holder{[wide] convert<f64>(a), [narrow] a, [count] convert<i64>(n), [small] 200}}
+  [Holder] third{Holder{0.5, 0.25}}
+  return(0)
+}
+)",
+                                error),
+                error);
 }
 
 TEST_SUITE_END();

@@ -615,6 +615,9 @@ main() {
   type.
 - **Constructors:** value construction uses brace forms (`Type{...}` and context-typed `{...}`), never call syntax.
   Struct constructors map positional/labeled entries to fields; all fields must be provided or defaulted.
+  Each value takes its field's type exactly: a value of another fixed-width scalar type (`i32`, `i64`, `u64`, `u8`,
+  `f32`, `f64`, `bool`) is `field initializer type mismatch for /Holder field v: expected f64 got f32; write
+  convert<f64>(...)`, positional or labeled; a plain literal takes the field's type.
 - **`convert<T>` and `T{...}`:** explicit conversions; `T` must be a supported conversion target.
 - **`assign(target, value)`:** allowed only when `target` is mutable and `value` has the exact same type.
   For the primitive scalars (`i32`, `i64`, `u64`, `u8`, `f32`, `f64`, `bool`) this is the diagnostic

@@ -207,7 +207,6 @@ of sync with them.
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 | TODO-6932 | A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper | ready | map-reference-reads |
 | TODO-6933 | A typed scalar argument of another width or float precision passes a user parameter | ready | float-widening |
-| TODO-6973 | A struct field given a value of another numeric type fails only in VM lowering | ready | float-widening |
 | TODO-6974 | An `f64` and an `f32` operand of a builtin operator fail only in VM lowering | ready | float-widening |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-6941 | A plain float literal where an `f64` is expected keeps the bits of an `f32` | ready | float-literals |
@@ -840,20 +839,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: scalar kind checks of user-defined call arguments; no change to literal typing. Whether `f32` widens to `f64` is TODO-6937.
   - repro: `[i64 effects(none)] wide([i64] v) { return(v) }` `[int effects(none)] main() { [i32] a{1}  [i64] y{wide(a)}  return(0) }` with `primevm`: exits 0. Same with `[f32 effects(none)] half([f32] v) { return(v) }` and `[f64] a{0.1}  [f32] y{half(a)}`.
   - notes: the kind check is reached; `isSoftwareNumericParamCompatible` (src/semantics/SemanticsHelpersCore.cpp) accepts every integer kind and `bool` for an integer or float parameter before it. The `half(a)` form (a float of the other width) and integer or bool values at float parameters are rejected now; the integer widths at integer parameters remain.
-
-- [~] TODO-6973: A struct field given a value of another numeric type fails only in VM lowering
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a78f088b09467b932), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Language core (conversions; found with TODO-6937)
-  - parallel_track: float-widening
-  - scope: `[Holder] h{Holder{a}}` (and `Holder{[v] a}`) for a field `[f64] v` and an `f32` local `a`, or an `[i64]` field and an `i32` local, passes semantics and fails VM lowering with `struct field type mismatch: expected 6, got 5 in /Holder::v [PSC2001]`. The brace constructor should check each value against its field's type in the validator, with the binding initializer's message (`expected f64 got f32; write convert<f64>(...)`).
-  - acceptance:
-    - the repro is a semantic diagnostic at the value that names both types; plain literals still take the field type
-    - a semantics test pins the positional and labeled forms; full release gate green
-  - stop_rule: field values of brace constructors; no change to the lowering.
-  - repro: `[struct] Holder() { [f64] v{0.0} }  [int effects(none)] main() { [f32] a{0.1}  [Holder] h{Holder{a}}  return(0) }` with `primevm`.
 
 - [~] TODO-6974: An `f64` and an `f32` operand of a builtin operator fail only in VM lowering
   - owner: ai

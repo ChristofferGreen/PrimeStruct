@@ -196,7 +196,7 @@ addPrimeStructManagedDoctestSuite(
 addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.bindings.float_conversions"
   ${PrimeStructManagedSemanticsCommon}
-  TOTAL_CASES 3
+  TOTAL_CASES 5
   SHARD_PREFIX "bindings_float_conversions"
 )
 
