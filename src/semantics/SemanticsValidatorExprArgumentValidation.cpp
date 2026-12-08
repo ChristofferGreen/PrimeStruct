@@ -377,6 +377,15 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     if (splitTopLevelTemplateArgs(expectedArgText, expectedTemplateArgs)) {
       if (normalizedExpectedBase == "array" && expectedTemplateArgs.size() == 1) {
         std::string actualElemType;
+        // The array resolver also takes a vector (both index alike), so a vector argument is told apart first: a
+        // vector is not an array argument.
+        if (dispatchResolvers.resolveVectorTarget != nullptr &&
+            dispatchResolvers.resolveVectorTarget(arg, actualElemType)) {
+          return failArgumentValidation(
+              arg,
+              "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
+                  ": expected " + expectedTypeText + " got vector<" + actualElemType + ">");
+        }
         if (dispatchResolvers.resolveArrayTarget != nullptr &&
             dispatchResolvers.resolveArrayTarget(arg, actualElemType)) {
           if (normalizeBindingTypeName(expectedTemplateArgs.front()) ==
@@ -387,13 +396,6 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
               arg,
               "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
                   ": expected " + expectedTypeText + " got array<" + actualElemType + ">");
-        }
-        if (dispatchResolvers.resolveVectorTarget != nullptr &&
-            dispatchResolvers.resolveVectorTarget(arg, actualElemType)) {
-          return failArgumentValidation(
-              arg,
-              "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-                  ": expected " + expectedTypeText + " got vector<" + actualElemType + ">");
         }
         if (dispatchResolvers.resolveSoaVectorTarget != nullptr &&
             dispatchResolvers.resolveSoaVectorTarget(arg, actualElemType)) {

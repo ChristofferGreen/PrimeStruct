@@ -184,7 +184,6 @@ of sync with them.
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
-| TODO-7087 | A vector argument to an `array<T>` parameter is not reported as a type mismatch | ready | call-argument-types |
 | TODO-7088 | A string literal is not taken as a `StringView` argument on a view of an imported struct's field | ready | text-view-arguments |
 
 ### Ready Now
@@ -1138,19 +1137,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
-
-- [~] TODO-7087: A vector argument to an `array<T>` parameter is not reported as a type mismatch
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Compiler bug found while doing TODO-7081 (map reads)
-  - parallel_track: call-argument-types
-  - scope: a call that passes a `vector<i32>` binding to a parameter declared `[array<i32>]` validates and runs (the callee gets the vector), where a `[map<i32, string>]` parameter reports `argument type mismatch for /foo parameter values: expected map<i32, string> got vector<i32>`. Either the spec allows a vector where an array is asked for (then name the rule in docs/spec and test what the callee may do with it) or the call is the same argument type mismatch.
-  - acceptance:
-    - the repro either reports `argument type mismatch ... expected array<i32> got vector<i32>`, or the spec states the conversion and a program-matrix case pins it on the VM and `optexe`
-  - stop_rule: vector arguments to array parameters; no other argument conversions.
-  - repro: `import /std/collections/*  [int effects(none)] foo([array<i32>] values, [i32] key) { return(key) }  [int effects(heap_alloc)] main() { [vector<i32> mut] numbers{vector<i32>()}  numbers.push(5)  return(foo(numbers, 1)) }` with `primevm`: exits 1, no diagnostic.
 
 - [~] TODO-7088: A string literal is not taken as a `StringView` argument on a view of an imported struct's field
   - owner: ai

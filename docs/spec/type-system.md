@@ -616,7 +616,8 @@ main() {
   convert<f64>(...)`); a plain literal there takes the parameter's type. The software `integer`, `decimal` and `complex` bindings keep accepting the
   narrower scalars, which they hold without loss.
 - **Calls:** well-typed if the callee resolves to a definition or builtin, and every argument matches the parameter
-  type.
+  type. A `vector<T>` is not an `array<T>`: passing one to an `[array<T>]` parameter is `argument type mismatch for
+  /first parameter values: expected array<i32> got vector<i32>`, as a map or `soa<T>` argument there is.
 - **Constructors:** value construction uses brace forms (`Type{...}` and context-typed `{...}`), never call syntax.
   Struct constructors map positional/labeled entries to fields; all fields must be provided or defaulted.
   Each value takes its field's type exactly: a value of another fixed-width scalar type (`i32`, `i64`, `u64`, `u8`,

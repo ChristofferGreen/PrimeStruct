@@ -125,6 +125,47 @@ main() {
   CHECK(error.find("at requires integer index") != std::string::npos);
 }
 
+TEST_CASE("a vector argument to an array parameter is a type mismatch") {
+  const std::string source = R"(
+import /std/collections/*
+
+[int effects(none)]
+first([array<i32>] values, [i32] key) {
+  return(key)
+}
+
+[int effects(heap_alloc)]
+main() {
+  [vector<i32> mut] numbers{vector<i32>()}
+  numbers.push(5)
+  return(first(numbers, 1))
+}
+  )";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  const std::string expected =
+      "argument type mismatch for /first parameter values: expected array<i32> got vector<i32>";
+  CHECK(error.find(expected) != std::string::npos);
+}
+
+TEST_CASE("an array argument to an array parameter is accepted") {
+  // Without a stdlib import the source skips the surface filters, so it is written in the canonical form.
+  const std::string source = R"(
+[return<int> effects(none)]
+first([array<i32>] values, [i32] key) {
+  return(at(values, key))
+}
+
+[return<int> effects(none)]
+main() {
+  [array<i32>] numbers{array<i32>(5i32, 9i32)}
+  return(first(numbers, 1i32))
+}
+  )";
+  std::string error;
+  CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+}
+
 TEST_CASE("the at method on a vector beside a root at taking a map checks the index") {
   const std::string source = R"(
 import /std/collections/*
