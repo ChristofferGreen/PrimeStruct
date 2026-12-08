@@ -1,0 +1,291 @@
+// Compiled tests of the StepByStep engine (TODO-6995): FSRS numbers, evidence and levels, grading, slot grading,
+// distractors and the state export/import round trip, on the course folder (the first argument, else COURSE_DIR, else
+// examples/apps/hsk1_tutor/course). CTest builds it once with `primec --emit=optexe` (tests/RepoPolicyChecks.cmake,
+// PrimeStruct_hsk1_engine) and runs it from the repository root:
+//   primec --emit=optexe examples/apps/hsk1_tutor/engine_check_native.prime -o engine_check \
+//     --link-arg stdlib/std/os/os_posix.cpp
+// Each failed check prints "FAIL <name>"; the exit code is the number of failures (at most 100), 101 when the course does
+// not load. It imports the engine without the web layer, so it builds in a fraction of the app's time.
+import<"./engine_course.prime">
+import<"./course_read_os.prime">
+import /std/collections/*
+import /std/file/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Checks() {
+  [vector<String> mut] failures{vector<String>()}
+  [i32 mut] total{0}
+
+  [mut effects(heap_alloc)]
+  expect([bool] condition, [string] name) {
+    this.total = this.total + 1
+    if(!condition) {
+      this.failures.push(stringFrom(name))
+    }
+  }
+}
+
+[effects(io_err)]
+log_file_error([FileError] err) {
+  print_line_error(FileError.why(err))
+}
+
+// Writes `text` to standard output through /dev/stdout (a String cannot go through `print_line`).
+[return<Result<FileError>> effects(file_write) on_error<FileError, log_file_error>]
+write_stdout([String] text) {
+  [File<Write>] out{File<Write>("/dev/stdout"utf8)?}
+  for([i32 mut] i{0}, i < text.count(), i++) {
+    out.write_byte(convert<i32>(text.byteAt(i)))?
+  }
+  out.close()?
+  return(Result.ok())
+}
+
+[bool effects(none)]
+near([f64] a, [f64] b) {
+  return(a - b < 0.001 && b - a < 0.001)
+}
+
+// Reviews `card` on `day` with `grade`; true when the stability, difficulty and interval match the py-fsrs numbers
+// (fsrs/scheduler.py with the FSRS-6 default weights, computed with the same formulas in double precision).
+[bool effects(none)]
+fsrs_step_is([Reference<FsrsCard> mut] card, [i64] day, [i32] grade, [f64] stability, [f64] difficulty, [i64] interval) {
+  [i64] days{fsrs_review(card, day, grade)}
+  return(near(card.stability, stability) && near(card.difficulty, difficulty) && days == interval)
+}
+
+[effects(heap_alloc)]
+check_fsrs_numbers([Reference<Checks> mut] c) {
+  // Good on day 0, Good on day 3, Again on day 10, Good on day 11.
+  [FsrsCard mut] a{FsrsCard{}}
+  c.expect(fsrs_step_is(a, 0i64, 3, 2.306500, 2.118104, 2i64), "fsrs A: first Good review")
+  c.expect(fsrs_step_is(a, 3i64, 3, 13.826904, 2.111214, 14i64), "fsrs A: Good after three days")
+  c.expect(fsrs_step_is(a, 10i64, 1, 1.614598, 7.392238, 2i64), "fsrs A: Again after seven days")
+  c.expect(fsrs_step_is(a, 11i64, 3, 3.634828, 7.380074, 4i64), "fsrs A: Good after the lapse")
+  // Good twice on day 0 (the second is a same-day review), Hard on day 1, Good on day 5, Again on day 5.
+  [FsrsCard mut] b{FsrsCard{}}
+  c.expect(fsrs_step_is(b, 0i64, 3, 2.306500, 2.118104, 2i64), "fsrs B: first Good review")
+  c.expect(fsrs_step_is(b, 0i64, 3, 2.306500, 2.111214, 2i64), "fsrs B: a same-day Good keeps the stability")
+  c.expect(fsrs_step_is(b, 1i64, 2, 5.321129, 4.748285, 5i64), "fsrs B: Hard on day 1")
+  c.expect(fsrs_step_is(b, 5i64, 3, 16.311227, 4.738765, 16i64), "fsrs B: Good on day 5")
+  c.expect(fsrs_step_is(b, 5i64, 1, 4.819285, 8.255896, 5i64), "fsrs B: a same-day Again")
+  // Again first, then Good on day 1, Hard on day 4, Good on day 9.
+  [FsrsCard mut] d{FsrsCard{}}
+  c.expect(fsrs_step_is(d, 0i64, 1, 0.212000, 6.413300, 1i64), "fsrs C: a first Again review")
+  c.expect(fsrs_step_is(d, 1i64, 3, 1.886788, 6.402115, 2i64), "fsrs C: Good on day 1")
+  c.expect(fsrs_step_is(d, 4i64, 2, 5.345706, 7.596785, 5i64), "fsrs C: Hard on day 4")
+  c.expect(fsrs_step_is(d, 9i64, 3, 12.410441, 7.584416, 12i64), "fsrs C: Good on day 9")
+  c.expect(near(fsrs_retrievability(5.0, 5.0), 0.9), "retrievability is 0.9 when the days equal the stability")
+  c.expect(fsrs_grade_for(1, 0) == 1 && fsrs_grade_for(0, 1) == 2 && fsrs_grade_for(0, 0) == 3, "fsrs grades of answers")
+}
+
+// A learner of `course` whose first two skills need reading and production (modalities 1 and 2).
+[Learner effects(heap_alloc)]
+probe_learner([Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  learner.skills[0].required = 6
+  learner.skills[1].required = 6
+  return(learner)
+}
+
+// A production check item of skill number `skill` that supports levels up to 4.
+[Item effects(heap_alloc)]
+probe_item([Course] course, [i32] skill, [string] id) {
+  return(Item{[id] stringFrom(id), [skill] course.skills[skill].id, [role] stringFrom("check"), [lesson] 1,
+              [modality] stringFrom("production"), [format] stringFrom("typed"), [difficulty] 4,
+              [scoring] stringFrom("typed"), [prompt] stringFrom("prompt"), [answers] stringFrom("a"),
+              [rationales] stringFrom("Because of the rule.")})
+}
+
+// Records an answer of skill number `skill` in modality `modality` (2 production) with `outcome` and `help` on `day`.
+[effects(heap_alloc)]
+answer([Reference<Learner> mut] learner, [Course] course, [i32] skill, [string] id, [i32] outcome, [i32] help, [i64] day) {
+  record_evidence(learner, probe_item(course, skill, id), course.skills[skill].id.view(), 2, outcome, help, true, day)
+}
+
+[i32 effects(none)]
+lv([Learner] learner, [i32] skill, [i32] modality) {
+  return(learner.levels[skill * 4 + modality])
+}
+
+[effects(heap_alloc)]
+check_promotion_rules([Reference<Checks> mut] c, [Course] course) {
+  // Repeated success on one item cannot promote past level 1.
+  [Learner mut] one{probe_learner(course)}
+  for([i32 mut] n{0}; n < 6; ++n) {
+    answer(one, course, 0, "same", 0, 0, convert<i64>(n))
+  }
+  c.expect(lv(one, 0, 2) == 1, "one item repeated reaches level 1 and no more")
+  // Two different items on the same day, with no other work between, are not delayed: still level 1.
+  [Learner mut] fast{probe_learner(course)}
+  answer(fast, course, 0, "a", 0, 0, 0i64)
+  answer(fast, course, 0, "b", 0, 0, 0i64)
+  answer(fast, course, 0, "c", 0, 0, 0i64)
+  c.expect(lv(fast, 0, 2) == 1, "same-day checks with no intervening work do not promote")
+  answer(fast, course, 0, "d", 0, 0, 1i64)
+  c.expect(lv(fast, 0, 2) == 2, "a fresh check on a later day promotes to level 2")
+  // Intervening work on another skill makes a same-day check delayed.
+  [Learner mut] mixed{probe_learner(course)}
+  answer(mixed, course, 0, "a", 0, 0, 0i64)
+  answer(mixed, course, 0, "b", 0, 0, 0i64)
+  answer(mixed, course, 1, "x1", 0, 0, 0i64)
+  answer(mixed, course, 1, "x2", 0, 0, 0i64)
+  answer(mixed, course, 1, "x3", 0, 0, 0i64)
+  answer(mixed, course, 0, "c", 0, 0, 0i64)
+  c.expect(lv(mixed, 0, 2) == 2, "three answers on other skills between two checks make the later one delayed")
+  // A retest right after an explanation (help 3) is never the delayed check, even after intervening work.
+  [Learner mut] retest{probe_learner(course)}
+  answer(retest, course, 0, "a", 0, 0, 0i64)
+  answer(retest, course, 0, "b", 0, 0, 0i64)
+  answer(retest, course, 1, "x1", 0, 0, 0i64)
+  answer(retest, course, 1, "x2", 0, 0, 0i64)
+  answer(retest, course, 1, "x3", 0, 0, 0i64)
+  answer(retest, course, 0, "r", 0, 3, 0i64)
+  c.expect(lv(retest, 0, 2) == 1, "an immediate retest is not delayed evidence")
+  // Assisted, skipped and inconclusive answers change nothing.
+  [Learner mut] quiet{probe_learner(course)}
+  answer(quiet, course, 0, "a", 4, 2, 0i64)
+  answer(quiet, course, 0, "b", 2, 0, 0i64)
+  answer(quiet, course, 0, "c", 3, 0, 0i64)
+  c.expect(lv(quiet, 0, 2) == 0 && !skill_assessed(quiet, 0), "assisted, skipped and inconclusive answers leave a skill Not assessed")
+}
+
+[effects(heap_alloc)]
+check_failed_review([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{probe_learner(course)}
+  answer(learner, course, 0, "a", 0, 0, 0i64)
+  answer(learner, course, 0, "b", 0, 0, 0i64)
+  answer(learner, course, 0, "c", 0, 0, 1i64)
+  c.expect(lv(learner, 0, 2) == 2, "set-up: level 2")
+  answer(learner, course, 0, "d", 1, 0, 4i64)
+  c.expect(lv(learner, 0, 2) == 1, "a failed review lowers the level by one")
+  c.expect(learner.skills[0].retry, "a failed review creates a retry")
+  answer(learner, course, 0, "e", 1, 0, 5i64)
+  c.expect(lv(learner, 0, 2) == 1, "a miss during the retry lowers nothing more")
+  answer(learner, course, 0, "f", 0, 0, 5i64)
+  c.expect(!learner.skills[0].retry, "a fresh success clears the retry")
+  // A Good review on the day it is due lengthens the interval.
+  [Learner mut] good{probe_learner(course)}
+  answer(good, course, 0, "a", 0, 0, 0i64)
+  [i64] first{good.skills[0].dueDay}
+  c.expect(first >= 1i64 && good.skills[0].card.stability > 0.0, "the first level starts a review schedule")
+  answer(good, course, 0, "b", 0, 0, first)
+  c.expect(good.skills[0].dueDay - first > first, "a Good review lengthens the interval")
+}
+
+// The item `id` of the course; an empty item when it is missing (the check that uses it then fails).
+[Item effects(heap_alloc)]
+course_item([Course] course, [string] id) {
+  [i32] at{item_index(course.items, textOf(id))}
+  if(at < 0) {
+    return(Item{})
+  }
+  return(course.items[at])
+}
+
+[i32 effects(heap_alloc)]
+outcome_of([Course] course, [string] id, [string] text) {
+  return(grade_answer(course_item(course, id), stringFrom(text)).outcome)
+}
+
+[effects(heap_alloc)]
+check_grading([Reference<Checks> mut] c, [Course] course) {
+  c.expect(outcome_of(course, "L1-c1", "那") == 0, "typed answer")
+  c.expect(outcome_of(course, "L1-c1", " 那。") == 0, "typed answer with spaces and punctuation")
+  c.expect(outcome_of(course, "L1-c1", "这") == 1, "wrong answer")
+  c.expect(outcome_of(course, "L1-c2", "我的 书。") == 0, "typed Hanzi with space and full stop")
+  c.expect(outcome_of(course, "L1-c2", "wo de shu") == 2, "pinyin where Hanzi are asked for is partial")
+  c.expect(outcome_of(course, "L1-c2", "我书") == 1, "a missing word is wrong")
+  c.expect(outcome_of(course, "L2-c1", "书在桌子上。") == 0, "rubric variant with a full stop")
+  c.expect(outcome_of(course, "L2-c1", "在桌子上书") == 1, "a rubric answer in the wrong order is wrong")
+  c.expect(grade_answer(course_item(course, "L2-c1"), stringFrom("在桌子上书")).reason.view().contains(textOf("order")),
+           "the wrong order says so")
+  c.expect(outcome_of(course, "L2-c1", "书不在桌子上") == 1, "a negated rubric answer is wrong")
+  c.expect(outcome_of(course, "L2-c1", "书在桌子下面") == 1, "上 and 下 are not equivalents")
+  c.expect(outcome_of(course, "L3-c13", "杯子在这里") == 1, "这里 is not 那里")
+  c.expect(outcome_of(course, "A4-c2", "我想要一杯茶，多少钱。") == 0, "a comma and full stop are ignored")
+  c.expect(outcome_of(course, "P1-w1", "２") == 0, "full-width tone number")
+  c.expect(outcome_of(course, "P1-w1", "3") == 1, "wrong tone number")
+  c.expect(outcome_of(course, "P1-w1", "") == 3, "empty answer is inconclusive")
+}
+
+[effects(heap_alloc)]
+check_slots([Reference<Checks> mut] c, [Course] course) {
+  c.expect(slots_verdict(course, textOf("我 喝 _"), textOf("茶")) == slot_right(), "a drink after 喝 is right")
+  c.expect(slots_verdict(course, textOf("我 喝 _"), textOf("猫")) == slot_wrong(), "an animal after 喝 is wrong")
+  [SlotGrade] wrong{grade_slots(course, textOf("我 喝 _"), textOf("猫"), textOf(""), false)}
+  c.expect(wrong.reason.count() > 0, "a wrong fill gives a reason")
+  c.expect(slots_verdict(course, textOf("我 _ 茶"), textOf("茶 水")) != slot_right(), "more fillers than slots is never right")
+}
+
+[effects(heap_alloc)]
+check_distractors([Reference<Checks> mut] c, [Course] course) {
+  c.expect(distractor_count(0) == 0 && distractor_count(1) == 0, "no distractors below level 2")
+  c.expect(distractor_count(2) == 1 && distractor_count(3) == 2 && distractor_count(9) == distractor_limit(),
+           "one more distractor per level up to the limit")
+  c.expect(confusable_partner(textOf("不")).equalsText("没"), "不 is tempted by 没")
+  c.expect(shares_character(textOf("学生"), textOf("学校")), "学生 and 学校 share a character")
+  c.expect(!shares_character(textOf("学生"), textOf("老师")), "学生 and 老师 share none")
+}
+
+[effects(heap_alloc)]
+check_state([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{probe_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  answer(learner, course, 0, "a", 0, 0, 0i64)
+  answer(learner, course, 0, "b", 0, 0, 1i64)
+  answer(learner, course, 1, "x", 1, 0, 1i64)
+  learner.minutes = 10
+  [String] saved{export_state(learner, course)}
+  [ImportResult] restored{import_state(saved.view(), course)}
+  c.expect(restored.ok, "an exported state imports")
+  c.expect(restored.learner.minutes == 10 && lv(restored.learner, 0, 2) == lv(learner, 0, 2), "the import keeps levels and settings")
+  c.expect(export_state(restored.learner, course).view().equals(saved.view()), "export, import, export round-trips")
+  c.expect(!import_state(textOf("{\"format\":\"something else\"}"), course).ok, "a foreign format is refused")
+  c.expect(!import_state(textOf("not json"), course).ok, "text that is not JSON is refused")
+}
+
+[int effects(heap_alloc, io_err, file_read, file_write)]
+main([array<string>] args) {
+  [String mut] folder{course_folder()}
+  if(args.count() > 1) {
+    folder = argumentText(1)
+  }
+  [CourseLoad] loaded{load_valid_course(folder.view())}
+  if(!loaded.ok) {
+    [String mut] problem{stringFrom("FAIL course: ")}
+    problem.appendString(loaded.error)
+    problem.pushByte(10u8)
+    write_stdout(problem)
+    return(101)
+  }
+  [Course] course{loaded.course}
+  [Checks mut] checks{Checks{}}
+  check_fsrs_numbers(checks)
+  check_promotion_rules(checks, course)
+  check_failed_review(checks, course)
+  check_grading(checks, course)
+  check_slots(checks, course)
+  check_distractors(checks, course)
+  check_state(checks, course)
+  [String mut] out{String{}}
+  for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
+    out.append("FAIL ")
+    out.appendString(checks.failures[n])
+    out.pushByte(10u8)
+  }
+  out.appendI64(convert<i64>(checks.total - checks.failures.count()))
+  out.append(" of ")
+  out.appendI64(convert<i64>(checks.total))
+  out.append(" engine checks passed\n")
+  write_stdout(out)
+  if(checks.failures.count() > 100) {
+    return(100)
+  }
+  return(checks.failures.count())
+}

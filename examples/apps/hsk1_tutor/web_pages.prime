@@ -10,13 +10,6 @@ import /std/os/*
 import /std/text/*
 import /std/text/view/*
 
-[String effects(heap_alloc)]
-number_string([i32] value) {
-  [String mut] text{String{}}
-  text.appendI64(convert<i64>(value))
-  return(text)
-}
-
 // `<tag class="cls">` left open for more attributes; an empty class sets none.
 [effects(heap_alloc)]
 open_tag([/std/html/Writer mut] page, [StringView] tag, [StringView] cls) {

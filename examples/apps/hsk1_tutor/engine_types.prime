@@ -382,6 +382,14 @@ mask_has([i32] mask, [i32] code) {
   return((mask / bit) - ((mask / bit) / 2) * 2 == 1)
 }
 
+// The decimal text of `value` (the engine and the pages both use it).
+[String effects(heap_alloc)]
+number_string([i32] value) {
+  [String mut] text{String{}}
+  text.appendI64(convert<i64>(value))
+  return(text)
+}
+
 [i32 effects(none)]
 min_i32([i32] a, [i32] b) {
   if(a < b) {

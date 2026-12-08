@@ -14,7 +14,9 @@ Mirrored rules of the app's startup validator (TODO-6799): course_validate_leaks
 example, centroid, pronunciation words), _levels (three level-4 checks per asked modality), _wording (no hear/listen in a
 lesson while the app has no audio), _images (picture fields and complete-group pictures), the pinyin-option rule of _options
 (its syllable table is read from course_syllables.prime) and the item rules of _items (tags, vocabulary, annotation, points,
-items per skill) and _forms (assessment forms A, B and C per skill, the two scenarios). The app still refuses to start on anything the script misses: check_hsk1_startup.py runs the app itself.
+items per skill) and _forms (assessment forms A, B and C per skill, the two scenarios). The app is the authority and still refuses to start on anything the script misses: check_hsk1_startup.py runs the app itself,
+and ctest PrimeStruct_hsk1_native_course (check_hsk1_native.py) fails when this script and the app's validators disagree on
+broken copies of the course.
 What stays app-only: the picture files (examples/apps/hsk1_tutor/scripts/check_hsk1_images.py) and the other validate files not listed here.
 
 Sentence tags (TODO-6584, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 6): every item whose first answer is a sentence and every

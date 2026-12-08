@@ -37,7 +37,8 @@ docker run --rm -p 8080:8080 -v stepbystep-data:/data stepbystep
 
 ## Before every deploy
 
-The app refuses to start on any course problem, and `examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` mirrors only part of the course rules, so
+The app refuses to start on any course problem; its `course_validate_*.prime` are the course rules, and
+`examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` mirrors only part of them, so
 a deploy that passed it alone once took the site down. After `prepare.sh` and before `docker build`, run
 
 ```

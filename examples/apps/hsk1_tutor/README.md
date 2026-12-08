@@ -94,18 +94,30 @@ unlock rules, does not ask the questions that need audio, and its result says "n
 
 ## Checks
 
-The VM check programs were removed on 2026-12-04 (owner's decision: they were too slow). From the repository root:
+The course rules live in one place, the app's `course_validate_*.prime`: they run when the server loads the course, and a
+course that breaks one stops the server before it listens (about 5 s from a cold start of the `clang++ -O0` build, under
+2 s at `-O2`). Everything else checks against them. From the repository root:
 
 ```bash
 python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py
 ```
 
-checks that every course file parses, ids are unique and references resolve, and that every sentence carries its tags
-(targets, patterns, length band; examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 6; ctest `PrimeStruct_hsk1_course`, under a
-second). `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --sentences` also prints how many sentences each word has per length band; `examples/apps/hsk1_tutor/scripts/check_hsk1_images.py` and `examples/apps/hsk1_tutor/scripts/check_hsk1_strokes.py` check the pictures and the stroke data. The
-full course rules (`course_validate_*.prime`) run when the server loads the course: a course that breaks one stops the
-server before it listens. The code is checked by compiling it: `primec --emit=optcpp main.prime` from this folder.
+is the fast path, under a second (ctest `PrimeStruct_hsk1_course`): every course file parses, ids are unique and
+references resolve, and every sentence carries its tags (targets, patterns, length band;
+examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 6). It mirrors part of the app's rules in Python.
+`--sentences` also prints how many sentences each word has per length band; `scripts/check_hsk1_images.py` and
+`scripts/check_hsk1_strokes.py` check the pictures and the stroke data.
 
-The app itself is the authority on the course: `examples/apps/hsk1_tutor/scripts/check_hsk1_startup.py` (after
-`deploy/prepare.sh`) builds it and starts it once on a course folder, and passes only when it listens; `--course DIR`
-checks a copy of the course (see `deploy/README.md`).
+The compiled checks build native programs from this folder (`primec --emit=optcpp`, then `clang++ -O0`) and run under
+ctest; `scripts/check_hsk1_native.py --primec PRIMEC --build-dir DIR {build,course,engine}` runs them by hand:
+
+- `PrimeStruct_hsk1_native_build` builds `course_check_native.prime` and `engine_check_native.prime` (skipped while
+  nothing they read changed).
+- `PrimeStruct_hsk1_native_course` runs the app's own validators on the course, which must pass, and on broken copies
+  (an unknown word, a missing withheld item, a bad word in a reading piece, an unknown grammar point), where
+  `check_hsk1_course.py` must report the same problem: a Python rule that drifts from the app fails the entry.
+- `PrimeStruct_hsk1_native_engine` checks the scheduler, grading, slots, distractors and the state export on the course.
+
+Before a deploy, `examples/apps/hsk1_tutor/scripts/check_hsk1_startup.py` (after `deploy/prepare.sh`) builds the app and
+starts it once on a course folder, and passes only when it listens; `--course DIR` checks a copy of the course (see
+`deploy/README.md`).

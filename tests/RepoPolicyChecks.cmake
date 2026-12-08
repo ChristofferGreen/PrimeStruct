@@ -532,6 +532,25 @@ add_test(
   NAME PrimeStruct_hsk1_course
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/examples/apps/hsk1_tutor/scripts/check_hsk1_course.py)
 set_tests_properties(PrimeStruct_hsk1_course PROPERTIES TIMEOUT 60)
+# TODO-6995, TODO-6998: the compiled StepByStep checks. One entry builds course_check_native and engine_check_native
+# (primec --emit=optcpp and clang++ -O0, about 1.5 minutes alone; a stamp of the inputs skips an unchanged build), the
+# others run them: the app's own course rules on the course and on broken copies (where check_hsk1_course.py must agree),
+# and the engine checks. The scripts beat before each command and while it uses CPU (scripts/hsk1_watched.py).
+set(PRIMESTRUCT_HSK1_NATIVE_DIR ${CMAKE_BINARY_DIR}/.primec_test_scratch/hsk1_native)
+foreach(primestructHsk1Action build course engine)
+  if(primestructHsk1Action STREQUAL "build")
+    set(primestructHsk1Timeout 1800)
+  else()
+    set(primestructHsk1Timeout 600)
+  endif()
+  primestructWatchedCommand(testCommand ${primestructHsk1Timeout} ${Python3_EXECUTABLE}
+            ${CMAKE_SOURCE_DIR}/examples/apps/hsk1_tutor/scripts/check_hsk1_native.py
+            --primec $<TARGET_FILE:primec> --build-dir ${PRIMESTRUCT_HSK1_NATIVE_DIR} ${primestructHsk1Action})
+  add_test(NAME PrimeStruct_hsk1_native_${primestructHsk1Action} COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_hsk1_native_${primestructHsk1Action} PROPERTIES TIMEOUT ${primestructHsk1Timeout})
+endforeach()
+set_tests_properties(PrimeStruct_hsk1_native_build PROPERTIES FIXTURES_SETUP hsk1_native)
+set_tests_properties(PrimeStruct_hsk1_native_course PrimeStruct_hsk1_native_engine PROPERTIES FIXTURES_REQUIRED hsk1_native)
 
 # TODO-5368: docs/PrimeStruct.md is an index of docs/spec/*.md parts.
 add_test(
