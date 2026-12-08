@@ -79,6 +79,7 @@ private:
   const ExprStringFn &resolveExprPath;
   const ResolveDefinitionCallFn &resolveDefinitionCall;
   const ResolveStructTypeNameFn &resolveStructTypeName;
+  const ResolveStructSlotLayoutFn &resolveStructSlotLayout;
 };
 
 } // namespace primec::ir_lowerer

@@ -1,8 +1,11 @@
 #include "primec/ir_lowerer/IrLowererReturnedArrayHoist.h"
 
 #include <algorithm>
+#include <optional>
 
 #include "primec/ir_lowerer/IrLowererReturnedArray.h"
+#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
+#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 
@@ -27,7 +30,36 @@ const Definition *returnedArrayCallee(const ReturnedArrayHoistInput &input, cons
              : nullptr;
 }
 
-Expr makeHiddenBinding(const Expr &arg, int32_t id) {
+// The `array<T>` type `callee` declares for its result when `T` is a struct, which the hidden binding takes so its
+// elements are sized like a declared local's; nothing for a scalar element or an inferred result.
+std::optional<Transform> declaredStructArrayType(const Definition &callee) {
+  for (const Transform &transform : callee.transforms) {
+    std::string elementType;
+    if (transform.name == "return" && transform.templateArgs.size() == 1) {
+      std::string base;
+      if (!splitTemplateTypeName(
+              trimTemplateTypeText(transform.templateArgs.front()), base, elementType) ||
+          base != "array") {
+        return std::nullopt;
+      }
+    } else if (transform.name == "array" && transform.templateArgs.size() == 1) {
+      elementType = transform.templateArgs.front();
+    } else {
+      continue;
+    }
+    elementType = trimTemplateTypeText(elementType);
+    if (valueKindFromTypeName(elementType) != LocalInfo::ValueKind::Unknown) {
+      return std::nullopt;
+    }
+    Transform arrayType;
+    arrayType.name = "array";
+    arrayType.templateArgs = {elementType};
+    return arrayType;
+  }
+  return std::nullopt;
+}
+
+Expr makeHiddenBinding(const Expr &arg, int32_t id, const Definition &callee) {
   Expr hiddenBinding;
   hiddenBinding.setKind(Expr::Kind::Call);
   hiddenBinding.isBinding = true;
@@ -36,6 +68,9 @@ Expr makeHiddenBinding(const Expr &arg, int32_t id) {
   hiddenBinding.sourceLine = arg.sourceLine;
   hiddenBinding.sourceColumn = arg.sourceColumn;
   hiddenBinding.mutableArgs().push_back(arg);
+  if (std::optional<Transform> arrayType = declaredStructArrayType(callee); arrayType.has_value()) {
+    hiddenBinding.mutableTransforms().push_back(std::move(*arrayType));
+  }
   return hiddenBinding;
 }
 
@@ -78,10 +113,11 @@ bool hoistReturnedArrayArguments(const ReturnedArrayHoistInput &input,
   result.locals = locals;
   for (size_t i = 0; i < expr.args().size(); ++i) {
     const Expr &arg = expr.args()[i];
-    if (returnedArrayCallee(input, arg) == nullptr) {
+    const Definition *argCallee = returnedArrayCallee(input, arg);
+    if (argCallee == nullptr) {
       continue;
     }
-    const Expr hiddenBinding = makeHiddenBinding(arg, input.allocTempLocal());
+    const Expr hiddenBinding = makeHiddenBinding(arg, input.allocTempLocal(), *argCallee);
     const size_t scopeDepth = fileScopeStack.size() - 1;
     const size_t entriesBefore = fileScopeStack[scopeDepth].size();
     if (!input.emitStatement(hiddenBinding, result.locals)) {

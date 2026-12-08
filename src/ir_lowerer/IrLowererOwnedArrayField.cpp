@@ -1,5 +1,7 @@
 #include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 
+#include <algorithm>
+
 #include "primec/ir_lowerer/IrLowererHelpers.h"
 #include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
 
@@ -46,6 +48,21 @@ bool arrayElementNeedsLifecycleCode(
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
     const std::function<bool(const std::string &)> &hasDefinition) {
   return elementNeedsLifecycleCodeAt(structPath, resolveLayout, hasDefinition, 0);
+}
+
+int32_t arrayStructElementSlots(
+    const std::string &elementTypeText,
+    const std::string &namespacePrefix,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout) {
+  std::string structPath;
+  StructSlotLayoutInfo layout;
+  if (!resolveStructTypeName(trimTemplateTypeText(elementTypeText), namespacePrefix, structPath) ||
+      !resolveLayout(structPath, layout)) {
+    return 0;
+  }
+  return std::max(layout.totalSlots, 0);
 }
 
 bool isArrayLiteralExpr(const Expr &expr) {

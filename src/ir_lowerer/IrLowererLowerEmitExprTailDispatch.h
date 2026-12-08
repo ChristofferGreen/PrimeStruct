@@ -672,7 +672,17 @@
                     if (candidate.elemKind ==
                             ir_lowerer::LocalInfo::ValueKind::Unknown &&
                         !candidate.isSoaVector) {
-                      return false;
+                      // An array of structs keeps each element's slots inline after the count.
+                      candidate.elemSlotCount = collectionName == "array"
+                                                    ? ir_lowerer::arrayStructElementSlots(
+                                                          normalizedElementType,
+                                                          targetCallExpr.namespacePrefix(),
+                                                          resolveStructTypeName,
+                                                          resolveStructSlotLayout)
+                                                    : 0;
+                      if (candidate.elemSlotCount <= 0) {
+                        return false;
+                      }
                     }
                     if (candidate.isVectorTarget) {
                       candidate.structTypeName =
@@ -951,6 +961,15 @@
               targetInfoOut.isVectorTarget = (collectionName == "vector");
               targetInfoOut.isSoaVector = (collectionName == "soa");
               targetInfoOut.elemKind = ir_lowerer::valueKindFromTypeName(collectionArgs.front());
+              if (collectionName == "array" &&
+                  targetInfoOut.elemKind == ir_lowerer::LocalInfo::ValueKind::Unknown) {
+                // An array of structs keeps each element's slots inline after the count.
+                targetInfoOut.elemSlotCount =
+                    ir_lowerer::arrayStructElementSlots(collectionArgs.front(),
+                                                        callee->namespacePrefix,
+                                                        resolveStructTypeName,
+                                                        resolveStructSlotLayout);
+              }
               if (targetInfoOut.isSoaVector) {
                 std::string elementTypeName = trimTemplateTypeText(collectionArgs.front());
                 if (!elementTypeName.empty() && elementTypeName.front() == '/') {

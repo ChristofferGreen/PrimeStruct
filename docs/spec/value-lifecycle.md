@@ -238,8 +238,11 @@
   each copied element's copy helpers, `assign` destroys the elements the local owned before its buffer is freed, a
   `mut` parameter's `assign` destroys the caller's elements before the new ones are copied in, and a binding of an
   array literal (`mut` or not) owns the literal's elements, which its scope end destroys
-  (`tests/unit/program_matrix/test_program_matrix_array_fields.cpp` checks the string heap). Not covered yet: a
-  definition cannot return an array of structs.
+  (`tests/unit/program_matrix/test_program_matrix_array_fields.cpp` checks the string heap). A definition may return
+  an array of structs whose copy and destroy are plain slot copies, with the same handoff as an array of scalars (a
+  returned `mut` copy is owned by the binding of the call, a result that is only indexed is freed at the end of the
+  statement). Returning an array of structs whose copy or destroy runs code is rejected (`does not support returning
+  an array of /Note from /dup_notes`) until its element ownership is defined.
   Assigning to an element of a builtin vector of structs or `String`s (`items[at] = items[at - 1i32]`,
   `this.names[i] = value`) steps by the element size, copies a place on the right (the source element stays readable)
   or takes over a temporary, and destroys the element it replaces, so a shift loop over a `vector<String>` frees each

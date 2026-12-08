@@ -75,13 +75,23 @@ bool emitOwnedArrayFieldAssign(
     int32_t elementSlots,
     const OwnedArrayElementHelpers *elementHelpers = nullptr);
 
+// The element struct of the `array<T>` result `callee` declares when copying or destroying `T` runs code (a `String`
+// field, a vector, a helper), else empty: returning such an array is not supported yet.
+std::string returnedArrayLifecycleElement(
+    const Definition &callee,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
+    const std::function<bool(const std::string &)> &hasDefinition);
+
 // A `mut` array local `localIndex` bound from a call result whose flag `ownedFlagLocal` is clear (a view of a
 // parameter, a field or an element, or a frame array) gets a heap copy of its own and the flag is set, so a write
-// through the local never reaches the caller's array.
+// through the local never reaches the caller's array. `elementSlots` is the slot count of one element.
 void emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
                               const Int32ProviderFn &allocTempLocal,
                               int32_t localIndex,
-                              int32_t ownedFlagLocal);
+                              int32_t ownedFlagLocal,
+                              int32_t elementSlots);
 
 // Whether the call `expr` only reads or copies its arguments, so that a returned array passed to it can be freed
 // at the end of the statement: `at`, `count`, `assign` to an owned array local, a call that returns a scalar.

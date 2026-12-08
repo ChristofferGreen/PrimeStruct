@@ -150,7 +150,7 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
-| TODO-6944 | A definition that returns an `array<T>` of structs is rejected on the VM | ready | array-values |
+| TODO-6997 | A definition cannot return an `array<T>` of structs that own a `String` | ready | array-values |
 | TODO-6996 | A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch | ready | array-values |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
@@ -1284,19 +1284,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: `copy` parameters of arrays of structs.
   - repro: `[struct] Slot { [i32 mut] id{1} [i32] weight{2} }`, `first_id([array<Slot> copy] src) { return(src[0].id) }`, `first_number([array<i32> copy] src) { return(src[0]) }`, `main` with `effects(heap_alloc, io_out)`: `[array<Slot> mut] a{array<Slot>{Slot{[id] 5}}}`, `[array<i32> mut] n{array<i32>{6}}`, `print_line(first_number(n))`, `print_line(first_id(a))` with `primec --emit=vm`.
 
-- [~] TODO-6944: A definition that returns an `array<T>` of structs is rejected on the VM
+- [ ] TODO-6997: A definition cannot return an `array<T>` of structs that own a `String`
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-a9afba5f513987d57), 2026-12-07
-  - created_at: 2026-12-07
-  - phase: Found while implementing TODO-6806 (array-of-struct copies)
+  - created_at: 2026-12-08
+  - phase: Found while implementing TODO-6944 (returned arrays of structs)
   - parallel_track: array-values
-  - scope: A definition declared `[array<Item>]` that returns an array of structs stops lowering with `VM lowering error: vm backend does not support return type on /dup_items`; arrays of scalars return (with the heap-buffer handoff of the returned-array expansion). Returning an array of plain structs should work the same way, with the binding of the call result owning a returned `mut` copy.
+  - scope: Returning an array of structs whose copy or destroy runs code (a `String` field, a vector, a helper) is rejected at the call (`does not support returning an array of /Note from /dup_notes: copying or destroying /Note runs code`). Without that check a returned frame literal (`return(array<Note>{Note{[text] stringFrom("lit")}})`) bound read-only or only indexed leaked its elements' text (string heap +64 on the VM), and a `mut` binding of a result that is not an owned buffer would copy element slots without running the elements' copy helpers. The returned elements need the ownership rules of array locals (TODO-6945): an owned buffer hands its elements over with it, a frame literal's elements go to the binding (or are destroyed at the end of the statement), and a `mut` copy runs each element's copy helpers.
   - acceptance:
-    - the repro prints 50, 50, 1, 50 and a heap change of 0 on the VM, native and optexe
-    - a program-matrix case covers a `mut` and a read-only binding of the call result and a result that is only indexed
-  - stop_rule: returning arrays of structs whose elements are plain slots.
-  - repro: `[struct] Item { [i32 mut] id{1} [i32] other{2} }`, `[array<Item>] dup_items([array<Item>] src) { [array<Item> mut] c{src} c[0].id = 50 return(c) }`, `main` with `effects(heap_alloc, io_out)` binding `[array<Item> mut] d{dup_items(a)}` and `[array<Item>] e{dup_items(a)}` for `[array<Item> mut] a{array<Item>{Item{}, Item{}}}`, printing `d[0].id`, `e[0].id`, `a[0].id`, `dup_items(a)[0].id` with `primec --emit=vm`.
+    - the repro prints 3, 3, 8, 3, 0 and 0 on the VM, native and optexe, and the frame-literal variant prints a string heap change of 0
+    - a program-matrix case covers a `mut` and a read-only binding of the call result and a result that is only indexed, for a returned `mut` copy and a returned literal, with the live heap blocks and string heap back to their start
+    - the compile-run test that pins the diagnostic is replaced
+  - stop_rule: returned arrays of structs whose elements need copy or destroy code.
+  - repro: `[struct] Note { [String mut] text{String{}} [i32] id{1} }`, `[array<Note> effects(heap_alloc)] dup_notes([array<Note>] src) { [array<Note> mut] c{src} c[0].text = stringFrom("dup") return(c) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()` and `stringHeapBytesInUse()`, then in an `if(true)` block `[array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcdefgh")}}}`, `[array<Note> mut] d{dup_notes(a)}`, `[array<Note>] e{dup_notes(a)}`, printing `d[0].text.count()`, `e[0].text.count()`, `a[0].text.count()`, `dup_notes(a)[0].text.count()`, then both changes, with `primec --emit=vm`.
 
 - [ ] TODO-6422: A handler lambda cannot declare its own effects
   - owner: ai

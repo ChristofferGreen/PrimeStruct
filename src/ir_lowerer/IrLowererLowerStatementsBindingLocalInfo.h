@@ -430,6 +430,11 @@
               if (!info.arrayStructElementsArePlain) {
                 info.arrayElementLifecyclePath = elementStructPath;
               }
+              // A vector record type inferred from the initializer (a call that returns the array) does not name
+              // the array: the element struct sizes its elements.
+              if (isCollectionVectorTypeText(info.structTypeName)) {
+                info.structTypeName.clear();
+              }
             }
             break;
           }

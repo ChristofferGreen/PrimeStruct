@@ -1076,6 +1076,19 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
       }
     }
 
+    if (returnInfo.returnsArray) {
+      if (const std::string element = ir_lowerer::returnedArrayLifecycleElement(
+              callee,
+              resolveStructTypeName,
+              resolveStructSlotLayout,
+              [&](const std::string &path) { return setupStage.defMap.count(path) > 0; });
+          !element.empty()) {
+        error = "native backend does not support returning an array of " + element + " from " +
+                callee.fullPath + ": copying or destroying " + element + " runs code";
+        popInlineStack();
+        return false;
+      }
+    }
     InlineContext context;
     context.defPath = callee.fullPath;
     ir_lowerer::LowerInlineCallContextSetupStepOutput contextSetup;

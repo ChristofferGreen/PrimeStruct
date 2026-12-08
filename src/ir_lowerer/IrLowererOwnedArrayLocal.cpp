@@ -362,7 +362,11 @@ void bindOwnedArrayLocal(
     info.dropFlagLocal = callResultFlagLocal;
     if (info.isMutable) {
       // Any other result views the caller's array or a frame array: the `mut` local gets a copy of its own.
-      emitReturnedArrayMutCopy(instructions, allocTempLocal, info.index, callResultFlagLocal);
+      emitReturnedArrayMutCopy(instructions,
+                               allocTempLocal,
+                               info.index,
+                               callResultFlagLocal,
+                               ownedArrayElementSlots(info));
     }
   } else {
     const int32_t elementSlots = ownedArrayElementSlots(info);

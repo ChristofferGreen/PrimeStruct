@@ -5,6 +5,7 @@
 
 #include "primec/ir_lowerer/IrLowererHelpers.h"
 #include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayLocal.h"
 #include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
@@ -20,8 +21,7 @@ int32_t emitReturnedArrayFlagInit(std::vector<IrInstruction> &instructions,
 void emitReturnedArrayHandoff(std::vector<IrInstruction> &instructions,
                               const LocalInfo &returned,
                               int32_t resultFlagLocal) {
-  if (resultFlagLocal < 0 || returned.kind != LocalInfo::Kind::Array ||
-      !returned.structTypeName.empty() || returned.dropFlagLocal < 0) {
+  if (resultFlagLocal < 0 || ownedArrayElementSlots(returned) <= 0 || returned.dropFlagLocal < 0) {
     return;
   }
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(returned.dropFlagLocal)});
@@ -163,7 +163,8 @@ bool emitOwnedArrayFieldAssign(
 void emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
                               const Int32ProviderFn &allocTempLocal,
                               int32_t localIndex,
-                              int32_t ownedFlagLocal) {
+                              int32_t ownedFlagLocal,
+                              int32_t elementSlots) {
   const auto local = [](int32_t index) { return static_cast<uint64_t>(index); };
   instructions.push_back({IrOpcode::LoadLocal, local(ownedFlagLocal)});
   const size_t jumpToCopy = instructions.size();
@@ -177,7 +178,7 @@ void emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
   const int32_t destAddressLocal = allocTempLocal();
   instructions.push_back({IrOpcode::AddressOfLocal, local(localIndex)});
   instructions.push_back({IrOpcode::StoreLocal, local(destAddressLocal)});
-  emitOwnedArrayClone(instructions, allocTempLocal, destAddressLocal, srcArrayLocal, 1);
+  emitOwnedArrayClone(instructions, allocTempLocal, destAddressLocal, srcArrayLocal, elementSlots);
   instructions.push_back({IrOpcode::PushI32, 1});
   instructions.push_back({IrOpcode::StoreLocal, local(ownedFlagLocal)});
   instructions[jumpToEnd].imm = static_cast<uint64_t>(instructions.size());
@@ -192,8 +193,8 @@ bool callReadsReturnedArrays(
   if (isSimpleCallName(expr, "assign") && expr.args().size() == 2 &&
       expr.args().front().kind() == Expr::Kind::Name) {
     const auto targetIt = locals.find(expr.args().front().name());
-    return targetIt != locals.end() && targetIt->second.kind == LocalInfo::Kind::Array &&
-           targetIt->second.structTypeName.empty() && targetIt->second.dropFlagLocal >= 0;
+    return targetIt != locals.end() && ownedArrayElementSlots(targetIt->second) > 0 &&
+           targetIt->second.dropFlagLocal >= 0;
   }
   if (isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe") ||
       isSimpleCallName(expr, "count") || isSimpleCallName(expr, "capacity")) {
@@ -265,6 +266,37 @@ void collectArrayBindingsAndReturns(const Expr &expr,
 }
 
 } // namespace
+
+std::string returnedArrayLifecycleElement(
+    const Definition &callee,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
+    const std::function<bool(const std::string &)> &hasDefinition) {
+  for (const Transform &transform : callee.transforms) {
+    std::string elementType;
+    if (transform.name == "return" && transform.templateArgs.size() == 1) {
+      std::string base;
+      if (!splitTemplateTypeName(
+              trimTemplateTypeText(transform.templateArgs.front()), base, elementType) ||
+          base != "array") {
+        return {};
+      }
+    } else if (isArrayTypeTransform(transform)) {
+      elementType = transform.templateArgs.front();
+    } else {
+      continue;
+    }
+    std::string structPath;
+    if (!resolveStructTypeName(
+            trimTemplateTypeText(elementType), callee.namespacePrefix, structPath) ||
+        !arrayElementNeedsLifecycleCode(structPath, resolveLayout, hasDefinition)) {
+      return {};
+    }
+    return structPath;
+  }
+  return {};
+}
 
 bool returnsOwnableArray(const ReturnInfo &info) {
   return info.returnsArray && !info.returnsVoid && info.kind != LocalInfo::ValueKind::Unknown &&

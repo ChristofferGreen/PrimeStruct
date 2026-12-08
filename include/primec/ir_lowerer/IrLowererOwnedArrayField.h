@@ -22,6 +22,15 @@ bool arrayElementNeedsLifecycleCode(
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
     const std::function<bool(const std::string &)> &hasDefinition);
 
+// Slots per element of an `array<elementTypeText>` whose element is a struct (each element's slots live inline after
+// the count), or 0 when the element is not a struct.
+int32_t arrayStructElementSlots(
+    const std::string &elementTypeText,
+    const std::string &namespacePrefix,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout);
+
 // Whether `expr` is an `array<T>{...}` literal, whose elements are temporaries nothing else destroys.
 bool isArrayLiteralExpr(const Expr &expr);
 

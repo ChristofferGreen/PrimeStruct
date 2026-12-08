@@ -104,6 +104,13 @@ dup_array([array<i32>] src) {
   return(c)
 }
 
+[array<Slot>]
+dup_slots([array<Slot>] src) {
+  [array<Slot> mut] c{src}
+  c[0].id = 50
+  return(c)
+}
+
 [array<i32>]
 pick_array([array<i32>] src, [bool] first) {
   [array<i32> mut] c{src}
@@ -419,6 +426,23 @@ TEST_CASE("a returned mutable array copy is owned by the binding of the call") {
     print_line(f[0])
 )",
                        "50\n33\n1\n54\n50\n");
+}
+
+TEST_CASE("a returned array of structs is owned by the binding of the call") {
+  runArrayFieldProgram("array_of_structs_returned_copy",
+                       R"(
+    [array<Slot> mut] a{array<Slot>{Slot{}, Slot{[id] 3}}}
+    [array<Slot> mut] d{dup_slots(a)}
+    [array<Slot>] e{dup_slots(a)}
+    d[1].id = 7
+    print_line(d[0].id)
+    print_line(e[0].id)
+    print_line(a[0].id)
+    print_line(dup_slots(a)[0].id)
+    print_line(dup_slots(a)[1].id + dup_slots(a).count())
+    print_line(d[1].id + e[1].id)
+)",
+                       "50\n50\n1\n50\n5\n10\n");
 }
 
 TEST_CASE("a returned array copy that is only read inside an expression is freed") {

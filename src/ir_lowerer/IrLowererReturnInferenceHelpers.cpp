@@ -155,7 +155,14 @@ void analyzeDeclaredReturnTransforms(const Definition &def,
       base = normalizeDeclaredCollectionTypeBase(base);
       if (base == "array") {
         info.returnsArray = true;
-        info.kind = valueKindFromTypeName(trimTemplateTypeText(arg));
+        const std::string elementType = trimTemplateTypeText(arg);
+        info.kind = valueKindFromTypeName(elementType);
+        std::string structPath;
+        if (info.kind == LocalInfo::ValueKind::Unknown &&
+            resolveStructTypeName(elementType, def.namespacePrefix, structPath)) {
+          // An array of structs returns the pointer to its count slot, like an array of scalars.
+          info.kind = LocalInfo::ValueKind::Int32;
+        }
         info.returnsVoid = false;
         return true;
       }

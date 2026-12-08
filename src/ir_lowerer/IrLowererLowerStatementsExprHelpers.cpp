@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "primec/ir_lowerer/IrLowererBindingTransformHelpers.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
 #include "IrLowererCountAccessClassifiers.h"
 #include "primec/ir_lowerer/IrLowererHelpers.h"
@@ -19,24 +20,22 @@
 namespace primec::ir_lowerer {
 
 StatementsExprContext::StatementsExprContext(LowerSetupStageState &setupStageIn,
-                                              LowerReturnEmitStageState &stateOutIn,
-                                              const CallResolutionAdapters &callResolutionAdaptersIn,
-                                              std::string &errorIn)
-    : callResolutionAdapters(callResolutionAdaptersIn),
-      error(errorIn),
-      function(setupStageIn.function),
-      semanticProgram(callResolutionAdaptersIn.semanticProgram),
-      defMap(setupStageIn.defMap),
-      emitExpr(stateOutIn.emitExpr),
+                                             LowerReturnEmitStageState &stateOutIn,
+                                             const CallResolutionAdapters &callResolutionAdaptersIn,
+                                             std::string &errorIn)
+    : callResolutionAdapters(callResolutionAdaptersIn), error(errorIn),
+      function(setupStageIn.function), semanticProgram(callResolutionAdaptersIn.semanticProgram),
+      defMap(setupStageIn.defMap), emitExpr(stateOutIn.emitExpr),
       allocTempLocal(stateOutIn.allocTempLocal),
-      inferStructExprPath(
-          setupStageIn.setupLocalsOrchestration.uninitializedResolutionAdapters
-              .inferStructExprPath),
+      inferStructExprPath(setupStageIn.setupLocalsOrchestration.uninitializedResolutionAdapters
+                              .inferStructExprPath),
       resolveExprPath(callResolutionAdaptersIn.resolveExprPath),
       resolveDefinitionCall(stateOutIn.resolveDefinitionCall),
-      resolveStructTypeName(
-          setupStageIn.setupLocalsOrchestration.setupTypeAndStructTypeAdapters
-              .structTypeResolutionAdapters.resolveStructTypeName) {}
+      resolveStructTypeName(setupStageIn.setupLocalsOrchestration.setupTypeAndStructTypeAdapters
+                                .structTypeResolutionAdapters.resolveStructTypeName),
+      resolveStructSlotLayout(setupStageIn.setupLocalsOrchestration.structSlotResolutionAdapters
+                                  .resolveStructSlotLayout) {
+}
 
 std::string StatementsExprContext::experimentalCollectionMemberPath(
     std::string_view collectionName, std::string_view memberName) {
@@ -864,6 +863,15 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
               targetInfoOut.isSoaVector = (collectionName == "soa");
               targetInfoOut.elemKind =
                   ir_lowerer::valueKindFromTypeName(collectionArgs.front());
+              if (collectionName == "array" &&
+                  targetInfoOut.elemKind == LocalInfo::ValueKind::Unknown) {
+                // An array of structs keeps each element's slots inline after the count.
+                targetInfoOut.elemSlotCount =
+                    ir_lowerer::arrayStructElementSlots(collectionArgs.front(),
+                                                        callee->namespacePrefix,
+                                                        resolveStructTypeName,
+                                                        resolveStructSlotLayout);
+              }
               if (targetInfoOut.isSoaVector) {
                 std::string elementTypeName =
                     trimTemplateTypeText(collectionArgs.front());
