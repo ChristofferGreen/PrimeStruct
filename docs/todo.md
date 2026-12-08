@@ -660,9 +660,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: visual/text pinyin chart, sandhi drills, and IME fix only; audio playback attaches later in TODO-6438/TODO-6446.
 
-- [ ] TODO-6956: Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement)
+- [~] TODO-6956: Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement)
   - owner: ai
   - status: ready
+  - claimed_by: sbs-c (worktree agent-a0323a6ff4758101c), 2026-12-08
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first UX (non-audio)
   - parallel_track: hsk1-tutor
