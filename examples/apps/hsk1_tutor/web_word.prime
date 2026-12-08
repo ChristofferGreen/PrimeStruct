@@ -164,7 +164,8 @@ stroke_count_text([i32] count) {
   return(text)
 }
 
-// One character of the word: the character with its kind, its parts, the hint, and the stroke figure the script animates.
+// One character of the word: the character with its kind, its parts, the hint, and the stroke figure. The script adds the
+// stroke controls (play, step, speed, trace) to its caption; without it the figure shows the character and its stroke count.
 [effects(heap_alloc)]
 write_character_card([/std/html/Writer mut] page, [CharacterEntry] entry) {
   open_tag(page, "article", "char")
@@ -207,15 +208,6 @@ write_character_card([/std/html/Writer mut] page, [CharacterEntry] entry) {
   page.endElement("div")
   open_tag(page, "figcaption", "")
   text_tag(page, "span", "small", stroke_count_text(entry.strokes).view())
-  page.beginElement("button")
-  page.attribute("type", "button")
-  page.attribute("class", "play")
-  [String mut] label{stringFrom("Play the stroke order of ")}
-  label.appendString(entry.hanzi)
-  page.attribute("aria-label", label.view())
-  page.booleanAttribute("hidden")
-  page.text("Play stroke order")
-  page.endElement("button")
   page.endElement("figcaption")
   page.endElement("figure")
   page.endElement("article")
@@ -766,6 +758,43 @@ standalone_eyebrow([Course] course, [StringView] word) {
   return(text)
 }
 
+// The stroke counts of the characters of `hanzi` on the batch card (TODO-6954): "Strokes: 我 7, 们 5". Nothing when no
+// character has a record; a character that repeats (妈妈) is named once.
+[effects(heap_alloc)]
+write_stroke_preview([/std/html/Writer mut] page, [Course] course, [StringView] hanzi) {
+  [vector<i32>] points{code_points(hanzi)}
+  [bool mut] any{false}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String mut] one{String{}}
+    one.pushCodePoint(points[n])
+    [i32] at{character_index(course.characters, one.view())}
+    [bool mut] repeated{false}
+    for([i32 mut] m{0}; m < n; ++m) {
+      if(points[m] == points[n]) {
+        repeated = true
+      }
+    }
+    if(at >= 0 && !repeated) {
+      if(any) {
+        page.text(", ")
+      } else {
+        open_tag(page, "p", "small strokecount")
+        page.text("Strokes: ")
+        any = true
+      }
+      open_tag(page, "span", "")
+      page.attribute("lang", "zh-Hans")
+      page.text(one.view())
+      page.endElement("span")
+      page.text(" ")
+      page.text(number_string(course.characters[at].strokes).view())
+    }
+  }
+  if(any) {
+    page.endElement("p")
+  }
+}
+
 // The short card of the learner's place in a batch (TODO-6812), or an empty text when the learner is not at a card. `notes` is
 // the feedback of the last answer, shown above the card. The card has the character, its pinyin, its meaning and its picture,
 // one "Got it" button (a POST of the step to /group/next, after which the word's exercises follow) and a small link to the full
@@ -816,6 +845,7 @@ group_intro_view([Course] course, [Learner] learner, [TutorTurn] notes) {
     page.text(part_of_speech_text(entry.pos.view()).view())
     page.endElement("p")
   }
+  write_stroke_preview(page, course, entry.hanzi.view())
   if(entry.image.count() > 0) {
     open_tag(page, "figure", "picture")
     [String mut] src{stringFrom("/images/")}

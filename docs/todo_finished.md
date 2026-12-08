@@ -3071,6 +3071,7 @@ are left unarchived.
 | TODO-6949 | Expand stories for word groups 16 to 29 into 15-25 line graded dialogues/narratives with 4-5 questions each | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6952 | Expand picture-frame imageFillers, rebalance slot templates, add difficulty-4 checks and fix remaining item... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6953 | Expand cultural/pragmatic usage notes and in-course confusable character groups with targeted contrast drills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6954 | Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6956 | Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6957 | Fix Tutor feedback-vs-next-question rhythm, missing session Close button, keyboard shortcuts and `/own` IME... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6958 | Upgrade Story Reader UX with non-reflowing tap popover, `/word` links and persistent multi-question feedback | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

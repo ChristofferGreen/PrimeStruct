@@ -140,7 +140,6 @@ of sync with them.
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6950 | Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios | ready | hsk1-tutor |
 | TODO-6951 | Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice | blocked | hsk1-tutor |
-| TODO-6954 | Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls | ready | hsk1-tutor |
 | TODO-6955 | Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard | ready | hsk1-tutor |
 | TODO-6961 | Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard) | ready | hsk1-tutor |
 | TODO-6963 | Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift | ready | hsk1-tutor |
@@ -632,20 +631,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - 15 of 15 `kind: "task"` entries in `course/points.json` are linked to validated multi-turn scenarios
     - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors
   - stop_rule: remaining 8 communicative task scenarios only.
-
-- [~] TODO-6954: Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-c (worktree-agent-ae7a0c2973a7a9aea), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor text-first UX (non-audio)
-  - parallel_track: hsk1-tutor
-  - scope: `examples/apps/hsk1_tutor/web_strokes.prime` currently plays only a passive SVG animation via one Play button, with no interactive writing practice or controls. Add progressive-enhancement interactive stroke tracing on the word page (`web_word.prime` + `web_strokes.prime`) using the existing Make Me a Hanzi median/outline data in `course/strokes.json`: guided outline + direction hint, pointer/touch stroke matching per stroke, step-forward/step-back and speed (slow/normal) controls, and optional stroke-count preview on the batch intro card (`group_intro_view`). Keep the existing passive animation intact when JavaScript is disabled.
-  - acceptance:
-    - a learner can step through strokes, adjust playback speed, and trace each stroke interactively with pointer or touch on `/word?w=N`, receiving immediate per-stroke feedback
-    - with JavaScript disabled, `/word?w=N` still renders cleanly with no broken controls
-    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
-  - stop_rule: client-side stroke tracing and playback controls on existing `strokes.json` data; no standalone handwriting SRS track yet.
 
 - [ ] TODO-6955: Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard
   - owner: ai
