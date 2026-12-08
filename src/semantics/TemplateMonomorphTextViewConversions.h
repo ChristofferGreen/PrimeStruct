@@ -22,4 +22,20 @@ public:
                std::string &error) const override;
 };
 
+// A `string` passed where a `/std/text/String` is expected (a binding, a parameter, a field, an assignment or a
+// return) copies the text, as if written `stringFrom(value)` (docs/spec/strings-and-views.md, `String`: owned text).
+// Like a written `stringFrom`, it needs `heap_alloc`. When the program has `String` but not `stringFrom` (lazy stdlib
+// imports), the compilation asks for `stringFrom` and is repeated.
+class OwnedTextConversion final : public ExpectedTypeConversion {
+public:
+  bool enabled(const Context &ctx) const override;
+  bool mayBeTarget(const std::string &typeName) const override;
+  bool skipsConstructor(const std::string &structName) const override;
+  bool mayConvert(const Expr &arg, const ExpectedTypeScope &scope) const override;
+  bool convert(Expr &arg,
+               const std::vector<const ExpectedType *> &expected,
+               const ExpectedTypeScope &scope,
+               std::string &error) const override;
+};
+
 } // namespace primec

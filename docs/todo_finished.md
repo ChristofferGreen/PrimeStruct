@@ -3123,6 +3123,7 @@ are left unarchived.
 | TODO-7016 | The Cosmos proxy replaces the StepByStep Content-Security-Policy with its own | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7021 | The slot grader accepts a name right after 家: 我去家李明 is graded right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7022 | An unsure conversation verdict shows a name as its raw `~name:pinyin` token | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7023 | A `[String]` local bound to a string literal faults on its first use on the VM | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7026 | The StepByStep build beat misses the CPU time of clang's `-cc1` child | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7038 | A range `for` does not check its element type against the collection's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 

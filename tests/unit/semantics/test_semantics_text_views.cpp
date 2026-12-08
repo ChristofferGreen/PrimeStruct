@@ -322,4 +322,18 @@ main() {
   CHECK_MESSAGE(validateProgram(source, "/main", error), error);
 }
 
+TEST_CASE("a string literal copied into a String binding needs heap_alloc") {
+  const std::string body = "  [String] word{\"hey\"}\n  return(word.count())\n}\n";
+  const std::string accepted =
+      "import /std/text/*\n\n[effects(heap_alloc) return<int>]\nmain() {\n" + body;
+  std::string error;
+  CHECK_MESSAGE(validateProgram(accepted, "/main", error), error);
+  const std::string rejected =
+      "import /std/text/*\n\n[effects(none) return<int>]\nmain() {\n" + body;
+  error.clear();
+  CHECK_FALSE(validateProgram(rejected, "/main", error));
+  CHECK(error.find("/std/text/stringFrom requires heap_alloc effect in /main") !=
+        std::string::npos);
+}
+
 TEST_SUITE_END();

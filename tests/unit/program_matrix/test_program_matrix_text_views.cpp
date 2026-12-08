@@ -333,3 +333,34 @@ main() {
 )",
                      9);
 }
+
+// A `string` where a String is expected copies the text (docs/spec/strings-and-views.md, `String`: owned text): a
+// local bound to a literal, a literal assigned to a local and a literal passed to a String parameter.
+TEST_CASE("a string literal initializes, assigns and passes a String") {
+  program_matrix::ProgramCase program;
+  program.name = "owned_text_from_literal";
+  program.source = R"(
+import /std/text/*
+
+[effects(heap_alloc, io_out)]
+show([String] text) {
+  print_line(text.count())
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [String] word{"hey"}
+  print_line(word.count())
+  print_line(convert<i32>(word[0]))
+  [String mut] other{String{}}
+  other = "hello"
+  print_line(other.count())
+  show("four")
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "3\n104\n5\n4\n";
+  program.onlyConfigs = {"vm-step-O0", "vm-O0", "vm-O2", "optexe-O2"};
+  program_matrix::runProgramMatrix(program);
+}

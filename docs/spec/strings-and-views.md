@@ -195,7 +195,11 @@ Every operation keeps the text valid UTF-8.
 - Making one: `String{}` (empty; braces map to fields as for any struct, so text is never passed this way),
   `String.from(text)` (copies a `string`), `String.from(x)` for numbers and `bool`, `String.withCapacity(n)`,
   `String.fromUtf8(bytes)` (`Result<String, TextError>`), and `text.toOwned()`. Initializing a `String` binding,
-  field or parameter from a `string` copies the text: `[String] name{"draft"}`.
+  field or parameter from a `string` copies the text: `[String] name{"draft"}`. The compiler writes the copy as
+  `/std/text/stringFrom(text)` at a binding, an assignment to a local, a call argument, a brace-constructor field
+  and a `return`, so the definition needs `heap_alloc` (`/std/text/stringFrom requires heap_alloc effect in /main`);
+  an overload that takes the `string` itself is the exact match and wins. An assignment to a field
+  (`h.text = "draft"`) does not convert yet (TODO-7043).
 - While a `string` borrowed from a `String` is live, the `String` cannot be changed or moved (the slice rules above).
 
 ### Memory

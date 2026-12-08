@@ -352,7 +352,7 @@ addPrimeStructManagedDoctestSuite(
 addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.text_views"
   ${PrimeStructManagedSemanticsCommon}
-  TOTAL_CASES 11
+  TOTAL_CASES 12
   SHARD_PREFIX "text_views"
 )
 
