@@ -585,9 +585,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-7022: An unsure conversation verdict shows a name as its raw `~name:pinyin` token
+- [~] TODO-7022: An unsure conversation verdict shows a name as its raw `~name:pinyin` token
   - owner: ai
   - status: ready
+  - claimed_by: sbs-a (worktree agent-a609bfbc6d6667e8c), 2026-12-08
   - created_at: 2026-12-08
   - phase: HSK 1 tutor grading (found by TODO-6984)
   - parallel_track: hsk1-tutor
