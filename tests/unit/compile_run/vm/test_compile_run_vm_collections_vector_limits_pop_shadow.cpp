@@ -519,7 +519,7 @@ main() {
   CHECK(readFile(errPath).find("vector reserve expects non-negative capacity") != std::string::npos);
 }
 
-TEST_CASE("rejects vm vector reserve folded signed overflow at lowering") {
+TEST_CASE("rejects vm vector reserve folded signed overflow as a 64-bit capacity") {
   const std::string source = R"(
 import /std/collections/*
 
@@ -535,7 +535,7 @@ main() {
       (std::filesystem::temp_directory_path() / "primec_vm_vector_reserve_folded_signed_overflow_err.txt").string();
   const std::string runCmd = "./primec --emit=vm " + srcPath + " --entry /main 2> " + errPath;
   CHECK(runCommand(runCmd) == 2);
-  CHECK(readFile(errPath).find("vector reserve literal expression overflow") != std::string::npos);
+  CHECK(readFile(errPath).find("parameter capacity: expected i32 got i64") != std::string::npos);
 }
 
 TEST_CASE("rejects vm vector reserve folded negate negative at lowering") {
@@ -557,7 +557,7 @@ main() {
   CHECK(readFile(errPath).find("vector reserve expects non-negative capacity") != std::string::npos);
 }
 
-TEST_CASE("rejects vm vector reserve folded negate overflow at lowering") {
+TEST_CASE("rejects vm vector reserve folded negate overflow as a 64-bit capacity") {
   const std::string source = R"(
 import /std/collections/*
 
@@ -573,10 +573,10 @@ main() {
       (std::filesystem::temp_directory_path() / "primec_vm_vector_reserve_folded_negate_overflow_err.txt").string();
   const std::string runCmd = "./primec --emit=vm " + srcPath + " --entry /main 2> " + errPath;
   CHECK(runCommand(runCmd) == 2);
-  CHECK(readFile(errPath).find("vector reserve literal expression overflow") != std::string::npos);
+  CHECK(readFile(errPath).find("parameter capacity: expected i32 got i64") != std::string::npos);
 }
 
-TEST_CASE("rejects vm vector reserve folded unsigned wraparound at lowering") {
+TEST_CASE("rejects vm vector reserve folded unsigned wraparound as a 64-bit capacity") {
   const std::string source = R"(
 import /std/collections/*
 
@@ -592,7 +592,7 @@ main() {
       (std::filesystem::temp_directory_path() / "primec_vm_vector_reserve_folded_unsigned_wrap_err.txt").string();
   const std::string runCmd = "./primec --emit=vm " + srcPath + " --entry /main 2> " + errPath;
   CHECK(runCommand(runCmd) == 2);
-  CHECK(readFile(errPath).find("vector reserve literal expression overflow") != std::string::npos);
+  CHECK(readFile(errPath).find("parameter capacity: expected i32 got u64") != std::string::npos);
 }
 
 TEST_SUITE_END();

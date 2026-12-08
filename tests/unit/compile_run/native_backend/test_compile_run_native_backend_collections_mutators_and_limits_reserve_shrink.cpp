@@ -116,20 +116,23 @@ main() {
 TEST_CASE("rejects native vector reserve literals the lowering folds") {
   // The lowering folds `plus`/`minus`/`negate` trees of integer literals and rejects the ones that are out of
   // range; the VM lowering gives the same diagnostics (the VM suite pins them too). 1024 is the last accepted one.
-  const std::string limit = "vector reserve exceeds local capacity limit (1024)";
-  const std::string negative = "vector reserve expects non-negative capacity";
-  const std::string overflow = "vector reserve literal expression overflow";
+  // A 64-bit tree is not an `i32` capacity: semantics rejects it before the lowering folds it.
+  const std::string limit =
+      "Native lowering error: vector reserve exceeds local capacity limit (1024)";
+  const std::string negative =
+      "Native lowering error: vector reserve expects non-negative capacity";
+  const std::string wide = "parameter capacity: expected i32 got ";
   const std::vector<std::pair<std::string, std::string>> cases = {
       {"1025i32", limit},
       {"plus(1000i32, 25i32)", limit},
-      {"plus(1000u64, 25u64)", limit},
+      {"plus(1000u64, 25u64)", wide + "u64"},
       {"-1i32", negative},
       {"minus(1i32, 2i32)", negative},
       {"negate(1i32)", negative},
-      {"minus(1u64, 2u64)", overflow},
-      {"plus(9223372036854775807i64, 1i64)", overflow},
-      {"negate(-9223372036854775808i64)", overflow},
-      {"plus(18446744073709551615u64, 1u64)", overflow},
+      {"minus(1u64, 2u64)", wide + "u64"},
+      {"plus(9223372036854775807i64, 1i64)", wide + "i64"},
+      {"negate(-9223372036854775808i64)", wide + "i64"},
+      {"plus(18446744073709551615u64, 1u64)", wide + "u64"},
   };
   int index = 0;
   for (const auto &[argument, message] : cases) {
@@ -145,7 +148,7 @@ TEST_CASE("rejects native vector reserve literals the lowering folds") {
         "./primec --emit=native " + srcPath + " -o /dev/null --entry /main 2> " + errPath;
     CAPTURE(argument);
     CHECK(runCommand(compileCmd) == 2);
-    CHECK(readFile(errPath).find("Native lowering error: " + message) != std::string::npos);
+    CHECK(readFile(errPath).find(message) != std::string::npos);
   }
 }
 

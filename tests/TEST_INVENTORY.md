@@ -4194,10 +4194,10 @@ Total: 12280 test cases across 718 files.
 - rejects vm vector literal above local dynamic limit
 - rejects vm vector reserve negative literal at lowering
 - rejects vm vector reserve folded negative expression at lowering
-- rejects vm vector reserve folded signed overflow at lowering
+- rejects vm vector reserve folded signed overflow as a 64-bit capacity
 - rejects vm vector reserve folded negate negative at lowering
-- rejects vm vector reserve folded negate overflow at lowering
-- rejects vm vector reserve folded unsigned wraparound at lowering
+- rejects vm vector reserve folded negate overflow as a 64-bit capacity
+- rejects vm vector reserve folded unsigned wraparound as a 64-bit capacity
 
 ### test_compile_run_vm_collections_vector_limits_push_limit.cpp
 
