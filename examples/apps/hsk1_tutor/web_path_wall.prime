@@ -17,11 +17,19 @@ import /std/text/view/*
 [String effects(heap_alloc)]
 wall_band_text([i32] wy, [i32] width) {
   [String mut] out{String{}}
-  out.append("<rect class='a-wall' x='-8' y='")
+  out.append("<rect class='a-sh n' x='-8' y='")
+  art_num(out, wy + 24)
+  out.append("' width='")
+  art_num(out, width + 16)
+  out.append("' height='6'/><rect class='a-wall' x='-8' y='")
   art_num(out, wy - 30)
   out.append("' width='")
   art_num(out, width + 16)
   out.append("' height='54'/><path class='a-thin wl' d='M-8,")
+  art_num(out, wy - 8)
+  out.append("H")
+  art_num(out, width + 8)
+  out.append("M-8,")
   art_num(out, wy + 10)
   out.append("H")
   art_num(out, width + 8)
@@ -41,9 +49,9 @@ wall_band_text([i32] wy, [i32] width) {
 [string effects(none)]
 gate_shape([bool] open) {
   if(open) {
-    return("<rect class='a-wall' x='-50' y='-56' width='100' height='82' rx='6'/><path class='a-roof' d='M-57,-52q11,-3 15,-17h84q4,14 15,17q-57,9 -114,0z'/><circle class='a-stone2' cy='-8' r='31'/><circle class='a-roadfill' cy='-8' r='25'/><path class='a-arch' d='M-22,-20a25,25 0 0 1 44,0'/>")
+    return("<ellipse class='a-sh n' cy='27' rx='52' ry='7'/><rect class='a-wall' x='-50' y='-56' width='100' height='82' rx='6'/><path class='a-roof' d='M-57,-52q11,-3 15,-17h84q4,14 15,17q-57,9 -114,0z'/><circle class='a-stone2' cy='-8' r='31'/><circle class='a-roadfill' cy='-8' r='25'/><path class='a-arch' d='M-22,-20a25,25 0 0 1 44,0'/>")
   }
-  return("<rect class='a-wall' x='-50' y='-56' width='100' height='82' rx='6'/><path class='a-roof' d='M-57,-52q11,-3 15,-17h84q4,14 15,17q-57,9 -114,0z'/><circle class='a-stone2' cy='-8' r='31'/><circle class='a-door' cy='-8' r='25'/><path class='a-thin' d='M0,-33v50'/><circle class='a-gold' cx='-6' cy='-6' r='3.2'/><circle class='a-gold' cx='6' cy='-6' r='3.2'/>")
+  return("<ellipse class='a-sh n' cy='27' rx='52' ry='7'/><rect class='a-wall' x='-50' y='-56' width='100' height='82' rx='6'/><path class='a-roof' d='M-57,-52q11,-3 15,-17h84q4,14 15,17q-57,9 -114,0z'/><circle class='a-stone2' cy='-8' r='31'/><circle class='a-door' cy='-8' r='25'/><path class='a-thin' d='M0,-33v50'/><circle class='a-gold' cx='-6' cy='-6' r='3.2'/><circle class='a-gold' cx='6' cy='-6' r='3.2'/>")
 }
 
 // How many of the skills in `skills` (ids separated by spaces) the learner reached.

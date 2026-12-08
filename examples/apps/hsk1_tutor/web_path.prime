@@ -476,6 +476,7 @@ write_path_road([/std/html/Writer mut] page, [vector<PathStop>] stops, [PathFram
   dash.append(" 99999")
   page.attribute("stroke-dasharray", dash.view())
   page.endElement("path")
+  write_path_loop_dashes(page, stops, frame)
 }
 
 // The top of the band of the region that stop `n` opens.
@@ -491,25 +492,38 @@ path_sign_kicker([i32] region) {
   return(text)
 }
 
-// The width of a region sign: 13 units a letter and 44 for the board's ends, at least 130.
+// The width of a region sign: 13 units a letter and 44 for the board's ends, at least 148 so "Groups X to Y" fits cleanly.
 [i32 effects(none)]
 path_sign_width([StringView] title) {
-  return(if(title.count() * 13 + 44 > 130, then() { title.count() * 13 + 44 }, else() { 130 }))
+  return(if(title.count() * 13 + 44 > 148, then() { title.count() * 13 + 44 }, else() { 148 }))
 }
 
-// The region sign: a board with the region's number and title, at the top of its band.
+[String effects(heap_alloc)]
+path_sign_sub([i32] firstGroup, [i32] lastGroup) {
+  [String mut] text{stringFrom("Groups ")}
+  path_put(text, firstGroup)
+  text.append(" to ")
+  path_put(text, lastGroup)
+  return(text)
+}
+
+// The region sign: a planted two-post wooden board with the region's number, title, and group range, at the top of its band.
 [effects(heap_alloc)]
-write_path_sign([/std/html/Writer mut] page, [Course] course, [i32] region, [i32] top, [i32] centre) {
+write_path_sign([/std/html/Writer mut] page, [Course] course, [i32] region, [i32] top, [i32] centre, [i32] firstGroup, [i32] lastGroup) {
   [StringView] title{course.pathRegions[region].title.view()}
   [i32] width{path_sign_width(title)}
   [i32] left{centre - width / 2}
   [String] kicker{path_sign_kicker(region)}
+  [String] sub{path_sign_sub(firstGroup, lastGroup)}
   page.beginElement("g")
   page.attribute("class", "sign")
-  path_rect(page, "boardsh", left, top + 4, width, 46, 14)
-  path_rect(page, "board", left, top, width, 46, 14)
-  path_text(page, "kick", centre, top + 15, kicker.view())
-  path_text(page, "title", centre, top + 37, title)
+  path_rect(page, "signpost", left + 16, top + 46, 8, 12, 3)
+  path_rect(page, "signpost", left + width - 24, top + 46, 8, 12, 3)
+  path_rect(page, "boardsh", left, top + 3, width, 50, 14)
+  path_rect(page, "board", left, top, width, 50, 14)
+  path_text(page, "kick", centre, top + 14, kicker.view())
+  path_text(page, "title", centre, top + 32, title)
+  path_text(page, "signsub", centre, top + 44, sub.view())
   page.endElement("g")
 }
 
@@ -544,60 +558,6 @@ path_region_end([vector<PathStop>] stops, [i32] n) {
   return(next)
 }
 
-// The sky above the first region, closed by a line of rolling hills (the mockup's sky rectangle and hill line): six hills, each
-// a fifth of the map wide on the wide layout (`width` 960) and 75 units on the phone's.
-[String effects(heap_alloc)]
-path_sky_text([i32] width) {
-  [i32] hill{width / 5}
-  [String mut] line{stringFrom("M-10,132")}
-  for([i32 mut] n{0}; n < 6; ++n) {
-    line.append("q")
-    line.appendString(number_string(hill / 2))
-    line.append(if(hill - (hill / 2) * 2 == 1, then() { ".5" }, else() { "" }))
-    line.append(",-46 ")
-    line.appendString(number_string(hill))
-    line.append(",0")
-  }
-  [String mut] out{stringFrom("<rect class='band band0' x='0' y='0' width='")}
-  path_put(out, width)
-  out.append("' height='96'/><path class='band band1' d='")
-  out.appendString(line)
-  out.append("V200H-10z'/><g class='o'><path class='hillline' d='")
-  out.appendString(line)
-  out.append("'/></g>")
-  return(out)
-}
-
-// Grass tufts scattered over a band from a fixed sequence (the mockup's `tuft`), so a band is not a flat colour: about one per
-// 36 units of height, behind the road, the scenery and the stops.
-[String effects(heap_alloc)]
-path_tufts([i32] top, [i32] bottom, [i32] seed, [i32] width) {
-  [String mut] out{String{}}
-  [i32 mut] r{seed * 7 + 11}
-  [i32] count{(bottom - top) * width / 13500}
-  for([i32 mut] k{0}; k < count; ++k) {
-    r = (r * 1103 + 12345) - ((r * 1103 + 12345) / 32749) * 32749
-    [i32] x{12 + r - (r / (width - 25)) * (width - 25)}
-    r = (r * 1103 + 12345) - ((r * 1103 + 12345) / 32749) * 32749
-    [i32] span{bottom - top - 30}
-    [i32] y{top + 24 + r - (r / span) * span}
-    out.append("<path class='tuft' d='M")
-    path_put(out, x - 4)
-    out.append(",")
-    path_put(out, y)
-    out.append("l2,-6M")
-    path_put(out, x)
-    out.append(",")
-    path_put(out, y)
-    out.append("v-8M")
-    path_put(out, x + 4)
-    out.append(",")
-    path_put(out, y)
-    out.append("l-2,-6'/>")
-  }
-  return(out)
-}
-
 // The x of the sign of the region that stop `n` opens: the middle of the phone map; on the wide one the middle for the first
 // region and else on the side away from the road that comes down through the wall above it.
 [i32 effects(none)]
@@ -611,7 +571,7 @@ path_sign_centre([vector<PathStop>] stops, [i32] n, [PathFrame] frame) {
   return(if(path_wall_x(stops[n - 1].lane, frame) > frame.width / 2, then() { 330 }, else() { 630 }))
 }
 
-// The flat background bands, one per region, each with its sign.
+// The background bands, one per region, each with biome ground texture and its sign.
 [effects(heap_alloc)]
 write_path_bands([/std/html/Writer mut] page, [Course] course, [vector<PathStop>] stops, [PathFrame] frame, [i32] height) {
   for([i32 mut] n{0}; n < stops.count(); ++n) {
@@ -623,12 +583,13 @@ write_path_bands([/std/html/Writer mut] page, [Course] course, [vector<PathStop>
       path_put(cls, stops[n].region + 1 - ((stops[n].region + 1) / 7) * 7)
       path_rect(page, cls.view(), 0, top, frame.width, bottom - top, 0)
       if(n == 0) {
-        [String] sky{path_sky_text(frame.width)}
+        [String] sky{art_sky_band(frame.width)}
         page.raw(sky.view())
       }
-      [String] tufts{path_tufts(if(n == 0, then() { 140 }, else() { top }), bottom, stops[n].region, frame.width)}
-      page.raw(tufts.view())
-      write_path_sign(page, course, stops[n].region, if(n == 0, then() { 20 }, else() { stops[n].row - 118 }), path_sign_centre(stops, n, frame))
+      [StringView] landscape{course.pathRegions[stops[n].region].landscape.view()}
+      [String] ground{art_ground_texture(landscape, if(n == 0, then() { 140 }, else() { top }), bottom, stops[n].region, frame.width)}
+      page.raw(ground.view())
+      write_path_sign(page, course, stops[n].region, if(n == 0, then() { 14 }, else() { stops[n].row - 122 }), path_sign_centre(stops, n, frame), stops[n].number, stops[next - 1].number)
     }
   }
 }
@@ -1121,6 +1082,19 @@ write_path_loops([/std/html/Writer mut] page, [vector<PathStop>] stops, [PathFra
   }
 }
 
+// Subtle centre dashes along each fork loop (from the mockup's `.rd-dash`).
+[effects(heap_alloc)]
+write_path_loop_dashes([/std/html/Writer mut] page, [vector<PathStop>] stops, [PathFrame] frame) {
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(stops[n].fork == 1) {
+      [String] d{path_loop_data(stops[n], frame.half)}
+      open_tag(page, "path", "rd-dash")
+      page.attribute("d", d.view())
+      page.endElement("path")
+    }
+  }
+}
+
 // One step dot of a fork's group on its loop, as a circle: the first half on the way back to the road, the rest on the way
 // in, clear of the tile and of the road.
 [effects(heap_alloc)]
@@ -1251,6 +1225,7 @@ write_path_scenery([/std/html/Writer mut] page, [Course] course, [vector<PathSto
     row = row + 1
   }
   out.append("</g>")
+  art_closing_clouds(out, 375, path_map_height(stops), false)
   page.raw(out.view())
 }
 

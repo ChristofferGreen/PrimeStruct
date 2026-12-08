@@ -237,6 +237,7 @@ write_path_scenery_wide([/std/html/Writer mut] page, [Course] course, [vector<Pa
     }
   }
   out.append("</g>")
+  art_closing_clouds(out, 960, path_map_height(stops), true)
   page.raw(out.view())
 }
 

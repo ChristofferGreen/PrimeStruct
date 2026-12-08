@@ -53,10 +53,10 @@ camp_trail([i32] stopX, [i32] stopY, [i32] campX) {
   return(d)
 }
 
-// The tea house: wall, door, window, roof, a gold coin with 茶 and a wisp of steam, drawn around (0, 0) as its base.
+// The tea house: ground shadow, wall, door, warm glowing window, roof, a gold coin with 茶 and a wisp of steam, drawn around (0, 0) as its base.
 [string effects(none)]
 camp_house() {
-  return("<rect class=\"campwall\" x=\"-26\" y=\"-30\" width=\"52\" height=\"30\" rx=\"3\"></rect><rect class=\"campdoor\" x=\"-7\" y=\"-19\" width=\"14\" height=\"19\" rx=\"3\"></rect><rect class=\"campglass\" x=\"9\" y=\"-23\" width=\"10\" height=\"10\" rx=\"2\"></rect><path class=\"camproof\" d=\"M-35,-28q11,-3 15,-17h40q4,14 15,17q-35,9 -70,0z\"></path><path class=\"campsteam\" d=\"M14,-52q-5,-6 0,-11q5,-5 0,-11\"></path><circle class=\"gold\" cx=\"-27\" cy=\"-44\" r=\"11\"></circle><text class=\"campcoin\" x=\"-27\" y=\"-39.5\" text-anchor=\"middle\" lang=\"zh-Hans\">茶</text>")
+  return("<ellipse class=\"a-sh n\" cy=\"2\" rx=\"30\" ry=\"6\"></ellipse><rect class=\"campwall\" x=\"-26\" y=\"-30\" width=\"52\" height=\"30\" rx=\"3\"></rect><rect class=\"campdoor\" x=\"-7\" y=\"-19\" width=\"14\" height=\"19\" rx=\"3\"></rect><circle class=\"a-glow n\" cx=\"14\" cy=\"-18\" r=\"10\"></circle><rect class=\"campglass\" x=\"9\" y=\"-23\" width=\"10\" height=\"10\" rx=\"2\"></rect><path class=\"camproof\" d=\"M-35,-28q11,-3 15,-17h40q4,14 15,17q-35,9 -70,0z\"></path><path class=\"campsteam\" d=\"M14,-52q-5,-6 0,-11q5,-5 0,-11\"></path><circle class=\"gold\" cx=\"-27\" cy=\"-44\" r=\"11\"></circle><text class=\"campcoin\" x=\"-27\" y=\"-39.5\" text-anchor=\"middle\" lang=\"zh-Hans\">茶</text>")
 }
 
 // Draws the camp for the stop at (`stopX`, `stopY`) that is stop number `row`, with `due` reviews waiting. Nothing when none.

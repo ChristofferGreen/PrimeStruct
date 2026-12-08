@@ -14,17 +14,19 @@ import /std/text/view/*
 
 [effects(heap_alloc)]
 path_art_css([Reference<String> mut] out) {
-  out.append(":root{--m-cloud:#FFFFFF;--m-sun:#FFD23F;--m-grass2:#7CCB4E;--m-grass3:#4FB548;--m-water:#47B8F5;--m-water2:#C4ECFF;--m-stone2:#A3ACBB;--m-bamboo:#57C255;--m-bamboo2:#2E9A44;--m-wall:#FFF7E8;--m-roof:#3F74D8;--m-roof2:#19A99A;--m-awn1:#FF5A4F;--m-awn2:#19B5A5;--m-lantern:#F2412F;--m-wood1:#C98845;--m-glass:#9ADCFF;--m-fruit1:#FF9A2E;--m-fruit2:#7CCB4E;--m-mtn2:#8474E0;--m-snow:#FFFFFF;--m-pine:#2E9A6A;--m-glowo:0;--m-sunv:inline;--m-moonv:none}")
+  out.append(":root{--m-cloud:#FFFFFF;--m-sun:#FFD23F;--m-ridge:#7BC6B8;--m-grass2:#7CCB4E;--m-grass3:#4FB548;--m-ginkgo:#F4B63F;--m-ginkgo2:#E0961E;--m-willow:#63C768;--m-water:#47B8F5;--m-water2:#C4ECFF;--m-lotus:#FF8FA3;--m-stone2:#A3ACBB;--m-paver:#BFC6D4;--m-plaza2:#F3C27E;--m-bamboo:#57C255;--m-bamboo2:#2E9A44;--m-wall:#FFF7E8;--m-roof:#3F74D8;--m-roof2:#19A99A;--m-awn1:#FF5A4F;--m-awn2:#19B5A5;--m-lantern:#F2412F;--m-wood1:#C98845;--m-glass:#9ADCFF;--m-fruit1:#FF9A2E;--m-fruit2:#7CCB4E;--m-mtn2:#8474E0;--m-frost:#C5BAFA;--m-snow:#FFFFFF;--m-pine:#2E9A6A;--m-sho:.11;--m-glowo:0;--m-sunv:inline;--m-moonv:none}")
   out.pushByte(10u8)
-  out.append("@media (prefers-color-scheme:dark){:root{--m-cloud:#46528A;--m-sun:#F6EFC4;--m-grass2:#24593E;--m-grass3:#1B4A33;--m-water:#2B62BD;--m-water2:#7FB0F0;--m-stone2:#4A5268;--m-bamboo:#3E9C56;--m-bamboo2:#236F3C;--m-wall:#B9AFA6;--m-roof:#2C4FA3;--m-roof2:#157F76;--m-awn1:#D9483F;--m-awn2:#168F84;--m-lantern:#FF6A4A;--m-wood1:#9A6535;--m-glass:#FFE08A;--m-fruit1:#F08A24;--m-fruit2:#5FAE45;--m-mtn2:#463C8C;--m-snow:#C9CDF0;--m-pine:#1E6B4C;--m-glowo:.3;--m-sunv:none;--m-moonv:inline}}")
+  out.append("@media (prefers-color-scheme:dark){:root{--m-cloud:#46528A;--m-sun:#F6EFC4;--m-ridge:#24355E;--m-grass2:#24593E;--m-grass3:#1B4A33;--m-ginkgo:#C88D28;--m-ginkgo2:#9B6814;--m-willow:#2A784B;--m-water:#2B62BD;--m-water2:#7FB0F0;--m-lotus:#D96B82;--m-stone2:#4A5268;--m-paver:#56607A;--m-plaza2:#583C30;--m-bamboo:#3E9C56;--m-bamboo2:#236F3C;--m-wall:#B9AFA6;--m-roof:#2C4FA3;--m-roof2:#157F76;--m-awn1:#D9483F;--m-awn2:#168F84;--m-lantern:#FF6A4A;--m-wood1:#9A6535;--m-glass:#FFE08A;--m-fruit1:#F08A24;--m-fruit2:#5FAE45;--m-mtn2:#463C8C;--m-frost:#766BC4;--m-snow:#C9CDF0;--m-pine:#1E6B4C;--m-sho:.24;--m-glowo:.32;--m-sunv:none;--m-moonv:inline}}")
   out.pushByte(10u8)
-  out.append("svg.pathmap .o .a-cloud{fill:var(--m-cloud)}svg.pathmap .o .a-sun{fill:var(--m-sun)}svg.pathmap .o .a-grass2{fill:var(--m-grass2)}svg.pathmap .o .a-grass3{fill:var(--m-grass3)}svg.pathmap .o .a-paddy{fill:var(--m-paddy)}svg.pathmap .o .a-water{fill:var(--m-water)}svg.pathmap .o .a-stone{fill:var(--m-stone)}svg.pathmap .o .a-stone2{fill:var(--m-stone2)}svg.pathmap .o .a-bamboo{fill:var(--m-bamboo)}svg.pathmap .o .a-bamboo2{fill:var(--m-bamboo2)}")
+  out.append("svg.pathmap .o .a-cloud{fill:var(--m-cloud)}svg.pathmap .o .a-sun{fill:var(--m-sun)}svg.pathmap .a-ridge{fill:var(--m-ridge);opacity:.65}svg.pathmap .o .a-grass2{fill:var(--m-grass2)}svg.pathmap .o .a-grass3{fill:var(--m-grass3)}svg.pathmap .o .a-ginkgo{fill:var(--m-ginkgo)}svg.pathmap .o .a-willow{fill:var(--m-willow)}svg.pathmap .o .a-paddy{fill:var(--m-paddy)}svg.pathmap .o .a-water{fill:var(--m-water)}svg.pathmap .o .a-lotus{fill:var(--m-lotus)}svg.pathmap .o .a-stone{fill:var(--m-stone)}svg.pathmap .o .a-stone2{fill:var(--m-stone2)}svg.pathmap .o .a-bamboo{fill:var(--m-bamboo)}svg.pathmap .o .a-bamboo2{fill:var(--m-bamboo2)}")
   out.pushByte(10u8)
   out.append("svg.pathmap .o .a-wall{fill:var(--m-wall)}svg.pathmap .o .a-roof{fill:var(--m-roof)}svg.pathmap .o .a-roof2{fill:var(--m-roof2)}svg.pathmap .o .a-awn1{fill:var(--m-awn1)}svg.pathmap .o .a-awn2{fill:var(--m-awn2)}svg.pathmap .o .a-lantern{fill:var(--m-lantern)}svg.pathmap .o .a-gold{fill:var(--m-gold)}svg.pathmap .o .a-wood{fill:var(--m-wood1)}svg.pathmap .o .a-wood2{fill:var(--m-wood)}svg.pathmap .o .a-glass{fill:var(--m-glass)}")
   out.pushByte(10u8)
-  out.append("svg.pathmap .o .a-fruit1{fill:var(--m-fruit1)}svg.pathmap .o .a-fruit2{fill:var(--m-fruit2)}svg.pathmap .o .a-mtn{fill:var(--m-mtn)}svg.pathmap .o .a-mtn2{fill:var(--m-mtn2)}svg.pathmap .o .a-snow{fill:var(--m-snow)}svg.pathmap .o .a-pine{fill:var(--m-pine)}svg.pathmap .o .a-glow{fill:var(--m-gold);opacity:var(--m-glowo)}")
+  out.append("svg.pathmap .o .a-fruit1{fill:var(--m-fruit1)}svg.pathmap .o .a-fruit2{fill:var(--m-fruit2)}svg.pathmap .o .a-mtn{fill:var(--m-mtn)}svg.pathmap .o .a-mtn2{fill:var(--m-mtn2)}svg.pathmap .o .a-snow{fill:var(--m-snow)}svg.pathmap .o .a-pine{fill:var(--m-pine)}svg.pathmap .o .a-glow{fill:var(--m-gold);opacity:var(--m-glowo)}svg.pathmap .o .a-sh{fill:#000;opacity:var(--m-sho)}")
   out.pushByte(10u8)
-  out.append("svg.pathmap .o .a-thin{fill:none;stroke-width:2}svg.pathmap .o .a-pole{fill:none;stroke-width:5}svg.pathmap .o .a-string{fill:none}svg.pathmap .o .a-tassel{fill:none;stroke:var(--m-gold);stroke-width:3}svg.pathmap .o .a-shine{fill:none;stroke:var(--m-water2);stroke-width:2.5;opacity:.9}")
+  out.append("svg.pathmap .a-plaza2{fill:var(--m-plaza2)}svg.pathmap .a-paver{fill:var(--m-paver)}svg.pathmap .a-pebble{fill:var(--m-stone2);opacity:.55}svg.pathmap .a-flower{fill:var(--m-lotus)}svg.pathmap .a-leaf{fill:var(--m-ginkgo2)}svg.pathmap .a-frost{fill:var(--m-snow);opacity:.45}svg.pathmap .a-star{fill:var(--m-sun);opacity:.85}")
+  out.pushByte(10u8)
+  out.append("svg.pathmap .o .a-thin{fill:none;stroke-width:2}svg.pathmap .o .a-pole{fill:none;stroke-width:5}svg.pathmap .o .a-string{fill:none}svg.pathmap .o .a-tassel{fill:none;stroke:var(--m-gold);stroke-width:3}svg.pathmap .o .a-shine{fill:none;stroke:var(--m-water2);stroke-width:2.5;opacity:.9}svg.pathmap .o .a-steam{fill:none;stroke:var(--m-cloud);stroke-width:2.2;opacity:.75}")
   out.pushByte(10u8)
   out.append("svg.pathmap .o .a-rvo{fill:none;stroke:var(--m-ol);stroke-width:29}svg.pathmap .o .a-rv{fill:none;stroke:var(--m-water);stroke-width:22}svg.pathmap .o .a-rvs{fill:none;stroke:var(--m-water2);stroke-width:3;stroke-dasharray:14 26}svg.pathmap .o .a-ray{fill:none;stroke:var(--m-sun);stroke-width:5}svg.pathmap .o .a-spot{fill:#000;opacity:.12}svg.pathmap .sunonly{display:var(--m-sunv)}svg.pathmap .moononly{display:var(--m-moonv)}")
   out.pushByte(10u8)
@@ -98,22 +100,40 @@ art_sun() {
 
 [string effects(none)]
 art_bamboo() {
-  return("<g transform='rotate(-3 -11 0)'><rect class='a-bamboo' x='-15' y='-46' width='8' height='46' rx='4'/><path class='a-thin' d='M-15,-15h8M-15,-31h8'/><ellipse class='a-bamboo2' cx='-18' cy='-38' rx='9' ry='4' transform='rotate(24 -18 -38)'/></g><g transform='rotate(1 0 0)'><rect class='a-bamboo' x='-4' y='-62' width='8' height='62' rx='4'/><path class='a-thin' d='M-4,-16h8M-4,-32h8M-4,-48h8'/><ellipse class='a-bamboo2' cx='9' cy='-57' rx='10' ry='4.5' transform='rotate(-28 9 -57)'/></g><g transform='rotate(4 11 0)'><rect class='a-bamboo' x='7' y='-40' width='8' height='40' rx='4'/><path class='a-thin' d='M7,-14h8M7,-27h8'/><ellipse class='a-bamboo2' cx='20' cy='-36' rx='9' ry='4' transform='rotate(-20 20 -36)'/></g>")
+  return("<ellipse class='a-sh n' cy='2' rx='22' ry='5'/><g transform='rotate(-3 -11 0)'><rect class='a-bamboo' x='-15' y='-46' width='8' height='46' rx='4'/><path class='a-thin' d='M-15,-15h8M-15,-31h8'/><ellipse class='a-bamboo2' cx='-18' cy='-38' rx='9' ry='4' transform='rotate(24 -18 -38)'/></g><g transform='rotate(1 0 0)'><rect class='a-bamboo' x='-4' y='-62' width='8' height='62' rx='4'/><path class='a-thin' d='M-4,-16h8M-4,-32h8M-4,-48h8'/><ellipse class='a-bamboo2' cx='9' cy='-57' rx='10' ry='4.5' transform='rotate(-28 9 -57)'/></g><g transform='rotate(4 11 0)'><rect class='a-bamboo' x='7' y='-40' width='8' height='40' rx='4'/><path class='a-thin' d='M7,-14h8M7,-27h8'/><ellipse class='a-bamboo2' cx='20' cy='-36' rx='9' ry='4' transform='rotate(-20 20 -36)'/></g>")
 }
 
 [string effects(none)]
 art_tree() {
-  return("<rect class='a-wood' x='-4' y='-14' width='8' height='16' rx='3'/><circle class='a-grass3' cy='-28' r='18'/><path class='a-shine' d='M-9,-34a11,11 0 0 1 9,-6'/>")
+  return("<ellipse class='a-sh n' cy='2' rx='15' ry='4.5'/><rect class='a-wood' x='-4' y='-14' width='8' height='16' rx='3'/><circle class='a-grass3' cy='-28' r='18'/><path class='a-shine' d='M-9,-34a11,11 0 0 1 9,-6'/>")
+}
+
+// Golden ginkgo tree for the Time region (autumn foliage + warm shine).
+[string effects(none)]
+art_ginkgo() {
+  return("<ellipse class='a-sh n' cy='2' rx='16' ry='4.5'/><rect class='a-wood' x='-4' y='-14' width='8' height='16' rx='3'/><circle class='a-ginkgo' cy='-29' r='18'/><circle class='a-gold' cx='10' cy='-23' r='10'/><path class='a-shine' d='M-9,-35a11,11 0 0 1 9,-6'/>")
+}
+
+// Weeping willow for the Waterside / Asking region.
+[string effects(none)]
+art_willow() {
+  return("<ellipse class='a-sh n' cy='2' rx='18' ry='5'/><rect class='a-wood' x='-4' y='-20' width='8' height='22' rx='3'/><ellipse class='a-willow' cy='-32' rx='21' ry='15'/><path class='a-thin' d='M-13,-24q-3,10 -1,18M0,-22q-2,10 0,18M13,-24q3,10 1,18'/>")
+}
+
+// Small lotus pond / canal basin for the Waterside / Asking region.
+[string effects(none)]
+art_pond() {
+  return("<ellipse class='a-stone2' cy='-8' rx='38' ry='15'/><ellipse class='a-water' cy='-8' rx='33' ry='11.5'/><path class='a-shine' d='M-18,-10h12M4,-5h14'/><ellipse class='a-bamboo' cx='12' cy='-10' rx='6.5' ry='3.5'/><circle class='a-lotus' cx='-9' cy='-11' r='4'/>")
 }
 
 [string effects(none)]
 art_bush() {
-  return("<path class='a-grass3' d='M-16,0a9,9 0 0 1 6,-12a10,10 0 0 1 18,-2a8,8 0 0 1 8,14z'/>")
+  return("<ellipse class='a-sh n' cy='1' rx='17' ry='4'/><path class='a-grass3' d='M-16,0a9,9 0 0 1 6,-12a10,10 0 0 1 18,-2a8,8 0 0 1 8,14z'/>")
 }
 
 [string effects(none)]
 art_rock() {
-  return("<path class='a-stone' d='M-12,0q-3,-12 8,-14q14,-3 16,8q2,6 -4,6z'/>")
+  return("<ellipse class='a-sh n' cy='1' rx='15' ry='3.5'/><path class='a-stone' d='M-12,0q-3,-12 8,-14q14,-3 16,8q2,6 -4,6z'/>")
 }
 
 [string effects(none)]
@@ -123,12 +143,36 @@ art_bridge() {
 
 [string effects(none)]
 art_house_blue() {
-  return("<rect class='a-wall' x='-25' y='-30' width='50' height='30' rx='3'/><rect class='a-wood2' x='-7' y='-19' width='14' height='19' rx='3'/><rect class='a-glass' x='8' y='-23' width='10' height='10' rx='2'/><path class='a-roof' d='M-34,-28q11,-3 15,-17h38q4,14 15,17q-34,9 -68,0z'/>")
+  return("<ellipse class='a-sh n' cy='2' rx='29' ry='6'/><rect class='a-wall' x='-25' y='-30' width='50' height='30' rx='3'/><rect class='a-wood2' x='-7' y='-19' width='14' height='19' rx='3'/><circle class='a-glow n' cx='13' cy='-18' r='10'/><rect class='a-glass' x='8' y='-23' width='10' height='10' rx='2'/><path class='a-roof' d='M-34,-28q11,-3 15,-17h38q4,14 15,17q-34,9 -68,0z'/>")
 }
 
 [string effects(none)]
 art_house_teal() {
-  return("<rect class='a-wall' x='-25' y='-30' width='50' height='30' rx='3'/><rect class='a-wood2' x='-7' y='-19' width='14' height='19' rx='3'/><rect class='a-glass' x='8' y='-23' width='10' height='10' rx='2'/><path class='a-roof2' d='M-34,-28q11,-3 15,-17h38q4,14 15,17q-34,9 -68,0z'/>")
+  return("<ellipse class='a-sh n' cy='2' rx='29' ry='6'/><rect class='a-wall' x='-25' y='-30' width='50' height='30' rx='3'/><rect class='a-wood2' x='-7' y='-19' width='14' height='19' rx='3'/><circle class='a-glow n' cx='13' cy='-18' r='10'/><rect class='a-glass' x='8' y='-23' width='10' height='10' rx='2'/><path class='a-roof2' d='M-34,-28q11,-3 15,-17h38q4,14 15,17q-34,9 -68,0z'/>")
+}
+
+// Two-story town shopfront for the Old Town region.
+[string effects(none)]
+art_shophouse() {
+  return("<ellipse class='a-sh n' cy='2' rx='29' ry='6'/><rect class='a-wall' x='-24' y='-46' width='48' height='46' rx='3'/><rect class='a-wood2' x='-7' y='-18' width='14' height='18' rx='2'/><circle class='a-glow n' cx='-11' cy='-34' r='9'/><circle class='a-glow n' cx='11' cy='-34' r='9'/><rect class='a-glass' x='-16' y='-38' width='10' height='8' rx='1.5'/><rect class='a-glass' x='6' y='-38' width='10' height='8' rx='1.5'/><path class='a-awn2' d='M-27,-22h54l-3,6h-48z'/><path class='a-roof' d='M-33,-44q10,-3 14,-15h38q4,12 14,15q-33,8 -66,0z'/>")
+}
+
+// Traditional street paifang archway for the Old Town region.
+[string effects(none)]
+art_archway() {
+  return("<ellipse class='a-sh n' cy='2' rx='28' ry='5.5'/><rect class='a-lantern' x='-21' y='-42' width='6' height='42' rx='2'/><rect class='a-lantern' x='15' y='-42' width='6' height='42' rx='2'/><rect class='a-stone2' x='-25' y='-5' width='14' height='5' rx='2'/><rect class='a-stone2' x='11' y='-5' width='14' height='5' rx='2'/><rect class='a-wood1' x='-24' y='-34' width='48' height='6' rx='2'/><rect class='a-gold' x='-10' y='-41' width='20' height='8' rx='2'/><path class='a-roof2' d='M-31,-40q9,-3 13,-14h36q4,11 13,14q-31,8 -62,0z'/>")
+}
+
+// Warm street lantern post for the Old Town & Time regions.
+[string effects(none)]
+art_streetlamp() {
+  return("<ellipse class='a-sh n' cy='1' rx='9' ry='2.5'/><rect class='a-stone2' x='-6' y='-4' width='12' height='4' rx='2'/><path class='a-pole' d='M0,-4v-36h11'/><circle class='a-glow n' cx='11' cy='-29' r='14'/><rect class='a-lantern' x='6' y='-35' width='10' height='12' rx='3'/><rect class='a-gold' x='5' y='-37' width='12' height='3' rx='1'/>")
+}
+
+// Courtyard bell / sundial pavilion for the Time region.
+[string effects(none)]
+art_pavilion() {
+  return("<ellipse class='a-sh n' cy='2' rx='24' ry='5'/><rect class='a-stone' x='-20' y='-6' width='40' height='6' rx='2'/><rect class='a-wood2' x='-15' y='-28' width='5' height='22' rx='1.5'/><rect class='a-wood2' x='10' y='-28' width='5' height='22' rx='1.5'/><circle class='a-gold' cy='-17' r='6'/><path class='a-roof2' d='M-26,-26q9,-3 13,-15h26q4,12 13,15q-26,8 -52,0z'/>")
 }
 
 // The coin of the mockup's tea house with a clock face: hands in place of the character.
@@ -140,27 +184,33 @@ art_clock_coin() {
 // A tall narrow house: the mockup's house and roof, taller and narrower, for the clock.
 [string effects(none)]
 art_clock_tower() {
-  return("<rect class='a-wall' x='-14' y='-52' width='28' height='52' rx='3'/><rect class='a-wood2' x='-6' y='-16' width='12' height='16' rx='3'/><path class='a-roof2' d='M-23,-50q11,-3 15,-17h16q4,14 15,17q-23,9 -46,0z'/>")
+  return("<ellipse class='a-sh n' cy='2' rx='19' ry='5'/><rect class='a-wall' x='-14' y='-52' width='28' height='52' rx='3'/><rect class='a-wood2' x='-6' y='-16' width='12' height='16' rx='3'/><path class='a-roof2' d='M-23,-50q11,-3 15,-17h16q4,14 15,17q-23,9 -46,0z'/>")
 }
 
 [string effects(none)]
 art_stall_red() {
-  return("<rect class='a-wood2' x='-24' y='-34' width='5' height='34' rx='2'/><rect class='a-wood2' x='19' y='-34' width='5' height='34' rx='2'/><rect class='a-wood2' x='-27' y='-18' width='54' height='18' rx='4'/><circle class='a-fruit1' cx='-13' cy='-21' r='6'/><circle class='a-fruit2' cx='0' cy='-21' r='6'/><circle class='a-fruit1' cx='13' cy='-21' r='6'/><rect class='a-awn1' x='-32' y='-50' width='64' height='15' rx='5'/><path class='a-awn1' d='M-16,-36a8,8 0 0 0 16,0zM16,-36a8,8 0 0 0 16,0z'/><path class='a-cloud' d='M-32,-36a8,8 0 0 0 16,0zM0,-36a8,8 0 0 0 16,0z'/>")
+  return("<ellipse class='a-sh n' cy='2' rx='30' ry='6'/><rect class='a-wood2' x='-24' y='-34' width='5' height='34' rx='2'/><rect class='a-wood2' x='19' y='-34' width='5' height='34' rx='2'/><rect class='a-wood2' x='-27' y='-18' width='54' height='18' rx='4'/><circle class='a-fruit1' cx='-13' cy='-21' r='6'/><circle class='a-fruit2' cx='0' cy='-21' r='6'/><circle class='a-fruit1' cx='13' cy='-21' r='6'/><rect class='a-awn1' x='-32' y='-50' width='64' height='15' rx='5'/><path class='a-awn1' d='M-16,-36a8,8 0 0 0 16,0zM16,-36a8,8 0 0 0 16,0z'/><path class='a-cloud' d='M-32,-36a8,8 0 0 0 16,0zM0,-36a8,8 0 0 0 16,0z'/>")
 }
 
 [string effects(none)]
 art_stall_teal() {
-  return("<rect class='a-wood2' x='-24' y='-34' width='5' height='34' rx='2'/><rect class='a-wood2' x='19' y='-34' width='5' height='34' rx='2'/><rect class='a-wood2' x='-27' y='-18' width='54' height='18' rx='4'/><circle class='a-fruit1' cx='-13' cy='-21' r='6'/><circle class='a-fruit2' cx='0' cy='-21' r='6'/><circle class='a-fruit1' cx='13' cy='-21' r='6'/><rect class='a-awn2' x='-32' y='-50' width='64' height='15' rx='5'/><path class='a-awn2' d='M-16,-36a8,8 0 0 0 16,0zM16,-36a8,8 0 0 0 16,0z'/><path class='a-cloud' d='M-32,-36a8,8 0 0 0 16,0zM0,-36a8,8 0 0 0 16,0z'/>")
+  return("<ellipse class='a-sh n' cy='2' rx='30' ry='6'/><rect class='a-wood2' x='-24' y='-34' width='5' height='34' rx='2'/><rect class='a-wood2' x='19' y='-34' width='5' height='34' rx='2'/><rect class='a-wood2' x='-27' y='-18' width='54' height='18' rx='4'/><circle class='a-fruit1' cx='-13' cy='-21' r='6'/><circle class='a-fruit2' cx='0' cy='-21' r='6'/><circle class='a-fruit1' cx='13' cy='-21' r='6'/><rect class='a-awn2' x='-32' y='-50' width='64' height='15' rx='5'/><path class='a-awn2' d='M-16,-36a8,8 0 0 0 16,0zM16,-36a8,8 0 0 0 16,0z'/><path class='a-cloud' d='M-32,-36a8,8 0 0 0 16,0zM0,-36a8,8 0 0 0 16,0z'/>")
+}
+
+// Steaming bamboo-basket baozi stall for the Market Plaza & Waterside street.
+[string effects(none)]
+art_steamer_stall() {
+  return("<ellipse class='a-sh n' cy='2' rx='30' ry='6'/><rect class='a-wood2' x='-24' y='-34' width='5' height='34' rx='2'/><rect class='a-wood2' x='19' y='-34' width='5' height='34' rx='2'/><rect class='a-wood2' x='-27' y='-18' width='54' height='18' rx='4'/><rect class='a-board' x='-17' y='-25' width='15' height='7' rx='2.5'/><rect class='a-board' x='-17' y='-31' width='15' height='6' rx='2.5'/><rect class='a-board' x='3' y='-25' width='15' height='7' rx='2.5'/><path class='a-steam n' d='M-9,-34q-3,-4 0,-8M10,-28q3,-4 0,-8'/><rect class='a-awn1' x='-32' y='-50' width='64' height='14' rx='5'/><circle class='a-lantern' cx='26' cy='-29' r='5'/>")
 }
 
 [string effects(none)]
 art_crate() {
-  return("<rect class='a-wood' x='-12' y='-14' width='24' height='14' rx='3'/><circle class='a-fruit1' cx='-5' cy='-16' r='5.5'/><circle class='a-fruit1' cx='5' cy='-16' r='5.5'/><circle class='a-fruit1' cy='-22' r='5.5'/>")
+  return("<ellipse class='a-sh n' cy='1.5' rx='14' ry='3.5'/><rect class='a-wood' x='-12' y='-14' width='24' height='14' rx='3'/><circle class='a-fruit1' cx='-5' cy='-16' r='5.5'/><circle class='a-fruit1' cx='5' cy='-16' r='5.5'/><circle class='a-fruit1' cy='-22' r='5.5'/>")
 }
 
 [string effects(none)]
 art_pot() {
-  return("<circle class='a-grass3' cy='-22' r='12'/><path class='a-lantern' d='M-9,-14h18l-3,14h-12z'/>")
+  return("<ellipse class='a-sh n' cy='1.5' rx='10' ry='3'/><circle class='a-grass3' cy='-22' r='12'/><path class='a-lantern' d='M-9,-14h18l-3,14h-12z'/>")
 }
 
 [string effects(none)]
@@ -171,12 +221,12 @@ art_lantern() {
 // The mockup's pagoda: three tiers of wall and roof, a finial and a gold ball.
 [string effects(none)]
 art_pagoda() {
-  return("<rect class='a-wall' x='-22' y='-18' width='44' height='18' rx='2'/><rect class='a-wood2' x='-5' y='-13' width='10' height='13' rx='2'/><path class='a-lantern' d='M-31,-16q11,-3 15,-17h32q4,14 15,17q-31,9 -62,0z'/><rect class='a-wall' x='-17' y='-43' width='34' height='16' rx='2'/><rect class='a-glass' x='-4' y='-38' width='8' height='7' rx='1.5'/><path class='a-lantern' d='M-26,-41q11,-3 15,-17h22q4,14 15,17q-26,9 -52,0z'/><rect class='a-wall' x='-12' y='-68' width='24' height='14' rx='2'/><rect class='a-glass' x='-4' y='-65' width='8' height='7' rx='1.5'/><path class='a-lantern' d='M-21,-66q11,-3 15,-17h12q4,14 15,17q-21,9 -42,0z'/><path class='a-pole' d='M0,-85v-13'/><circle class='a-gold' cy='-101' r='4'/>")
+  return("<ellipse class='a-sh n' cy='2' rx='26' ry='5.5'/><rect class='a-wall' x='-22' y='-18' width='44' height='18' rx='2'/><rect class='a-wood2' x='-5' y='-13' width='10' height='13' rx='2'/><circle class='a-glow n' cy='-34' r='8'/><circle class='a-glow n' cy='-61' r='8'/><path class='a-lantern' d='M-31,-16q11,-3 15,-17h32q4,14 15,17q-31,9 -62,0z'/><rect class='a-wall' x='-17' y='-43' width='34' height='16' rx='2'/><rect class='a-glass' x='-4' y='-38' width='8' height='7' rx='1.5'/><path class='a-lantern' d='M-26,-41q11,-3 15,-17h22q4,14 15,17q-26,9 -52,0z'/><rect class='a-wall' x='-12' y='-68' width='24' height='14' rx='2'/><rect class='a-glass' x='-4' y='-65' width='8' height='7' rx='1.5'/><path class='a-lantern' d='M-21,-66q11,-3 15,-17h12q4,14 15,17q-21,9 -42,0z'/><path class='a-pole' d='M0,-85v-13'/><circle class='a-gold' cy='-101' r='4'/>")
 }
 
 [string effects(none)]
 art_pine() {
-  return("<rect class='a-wood' x='-3' y='-8' width='6' height='10' rx='2'/><path class='a-pine' d='M-15,-8h30l-15,-22z'/><path class='a-pine' d='M-11,-24h22l-11,-18z'/>")
+  return("<ellipse class='a-sh n' cy='1.5' rx='13' ry='3.5'/><rect class='a-wood' x='-3' y='-8' width='6' height='10' rx='2'/><path class='a-pine' d='M-15,-8h30l-15,-22z'/><path class='a-pine' d='M-11,-24h22l-11,-18z'/>")
 }
 
 // ---- parts that take a size (the mockup's terrace, mountain and lantern string, drawn around (0, 0) as the base line) ----
@@ -288,7 +338,7 @@ art_river_data([i32] row) {
   return(out)
 }
 
-// The scene drawn once around the start of the road, in map coordinates: a sun that becomes a moon at night, a cloud, a
+// The scene drawn once around the start of the road, in map coordinates: a sun that becomes a moon at night, clouds, a
 // terrace, the welcome arch (the mockup's roof and pagoda parts) and the river.
 [effects(heap_alloc)]
 art_header([Reference<String> mut] out, [i32] row) {
@@ -302,11 +352,169 @@ art_header([Reference<String> mut] out, [i32] row) {
   out.appendString(river)
   out.append("'/>")
   art_put(out, art_sun(), 322, 40, 100)
-  art_put(out, art_cloud(), 268, 96, 55)
+  art_put(out, art_cloud(), 108, 34, 52)
+  art_put(out, art_cloud(), 268, 96, 58)
   art_put_part(out, art_terrace(76, 3), 334, 134, 100)
   art_put(out, "<rect class='a-lantern' x='-34' y='-56' width='8' height='56' rx='2'/><rect class='a-lantern' x='26' y='-56' width='8' height='56' rx='2'/><rect class='a-lantern' x='-38' y='-62' width='76' height='9' rx='3'/><rect class='a-gold' x='-14' y='-52' width='28' height='12' rx='3'/><path class='a-roof' d='M-40,-60q11,-3 15,-17h50q4,14 15,17q-40,9 -80,0z'/>", 62, 76, 80)
   art_put(out, art_lantern(), 51, 31, 50)
   art_put(out, art_lantern(), 73, 31, 50)
+  out.append("</g>")
+}
+
+// Sky with distant misty mountain ridge, night-mode stars, and foreground rolling hills (`width` 375 or 960).
+[String effects(heap_alloc)]
+art_sky_band([i32] width) {
+  [i32] hill{width / 5}
+  [String mut] far{stringFrom("M-20,118")}
+  for([i32 mut] n{0}; n < 6; ++n) {
+    far.append("q")
+    art_num(far, hill / 2)
+    far.append(",-36 ")
+    art_num(far, hill)
+    far.append(",0")
+  }
+  [String mut] line{stringFrom("M-10,132")}
+  for([i32 mut] n{0}; n < 6; ++n) {
+    line.append("q")
+    art_num(line, hill / 2)
+    line.append(if(hill - (hill / 2) * 2 == 1, then() { ".5" }, else() { "" }))
+    line.append(",-46 ")
+    art_num(line, hill)
+    line.append(",0")
+  }
+  [String mut] out{stringFrom("<rect class='band band0' x='0' y='0' width='")}
+  art_num(out, width)
+  out.append("' height='110'/><g class='moononly'>")
+  for([i32 mut] s{0}; s < 9; ++s) {
+    [i32] sx{24 + (s * (width - 64)) / 8}
+    [i32] sy{16 + ((s * 37 + 11) - ((s * 37 + 11) / 56) * 56)}
+    out.append("<circle class='a-star' cx='")
+    art_num(out, sx)
+    out.append("' cy='")
+    art_num(out, sy)
+    out.append("' r='")
+    out.append(if(s - (s / 3) * 3 == 0, then() { "2.1" }, else() { "1.4" }))
+    out.append("'/>")
+  }
+  out.append("</g><path class='a-ridge' d='")
+  out.appendString(far)
+  out.append("V160H-20z'/><path class='band band1' d='")
+  out.appendString(line)
+  out.append("V200H-10z'/><g class='o'><path class='hillline' d='")
+  out.appendString(line)
+  out.append("'/></g>")
+  return(out)
+}
+
+// Biome-matched ground texture scattered behind the road, scenery, and stops:
+// meadow grass + wildflowers (`rice-terraces`), waterside reeds + pebbles (`river-bridge`),
+// courtyard grass + fallen ginkgo leaves (`clock-tower`), warm cobblestones (`market-street`),
+// slate stone pavers (`old-town`), and alpine frost tufts + snow flecks (`mountain-pass`).
+[String effects(heap_alloc)]
+art_ground_texture([StringView] landscape, [i32] top, [i32] bottom, [i32] seed, [i32] width) {
+  [String mut] out{String{}}
+  if(bottom - top <= 40) {
+    return(out)
+  }
+  [i32 mut] r{seed * 7 + 11}
+  [i32] count{(bottom - top) * width / 12500}
+  [bool] plaza{landscape.equals("market-street")}
+  [bool] town{landscape.equals("old-town")}
+  [bool] water{landscape.equals("river-bridge")}
+  [bool] clock{landscape.equals("clock-tower")}
+  [bool] pass{landscape.equals("mountain-pass")}
+  for([i32 mut] k{0}; k < count; ++k) {
+    r = (r * 1103 + 12345) - ((r * 1103 + 12345) / 32749) * 32749
+    [i32] x{14 + r - (r / (width - 36)) * (width - 36)}
+    r = (r * 1103 + 12345) - ((r * 1103 + 12345) / 32749) * 32749
+    [i32] span{bottom - top - 34}
+    [i32] y{top + 24 + r - (r / span) * span}
+    [bool] accent{k - (k / 4) * 4 == 0}
+    if(plaza) {
+      [i32] pw{18 + (k - (k / 3) * 3) * 8}
+      out.append("<rect class='a-plaza2' x='")
+      art_num(out, x)
+      out.append("' y='")
+      art_num(out, y)
+      out.append("' width='")
+      art_num(out, pw)
+      out.append("' height='9' rx='4.5'/>")
+    } else {
+      if(town) {
+        [i32] sw{20 + (k - (k / 3) * 3) * 7}
+        out.append("<rect class='a-paver' x='")
+        art_num(out, x)
+        out.append("' y='")
+        art_num(out, y)
+        out.append("' width='")
+        art_num(out, sw)
+        out.append("' height='8' rx='2.5'/>")
+      } else {
+        out.append("<path class='")
+        out.append(if(pass, then() { "tuft tuft3" }, else() { if(water, then() { "tuft tuft2" }, else() { "tuft" }) }))
+        out.append("' d='M")
+        art_num(out, x - 4)
+        out.append(",")
+        art_num(out, y)
+        out.append("l2,-6M")
+        art_num(out, x)
+        out.append(",")
+        art_num(out, y)
+        out.append("v-8M")
+        art_num(out, x + 4)
+        out.append(",")
+        art_num(out, y)
+        out.append("l-2,-6'/>")
+        if(accent) {
+          if(water) {
+            out.append("<ellipse class='a-pebble' cx='")
+            art_num(out, x + 10)
+            out.append("' cy='")
+            art_num(out, y + 1)
+            out.append("' rx='4.5' ry='2.5'/>")
+          } else {
+            if(clock) {
+              out.append("<ellipse class='a-leaf' cx='")
+              art_num(out, x + 9)
+              out.append("' cy='")
+              art_num(out, y - 1)
+              out.append("' rx='3.5' ry='2'/>")
+            } else {
+              if(pass) {
+                out.append("<circle class='a-frost' cx='")
+                art_num(out, x + 9)
+                out.append("' cy='")
+                art_num(out, y - 4)
+                out.append("' r='2.4'/>")
+              } else {
+                out.append("<circle class='a-flower' cx='")
+                art_num(out, x + 8)
+                out.append("' cy='")
+                art_num(out, y - 2)
+                out.append("' r='2.5'/>")
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return(out)
+}
+
+// Soft cloud bank closing the bottom summit of the map (ported from the mockup's closing cloud bank).
+[effects(heap_alloc)]
+art_closing_clouds([Reference<String> mut] out, [i32] width, [i32] height, [bool] wide) {
+  out.append("<g class='o'>")
+  if(wide) {
+    art_put(out, art_cloud(), 96, height - 10, 155)
+    art_put(out, art_cloud(), 280, height - 16, 140)
+    art_put(out, art_cloud(), width - 270, height - 14, 150)
+    art_put(out, art_cloud(), width - 80, height - 8, 165)
+  } else {
+    art_put(out, art_cloud(), 38, height - 10, 115)
+    art_put(out, art_cloud(), width - 43, height - 12, 125)
+  }
   out.append("</g>")
 }
 

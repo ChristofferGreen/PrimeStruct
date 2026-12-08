@@ -94,51 +94,52 @@ scene_rice([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] flip
 [effects(heap_alloc)]
 scene_street([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] flip) {
   if(variant == 0) {
-    scene_spot(out, flip, 53, r + 120, 100, art_stall_red())
-    scene_spot(out, flip, 98, r + 131, 100, art_crate())
+    scene_spot(out, flip, 62, r + 126, 100, art_pond())
+    scene_spot(out, flip, 24, r + 114, 92, art_willow())
   }
   if(variant == 1) {
-    scene_spot(out, flip, 48, r + 122, 100, art_stall_teal())
-    scene_spot(out, flip, 22, r + 158, 100, art_pot())
+    scene_spot(out, flip, 48, r + 122, 100, art_steamer_stall())
+    scene_spot(out, flip, 98, r + 128, 100, art_pot())
   }
   if(variant == 2) {
     scene_lanterns(out, flip, 10, r + 34, 88, 2)
     scene_spot(out, flip, 48, r + 128, 108, art_house_teal())
   }
   if(variant == 3) {
-    scene_spot(out, flip, 24, r + 60, 100, art_pot())
-    scene_spot(out, flip, 52, r + 126, 100, art_stall_red())
+    scene_spot(out, flip, 58, r + 128, 95, art_pond())
+    scene_spot(out, flip, 98, r + 118, 86, art_willow())
   }
   if(variant == 4) {
     scene_lanterns(out, flip, 10, r + 42, 88, 3)
-    scene_spot(out, flip, 92, r + 100, 100, art_pot())
+    scene_spot(out, flip, 48, r + 124, 100, art_stall_teal())
+    scene_spot(out, flip, 98, r + 126, 100, art_rock())
   }
 }
 
 [effects(heap_alloc)]
 scene_clock([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] flip) {
+  [i32] lampScale{if(flip.mirror, then() { -100 }, else() { 100 })}
   if(variant == 0) {
     scene_spot(out, flip, 40, r + 126, 100, art_clock_tower())
     scene_spot(out, flip, 40, r + 93, 100, art_clock_coin())
-    scene_spot(out, flip, 100, r + 126, 100, art_pot())
+    scene_spot(out, flip, 94, r + 124, 82, art_ginkgo())
   }
   if(variant == 1) {
-    scene_spot(out, flip, 34, r + 126, 85, art_tree())
-    scene_spot(out, flip, 84, r + 126, 108, art_house_blue())
+    scene_spot(out, flip, 44, r + 126, 100, art_pavilion())
+    scene_spot(out, flip, 96, r + 124, 85, art_ginkgo())
   }
   if(variant == 2) {
-    scene_spot(out, flip, 44, r + 126, 108, art_house_teal())
-    scene_spot(out, flip, 20, r + 84, 100, art_clock_coin())
-    scene_spot(out, flip, 98, r + 126, 70, art_tree())
+    scene_spot(out, flip, 46, r + 126, 108, art_house_teal())
+    scene_spot(out, flip, 96, r + 126, lampScale, art_streetlamp())
   }
   if(variant == 3) {
-    scene_spot(out, flip, 26, r + 126, 80, art_tree())
-    scene_spot(out, flip, 60, r + 120, 70, art_tree())
-    scene_spot(out, flip, 100, r + 126, 100, art_pot())
+    scene_spot(out, flip, 38, r + 126, 100, art_clock_tower())
+    scene_spot(out, flip, 38, r + 93, 100, art_clock_coin())
+    scene_spot(out, flip, 96, r + 126, 100, art_pot())
   }
   if(variant == 4) {
-    scene_spot(out, flip, 46, r + 126, 108, art_house_blue())
-    scene_spot(out, flip, 96, r + 126, 100, art_bush())
+    scene_spot(out, flip, 32, r + 126, 88, art_ginkgo())
+    scene_spot(out, flip, 84, r + 126, 104, art_house_blue())
   }
 }
 
@@ -149,71 +150,74 @@ scene_market([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] fl
     scene_spot(out, flip, 100, r + 128, 100, art_crate())
   }
   if(variant == 1) {
-    scene_spot(out, flip, 46, r + 126, 108, art_house_teal())
+    scene_spot(out, flip, 48, r + 126, 100, art_steamer_stall())
     scene_spot(out, flip, 100, r + 126, 100, art_pot())
   }
   if(variant == 2) {
     scene_lanterns(out, flip, 8, r + 44, 92, 3)
-    scene_spot(out, flip, 30, r + 128, 100, art_crate())
-    scene_spot(out, flip, 100, r + 126, 100, art_pot())
+    scene_spot(out, flip, 48, r + 126, 104, art_house_teal())
+    scene_spot(out, flip, 100, r + 128, 100, art_crate())
   }
   if(variant == 3) {
     scene_spot(out, flip, 48, r + 126, 100, art_stall_teal())
     scene_spot(out, flip, 100, r + 126, 100, art_pot())
   }
   if(variant == 4) {
-    scene_spot(out, flip, 46, r + 126, 108, art_house_blue())
+    scene_spot(out, flip, 48, r + 126, 100, art_steamer_stall())
     scene_spot(out, flip, 100, r + 128, 100, art_crate())
   }
 }
 
 [effects(heap_alloc)]
 scene_town([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] flip) {
+  [i32] lampScale{if(flip.mirror, then() { -100 }, else() { 100 })}
   if(variant == 0) {
-    scene_spot(out, flip, 46, r + 126, 108, art_house_blue())
-    scene_spot(out, flip, 100, r + 126, 70, art_tree())
+    scene_spot(out, flip, 46, r + 126, 100, art_archway())
+    scene_spot(out, flip, 98, r + 126, lampScale, art_streetlamp())
   }
   if(variant == 1) {
-    scene_spot(out, flip, 30, r + 126, 85, art_tree())
-    scene_spot(out, flip, 84, r + 126, 108, art_house_teal())
+    scene_spot(out, flip, 28, r + 126, 82, art_tree())
+    scene_spot(out, flip, 82, r + 128, 100, art_shophouse())
   }
   if(variant == 2) {
     scene_spot(out, flip, 46, r + 126, 108, art_house_teal())
-    scene_spot(out, flip, 100, r + 128, 100, art_crate())
+    scene_spot(out, flip, 98, r + 126, lampScale, art_streetlamp())
   }
   if(variant == 3) {
-    scene_spot(out, flip, 28, r + 126, 80, art_tree())
-    scene_spot(out, flip, 70, r + 126, 100, art_pot())
-    scene_spot(out, flip, 104, r + 126, 100, art_bush())
+    scene_spot(out, flip, 46, r + 128, 100, art_shophouse())
+    scene_spot(out, flip, 98, r + 126, 100, art_pot())
   }
   if(variant == 4) {
-    scene_spot(out, flip, 46, r + 126, 108, art_house_blue())
-    scene_spot(out, flip, 100, r + 126, 100, art_pot())
+    scene_spot(out, flip, 46, r + 126, 100, art_archway())
+    scene_spot(out, flip, 98, r + 124, 75, art_tree())
   }
 }
 
 [effects(heap_alloc)]
 scene_pass([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] flip) {
   if(variant == 0) {
-    scene_spot_part(out, flip, 46, r + 128, art_mountain(100, 76, true))
-    scene_spot(out, flip, 96, r + 126, 80, art_pine())
+    scene_spot_part(out, flip, 34, r + 124, art_mountain(84, 64, true))
+    scene_spot_part(out, flip, 66, r + 128, art_mountain(92, 80, false))
+    scene_spot(out, flip, 104, r + 126, 78, art_pine())
   }
   if(variant == 1) {
-    scene_spot(out, flip, 48, r + 126, 100, art_pagoda())
-    scene_spot(out, flip, 98, r + 126, 70, art_pine())
+    scene_spot(out, flip, 46, r + 126, 100, art_pagoda())
+    scene_spot(out, flip, 84, r + 58, 46, art_cloud())
+    scene_spot(out, flip, 98, r + 126, 72, art_pine())
   }
   if(variant == 2) {
-    scene_spot_part(out, flip, 44, r + 128, art_mountain(96, 92, false))
+    scene_spot_part(out, flip, 46, r + 128, art_mountain(98, 92, false))
+    scene_spot(out, flip, 24, r + 62, 44, art_cloud())
     scene_spot(out, flip, 98, r + 126, 90, art_pine())
   }
   if(variant == 3) {
-    scene_spot(out, flip, 26, r + 126, 100, art_pine())
-    scene_spot(out, flip, 62, r + 126, 80, art_pine())
-    scene_spot(out, flip, 100, r + 128, 100, art_rock())
+    scene_spot(out, flip, 44, r + 126, 100, art_pavilion())
+    scene_spot(out, flip, 92, r + 126, 88, art_pine())
+    scene_spot(out, flip, 108, r + 128, 90, art_rock())
   }
   if(variant == 4) {
-    scene_spot(out, flip, 46, r + 126, 100, art_pagoda())
-    scene_spot(out, flip, 100, r + 128, 100, art_rock())
+    scene_spot_part(out, flip, 88, r + 124, art_mountain(78, 62, true))
+    scene_spot(out, flip, 44, r + 126, 100, art_pagoda())
   }
 }
 
@@ -248,19 +252,32 @@ scene_margin([Reference<String> mut] out, [StringView] landscape, [i32] row, [i3
 [effects(heap_alloc)]
 scene_strip([Reference<String> mut] out, [StringView] landscape, [i32] row, [i32] r, [SceneSide] flip) {
   [bool] odd{row - (row / 2) * 2 == 1}
-  if(landscape.equals("river-bridge") || landscape.equals("market-street")) {
-    scene_spot(out, flip, 222, r + 131, 100, art_crate())
+  if(landscape.equals("market-street")) {
+    scene_spot(out, flip, 222, r + 131, 100, if(odd, then() { art_pot() }, else() { art_crate() }))
+    return()
+  }
+  if(landscape.equals("river-bridge")) {
+    scene_spot(out, flip, 222, r + 129, 100, if(odd, then() { art_rock() }, else() { art_pot() }))
+    return()
+  }
+  if(landscape.equals("old-town")) {
+    [i32] lampScale{if(flip.mirror, then() { -90 }, else() { 90 })}
+    if(odd) {
+      scene_spot(out, flip, 222, r + 130, lampScale, art_streetlamp())
+    } else {
+      scene_spot(out, flip, 222, r + 130, 100, art_pot())
+    }
     return()
   }
   if(landscape.equals("mountain-pass")) {
-    scene_spot(out, flip, 222, r + 128, 100, art_rock())
+    scene_spot(out, flip, 222, r + 128, 100, if(odd, then() { art_rock() }, else() { art_pine() }))
     return()
   }
   if(landscape.equals("rice-terraces")) {
     scene_spot(out, flip, 222, r + 128, 100, if(odd, then() { art_rock() }, else() { art_bush() }))
     return()
   }
-  scene_spot(out, flip, 222, r + 130, 100, if(odd, then() { art_crate() }, else() { art_bush() }))
+  scene_spot(out, flip, 222, r + 128, 72, if(odd, then() { art_ginkgo() }, else() { art_pot() }))
 }
 
 // The last margin of a region, above its garden wall (the wall's roof is 114 below the row), two parts at most 108 high.
@@ -271,20 +288,21 @@ scene_end([Reference<String> mut] out, [StringView] landscape, [i32] r, [SceneSi
     scene_spot(out, flip, 86, r + 106, 75, art_tree())
   }
   if(landscape.equals("river-bridge")) {
-    scene_lanterns(out, flip, 6, r + 42, 88, 3)
-    scene_spot(out, flip, 80, r + 106, 100, art_pot())
+    scene_spot(out, flip, 54, r + 108, 92, art_pond())
+    scene_spot(out, flip, 98, r + 106, 82, art_willow())
   }
   if(landscape.equals("clock-tower")) {
-    scene_spot(out, flip, 46, r + 108, 108, art_house_teal())
-    scene_spot(out, flip, 100, r + 108, 100, art_pot())
+    scene_spot(out, flip, 44, r + 108, 100, art_pavilion())
+    scene_spot(out, flip, 98, r + 106, 78, art_ginkgo())
   }
   if(landscape.equals("market-street")) {
     scene_spot(out, flip, 46, r + 108, 100, art_stall_red())
     scene_spot(out, flip, 100, r + 108, 100, art_crate())
   }
   if(landscape.equals("old-town")) {
-    scene_spot(out, flip, 46, r + 108, 108, art_house_blue())
-    scene_spot(out, flip, 100, r + 106, 70, art_tree())
+    [i32] lampScale{if(flip.mirror, then() { -100 }, else() { 100 })}
+    scene_spot(out, flip, 46, r + 108, 96, art_shophouse())
+    scene_spot(out, flip, 98, r + 108, lampScale, art_streetlamp())
   }
   if(landscape.equals("mountain-pass")) {
     scene_spot_part(out, flip, 44, r + 108, art_mountain(90, 60, true))
@@ -303,19 +321,25 @@ scene_start([Reference<String> mut] out, [StringView] landscape, [i32] r, [Scene
     }
   }
   if(landscape.equals("river-bridge")) {
-    scene_spot(out, flip, 52, r - 34, 108, art_house_blue())
+    scene_spot(out, flip, 50, r - 34, 88, art_willow())
     if(wide) {
-      scene_spot(out, flip, 100, r - 34, 100, art_crate())
+      scene_spot(out, flip, 96, r - 32, 85, art_pond())
     }
   }
-  if(landscape.equals("clock-tower") || landscape.equals("old-town")) {
-    scene_spot(out, flip, 60, r - 34, 108, art_house_teal())
+  if(landscape.equals("clock-tower")) {
+    scene_spot(out, flip, 56, r - 34, 84, art_ginkgo())
+    if(wide) {
+      scene_spot(out, flip, 20, r - 34, 100, art_pot())
+    }
+  }
+  if(landscape.equals("old-town")) {
+    scene_spot(out, flip, 58, r - 34, 96, art_archway())
     if(wide) {
       scene_spot(out, flip, 20, r - 34, 100, art_pot())
     }
   }
   if(landscape.equals("market-street")) {
-    scene_spot(out, flip, 60, r - 34, 108, art_house_blue())
+    scene_spot(out, flip, 60, r - 34, 100, art_steamer_stall())
     if(wide) {
       scene_spot(out, flip, 22, r - 34, 100, art_crate())
     }
@@ -332,9 +356,10 @@ scene_start([Reference<String> mut] out, [StringView] landscape, [i32] r, [Scene
 [effects(heap_alloc)]
 scene_tail([Reference<String> mut] out, [StringView] landscape, [i32] r, [SceneSide] flip) {
   if(landscape.equals("mountain-pass")) {
-    scene_spot_part(out, flip, 50, r + 118, art_mountain(100, 70, true))
-    scene_spot(out, flip, 20, r + 118, 100, art_pine())
-    scene_spot(out, flip, 120, r + 118, 80, art_pine())
+    scene_spot_part(out, flip, 40, r + 116, art_mountain(92, 66, true))
+    scene_spot_part(out, flip, 78, r + 118, art_mountain(96, 78, false))
+    scene_spot(out, flip, 18, r + 118, 100, art_pine())
+    scene_spot(out, flip, 122, r + 118, 82, art_pine())
     return()
   }
   scene_end(out, landscape, r, flip)
