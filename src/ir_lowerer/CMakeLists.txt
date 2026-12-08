@@ -84,6 +84,7 @@ set(_primestruct_ir_lowerer_sources
   IrLowererOperatorArcHyperbolicHelpers.cpp
   IrLowererKeyValueConstructorRewrite.cpp
   IrLowererMathEmitter.cpp
+  IrLowererPreciseMath.cpp
   IrLowererMathAtan2.cpp
   IrLowererOperatorAngleTrigHelpers.cpp
   IrLowererOperatorExpLogHyperbolicHelpers.cpp

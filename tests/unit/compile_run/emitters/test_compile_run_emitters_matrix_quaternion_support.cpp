@@ -399,7 +399,8 @@ main() {
 )";
   const std::string srcPath = writeTemp("compile_power_log_exe.prime", source);
   const std::string compileCmd = "./primec --emit=vm " + srcPath + " --entry /main";
-  CHECK(runCommand(compileCmd) == 25);
+  // 3 + 3 + 8 + 1 + 8 + 0 + 3 + 3: exact powers and logs convert to the whole numbers they are.
+  CHECK(runCommand(compileCmd) == 29);
 }
 
 TEST_CASE("integer pow negative exponent in C++ emitter") {

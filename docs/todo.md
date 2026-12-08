@@ -143,7 +143,6 @@ of sync with them.
 | TODO-7017 | StepByStep answers HEAD requests with 405 | blocked | hsk1-tutor |
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | ready | hsk1-tutor |
 | TODO-7025 | Semantic validation of the StepByStep app takes about 74 s | ready | semantic-throughput |
-| TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-7033 | A definition with an inferred result that returns a vector field is rejected with `expected array` | ready | vm-structs |
@@ -741,21 +740,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the code page keeps working without JavaScript and the code is still shown only on the page that answers `/sync/new`
   - stop_rule: the QR drawing of the existing link only; no change to the code, its lifetime or the redeem flow.
   - repro: make a sync code on /export: the card shows the code and the link only.
-
-- [~] TODO-6463: The VM's `pow` and `exp` are far off for ordinary arguments
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a6d3b5851e6bdd3fb), 2026-12-08
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (found writing FSRS-6, TODO-6461)
-  - parallel_track: math-accuracy
-  - scope: `/std/math/pow` on the VM is wrong by several percent for ordinary f64 arguments, and `exp` is only good to about 1e-7 relative: `pow(16.0f64, 0.5f64)` is 3.7203 (not 4), `pow(14.826904f64, 0.2629f64)` is 1.9665 (not 2.0317), `pow(14.826904f64, 1.0f64)` is 13.0947 (not 14.8269), `exp(1.8722f64)` is 6.502586 vs 6.502586365. `exp(log(x) * y)` built from the VM's own `exp` and `log` gives 3.999998 for the same 16^0.5, so the pow lowering is the weak part. The spec calls these "fast approximations"; an error of 7% on `pow(16, 0.5)` is not within any tolerance a caller can plan for, and it differs from the C++ emitters, so a program gives different numbers on the VM and in the optcpp deploy build. The HSK 1 tutor works around it with its own `fsrs_exp`, `fsrs_log` and `fsrs_pow` (engine_fsrs.prime). Make `pow` accurate to a few ulp for finite positive bases (or document and diagnose the domain it supports) and tighten `exp`, `log`, `exp2`, `log2` and `log10` to the same bound on the VM and native backends.
-  - acceptance:
-    - the repro prints 4.0 on the VM and matches the C++ baseline within 4 ulp
-    - a conformance test pins `pow` and `exp` over a range of bases and exponents
-    - docs/spec/host-and-core-library.md states the accuracy bound
-  - stop_rule: pow, exp and log accuracy on the VM and native; other math functions get their own leaf.
-  - repro: `import /std/math/*` `[int effects(none)] main() { [f64] r{pow(16.0f64, 0.5f64)}  if(r > 3.999f64 && r < 4.001f64) { return(0) }  return(1) }` with `primevm`: exits 1 (the value is 3.7203).
 
 - [ ] TODO-6932: A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper
   - owner: ai

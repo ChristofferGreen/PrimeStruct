@@ -2854,6 +2854,7 @@ are left unarchived.
 | TODO-6460 | Practising a skill whose checks all need audio ends at once with "Nice work" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6461 | Reviews are scheduled with FSRS-6 instead of a fixed ladder | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6462 | Quick question accepts pinyin with tone numbers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6465 | Words search matches inside topic names | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6466 | Word groups load from course data and the course check enforces their building order | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

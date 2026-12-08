@@ -2,6 +2,9 @@
 
 #include "primec/ir_lowerer/IrLowererHelpers.h"
 #include "IrLowererMathEmitter.h"
+#include "IrLowererPreciseMath.h"
+
+#include <utility>
 
 namespace primec::ir_lowerer {
 
@@ -36,58 +39,27 @@ emitPowAbsSignOperatorExpr(const Expr &expr,
     }
 
     if (powKind == LocalInfo::ValueKind::Float32 || powKind == LocalInfo::ValueKind::Float64) {
-      fe.useFloatKind(powKind);
-      int32_t tempBase = allocTempLocal();
-      int32_t tempExponent = allocTempLocal();
-      int32_t tempOut = allocTempLocal();
-      int32_t tempLog = allocTempLocal();
-      int32_t tempMul = allocTempLocal();
-
-      if (!emitExpr(expr.args()[0], localsIn)) {
-        return OperatorPowAbsSignEmitResult::Error;
+      // Computed in f64 (docs/spec/host-and-core-library.md, accuracy); an f32 pow narrows once at the end.
+      const bool isF32 = powKind == LocalInfo::ValueKind::Float32;
+      MathEmitter f64(LocalInfo::ValueKind::Float64, instructions);
+      const int32_t tempBase = allocTempLocal();
+      const int32_t tempExponent = allocTempLocal();
+      const int32_t tempOut = allocTempLocal();
+      for (const auto &[arg, local] :
+           {std::pair{&expr.args()[0], tempBase}, std::pair{&expr.args()[1], tempExponent}}) {
+        if (!emitExpr(*arg, localsIn)) {
+          return OperatorPowAbsSignEmitResult::Error;
+        }
+        if (isF32) {
+          instructions.push_back({IrOpcode::ConvertF32ToF64, 0});
+        }
+        f64.store(local);
       }
-      fe.store(tempBase);
-      if (!emitExpr(expr.args()[1], localsIn)) {
-        return OperatorPowAbsSignEmitResult::Error;
+      emitPrecisePow(f64, allocTempLocal, tempBase, tempExponent, tempOut);
+      f64.load(tempOut);
+      if (isF32) {
+        instructions.push_back({IrOpcode::ConvertF64ToF32, 0});
       }
-      fe.store(tempExponent);
-
-      fe.load(tempBase).push(0.0).cmpLt();
-      size_t jumpIfNotNegative = fe.jumpIfZero();
-      fe.push(0.0).push(0.0).div().store(tempOut);
-      size_t jumpToEndNegative = fe.jump();
-
-      fe.patch(jumpIfNotNegative);
-
-      fe.load(tempBase).push(0.0).cmpEq();
-      size_t jumpIfNotZeroBase = fe.jumpIfZero();
-
-      fe.load(tempExponent).push(0.0).cmpEq();
-      size_t jumpIfExpNotZero = fe.jumpIfZero();
-      fe.push(1.0).store(tempOut);
-      size_t jumpToEndZeroExp = fe.jump();
-
-      fe.patch(jumpIfExpNotZero);
-      fe.load(tempExponent).push(0.0).cmpLt();
-      size_t jumpIfExpPositive = fe.jumpIfZero();
-      fe.push(1.0).push(0.0).div().store(tempOut);
-      size_t jumpToEndNegExp = fe.jump();
-
-      fe.patch(jumpIfExpPositive);
-      fe.push(0.0).store(tempOut);
-      size_t jumpToEndZeroBase = fe.jump();
-
-      fe.patch(jumpIfNotZeroBase);
-
-      emitLogSeries(fe, allocTempLocal, tempBase, tempLog);
-      fe.load(tempExponent).load(tempLog).mul().store(tempMul);
-      emitExpSeries(fe, allocTempLocal, tempMul, tempOut);
-
-      fe.patch(jumpToEndNegative);
-      fe.patch(jumpToEndZeroExp);
-      fe.patch(jumpToEndNegExp);
-      fe.patch(jumpToEndZeroBase);
-      fe.load(tempOut);
       return OperatorPowAbsSignEmitResult::Handled;
     }
 

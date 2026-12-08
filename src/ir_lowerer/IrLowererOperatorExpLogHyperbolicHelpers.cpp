@@ -2,6 +2,7 @@
 
 #include "primec/ir_lowerer/IrLowererHelpers.h"
 #include "IrLowererMathEmitter.h"
+#include "IrLowererPreciseMath.h"
 
 namespace primec::ir_lowerer {
 
@@ -23,38 +24,39 @@ emitExpOperatorExpr(const Expr &expr,
   if (!checkUnaryFloatArgument(expr, expName, inferExprKind, localsIn, argKind, error)) {
     return OperatorArcHyperbolicEmitResult::Error;
   }
-  fe.useFloatKind(argKind);
-  int32_t tempX = allocTempLocal();
-  int32_t tempTerm = allocTempLocal();
-  int32_t tempSum = allocTempLocal();
-  int32_t tempIter = allocTempLocal();
-
   if (!emitExpr(expr.args().front(), localsIn)) {
     return OperatorArcHyperbolicEmitResult::Error;
   }
-  fe.store(tempX);
-
-  if (expName == "exp2") {
-    fe.load(tempX).push(0.69314718055994530942).mul().store(tempX);
+  // The argument is widened to f64, and an f32 result narrowed once at the end.
+  const bool isF32 = argKind == LocalInfo::ValueKind::Float32;
+  if (isF32) {
+    instructions.push_back({IrOpcode::ConvertF32ToF64, 0});
   }
-
-  fe.push(1.0).store(tempTerm).push(1.0).store(tempSum).pushI32(1).store(tempIter);
-
-  const int32_t iterations = (argKind == LocalInfo::ValueKind::Float64) ? 12 : 10;
-  const size_t loopStart = fe.here();
-  fe.load(tempIter).pushI32(static_cast<uint64_t>(iterations + 1)).op(IrOpcode::CmpLtI32);
-  size_t jumpEndLoop = fe.jumpIfZero();
-
-  fe.load(tempTerm).load(tempX).mul().store(tempTerm);
-
-  fe.load(tempTerm).load(tempIter).fromI32().div().store(tempTerm);
-
-  fe.load(tempSum).load(tempTerm).add().store(tempSum);
-
-  fe.load(tempIter).pushI32(1).op(IrOpcode::AddI32).store(tempIter).jumpTo(loopStart);
-
-  fe.patch(jumpEndLoop);
-  fe.load(tempSum);
+  MathEmitter f64(LocalInfo::ValueKind::Float64, instructions);
+  const int32_t tempX = allocTempLocal();
+  const int32_t tempLo = allocTempLocal();
+  const int32_t tempOut = allocTempLocal();
+  f64.store(tempX).push(0.0).store(tempLo);
+  if (expName == "exp2") {
+    // x ln 2 as an exact product plus the part of ln 2 past f64.
+    const int32_t tempLn2 = allocTempLocal();
+    const int32_t tempHi = allocTempLocal();
+    f64.push(0.69314718055994528623).store(tempLn2);
+    f64.load(tempX).load(tempX).sub().push(0.0).cmpEq();
+    const size_t notFinite = f64.jumpIfZero();
+    emitTwoProduct(f64, allocTempLocal, tempX, tempLn2, tempHi, tempLo);
+    f64.load(tempLo).load(tempX).push(2.31904681384629955842e-17).mul().add().store(tempLo);
+    f64.load(tempHi).store(tempX);
+    const size_t joined = f64.jump();
+    f64.patch(notFinite);
+    f64.load(tempX).load(tempLn2).mul().store(tempX);
+    f64.patch(joined);
+  }
+  emitPreciseExp(f64, allocTempLocal, tempX, tempLo, tempOut);
+  f64.load(tempOut);
+  if (isF32) {
+    instructions.push_back({IrOpcode::ConvertF64ToF32, 0});
+  }
   return OperatorArcHyperbolicEmitResult::Handled;
 }
 
@@ -76,87 +78,43 @@ emitLogOperatorExpr(const Expr &expr,
   if (!checkUnaryFloatArgument(expr, logName, inferExprKind, localsIn, argKind, error)) {
     return OperatorArcHyperbolicEmitResult::Error;
   }
-  fe.useFloatKind(argKind);
-  int32_t tempX = allocTempLocal();
-  int32_t tempZ = allocTempLocal();
-  int32_t tempZ2 = allocTempLocal();
-  int32_t tempTerm = allocTempLocal();
-  int32_t tempSum = allocTempLocal();
-  int32_t tempOut = allocTempLocal();
-  int32_t tempK = allocTempLocal();
-
   if (!emitExpr(expr.args().front(), localsIn)) {
     return OperatorArcHyperbolicEmitResult::Error;
   }
-  fe.store(tempX);
-
-  fe.load(tempX).push(0.0).cmpLt();
-  size_t jumpIfNotNegative = fe.jumpIfZero();
-  fe.push(0.0).push(0.0).div().store(tempOut);
-  size_t jumpToEnd = fe.jump();
-
-  fe.patch(jumpIfNotNegative);
-
-  fe.load(tempX).push(0.0).cmpEq();
-  size_t jumpIfNotZero = fe.jumpIfZero();
-  fe.push(-1.0).push(0.0).div().store(tempOut);
-  size_t jumpToEndZero = fe.jump();
-
-  fe.patch(jumpIfNotZero);
-
-  fe.push(0.0).store(tempK);
-
-  const size_t reduceHighStart = fe.here();
-  fe.push(2.0).load(tempX).cmpLt();
-  size_t jumpAfterHigh = fe.jumpIfZero();
-  fe.load(tempX).push(2.0).div().store(tempX).load(tempK).push(1.0).add().store(tempK).jumpTo(
-      reduceHighStart);
-  fe.patch(jumpAfterHigh);
-
-  const size_t reduceLowStart = fe.here();
-  fe.load(tempX).push(0.5).cmpLt();
-  size_t jumpAfterLow = fe.jumpIfZero();
-  fe.load(tempX).push(2.0).mul().store(tempX).load(tempK).push(1.0).sub().store(tempK).jumpTo(
-      reduceLowStart);
-  fe.patch(jumpAfterLow);
-
-  fe.load(tempX).push(1.0).sub().load(tempX).push(1.0).add().div().store(tempZ);
-
-  fe.load(tempZ).load(tempZ).mul().store(tempZ2);
-
-  fe.load(tempZ).store(tempTerm).load(tempZ).store(tempSum);
-
-  auto appendSeries = [&](double divisor) {
-    fe.load(tempTerm)
-        .load(tempZ2)
-        .mul()
-        .store(tempTerm)
-        .load(tempSum)
-        .load(tempTerm)
-        .push(1.0 / divisor)
-        .mul()
-        .add()
-        .store(tempSum);
-  };
-
-  appendSeries(3.0);
-  appendSeries(5.0);
-  appendSeries(7.0);
-  appendSeries(9.0);
-
-  fe.load(tempSum).push(2.0).mul().store(tempOut);
-
-  fe.load(tempOut).load(tempK).push(0.69314718055994530942).mul().add().store(tempOut);
-
-  if (logName == "log2") {
-    fe.load(tempOut).push(0.69314718055994530942).div().store(tempOut);
-  } else if (logName == "log10") {
-    fe.load(tempOut).push(2.30258509299404568402).div().store(tempOut);
+  const bool isF32 = argKind == LocalInfo::ValueKind::Float32;
+  if (isF32) {
+    instructions.push_back({IrOpcode::ConvertF32ToF64, 0});
   }
-
-  fe.patch(jumpToEnd);
-  fe.patch(jumpToEndZero);
-  fe.load(tempOut);
+  MathEmitter f64(LocalInfo::ValueKind::Float64, instructions);
+  const int32_t tempX = allocTempLocal();
+  const int32_t tempHi = allocTempLocal();
+  const int32_t tempLo = allocTempLocal();
+  const int32_t tempOut = allocTempLocal();
+  f64.store(tempX);
+  emitPreciseLog(f64, allocTempLocal, tempX, tempHi, tempLo);
+  if (logName == "log2") {
+    emitScaledSum(f64,
+                  allocTempLocal,
+                  tempHi,
+                  tempLo,
+                  1.44269504088896338700e+00,
+                  2.03552737409310331e-17,
+                  tempOut);
+  } else if (logName == "log10") {
+    emitScaledSum(f64,
+                  allocTempLocal,
+                  tempHi,
+                  tempLo,
+                  4.34294481903251816668e-01,
+                  1.09831965021676510e-17,
+                  tempOut);
+  } else {
+    f64.load(tempHi).load(tempLo).add().store(tempOut);
+  }
+  f64.load(tempOut);
+  if (isF32) {
+    instructions.push_back({IrOpcode::ConvertF64ToF32, 0});
+  }
   return OperatorArcHyperbolicEmitResult::Handled;
 }
 

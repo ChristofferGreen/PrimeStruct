@@ -118,7 +118,14 @@ main() {
     helper functions of the module (slower); x86_64 native (its FMA3 form is not landed) still rounds twice. See
     docs/spec/vm-design.md, Fused multiply-add.
   - **Predicates:** `/std/math/is_nan`, `/std/math/is_inf`, `/std/math/is_finite`.
-  - **Backend limits (current):** VM/native math uses fast approximations and is validated against the C++/exe baseline
+  - **Accuracy of pow/exp/log:** on f64, `pow`, `exp`, `exp2`, `log`, `log2` and `log10` are within 4 ulp of the C
+    library on every backend for finite results; the VM and native backends compute them in double-double arithmetic
+    with range reduction (`pow(16.0f64, 0.5f64)` is 4 exactly). On f32 they are computed in f64 and rounded once.
+    `pow` follows C for special operands: `pow(x, 0)` and `pow(1, y)` are 1, a negative base takes a whole exponent
+    (`pow(-2.0f64, 3.0f64)` is `-8`) and gives NaN for any other, and a zero base gives 0, or +inf for a negative
+    exponent. Overflow gives +inf and underflow 0. Conformance:
+    tests/unit/program_matrix/test_program_matrix_math_accuracy.cpp.
+  - **Backend limits (current):** other VM/native math uses fast approximations and is validated against the C++/exe baseline
     within tolerances. Large-magnitude trig/log/exp inputs are only required to stay finite and within basic range
     bounds (e.g., `|sin(x)| <= 1`), and may diverge from the C++/exe baseline. Conformance tests use tolerance or range
     checks for these cases. Float matrix/quaternion reference suites currently use an absolute `1e-4` tolerance policy.
