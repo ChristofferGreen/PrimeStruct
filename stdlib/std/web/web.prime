@@ -449,23 +449,38 @@ namespace web {
         return()
       }
       [bool mut] pathMatched{viewsMatchPath<State>(this.views, path)}
+      [i32 mut] headIndex{-1}
       [i32 mut] index{0i32}
       while(index < this.routes.count()) {
         [StringView] pattern{this.routes[index].pattern.view()}
-        [StringView] method{this.routes[index].method.view()}
         if(routeMatches(pattern, path)) {
-          if(request.method.equals(method)) {
-            [Request mut] routed{request}
-            routed.route = this.routes[index].pattern.view()
-            this.routes[index].handler(location(this.state), routed, response)
-            this.answerFragment(request, response)
+          [i32] fit{routeMethodMatch(this.routes[index].method.view(), request.method)}
+          if(fit == 2) {
+            this.callRoute(index, request, response)
             return()
+          }
+          if(fit == 1 && headIndex < 0) {
+            headIndex = index
           }
           pathMatched = true
         }
         index = index + 1i32
       }
+      if(headIndex >= 0) {
+        this.callRoute(headIndex, request, response)
+        return()
+      }
       response.status = if(pathMatched, then() { 405i32 }, else() { 404i32 })
+    }
+
+    // Calls route `index` with the state and `request`, its `route` set to the route's pattern, and answers with the
+    // fragment when the request asks for one.
+    [mut effects(heap_alloc)]
+    callRoute([i32] index, [Request] request, [Reference<Response>] response) {
+      [Request mut] routed{request}
+      routed.route = this.routes[index].pattern.view()
+      this.routes[index].handler(location(this.state), routed, response)
+      this.answerFragment(request, response)
     }
 
     // A POST to "/_on/<id>/<event>" calls the handler of that event of control `id` with the state and the event, then
@@ -592,8 +607,7 @@ namespace web {
       response.status = 404i32
       return()
     }
-    [bool] got{request.method.equalsText("GET")}
-    if(!got) {
+    if(!readsResource(request)) {
       response.status = 405i32
       return()
     }

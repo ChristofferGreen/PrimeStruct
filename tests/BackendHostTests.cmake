@@ -95,7 +95,7 @@ primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_cal
 add_test(
   NAME PrimeStruct_http
   COMMAND ${testCommand})
-# (6 cases, 8 s alone, 5 s of it the fixture's one optexe build, which is a case of its own.)
+# (7 cases, 8 s alone, 5 s of it the fixture's one optexe build, which is a case of its own.)
 primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
           "--test-suite=primestruct.backend.http"
           "--test-case=*serveWorkers*"
@@ -107,8 +107,8 @@ set_tests_properties(PrimeStruct_http_workers
                      PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
 set_tests_properties(PrimeStruct_http
                      PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
-# (11 cases, 135 s in a loaded gate: shards of two.)
-primestructAddDoctestShards(PrimeStruct_http_optexe PrimeStruct_cpp_host_call_tests 11 2 900
+# (12 cases, 135 s in a loaded gate: shards of two.)
+primestructAddDoctestShards(PrimeStruct_http_optexe PrimeStruct_cpp_host_call_tests 12 2 900
                             "--test-suite=primestruct.backend.http"
                             "--test-case=*through optexe*")
 primestructWatchedCommand(testCommand 1200 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>

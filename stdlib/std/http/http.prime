@@ -786,6 +786,13 @@ namespace http {
     // the body.
     [return<String> effects(heap_alloc)]
     serializeConnection([bool] keepAlive) {
+      return(this.serializeReply(keepAlive, true))
+    }
+
+    // `serializeConnection(keepAlive)`, without the body bytes when `withBody` is false: the answer to a HEAD, whose
+    // head (`Content-Length` included) is that of the GET.
+    [return<String> effects(heap_alloc)]
+    serializeReply([bool] keepAlive, [bool] withBody) {
       [String mut] out{String{}}
       append_status_line(out, this.status)
       out.appendBytes(this.headerLines.data, this.headerLines.count())
@@ -800,7 +807,7 @@ namespace http {
       } else {
         out.append("Connection: close\r\n\r\n")
       }
-      if(!bodyless) {
+      if(!bodyless && withBody) {
         out.appendBytes(this.body.data, this.body.count())
       }
       return(out)
@@ -1039,27 +1046,61 @@ namespace http {
       this.route("DELETE", pattern, handler)
     }
 
-    // Dispatches one request.
+    // Dispatches one request. A HEAD that no HEAD route matches is answered by the first GET route of its path.
     [mut effects(heap_alloc)]
     call([Request] request, [Reference<Response>] response) {
       [bool mut] pathMatched{false}
+      [i32 mut] headIndex{-1}
       [i32 mut] index{0i32}
       while(index < this.routes.count()) {
         [StringView] pattern{this.routes[index].pattern.view()}
-        [StringView] method{this.routes[index].method.view()}
         if(pattern_matches(pattern, request.path)) {
-          if(request.method.equals(method)) {
-            [Request mut] routed{request}
-            routed.route = this.routes[index].pattern.view()
-            this.routes[index].handler(routed, response)
+          [i32] fit{routeMethodMatch(this.routes[index].method.view(), request.method)}
+          if(fit == 2) {
+            this.callRoute(index, request, response)
             return()
+          }
+          if(fit == 1 && headIndex < 0) {
+            headIndex = index
           }
           pathMatched = true
         }
         index = index + 1i32
       }
+      if(headIndex >= 0) {
+        this.callRoute(headIndex, request, response)
+        return()
+      }
       response.status = if(pathMatched, then() { 405i32 }, else() { 404i32 })
     }
+
+    // Calls route `index` with `request`, its `route` set to the route's pattern.
+    [mut effects(heap_alloc)]
+    callRoute([i32] index, [Request] request, [Reference<Response>] response) {
+      [Request mut] routed{request}
+      routed.route = this.routes[index].pattern.view()
+      this.routes[index].handler(routed, response)
+    }
+  }
+
+  // How a route registered for `routeMethod` answers a request whose method is `requestMethod`: 2 when the methods
+  // are the same, 1 when the request is a HEAD and the route a GET (a HEAD is answered as the GET without the body,
+  // RFC 9110 section 9.3.2), 0 otherwise.
+  [public i32 effects(none)]
+  routeMethodMatch([StringView] routeMethod, [StringView] requestMethod) {
+    if(requestMethod.equals(routeMethod)) {
+      return(2)
+    }
+    if(requestMethod.equalsText("HEAD") && routeMethod.equalsText("GET")) {
+      return(1)
+    }
+    return(0)
+  }
+
+  // Whether `request` reads a resource: a GET, or a HEAD, which is answered as the GET without the body.
+  [public bool effects(none)]
+  readsResource([Request] request) {
+    return(request.method.equalsText("GET") || request.method.equalsText("HEAD"))
   }
 
   // The type of a route's handler when the app has state: `RequestHandler` that also takes the state first
@@ -1081,18 +1122,18 @@ namespace http {
   [public alias<Function<void, State, Request, Reference<Response>>> effects(none)]
   StateViewHandler<State>() {}
 
-  // One view of an AppRouter or a WebApp: a pattern and the read-only handler it calls. A view answers GET.
+  // One view of an AppRouter or a WebApp: a pattern and the read-only handler it calls. A view answers GET and HEAD.
   [public struct]
   AppView<State>() {
     [public LiteralText] pattern{LiteralText{}}
     [public StateViewHandler<State> mut] handler
   }
 
-  // The index of the view of `views` that answers `request` (a GET whose path matches the view's pattern), or -1.
+  // The index of the view of `views` that answers `request` (a GET or a HEAD whose path matches the view's pattern), or
+  // -1.
   [public return<i32> effects(none)]
   viewIndex<State>([vector<AppView<State>>] views, [Request] request) {
-    [bool] got{request.method.equalsText("GET")}
-    if(!got) {
+    if(!readsResource(request)) {
       return(-1i32)
     }
     for([i32 mut] index{0i32}; index < views.count(); ++index) {
@@ -1207,22 +1248,36 @@ namespace http {
         return()
       }
       [bool mut] pathMatched{viewsMatchPath<State>(this.views, request.path)}
+      [i32 mut] headIndex{-1}
       [i32 mut] index{0i32}
       while(index < this.routes.count()) {
         [StringView] pattern{this.routes[index].pattern.view()}
-        [StringView] method{this.routes[index].method.view()}
         if(pattern_matches(pattern, request.path)) {
-          if(request.method.equals(method)) {
-            [Request mut] routed{request}
-            routed.route = this.routes[index].pattern.view()
-            this.routes[index].handler(location(this.state), routed, response)
+          [i32] fit{routeMethodMatch(this.routes[index].method.view(), request.method)}
+          if(fit == 2) {
+            this.callRoute(index, request, response)
             return()
+          }
+          if(fit == 1 && headIndex < 0) {
+            headIndex = index
           }
           pathMatched = true
         }
         index = index + 1i32
       }
+      if(headIndex >= 0) {
+        this.callRoute(headIndex, request, response)
+        return()
+      }
       response.status = if(pathMatched, then() { 405i32 }, else() { 404i32 })
+    }
+
+    // Calls route `index` with the state and `request`, its `route` set to the route's pattern.
+    [mut effects(heap_alloc)]
+    callRoute([i32] index, [Request] request, [Reference<Response>] response) {
+      [Request mut] routed{request}
+      routed.route = this.routes[index].pattern.view()
+      this.routes[index].handler(location(this.state), routed, response)
     }
   }
 

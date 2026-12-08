@@ -1,0 +1,96 @@
+// /std/http HEAD requests (tests/unit/backend_host/test_http.cpp): a HEAD is answered as the GET of the same path, by
+// a view (under the read lock: `readsOnly` is true) or a `get` route, and serialized without the body but with the GET's
+// `Content-Length`. A path only `post` serves is still 405 for a HEAD, an unknown path 404, and a HEAD route of its own
+// wins over the GET. The exit code is the number of the first case that failed, or 0.
+import /std/http/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Notes() {
+  [i32 mut] posts{0}
+}
+
+[effects(heap_alloc)]
+show_notes([Notes] notes, [Request] request, [Reference<Response>] response) {
+  response.text("all notes", "text/plain")
+}
+
+[effects(heap_alloc)]
+show_page([Reference<Notes>] notes, [Request] request, [Reference<Response>] response) {
+  response.text("page", "text/plain")
+}
+
+[effects(heap_alloc)]
+add_note([Reference<Notes>] notes, [Request] request, [Reference<Response>] response) {
+  notes.posts = notes.posts + 1
+  response.redirect("/notes")
+}
+
+// Answers `text` with `handler` and checks the status, the body the handler wrote, and the bytes sent for it.
+[bool effects(heap_alloc)]
+answers<Handler>([Handler mut] handler, [string] text, [i32] status, [string] body, [string] sent) {
+  [String] request_text{stringFrom(text)}
+  [Request] request{parseRequest(request_text.view(), 64)}
+  [Response mut] response{Response{}}
+  handler(request, location(response))
+  [String] bytes{response.serializeReply(true, !request.method.equalsText("HEAD"))}
+  return(response.status == status && response.body.view().equalsText(body) && bytes.view().equalsText(sent))
+}
+
+[bool effects(heap_alloc)]
+reads_only<Handler>([Handler] handler, [string] text) {
+  [String] request_text{stringFrom(text)}
+  [Request] request{parseRequest(request_text.view(), 64)}
+  return(readsOnly(handler, request))
+}
+
+[int effects(heap_alloc)]
+main() {
+  [AppRouter<Notes> mut] app{AppRouter<Notes>{[state] Notes{}}}
+  app.view("/notes", show_notes)
+  app.get("/page", show_page)
+  app.post("/notes/add", add_note)
+  if(!answers(app, "HEAD /notes HTTP/1.1\r\n\r\n", 200, "all notes",
+              "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 9\r\nConnection: keep-alive\r\n\r\n")) {
+    return(1)
+  }
+  if(!answers(app, "GET /notes HTTP/1.1\r\n\r\n", 200, "all notes",
+              "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 9\r\nConnection: keep-alive\r\n\r\nall notes")) {
+    return(2)
+  }
+  if(!reads_only(app, "HEAD /notes HTTP/1.1\r\n\r\n") || reads_only(app, "HEAD /page HTTP/1.1\r\n\r\n")) {
+    return(3)
+  }
+  if(!answers(app, "HEAD /page HTTP/1.1\r\n\r\n", 200, "page",
+              "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 4\r\nConnection: keep-alive\r\n\r\n")) {
+    return(4)
+  }
+  if(!answers(app, "HEAD /notes/add HTTP/1.1\r\n\r\n", 405, "",
+              "HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: keep-alive\r\n\r\n")) {
+    return(5)
+  }
+  if(!answers(app, "HEAD /missing HTTP/1.1\r\n\r\n", 404, "",
+              "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: keep-alive\r\n\r\n")) {
+    return(6)
+  }
+  if(app.state.posts != 0) {
+    return(7)
+  }
+  [Router mut] router{Router{}}
+  router.get("/r", []([Request] request, [Reference<Response>] response) { response.text("get", "text/plain") })
+  router.route("HEAD", "/h", []([Request] request, [Reference<Response>] response) { response.status = 204 })
+  router.get("/h", []([Request] request, [Reference<Response>] response) { response.text("get", "text/plain") })
+  if(!answers(router, "HEAD /r HTTP/1.1\r\n\r\n", 200, "get",
+              "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 3\r\nConnection: keep-alive\r\n\r\n")) {
+    return(8)
+  }
+  if(!answers(router, "HEAD /h HTTP/1.1\r\n\r\n", 204, "", "HTTP/1.1 204 No Content\r\nConnection: keep-alive\r\n\r\n")) {
+    return(9)
+  }
+  if(!answers(router, "POST /r HTTP/1.1\r\n\r\n", 405, "",
+              "HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: keep-alive\r\n\r\n")) {
+    return(10)
+  }
+  return(0)
+}

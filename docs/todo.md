@@ -138,7 +138,6 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
-| TODO-7020 | `/std/http` answers HEAD on a GET route or view with 405 | ready | http-server |
 | TODO-7017 | StepByStep answers HEAD requests with 405 | blocked | hsk1-tutor |
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | ready | hsk1-tutor |
 | TODO-7025 | Semantic validation of the StepByStep app takes about 74 s | ready | semantic-throughput |
@@ -600,21 +599,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the cost of these CTest entries only; no new checks.
   - repro: run `./scripts/compile.sh --release` and read the times of `PrimeStruct_hsk1_native_build` and `PrimeStruct_hsk1_routes` in `build-release/Testing/Temporary/LastTest.log`.
   - notes: 2026-12-08 (sbs-c, 9118f6921 and 15a121fb9): the cost is the compiler, not the test layout. Measured alone: `primec --emit=optcpp` of main.prime 104 s (semantic validation about 74 s, IR passes about 1 s, `-O0`/`-O1`/`-O2` the same) and `clang++ -O0` of its 120 MB of C++ 76 s; engine_check_native 48 s plus 12 s; course_check_native 11 s plus 7 s. Nothing was built twice. Landed: course_check_native.prime is gone (engine_check_native runs the same `load_valid_course` and exits 101 with every problem, so the course entry runs it on the broken copies); `hsk1_watched.build_program` stamps primec by content and skips clang++ while the emitted C++ and shims are unchanged (alone, warm: build 62 s instead of 87 s, routes 127 s instead of 203 s); the beat counts the CPU time of clang's `-cc1` child (TODO-7026). clang++ flags gave nothing (front end about half; no unwind tables slower). Full gates with cold builds at load 40 to 120: native_build 252 s and 386 s, routes 590 s (killed, TODO-7026) and 975 s. The 200 s target needs TODO-7025 (semantic validation time) and TODO-6427 (C++ size); left open for them.
-
-- [~] TODO-7020: `/std/http` answers HEAD on a GET route or view with 405
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-af0ba72162014fe16), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: HTTP server (found by TODO-7017, StepByStep)
-  - parallel_track: http-server
-  - scope: `viewIndex` (stdlib/std/http/http.prime) matches a view only for `GET`, and `Router.call` / `AppRouter.call` / `WebApp.call` match a route's method exactly, so a `HEAD` request on a path that only GET serves is answered `405 Method Not Allowed`; and `Response.serializeConnection` always writes the body, so the server could not answer HEAD correctly even if a route matched. RFC 9110 section 9.3.2: HEAD is answered as GET with the same status and headers (including `Content-Length` of the GET body) and no body. Make a HEAD request match the GET routes and views (under the read lock for a view, as `readsOnly` does for GET), and have `serve` / `serveWorkers` send the head without the body for a HEAD request while keeping `Content-Length`; keep-alive must still work after a HEAD.
-  - acceptance:
-    - a test program with an `AppRouter` view and a `get` route answers `HEAD` on both with the GET status and headers and no body bytes, and a following request on the same keep-alive connection is answered correctly
-    - `HEAD` on a path that only `post` serves is still 405, and an unknown path 404
-    - a HEAD on a view still runs under the read lock (`readsOnly` is true for it)
-  - stop_rule: HEAD for GET routes and views in `/std/http`; no other methods, no change to GET handling.
-  - repro: start any `serveWorkers` app with a view on `/` (examples/apps/hsk1_tutor built per deploy/README.md, or `todo_web`) and run `curl -sI http://127.0.0.1:$PORT/`: it prints `HTTP/1.1 405 Method Not Allowed` while `curl -s -D - -o /dev/null` on the same path prints `200 OK`.
 
 - [ ] TODO-7025: Semantic validation of the StepByStep app takes about 74 s
   - owner: ai

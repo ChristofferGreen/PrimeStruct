@@ -918,7 +918,9 @@ no chunked encoding and no TLS; `Connection: keep-alive` and `close` are honored
   `serialize()` gives the bytes to send: the status line with its reason phrase (`reasonPhrase(code)`, empty for codes
   it does not know), the header lines, `Content-Length`, `Connection: close`, a blank line and the body.
   `serializeConnection(true)` says `Connection: keep-alive` instead, for a connection that stays open (the
-  `Content-Length` is what lets the client find the end of the body). Statuses 1xx,
+  `Content-Length` is what lets the client find the end of the body). `serializeReply(keepAlive, withBody)` is
+  `serializeConnection(keepAlive)`, without the body bytes when `withBody` is false: `serve` and `serveWorkers` answer a
+  `HEAD` request this way, so its head, `Content-Length` included, is the GET's. Statuses 1xx,
   204 and 304 get neither a `Content-Length` nor a body. `request.allowsReuse()` says whether the client allows
   another request on the connection: HTTP/1.1 does unless `Connection` lists `close`, HTTP/1.0 only when it lists
   `keep-alive`. `statusResponse(code)` is the bare answer to a rejected
@@ -932,8 +934,11 @@ no chunked encoding and no TLS; `Connection: keep-alive` and `close` are honored
   `get(pattern, handler)`, `post`, `put`, `delete` or `route(method, pattern, handler)`; the handler is a lambda, a
   struct with `call` or a named definition, converted to the `Function` where it is passed. `call(request,
   response)` runs the first route that matches, in the order the routes were added, so a literal `/todos/new` listed
-  before `/todos/:id` wins for that path. When none matches, the status is 405 if some route matches the path under
-  another method, and 404 otherwise. `Router` has a `call` method, so it can be passed wherever a handler is
+  before `/todos/:id` wins for that path. A `HEAD` request that no `HEAD` route of its path matches runs the first
+  `get` route of the path, and the server sends the answer without its body (RFC 9110 section 9.3.2);
+  `routeMethodMatch(routeMethod, requestMethod)` is that rule (2 for the same method, 1 for a HEAD on a GET route, 0
+  otherwise) and `readsResource(request)` is true for a GET or a HEAD. When none matches, the status is 405 if some
+  route matches the path under another method, and 404 otherwise, for a HEAD too. `Router` has a `call` method, so it can be passed wherever a handler is
   expected, such as `serve`, middleware or a generic parameter.
 
   `request.pathParam(name)` is the request path's segment at the place of the `:name` segment, a `StringView` into the
@@ -966,7 +971,8 @@ no chunked encoding and no TLS; `Connection: keep-alive` and `close` are honored
   the same patterns, 404 and 405, `pathParam`), and `AppRouter` has the same `call(request, response)`, so it is
   passed to `serve` or middleware as it is: `serve(withRequestLog(app), config)`.
 
-  `app.view(pattern, handler)` registers a read-only GET route: the handler is a `StateViewHandler<State>`, the alias of
+  `app.view(pattern, handler)` registers a read-only GET route, which answers HEAD as well (`readsOnly` is true for
+  both, so `serveWorkers` runs a HEAD on a view under the read lock): the handler is a `StateViewHandler<State>`, the alias of
   `Function<void, State, Request, Reference<Response>>`, so the state comes in as `[State] state`, a read-only
   borrow, not a `Reference<State>`. A request that a view matches is answered by the view before the `get` and other
   routes are tried (so a view wins over a `get` of the same pattern); a path that only a view has answers 405 to

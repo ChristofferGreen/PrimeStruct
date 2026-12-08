@@ -468,7 +468,7 @@ namespace server {
         response.clear()
         handler(request, location(response))
         finish_response(response, config)
-        [String] bytes{response.serializeConnection(keep)}
+        [String] bytes{response.serializeReply(keep, !request.method.equalsText("HEAD"))}
         send_text(connection, session, bytes, config.writeTimeoutMs)
         if(keep) {
           table.served[slot] = table.served[slot] + 1i32
@@ -845,7 +845,7 @@ namespace server {
           app.write(answer)
         }
         finish_response(response, config)
-        [String] bytes{response.serializeConnection(keep)}
+        [String] bytes{response.serializeReply(keep, !request.method.equalsText("HEAD"))}
         send_text(connection, session, bytes, config.writeTimeoutMs)
         if(keep) {
           return(slot_done(job, 1i32, 0i32, session, 0i32, job.served + 1i32))

@@ -310,6 +310,20 @@ TEST_CASE("an AppRouter passes its state to every route through optexe") {
                 "app_router case " << failed << " failed (tests/fixtures/http/app_router.prime)");
 }
 
+TEST_CASE("HEAD is answered by the GET view or route without the body on the VM") {
+  const int failed = runOnVm("head_requests");
+  CHECK_MESSAGE(failed == 0,
+                "head_requests case " << failed
+                                      << " failed (tests/fixtures/http/head_requests.prime)");
+}
+
+TEST_CASE("HEAD is answered by the GET view or route without the body through optexe") {
+  const int failed = runThroughOptexe("head_requests");
+  CHECK_MESSAGE(failed == 0,
+                "head_requests case " << failed
+                                      << " failed (tests/fixtures/http/head_requests.prime)");
+}
+
 TEST_CASE("Request.cookie reads the Cookie header on the VM") {
   const int failed = runOnVm("cookies");
   CHECK_MESSAGE(failed == 0,
@@ -451,6 +465,54 @@ TEST_CASE("serve answers several requests on one connection until the client ask
   CHECK_MESSAGE(response.find("Connection: close\r\n") != std::string::npos, response);
   CHECK(readAll(client).empty());
   close(client);
+  CHECK(stopServer(server) == 0);
+}
+
+// Reads one response head (through the blank line) and nothing after it: the answer to a HEAD has no body.
+std::string readHead(int client) {
+  std::string head;
+  char byte = 0;
+  while (head.find("\r\n\r\n") == std::string::npos) {
+    if (recv(client, &byte, 1, 0) <= 0) {
+      return head;
+    }
+    head.push_back(byte);
+  }
+  return head;
+}
+
+// A HEAD is answered as the GET with no body bytes, and the connection stays usable: the GET that follows on it is
+// answered whole (RFC 9110 section 9.3.2).
+TEST_CASE("serve answers HEAD as GET without the body on a kept connection over loopback") {
+  if (!socketsPermitted()) {
+    MESSAGE("skipped: socket() is not permitted here (EPERM or EACCES)");
+    return;
+  }
+  const std::string exe = buildServer(Fixtures + "http_server.prime", "http_server");
+  RunningServer server = startServer(exe, "");
+  if (server.port < 0 && readFile(server.errors).find("not permitted") != std::string::npos) {
+    MESSAGE("skipped: the server may not listen here: " << readFile(server.errors));
+    return;
+  }
+  REQUIRE_MESSAGE(server.port > 0, readFile(server.errors));
+  const int client = connectWithTimeouts(server.port);
+  REQUIRE(client >= 0);
+  const std::string head = "HEAD / HTTP/1.1\r\nHost: localhost\r\n\r\n";
+  send(client, head.data(), head.size(), 0);
+  const std::string answer = readHead(client);
+  CHECK_MESSAGE(answer == "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 6\r\n"
+                          "Connection: keep-alive\r\n\r\n",
+                answer);
+  const std::string get = closing("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n");
+  send(client, get.data(), get.size(), 0);
+  const std::string response = readOneResponse(client);
+  CHECK_MESSAGE(response == "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 6\r\n"
+                            "Connection: close\r\n\r\nhello\n",
+                response);
+  CHECK(readAll(client).empty());
+  close(client);
+  const std::string unknown = roundTrip(server.port, "HEAD /missing HTTP/1.1\r\n\r\n");
+  CHECK_MESSAGE(unknown.rfind("HTTP/1.1 404 Not Found\r\n", 0) == 0, unknown);
   CHECK(stopServer(server) == 0);
 }
 
@@ -704,6 +766,41 @@ TEST_CASE("serveWorkers with 4 workers counts every POST of 16 concurrent client
   const std::string count =
       exchangeAndWait(server.port, "GET /count HTTP/1.1\r\nHost: localhost\r\n\r\n");
   CHECK_MESSAGE(bodyOf(count) == "800", count);
+  CHECK(server.stop() == 0);
+}
+
+// A HEAD on a view and on a `get` route is answered as the GET without the body on one kept connection; a HEAD on a
+// path only `post` serves is 405.
+TEST_CASE("serveWorkers answers HEAD on a view and a get route without the body") {
+  PipedServer server;
+  if (!startWorkerServer(server, {"WORKERS=2"})) {
+    return;
+  }
+  const int client = connectAndWait(server.port);
+  REQUIRE(client >= 0);
+  const std::string headView = "HEAD /hits HTTP/1.1\r\nHost: localhost\r\n\r\n";
+  send(client, headView.data(), headView.size(), 0);
+  const std::string viewHead = readHead(client);
+  CHECK_MESSAGE(viewHead ==
+                    "HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: keep-alive\r\n\r\n",
+                viewHead);
+  const std::string headRoute = "HEAD /count HTTP/1.1\r\nHost: localhost\r\n\r\n";
+  send(client, headRoute.data(), headRoute.size(), 0);
+  const std::string routeHead = readHead(client);
+  CHECK_MESSAGE(routeHead ==
+                    "HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: keep-alive\r\n\r\n",
+                routeHead);
+  const std::string headPost = "HEAD /hit HTTP/1.1\r\nHost: localhost\r\n\r\n";
+  send(client, headPost.data(), headPost.size(), 0);
+  const std::string postHead = readHead(client);
+  CHECK_MESSAGE(postHead.rfind("HTTP/1.1 405 Method Not Allowed\r\n", 0) == 0, postHead);
+  const std::string get = closing("GET /hits HTTP/1.1\r\nHost: localhost\r\n\r\n");
+  send(client, get.data(), get.size(), 0);
+  const std::string response = readAll(client);
+  close(client);
+  CHECK_MESSAGE(response ==
+                    "HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nhits 0",
+                response);
   CHECK(server.stop() == 0);
 }
 
