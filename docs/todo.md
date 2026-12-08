@@ -1221,9 +1221,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: returns of views of arrays the callee owns.
   - repro: `import /std/text/*`, `[array<i32> effects(heap_alloc)] pass_view([array<i32>] src) { [array<i32> mut] c{src} [array<i32>] view{c} return(view) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()`, then in an `if(true)` block `[array<i32> mut] a{array<i32>{7, 8}}`, `[array<i32>] v{pass_view(a)}`, `print_line(v[1])`, then printing the change, with `primec --emit=vm`.
 
-- [ ] TODO-7010: A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call
+- [~] TODO-7010: A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
   - created_at: 2026-12-08
   - phase: Found while implementing TODO-6794 (inferred struct results)
   - parallel_track: vm-structs
