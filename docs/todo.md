@@ -793,9 +793,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
 
-- [ ] TODO-6430: Range `for([T] item : items) { ... }` as a transform that lowers to an index loop
+- [~] TODO-6430: Range `for([T] item : items) { ... }` as a transform that lowers to an index loop
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a6d3b5851e6bdd3fb), 2026-12-08
   - created_at: 2026-12-03
   - phase: Language surface (docs/spec/transforms.md, docs/spec/language-core.md)
   - parallel_track: range-for
