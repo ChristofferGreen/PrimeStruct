@@ -250,8 +250,9 @@
     definitions, while `contains(values, key)` and `at*(values, key)` require imported canonical
     `/std/collections/map/contains` or `/std/collections/map/at*` helpers, or explicit `/contains`, `/at`,
     `/at_unsafe` (taking the map first) or `/map/*` definitions, instead of falling back to compiler-owned builtin
-    call semantics; a program's own root `/at` or `/at_unsafe` whose first parameter is a map receives the bare call while no map
-    helper of that name is imported (with the import the helper still wins: TODO-7053). The stdlib's own element
+    call semantics; a program's own root `/at` or `/at_unsafe` whose first parameter is a map receives the bare call, with
+    or without the map helpers imported, while the method spellings `m.at(k)` and `m.at_unsafe(k)` keep the map helper.
+    The stdlib's own element
     reads of an `args<T>` pack or an array (the `map`, `vector` and `soa` constructors from values, `panic`) spell
     the builtin access `/std/collections/at(values, index)`, a path the program does not define, so a program's root
     `/at` never takes them over.

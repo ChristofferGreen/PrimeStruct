@@ -672,7 +672,7 @@ void rewriteBuiltinKeyValueInsertExpr(
                                            !semantics::hasNamedArguments(expr.argNames());
   const std::string methodReadHelper = isPlainAccessMethodSpelling ? expr.name() : std::string{};
   // A bare `at(m, k)` / `at_unsafe(m, k)` keeps the call when the program defines its own root helper of that name
-  // taking a map first, as bare `contains` keeps a user-defined `/contains`.
+  // taking a map first, as bare `contains` keeps a user-defined `/contains`, also when the map helpers are imported.
   const bool hasUserRootAccessHelper = [&]() {
     if (expr.isMethodCall || !expr.namespacePrefix().empty() ||
         (expr.name() != "at" && expr.name() != "at_unsafe")) {
@@ -685,19 +685,7 @@ void rewriteBuiltinKeyValueInsertExpr(
     }
     const auto firstParam =
         extractParsedBindingInfo(defIt->second->parameters.front(), &structPaths);
-    if (!firstParam.has_value() || !isBuiltinKeyValueMutationBinding(*firstParam)) {
-      return false;
-    }
-    // An imported map helper of that name keeps the call.
-    const std::string helperPath = expr.name() == "at" ? collection_helpers::kCanonicalMapAt
-                                                       : collection_helpers::kCanonicalMapAtUnsafe;
-    for (const auto &entry : definitionMap) {
-      if (entry.first == helperPath || entry.first.rfind(helperPath + "__", 0) == 0 ||
-          entry.first.rfind(helperPath + "<", 0) == 0) {
-        return false;
-      }
-    }
-    return true;
+    return firstParam.has_value() && isBuiltinKeyValueMutationBinding(*firstParam);
   }();
   const bool matchesBuiltinAccessCall =
       !hasUserRootAccessHelper &&

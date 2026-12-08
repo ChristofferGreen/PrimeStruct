@@ -59,6 +59,26 @@ main() {
 }
   )";
   std::string error;
+  CHECK(validateProgram(source, "/main", error));
+  CHECK(error.empty());
+}
+
+TEST_CASE("builtin map at method comparisons keep the map helper beside a root at") {
+  const std::string source = R"(
+import /std/collections/*
+
+[return<int> effects(none)]
+at([map<i32, string>] values, [i32] key) {
+  return(key)
+}
+
+[effects(heap_alloc), return<bool>]
+main() {
+  [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}
+  return(equal(values.at(1i32), 1i32))
+}
+  )";
+  std::string error;
   CHECK_FALSE(validateProgram(source, "/main", error));
   CHECK(error.find("comparisons do not support mixed string/numeric operands") != std::string::npos);
 }

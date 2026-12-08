@@ -145,7 +145,6 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
-| TODO-7053 | With the collections import a bare `at(m, k)` ignores a user root `at` taking the map | ready | map-reference-reads |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -654,21 +653,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - every rewritten app still builds (`--emit=optexe`) and its existing tests pass (focused ctest cases, not the full suite: the owner's machine is slow)
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
-
-- [~] TODO-7053: With the collections import a bare `at(m, k)` ignores a user root `at` taking the map
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a71099fb673a2d232), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Compiler bug found while doing TODO-6932 (map reads)
-  - parallel_track: map-reference-reads
-  - scope: a program's own root `/at` or `/at_unsafe` whose first parameter is a map receives a bare `at(m, k)` on a builtin map only while no map helper is imported (src/semantics/SemanticsValidateKeyValueRewrites.cpp). With `import /std/collections/*` the call still goes to `/std/collections/map/at`, so `equal(at(values, 1i32), 1i32)` is `comparisons do not support mixed string/numeric operands`. Keeping the call in semantics alone is not enough: the VM lowerer then routes it to the map helper specialization (`struct parameter type mismatch: expected Entry<i32, string>`, the direct-helper fallback in src/ir_lowerer/IrLowererInlineNativeCallDispatch.cpp). Decide which wins (the spec says a user root helper receives the call) and make semantics and the lowerer agree.
-  - acceptance:
-    - the repro returns 7 on the VM; the test "builtin map at comparisons allow root at fallback" is updated to the chosen rule
-    - full release gate green
-  - stop_rule: the bare `at`/`at_unsafe` call with a user root helper and the map helpers imported; method spellings unchanged.
-  - repro: `import /std/collections/*  [return<int> effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }  [effects(heap_alloc), return<int>] main() { [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}  if(equal(at(values, 1i32), 1i32)) { return(7) }  return(3) }` with `primevm`: `comparisons do not support mixed string/numeric operands`.
-  - notes: tried 2026-12-08 (lang-b): dropping the "an imported map helper keeps the call" loop in `hasUserRootAccessHelper` (SemanticsValidateKeyValueRewrites.cpp) makes semantics resolve the bare call to the user's `/at` (the semantic product's direct call target is `/at`) and the updated semantics test passes, but no program with a user root `/at` and the collections import lowers: the `Entry<i32, string>` mismatch is not the bare call at all, it is the stdlib's own explicit `/at(entries, index)` in the `map<K, V>([args<Entry<K, V>>])` constructor (stdlib/std/collections/map.prime:119), which semantics and the lowerer both resolve to the user's `/at`. That is TODO-7058; this leaf waits for it. Writing `entries.at(index)` there fails in the lowerer (`method-call target missing lowered definition: /array/at`) and `entries[index]` in semantics (`unknown call target: at`).
 
 - [ ] TODO-5821: The first toolbar of a launch does not hold up the first frame
   - owner: human
@@ -1318,5 +1302,5 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - scope: with `import /std/collections/*` and a program's own root `/at([map<i32, string>] values, [i32] key)`, `numbers[1]` on a `vector<i32>` resolves to the user's `/at` in semantics (the semantic product's direct call target is `/at`) without checking the vector argument against the map parameter, and the VM lowerer fails with `struct parameter type mismatch: expected /std/collections/map/MapValue__t..., got /std/collections/vector/Vector__t...`. The index operator on a vector should take the vector's element read whatever root `at` the program defines (or report an argument type mismatch, never a lowering error).
   - acceptance:
     - the repro returns 9 on the VM and through `optexe`; a program-matrix case pins it next to a bare `at(m, k)` that still reaches the user's helper
-  - stop_rule: the index operator on a vector beside a user root `at`; no change to the bare call on a map (TODO-7053).
+  - stop_rule: the index operator on a vector beside a user root `at`; no change to the bare call on a map.
   - repro: `import /std/collections/*  [return<int> effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }  [effects(heap_alloc), return<int>] main() { [vector<i32> mut] numbers{vector<i32>()}  numbers.push(5)  numbers.push(9)  return(numbers[1]) }` with `primevm`: `VM lowering error: struct parameter type mismatch: expected /std/collections/map/MapValue__tf0365049593fa0cc, got /std/collections/vector/Vector__t25a78a513414c3bf` (also on origin/master dcbe35b22).

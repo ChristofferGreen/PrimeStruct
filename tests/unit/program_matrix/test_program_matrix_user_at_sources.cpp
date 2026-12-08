@@ -312,6 +312,37 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// With the map helpers imported the bare call still goes to the program's own root helper; the methods keep the
+// map helper.
+TEST_CASE("a user root at taking a map receives a bare at call beside the map helpers") {
+  program_matrix::ProgramCase program;
+  program.name = "user_root_at_on_map_with_helpers";
+  program.source = R"(
+import /std/collections/*
+
+[return<int> effects(none)]
+at([map<i32, string>] values, [i32] key) {
+  return(key)
+}
+
+[return<int> effects(none)]
+at_unsafe([map<i32, string>] values, [i32] key) {
+  return(key * 10)
+}
+
+[effects(heap_alloc, io_out), return<int>]
+main() {
+  [map<i32, string>] values{map<i32, string>(1, "one"utf8, 2, "two"utf8)}
+  print_line(values.at(2))
+  print_line(values.at_unsafe(1))
+  return(at(values, 1) + at_unsafe(values, 2))
+}
+)";
+  program.exitCode = 21;
+  program.stdoutText = "two\none\n";
+  program_matrix::runProgramMatrix(program);
+}
+
 // The stdlib reads a pack element with `/std/collections/at`, so a program's own root `at` taking a map does not take
 // over the map and vector constructors from values or `panic` (docs/spec/pointers-and-references.md).
 TEST_CASE("a user root at leaves the stdlib element reads alone") {
