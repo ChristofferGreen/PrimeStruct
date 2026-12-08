@@ -277,9 +277,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: `[public return<T> template<T>] identity([T] value) { return(value) }` in a module with no call: `primec --emit=outline m.prime` has no `/identity`.
   - stop_rule: generic definitions in the outline; no other fields.
 
-- [ ] TODO-6363: The outline gives each definition its end position
+- [~] TODO-6363: The outline gives each definition its end position
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a4968a31c73527970), 2026-12-09
   - created_at: 2026-12-02
   - phase: Development mode (found by TODO-6333)
   - parallel_track: dev-outline
