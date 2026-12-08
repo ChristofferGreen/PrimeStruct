@@ -1251,9 +1251,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: struct return type inference for non-inlined calls.
   - repro: `[struct] Bag { [i32] tag{1} [i32] other{2} }`, `make_bag([i32] first) { [Bag] bag{Bag{[tag] first}} return(bag) }`, `main() { [Bag] b{make_bag(3)} [Bag] c{make_bag(4)} return(b.tag + c.tag) }` with `primec --emit=vm`.
 
-- [ ] TODO-6807: A `mut` array copy allocates but needs no `effects(heap_alloc)`
+- [~] TODO-6807: A `mut` array copy allocates but needs no `effects(heap_alloc)`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a12f37867bed3914f), 2026-12-08
   - created_at: 2026-12-04
   - phase: Found while implementing TODO-6795 (mut array copies)
   - parallel_track: array-values
