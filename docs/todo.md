@@ -248,9 +248,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [ ] TODO-6941: A plain float literal where an `f64` is expected keeps the bits of an `f32`
+- [~] TODO-6941: A plain float literal where an `f64` is expected keeps the bits of an `f32`
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
   - created_at: 2026-12-07
   - phase: Language core (literal inference; found with TODO-6424)
   - parallel_track: float-literals
