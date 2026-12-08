@@ -937,9 +937,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [ ] TODO-7031: A `soa<T>` field of a struct counts wrong and leaks its column
+- [~] TODO-7031: A `soa<T>` field of a struct counts wrong and leaks its column
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
   - created_at: 2026-12-08
   - phase: Value lifecycle (split from TODO-6349, soa locals)
   - parallel_track: soa-lifecycle
