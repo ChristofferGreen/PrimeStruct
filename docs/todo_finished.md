@@ -3164,6 +3164,7 @@ are left unarchived.
 | TODO-7081 | Indexing a vector goes to a program's own root `at` taking a map | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7093 | A `soa<T>` local made by a call with an inferred result leaks its column | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7094 | The return fact of a void definition names the type of its last statement | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7095 | Struct copy and destroy helpers are expanded at every copy and destroy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 
 <!-- INDEX-END -->
 

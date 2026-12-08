@@ -519,15 +519,16 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
     }
     return true;
   }
-  // A lifecycle helper reached from inside its own expansion cannot be expanded again: it becomes a function.
-  const bool lifecycleReentry =
-      inlineStack.count(callee.fullPath) != 0 && ir_lowerer::isLifecycleHelperPath(callee.fullPath);
+  // A lifecycle helper reached from inside its own expansion cannot be expanded again: it becomes a function. One
+  // that is not a tiny leaf is a function too, so a copy or destroy of a struct is one call instead of its body.
+  const bool lifecycleHelper = ir_lowerer::isLifecycleHelperPath(callee.fullPath);
+  const bool lifecycleReentry = inlineStack.count(callee.fullPath) != 0 && lifecycleHelper;
   if (setupStage.realCallAllowStructs && realCallReservationIndex.count(callee.fullPath) == 0 &&
       &callee != setupStage.entryDef &&
       (lifecycleReentry || !ir_lowerer::isTinyInlineLeaf(callee) || isImportedDefinition(callee) ||
        isIndirectCallDefinition(callee)) &&
       ir_lowerer::isRealCallShapeEligible(
-          callee, ir_lowerer::callSiteRealCallContext(setupStage, callee, lifecycleReentry))) {
+          callee, ir_lowerer::callSiteRealCallContext(setupStage, callee, lifecycleHelper))) {
     // The first call of a definition with a real-call shape reserves it; its body is lowered once, after the entry.
     realCallReservationIndex.emplace(
         callee.fullPath, static_cast<uint64_t>(setupStage.realCallEligibleOrder.size()));

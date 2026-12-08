@@ -270,7 +270,72 @@ main() {
 )";
 }
 
+// A struct whose `Copy` and `Destroy` are more than a tiny leaf: on the address ABI each is one function that every
+// copy and destroy calls, instead of its body at each site.
+std::string lifecycleProgram() {
+  const std::filesystem::path path =
+      primec::testing::testScratchPath("inline_report_cli/lifecycle.prime");
+  std::filesystem::create_directories(path.parent_path());
+  std::ofstream(path) << R"([struct]
+Tracker() {
+  [i32] id{0}
+
+  Copy([Reference<Self>] other) {
+    this.id = other.id + 10
+    print_line("copy")
+    print_line(this.id)
+  }
+
+  Destroy() {
+    print_line("drop")
+    print_line(this.id)
+    print_line("done")
+  }
+}
+
+[int]
+main() {
+  [Tracker] first{Tracker{[id] 1}}
+  [Tracker] second{first}
+  [Tracker] third{Tracker{[id] 2}}
+  return(second.id + third.id)
+}
+)";
+  return path.string();
+}
+
 } // namespace
+
+TEST_CASE("inline-report shows the copy and destroy helpers of a struct as real calls") {
+  const std::string source = lifecycleProgram();
+  const ReportResult report = runCommand("./primec --emit=vm --dump-stage inline-report " + source);
+  CHECK(report.exitCode == 0);
+  CHECK(report.out == "inline_report_v1 definitions=2\n"
+                      "added=12 with_callees=12 call_sites=3 /Tracker/Destroy: real call\n"
+                      "added=7 with_callees=7 call_sites=1 /Tracker/Copy: real call\n");
+  const std::string expected = "copy\n11\ndrop\n2\ndone\ndrop\n11\ndone\ndrop\n1\ndone\n";
+  const ReportResult vm = runCommand("./primevm " + source);
+  CHECK(vm.exitCode == 13);
+  CHECK(vm.out == expected);
+  const std::string exe =
+      (std::filesystem::path(source).parent_path() / "lifecycle_optexe").string();
+  const ReportResult built = runCommand("./primec --emit=optexe " + source + " -o " + exe);
+  CHECK_MESSAGE(built.exitCode == 0, built.err);
+  const ReportResult optexe = runCommand(exe);
+  CHECK(optexe.exitCode == 13);
+  CHECK(optexe.out == expected);
+}
+
+// The scalar ABI takes no address, so the same helpers stay expanded at each site there.
+TEST_CASE("inline-report keeps the copy and destroy helpers inline on the scalar target") {
+  const std::string source = lifecycleProgram();
+  const ReportResult report = runCommand("./primec --dump-stage inline-report " + source);
+  CHECK(report.exitCode == 0);
+  CHECK(report.out.find("/Tracker/Destroy: real call") == std::string::npos);
+  CHECK(report.out.find(
+            "/Tracker/Copy: scalar-only-parameter: parameter `other` is a `Reference<Self>`") !=
+        std::string::npos);
+}
 
 TEST_CASE("inline-report shows a string result read only as an index as a real call") {
   const std::filesystem::path path =

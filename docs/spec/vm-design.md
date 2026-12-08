@@ -30,11 +30,14 @@
   builtin `vector<T>` taken by `mut`, read only, `copy` or `move`, or a `mut`, `Reference` or `Pointer` of those (a
   `Reference<vector<T>>` too). A vector parameter whose element the lowerer cannot copy or destroy keeps the definition inline,
   so its recursion is rejected with the parameter named.
-  A lifecycle helper (`Create`, `Destroy`, `Copy`, `Move`) is expanded inline where a value is made, copied or
-  destroyed; when its expansion reaches the same helper again (a `Function` box whose closure holds a `Function` of
-  its own type) the second reach is a real call of the helper, lowered once as a function whose receiver and
-  `Reference<Self>` argument are addresses. Only such a reentry reserves a lifecycle helper; once reserved, its
-  later expansions are calls too, and every other lifecycle helper stays inline.
+  A lifecycle helper (`Create`, `Destroy`, `Copy`, `Move`) on the address ABI (the VM and the optimizing C++
+  emitters) is a real call where a value is made, copied or destroyed, lowered once as a function whose receiver and
+  `Reference<Self>` argument are addresses, unless it is a tiny leaf (a body of one or two short statements), which is
+  expanded inline. On the other targets a lifecycle helper is expanded inline, except when its expansion reaches the
+  same helper again (a `Function` box whose closure holds a `Function` of its own type): the second reach is a real
+  call. Measured on examples/apps/hsk1_tutor under `--emit=optcpp`: `String.Destroy` (24,000 call sites) and
+  `String.Copy` (9,000) had added 2.0 million IR instructions inline and add 159,000 as calls; the C++ went from
+  120 MB (5.17 million lines) to 70.5 MB (2.96 million lines).
 - **GLSL note:** GLSL/SPIR-V emission routes through canonical IR (`glsl-ir`/`spirv-ir`) and `IrValidationTarget::Glsl`;
   these modes emit backend output directly without requiring PSIR serialization.
 - **PSIR versioning:** current portable IR is PSIR v43 (v24 to v43 are listed in `include/primec/ir/Ir.h`'s opcode
@@ -889,7 +892,7 @@
   `copy` and `move` parameters of sums, args-pack, collection,
   `File` and template-typed parameters;
   definitions with `require`, `try`/`?` and no `on_error` handler, or a generated tail value; `/std/collections/`
-  definitions and methods of their records; lifecycle helpers; and the `call` of a closure with a `[ref]` capture
+  definitions and methods of their records; lifecycle helpers on the scalar ABI; and the `call` of a closure with a `[ref]` capture
   (docs/spec/value-lifecycle.md, Borrowing). A definition with an `on_error` handler is a real call: its `?` runs the
   handler in the callee's own frame, destroys the locals of the body and returns the error code, as the expanded body
   does, when its result is a scalar or void; when it returns a stdlib `Result` the error goes into the caller's block
