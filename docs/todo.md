@@ -277,9 +277,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: run the benchmark script on a busy machine; the plain `serve` list page row comes out slower than `1 worker`.
   - stop_rule: re-measure and record; no server changes.
 
-- [ ] TODO-6360: A VM embedding that never serves HTTPS needs no `tls_*` host bindings
+- [~] TODO-6360: A VM embedding that never serves HTTPS needs no `tls_*` host bindings
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a86ca9ac8505fbd29), 2026-12-08
   - created_at: 2026-12-02
   - phase: Web apps, HTTPS (found by TODO-6344)
   - parallel_track: vm-host-verify
