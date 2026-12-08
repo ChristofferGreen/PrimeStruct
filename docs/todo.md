@@ -605,9 +605,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-6950: Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios
+- [~] TODO-6950: Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios
   - owner: ai
   - status: ready
+  - claimed_by: sbs-b (worktree-agent-a815a60a65b424e9b), 2026-12-08
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first content (non-audio)
   - parallel_track: hsk1-tutor
