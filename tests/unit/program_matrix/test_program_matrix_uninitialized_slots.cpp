@@ -990,4 +990,53 @@ main() {
   runSlotProgram("soa_field_methods", source, "1 4 53 39 0h", false);
 }
 
+// Assigning to a `soa<T>` local frees the column it held and takes over a fresh soa (a call result) or copies a place
+// (another soa local), so the two locals never share a column; a soa local made by a call whose result type is inferred
+// owns its column too. The heap is back at its start.
+TEST_CASE("assignment to a soa local replaces its column") {
+  const std::string source = R"(
+import /std/text/*
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0}
+}
+
+[effects(heap_alloc)]
+make_particles([i32] n) {
+  [soa<Particle> mut] out{soa<Particle>{}}
+  for([i32 mut] i{0}; i < n; ++i) {
+    out.push(Particle{i})
+  }
+  return(out)
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [i32] start{heapLiveBlocks()}
+  if(true) {
+    [soa<Particle> mut] items{soa<Particle>{}}
+    items = make_particles(5)
+    print_line(count(items))
+    for([i32 mut] i{0}; i < 3; ++i) {
+      items = make_particles(i + 1)
+      items = items
+    }
+    [soa<Particle> mut] other{make_particles(2)}
+    other = items
+    items.push(Particle{9})
+    [Particle] third{other.get(2)}
+    print_line(count(items) * 10 + count(other))
+    print_line(third.x)
+  }
+  print_line(heapLiveBlocks() - start)
+  return(0)
+}
+)";
+  // The Wasm emitter has no soa columns.
+  runSlotProgram("soa_local_assign", source, "5 43 2 0h", false);
+}
+
 TEST_SUITE_END();

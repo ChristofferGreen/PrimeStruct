@@ -791,11 +791,12 @@ bool TypeCheckerExprs::resolveExprCollectionAccessTarget(
   }
 
   // A free call whose first argument is a soa vector is a soa helper (`count(values)`); an
-  // assignment to a soa struct field is not.
-  const bool assignsField = isAssignCall(expr) && expr.args().size() == 2 &&
-                            expr.args().front().kind() == Expr::Kind::Call &&
-                            expr.args().front().isFieldAccess;
-  if (!expr.isMethodCall && !expr.args().empty() && !assignsField &&
+  // assignment to a soa local or struct field is not.
+  const bool assignsPlace =
+      isAssignCall(expr) && expr.args().size() == 2 &&
+      (expr.args().front().kind() == Expr::Kind::Name ||
+       (expr.args().front().kind() == Expr::Kind::Call && expr.args().front().isFieldAccess));
+  if (!expr.isMethodCall && !expr.args().empty() && !assignsPlace &&
       state_.defMap.find(resolved) == state_.defMap.end() && !isSimpleCallName(expr, "to_soa") &&
       !isSimpleCallName(expr, "to_aos") && !isSimpleCallName(expr, collection_helpers::kToAosRef) &&
       !isSimpleCallName(expr, "contains") && !getBuiltinArrayAccessName(expr, accessHelperName)) {

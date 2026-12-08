@@ -27,9 +27,11 @@ namespace {
 void collectInferredNonScalarResults(const Program &program,
                                      const SemanticProgram *semanticProgram,
                                      std::unordered_set<std::string> &paths,
-                                     InferredVectorResults &vectorResults) {
+                                     InferredVectorResults &vectorResults,
+                                     std::unordered_set<std::string> &soaResults) {
   paths.clear();
   vectorResults.clear();
+  soaResults.clear();
   if (semanticProgram == nullptr) {
     return;
   }
@@ -73,6 +75,9 @@ void collectInferredNonScalarResults(const Program &program,
     if (splitTemplateTypeName(trimTemplateTypeText(typeText), base, elementText) &&
         isBuiltinCollectionTypeName(trimTemplateTypeText(base), "vector")) {
       vectorResults.emplace(def.fullPath, trimTemplateTypeText(elementText));
+    } else if (!base.empty() &&
+               normalizeCollectionBindingTypeName(trimTemplateTypeText(base)) == "soa") {
+      soaResults.insert(def.fullPath);
     }
   }
 }
@@ -117,7 +122,8 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
   collectInferredNonScalarResults(*input.program,
                                   input.semanticProgram,
                                   stateOut.inferredNonScalarResults,
-                                  stateOut.inferredVectorResults);
+                                  stateOut.inferredVectorResults,
+                                  stateOut.inferredSoaResults);
   // The address ABI needs a local address that names the same slot in every frame: the VM, optcpp and the simple C++
   // emitters number all live locals, and the arm64 native backend addresses locals by their machine address (a
   // caller's frame stays in place while its callees run). The x86_64 native backend and its JIT keep the scalar ABI

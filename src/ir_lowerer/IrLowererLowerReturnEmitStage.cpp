@@ -404,10 +404,13 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
         }
       }
       // A definition returning a `soa<T>` by value: the discarded soa owns its column.
-      if (ir_lowerer::isFreshSoaVectorExpr(stmtExpr, [&](const Expr &callExpr) {
-            return callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)
-                                         : resolveDefinitionCall(callExpr);
-          })) {
+      if (ir_lowerer::isFreshSoaVectorExpr(
+              stmtExpr,
+              [&](const Expr &callExpr) {
+                return callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)
+                                             : resolveDefinitionCall(callExpr);
+              },
+              &setupStage.inferredSoaResults)) {
         if (std::string soaPath = inferStructExprPath(stmtExpr, locals);
             !soaPath.empty() && ir_lowerer::structNeedsDestroyHelpers(
                                     soaPath,

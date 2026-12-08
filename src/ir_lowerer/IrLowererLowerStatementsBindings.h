@@ -122,7 +122,8 @@
              ir_lowerer::isFreshSoaVectorExpr(
                  initExpr,
                  ir_lowerer::makeCallOrMethodResolver(
-                     resolveDefinitionCall, resolveMethodCallDefinition, localsIn));
+                     resolveDefinitionCall, resolveMethodCallDefinition, localsIn),
+                 &setupStage.inferredSoaResults);
     };
     auto extractDeclaredSumReturnDefinition = [&]() -> const Definition * {
       const std::string &definitionPath =

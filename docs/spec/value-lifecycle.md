@@ -326,8 +326,10 @@
   call returning a vector (its result type declared `vector<T>` or inferred from its `return`, also of a vector field, which returns a copy of the field) owns it the same way: its elements are destroyed and its buffer freed when its scope ends,
   a `mut` binding initialized from another vector binding owns its copy the same way, and a read-only one is a view
   and destroys nothing. A `soa<T>` local initialized by `soa<T>{}`, `take(slot)` or a call whose result type is
-  declared `soa<T>` owns it too: its column is destroyed when its scope ends, and a discarded call result of that
-  type is destroyed at the end of its statement; a binding of a soa place, a `soa<T>` parameter and a
+  declared `soa<T>` or inferred from its `return` owns it too: its column is destroyed when its scope ends, and a
+  discarded call result of that type is destroyed at the end of its statement. Assigning to a `mut` soa local
+  destroys the column it held and takes over a call result or copies a place, so `items = other` leaves two columns
+  and `items = items` keeps the column; a binding of a soa place, a `soa<T>` parameter and a
   `Reference<soa<T>>` are views; `count` through a `Reference<soa<T>>` (also one borrowed from a soa slot) or a
   dereferenced `Pointer<soa<T>>` reads the column's count. A local, a parameter and the stdlib soa helpers name one record for `soa<T>`, the
   stdlib `SoaVector<T>` specialization, also for an element type named inside a namespace. A `soa<T>` field of a

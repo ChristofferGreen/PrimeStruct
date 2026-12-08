@@ -149,7 +149,6 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-7070 | Assigning to a `soa<T>` local is an unknown method | ready | soa-lifecycle |
 | TODO-7075 | A struct method with an omitted return type that calls a Channel method is an internal compiler error | ready | inferred-void-methods |
 | TODO-7076 | StepByStep saves learners through a `FileWriter` | ready | stepbystep-saves |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
@@ -698,20 +697,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - or twenty consecutive release gates pass with no kill, then this leaf is closed as not reproducible
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
-
-- [~] TODO-7070: Assigning to a `soa<T>` local is an unknown method
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a4968a31c73527970), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Value lifecycle (found with TODO-7040, soa struct fields)
-  - parallel_track: soa-lifecycle
-  - scope: `items = make_particles(5)` on a `[soa<Particle> mut] items` local fails semantic validation with `unknown method: /std/collections/soa/soa/assign`: the collection-access dispatch (src/semantics/SemanticsValidatorExprCollectionAccess.cpp) takes any free call whose first argument is a soa vector for a soa helper, and `assign` is not one. TODO-7040 exempted an assignment to a soa field; exempting a local too makes it compile, but the VM run then ends with one heap block more than it started with (also without a prior `push`), so the lowering of an assignment to a soa local leaks a column (the old one or the new value's).
-  - repro: `primec --emit=vm` of a program importing `/std/text/*`, `/std/collections/*` and `/std/collections/soa/*` with `[reflect struct] Particle() { [i32] x{0} }`, `[effects(heap_alloc)] make_particles([i32] n) { [soa<Particle> mut] out{soa<Particle>{}} for([i32 mut] i{0}; i < n; ++i) { out.push(Particle{i}) } return(out) }` and `[effects(heap_alloc, io_out)] main() { start{heapLiveBlocks()} if(true) { [soa<Particle> mut] items{soa<Particle>{}} items = make_particles(5) print_line(count(items)) } print_line(heapLiveBlocks() - start) return(0) }`: `unknown method: /std/collections/soa/soa/assign`.
-  - acceptance:
-    - the repro prints 5 and 0 on the VM and `optexe`, and 5 on native without the heap line
-    - a soa local assigned from a place (another soa local) gets a column of its own; a semantics test keeps a soa of another element type rejected
-  - stop_rule: assignment to a `soa<T>` local; no change to soa fields.
 
 - [~] TODO-7075: A struct method with an omitted return type that calls a Channel method is an internal compiler error
   - owner: ai

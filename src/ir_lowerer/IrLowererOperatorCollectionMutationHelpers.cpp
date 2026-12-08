@@ -27,6 +27,7 @@
 #include "primec/ir_lowerer/IrLowererOwnedArrayLocal.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "IrLowererOperatorCollectionMutationHelpersFileLocal.h"
+#include "IrLowererRecordLocalAssign.h"
 
 namespace primec::ir_lowerer {
 using namespace ir_lowerer_operator_collection_mutation_helpers_file_local;
@@ -461,39 +462,8 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       }
       if (it->second.kind == LocalInfo::Kind::Reference) {
         if (!it->second.structTypeName.empty()) {
-          const Expr &rhsExpr = expr.args()[1];
-          std::string rhsStruct = inferStructExprPath(rhsExpr, localsIn);
-          if (rhsStruct.empty() ||
-              !areCompatibleStructPaths(rhsStruct, it->second.structTypeName)) {
-            error = "assign requires matching struct value";
-            return false;
-          }
-          int32_t structSlotCount = 0;
-          if (!resolveStructSlotCount(it->second.structTypeName, structSlotCount)) {
-            return false;
-          }
-          const int32_t destPtrLocal = allocTempLocal();
-          instructions.push_back(
-              {IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
-          instructions.push_back(
-              {IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
-          if (!emitExpr(rhsExpr, localsIn)) {
-            return false;
-          }
-          const int32_t srcPtrLocal = allocTempLocal();
-          instructions.push_back(
-              {IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
-          if (!emitAssignedStructCopy(destPtrLocal,
-                                      srcPtrLocal,
-                                      structSlotCount,
-                                      it->second.structTypeName,
-                                      rhsExpr,
-                                      -1)) {
-            return false;
-          }
-          instructions.push_back(
-              {IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
-          return true;
+          return emitAssignToRecordLocal(
+              context, it->second.index, it->second.structTypeName, expr.args()[1], -1, true);
         }
         const int32_t ptrLocal = allocTempLocal();
         instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
@@ -516,34 +486,23 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
                                             !it->second.isArgsPack;
       if ((it->second.kind == LocalInfo::Kind::Value || isScalarStructArrayLocal) &&
           !it->second.structTypeName.empty()) {
-        const Expr &rhsExpr = expr.args()[1];
-        std::string rhsStruct = inferStructExprPath(rhsExpr, localsIn);
-        if (rhsStruct.empty() || !areCompatibleStructPaths(rhsStruct, it->second.structTypeName)) {
-          error = "assign requires matching struct value";
-          return false;
-        }
-        int32_t structSlotCount = 0;
-        if (!resolveStructSlotCount(it->second.structTypeName, structSlotCount)) {
-          return false;
-        }
-        const int32_t destPtrLocal = allocTempLocal();
-        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
-        instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
-        if (!emitExpr(rhsExpr, localsIn)) {
-          return false;
-        }
-        const int32_t srcPtrLocal = allocTempLocal();
-        instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
-        if (!emitAssignedStructCopy(destPtrLocal,
-                                    srcPtrLocal,
-                                    structSlotCount,
-                                    it->second.structTypeName,
-                                    rhsExpr,
-                                    it->second.dropFlagLocal)) {
-          return false;
-        }
-        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
-        return true;
+        return emitAssignToRecordLocal(context,
+                                       it->second.index,
+                                       it->second.structTypeName,
+                                       expr.args()[1],
+                                       it->second.dropFlagLocal,
+                                       true);
+      }
+      if (it->second.kind == LocalInfo::Kind::Vector && it->second.isSoaVector &&
+          !it->second.structTypeName.empty() && context.emitOwnedStructAssign) {
+        // A `soa<T>` local holds the address of its `SoaVector<T>` record: the column it held is destroyed and the
+        // new soa copied or taken over, as for a struct local.
+        return emitAssignToRecordLocal(context,
+                                       it->second.index,
+                                       it->second.structTypeName,
+                                       expr.args()[1],
+                                       it->second.dropFlagLocal,
+                                       false);
       }
       if (it->second.kind == LocalInfo::Kind::Vector && !it->second.isSoaVector &&
           (it->second.dropFlagLocal >= 0 || it->second.vectorElementLifecyclePath.has_value()) &&

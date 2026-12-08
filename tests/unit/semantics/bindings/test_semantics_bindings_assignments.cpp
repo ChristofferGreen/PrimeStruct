@@ -1582,4 +1582,60 @@ main() {
   CHECK(error.find("assign value type mismatch") != std::string::npos);
 }
 
+// Assignment to a `soa<T>` local validates as an assignment, not as a soa helper named assign.
+TEST_CASE("assignment to a soa local validates") {
+  std::string error;
+  CHECK(validateProgram(R"(
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0}
+}
+
+[effects(heap_alloc)]
+main() {
+  [soa<Particle> mut] items{soa<Particle>{}}
+  [soa<Particle> mut] other{soa<Particle>{}}
+  other.push(Particle{4})
+  items = other
+  items = soa<Particle>{}
+  return(count(items))
+}
+)",
+                        "/main",
+                        error));
+  CHECK(error.empty());
+}
+
+// A soa local takes only soa values of its own element type.
+TEST_CASE("assignment to a soa local rejects another element type") {
+  std::string error;
+  CHECK_FALSE(validateProgram(R"(
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0}
+}
+
+[reflect struct]
+Other() {
+  [i32] y{0}
+}
+
+[effects(heap_alloc)]
+main() {
+  [soa<Particle> mut] items{soa<Particle>{}}
+  items = soa<Other>{}
+  return(count(items))
+}
+)",
+                              "/main",
+                              error));
+  CHECK(error.find("assign value type mismatch") != std::string::npos);
+}
+
 TEST_SUITE_END();

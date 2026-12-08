@@ -143,6 +143,8 @@ struct LowerSetupStageState {
   std::unordered_set<std::string> inferredNonScalarResults;
   // Those of them whose inferred result is a builtin `vector<T>`, with `T`.
   InferredVectorResults inferredVectorResults;
+  // Those of them whose inferred result is a `soa<T>`.
+  std::unordered_set<std::string> inferredSoaResults;
   // Struct parameters and results and `mut` receivers take real calls (the VM, the optimizing C++ emitters and the
   // arm64 native backend).
   bool realCallAllowStructs = false;

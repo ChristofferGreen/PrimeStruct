@@ -94,7 +94,8 @@ bool isFreshBuiltinVectorExpr(const Expr &expr,
 }
 
 bool isFreshSoaVectorExpr(const Expr &expr,
-                          const std::function<const Definition *(const Expr &)> &resolveCallee) {
+                          const std::function<const Definition *(const Expr &)> &resolveCallee,
+                          const std::unordered_set<std::string> *inferredSoaResults) {
   if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess) {
     return false;
   }
@@ -121,7 +122,7 @@ bool isFreshSoaVectorExpr(const Expr &expr,
       return name == "soa" || name == collection_paths::kSoaVectorTypeName;
     }
   }
-  return false;
+  return inferredSoaResults != nullptr && inferredSoaResults->count(callee->fullPath) != 0;
 }
 
 } // namespace primec::ir_lowerer
