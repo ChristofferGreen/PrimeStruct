@@ -143,7 +143,6 @@ of sync with them.
 | TODO-6954 | Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls | ready | hsk1-tutor |
 | TODO-6955 | Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard | ready | hsk1-tutor |
 | TODO-6956 | Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement) | ready | hsk1-tutor |
-| TODO-6958 | Upgrade Story Reader UX with non-reflowing tap popover, `/word` links and persistent multi-question feedback | ready | hsk1-tutor |
 | TODO-6959 | Redesign `/words` (single search, status filters, clickable Hanzi, mobile cards) and learner-facing `/progress` + session end | ready | hsk1-tutor |
 | TODO-6961 | Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard) | ready | hsk1-tutor |
 | TODO-6962 | Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations) | ready | hsk1-tutor |
@@ -674,21 +673,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - once the learner answers one item or starts a group/placement, the hero disappears and the normal Continue bar + map lead the page
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: first-visit hero on `/` only; do not redesign the SVG path map itself.
-
-- [~] TODO-6958: Upgrade Story Reader UX with non-reflowing tap popover, `/word` links and persistent multi-question feedback
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-c (worktree agent-a0323a6ff4758101c), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor text-first UX (non-audio)
-  - parallel_track: hsk1-tutor
-  - scope: in `examples/apps/hsk1_tutor/web_story.prime:48-241` and `web_style.prime:115-117`, tapping a story word injects `.gloss` inline inside `.tok`, causing jarring paragraph line-height reflows; glosses stay stuck open all day and do not link to `/word?w=N`; and submitting comprehension question Q2 reloads with `gradedId = Q2`, erasing Q1's feedback banner. Replace the inline reflow with a floating/anchored popover (or bottom sheet on mobile) that shows pinyin + gloss + a "Open word page" link to `/word?w=N` and can be dismissed (while still recording the lookup on FSRS and degrading cleanly without JS), and persist/render graded status and feedback for every answered comprehension question on the story page.
-  - acceptance:
-    - tapping a word in `/story?group=ID` shows pinyin, meaning, and a link to `/word?w=N` without shifting paragraph line heights, and can be dismissed
-    - answering Q2 after Q1 keeps both Q1's and Q2's graded results visible on the page
-    - no-JS fallback still allows lookup and grading via POST
-    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
-  - stop_rule: Story Reader interaction and question feedback UX only.
 
 - [ ] TODO-6959: Redesign `/words` (single search, status filters, clickable Hanzi, mobile cards) and learner-facing `/progress` + session end
   - owner: ai

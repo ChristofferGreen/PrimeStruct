@@ -28,8 +28,8 @@
 //   GET  /words             every vocabulary entry with its recognition and recall status (?q=); /tutor?word=N practises one
 //   GET  /characters        the course characters grouped by shared parts and the part drill (?drill=K&n=N&pick=C, never recorded)
 //   GET  /stories           the word groups that have a story    GET /story?group=ID  one story: every word a button, then its questions
-//   POST /story/lookup      a tap (group, tap="line-position"): scores the lookup, redirects back with the gloss open
-//   POST /story/answer      grades one story question (group, question, answer) and shows the page with the feedback
+//   POST /story/lookup      a tap (group, tap="line-position"): scores the lookup, redirects back with its popover open (&open=)
+//   POST /story/answer      grades one story question (group, question, answer) and shows the page with the feedback of it and of the kept-ID answers
 //   GET  /coverage          the coverage audit and the searchable vocabulary inventory (?q=)
 //   GET  /export            the state as JSON and a form to paste it back    GET /export.json  the same as a file
 //   POST /import            checks the pasted state (or a JSON body), then replaces the learner's
@@ -788,7 +788,8 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     if(group_story_read(learner, app.course, at)) {
       save_learner(app, learner)
     }
-    send_page(response, learner, story_page(app.course, learner, at, today_number(), "", ""))
+    [String] openSlot{request.queryParam("open")}
+    send_page(response, learner, story_page_plain(app.course, learner, at, today_number(), openSlot.view()))
   })
   app.post("/story/lookup", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -810,8 +811,14 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       if(story_lookup(learner, app.course, app.course.groups[at], word, today_number()) > 0) {
         save_learner(app, learner)
       }
-      back.append("#w")
-      back.appendString(tap)
+      // The page comes back with the popover of this word open (TODO-6958); the slot is rebuilt from the parsed numbers.
+      if(word.count() > 0) {
+        [String] slot{story_slot("", line, position)}
+        back.append("&open=")
+        back.appendString(slot)
+        back.append("#w")
+        back.appendString(slot)
+      }
     }
     response.redirect(back.view())
   })
@@ -834,7 +841,21 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     if(story_answer(learner, app.course, app.course.groups[at], graded, answer.view(), today_number()) == 1) {
       save_learner(app, learner)
     }
-    send_page(response, learner, story_page(app.course, learner, at, today_number(), question.view(), answer.view()))
+    // The answers to the questions graded before come back in `kept-ID` fields and are shown again, not recorded again.
+    [vector<String> mut] answers{vector<String>()}
+    [vector<i32> mut] shown{vector<i32>()}
+    for([i32 mut] n{0}; n < app.course.groups[at].questions.count(); ++n) {
+      if(n == graded) {
+        answers.push(answer.view().toOwned())
+        shown.push(1)
+      } else {
+        [String] name{story_kept_field(app.course.groups[at].questions[n].id.view())}
+        [String] kept{request.formParam(name.view())}
+        shown.push(if(kept.count() > 0, then() { 1 }, else() { 0 }))
+        answers.push(kept)
+      }
+    }
+    send_page(response, learner, story_page(app.course, learner, at, today_number(), answers, shown, ""))
   })
   app.post("/tutor/flag", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

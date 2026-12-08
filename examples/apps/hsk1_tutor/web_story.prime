@@ -1,10 +1,13 @@
 // The story pages (TODO-6501, examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 4): /stories lists the word groups that have a story and
 // /story?group=ID shows one in characters only, every word a button, then the group's comprehension questions.
 //
-// A tap is a form post (`tap` is "line-position"; engine_story.prime scores it) and the route redirects back to the page, which
-// shows the pinyin and meaning of every word the learner tapped today in place, so the page works without the script; with the
-// script the post is made in the background and only the story is swapped. Names and punctuation are not buttons. The page
-// builds from the course and the learner and changes neither; the English meaning of a line is never shown.
+// A tap is a form post (`tap` is "line-position"; engine_story.prime scores it) and the route redirects back to the page with
+// `open` set to the tap, which shows a popover under that word (pinyin, meaning, a link to /word?w=N and a close link) without
+// moving any line; the other words tapped today are only marked. The page works without the script; with the script the post
+// is made in the background, only the story is swapped and the popover closes in place (Escape, its close link or a tap
+// elsewhere). Each question's form carries the answers to the questions already graded, so all their feedback stays on the
+// page. Names and punctuation are not buttons. The page builds from the course and the learner and changes neither; the
+// English meaning of a line is never shown.
 
 import<"./web_pages.prime">
 import /std/collections/*
@@ -43,10 +46,11 @@ write_borrowed_token([/std/html/Writer mut] page, [Course] course, [i32] entry, 
   page.endElement("span")
 }
 
-// One token of a story line: a tappable word, a name, or punctuation.
+// One token of a story line: a tappable word, a name, or punctuation. A word tapped today is marked `seen`; the one at
+// `openSlot` ("line-position", the tap just made) shows its popover.
 [effects(heap_alloc)]
 write_story_token([/std/html/Writer mut] page, [Course] course, [Learner] learner, [WordGroup] group, [i32] line, [i32] at,
-                  [StringView] token, [i64] day) {
+                  [StringView] token, [i64] day, [StringView] openSlot) {
   [i32] entry{vocab_index(course.vocabulary, token)}
   if(entry < 0) {
     if(token.startsWith("~")) {
@@ -66,12 +70,13 @@ write_story_token([/std/html/Writer mut] page, [Course] course, [Learner] learne
     }
     return()
   }
-  [bool] open{story_looked_up(learner, group.id.view(), token, day)}
+  [bool] seen{story_looked_up(learner, group.id.view(), token, day)}
   [String] position{story_slot("", line, at)}
+  [bool] open{seen && position.view().equals(openSlot)}
   [String] slot{story_slot("w", line, at)}
   [String] glossId{story_slot("g", line, at)}
   open_tag(page, "span", "tok")
-  open_tag(page, "button", "wordtap")
+  open_tag(page, "button", if(seen, then() { "wordtap seen" }, else() { "wordtap" }))
   page.attribute("type", "submit")
   page.attribute("name", "tap")
   page.attribute("value", position.view())
@@ -83,15 +88,39 @@ write_story_token([/std/html/Writer mut] page, [Course] course, [Learner] learne
   page.text(token)
   page.endElement("button")
   if(open) {
-    [String mut] gloss{course.vocabulary[entry].pinyin.view().toOwned()}
-    gloss.append(": ")
-    gloss.appendString(course.vocabulary[entry].gloss)
-    open_tag(page, "span", "gloss")
-    page.attribute("id", glossId.view())
-    page.attribute("lang", "en")
-    page.text(gloss.view())
-    page.endElement("span")
+    write_story_popover(page, course, group, entry, glossId.view(), slot.view())
   }
+  page.endElement("span")
+}
+
+// The popover of the word just tapped (TODO-6958): pinyin and meaning, a link to the word's page and a close link back to the
+// story without it. It floats under the word (a sheet at the bottom of a phone screen), so opening it moves no line. Without
+// the script the close link reloads the story; with it the popover is removed in place.
+[effects(heap_alloc)]
+write_story_popover([/std/html/Writer mut] page, [Course] course, [WordGroup] group, [i32] entry, [StringView] glossId,
+                    [StringView] slot) {
+  open_tag(page, "span", "gloss pop")
+  page.attribute("id", glossId)
+  page.attribute("lang", "en")
+  page.attribute("role", "note")
+  open_tag(page, "span", "py")
+  page.attribute("lang", "zh-Latn-pinyin")
+  page.text(course.vocabulary[entry].pinyin.view())
+  page.endElement("span")
+  text_tag(page, "span", "mean", course.vocabulary[entry].gloss.view())
+  [String mut] wordHref{stringFrom("/word?w=")}
+  wordHref.appendString(number_string(entry))
+  link_tag(page, wordHref.view(), "", "Open word page")
+  [String mut] closeHref{stringFrom("/story?group=")}
+  closeHref.appendString(group.id)
+  closeHref.append("#")
+  closeHref.appendBytes(slot.data, slot.count())
+  open_tag(page, "a", "popclose")
+  page.attribute("href", closeHref.view())
+  page.attribute("aria-label", "Close")
+  page.attribute("data-popclose", "1")
+  page.text("✕")
+  page.endElement("a")
   page.endElement("span")
 }
 
@@ -108,7 +137,8 @@ write_story_speaker([/std/html/Writer mut] page, [StringView] speaker) {
 
 // The story itself: one paragraph per line inside the form that posts the taps.
 [effects(heap_alloc)]
-write_story_text([/std/html/Writer mut] page, [Course] course, [Learner] learner, [WordGroup] group, [i64] day) {
+write_story_text([/std/html/Writer mut] page, [Course] course, [Learner] learner, [WordGroup] group, [i64] day,
+                 [StringView] openSlot) {
   open_tag(page, "div", "story")
   page.attribute("id", "story")
   page.beginForm("post", "/story/lookup")
@@ -120,7 +150,7 @@ write_story_text([/std/html/Writer mut] page, [Course] course, [Learner] learner
       write_story_speaker(page, group.story[line].speaker.view())
     }
     for([i32 mut] at{0}; at < list_count(group.story[line].words.view(), " "); ++at) {
-      write_story_token(page, course, learner, group, line, at, story_token(group, line, at), day)
+      write_story_token(page, course, learner, group, line, at, story_token(group, line, at), day, openSlot)
     }
     page.endElement("p")
   }
@@ -136,10 +166,22 @@ write_story_text([/std/html/Writer mut] page, [Course] course, [Learner] learner
   page.endElement("div")
 }
 
-// One comprehension question as its own form; `given` is the learner's answer when this question was just graded
-// (`graded`), shown with its feedback.
+// The name of the hidden field that carries the answer to question `id` along with another question's form ("kept-q2").
+[String effects(heap_alloc)]
+story_kept_field([StringView] id) {
+  [String mut] name{stringFrom("kept-")}
+  name.appendBytes(id.data, id.count())
+  return(name)
+}
+
+// The question at `at` of `group` as its own form; `answers[at]` is the learner's answer when `graded[at]` is 1, shown with
+// its feedback. The form also carries the answers to the other graded questions (`kept-ID`), so answering this one keeps
+// their feedback on the page that comes back (TODO-6958); nothing about them is recorded again.
 [effects(heap_alloc)]
-write_story_question([/std/html/Writer mut] page, [WordGroup] group, [GroupQuestion] question, [bool] graded, [StringView] given) {
+write_story_question([/std/html/Writer mut] page, [WordGroup] group, [i32] at, [vector<String>] answers, [vector<i32>] graded) {
+  [GroupQuestion] question{group.questions[at]}
+  [bool] isGraded{graded[at] == 1}
+  [StringView] given{answers[at].view()}
   open_tag(page, "form", "storyq")
   page.attribute("method", "post")
   [String mut] action{stringFrom("/story/answer#")}
@@ -148,6 +190,12 @@ write_story_question([/std/html/Writer mut] page, [WordGroup] group, [GroupQuest
   page.attribute("id", question.id.view())
   page.input("hidden", "group", group.id.view())
   page.input("hidden", "question", question.id.view())
+  for([i32 mut] k{0}; k < group.questions.count(); ++k) {
+    if(k != at && graded[k] == 1) {
+      [String] name{story_kept_field(group.questions[k].id.view())}
+      page.input("hidden", name.view(), answers[k].view())
+    }
+  }
   open_tag(page, "section", "card q")
   page.attribute("aria-label", "Question")
   if(question.kind.view().equalsText("choice") && list_count(question.options.view(), " / ") >= 2) {
@@ -163,7 +211,7 @@ write_story_question([/std/html/Writer mut] page, [WordGroup] group, [GroupQuest
       page.attribute("name", "answer")
       page.attribute("value", option)
       page.booleanAttribute("required")
-      if(graded && option.equals(given)) {
+      if(isGraded && option.equals(given)) {
         page.booleanAttribute("checked")
       }
       open_tag(page, "span", "")
@@ -192,12 +240,12 @@ write_story_question([/std/html/Writer mut] page, [WordGroup] group, [GroupQuest
     page.attribute("autocapitalize", "off")
     page.attribute("spellcheck", "false")
     page.attribute("data-ime", "1")
-    if(graded) {
+    if(isGraded) {
       page.attribute("value", given)
     }
   }
   page.endElement("section")
-  if(graded) {
+  if(isGraded) {
     [bool] right{story_answer_right(question, given)}
     [String mut] feedback{stringFrom("Correct. ")}
     if(!right) {
@@ -217,15 +265,30 @@ write_story_question([/std/html/Writer mut] page, [WordGroup] group, [GroupQuest
   page.beginElement("button")
   page.attribute("type", "submit")
   page.attribute("class", "btn primary")
-  page.text(if(graded, then() { "Check again" }, else() { "Check" }))
+  page.text(if(isGraded, then() { "Check again" }, else() { "Check" }))
   page.endElement("button")
   page.endElement("div")
   page.endForm()
 }
 
-// The story page of the group at `groupPos`. `gradedId` names the question just answered with `given` (empty when none).
+// The story page of the group at `groupPos` with no question graded; `openSlot` ("line-position") is the word whose popover
+// is open, empty for none.
 [String effects(heap_alloc)]
-story_page([Course] course, [Learner] learner, [i32] groupPos, [i64] day, [StringView] gradedId, [StringView] given) {
+story_page_plain([Course] course, [Learner] learner, [i32] groupPos, [i64] day, [StringView] openSlot) {
+  [vector<String> mut] answers{vector<String>()}
+  [vector<i32> mut] graded{vector<i32>()}
+  for([i32 mut] n{0}; n < course.groups[groupPos].questions.count(); ++n) {
+    answers.push(String{})
+    graded.push(0)
+  }
+  return(story_page(course, learner, groupPos, day, answers, graded, openSlot))
+}
+
+// The story page of the group at `groupPos`. `answers` and `graded` run along the group's questions: a question with
+// `graded` 1 shows its answer and feedback.
+[String effects(heap_alloc)]
+story_page([Course] course, [Learner] learner, [i32] groupPos, [i64] day, [vector<String>] answers, [vector<i32>] graded,
+           [StringView] openSlot) {
   [WordGroup] group{course.groups[groupPos]}
   [/std/html/Writer mut] page{/std/html/Writer{}}
   layout_begin(page, group.title.view(), Place.path, due_count(learner, day), false)
@@ -233,15 +296,14 @@ story_page([Course] course, [Learner] learner, [i32] groupPos, [i64] day, [Strin
   text_tag(page, "p", "eyebrow", "Story")
   text_tag(page, "h1", "", group.title.view())
   text_tag(page, "p", "muted", "Read the story. Tap a word you do not know to see its pinyin and meaning. A word you tap comes back sooner in your reviews. Right answers to the questions below count as practice for the words they use.")
-  write_story_text(page, course, learner, group, day)
+  write_story_text(page, course, learner, group, day, openSlot)
   page.endElement("section")
   if(group.questions.count() > 0) {
     open_tag(page, "section", "")
     page.attribute("aria-label", "Questions about the story")
     text_tag(page, "h2", "", "Questions about the story")
     for([i32 mut] n{0}; n < group.questions.count(); ++n) {
-      [bool] graded{group.questions[n].id.view().equals(gradedId)}
-      write_story_question(page, group, group.questions[n], graded, given)
+      write_story_question(page, group, n, answers, graded)
     }
     page.endElement("section")
   }
@@ -250,6 +312,8 @@ story_page([Course] course, [Learner] learner, [i32] groupPos, [i64] day, [Strin
   link_tag(page, "/stories", "btn", "All stories")
   link_tag(page, "/words", "btn", "Words")
   page.endElement("div")
+  // The script makes a tap a background post and closes the popover in place; the page works without it.
+  page.script("/static/app.js")
   layout_end(page)
   return(page.out)
 }
