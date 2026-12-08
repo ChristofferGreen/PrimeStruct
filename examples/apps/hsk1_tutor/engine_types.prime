@@ -162,6 +162,10 @@ Learner() {
   [i32 mut] version{1}
   // The persistent id of this learner (the cookie and the file name); not part of the exported state.
   [String mut] pid{String{}}
+  // A warning for the next page (TODO-6960): the state file could not be read or written. Not exported; the page that shows
+  // it clears it. `saveBlocked` keeps the session from writing over a state file that exists but could not be read.
+  [String mut] notice{String{}}
+  [bool mut] saveBlocked{false}
   [i32 mut] target{5}
   [String mut] focus{String{}}
   [bool mut] audio{false}

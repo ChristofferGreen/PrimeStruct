@@ -3072,6 +3072,7 @@ are left unarchived.
 | TODO-6952 | Expand picture-frame imageFillers, rebalance slot templates, add difficulty-4 checks and fix remaining item... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6953 | Expand cultural/pragmatic usage notes and in-course confusable character groups with targeted contrast drills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6957 | Fix Tutor feedback-vs-next-question rhythm, missing session Close button, keyboard shortcuts and `/own` IME... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6960 | Prevent learner state data loss (writeFileAtomic errors, corrupt-file quarantine) and fix `POST /import` 413 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6965 | Track all 246 official recognition characters in `points.json` and add component/radical grouping drills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6966 | Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 

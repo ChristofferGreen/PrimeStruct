@@ -355,6 +355,39 @@ check_evidence([Document] doc, [i32] list, [Course] course) {
   return(String{})
 }
 
+// The problem with the `exposure` array (how often each item was shown), or an empty text. A state without one has none.
+[String effects(heap_alloc)]
+check_exposure([Document] doc, [i32] list) {
+  if(!doc.isValue(list)) {
+    return(String{})
+  }
+  if(!doc.isArray(list)) {
+    return(stringFrom("The exposure entry is not a list."))
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    if(!doc.isObject(entry) || !doc.isString(doc.get(entry, "item")) ||
+       !int_in_range(doc, doc.get(entry, "count"), 0, 99999999) || !int_in_range(doc, doc.get(entry, "last"), 0, 99999999)) {
+      return(stringFrom("An exposure entry is not valid."))
+    }
+  }
+  return(String{})
+}
+
+// The problem with the counters (the evidence sequence number, the question number and the tutor's difficulty offset),
+// or an empty text.
+[String effects(heap_alloc)]
+check_counters([Document] doc, [i32] root) {
+  if(!int_in_range(doc, doc.get(root, "seq"), 1, 99999999) || !int_in_range(doc, doc.get(root, "turn"), 0, 99999999)) {
+    return(stringFrom("The answer or question counter is not valid."))
+  }
+  [i32] offset{doc.get(doc.get(root, "tutor"), "offset")}
+  if(doc.isValue(offset) && !int_in_range(doc, offset, -2, 2)) {
+    return(stringFrom("The difficulty offset of the tutor position is not valid."))
+  }
+  return(String{})
+}
+
 // The problem with the optional `history` array (state saved before the history existed has none), or an empty text.
 [String effects(heap_alloc)]
 check_history([Document] doc, [i32] list) {
@@ -556,6 +589,14 @@ import_state([StringView] text, [Course] course) {
   if(evidence.count() > 0) {
     return(import_failed(evidence))
   }
+  [String] exposure{check_exposure(doc, doc.get(root, "exposure"))}
+  if(exposure.count() > 0) {
+    return(import_failed(exposure))
+  }
+  [String] counters{check_counters(doc, root)}
+  if(counters.count() > 0) {
+    return(import_failed(counters))
+  }
   [String] words{check_words(doc, doc.get(root, "words"), course)}
   if(words.count() > 0) {
     return(import_failed(words))
@@ -638,5 +679,10 @@ import_state([StringView] text, [Course] course) {
   load_explanations(doc, doc.get(root, "explanations"), learner)
   load_log(doc, root, learner)
   load_history(doc, doc.get(root, "history"), learner)
+  // The next answer must get a sequence number after every logged one (an edited state could have a smaller counter).
+  for([i32 mut] n{0}; n < learner.log.count(); ++n) {
+    learner.seq = max_i32(learner.seq, learner.log[n].seq + 1)
+  }
+  compact_log(learner)
   return(ImportResult{[ok] true, [learner] learner})
 }

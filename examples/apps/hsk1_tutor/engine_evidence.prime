@@ -399,6 +399,7 @@ record_evidence_core([Reference<Learner> mut] learner, [Item] item, [StringView]
   ev.skill.appendBytes(skillId.data, skillId.count())
   ev.item.appendString(item.id)
   learner.log.push(ev)
+  compact_log(learner)
   bump_exposure(learner, item.id.view(), seq)
   [i32] index{skill * 4 + modality}
   if(outcome == 4) {

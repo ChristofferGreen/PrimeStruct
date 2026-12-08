@@ -13,6 +13,7 @@ import<"./engine_types.prime">
 import<"./engine_text.prime">
 import<"./engine_grade.prime">
 import<"./engine_history.prime">
+import<"./engine_log_compact.prime">
 import<"./engine_evidence.prime">
 import<"./engine_progress.prime">
 import<"./engine_effect.prime">

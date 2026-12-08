@@ -145,7 +145,6 @@ of sync with them.
 | TODO-6956 | Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement) | ready | hsk1-tutor |
 | TODO-6958 | Upgrade Story Reader UX with non-reflowing tap popover, `/word` links and persistent multi-question feedback | ready | hsk1-tutor |
 | TODO-6959 | Redesign `/words` (single search, status filters, clickable Hanzi, mobile cards) and learner-facing `/progress` + session end | ready | hsk1-tutor |
-| TODO-6960 | Prevent learner state data loss (writeFileAtomic errors, corrupt-file quarantine) and fix `POST /import` 413 | ready | hsk1-tutor |
 | TODO-6961 | Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard) | ready | hsk1-tutor |
 | TODO-6962 | Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations) | ready | hsk1-tutor |
 | TODO-6963 | Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift | ready | hsk1-tutor |
@@ -250,7 +249,7 @@ of sync with them.
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
-- HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code), and engineering hardening (`TODO-6960` data-loss, import validation & 413 fix; `TODO-6961` `app.view`/stroke cache/no export polling/async save/`fsrs_log` guard; `TODO-6962` HTTP security; `TODO-6963` native engine/route tests & validator speed/consolidation). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
+- HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code), and engineering hardening (`TODO-6961` `app.view`/stroke cache/no export polling/async save/`fsrs_log` guard; `TODO-6962` HTTP security; `TODO-6963` native engine/route tests & validator speed/consolidation). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
 
 ### Execution Queue
 
@@ -705,21 +704,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: `/words`, `/progress`, session-end, and narrow-mobile nav layout only.
 
-- [~] TODO-6960: Prevent learner state data loss (writeFileAtomic errors, corrupt-file quarantine) and fix `POST /import` 413
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-b (worktree-agent-a22a9ca39176cf802), 2026-12-07
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor reliability & production quality
-  - parallel_track: hsk1-tutor
-  - scope: fix four real learner data-loss and import-integrity bugs in `examples/apps/hsk1_tutor/main.prime` and `engine_state.prime`: (1) `learner.log` (`engine_state.prime:211-216`) is unbounded while `main.prime:1053` sets `maxRequestBytes: 262144`, so URL-encoded `POST /import` hits HTTP 413 after ~400-600 answers—bound/compact `learner.log` (keeping sufficient recent/per-skill evidence without unbounded growth) and raise/support raw JSON import; (2) `save_learner` (`main.prime:105-111`) ignores `writeFileAtomic` errors—log failures and surface a clear warning banner instead of silently dropping progress; (3) `prepare` (`main.prime:128-139`) overwrites unreadable/corrupt `<pid>.json` with an empty learner under the same `pid`—quarantine the unreadable file (`<pid>.json.corrupt.<ts>`) and issue a fresh `pid` or error banner instead of destroying disk state; (4) harden `load_log` (`engine_state.prime:514-519`) to validate `exposure` and range-check `seq`, `turn`, and `offset` on import, and add a "Restore from browser backup" button on `/export` (`web_pages.prime:1001-1048`) for the `localStorage` snapshot written by `web_script.prime`.
-  - acceptance:
-    - exporting and re-importing a learner with 1,000+ logged turns succeeds with HTTP 200 (no 413)
-    - a corrupt `<pid>.json` is never overwritten with an empty learner file
-    - `/export` offers one-click restore when a valid `localStorage` backup exists
-    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
-  - stop_rule: state persistence, import size, corruption handling, and localStorage restore only.
-
 - [ ] TODO-6961: Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard)
   - owner: ai
   - status: ready
@@ -758,6 +742,43 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - cold-start course load + validation completes in under 5 seconds in release mode
     - `course_make.prime` is removed and `examples/apps/hsk1_tutor/README.md` matches current behaviour
   - stop_rule: native tests, validation speedup, and dead-file/README cleanup only.
+
+- [ ] TODO-6980: `StringMap.insert` of a view into a container element is refused as an escaping slice
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Semantics (found by TODO-6960)
+  - scope: `/std/text/string_map` `StringMap<V>.insert(key, value)` copies the key bytes into its pool, but the
+    slice-escape check rejects a key that is a view of a String held in a container (`[StringView] item{log[n].item.view()}`
+    then `seen.insert(item, n)`): "Semantic error: slice escapes via container (root: log)". The HSK 1 log compaction
+    (examples/apps/hsk1_tutor/engine_log_compact.prime `log_seen_add`) works around it with a space-separated String set.
+  - repro: `primec --emit=optexe` of a program with `[struct] Entry() { [String mut] item{String{}} }` and
+    `[i32 effects(heap_alloc)] distinct([vector<Entry>] log) { [StringMap<i32> mut] seen{StringMap<i32>{}}`
+    `for([i32 mut] n{0}; n < log.count(); ++n) { [StringView] item{log[n].item.view()} if(!seen.contains(item)) { seen.insert(item, n) } }`
+    `return(seen.count()) }` (imports /std/collections/*, /std/text/*, /std/text/view/*, /std/text/string_map/*) fails
+    with `slice escapes via container (root: log) in /distinct`.
+  - acceptance:
+    - the repro compiles and prints 1 for two entries "a", "a"; a container that really stores the view (a
+      `vector<StringView>` push) is still refused
+  - stop_rule: the escape rule for parameters that copy (StringMap keys); no change to StringMap itself.
+
+- [ ] TODO-6981: Assigning a local `vector<struct>` to a field through a `Reference` leaves a dangling vector
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: IR lowering (found by TODO-6960)
+  - scope: `holder.log = shorter`, where `holder` is a `[Reference<Holder> mut]` parameter, `log` a
+    `vector<Entry>` field (Entry has a String) and `shorter` a local `vector<Entry>`, compiles, but the field then points at
+    the local's freed storage: the next use of `holder.log` faults ("VM error: invalid indirect address in IR") on
+    optexe/optcpp. `holder.log = move(shorter)` and clear-then-push both work; the HSK 1 log compaction uses `move`.
+  - repro: in a function `shrink([Reference<Holder> mut] holder)` build `[vector<Entry> mut] shorter` from every second
+    entry of `holder.log` (push copies), then `holder.log = shorter`; in `main` push ten `Entry{[item] name, [seq] n}`,
+    call `shrink(holder)`, push one more entry and sum `seq + item.count()` over the log. `primec --emit=optexe` and run:
+    exit 3 with `VM error: invalid indirect address in IR`; with `move(shorter)` it prints 148.
+  - acceptance:
+    - the repro prints 148 without `move`, on optexe and the VM (a copy assignment deep-copies, or the local is not
+      freed under the field)
+  - stop_rule: copy assignment of vector fields through a Reference; no change to `move`.
 
 - [ ] TODO-6964: Add authentic HSK 1 real-world reading artifacts (chat threads, menus, signs, schedules, receipts) across regions
   - owner: ai

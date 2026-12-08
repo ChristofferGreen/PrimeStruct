@@ -1004,6 +1004,20 @@ write_limits_note([/std/html/Writer mut] page) {
   page.endElement("section")
 }
 
+// One-click restore of the copy of the state that the script keeps in this browser's localStorage (TODO-6960): a form,
+// hidden until the script (web_script.prime) finds a valid copy, fills its field with it and shows it. It posts to
+// /import like the paste box, so the copy is checked the same way.
+[effects(heap_alloc)]
+write_backup_restore([/std/html/Writer mut] page) {
+  page.beginForm("post", "/import")
+  page.attribute("id", "restore-backup")
+  page.booleanAttribute("hidden")
+  page.input("hidden", "state", "")
+  text_tag(page, "p", "small", "This browser kept a copy of your state.")
+  page.button("Restore from browser backup")
+  page.endForm()
+}
+
 // The save and restore page: the state as JSON to copy, a form to paste it back, and the result of the last import.
 [String effects(heap_alloc)]
 export_page([Course] course, [Learner] learner, [i64] day, [StringView] message, [bool] failed) {
@@ -1050,7 +1064,10 @@ export_page([Course] course, [Learner] learner, [i64] day, [StringView] message,
   page.button("Import state")
   page.endForm()
   text_tag(page, "p", "small", "The text is checked first. If it is not valid, or comes from another version or course, nothing changes.")
+  write_backup_restore(page)
   page.endElement("section")
+  // The script fills and shows the restore form when this browser has a backup.
+  page.script("/static/app.js")
   layout_end(page)
   return(page.out)
 }
