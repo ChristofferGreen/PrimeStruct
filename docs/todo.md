@@ -146,7 +146,7 @@ of sync with them.
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-7028 | A definition with an inferred result that returns a vector field is rejected with `expected array` | ready | vm-structs |
+| TODO-7033 | A definition with an inferred result that returns a vector field is rejected with `expected array` | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6426 | There are no bitwise operators | ready | integer-ops |
@@ -162,8 +162,8 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-7026 | A `soa<T>` field of a struct counts wrong and leaks its column | ready | soa-lifecycle |
-| TODO-7027 | `get` on a second `soa<T>` element type resolves to the first one's specialization | ready | soa-lifecycle |
+| TODO-7031 | A `soa<T>` field of a struct counts wrong and leaks its column | ready | soa-lifecycle |
+| TODO-7032 | `get` on a second `soa<T>` element type resolves to the first one's specialization | ready | soa-lifecycle |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
@@ -937,7 +937,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [ ] TODO-7026: A `soa<T>` field of a struct counts wrong and leaks its column
+- [ ] TODO-7031: A `soa<T>` field of a struct counts wrong and leaks its column
   - owner: ai
   - status: ready
   - created_at: 2026-12-08
@@ -951,7 +951,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the layout, count and destroy of a `soa<T>` struct field.
   - repro: `primec --emit=vm` of a program importing `/std/text/*`, `/std/collections/*` and `/std/collections/soa/*` with `[reflect struct] Particle() { [i32] x{0} }`, `[struct] Cloud() { [soa<Particle> mut] items{soa<Particle>{}} }`, `[effects(heap_alloc), soa<Particle>] make_particles([i32] base) { [soa<Particle> mut] out{soa<Particle>{}}  out.push(Particle{base})  out.push(Particle{base + 1})  return(out) }`, `[effects(heap_alloc)] use_field() { [Cloud] cloud{Cloud{make_particles(7)}}  return(count(cloud.items)) }` and a `main` that prints `use_field()` and `heapLiveBlocks() - start`: it prints 4 and 1.
 
-- [ ] TODO-7027: `get` on a second `soa<T>` element type resolves to the first one's specialization
+- [ ] TODO-7032: `get` on a second `soa<T>` element type resolves to the first one's specialization
   - owner: ai
   - status: ready
   - created_at: 2026-12-08
@@ -1185,7 +1185,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [ ] TODO-7028: A definition with an inferred result that returns a vector field is rejected with `expected array`
+- [ ] TODO-7033: A definition with an inferred result that returns a vector field is rejected with `expected array`
   - owner: ai
   - status: ready
   - created_at: 2026-12-08
