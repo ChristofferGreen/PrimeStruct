@@ -1503,4 +1503,83 @@ main() {
         std::string::npos);
 }
 
+// `push`, `get` and assignment on a `soa<T>` field validate as on a soa local.
+TEST_CASE("push, get and assignment on a soa field validate") {
+  std::string error;
+  CHECK(validateProgram(R"(
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0}
+}
+
+[struct]
+Cloud() {
+  [soa<Particle> mut] items{soa<Particle>{}}
+}
+
+[effects(heap_alloc)]
+main() {
+  [Cloud mut] cloud{Cloud{}}
+  cloud.items.push(Particle{4})
+  [Particle] first{cloud.items.get(0)}
+  cloud.items = soa<Particle>{}
+  return(first.x + count(cloud.items))
+}
+)",
+                        "/main",
+                        error));
+  CHECK(error.empty());
+}
+
+// A soa field takes only elements, and soa values, of its own element type.
+TEST_CASE("push and assignment on a soa field reject another element type") {
+  const std::string prelude = R"(
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0}
+}
+
+[reflect struct]
+Other() {
+  [i32] y{0}
+}
+
+[struct]
+Cloud() {
+  [soa<Particle> mut] items{soa<Particle>{}}
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(prelude + R"(
+[effects(heap_alloc)]
+main() {
+  [Cloud mut] cloud{Cloud{}}
+  cloud.items.push(Other{4})
+  return(count(cloud.items))
+}
+)",
+                              "/main",
+                              error));
+  CHECK(error.find("argument type mismatch") != std::string::npos);
+  CHECK(error.find("expected /Particle got /Other") != std::string::npos);
+  error.clear();
+  CHECK_FALSE(validateProgram(prelude + R"(
+[effects(heap_alloc)]
+main() {
+  [Cloud mut] cloud{Cloud{}}
+  cloud.items = soa<Other>{}
+  return(count(cloud.items))
+}
+)",
+                              "/main",
+                              error));
+  CHECK(error.find("assign value type mismatch") != std::string::npos);
+}
+
 TEST_SUITE_END();

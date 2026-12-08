@@ -1,6 +1,7 @@
 #include "SemanticsValidateExperimentalSoaMethodRewrites.h"
 
 #include "SemanticsHelpers.h"
+#include "SemanticsSoaFieldReceivers.h"
 #include "SemanticsValidateBuiltinSoaMetadata.h"
 #include "SemanticsValidateSoaBindingExtraction.h"
 
@@ -26,16 +27,28 @@ void rewriteExperimentalSoaToAosMethodExpr(
     bool hasVisibleRootToAosHelper,
     bool hasVisibleCanonicalToAosHelper);
 
-void rewriteExperimentalSoaSamePathHelperMethodExpr(
-    Expr &expr,
-    const std::unordered_map<std::string, semantics::BindingInfo> &bindings,
-    const std::unordered_map<std::string, semantics::BindingInfo> &soaCollectionReturnDefinitions,
-    const std::unordered_set<std::string> &structPaths,
-    const std::string &definitionNamespace,
-    const std::unordered_set<std::string> &visibleSoaHelpers,
-    bool publicSoaSurfaceVisible,
-    bool shortSoaConstructorVisible,
-    const std::unordered_set<std::string> &overloadedCanonicalHelpers);
+// What the same-path soa method rewrite reads about the program while it walks one definition.
+struct SamePathSoaMethodScope {
+  const std::unordered_map<std::string, semantics::BindingInfo> &soaCollectionReturnDefinitions;
+  const std::unordered_set<std::string> &structPaths;
+  const std::string &definitionNamespace;
+  const std::unordered_set<std::string> &visibleSoaHelpers;
+  bool publicSoaSurfaceVisible = false;
+  bool shortSoaConstructorVisible = false;
+  const std::unordered_set<std::string> &overloadedCanonicalHelpers;
+  const SoaFieldReceivers &fieldReceivers;
+};
+
+// The bindings visible at an expression: soa receivers by name, and the bindings of structs that
+// hold a soa field (see SoaFieldReceivers).
+struct SamePathSoaMethodBindings {
+  std::unordered_map<std::string, semantics::BindingInfo> soaReceivers;
+  SoaFieldReceivers::BindingMap holders;
+};
+
+void rewriteExperimentalSoaSamePathHelperMethodExpr(Expr &expr,
+                                                    const SamePathSoaMethodBindings &bindings,
+                                                    const SamePathSoaMethodScope &scope);
 
 namespace {
 
@@ -94,85 +107,39 @@ bool hasUserSoaConstructorShadow(const Program &program) {
 
 } // namespace
 
-void rewriteExperimentalSoaSamePathHelperMethodStatements(
-    std::vector<Expr> &statements,
-    std::unordered_map<std::string, semantics::BindingInfo> bindings,
-    const std::unordered_map<std::string, semantics::BindingInfo> &soaCollectionReturnDefinitions,
-    const std::unordered_set<std::string> &structPaths,
-    const std::string &definitionNamespace,
-    const std::unordered_set<std::string> &visibleSoaHelpers,
-    bool publicSoaSurfaceVisible,
-    bool shortSoaConstructorVisible,
-    const std::unordered_set<std::string> &overloadedCanonicalHelpers) {
+void rewriteExperimentalSoaSamePathHelperMethodStatements(std::vector<Expr> &statements,
+                                                          SamePathSoaMethodBindings bindings,
+                                                          const SamePathSoaMethodScope &scope) {
   for (Expr &stmt : statements) {
-    rewriteExperimentalSoaSamePathHelperMethodExpr(
-        stmt,
-        bindings,
-        soaCollectionReturnDefinitions,
-        structPaths,
-        definitionNamespace,
-        visibleSoaHelpers,
-        publicSoaSurfaceVisible,
-        shortSoaConstructorVisible,
-        overloadedCanonicalHelpers);
+    rewriteExperimentalSoaSamePathHelperMethodExpr(stmt, bindings, scope);
     if (!stmt.bodyArguments().empty()) {
-      auto bodyBindings = bindings;
-      rewriteExperimentalSoaSamePathHelperMethodStatements(stmt.mutableBodyArguments(),
-                                                           bodyBindings,
-                                                           soaCollectionReturnDefinitions,
-                                                           structPaths,
-                                                           definitionNamespace,
-                                                           visibleSoaHelpers,
-                                                           publicSoaSurfaceVisible,
-                                                           shortSoaConstructorVisible,
-                                                           overloadedCanonicalHelpers);
+      rewriteExperimentalSoaSamePathHelperMethodStatements(
+          stmt.mutableBodyArguments(), bindings, scope);
     }
     if (stmt.isBinding) {
       if (auto binding = extractSamePathSoaMethodReceiverBinding(
-              stmt, structPaths, shortSoaConstructorVisible);
+              stmt, scope.structPaths, scope.shortSoaConstructorVisible);
           binding.has_value()) {
-        bindings[stmt.name()] = *binding;
+        bindings.soaReceivers[stmt.name()] = *binding;
       }
+      scope.fieldReceivers.trackHolder(stmt, scope.definitionNamespace, bindings.holders);
     }
   }
 }
 
-void rewriteExperimentalSoaSamePathHelperMethodExpr(
-    Expr &expr,
-    const std::unordered_map<std::string, semantics::BindingInfo> &bindings,
-    const std::unordered_map<std::string, semantics::BindingInfo> &soaCollectionReturnDefinitions,
-    const std::unordered_set<std::string> &structPaths,
-    const std::string &definitionNamespace,
-    const std::unordered_set<std::string> &visibleSoaHelpers,
-    bool publicSoaSurfaceVisible,
-    bool shortSoaConstructorVisible,
-    const std::unordered_set<std::string> &overloadedCanonicalHelpers) {
+void rewriteExperimentalSoaSamePathHelperMethodExpr(Expr &expr,
+                                                    const SamePathSoaMethodBindings &bindings,
+                                                    const SamePathSoaMethodScope &scope) {
   for (Expr &arg : expr.mutableArgsSpan()) {
-    rewriteExperimentalSoaSamePathHelperMethodExpr(
-        arg,
-        bindings,
-        soaCollectionReturnDefinitions,
-        structPaths,
-        definitionNamespace,
-        visibleSoaHelpers,
-        publicSoaSurfaceVisible,
-        shortSoaConstructorVisible,
-        overloadedCanonicalHelpers);
+    rewriteExperimentalSoaSamePathHelperMethodExpr(arg, bindings, scope);
     // TODO-5321: call-argument body envelopes (`if(c, then(){...},
     // else(){...})`, `while(c, do(){...})`) carry their statements in the
     // argument's own bodyArguments; walk them with the enclosing bindings
     // so soa method sugar and rooted /soa/* calls in nested bodies are
     // rewritten like top-level statements.
     if (!arg.bodyArguments().empty()) {
-      rewriteExperimentalSoaSamePathHelperMethodStatements(arg.mutableBodyArguments(),
-                                                           bindings,
-                                                           soaCollectionReturnDefinitions,
-                                                           structPaths,
-                                                           definitionNamespace,
-                                                           visibleSoaHelpers,
-                                                           publicSoaSurfaceVisible,
-                                                           shortSoaConstructorVisible,
-                                                           overloadedCanonicalHelpers);
+      rewriteExperimentalSoaSamePathHelperMethodStatements(
+          arg.mutableBodyArguments(), bindings, scope);
     }
   }
   if (expr.kind() != Expr::Kind::Call || expr.args().empty() ||
@@ -189,7 +156,7 @@ void rewriteExperimentalSoaSamePathHelperMethodExpr(
     const std::string rootedPath = expr.namespacePrefix().empty() || expr.namespacePrefix() == "/"
                                        ? expr.name()
                                        : expr.namespacePrefix() + "/" + expr.name();
-    if (!publicSoaSurfaceVisible || !collection_helpers::isRootedSoaPath(rootedPath) ||
+    if (!scope.publicSoaSurfaceVisible || !collection_helpers::isRootedSoaPath(rootedPath) ||
         !expr.templateArgs().empty() || semantics::hasNamedArguments(expr.argNames())) {
       return;
     }
@@ -216,8 +183,7 @@ void rewriteExperimentalSoaSamePathHelperMethodExpr(
     return;
   }
   const std::string helperPath = collection_helpers::kRootedSoaPrefix + helperName;
-  const bool hasVisibleSamePathHelper =
-      visibleSoaHelpers.count(helperPath) > 0;
+  const bool hasVisibleSamePathHelper = scope.visibleSoaHelpers.count(helperPath) > 0;
   // When a user program shadows the canonical
   // /std/collections/soa/<helper> path with additional concrete
   // overloads, the desugared direct call cannot type the rewritten
@@ -225,8 +191,7 @@ void rewriteExperimentalSoaSamePathHelperMethodExpr(
   // family reports a spurious ambiguity. Unless a same-path /soa
   // shadow takes precedence anyway, leave those method calls to the
   // method-target resolution machinery, which types the receiver.
-  if (!hasVisibleSamePathHelper &&
-      overloadedCanonicalHelpers.count(helperName) > 0) {
+  if (!hasVisibleSamePathHelper && scope.overloadedCanonicalHelpers.count(helperName) > 0) {
     return;
   }
 
@@ -239,19 +204,23 @@ void rewriteExperimentalSoaSamePathHelperMethodExpr(
     return (normalizedType == "soa" || normalizedType.rfind("soa<", 0) == 0) &&
            !binding.typeTemplateArg.empty();
   };
+  auto isSoaReceiverBinding = [&](const semantics::BindingInfo &binding) {
+    return isExperimentalSoaVectorBinding(binding) ||
+           (scope.publicSoaSurfaceVisible && isPublicSoaSurfaceBinding(binding));
+  };
   if (receiver.kind() == Expr::Kind::Name) {
-    auto bindingIt = bindings.find(receiver.name());
-    if (bindingIt != bindings.end() &&
-        (isExperimentalSoaVectorBinding(bindingIt->second) ||
-         (publicSoaSurfaceVisible &&
-          isPublicSoaSurfaceBinding(bindingIt->second)))) {
+    auto bindingIt = bindings.soaReceivers.find(receiver.name());
+    if (bindingIt != bindings.soaReceivers.end() && isSoaReceiverBinding(bindingIt->second)) {
       receiverBinding = bindingIt->second;
     }
+  } else if (auto field = scope.fieldReceivers.findSoaField(receiver, bindings.holders);
+             field.has_value() && isSoaReceiverBinding(*field)) {
+    receiverBinding = *field;
   } else if (receiver.kind() == Expr::Kind::Call && !receiver.isBinding) {
-    for (const std::string &candidatePath :
-         candidatePathsForExprCall(receiver, definitionNamespace, &bindings, &structPaths)) {
-      auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
-      if (returnIt != soaCollectionReturnDefinitions.end() &&
+    for (const std::string &candidatePath : candidatePathsForExprCall(
+             receiver, scope.definitionNamespace, &bindings.soaReceivers, &scope.structPaths)) {
+      auto returnIt = scope.soaCollectionReturnDefinitions.find(candidatePath);
+      if (returnIt != scope.soaCollectionReturnDefinitions.end() &&
           isExperimentalSoaVectorBinding(returnIt->second)) {
         receiverBinding = returnIt->second;
         canonicalReceiverExpr = canonicalizeResolvedCallPath(receiver, candidatePath);
@@ -267,9 +236,8 @@ void rewriteExperimentalSoaSamePathHelperMethodExpr(
   expr.isFieldAccess = false;
   // A visible root `/to_aos` shadow wins over the canonical helper, like the
   // /soa/<helper> same-path shadows do for their siblings.
-  const bool hasVisibleRootToAosShadow =
-      helperName == "to_aos" && !hasVisibleSamePathHelper &&
-      visibleSoaHelpers.count("/to_aos") > 0;
+  const bool hasVisibleRootToAosShadow = helperName == "to_aos" && !hasVisibleSamePathHelper &&
+                                         scope.visibleSoaHelpers.count("/to_aos") > 0;
   expr.setName(hasVisibleSamePathHelper    ? helperPath
                : hasVisibleRootToAosShadow ? std::string("/to_aos")
                                            : collection_helpers::kCanonicalSoaPrefix + helperName);
@@ -367,53 +335,49 @@ bool rewriteExperimentalSoaSamePathHelperMethods(Program &program, std::string &
       }
     }
   }
+  const SoaFieldReceivers fieldReceivers(program, structPaths);
   for (Definition &def : program.definitions) {
     if (collection_helpers::isRootedSoaPath(def.fullPath) ||
         def.fullPath.rfind(collection_helpers::kCanonicalSoaPrefix, 0) == 0 ||
         def.fullPath.rfind(collection_paths::modulePrefix(collection_paths::kExperimentalSoaVectorFolder), 0) == 0) {
       continue;
     }
-    std::unordered_map<std::string, semantics::BindingInfo> bindings;
-    for (const Expr &param : def.parameters) {
-      if (auto binding = extractParsedOrExperimentalSoaBindingInfo(param, &structPaths);
-          binding.has_value()) {
-        bindings[param.name()] = *binding;
-      }
-    }
     std::string definitionNamespace;
     const size_t slash = def.fullPath.find_last_of('/');
     if (slash != std::string::npos && slash > 0) {
       definitionNamespace = def.fullPath.substr(0, slash);
     }
-    rewriteExperimentalSoaSamePathHelperMethodStatements(
-        def.statements,
-        bindings,
-        soaCollectionReturnDefinitions,
-        structPaths,
-        definitionNamespace,
-        visibleSoaHelpers,
-        publicSoaSurfaceVisible,
-        shortSoaConstructorVisible,
-        overloadedCanonicalHelpers);
+    const SamePathSoaMethodScope scope{soaCollectionReturnDefinitions,
+                                       structPaths,
+                                       definitionNamespace,
+                                       visibleSoaHelpers,
+                                       publicSoaSurfaceVisible,
+                                       shortSoaConstructorVisible,
+                                       overloadedCanonicalHelpers,
+                                       fieldReceivers};
+    SamePathSoaMethodBindings bindings;
+    fieldReceivers.trackThis(definitionNamespace, bindings.holders);
+    for (const Expr &param : def.parameters) {
+      if (auto binding = extractParsedOrExperimentalSoaBindingInfo(param, &structPaths);
+          binding.has_value()) {
+        bindings.soaReceivers[param.name()] = *binding;
+      }
+      fieldReceivers.trackHolder(param, definitionNamespace, bindings.holders);
+    }
+    rewriteExperimentalSoaSamePathHelperMethodStatements(def.statements, bindings, scope);
     if (def.returnExpr.has_value()) {
       auto returnBindings = bindings;
       for (const Expr &stmt : def.statements) {
         if (auto binding = extractSamePathSoaMethodReceiverBinding(
                 stmt, structPaths, shortSoaConstructorVisible);
             binding.has_value()) {
-          returnBindings[stmt.name()] = *binding;
+          returnBindings.soaReceivers[stmt.name()] = *binding;
+        }
+        if (stmt.isBinding) {
+          fieldReceivers.trackHolder(stmt, definitionNamespace, returnBindings.holders);
         }
       }
-      rewriteExperimentalSoaSamePathHelperMethodExpr(
-          *def.returnExpr,
-          returnBindings,
-          soaCollectionReturnDefinitions,
-          structPaths,
-          definitionNamespace,
-          visibleSoaHelpers,
-          publicSoaSurfaceVisible,
-          shortSoaConstructorVisible,
-          overloadedCanonicalHelpers);
+      rewriteExperimentalSoaSamePathHelperMethodExpr(*def.returnExpr, returnBindings, scope);
     }
   }
   return true;

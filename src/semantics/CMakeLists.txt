@@ -90,6 +90,7 @@ set(_primestruct_semantics_sources
   SemanticsValidateConvertConstructors.cpp
   SemanticsSliceLoanCallHelpers.cpp
   SemanticsSliceLoanParameterUse.cpp
+  SemanticsSoaFieldReceivers.cpp
   SemanticsValidateSliceLoans.cpp
   SemanticsBorrowedParameterMessages.cpp
   SemanticsFieldModifiers.cpp

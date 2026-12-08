@@ -331,7 +331,10 @@
   dereferenced `Pointer<soa<T>>` reads the column's count. A local, a parameter and the stdlib soa helpers name one record for `soa<T>`, the
   stdlib `SoaVector<T>` specialization, also for an element type named inside a namespace. A `soa<T>` field of a
   struct holds that record inline and owns its column like a soa local: `count(s.items)` reads the column's count, a
-  copy of the struct copies the column, and destroying the struct frees it. A builtin `vector<T>` field of a struct (including a closure's by-value capture and the
+  copy of the struct copies the column, and destroying the struct frees it. `s.items.push(x)` and `s.items.get(i)`
+  (also on `this.items` in a method, through a `Reference` to the struct and on a field of a field) take the soa
+  helpers of the field's element type as on a soa local, and `s.items = other` frees the column the field held and
+  copies `other`'s. A builtin `vector<T>` field of a struct (including a closure's by-value capture and the
   closure a `Function` box holds) owns its buffer too: destroying the struct destroys the field's elements and frees
   the buffer. A move hands the buffer over without a second owner, and a record that does not own its buffer (a view,
   a disarmed temporary) frees nothing. A struct field initialized

@@ -920,4 +920,74 @@ main() {
   runSlotProgram("soa_two_element_types", source, "9 221 12 25 0h", false);
 }
 
+// `push`, `get` and assignment on a `soa<T>` field take the soa helpers of the field's element type, as on a soa
+// local: on a field of a local, of a field, of `this` in a method and through a `Reference` parameter. Assigning the
+// field frees the column it held, so the heap is back at its start.
+TEST_CASE("push, get and assignment on a soa field use the soa helpers") {
+  const std::string source = R"(
+import /std/text/*
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0}
+}
+
+[struct]
+Cloud() {
+  [soa<Particle> mut] items{soa<Particle>{}}
+
+  [mut effects(heap_alloc)]
+  add([i32] x) {
+    this.items.push(Particle{x})
+  }
+}
+
+[struct]
+Scene() {
+  [Cloud mut] cloud{Cloud{}}
+}
+
+[effects(heap_alloc)]
+make_particles([i32] amount) {
+  [soa<Particle> mut] out{soa<Particle>{}}
+  for([i32 mut] i{0}; i < amount; ++i) {
+    out.push(Particle{i})
+  }
+  return(out)
+}
+
+[effects(heap_alloc)]
+fill([Reference<Cloud> mut] target, [i32] x) {
+  target.items.push(Particle{x})
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [i32] start{heapLiveBlocks()}
+  if(true) {
+    [Cloud mut] cloud{Cloud{}}
+    cloud.items.push(Particle{4})
+    [Particle] first{cloud.items.get(0)}
+    print_line(count(cloud.items))
+    print_line(first.x)
+    cloud.items = make_particles(5)
+    [Particle] fourth{cloud.items.get(3)}
+    print_line(count(cloud.items) * 10 + fourth.x)
+    [Scene mut] scene{Scene{}}
+    scene.cloud.items.push(Particle{7})
+    scene.cloud.add(8)
+    fill(location(scene.cloud), 9)
+    [Particle] last{scene.cloud.items.get(2)}
+    print_line(count(scene.cloud.items) * 10 + last.x)
+  }
+  print_line(heapLiveBlocks() - start)
+  return(0)
+}
+)";
+  // The Wasm emitter has no soa columns.
+  runSlotProgram("soa_field_methods", source, "1 4 53 39 0h", false);
+}
+
 TEST_SUITE_END();
