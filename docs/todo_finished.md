@@ -3103,6 +3103,8 @@ are left unarchived.
 | TODO-6994 | Remove the unused `course_make.prime` and fix the stale HSK 1 README references | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6996 | A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6997 | A definition cannot return an `array<T>` of structs that own a `String` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7014 | Story lines on a phone start a new line with punctuation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7015 | Conversation field keeps the last answer; sync code is off screen and its field unstyled | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 
 <!-- INDEX-END -->
 
