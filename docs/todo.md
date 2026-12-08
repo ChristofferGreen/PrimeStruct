@@ -586,9 +586,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-7021: The slot grader accepts a name right after 家: 我去家李明 is graded right
+- [~] TODO-7021: The slot grader accepts a name right after 家: 我去家李明 is graded right
   - owner: ai
   - status: ready
+  - claimed_by: sbs-a (worktree agent-a609bfbc6d6667e8c), 2026-12-08
   - created_at: 2026-12-08
   - phase: HSK 1 tutor grading (found by TODO-6984)
   - parallel_track: hsk1-tutor
