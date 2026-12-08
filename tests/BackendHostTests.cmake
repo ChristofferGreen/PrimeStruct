@@ -236,7 +236,7 @@ if(primestructOpenSslStatus EQUAL 0)
   set_tests_properties(PrimeStruct_acme_vm PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
   primestructWatchedCommand(testCommand 900 $<TARGET_FILE:PrimeStruct_tls_tests>
             "--test-suite=primestruct.backend.acme"
-            "--test-case=*without an authority through optexe*,*renewal loop through optexe*"
+            "--test-case=*without an authority through optexe*,*renewal loop through optexe*,*bad nonce*through optexe*"
             "--order-by=file")
   add_test(
     NAME PrimeStruct_acme_optexe

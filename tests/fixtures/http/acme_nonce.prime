@@ -1,0 +1,47 @@
+// The bad-nonce retry of the ACME client (tests/unit/backend_host/test_acme.cpp runs this on the VM and as an optexe
+// program against a scripted authority in the test that answers `badNonce`). DIRECTORY is the authority's directory URL,
+// AUTHORITIES a PEM file with the CA of its certificate, EXPECT `ok` (the account is made after a rejected nonce) or
+// `failed` (every request is rejected, so registerAccount gives up). The exit code is 0 when that happened, else the
+// number of the step that went otherwise.
+import /std/acme/*
+import /std/acme/client/*
+import /std/acme/crypto/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+[unsafe int effects(heap_alloc, net_io, file_read)]
+main() {
+  [AcmeClient mut] client{AcmeClient{}}
+  client.http.authoritiesFile = envOr(stringFrom("AUTHORITIES"), stringFrom(""))
+  client.http.systemRoots = false
+  client.http.timeoutMs = 30000
+  [String] directory{envOr(stringFrom("DIRECTORY"), stringFrom(""))}
+  if(client.discover(directory.view()) != 0) {
+    return(1)
+  }
+  [String] key{acme_generate_key()}
+  if(client.useAccountKey(key.view()) != 0) {
+    return(2)
+  }
+  [i32] registered{client.registerAccount("", true)}
+  [String] expect{envOr(stringFrom("EXPECT"), stringFrom("ok"))}
+  if(expect.view().equalsText("ok")) {
+    if(registered != 0) {
+      return(3)
+    }
+    [String] account{client.accountUrl}
+    if(!account.view().endsWith("/account/1")) {
+      return(4)
+    }
+    return(0)
+  }
+  if(registered != acmeAccountFailedCode()) {
+    return(5)
+  }
+  [String] problem{client.problem}
+  if(!problem.view().contains("badNonce")) {
+    return(6)
+  }
+  return(0)
+}

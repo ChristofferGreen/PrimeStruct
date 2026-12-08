@@ -2774,6 +2774,7 @@ are left unarchived.
 | TODO-6361 | A host name lookup in `connectHost` can outlast its timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6364 | `print` and `print_line` refuse a `String` or `StringView` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6366 | File > Reload loads the current tab's file again from disk | [undated.md](todo_archive/undated.md) | - |
+| TODO-6368 | The ACME client's bad-nonce retry is tested against an authority that rejects a nonce | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6369 | File > Reload keeps the scroll position where the text allows | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6370 | Opening a file that is already in a tab checks it against the disk | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6371 | The lowerer names the locals of a function in `IrLocalDebugSlot` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |

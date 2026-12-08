@@ -127,7 +127,6 @@ of sync with them.
 | TODO-6362 | The outline lists generic definitions that no one instantiates | ready | dev-outline |
 | TODO-6363 | The outline gives each definition its end position | ready | dev-outline |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
-| TODO-6368 | The ACME client's bad-nonce retry is tested against an authority that rejects a nonce | ready | https-acme |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
@@ -190,6 +189,7 @@ of sync with them.
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7086 | `numbers.at(i)` on a vector is an unknown call target beside a program's own root `at` taking a map | ready | map-reference-reads |
 | TODO-7087 | A vector argument to an `array<T>` parameter is not reported as a type mismatch | ready | call-argument-types |
+| TODO-7088 | A string literal is not taken as a `StringView` argument on a view of an imported struct's field | ready | text-view-arguments |
 
 ### Ready Now
 
@@ -203,7 +203,7 @@ of sync with them.
 
 ### Priority Lanes
 
-- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is split: the user-side diagnostic is pinned, TODO-6938 (a stdlib module's `Writer` means its own import) and TODO-6939 (drop the full-path workaround) landed; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is split: the user-side diagnostic is pinned, TODO-6938 (a stdlib module's `Writer` means its own import) and TODO-6939 (drop the full-path workaround) landed; TODO-6368 (bad-nonce test) landed; TODO-6367 (a person checks one real staging certificate) is ready outside Ready Now
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1)
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; TODO-6387 (fixed cost of a markdown window) landed with the cost recorded as AppKit's own; TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
@@ -299,20 +299,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - acceptance:
     - a note in docs/todo_log.md under TODO-6347 with the result
   - stop_rule: one staging certificate; no production certificate, no load test.
-
-- [~] TODO-6368: The ACME client's bad-nonce retry is tested against an authority that rejects a nonce
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a86ca9ac8505fbd29), 2026-12-08
-  - created_at: 2026-12-02
-  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
-  - parallel_track: https-acme
-  - depends_on: TODO-6347 (landed)
-  - scope: `AcmeClient.post` repeats a request three times at most when the authority answers `urn:ietf:params:acme:error:badNonce`, with the fresh nonce of that answer. Pebble rejects nonces at random (`PEBBLE_WFE_NONCEREJECT`), which cannot be pinned, so the tests run it with 0 and the retry has no test. Add a small scripted authority (an HTTPS loopback server in a fixture built on `/std/http/server` with a test certificate) that rejects the first nonce of a request and accepts the second, and check that `registerAccount` succeeds on the VM and as optexe, and that a fourth rejection returns `acmeAccountFailedCode()`.
-  - acceptance:
-    - a test where the first POST is answered badNonce and the order still completes; a test where every POST is answered badNonce and the code is returned
-    - full release gate green
-  - stop_rule: the bad-nonce path of the client; no other protocol errors.
 
 - [ ] TODO-6365: `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer
   - owner: ai
@@ -1216,3 +1202,15 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the repro either reports `argument type mismatch ... expected array<i32> got vector<i32>`, or the spec states the conversion and a program-matrix case pins it on the VM and `optexe`
   - stop_rule: vector arguments to array parameters; no other argument conversions.
   - repro: `import /std/collections/*  [int effects(none)] foo([array<i32>] values, [i32] key) { return(key) }  [int effects(heap_alloc)] main() { [vector<i32> mut] numbers{vector<i32>()}  numbers.push(5)  return(foo(numbers, 1)) }` with `primevm`: exits 1, no diagnostic.
+
+- [ ] TODO-7088: A string literal is not taken as a `StringView` argument on a view of an imported struct's field
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Compiler bug found while doing TODO-6368 (ACME bad-nonce test)
+  - parallel_track: text-view-arguments
+  - scope: `client.accountUrl.view().endsWith("/account/1")` (and `startsWith`, `contains`) on a `String` field of the stdlib's `AcmeClient` fails in semantics with `argument type mismatch for /std/text/view/StringView/endsWith parameter suffix: expected /std/text/view/StringView`, where the same call on a local `String`, or on the `String` field of a struct the program defines, takes the literal. Copying the field into a local first (`[String] account{client.accountUrl}`) works, which tests/fixtures/http/acme_nonce.prime does.
+  - acceptance:
+    - the repro returns 1 on the VM; a semantics case pins a literal argument on a view of an imported struct's `String` field
+  - stop_rule: literal arguments to `StringView` parameters on that receiver shape; no other conversions.
+  - repro: `import /std/acme/*  import /std/acme/client/*  import /std/text/*  import /std/text/view/*  [unsafe int effects(heap_alloc)] main() { [AcmeClient mut] client{AcmeClient{}}  client.accountUrl = stringFrom("https://a/account/1")  if(client.accountUrl.view().endsWith("/account/1")) { return(1) }  return(0) }` with `primevm`: `Semantic error: argument type mismatch for /std/text/view/StringView/endsWith parameter suffix: expected /std/text/view/StringView`.

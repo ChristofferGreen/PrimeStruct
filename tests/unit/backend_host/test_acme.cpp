@@ -1,6 +1,8 @@
-// The ACME client of /std/acme (docs/spec/stdlib-reference.md, ACME). Three kinds of case:
+// The ACME client of /std/acme (docs/spec/stdlib-reference.md, ACME). Four kinds of case:
 //  * the shim's cryptography, called directly and checked with OpenSSL;
 //  * tests/fixtures/http/acme_units.prime, the pieces that need no authority, on the VM and as an optexe program;
+//  * tests/fixtures/http/acme_nonce.prime against a scripted authority in this file that answers `badNonce`, on the VM
+//    and as an optexe program: the retry with the rejection's nonce, and the give-up after the retries;
 //  * tests/fixtures/http/acme_server.prime against Pebble (Let's Encrypt's test ACME server): a TLS server that gets its
 //    certificate from Pebble over HTTP-01 (Pebble connects to a listening socket this test made, so no port is guessed),
 //    is stopped and started again to reuse the stored certificate, renews at two thirds of the lifetime and swaps the new
@@ -974,6 +976,289 @@ TEST_CASE("the ACME shim reads the dates and names of a certificate") {
   CHECK(covers("localhost,other.example") == 0);
   CHECK(covers("a b") == -1);
   CHECK(covers("") == -1);
+}
+
+namespace {
+
+// ---- the bad-nonce retry against a scripted authority ----
+
+const std::string NonceFixture = SourceDir + "/tests/fixtures/http/acme_nonce.prime";
+
+// A TLS authority in a thread that answers the directory, `HEAD /nonce` and `POST /account`, one request per connection,
+// until stopped. Each answer carries a fresh `Replay-Nonce`. With `rejectAll` every account request is answered
+// `badNonce`; otherwise only the first is, and the second makes the account. It records the nonce of each account
+// request and the nonce it sent with each answer, so the test can check that a retry spends the nonce of the rejection.
+class ScriptedAuthority {
+public:
+  ScriptedAuthority(const Listener &listener, const Credentials &credentials, bool rejectAll)
+      : listener_(listener.fd), port_(listener.port), rejectAll_(rejectAll) {
+    context_ = SSL_CTX_new(TLS_server_method());
+    REQUIRE(context_ != nullptr);
+    BIO *certificate = BIO_new_mem_buf(credentials.certificatePem.data(),
+                                       static_cast<int>(credentials.certificatePem.size()));
+    X509 *leaf = PEM_read_bio_X509(certificate, nullptr, nullptr, nullptr);
+    BIO_free(certificate);
+    BIO *keyBio =
+        BIO_new_mem_buf(credentials.keyPem.data(), static_cast<int>(credentials.keyPem.size()));
+    EVP_PKEY *key = PEM_read_bio_PrivateKey(keyBio, nullptr, nullptr, nullptr);
+    BIO_free(keyBio);
+    REQUIRE(leaf != nullptr);
+    REQUIRE(key != nullptr);
+    REQUIRE(SSL_CTX_use_certificate(context_, leaf) == 1);
+    REQUIRE(SSL_CTX_use_PrivateKey(context_, key) == 1);
+    X509_free(leaf);
+    EVP_PKEY_free(key);
+    REQUIRE(pipe(stop_) == 0);
+    thread_ = std::thread([this] { run(); });
+  }
+
+  ScriptedAuthority(const ScriptedAuthority &) = delete;
+  ScriptedAuthority &operator=(const ScriptedAuthority &) = delete;
+  ~ScriptedAuthority() {
+    finish();
+    SSL_CTX_free(context_);
+    ::close(stop_[0]);
+    ::close(stop_[1]);
+  }
+
+  // Ends the authority once it has no connection in hand.
+  void finish() {
+    const char byte = 1;
+    (void)!::write(stop_[1], &byte, 1);
+    if (thread_.joinable()) {
+      thread_.join();
+    }
+  }
+
+  // After finish(): the nonce each account request was signed with, in order.
+  std::vector<std::string> accountNonces() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return accountNonces_;
+  }
+
+  // After finish(): the nonce sent with the answer to each account request, in order.
+  std::vector<std::string> answeredNonces() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return answeredNonces_;
+  }
+
+private:
+  void run() {
+    for (;;) {
+      pollfd entries[2] = {};
+      entries[0].fd = listener_;
+      entries[0].events = POLLIN;
+      entries[1].fd = stop_[0];
+      entries[1].events = POLLIN;
+      // A hang guard (not a measure): a client that never comes ends the authority instead of the test run.
+      if (poll(entries, 2, 120000) <= 0 || (entries[0].revents & POLLIN) == 0) {
+        return;
+      }
+      const int fd = accept(listener_, nullptr, nullptr);
+      if (fd < 0) {
+        return;
+      }
+      timeval limit = {};
+      limit.tv_sec = 30;
+      setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
+      setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof(limit));
+      serve(fd);
+      ::close(fd);
+    }
+  }
+
+  void serve(int fd) {
+    SSL *ssl = SSL_new(context_);
+    SSL_set_fd(ssl, fd);
+    ERR_clear_error();
+    if (SSL_accept(ssl) != 1) {
+      SSL_free(ssl);
+      return;
+    }
+    const std::string response = answer(readRequest(ssl));
+    size_t sent = 0;
+    while (sent < response.size()) {
+      const int count =
+          SSL_write(ssl, response.data() + sent, static_cast<int>(response.size() - sent));
+      if (count <= 0) {
+        break;
+      }
+      sent += static_cast<size_t>(count);
+    }
+    SSL_shutdown(ssl);
+    SSL_free(ssl);
+  }
+
+  // The head and the Content-Length bytes after it.
+  static std::string readRequest(SSL *ssl) {
+    std::string text;
+    char buffer[4096];
+    for (;;) {
+      const size_t headEnd = text.find("\r\n\r\n");
+      if (headEnd != std::string::npos) {
+        const size_t at = text.find("\r\nContent-Length: ");
+        const size_t length =
+            at == std::string::npos || at > headEnd
+                ? 0
+                : static_cast<size_t>(std::strtoull(text.c_str() + at + 18, nullptr, 10));
+        if (text.size() >= headEnd + 4 + length) {
+          return text;
+        }
+      }
+      const int count = SSL_read(ssl, buffer, sizeof(buffer));
+      if (count <= 0) {
+        return text;
+      }
+      text.append(buffer, static_cast<size_t>(count));
+    }
+  }
+
+  // The value of the string member `name` in flat JSON text, or "".
+  static std::string jsonString(const std::string &json, const std::string &name) {
+    const std::string key = "\"" + name + "\":\"";
+    const size_t at = json.find(key);
+    if (at == std::string::npos) {
+      return "";
+    }
+    const size_t start = at + key.size();
+    return json.substr(start, json.find('"', start) - start);
+  }
+
+  std::string freshNonce() {
+    return "nonce-" + std::to_string(++nonces_);
+  }
+
+  static std::string reply(const std::string &status,
+                           const std::string &nonce,
+                           const std::string &extraHeaders,
+                           const std::string &body) {
+    return "HTTP/1.1 " + status + "\r\nReplay-Nonce: " + nonce + "\r\n" + extraHeaders +
+           "Content-Length: " + std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" +
+           body;
+  }
+
+  std::string answer(const std::string &request) {
+    const std::string line = request.substr(0, request.find("\r\n"));
+    const std::string base = "https://localhost:" + std::to_string(port_);
+    if (line == "GET /dir HTTP/1.1") {
+      const std::string body = "{\"newNonce\":\"" + base + "/nonce\",\"newAccount\":\"" + base +
+                               "/account\",\"newOrder\":\"" + base + "/order\"}";
+      return reply("200 OK", freshNonce(), "Content-Type: application/json\r\n", body);
+    }
+    if (line == "HEAD /nonce HTTP/1.1") {
+      return reply("200 OK", freshNonce(), "", "");
+    }
+    if (line == "POST /account HTTP/1.1") {
+      const std::string body = request.substr(request.find("\r\n\r\n") + 4);
+      const std::string header = base64urlDecode(jsonString(body, "protected"));
+      const std::string nonce = freshNonce();
+      std::lock_guard<std::mutex> lock(mutex_);
+      accountNonces_.push_back(jsonString(header, "nonce"));
+      answeredNonces_.push_back(nonce);
+      if (rejectAll_ || accountNonces_.size() == 1) {
+        return reply(
+            "400 Bad Request",
+            nonce,
+            "Content-Type: application/problem+json\r\n",
+            "{\"type\":\"urn:ietf:params:acme:error:badNonce\",\"detail\":\"the nonce is stale\"}");
+      }
+      return reply("201 Created",
+                   nonce,
+                   "Location: " + base + "/account/1\r\nContent-Type: application/json\r\n",
+                   "{}");
+    }
+    return reply("404 Not Found", freshNonce(), "", "");
+  }
+
+  int listener_;
+  int port_;
+  bool rejectAll_;
+  int stop_[2] = {-1, -1};
+  int nonces_ = 0;
+  SSL_CTX *context_ = nullptr;
+  std::thread thread_;
+  mutable std::mutex mutex_;
+  std::vector<std::string> accountNonces_;
+  std::vector<std::string> answeredNonces_;
+};
+
+const Credentials &authorityCredentials() {
+  static const Credentials credentials = makeCredentials("primestruct acme test", "DNS:localhost");
+  return credentials;
+}
+
+// registerAccount against the scripted authority on `backend`: the fixture's exit code (0: what `rejectAll` calls for
+// happened), and what the authority saw.
+void registersAfterBadNonce(Backend backend, bool rejectAll) {
+  Listener listener;
+  if (!socketsPermitted(listener)) {
+    return;
+  }
+  const std::string authorities = scratch("acme_nonce_ca.pem");
+  std::ofstream(authorities, std::ios::binary) << authorityCredentials().certificatePem;
+  const Environment environment = {
+      {"DIRECTORY", "https://localhost:" + std::to_string(listener.port) + "/dir"},
+      {"AUTHORITIES", authorities},
+      {"EXPECT", rejectAll ? "failed" : "ok"}};
+  // Compile or build the program first: the authority's hang guard must not run while a build waits for a loaded
+  // machine.
+  const std::string program =
+      backend == Backend::Vm ? NonceFixture : optexeOf(NonceFixture, "acme_nonce");
+  if (backend == Backend::Vm) {
+    (void)vmModuleOf(NonceFixture);
+  }
+  ScriptedAuthority authority(listener, authorityCredentials(), rejectAll);
+  int exitCode = -1;
+  std::string error;
+  if (backend == Backend::Vm) {
+    HostState hostState;
+    VmHostFunctions hosts = makeHosts(environment, hostState);
+    addAcmeHosts(hosts);
+    Vm vm;
+    uint64_t raw = 0;
+    const bool ok = vm.execute(
+        vmModuleOf(NonceFixture), raw, error, std::vector<std::string_view>{"prog"}, hosts);
+    exitCode = ok ? static_cast<int>(raw) : -1;
+  } else {
+    RunningProgram run(backend, program, environment);
+    const auto deadline = std::chrono::steady_clock::now() + HangGuard;
+    while (!run.ended() && std::chrono::steady_clock::now() < deadline) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    CHECK_MESSAGE(run.ended(), "the program did not end");
+    exitCode = run.stop();
+    error = run.log();
+  }
+  authority.finish();
+  CHECK_MESSAGE(exitCode == 0, "step " << exitCode << " went otherwise " << error);
+  const std::vector<std::string> sent = authority.accountNonces();
+  const std::vector<std::string> answered = authority.answeredNonces();
+  // One request, then acmeNonceRetries() (3) repeats at most.
+  REQUIRE(sent.size() == (rejectAll ? 4u : 2u));
+  REQUIRE(answered.size() == sent.size());
+  CHECK(!sent[0].empty());
+  // Each repeat is signed with the nonce that came with the rejection before it.
+  for (size_t index = 1; index < sent.size(); ++index) {
+    CHECK(sent[index] == answered[index - 1]);
+  }
+}
+
+} // namespace
+
+TEST_CASE("the ACME client repeats a request after a bad nonce on the VM") {
+  registersAfterBadNonce(Backend::Vm, false);
+}
+
+TEST_CASE("the ACME client gives up after the bad nonce retries on the VM") {
+  registersAfterBadNonce(Backend::Vm, true);
+}
+
+TEST_CASE("the ACME client repeats a request after a bad nonce through optexe") {
+  registersAfterBadNonce(Backend::Optexe, false);
+}
+
+TEST_CASE("the ACME client gives up after the bad nonce retries through optexe") {
+  registersAfterBadNonce(Backend::Optexe, true);
 }
 
 TEST_CASE("the ACME client without an authority on the VM") {
