@@ -841,9 +841,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: `[i64 effects(none)] wide([i64] v) { return(v) }` `[int effects(none)] main() { [i32] a{1}  [i64] y{wide(a)}  return(0) }` with `primevm`: exits 0. Same with `[f32 effects(none)] half([f32] v) { return(v) }` and `[f64] a{0.1}  [f32] y{half(a)}`.
   - notes: the kind check is reached; `isSoftwareNumericParamCompatible` (src/semantics/SemanticsHelpersCore.cpp) accepts every integer kind and `bool` for an integer or float parameter before it. Since TODO-6937 the `half(a)` form (a float of the other width) is rejected; the integer widths remain, and TODO-6972 is the same check for integer and bool values at float parameters.
 
-- [ ] TODO-6975: A sed backup with merge conflict markers is tracked under docs/todo_archive
+- [~] TODO-6975: A sed backup with merge conflict markers is tracked under docs/todo_archive
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a78f088b09467b932), 2026-12-08
   - created_at: 2026-12-08
   - phase: Repository hygiene (found while rebasing TODO-6936)
   - parallel_track: repo-hygiene
