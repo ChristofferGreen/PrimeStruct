@@ -292,14 +292,24 @@ bool hasSemanticKeyValueAccessHelperDefinition(
     if (generatedSuffix != std::string::npos) {
       path.erase(generatedSuffix);
     }
-    if (path == canonicalPath ||
-        path == canonicalRefPath) {
+    if (path == canonicalPath || path == canonicalRefPath) {
       return true;
     }
   }
   return false;
 }
 
+bool hasSemanticRootDefinition(const SemanticProgram *semanticProgram, const std::string &path) {
+  if (semanticProgram == nullptr) {
+    return false;
+  }
+  for (const auto &definition : semanticProgram->definitions) {
+    if (definition.fullPath == path) {
+      return true;
+    }
+  }
+  return false;
+}
 
 const SemanticProgramQueryFact *findSourceKeyValueAccessAliasQueryFact(
     const SemanticProgram *semanticProgram,
@@ -938,6 +948,11 @@ NativeCallTailDispatchResult tryEmitNativeCallTailDispatchWithLocals(
         !hasSemanticKeyValueAccessHelperDefinition(semanticProgram, accessName)) {
       const auto keyValueTargetInfo = resolveCollectionPairTypeInfo(
           expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
+      if (keyValueTargetInfo.isKeyValueTarget &&
+          hasSemanticRootDefinition(semanticProgram, "/" + expr.name())) {
+        // The program's own root `at` / `at_unsafe` takes the map: an ordinary call.
+        return NativeCallTailDispatchResult::NotHandled;
+      }
       if (keyValueTargetInfo.isKeyValueTarget) {
         const std::string helperPath = nativeTailKeyValueHelperPath(accessName);
         error = "unknown call target: " + helperPath;

@@ -671,10 +671,39 @@ void rewriteBuiltinKeyValueInsertExpr(
                                            !expr.hasBodyArguments && expr.bodyArguments().empty() &&
                                            !semantics::hasNamedArguments(expr.argNames());
   const std::string methodReadHelper = isPlainAccessMethodSpelling ? expr.name() : std::string{};
+  // A bare `at(m, k)` / `at_unsafe(m, k)` keeps the call when the program defines its own root helper of that name
+  // taking a map first, as bare `contains` keeps a user-defined `/contains`.
+  const bool hasUserRootAccessHelper = [&]() {
+    if (expr.isMethodCall || !expr.namespacePrefix().empty() ||
+        (expr.name() != "at" && expr.name() != "at_unsafe")) {
+      return false;
+    }
+    const auto defIt = definitionMap.find("/" + expr.name());
+    if (defIt == definitionMap.end() || defIt->second == nullptr ||
+        defIt->second->parameters.empty()) {
+      return false;
+    }
+    const auto firstParam =
+        extractParsedBindingInfo(defIt->second->parameters.front(), &structPaths);
+    if (!firstParam.has_value() || !isBuiltinKeyValueMutationBinding(*firstParam)) {
+      return false;
+    }
+    // An imported map helper of that name keeps the call.
+    const std::string helperPath = expr.name() == "at" ? collection_helpers::kCanonicalMapAt
+                                                       : collection_helpers::kCanonicalMapAtUnsafe;
+    for (const auto &entry : definitionMap) {
+      if (entry.first == helperPath || entry.first.rfind(helperPath + "__", 0) == 0 ||
+          entry.first.rfind(helperPath + "<", 0) == 0) {
+        return false;
+      }
+    }
+    return true;
+  }();
   const bool matchesBuiltinAccessCall =
-      directReadHelper == "at" || directReadHelper == "at_unsafe" ||
-      builtinAccessHelper == "at" || builtinAccessHelper == "at_unsafe" ||
-      methodReadHelper == "at" || methodReadHelper == "at_unsafe";
+      !hasUserRootAccessHelper &&
+      (directReadHelper == "at" || directReadHelper == "at_unsafe" || builtinAccessHelper == "at" ||
+       builtinAccessHelper == "at_unsafe" || methodReadHelper == "at" ||
+       methodReadHelper == "at_unsafe");
   // Bare `contains(m, k)` takes the same canonical-helper rewrite as the
   // method spelling; a user-defined root `/contains` keeps the
   // call. Bare `count(r)` on a borrowed map takes it too: by-value

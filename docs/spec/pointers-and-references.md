@@ -240,8 +240,10 @@
     `at(values, key)`, and `at_unsafe(values, key)` calls on builtin `map<K, V>` targets now follow that same helper
     path: `count(values)` requires imported canonical `/std/collections/map/count` or explicit `/count` or `/map/count`
     definitions, while `contains(values, key)` and `at*(values, key)` require imported canonical
-    `/std/collections/map/contains` or `/std/collections/map/at*` helpers, or explicit `/contains` or `/map/*`
-    definitions, instead of falling back to compiler-owned builtin call semantics.
+    `/std/collections/map/contains` or `/std/collections/map/at*` helpers, or explicit `/contains`, `/at`,
+    `/at_unsafe` (taking the map first) or `/map/*` definitions, instead of falling back to compiler-owned builtin
+    call semantics; a program's own root `/at` or `/at_unsafe` whose first parameter is a map receives the bare call while no map
+    helper of that name is imported (with the import the helper still wins: TODO-7053).
 - **Pointer/reference helper returns:** explicit helper return transforms such as `return<Pointer<T>>` and
   `return<Reference<T>>` lower through the address-like `i64` return path on VM/native/IR-backed backends (unless they
   wrap one of the collection envelopes handled separately), so imported `.prime` helpers can pass checked-access

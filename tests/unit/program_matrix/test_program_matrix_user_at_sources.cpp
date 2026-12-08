@@ -286,4 +286,30 @@ TEST_CASE("an auto local of Result.and_then yielding a Box destroys it once") {
                        "52\n0\n0\n");
 }
 
+// A program's own root `at` and `at_unsafe` taking a map receive a bare `at(m, k)` call on a builtin map
+// (docs/spec/pointers-and-references.md), without the collections import.
+TEST_CASE("a user root at taking a map receives a bare at call") {
+  program_matrix::ProgramCase program;
+  program.name = "user_root_at_on_map";
+  program.source = R"(
+[return<int> effects(none)]
+at([map<i32, string>] values, [i32] key) {
+  return(key)
+}
+
+[return<int> effects(none)]
+at_unsafe([map<i32, string>] values, [i32] key) {
+  return(key * 10)
+}
+
+[return<int>]
+main() {
+  [map<i32, string>] values{map<i32, string>(1, "one"utf8)}
+  return(at(values, 1) + at_unsafe(values, 2))
+}
+)";
+  program.exitCode = 21;
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();

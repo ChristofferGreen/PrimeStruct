@@ -314,6 +314,48 @@ at([map<i32, string>] values, [i32] key) {
   CHECK(error.empty());
 }
 
+TEST_CASE("a user root at taking a map keeps a bare at call on a builtin map") {
+  const std::string source = R"(
+[return<int> effects(none)]
+at([map<i32, string>] values, [i32] key) {
+  return(key)
+}
+
+[return<int> effects(none)]
+at_unsafe([map<i32, string>] values, [i32] key) {
+  return(plus(key, 1i32))
+}
+
+[return<int>]
+main() {
+  [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}
+  return(plus(at(values, 1i32), at_unsafe(values, 1i32)))
+}
+)";
+  std::string error;
+  CHECK(validateProgram(source, "/main", error));
+  CHECK(error.empty());
+}
+
+TEST_CASE(
+    "a user root at taking another type leaves a bare at call on a builtin map to the map helper") {
+  const std::string source = R"(
+[return<int> effects(none)]
+at([i32] values, [i32] key) {
+  return(key)
+}
+
+[return<int>]
+main() {
+  [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}
+  return(at(values, 1i32))
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK(error.find("unknown call target: /std/collections/map/at") != std::string::npos);
+}
+
 TEST_CASE("labeled arguments accept bracket syntax") {
   const std::string source = R"(
 [return<int>]

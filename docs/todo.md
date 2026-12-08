@@ -149,6 +149,7 @@ of sync with them.
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-7043 | Assigning a `string` to a `String` field is a type mismatch | ready | string-literal-locals |
 | TODO-7048 | A `Function` call does not check the effects its lambda states | ready | lambda-effects |
+| TODO-7053 | With the collections import a bare `at(m, k)` ignores a user root `at` taking the map | ready | map-reference-reads |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-6435 | A vector element can be borrowed without copying it (`[Reference<Item>] item{...}`) | ready | element-references |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -193,7 +194,6 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
-| TODO-6932 | A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper | ready | map-reference-reads |
 | TODO-6933 | A typed scalar argument of another width or float precision passes a user parameter | ready | float-widening |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-6943 | `File<Mode>` cannot be opened by a path built at run time | ready | file-surface |
@@ -712,20 +712,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the QR drawing of the existing link only; no change to the code, its lifetime or the redeem flow.
   - repro: make a sync code on /export: the card shows the code and the link only.
 
-- [~] TODO-6932: A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: Compiler bug found while doing TODO-6352 (map reads)
-  - parallel_track: map-reference-reads
-  - scope: `rewriteBuiltinKeyValueInsertExpr` (src/semantics/SemanticsValidateKeyValueRewrites.cpp) turns a bare `at(values, k)` on a `map<K, V>` binding into `/std/collections/map/at` even when the program defines its own root `/at` taking that map, so a program without `import /std/collections/*` fails with `unknown call target: /std/collections/map/at`. The bare `contains(m, k)` rewrite already skips when `/contains` is user-defined; `at` and `at_unsafe` need the same rule (or the call should resolve to the user's `/at` by ordinary overload rules).
-  - acceptance:
-    - the repro validates and returns 1 on the VM
-    - a semantics test pins a user `/at` over a builtin map at the top of `main` (the `if`-branch form is already pinned by "if accepts bare map at before branch compatibility")
-  - stop_rule: the bare `at`/`at_unsafe` rewrite with a user-defined root helper; method spellings unchanged.
-  - repro: `[return<int> effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }` and `[return<int>] main() { [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}  return(at(values, 1i32)) }` with `primevm`: `unknown call target: /std/collections/map/at`.
-
 - [ ] TODO-6933: A typed scalar argument of another width or float precision passes a user parameter
   - owner: ai
   - status: ready
@@ -779,6 +765,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a semantics case pins the call through the `Function`; full release gate green
   - stop_rule: the effect check of calls through a `Function`; no effect inference.
   - repro: `[effects(io_out)] shout([i32] x) { print_line(x) }  [effects(heap_alloc)] make_handler() { [Function<void, i32> mut] handler{[effects(io_out)]([i32] x) { shout(x) }}  return(handler) }  [effects(heap_alloc)] main() { [Function<void, i32> mut] h{make_handler()}  h(7)  return(0) }`: compiles and prints 7 on the VM though main has no io_out.
+
+- [ ] TODO-7053: With the collections import a bare `at(m, k)` ignores a user root `at` taking the map
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Compiler bug found while doing TODO-6932 (map reads)
+  - parallel_track: map-reference-reads
+  - scope: a program's own root `/at` or `/at_unsafe` whose first parameter is a map receives a bare `at(m, k)` on a builtin map only while no map helper is imported (src/semantics/SemanticsValidateKeyValueRewrites.cpp). With `import /std/collections/*` the call still goes to `/std/collections/map/at`, so `equal(at(values, 1i32), 1i32)` is `comparisons do not support mixed string/numeric operands`. Keeping the call in semantics alone is not enough: the VM lowerer then routes it to the map helper specialization (`struct parameter type mismatch: expected Entry<i32, string>`, the direct-helper fallback in src/ir_lowerer/IrLowererInlineNativeCallDispatch.cpp). Decide which wins (the spec says a user root helper receives the call) and make semantics and the lowerer agree.
+  - acceptance:
+    - the repro returns 7 on the VM; the test "builtin map at comparisons allow root at fallback" is updated to the chosen rule
+    - full release gate green
+  - stop_rule: the bare `at`/`at_unsafe` call with a user root helper and the map helpers imported; method spellings unchanged.
+  - repro: `import /std/collections/*  [return<int> effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }  [effects(heap_alloc), return<int>] main() { [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}  if(equal(at(values, 1i32), 1i32)) { return(7) }  return(3) }` with `primevm`: `comparisons do not support mixed string/numeric operands`.
 
 - [ ] TODO-5821: The first toolbar of a launch does not hold up the first frame
   - owner: human
