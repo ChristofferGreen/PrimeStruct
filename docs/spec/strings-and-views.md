@@ -89,7 +89,12 @@ reserves, resizes, sets, assigns or moves the owner (or a field of it) is reject
 <root>, sink: <view>)`. A view assigned to a field (`slice escapes via field <name> (root: <root>)`), pushed or inserted
 into a container (`slice escapes via container`) or returned from a definition while it borrows a local
 (`slice escapes via return`) is rejected. A definition that returns views of more than one parameter needs
-`[returns_borrow<name>]` (`returned view could borrow from more than one parameter`). Also rejected: passing the owner to a `mut` or `move` parameter of a function it calls (found through the call's
+`[returns_borrow<name>]` (`returned view could borrow from more than one parameter`). A `push` or `insert` may take
+the view when the callee only reads it during the call: the parameter is declared with a view type of its own (not a
+template argument of the callee or its struct, such as a container's element type) and the callee's body uses it only
+as a receiver (`key.data`, `key.hashSeeded(seed)`) or passes it on to calls that only read it, as `StringMap.insert`
+does when it copies the key bytes. Any other use in the body (a binding, an assignment, a return, a store, an
+unresolved call) keeps the view, and the call is rejected with `slice escapes via container`. Also rejected: passing the owner to a `mut` or `move` parameter of a function it calls (found through the call's
 resolved callee) before the view's last use, and a `Write` view next to any other live view of the same owner (the
 views it was narrowed from excepted; two `Read` views may overlap): `borrowed binding: <root> (root: <root>, sink:
 <view>)`. Overlapping copies inside one owner therefore take their two views as call arguments, not as two

@@ -376,6 +376,46 @@ TEST_CASE("a view cannot be stored in a field, a container, or returned from a l
   CHECK(returned.diagnostics.find("slice escapes via return (root: s)") != std::string::npos);
 }
 
+// `StringMap.insert` takes its key as a `StringView` parameter and copies the bytes, so a view of a String held in a
+// container element may be its key.
+TEST_CASE("a view may be the key a StringMap copies") {
+  const std::string entries =
+      "import /std/collections/*\nimport /std/text/string_map/*\n"
+      "[struct]\nEntry() {\n  [String mut] item{String{}}\n}\n"
+      "[i32 effects(heap_alloc)]\ndistinct([vector<Entry>] log) {\n"
+      "  [StringMap<i32> mut] seen{StringMap<i32>{}}\n"
+      "  for([i32 mut] n{0}; n < log.count(); ++n) {\n"
+      "    [StringView] item{log[n].item.view()}\n"
+      "    if(!seen.contains(item)) {\n      seen.insert(item, n)\n    }\n  }\n"
+      "  return(seen.count())\n}\n";
+  CHECK(exitOf("  [vector<Entry> mut] log{vector<Entry>{}}\n  log.push(Entry{stringFrom(\"a\")})\n"
+               "  log.push(Entry{stringFrom(\"a\")})\n  log.push(Entry{stringFrom(\"b\")})\n"
+               "  return(distinct(log))",
+               "import /std/text/view/*\n" + entries) == 2);
+}
+
+// A call that hands a view to a parameter the callee stores lets the view outlive its String, so the caller is
+// refused; a container's `push` of its element type stores the view too.
+TEST_CASE("a view cannot be handed to a parameter the callee stores") {
+  const std::string keeper =
+      "[struct]\nKeeper() {\n  [vector<StringView> mut] views{vector<StringView>{}}\n\n"
+      "  [mut effects(heap_alloc)]\n  insert([StringView] key, [i32] value) {\n"
+      "    this.views.push(key)\n  }\n}\n";
+  const Outcome stored =
+      runViews("  [Keeper mut] keeper{Keeper{}}\n  [String] s{stringFromI32(12345)}\n"
+               "  [StringView] v{s.view()}\n  keeper.insert(v, 1)\n  return(0)",
+               keeper);
+  CHECK_FALSE(stored.compiled);
+  CHECK(stored.diagnostics.find("slice escapes via container (root: s)") != std::string::npos);
+
+  const Outcome pushed =
+      runViews("  [String] s{stringFromI32(12345)}\n  [StringView] v{s.view()}\n"
+               "  [vector<StringView> mut] views{vector<StringView>{}}\n  views.push(v)\n"
+               "  return(0)");
+  CHECK_FALSE(pushed.compiled);
+  CHECK(pushed.diagnostics.find("slice escapes via container (root: s)") != std::string::npos);
+}
+
 TEST_CASE("a definition may return a view of one of its parameters") {
   const std::string borrowing = "[return</std/text/view/StringView>]\nfirstHalf([/std/text/view/StringView] text) {\n"
                                 "  return(text.slice(0i32, text.count() / 2i32))\n}\n";

@@ -89,6 +89,7 @@ set(_primestruct_semantics_sources
   SemanticsValidateExperimentalSoaMethodRewritesBorrowedHelpers.cpp
   SemanticsValidateConvertConstructors.cpp
   SemanticsSliceLoanCallHelpers.cpp
+  SemanticsSliceLoanParameterUse.cpp
   SemanticsValidateSliceLoans.cpp
   SemanticsBorrowedParameterMessages.cpp
   SemanticsFieldModifiers.cpp

@@ -56,7 +56,7 @@ Total: 12252 test cases across 718 files.
 - ir printer covers bindings assigns and exec bodies
 - ast printer covers executions with templates
 
-## backend_host (401 tests, 30 files)
+## backend_host (403 tests, 30 files)
 
 ### test_acme.cpp
 
@@ -501,6 +501,8 @@ Total: 12252 test cases across 718 files.
 - print and print_line write a String and a StringView on the VM
 - print and print_line write a String and a StringView through optexe
 - print of a value that is not text stays a diagnostic
+- a view of a vector element may be a StringMap key on the VM
+- a view of a vector element may be a StringMap key through optexe
 
 ### test_tls.cpp
 
@@ -8038,6 +8040,8 @@ Total: 12252 test cases across 718 files.
 - views may overlap, narrow, and the owner changes again after the last use
 - a view of a vector element is a loan on the vector until its last use
 - a view cannot be stored in a field, a container, or returned from a local owner
+- a view may be the key a StringMap copies
+- a view cannot be handed to a parameter the callee stores
 - a definition may return a view of one of its parameters
 - a struct of views is a loan on the buffers its views borrow
 - text made in a string arena is rejected where it would outlive the arena

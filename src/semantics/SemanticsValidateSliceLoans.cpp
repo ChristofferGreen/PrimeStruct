@@ -1,6 +1,7 @@
 #include "SemanticsValidateSliceLoans.h"
 
 #include "SemanticsSliceLoanCallHelpers.h"
+#include "SemanticsSliceLoanParameterUse.h"
 
 #include <algorithm>
 #include <array>
@@ -796,7 +797,13 @@ struct Checker {
           continue;
         }
         const Expr &value = statement.args()[k];
-        if (value.kind() == Expr::Kind::Name && loanRoots.count(value.name()) > 0) {
+        // A callee that only reads a view parameter (it copies the bytes) may take the view.
+        if (value.kind() == Expr::Kind::Name && loanRoots.count(value.name()) > 0 &&
+            !sliceLoanCallOnlyReadsViewArgument(
+                statement,
+                value,
+                def,
+                SliceLoanProgramView{allStructs, carriers, definitions, importAliases})) {
           return fail("slice escapes via container (root: " + firstOf(loanRoots[value.name()]) +
                       ")");
         }

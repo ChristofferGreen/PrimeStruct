@@ -160,6 +160,7 @@ of sync with them.
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
 | TODO-7040 | `push`, `get` and assignment on a `soa<T>` struct field fail | ready | soa-lifecycle |
+| TODO-7045 | Importing `/std/collections/vector/*` breaks a `StringMap<i32>` beside a `vector<struct>` | ready | collections-imports |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
@@ -560,26 +561,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [~] TODO-6980: `StringMap.insert` of a view into a container element is refused as an escaping slice
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Semantics (found by TODO-6960)
-  - scope: `/std/text/string_map` `StringMap<V>.insert(key, value)` copies the key bytes into its pool, but the
-    slice-escape check rejects a key that is a view of a String held in a container (`[StringView] item{log[n].item.view()}`
-    then `seen.insert(item, n)`): "Semantic error: slice escapes via container (root: log)". The HSK 1 log compaction
-    (examples/apps/hsk1_tutor/engine_log_compact.prime `log_seen_add`) works around it with a space-separated String set.
-  - repro: `primec --emit=optexe` of a program with `[struct] Entry() { [String mut] item{String{}} }` and
-    `[i32 effects(heap_alloc)] distinct([vector<Entry>] log) { [StringMap<i32> mut] seen{StringMap<i32>{}}`
-    `for([i32 mut] n{0}; n < log.count(); ++n) { [StringView] item{log[n].item.view()} if(!seen.contains(item)) { seen.insert(item, n) } }`
-    `return(seen.count()) }` (imports /std/collections/*, /std/text/*, /std/text/view/*, /std/text/string_map/*) fails
-    with `slice escapes via container (root: log) in /distinct`.
-  - acceptance:
-    - the repro compiles and prints 1 for two entries "a", "a"; a container that really stores the view (a
-      `vector<StringView>` push) is still refused
-  - stop_rule: the escape rule for parameters that copy (StringMap keys); no change to StringMap itself.
-
 - [ ] TODO-6982: Let a `serveWorkers` handler write a file after the write lock is released
   - owner: ai
   - status: ready
@@ -896,6 +877,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a semantics test covers `push`, `get` and assignment on a soa field; a negative test keeps `push` of the wrong element type rejected
   - stop_rule: method calls and assignment whose receiver is a `soa<T>` field; no change to soa locals.
   - repro: `primec --emit=vm` of a program importing `/std/text/*`, `/std/collections/*` and `/std/collections/soa/*` with `[reflect struct] Particle() { [i32] x{0} }`, `[struct] Cloud() { [soa<Particle> mut] items{soa<Particle>{}} }` and `[effects(heap_alloc, io_out)] main() { start{heapLiveBlocks()}  if(true) { [Cloud mut] cloud{Cloud{}}  cloud.items.push(Particle{4})  [Particle] p{cloud.items.get(0)}  print_line(count(cloud.items))  print_line(p.x) }  print_line(heapLiveBlocks() - start)  return(0) }`: it fails with `unknown call target: push`.
+
+- [ ] TODO-7045: Importing `/std/collections/vector/*` breaks a `StringMap<i32>` beside a `vector<struct>`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Semantics (found with TODO-6980)
+  - parallel_track: collections-imports
+  - scope: a program that imports `/std/collections/vector/*` as well as `/std/collections/*`, `/std/text/view/*` and `/std/text/string_map/*`, and has a definition taking a `vector<Entry>` (`Entry` holds a `String`) that fills a `StringMap<i32>`, fails semantic validation inside the stdlib: `vector.prime:110:5: return type mismatch: expected map` in `/std/collections/vector/vectorCopyValue__t...`. Without the `/std/collections/vector/*` import the same program compiles and runs; a `StringMap<i32>` alone with that import is fine. The specialization of `vectorCopyValue<T>` seems to take a `map` return type from the other instantiation.
+  - repro: `primec --emit=vm` of `import /std/text/*`, `import /std/text/view/*`, `import /std/collections/vector/*`, `import /std/collections/*`, `import /std/text/string_map/*`, `[struct] Entry() { [String mut] item{String{}} }`, `[i32 effects(heap_alloc)] distinct([vector<Entry>] log) { [StringMap<i32> mut] seen{StringMap<i32>{}} for([i32 mut] n{0}; n < log.count(); ++n) { [StringView] item{log[n].item.view()} if(!seen.contains(item)) { seen.insert(item, n) } } return(seen.count()) }` and a `main` that pushes three entries and returns `distinct(log)`: `return type mismatch: expected map` (origin/master reports the same error).
+  - acceptance:
+    - the repro compiles and returns 2 with and without the `/std/collections/vector/*` import
+    - a semantics test pins it; a negative test keeps a real return type mismatch in a vector helper reported
+  - stop_rule: the `vectorCopyValue` specialization under the extra import; no change to StringMap.
 
 - [ ] TODO-6082: `borrowed binding: v (root: v, sink: v)` names the sink
   - owner: ai

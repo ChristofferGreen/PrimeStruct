@@ -3106,6 +3106,7 @@ are left unarchived.
 | TODO-6973 | A struct field given a value of another numeric type fails only in VM lowering | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6974 | An `f64` and an `f32` operand of a builtin operator fail only in VM lowering | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6975 | A sed backup with merge conflict markers is tracked under docs/todo_archive | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6980 | `StringMap.insert` of a view into a container element is refused as an escaping slice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6981 | Assigning a local `vector<struct>` to a field through a `Reference` leaves a dangling vector | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6984 | The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6990 | Load the script on the story page so a word tap is a background post | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

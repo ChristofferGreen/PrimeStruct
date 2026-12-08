@@ -556,9 +556,9 @@ target_include_directories(PrimeStruct_u8_scalar_tests PRIVATE ${CMAKE_SOURCE_DI
 target_link_libraries(PrimeStruct_u8_scalar_tests PRIVATE primec_embed_lib)
 primestructEnableWarnings(PrimeStruct_u8_scalar_tests)
 # One ctest entry per suite: together they ran long enough to hit the timeout under load.
-# string_owned (46 cases, 171 s in a loaded gate) is shards of five cases (up to 15 s alone at ten, TODO-6026) and
+# string_owned (48 cases, 171 s in a loaded gate) is shards of five cases (up to 15 s alone at ten, TODO-6026) and
 # slices (21 cases, 67 s) of ten.
-primestructAddDoctestShards(PrimeStruct_u8_scalar_string_owned PrimeStruct_u8_scalar_tests 46 5 300
+primestructAddDoctestShards(PrimeStruct_u8_scalar_string_owned PrimeStruct_u8_scalar_tests 48 5 300
                             "--test-suite=primestruct.language.string_owned")
 primestructAddDoctestShards(PrimeStruct_u8_scalar_slices PrimeStruct_u8_scalar_tests 21 10 300
                             "--test-suite=primestruct.language.slices")

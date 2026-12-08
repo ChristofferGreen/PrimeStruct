@@ -2998,4 +2998,39 @@ main() {
   CHECK(noEffect.diagnostics().find("io_out") != std::string::npos);
 }
 
+// ---- a view of a container element as a StringMap key ----------------------------------------------------------------
+
+namespace {
+// `StringMap.insert` copies its key bytes, so a view of a String held in a vector element may be the key; the map, the
+// entries and their Strings are freed when the scope ends. The native backend has no string heap functions yet.
+std::string viewKeyProgram() {
+  return "import /std/collections/*\nimport /std/text/*\nimport /std/text/view/*\nimport "
+         "/std/text/string_map/*\n\n"
+         "[struct]\nEntry() {\n  [String mut] item{String{}}\n}\n\n"
+         "[effects(heap_alloc)]\ndistinct([vector<Entry>] log) {\n"
+         "  [StringMap<i32> mut] seen{StringMap<i32>{}}\n"
+         "  for([i32 mut] n{0}; n < log.count(); ++n) {\n"
+         "    [StringView] item{log[n].item.view()}\n"
+         "    if(!seen.contains(item)) {\n      seen.insert(item, n)\n    }\n  }\n"
+         "  return(seen.count())\n}\n\n"
+         "[effects(heap_alloc, io_out)]\nmain() {\n"
+         "  if(true) {\n    [vector<Entry> mut] log{vector<Entry>{}}\n"
+         "    log.push(Entry{stringFrom(\"apple\")})\n    log.push(Entry{stringFrom(\"apple\")})\n"
+         "    log.push(Entry{stringFrom(\"pear\")})\n    print_line(distinct(log))\n  }\n"
+         "  print_line(convert<i32>(stringHeapBytesInUse()))\n  "
+         "print_line(stringHeapLargeBlocks())\n"
+         "  return(0)\n}\n";
+}
+
+const char *ViewKeyOracle = "2\n0\n0\n";
+} // namespace
+
+TEST_CASE("a view of a vector element may be a StringMap key on the VM") {
+  CHECK(vmOutput(viewKeyProgram()) == ViewKeyOracle);
+}
+
+TEST_CASE("a view of a vector element may be a StringMap key through optexe") {
+  CHECK(optexeOutput("view_key", viewKeyProgram()) == ViewKeyOracle);
+}
+
 TEST_SUITE_END();
