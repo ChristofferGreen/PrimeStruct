@@ -244,9 +244,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [ ] TODO-7063: `File<Mode>(view)` is rejected when `/std/file` is imported
+- [~] TODO-7063: `File<Mode>(view)` is rejected when `/std/file` is imported
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a71099fb673a2d232), 2026-12-08
   - created_at: 2026-12-08
   - phase: File I/O (found by TODO-6943)
   - parallel_track: file-surface
