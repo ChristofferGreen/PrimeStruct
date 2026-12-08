@@ -1,0 +1,309 @@
+// The everyday reading pages (TODO-6964): the list of pieces on /stories, and /reading?id=ID, one piece (a chat, a menu, a
+// sign, a timetable, a weather report) drawn in its own shape, every word a link, then its questions.
+//
+// Tapping a word is a plain link back to the page with `open` set to the word's place ("line-position"): the page comes back
+// with a popover under that word (pinyin, meaning, a link to the word page and a close link), as on a story page. The
+// questions are one GET form; "Check answers" sends the choices back and the page shows, under each question, whether it was
+// right and why. Nothing is recorded: the pages read the course and never change the learner, and they need no script.
+
+import<"./web_pages.prime">
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_artifacts.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The place of a token: "line-position", and the id of its link ("t" before it).
+[String effects(heap_alloc)]
+reading_slot([StringView] prefix, [i32] line, [i32] at) {
+  [String mut] id{prefix.toOwned()}
+  id.appendString(number_string(line))
+  id.append("-")
+  id.appendString(number_string(at))
+  return(id)
+}
+
+[String effects(heap_alloc)]
+reading_href([ReadingArtifact] piece) {
+  [String mut] href{stringFrom("/reading?id=")}
+  href.appendString(piece.id)
+  return(href)
+}
+
+// What a piece is, for its label: "Chat", "Menu", "Sign", "Timetable", "Note" or "Weather".
+[String effects(heap_alloc)]
+reading_kind_label([StringView] kind) {
+  if(kind.equalsText("chat")) {
+    return(stringFrom("Chat"))
+  }
+  if(kind.equalsText("menu")) {
+    return(stringFrom("Menu"))
+  }
+  if(kind.equalsText("schedule")) {
+    return(stringFrom("Timetable"))
+  }
+  if(kind.equalsText("note")) {
+    return(stringFrom("Note"))
+  }
+  if(kind.equalsText("weather")) {
+    return(stringFrom("Weather"))
+  }
+  return(stringFrom("Sign"))
+}
+
+// The popover of the word just tapped.
+[effects(heap_alloc)]
+write_reading_popover([/std/html/Writer mut] page, [Course] course, [ReadingArtifact] piece, [i32] entry,
+                      [StringView] slot) {
+  open_tag(page, "span", "gloss pop")
+  page.attribute("lang", "en")
+  page.attribute("role", "note")
+  open_tag(page, "span", "py")
+  page.attribute("lang", "zh-Latn-pinyin")
+  page.text(course.vocabulary[entry].pinyin.view())
+  page.endElement("span")
+  text_tag(page, "span", "mean", course.vocabulary[entry].gloss.view())
+  [String mut] wordHref{stringFrom("/word?w=")}
+  wordHref.appendString(number_string(entry))
+  link_tag(page, wordHref.view(), "", "Open word page")
+  [String mut] closeHref{reading_href(piece)}
+  closeHref.append("#")
+  closeHref.appendBytes(slot.data, slot.count())
+  open_tag(page, "a", "popclose")
+  page.attribute("href", closeHref.view())
+  page.attribute("aria-label", "Close")
+  page.text("✕")
+  page.endElement("a")
+  page.endElement("span")
+}
+
+// One token: a word is a link that opens its popover, a name or a figure is plain text.
+[effects(heap_alloc)]
+write_reading_token([/std/html/Writer mut] page, [Course] course, [ReadingArtifact] piece, [i32] line, [i32] at,
+                    [StringView] token, [StringView] openSlot) {
+  if(token.startsWith("~")) {
+    text_tag(page, "span", "name", list_piece(token.slice(1, token.count()), ":", 0))
+    return()
+  }
+  [i32] entry{vocab_index(course.vocabulary, token)}
+  if(entry < 0) {
+    text_tag(page, "span", "punct", token)
+    return()
+  }
+  [String] position{reading_slot("", line, at)}
+  [String] slot{reading_slot("t", line, at)}
+  [bool] open{position.view().equals(openSlot)}
+  [String mut] href{reading_href(piece)}
+  href.append("&open=")
+  href.appendString(position)
+  href.append("#")
+  href.appendString(slot)
+  open_tag(page, "span", "tok")
+  open_tag(page, "a", "arttap")
+  page.attribute("href", href.view())
+  page.attribute("id", slot.view())
+  if(open) {
+    page.attribute("aria-expanded", "true")
+  }
+  page.text(token)
+  page.endElement("a")
+  if(open) {
+    write_reading_popover(page, course, piece, entry, slot.view())
+  }
+  page.endElement("span")
+}
+
+// The tokens of line `line` from token `from` up to the next `|` (or the end); returns where the next column starts, or -1.
+[i32 effects(heap_alloc)]
+write_reading_cell([/std/html/Writer mut] page, [Course] course, [ReadingArtifact] piece, [i32] line, [i32] from,
+                   [StringView] openSlot) {
+  [StringView] words{piece.lines[line].words.view()}
+  [i32] count{list_count(words, " ")}
+  for([i32 mut] n{from}; n < count; ++n) {
+    [StringView] token{list_piece(words, " ", n)}
+    if(token.equalsText("|")) {
+      return(n + 1)
+    }
+    write_reading_token(page, course, piece, line, n, token, openSlot)
+  }
+  return(-1)
+}
+
+// One line of a piece: a chat bubble with its speaker, a table row (a line with `|`), the heading (line 0 of any other
+// piece) or a plain line.
+[effects(heap_alloc)]
+write_reading_line([/std/html/Writer mut] page, [Course] course, [ReadingArtifact] piece, [i32] line, [StringView] openSlot) {
+  [GroupLine] row{piece.lines[line]}
+  if(piece.kind.view().equalsText("chat")) {
+    [bool] mine{line > 0 && !row.speaker.view().equals(piece.lines[0].speaker.view())}
+    open_tag(page, "div", if(mine, then() { "bubble right" }, else() { "bubble left" }))
+    text_tag(page, "span", "speaker", list_piece(row.speaker.view().slice(1, row.speaker.count()), ":", 0))
+    open_tag(page, "p", "bubbletext")
+    page.attribute("lang", "zh-Hans")
+    write_reading_cell(page, course, piece, line, 0, openSlot)
+    page.endElement("p")
+    page.endElement("div")
+    return()
+  }
+  if(list_has(row.words.view(), " ", "|")) {
+    open_tag(page, "div", "artrow")
+    page.attribute("lang", "zh-Hans")
+    [i32 mut] at{0}
+    while(at >= 0) {
+      open_tag(page, "span", "artcell")
+      at = write_reading_cell(page, course, piece, line, at, openSlot)
+      page.endElement("span")
+    }
+    page.endElement("div")
+    return()
+  }
+  open_tag(page, "p", if(line == 0, then() { "arthead" }, else() { "artline" }))
+  page.attribute("lang", "zh-Hans")
+  write_reading_cell(page, course, piece, line, 0, openSlot)
+  page.endElement("p")
+}
+
+// One question with its options; when `checked`, the learner's choice is kept and the feedback follows.
+[effects(heap_alloc)]
+write_reading_question([/std/html/Writer mut] page, [GroupQuestion] question, [i32] number, [StringView] chosen,
+                       [bool] checked) {
+  [String mut] name{stringFrom("a")}
+  name.appendString(number_string(number))
+  open_tag(page, "fieldset", "options readq")
+  text_tag(page, "legend", "stem", question.prompt.view())
+  [StringView] options{question.options.view()}
+  for([i32 mut] n{0}; n < list_count(options, " / "); ++n) {
+    [StringView] option{list_piece(options, " / ", n)}
+    open_tag(page, "label", "option")
+    page.voidElement("input")
+    page.attribute("type", "radio")
+    page.attribute("name", name.view())
+    page.attribute("value", option)
+    if(chosen.equals(option)) {
+      page.booleanAttribute("checked")
+    }
+    text_tag(page, "span", "", option)
+    page.endElement("label")
+  }
+  if(checked) {
+    [bool] right{chosen.equals(question.answers.view())}
+    open_tag(page, "p", if(right, then() { "feedback right" }, else() { "feedback" }))
+    if(chosen.count() == 0) {
+      text_tag(page, "strong", "", "Not answered. ")
+    } else {
+      text_tag(page, "strong", "", if(right, then() { "Right. " }, else() { "Not quite. " }))
+    }
+    if(!right) {
+      page.text("The answer is ")
+      page.text(question.answers.view())
+      page.text(". ")
+    }
+    page.text(question.why.view())
+    page.endElement("p")
+  }
+  page.endElement("fieldset")
+}
+
+// The page of piece `at`. `openSlot` is the word whose popover is open; `answers` are the choices sent with "Check answers"
+// (one per question, empty when not chosen) and `checked` says whether they were sent.
+[String effects(heap_alloc)]
+reading_page([Course] course, [Learner] learner, [i64] day, [i32] at, [StringView] openSlot, [vector<String>] answers,
+             [bool] checked) {
+  [ReadingArtifact] piece{course.artifacts[at]}
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, piece.title.view(), Place.words, due_count(learner, day), false)
+  open_tag(page, "section", "card reading")
+  [String mut] eyebrow{stringFrom("Everyday reading: ")}
+  eyebrow.appendString(reading_kind_label(piece.kind.view()))
+  text_tag(page, "p", "eyebrow", eyebrow.view())
+  text_tag(page, "h1", "", piece.title.view())
+  text_tag(page, "p", "muted", piece.place.view())
+  [String mut] cls{stringFrom("artpiece ")}
+  cls.appendString(piece.kind)
+  open_tag(page, "div", cls.view())
+  for([i32 mut] n{0}; n < piece.lines.count(); ++n) {
+    write_reading_line(page, course, piece, n, openSlot)
+  }
+  page.endElement("div")
+  text_tag(page, "p", "small", "Tap a word to see its pinyin and meaning.")
+  open_tag(page, "h2", "")
+  page.attribute("id", "questions")
+  page.text("Questions")
+  page.endElement("h2")
+  page.beginForm("get", "/reading#questions")
+  page.attribute("class", "readqs")
+  page.input("hidden", "id", piece.id.view())
+  [i32 mut] right{0}
+  for([i32 mut] n{0}; n < piece.questions.count(); ++n) {
+    [StringView] chosen{if(n < answers.count(), then() { answers[n].view() }, else() { piece.id.view().slice(0, 0) })}
+    if(chosen.equals(piece.questions[n].answers.view())) {
+      right = right + 1
+    }
+    write_reading_question(page, piece.questions[n], n, chosen, checked)
+  }
+  if(checked) {
+    [String mut] score{number_string(right)}
+    score.append(" of ")
+    score.appendString(number_string(piece.questions.count()))
+    score.append(" right. Nothing is recorded: try again as often as you like.")
+    open_tag(page, "p", "")
+    page.attribute("role", "status")
+    page.text(score.view())
+    page.endElement("p")
+  }
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn primary")
+  page.attribute("name", "check")
+  page.attribute("value", "1")
+  page.text("Check answers")
+  page.endElement("button")
+  page.endForm()
+  open_tag(page, "div", "row")
+  link_tag(page, "/stories#reading", "btn", "All reading")
+  page.endElement("div")
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}
+
+// The list of pieces on the stories page, by region of the path.
+[effects(heap_alloc)]
+write_reading_list([/std/html/Writer mut] page, [Course] course) {
+  if(course.artifacts.count() == 0) {
+    return()
+  }
+  open_tag(page, "section", "card")
+  page.attribute("aria-labelledby", "reading")
+  open_tag(page, "h2", "")
+  page.attribute("id", "reading")
+  page.text("Everyday reading")
+  page.endElement("h2")
+  text_tag(page, "p", "muted", "Chats, menus, signs, timetables and weather reports in HSK 1 Chinese, with questions like the ones you meet in real life: a time, a price, a place.")
+  for([i32 mut] r{0}; r < course.pathRegions.count(); ++r) {
+    [bool mut] any{false}
+    for([i32 mut] n{0}; n < course.artifacts.count(); ++n) {
+      if(course.artifacts[n].region.view().equals(course.pathRegions[r].id.view())) {
+        if(!any) {
+          text_tag(page, "h3", "", course.pathRegions[r].title.view())
+          open_tag(page, "ul", "plain checklist")
+          any = true
+        }
+        open_tag(page, "li", "")
+        link_tag(page, reading_href(course.artifacts[n]).view(), "", course.artifacts[n].title.view())
+        [String mut] line{reading_kind_label(course.artifacts[n].kind.view())}
+        line.append(". ")
+        line.appendString(course.artifacts[n].place)
+        line.append(".")
+        text_tag(page, "p", "small", line.view())
+        page.endElement("li")
+      }
+    }
+    if(any) {
+      page.endElement("ul")
+    }
+  }
+  page.endElement("section")
+}

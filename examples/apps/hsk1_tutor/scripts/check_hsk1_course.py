@@ -1328,6 +1328,78 @@ def check_answer_positions(items, skills):
             problem(f"skill {skill}", "more than half of its choice answers are written in one position")
 
 
+def check_artifacts(doc, vocab, regions, groups):
+    """artifacts.json (TODO-6964): everyday reading pieces, two or more per path region. Mirrors course_artifacts.prime and
+    also checks that a piece uses only the words of the groups of its region and of the regions before it."""
+    pieces = (doc or {}).get("artifacts")
+    if not isinstance(pieces, list):
+        problem("artifacts.json", "must be an object with an array \"artifacts\"")
+        return
+    by_group = {g["id"]: g for g in groups}
+    scope, scopes = set(), {}
+    for r in regions or []:
+        for gid in r.get("groups", "").split():
+            g = by_group.get(gid)
+            if g:
+                scope.update(g.get("batches", "").replace("|", " ").split())
+        scopes[r.get("id")] = set(scope)
+    kinds = {"chat", "note", "sign", "schedule", "menu", "weather"}
+    counts = collections.Counter()
+    seen = set()
+    for piece in pieces:
+        pid = piece.get("id", "?")
+        where = f"artifacts.json {pid}"
+        if pid in seen:
+            problem(where, "is the id of two pieces")
+        seen.add(pid)
+        for field in ("id", "region", "kind", "title", "place"):
+            if not piece.get(field):
+                problem(where, f"needs a {field}")
+        if piece.get("kind") not in kinds:
+            problem(where, f"has an unknown kind {piece.get('kind')!r}")
+        region = piece.get("region")
+        if region not in scopes:
+            problem(where, f"names no region of the path: {region!r}")
+        counts[region] += 1
+        lines = piece.get("lines", [])
+        if len(lines) < 3:
+            problem(where, "has fewer than three lines")
+        for line in lines:
+            words, text = line.get("words", ""), line.get("text", "")
+            if not words or not text or not line.get("meaning"):
+                problem(where, "has a line without its text, words or meaning")
+                continue
+            joined = ""
+            for token in words.split(" "):
+                if token.startswith("~"):
+                    joined += token[1:].split(":")[0]
+                    continue
+                joined += token
+                if has_hanzi(token):
+                    if token not in vocab:
+                        problem(where, f"uses a token that is no vocabulary word: {token}")
+                    elif region in scopes and token not in scopes[region]:
+                        problem(where, f"uses {token}, which its region and the regions before it do not teach")
+            if joined != text:
+                problem(where, f"has a line whose words do not spell its text: {text}")
+            if piece.get("kind") == "chat" and not line.get("speaker", "").startswith("~"):
+                problem(where, f"has a chat line without a ~name speaker: {text}")
+        questions = piece.get("questions", [])
+        if not 3 <= len(questions) <= 4:
+            problem(where, "needs three or four questions")
+        for q in questions:
+            if q.get("kind") != "choice" or not q.get("id") or not q.get("prompt") or not q.get("why"):
+                problem(where, "has a question that is not a choice with an id, a prompt and a why")
+            options = q.get("options", "").split(" / ")
+            if len(options) < 2:
+                problem(where, f"has a question with fewer than two options: {q.get('id')}")
+            if q.get("answers") not in options:
+                problem(where, f"has a question whose answer is not one of its options: {q.get('id')}")
+    for r in regions or []:
+        if counts[r.get("id")] < 2:
+            problem("artifacts.json", f"region {r.get('id')} has fewer than two pieces")
+
+
 def check_path(regions, groups, skills):
     """path.json: the learning path (examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md section 2): regions in order, each with its groups and gate skills."""
     if not isinstance(regions, list):
@@ -2193,6 +2265,7 @@ def main(report=False, gaps=False):
     check_picture_fillers(vocabulary, slots if slots is not None else [])
     check_templates(templates if templates is not None else [], slots if slots is not None else [], vocabulary, patterns)
 
+    check_artifacts(load("artifacts.json"), vocab, path if isinstance(path, list) else [], groups_doc.get("groups", []))
     # The syllable chart of the pinyin guide is generated from vocabulary.json (TODO-6955).
     chart = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve().parent / "gen_hsk1_pinyin_chart.py"), "--check"],
                            capture_output=True, text=True)

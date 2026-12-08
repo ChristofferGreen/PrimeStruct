@@ -10,6 +10,7 @@
 // English meaning of a line is never shown.
 
 import<"./web_pages.prime">
+import<"./web_reading.prime">
 import /std/collections/*
 import /std/html/*
 import /std/text/*
@@ -352,6 +353,7 @@ stories_page([Course] course, [Learner] learner, [i64] day) {
     text_tag(page, "p", "muted", "No story has been written yet.")
   }
   page.endElement("section")
+  write_reading_list(page, course)
   layout_end(page)
   return(page.out)
 }

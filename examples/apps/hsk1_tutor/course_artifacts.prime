@@ -1,0 +1,144 @@
+// The everyday reading pieces (TODO-6964): short real-world texts in HSK 1 Chinese, a chat on a phone, a menu, a sign, a
+// timetable, a weather report, from course/artifacts.json, two or more for each region of the path. Each piece has lines
+// written like story lines (`words` are the tokens with spaces between them; a name is `~name:pinyin`; a `|` token splits a
+// line into the columns of a table row) and choice questions like a group's story questions. The first line of a piece that
+// is not a chat is its heading; a chat line has a speaker. The rules here run at startup with the others
+// (course_validate_items.prime); examples/apps/hsk1_tutor/scripts/check_hsk1_course.py checks the same and, in addition, that
+// a piece uses only the words of its region and the regions before it.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import<"./course_validate_group_content.prime">
+import<"./engine_text.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The kinds of piece the reader can show.
+[bool effects(heap_alloc)]
+artifact_kind_known([StringView] kind) {
+  return(kind.equalsText("chat") || kind.equalsText("note") || kind.equalsText("sign") || kind.equalsText("schedule") ||
+         kind.equalsText("menu") || kind.equalsText("weather"))
+}
+
+// Whether `token` is a number, a time, a price, a temperature or a code such as 8:30, -1°C or G7: no Chinese and no
+// punctuation alone.
+[bool effects(heap_alloc)]
+artifact_token_is_figure([StringView] token) {
+  [vector<i32>] points{code_points(token)}
+  [bool mut] digit{false}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    if(points[n] >= 48 && points[n] <= 57) {
+      digit = true
+    }
+  }
+  return(digit && !has_hanzi(token))
+}
+
+// One line: its tokens spell its text and each is a vocabulary word, a name, a figure, punctuation, an arrow or `|`.
+[effects(heap_alloc)]
+check_artifact_line([vector<VocabEntry>] vocab, [StringView] id, [GroupLine] line, [bool] chat,
+                    [Reference<Problems>] problems) {
+  if(line.text.count() == 0 || line.words.count() == 0 || line.meaning.count() == 0) {
+    problems.report("reading", id, "has a line without its text, words or meaning")
+    return()
+  }
+  [String mut] joined{String{}}
+  for([i32 mut] n{0}; n < list_count(line.words.view(), " "); ++n) {
+    [StringView] token{list_piece(line.words.view(), " ", n)}
+    if(token.startsWith("~")) {
+      [StringView] name{list_piece(token.slice(1, token.count()), ":", 0)}
+      joined.appendBytes(name.data, name.count())
+    } else {
+      joined.appendBytes(token.data, token.count())
+      if(has_hanzi(token) && vocab_index(vocab, token) < 0) {
+        problems.reportWord("reading", id, "uses a token that is no vocabulary word:", token)
+      }
+    }
+  }
+  if(!joined.view().equals(line.text.view())) {
+    problems.reportWord("reading", id, "has a line whose words do not spell its text:", line.text.view())
+  }
+  if(chat && !line.speaker.view().startsWith("~")) {
+    problems.reportWord("reading", id, "has a chat line without a ~name speaker:", line.text.view())
+  }
+}
+
+// One question: a choice with two or more options, an answer among them and an explanation.
+[effects(heap_alloc)]
+check_artifact_question([StringView] id, [GroupQuestion] question, [Reference<Problems>] problems) {
+  if(!question.kind.view().equalsText("choice") || question.id.count() == 0 || question.prompt.count() == 0 || question.why.count() == 0) {
+    problems.report("reading", id, "has a question that is not a choice with an id, a prompt and a why")
+    return()
+  }
+  [i32] options{list_count(question.options.view(), " / ")}
+  if(options < 2) {
+    problems.reportWord("reading", id, "has a question with fewer than two options:", question.id.view())
+  }
+  [bool mut] found{false}
+  for([i32 mut] n{0}; n < options; ++n) {
+    if(list_piece(question.options.view(), " / ", n).equals(question.answers.view())) {
+      found = true
+    }
+  }
+  if(!found) {
+    problems.reportWord("reading", id, "has a question whose answer is not one of its options:", question.id.view())
+  }
+}
+
+// One piece: a known kind and region, three or more lines, three or four questions.
+[effects(heap_alloc)]
+check_artifact([Course] course, [ReadingArtifact] piece, [Reference<Problems>] problems) {
+  [StringView] id{piece.id.view()}
+  if(id.count() == 0 || piece.title.count() == 0 || piece.place.count() == 0) {
+    problems.report("reading", id, "needs an id, a title and a place")
+  }
+  if(!artifact_kind_known(piece.kind.view())) {
+    problems.reportWord("reading", id, "has an unknown kind:", piece.kind.view())
+  }
+  [bool mut] region{false}
+  for([i32 mut] n{0}; n < course.pathRegions.count(); ++n) {
+    if(course.pathRegions[n].id.view().equals(piece.region.view())) {
+      region = true
+    }
+  }
+  if(!region) {
+    problems.reportWord("reading", id, "names no region of the path:", piece.region.view())
+  }
+  if(piece.lines.count() < 3) {
+    problems.report("reading", id, "has fewer than three lines")
+  }
+  if(piece.questions.count() < 3 || piece.questions.count() > 4) {
+    problems.report("reading", id, "needs three or four questions")
+  }
+  for([i32 mut] n{0}; n < piece.lines.count(); ++n) {
+    check_artifact_line(course.vocabulary, id, piece.lines[n], piece.kind.view().equalsText("chat"), problems)
+  }
+  for([i32 mut] n{0}; n < piece.questions.count(); ++n) {
+    check_artifact_question(id, piece.questions[n], problems)
+  }
+}
+
+[effects(heap_alloc)]
+validate_artifacts([Course] course, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < course.artifacts.count(); ++n) {
+    check_artifact(course, course.artifacts[n], problems)
+    for([i32 mut] m{0}; m < n; ++m) {
+      if(course.artifacts[m].id.view().equals(course.artifacts[n].id.view())) {
+        problems.report("reading", course.artifacts[n].id.view(), "is the id of two pieces")
+      }
+    }
+  }
+}
+
+// The position of the piece `id`, or -1.
+[i32 effects(heap_alloc)]
+artifact_index([vector<ReadingArtifact>] pieces, [StringView] id) {
+  for([i32 mut] n{0}; n < pieces.count(); ++n) {
+    if(pieces[n].id.view().equals(id)) {
+      return(n)
+    }
+  }
+  return(-1)
+}

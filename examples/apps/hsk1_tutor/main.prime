@@ -28,6 +28,7 @@
 //   GET  /words             every vocabulary entry with its recognition and recall status (?q=, ?status=due|learning|mastered|unseen); /tutor?word=N practises one
 //   GET  /characters        the course characters grouped by shared parts and the part drill (?drill=K&n=N&pick=C, never recorded)
 //   GET  /stories           the word groups that have a story    GET /story?group=ID  one story: every word a button, then its questions
+//   GET  /reading?id=ID     an everyday reading piece (chat, menu, sign, timetable): every word a link, then its questions
 //   POST /story/lookup      a tap (group, tap="line-position"): scores the lookup, redirects back with its popover open (&open=)
 //   POST /story/answer      grades one story question (group, question, answer) and shows the page with the feedback of it and of the kept-ID answers
 //   GET  /coverage          the coverage audit and the searchable vocabulary inventory (?q=)
@@ -68,6 +69,7 @@ import<"./web_words.prime">
 import<"./web_characters.prime">
 import<"./web_ask.prime">
 import<"./web_story.prime">
+import<"./web_reading.prime">
 import<"./web_pinyin.prime">
 import<"./web_images.prime">
 import<"./web_strokes.prime">
@@ -846,6 +848,27 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     [String] group{request.queryParam("group")}
     [String] status{request.queryParam("status")}
     send_page(response, learner, words_group_page(app.course, learner, today_number(), query.view(), group.view(), status.view()))
+  })
+  // An everyday reading piece (TODO-6964): `open` is the word whose popover shows, `a0`..`a3` the chosen answers and
+  // `check` says they were sent. Nothing is recorded.
+  app.get("/reading", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] id{request.queryParam("id")}
+    [i32] at{artifact_index(app.course.artifacts, id.view())}
+    if(at < 0) {
+      response.redirect("/stories#reading")
+      return()
+    }
+    [vector<String> mut] answers{vector<String>()}
+    for([i32 mut] n{0}; n < app.course.artifacts[at].questions.count(); ++n) {
+      [String mut] name{stringFrom("a")}
+      name.appendString(number_string(n))
+      answers.push(request.queryParam(name.view()))
+    }
+    [String] openSlot{request.queryParam("open")}
+    [String] check{request.queryParam("check")}
+    send_page(response, learner, reading_page(app.course, learner, today_number(), at, openSlot.view(), answers, check.count() > 0))
   })
   app.get("/stories", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

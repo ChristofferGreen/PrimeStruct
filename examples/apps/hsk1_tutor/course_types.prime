@@ -394,6 +394,20 @@ UsageCompare() {
   [String mut] note{String{}}
 }
 
+// An everyday reading piece (TODO-6964, course/artifacts.json, course_artifacts.prime): a chat, note, sign, schedule, menu
+// or weather report of path region `region`, with lines written like story lines (a `|` token splits a table row into
+// columns; a chat line has a `~name:pinyin` speaker) and choice questions like a group's.
+[struct]
+ReadingArtifact() {
+  [String mut] id{String{}}
+  [String mut] region{String{}}
+  [String mut] kind{String{}}
+  [String mut] title{String{}}
+  [String mut] place{String{}}
+  [vector<GroupLine> mut] lines{vector<GroupLine>()}
+  [vector<GroupQuestion> mut] questions{vector<GroupQuestion>()}
+}
+
 // The whole course as the engine and the web app read it.
 [struct]
 Course() {
@@ -418,6 +432,7 @@ Course() {
   [vector<PathRegion> mut] pathRegions{vector<PathRegion>()}
   [vector<UsageNote> mut] usageNotes{vector<UsageNote>()}
   [vector<UsageCompare> mut] usageCompare{vector<UsageCompare>()}
+  [vector<ReadingArtifact> mut] artifacts{vector<ReadingArtifact>()}
   // Every pair of neighbouring words in the course's checked sentences and the approved pairs, as `|left right|left right|`
   // (a name counts as `~`); derived when the course loads (course_pairs.prime), never stored in a file.
   [String mut] attested{String{}}

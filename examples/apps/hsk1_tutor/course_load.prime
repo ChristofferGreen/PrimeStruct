@@ -24,7 +24,8 @@ CourseLoad() {
 }
 
 // The text of the twenty files of a course folder (`slots`, `approved`, `templates`, `traditional`, `scriptNotes`,
-// `confusables`, `path`, `taiwan` and `usage` may stay empty: no rules, no templates, no traditional forms, no notes).
+// `confusables`, `path`, `taiwan`, `usage` and `artifacts` may stay empty: no rules, no templates, no traditional forms, no
+// notes, no everyday reading).
 [struct]
 CourseTexts() {
   [String mut] course{String{}}
@@ -47,6 +48,7 @@ CourseTexts() {
   [String mut] path{String{}}
   [String mut] taiwan{String{}}
   [String mut] usage{String{}}
+  [String mut] artifacts{String{}}
 }
 
 // "<file>: entry N (id): <problem>" (the id is the entry's "id", "hanzi" or "number" when it has one).
@@ -409,6 +411,32 @@ read_group_questions([Document] doc, [i32] entry, [StringView] file, [i32] index
     questions.push(question)
   }
   return(questions)
+}
+
+// Reads artifacts.json, an object {artifacts: [{id, region, kind, title, place, lines, questions}]}, into `course`.
+[effects(heap_alloc)]
+read_artifacts([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("artifacts.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(error.count() > 0) {
+    return()
+  }
+  [i32] list{doc.get(doc.root(), textOf("artifacts"))}
+  if(!need_list(doc, list, file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [ReadingArtifact mut] piece{ReadingArtifact{}}
+    read_text(doc, entry, "id", file, n, piece.id, error)
+    read_text(doc, entry, "region", file, n, piece.region, error)
+    read_text(doc, entry, "kind", file, n, piece.kind, error)
+    read_text(doc, entry, "title", file, n, piece.title, error)
+    read_text(doc, entry, "place", file, n, piece.place, error)
+    piece.lines = read_group_lines(doc, entry, "lines", file, n, error)
+    piece.questions = read_group_questions(doc, entry, file, n, error)
+    course.artifacts.push(piece)
+  }
 }
 
 [vector<WordGroup> effects(heap_alloc)]
@@ -820,6 +848,9 @@ parse_course([CourseTexts] texts) {
   if(error.count() == 0 && texts.approved.count() > 0) {
     read_approved_pairs(texts.approved, loaded.course, error)
   }
+  if(error.count() == 0 && texts.artifacts.count() > 0) {
+    read_artifacts(texts.artifacts, loaded.course, error)
+  }
   if(error.count() == 0) {
     loaded.course.attested = derive_attested_pairs(loaded.course.items, loaded.course.groups, loaded.course.approvedPairs)
   }
@@ -870,6 +901,9 @@ problem_file([StringView] message) {
   }
   if(message.startsWith(textOf("usage "))) {
     return(stringFrom("usage.json"))
+  }
+  if(message.startsWith(textOf("reading "))) {
+    return(stringFrom("artifacts.json"))
   }
   if(message.startsWith(textOf("approved "))) {
     return(stringFrom("approved_pairs.json"))
