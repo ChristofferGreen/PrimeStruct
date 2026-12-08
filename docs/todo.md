@@ -124,7 +124,6 @@ of sync with them.
 | TODO-6340 | The VM inspector v1 is part of development mode | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
-| TODO-6362 | The outline lists generic definitions that no one instantiates | ready | dev-outline |
 | TODO-6363 | The outline gives each definition its end position | ready | dev-outline |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
@@ -259,21 +258,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the table in docs/WebAppsPlan.md has load averages under 1 and no plain-HTTP row that is slower than the same server with more work
   - repro: run the benchmark script on a busy machine; the plain `serve` list page row comes out slower than `1 worker`.
   - stop_rule: re-measure and record; no server changes.
-
-- [~] TODO-6362: The outline lists generic definitions that no one instantiates
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a4968a31c73527970), 2026-12-08
-  - created_at: 2026-12-02
-  - phase: Development mode (found by TODO-6333)
-  - parallel_track: dev-outline
-  - scope: `primec --emit=outline` reads the program after monomorphization, which drops a public generic definition (function or struct) that nothing instantiates (`Program::templateDefinitionPaths`), so a library's generic API is missing from its outline, and a generic that is instantiated is reported as its first instance with the instance's concrete parameter types. List every generic definition (the parsed ones the way `--emit=interface` reads them from `parsedDefinitions`) with its template parameters and the types as written, and report the instances as a count.
-  - acceptance:
-    - the outline of a module whose public generic function is never called lists it with `templateParameters` and its signature as written
-    - a generic that is instantiated shows the signature as written, not that of its first instance
-    - the golden tests and docs/spec/integration-and-tooling.md (Program Outline) are updated; full release gate green
-  - repro: `[public return<T> template<T>] identity([T] value) { return(value) }` in a module with no call: `primec --emit=outline m.prime` has no `/identity`.
-  - stop_rule: generic definitions in the outline; no other fields.
 
 - [~] TODO-6363: The outline gives each definition its end position
   - owner: ai

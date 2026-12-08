@@ -124,7 +124,7 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "emit_outline"
                                   SOURCE_FILE "*test_compile_run_text_filters_emit_outline.cpp"
-                                  TOTAL_CASES 8
+                                  TOTAL_CASES 10
                                   CASES_PER_SHARD 4)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300

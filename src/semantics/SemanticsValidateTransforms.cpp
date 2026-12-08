@@ -926,6 +926,8 @@ bool rewriteSharedScopeStatements(std::vector<Expr> &statements, std::string &er
   return true;
 }
 
+} // namespace
+
 bool applySingleTypeToReturn(std::vector<Transform> &transforms,
                              bool force,
                              const std::string &context,
@@ -1012,6 +1014,8 @@ bool applySingleTypeToReturn(std::vector<Transform> &transforms,
   transforms = std::move(rewritten);
   return true;
 }
+
+namespace {
 
 bool validateExprTransforms(const Expr &expr, const std::string &context, std::string &error) {
   if (!validateTransformListContext(expr.transforms(), context, false, error)) {

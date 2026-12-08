@@ -672,7 +672,8 @@ static bool runCompilePipelineRound(const Options &options,
                              importStage.expandedSource,
                              outlineOptions,
                              output.dumpOutput,
-                             error)) {
+                             error,
+                             &output.parsedDefinitions)) {
       diagnosticSink.setSummary(error);
       return failPipeline(CompilePipelineErrorStage::Semantic, error, capturedDiagnosticInfo);
     }

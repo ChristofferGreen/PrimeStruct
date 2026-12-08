@@ -9,6 +9,7 @@
 #include "primec/frontend/SemanticProduct.h"
 
 #include <string>
+#include <vector>
 
 namespace primec {
 
@@ -32,12 +33,14 @@ struct ProgramOutlineOptions {
 
 // Writes the outline of `program` (validated, with `Program::inferredEffects` filled) to `json`, ending in a newline.
 // The output is a function of the program alone: definitions sorted by path, keys in a fixed order, no timing or
-// machine-dependent text. Returns false with `error` set when the semantic product lacks a fact.
+// machine-dependent text. Returns false with `error` set when the semantic product lacks a fact. `parsedDefinitions`
+// (the definitions before validation) adds the generic definitions as written, also those that nothing instantiates.
 bool buildProgramOutline(const Program &program,
                          const SemanticProgram &semanticProgram,
                          const ExpandedSource &source,
                          const ProgramOutlineOptions &options,
                          std::string &json,
-                         std::string &error);
+                         std::string &error,
+                         const std::vector<Definition> *parsedDefinitions = nullptr);
 
 } // namespace primec

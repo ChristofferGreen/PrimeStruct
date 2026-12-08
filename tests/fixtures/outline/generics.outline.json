@@ -1,0 +1,81 @@
+{
+  "outlineVersion": 1,
+  "entry": "/main",
+  "definitions": [
+    {
+      "path": "/Box",
+      "kind": "struct",
+      "visibility": "public",
+      "signature": null,
+      "summary": "One value in a box.",
+      "source": {"unit": "primary", "file": "generics.prime", "line": 17, "column": 1},
+      "effects": {"declared": null, "inferred": []},
+      "callees": [],
+      "callers": [],
+      "children": ["/Box/get"],
+      "descendants": 1,
+      "instances": 0,
+      "templateParameters": ["T"]
+    },
+    {
+      "path": "/Box/get",
+      "kind": "method",
+      "visibility": "public",
+      "signature": {"parameters": [], "returns": "T"},
+      "summary": "",
+      "source": {"unit": "primary", "file": "generics.prime", "line": 21, "column": 3},
+      "effects": {"declared": [], "inferred": []},
+      "callees": [],
+      "callers": [],
+      "children": [],
+      "descendants": 0,
+      "instances": 0,
+      "templateParameters": []
+    },
+    {
+      "path": "/identity",
+      "kind": "function",
+      "visibility": "public",
+      "signature": {"parameters": ["[T] value"], "returns": "T"},
+      "summary": "Returns its argument.",
+      "source": {"unit": "primary", "file": "generics.prime", "line": 4, "column": 1},
+      "effects": {"declared": [], "inferred": []},
+      "callees": [],
+      "callers": [],
+      "children": [],
+      "descendants": 0,
+      "instances": 0,
+      "templateParameters": ["T"]
+    },
+    {
+      "path": "/larger",
+      "kind": "function",
+      "visibility": "public",
+      "signature": {"parameters": ["[T] first", "[T] second"], "returns": "T"},
+      "summary": "The larger of two values.",
+      "source": {"unit": "primary", "file": "generics.prime", "line": 9, "column": 1},
+      "effects": {"declared": [], "inferred": []},
+      "callees": [],
+      "callers": ["/main"],
+      "children": [],
+      "descendants": 0,
+      "instances": 2,
+      "templateParameters": ["T"]
+    },
+    {
+      "path": "/main",
+      "kind": "function",
+      "visibility": "private",
+      "signature": {"parameters": [], "returns": "i32"},
+      "summary": "",
+      "source": {"unit": "primary", "file": "generics.prime", "line": 27, "column": 1},
+      "effects": {"declared": [], "inferred": []},
+      "callees": ["/larger"],
+      "callers": [],
+      "children": [],
+      "descendants": 0,
+      "instances": 0,
+      "templateParameters": []
+    }
+  ]
+}

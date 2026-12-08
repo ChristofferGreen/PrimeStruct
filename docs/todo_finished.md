@@ -2772,6 +2772,7 @@ are left unarchived.
 | TODO-6358 | A local named `run` in a stdlib function makes the entry `/std/build_runner/run` of `primec build` ambiguous | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6360 | A VM embedding that never serves HTTPS needs no `tls_*` host bindings | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6361 | A host name lookup in `connectHost` can outlast its timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6362 | The outline lists generic definitions that no one instantiates | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-6364 | `print` and `print_line` refuse a `String` or `StringView` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6366 | File > Reload loads the current tab's file again from disk | [undated.md](todo_archive/undated.md) | - |
 | TODO-6368 | The ACME client's bad-nonce retry is tested against an authority that rejects a nonce | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

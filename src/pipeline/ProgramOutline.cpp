@@ -1,7 +1,10 @@
 #include "primec/pipeline/ProgramOutline.h"
 
+#include "../semantics/SemanticsSummaryTransform.h"
+#include "../semantics/SemanticsValidateTransforms.h"
 #include "DeclarationText.h"
 #include "DefinitionReferences.h"
+#include "InterfaceGenerics.h"
 
 #include "primec/support/Json.h"
 #include "primec/support/SourceLocationMapper.h"
@@ -131,8 +134,10 @@ struct OutlineNode {
   size_t descendants = 0;
   // True for a stdlib definition: it is listed when the program's own definitions reach it.
   bool isStdlib = false;
-  // The definitions that were folded into this entry (template instances) beyond the first.
-  size_t extraInstances = 0;
+  // The template instances reported under this entry.
+  size_t instances = 0;
+  // The template parameters of a generic definition, as written.
+  std::vector<std::string> templateParameters;
 };
 
 // The unit kind of a source position, or Unknown when the position maps nowhere.
@@ -262,7 +267,7 @@ void foldInto(OutlineNode &node, const OutlineNode &other) {
   if (node.summary.empty()) {
     node.summary = other.summary;
   }
-  ++node.extraInstances;
+  node.instances += other.instances;
 }
 
 // The entries of the definitions of the program, keyed by the path they are reported under.
@@ -302,6 +307,7 @@ std::map<std::string, OutlineNode> collectDefinitionNodes(const Program &program
     }
     OutlineNode node;
     node.path = path;
+    node.instances = path != definition->fullPath ? 1 : 0;
     node.kind = kindOf(*definition, facts, categoryOfPath);
     node.visibility = visibilityOf(*definition);
     node.isStdlib = location->unitKind == SourceUnitKind::Stdlib;
@@ -357,6 +363,84 @@ std::map<std::string, OutlineNode> collectDefinitionNodes(const Program &program
     }
   }
   return nodes;
+}
+
+// The return type of a definition as written (`return<T>` or the single type transform `[T]`), `auto` when it has none.
+std::string writtenReturnType(const Definition &definition) {
+  std::vector<Transform> transforms = definition.transforms;
+  std::string error;
+  if (!semantics::applySingleTypeToReturn(transforms, true, definition.fullPath, error)) {
+    return "auto";
+  }
+  for (const Transform &transform : transforms) {
+    if (transform.name == "return" && !transform.templateArgs.empty()) {
+      return transform.templateArgs.front();
+    }
+  }
+  return "auto";
+}
+
+// Lists the generic definitions as parsed (validation replaces a generic by its instances, so one that nothing
+// instantiates is not in `program`), and the methods of a generic struct. An entry gets the template parameters and
+// the signature as written; an instantiated generic keeps what its instances add (effects, callees, the instance
+// count) but not their concrete types.
+void addGenericDefinitions(std::map<std::string, OutlineNode> &nodes,
+                           const std::vector<Definition> &parsedDefinitions,
+                           const SourceLocationMapper &mapper,
+                           const ProgramOutlineOptions &options) {
+  std::unordered_map<std::string, const Definition *> byPath;
+  for (const Definition &definition : parsedDefinitions) {
+    byPath.emplace(definition.fullPath, &definition);
+  }
+  for (const Definition &definition : parsedDefinitions) {
+    const auto parent =
+        definition.isNested ? byPath.find(parentDefinitionPath(definition.fullPath)) : byPath.end();
+    const bool inGenericStruct = parent != byPath.end() && isGenericDefinition(*parent->second);
+    if ((!isGenericDefinition(definition) && !inGenericStruct) ||
+        hasTransform(definition.transforms, "namespace") || isGeneratedFunctionBox(definition) ||
+        definition.fullPath.find(LambdaPathMarker) != std::string::npos ||
+        (options.omitEntry && definition.fullPath == options.entryPath)) {
+      continue;
+    }
+    const std::optional<SourceUnitLocation> location =
+        locate(mapper, definition.sourceLine, definition.sourceColumn);
+    if (!location.has_value() || location->unitKind == SourceUnitKind::Generated ||
+        location->unitKind == SourceUnitKind::Unknown) {
+      continue;
+    }
+    const auto [it, inserted] = nodes.try_emplace(definition.fullPath);
+    OutlineNode &node = it->second;
+    if (inserted) {
+      node.path = definition.fullPath;
+      node.kind = hasTransform(definition.transforms, "struct") ? "struct"
+                  : hasTransform(definition.transforms, "sum")  ? "sum"
+                  : inGenericStruct                             ? "method"
+                                                                : "function";
+      node.visibility = visibilityOf(definition);
+      node.isStdlib = location->unitKind == SourceUnitKind::Stdlib;
+      node.source =
+          OutlineSource{std::string(sourceUnitKindName(location->unitKind)),
+                        displayFile(location->file, location->unitKind, options.baseDirectory),
+                        location->line,
+                        location->column};
+      node.summary = semantics::definitionSummaryText(definition.transforms);
+      for (const Transform &transform : definition.transforms) {
+        if (transform.name == "effects" && transform.templateArgs.empty()) {
+          node.declaresEffects = true;
+          node.declaredEffects.insert(transform.arguments.begin(), transform.arguments.end());
+        }
+      }
+    }
+    node.templateParameters = definition.templateArgs;
+    if (node.kind == "function" || node.kind == "method") {
+      node.hasSignature = true;
+      node.parameters.clear();
+      for (const Expr &parameter : definition.parameters) {
+        node.parameters.push_back(declarationParameterText(parameter));
+      }
+      node.returns = writtenReturnType(definition);
+    }
+  }
 }
 
 // Keeps the program's own definitions and the stdlib definitions they reach through calls (all of them with
@@ -532,8 +616,9 @@ void writeNode(JsonWriter &json, const OutlineNode &node) {
   json.raw(",\n      \"children\": ");
   json.stringArray(node.children);
   json.raw(",\n      \"descendants\": " + std::to_string(node.descendants));
-  json.raw(",\n      \"instances\": " +
-           std::to_string(node.extraInstances == 0 ? 0 : node.extraInstances + 1));
+  json.raw(",\n      \"instances\": " + std::to_string(node.instances));
+  json.raw(",\n      \"templateParameters\": ");
+  json.stringArray(node.templateParameters);
   json.raw("\n    }");
 }
 
@@ -544,7 +629,8 @@ bool buildProgramOutline(const Program &program,
                          const ExpandedSource &source,
                          const ProgramOutlineOptions &options,
                          std::string &json,
-                         std::string &error) {
+                         std::string &error,
+                         const std::vector<Definition> *parsedDefinitions) {
   json.clear();
   error.clear();
   const ProductFacts facts = collectProductFacts(semanticProgram);
@@ -553,6 +639,9 @@ bool buildProgramOutline(const Program &program,
       collectDefinitionNodes(program, facts, mapper, options, error);
   if (!error.empty()) {
     return false;
+  }
+  if (parsedDefinitions != nullptr) {
+    addGenericDefinitions(nodes, *parsedDefinitions, mapper, options);
   }
   dropUnreachedStdlib(nodes, options.includeStdlib);
   addCallers(nodes);

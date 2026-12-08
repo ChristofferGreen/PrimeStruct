@@ -14,7 +14,8 @@
       "callers": [],
       "children": ["/geometry/Axis", "/geometry/Point", "/geometry/double_it", "/geometry/helper", "/geometry/inner"],
       "descendants": 9,
-      "instances": 0
+      "instances": 0,
+      "templateParameters": []
     },
     {
       "path": "/geometry/Axis",
@@ -28,7 +29,8 @@
       "callers": [],
       "children": ["/geometry/Axis/Equal", "/geometry/Axis/NotEqual"],
       "descendants": 2,
-      "instances": 0
+      "instances": 0,
+      "templateParameters": []
     },
     {
       "path": "/geometry/Axis/Equal",
@@ -42,7 +44,8 @@
       "callers": [],
       "children": [],
       "descendants": 0,
-      "instances": 0
+      "instances": 0,
+      "templateParameters": []
     },
     {
       "path": "/geometry/Axis/NotEqual",
@@ -56,7 +59,8 @@
       "callers": [],
       "children": [],
       "descendants": 0,
-      "instances": 0
+      "instances": 0,
+      "templateParameters": []
     },
     {
       "path": "/geometry/Point",
@@ -70,7 +74,8 @@
       "callers": ["/main"],
       "children": ["/geometry/Point/total"],
       "descendants": 1,
-      "instances": 0
+      "instances": 0,
+      "templateParameters": []
     },
     {
       "path": "/geometry/Point/total",
@@ -84,7 +89,8 @@
       "callers": ["/main"],
       "children": [],
       "descendants": 0,
-      "instances": 0
+      "instances": 0,
+      "templateParameters": []
     },
     {
       "path": "/geometry/double_it",
@@ -98,7 +104,8 @@
       "callers": ["/geometry/helper"],
       "children": [],
       "descendants": 0,
-      "instances": 0
+      "instances": 0,
+      "templateParameters": []
     },
     {
       "path": "/geometry/helper",
@@ -112,7 +119,8 @@
       "callers": ["/geometry/inner/twice"],
       "children": [],
       "descendants": 0,
-      "instances": 0
+      "instances": 0,
+      "templateParameters": []
     },
     {
       "path": "/geometry/inner",
@@ -126,7 +134,8 @@
       "callers": [],
       "children": ["/geometry/inner/twice"],
       "descendants": 1,
-      "instances": 0
+      "instances": 0,
+      "templateParameters": []
     },
     {
       "path": "/geometry/inner/twice",
@@ -140,7 +149,8 @@
       "callers": ["/main"],
       "children": [],
       "descendants": 0,
-      "instances": 0
+      "instances": 0,
+      "templateParameters": []
     },
     {
       "path": "/main",
@@ -154,7 +164,8 @@
       "callers": [],
       "children": [],
       "descendants": 0,
-      "instances": 0
+      "instances": 0,
+      "templateParameters": []
     }
   ]
 }

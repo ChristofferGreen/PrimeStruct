@@ -100,6 +100,32 @@ TEST_CASE("emit-outline of examples/apps/todo_web matches the golden") {
   CHECK(matchesGolden(run.out, "todo_web.outline.json"));
 }
 
+// A generic is listed as written: one that nothing instantiates (`/identity`, the struct `/Box` and its method) and one
+// with two instances (`/larger`), which reports the count and not the types of its first instance.
+TEST_CASE("emit-outline of generic definitions matches the golden") {
+  const OutlineRun run = runOutline(fixturePath("generics.prime"), "", "generics");
+  CHECK(run.exitCode == 0);
+  CHECK(run.err.empty());
+  CHECK(run.out.find("\"path\": \"/identity\"") != std::string::npos);
+  CHECK(run.out.find("\"path\": \"/Box/get\"") != std::string::npos);
+  CHECK(run.out.find("{\"parameters\": [\"[T] first\", \"[T] second\"], \"returns\": \"T\"}") !=
+        std::string::npos);
+  CHECK(run.out.find("\"instances\": 2,\n      \"templateParameters\": [\"T\"]") !=
+        std::string::npos);
+  CHECK(matchesGolden(run.out, "generics.outline.json"));
+}
+
+TEST_CASE(
+    "emit-outline gives no instance types and no template parameters to what is not generic") {
+  const OutlineRun run = runOutline(fixturePath("generics.prime"), "", "generics_plain");
+  CHECK(run.exitCode == 0);
+  CHECK(run.out.find("[f32] first") == std::string::npos);
+  CHECK(run.out.find("[i32] first") == std::string::npos);
+  const size_t mainEntry = run.out.find("\"path\": \"/main\"");
+  REQUIRE(mainEntry != std::string::npos);
+  CHECK(run.out.find("\"templateParameters\": []", mainEntry) != std::string::npos);
+}
+
 TEST_CASE("emit-outline printed twice is byte-identical") {
   const OutlineRun first = runOutline(fixturePath("shapes.prime"), "", "twice_a");
   const OutlineRun second = runOutline(fixturePath("shapes.prime"), "", "twice_b");

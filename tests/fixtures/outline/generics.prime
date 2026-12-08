@@ -1,0 +1,31 @@
+// A program for the outline golden test of generic definitions: a generic function no one calls, one called with two
+// types, and a generic struct no one builds.
+[public T effects(none) summary("Returns its argument.")]
+identity<T>([T] value) {
+  return(value)
+}
+
+[public T effects(none) summary("The larger of two values.")]
+larger<T>([T] first, [T] second) {
+  if(first > second) {
+    return(first)
+  }
+  return(second)
+}
+
+[public struct summary("One value in a box.")]
+Box<T>() {
+  [public T] item{}
+
+  [public T effects(none)]
+  get() {
+    return(this.item)
+  }
+}
+
+[int effects(none)]
+main() {
+  [i32] count{larger(3, 4)}
+  [f32] ratio{larger(1.5, 0.5)}
+  return(count)
+}
