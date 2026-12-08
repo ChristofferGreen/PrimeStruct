@@ -29,6 +29,7 @@
 #include <iterator>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -349,6 +350,31 @@ TEST_CASE("open in a read-only view is a compile error on the VM") {
                 error);
 }
 
+// A copy of the session's data bound as another struct type is refused, not copied as that type.
+TEST_CASE("a view that binds the session's data as another struct is a compile error on the VM") {
+  std::string source = readFile(ServerFixture);
+  const std::string copyLine = "  [Visits] held{site.sessions.read(slot)}\n";
+  const size_t at = source.find(copyLine);
+  REQUIRE(at != std::string::npos);
+  const size_t useEnd = source.find('\n', at + copyLine.size());
+  REQUIRE(useEnd != std::string::npos);
+  source.replace(at,
+                 useEnd + 1 - at,
+                 "  [SessionConfig] held{site.sessions.read(slot)}\n"
+                 "  response.body.appendI64(held.idleMs)\n");
+  const std::string path = scratch("session_view_copy_mismatch.prime");
+  {
+    std::ofstream file(path, std::ios::binary);
+    file << source;
+  }
+  IrModule module;
+  std::string error;
+  CHECK_FALSE(compileFixtureForVm(module, error, path));
+  CHECK_MESSAGE(
+      (error.find("held") != std::string::npos && error.find("mismatch") != std::string::npos),
+      error);
+}
+
 TEST_CASE("session cookies reach the same data over loopback through optexe under serve") {
   checkLiveFlow("serve");
 }
@@ -380,6 +406,42 @@ TEST_CASE("an expired session cookie gets a new session over loopback through op
     CHECK_MESSAGE(bodyOf(get(server.port, "/peek", secondId)) == "none", mode);
     CHECK(stopServer(server) == 0);
   }
+}
+
+// A view that binds a copy of the session's data (`[Visits] held{site.sessions.read(slot)}`) copies a place: the
+// session keeps its own String vector, so 80 copies (8 clients at once under 4 workers) all see it and the server
+// stays up.
+TEST_CASE(
+    "views copy a session's data many at once over loopback through optexe under serveWorkers") {
+  if (!socketsPermitted()) {
+    MESSAGE("skipped: socket() is not permitted here (EPERM or EACCES)");
+    return;
+  }
+  Server server = startServer(sessionsServerExe(), "workers", "1800000");
+  if (server.port < 0 && readFile(server.errors).find("not permitted") != std::string::npos) {
+    MESSAGE("skipped: the server may not listen here");
+    return;
+  }
+  REQUIRE_MESSAGE(server.port > 0, readFile(server.errors));
+  const std::string id = issuedId(get(server.port, "/visit", ""));
+  REQUIRE(id.size() == 32);
+  std::vector<std::string> answers(80);
+  std::vector<std::thread> clients;
+  for (size_t client = 0; client < 8; ++client) {
+    clients.emplace_back([&answers, &id, client, port = server.port]() {
+      for (size_t k = 0; k < 10; ++k) {
+        answers[client * 10 + k] = bodyOf(get(port, "/copy", id));
+      }
+    });
+  }
+  for (std::thread &client : clients) {
+    client.join();
+  }
+  for (const std::string &answer : answers) {
+    CHECK_MESSAGE(answer == "6101", answer);
+  }
+  CHECK_MESSAGE(bodyOf(get(server.port, "/visit", id)) == "2", "the session's data is unchanged");
+  CHECK_MESSAGE(stopServer(server) == 0, readFile(server.errors));
 }
 
 TEST_SUITE_END();

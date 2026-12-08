@@ -160,6 +160,7 @@ of sync with them.
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
 | TODO-7040 | `push`, `get` and assignment on a `soa<T>` struct field fail | ready | soa-lifecycle |
 | TODO-7045 | Importing `/std/collections/vector/*` breaks a `StringMap<i32>` beside a `vector<struct>` | ready | collections-imports |
+| TODO-7050 | A struct binding from a `Reference` result of another type passes semantics | ready | diagnostics-types |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
@@ -580,28 +581,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
       out of order
   - stop_rule: the after-lock write mechanism and its use in save_learner; no change to what is saved.
 
-- [~] TODO-6983: Copying a session value in two `serveWorkers` views at once faults
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: optcpp/optexe runtime or /std/http sessions (found by TODO-6961)
-  - scope: in an `app.view` handler (read lock, several workers at once), `[Learner] held{app.sessions.read(slot)}`
-    copies the session's value (a struct with `vector<struct>` and `String` fields). When two workers make that copy of
-    the same session at the same time, the server exits with `VM error: invalid indirect address in IR: <address>`.
-    Reading through the `Reference` (`[Reference<Learner>] held{app.sessions.read(slot)}`) under the same load is fine,
-    so StepByStep's /export.json and /coverage views read through the `Reference` and never copy. A read-only copy should
-    be safe under the read lock, or the compiler should refuse it in a view.
-  - repro: in examples/apps/hsk1_tutor/main.prime change the /export.json view to copy the session learner
-    (`[Learner] learner{app.sessions.read(slot)}` when `slot >= 0`, then `export_state(learner, app.course)`); build with
-    `deploy/prepare.sh` and the `--emit=optcpp` output under clang++ -O0, start with `WORKERS=2`, GET /tutor once with a
-    cookie jar, then send 8 concurrent GET /export.json with that jar: the server dies after the first answer with
-    `VM error: invalid indirect address in IR`.
-  - acceptance:
-    - the repro answers 80 concurrent copies without a fault, or the copy is a compile error in a view with a diagnostic
-      that says to read through the `Reference`
-  - stop_rule: concurrent read-only copies of a session value in views; no change to the write lock.
-
 - [ ] TODO-7018: The StepByStep build and route CTest entries add about 700 s to a loaded gate
   - owner: ai
   - status: ready
@@ -876,6 +855,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a semantics test covers `push`, `get` and assignment on a soa field; a negative test keeps `push` of the wrong element type rejected
   - stop_rule: method calls and assignment whose receiver is a `soa<T>` field; no change to soa locals.
   - repro: `primec --emit=vm` of a program importing `/std/text/*`, `/std/collections/*` and `/std/collections/soa/*` with `[reflect struct] Particle() { [i32] x{0} }`, `[struct] Cloud() { [soa<Particle> mut] items{soa<Particle>{}} }` and `[effects(heap_alloc, io_out)] main() { start{heapLiveBlocks()}  if(true) { [Cloud mut] cloud{Cloud{}}  cloud.items.push(Particle{4})  [Particle] p{cloud.items.get(0)}  print_line(count(cloud.items))  print_line(p.x) }  print_line(heapLiveBlocks() - start)  return(0) }`: it fails with `unknown call target: push`.
+
+- [ ] TODO-7050: A struct binding from a `Reference` result of another type passes semantics
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Semantics (found with TODO-6983)
+  - parallel_track: diagnostics-types
+  - scope: `[Evidence] held{store.read(0)}` where `read` is declared `[return<Reference<Learner>>]` validates, and only the VM lowering refuses it (`VM lowering error: struct binding initializer type mismatch on held`, PSC2001), so the message names no types and comes from a backend. Semantic validation should compare the binding's type with the referenced type and report a binding type mismatch naming both.
+  - repro: a program with `[struct] Evidence() { [String] item{String{}} [i32] seq{0} }`, `[struct] Learner() { [String] name{String{}} [vector<Evidence> mut] log{vector<Evidence>{}} }`, `[struct] Store() { [vector<Learner> mut] values{vector<Learner>{}} [unsafe effects(none), return<Reference<Learner>>] read([i32] slot) { return(/std/collections/vector/vectorElementRef<Learner>(this.values, slot)) } }` and `[effects(heap_alloc)] wrong([Store] store) { [Evidence] held{store.read(0)} return(held.seq) }`: `primec --emit=vm` fails in lowering, not in semantics.
+  - acceptance:
+    - the repro fails in semantic validation with a binding type mismatch that names `Evidence` and `Learner`
+    - a semantics test pins it; `[Learner] held{store.read(0)}` still validates and copies
+  - stop_rule: the type check of a struct binding from a Reference or Pointer result; no change to the copy.
 
 - [ ] TODO-7045: Importing `/std/collections/vector/*` breaks a `StringMap<i32>` beside a `vector<struct>`
   - owner: ai

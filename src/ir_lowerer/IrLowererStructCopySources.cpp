@@ -151,12 +151,41 @@ bool shouldDisarmStructCopySourceExpr(const Expr &expr) {
   return true;
 }
 
+namespace {
+
+// Whether `callee` declares a `Reference` or `Pointer` result: the value it yields is a place that another binding
+// owns (a session's data, a container's element), never a temporary to take over.
+bool returnsPlace(const Definition &callee) {
+  for (const auto &transform : callee.transforms) {
+    if (transform.name != "return" || transform.templateArgs.size() != 1) {
+      continue;
+    }
+    std::string base;
+    std::string argText;
+    if (splitTemplateTypeName(
+            trimTemplateTypeText(transform.templateArgs.front()), base, argText)) {
+      const std::string normalizedBase = trimTemplateTypeText(base);
+      return normalizedBase == "Reference" || normalizedBase == "Pointer";
+    }
+  }
+  return false;
+}
+
+} // namespace
+
 bool isTemporaryStructCopySourceExpr(
     const Expr &expr, const std::function<const Definition *(const Expr &)> &resolveCallee) {
+  const Definition *callee = nullptr;
   if (isElementAccessCopySourceExpr(expr)) {
-    return resolveCallee && resolveCallee(expr) != nullptr;
+    callee = resolveCallee ? resolveCallee(expr) : nullptr;
+    return callee != nullptr && !returnsPlace(*callee);
   }
-  return shouldDisarmStructCopySourceExpr(expr);
+  if (!shouldDisarmStructCopySourceExpr(expr)) {
+    return false;
+  }
+  // A call whose result is a `Reference` (`sessions.read(slot)`) yields its callee's place: a binding copies it.
+  callee = expr.kind() == Expr::Kind::Call && resolveCallee ? resolveCallee(expr) : nullptr;
+  return callee == nullptr || !returnsPlace(*callee);
 }
 
 bool isElementAccessCopySourceExpr(const Expr &expr) {
@@ -225,19 +254,7 @@ bool isOwnedTemporaryArgumentExpr(
   if (callee == nullptr) {
     return false;
   }
-  for (const auto &transform : callee->transforms) {
-    if (transform.name != "return" || transform.templateArgs.size() != 1) {
-      continue;
-    }
-    std::string base;
-    std::string argText;
-    if (splitTemplateTypeName(
-            trimTemplateTypeText(transform.templateArgs.front()), base, argText)) {
-      const std::string normalizedBase = trimTemplateTypeText(base);
-      return normalizedBase != "Reference" && normalizedBase != "Pointer";
-    }
-  }
-  return true;
+  return !returnsPlace(*callee);
 }
 
 std::function<const Definition *(const Expr &)> makeCallOrMethodResolver(

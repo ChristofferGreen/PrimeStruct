@@ -198,7 +198,10 @@
   (or a callee it passes the parameter to) calls one of those mutators, or changed by a builtin vector `push`, `pop`, `clear`, `reserve` or `remove_*`, including pushing the view
   into it) while the view is still used: `borrowed binding: rows (root: rows, sink: row); rows cannot change while row
   still reads it: declare row `mut` to give it its own copy`. A temporary (a call result or constructor) or `move(x)`
-  initializer is moved in without a copy. A `push` whose argument is an element of the same vector
+  initializer is moved in without a copy. A call whose declared result is a `Reference<T>` or `Pointer<T>`
+  (`[Learner] held{app.sessions.read(slot)}`) yields a place another binding owns, not a temporary: a struct binding
+  from it is a copy with the struct's copy helpers (its `String`s and vectors get storage of their own), and the
+  place keeps its value. A `push` whose argument is an element of the same vector
   (`rows.push(rows[0i32])`) works: the element is read where the buffer moved to when the push grows it, and like any
   struct or vector pushed from a place (an element, a field, a borrowed parameter) it is copied, so the vector and the
   place each own their own String and vector buffers.

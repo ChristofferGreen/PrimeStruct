@@ -2030,4 +2030,79 @@ bump([vector<i32> mut] values) {
                         "3\n13\n105\n24\n");
 }
 
+TEST_CASE("a struct bound from a Reference result is a copy of the place") {
+  // `[Learner] held{store.read(0)}` with `read` returning `Reference<Learner>` copies the element with its `String`
+  // and vector: the store keeps its own, so three reads see the same data, a `mut` copy changes only itself, and a
+  // call returning a value is still taken over without a copy.
+  runVectorOwnerProgram("struct_bound_from_reference_result",
+                        R"(
+[struct]
+Evidence() {
+  [String] item{String{}}
+  [i32] seq{0}
+}
+
+[struct]
+Learner() {
+  [String] name{String{}}
+  [vector<Evidence> mut] log{vector<Evidence>{}}
+}
+
+[struct]
+Store() {
+  [vector<Learner> mut] values{vector<Learner>{}}
+
+  [unsafe effects(none), return<Reference<Learner>>]
+  read([i32] slot) {
+    return(/std/collections/vector/vectorElementRef<Learner>(this.values, slot))
+  }
+}
+
+[effects(heap_alloc)]
+total([Learner] learner) {
+  [i32 mut] sum{0}
+  for([i32 mut] n{0}; n < learner.log.count(); ++n) {
+    sum = sum + learner.log[n].seq + learner.log[n].item.count()
+  }
+  return(sum + learner.name.count())
+}
+
+[effects(heap_alloc)]
+copy_total([Store] store) {
+  [Learner] held{store.read(0)}
+  return(total(held))
+}
+
+[effects(heap_alloc)]
+grown_total([Store] store) {
+  [Learner mut] held{store.read(0)}
+  held.log.push(Evidence{[item] stringFrom("more"), [seq] 100})
+  return(total(held))
+}
+
+[effects(heap_alloc)]
+fresh_learner() {
+  [Learner mut] made{Learner{}}
+  made.name = stringFrom("bo")
+  made.log.push(Evidence{[item] stringFrom("z"), [seq] 1})
+  return(made)
+}
+)",
+                        R"(
+    [Store mut] store{Store{}}
+    [Learner mut] first{Learner{}}
+    first.name = stringFrom("ann")
+    first.log.push(Evidence{[item] stringFrom("abcd"), [seq] 5})
+    first.log.push(Evidence{[item] stringFrom("xy"), [seq] 7})
+    store.values.push(first)
+    print_line(copy_total(store))
+    print_line(copy_total(store))
+    print_line(grown_total(store))
+    print_line(copy_total(store))
+    [Learner] fresh{fresh_learner()}
+    print_line(total(fresh))
+)",
+                        "21\n21\n125\n21\n4\n");
+}
+
 TEST_SUITE_END();

@@ -3109,6 +3109,7 @@ are left unarchived.
 | TODO-6975 | A sed backup with merge conflict markers is tracked under docs/todo_archive | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6980 | `StringMap.insert` of a view into a container element is refused as an escaping slice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6981 | Assigning a local `vector<struct>` to a field through a `Reference` leaves a dangling vector | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6983 | Copying a session value in two `serveWorkers` views at once faults | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6984 | The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6990 | Load the script on the story page so a word tap is a background post | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6991 | Remove the stray tracked copy docs/todo_archive/2026-12.md-e | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
@@ -3132,10 +3133,10 @@ are left unarchived.
 | TODO-7023 | A `[String]` local bound to a string literal faults on its first use on the VM | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7024 | Indexing a `vector<T>` parameter needs `import /std/collections/*` where a local does not | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7026 | The StepByStep build beat misses the CPU time of clang's `-cc1` child | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
-| TODO-7038 | A range `for` does not check its element type against the collection's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7031 | A `soa<T>` field of a struct counts wrong and leaks its column | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7032 | `get` on a second `soa<T>` element type resolves to the first one's specialization | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7033 | A definition with an inferred result that returns a vector field is rejected with `expected array` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7038 | A range `for` does not check its element type against the collection's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 
 <!-- INDEX-END -->
 
