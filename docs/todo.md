@@ -726,10 +726,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the bare `at`/`at_unsafe` rewrite with a user-defined root helper; method spellings unchanged.
   - repro: `[return<int> effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }` and `[return<int>] main() { [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}  return(at(values, 1i32)) }` with `primevm`: `unknown call target: /std/collections/map/at`.
 
-- [~] TODO-6933: A typed scalar argument of another width or float precision passes a user parameter
+- [ ] TODO-6933: A typed scalar argument of another width or float precision passes a user parameter
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
   - created_at: 2026-12-07
   - phase: Compiler bug found while looking at TODO-6937 (conversions)
   - parallel_track: float-widening
@@ -740,7 +739,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: scalar kind checks of user-defined call arguments; no change to literal typing. Whether `f32` widens to `f64` is TODO-6937.
   - repro: `[i64 effects(none)] wide([i64] v) { return(v) }` `[int effects(none)] main() { [i32] a{1}  [i64] y{wide(a)}  return(0) }` with `primevm`: exits 0. Same with `[f32 effects(none)] half([f32] v) { return(v) }` and `[f64] a{0.1}  [f32] y{half(a)}`.
-  - notes: the kind check is reached; `isSoftwareNumericParamCompatible` (src/semantics/SemanticsHelpersCore.cpp) accepts every integer kind and `bool` for an integer or float parameter before it. The `half(a)` form (a float of the other width) and integer or bool values at float parameters are rejected now; the integer widths at integer parameters remain.
+  - notes: the kind check is reached; `isSoftwareNumericParamCompatible` (src/semantics/SemanticsHelpersCore.cpp) accepts every integer kind and `bool` for an integer or float parameter before it. The `half(a)` form (a float of the other width) and integer or bool values at float parameters are rejected now; the integer widths at integer parameters remain. Tried 2026-12-08 (lang-b): rejecting a non-literal integer of another width at an integer parameter (a check before `isSoftwareNumericParamCompatible` in validateArgumentTypeAgainstParam) rejects w1, keeps `wide(5)`, and every example app still compiles except hsk1_tutor: examples/apps/hsk1_tutor/engine_state.prime:270 passes `four_numbers`'s `[i64] high` to `int_in_range`'s `[i32] high` (the only site). That app line needs its owner's edit (`convert<i32>(high)` or an `[i32] high`) before this lands.
 
 - [ ] TODO-6413: Example apps and the style guide's app sample use the surface style
   - owner: ai
