@@ -90,6 +90,17 @@ list_piece([StringView] list, [string] separator, [i32] index) {
   return(textOf(""))
 }
 
+// Whether `name` (a name token without its `~`) is `name:pinyin`, or `name:pinyin:place` for a name that is a place
+// (北京, TODO-6984), with a name and pinyin.
+[bool effects(none)]
+name_token_valid([StringView] name) {
+  [i32] pieces{list_count(name, ":")}
+  if(pieces != 2 && !(pieces == 3 && list_piece(name, ":", 2).equalsText("place"))) {
+    return(false)
+  }
+  return(list_piece(name, ":", 0).count() > 0 && list_piece(name, ":", 1).count() > 0)
+}
+
 // The index of the skill `id`, or -1.
 [return<i32> effects(none)]
 skill_index([vector<SkillNode>] skills, [StringView] id) {

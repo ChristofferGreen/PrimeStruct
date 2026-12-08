@@ -17,7 +17,9 @@
 // phrase: 星期 一 我 不 高兴 is judged as 星期 我, not as 一 我.
 //
 // Frames are the words of the sentence separated by single spaces, `_` for an open slot. Fillers are the learner's words
-// separated by single spaces, one per slot in order. A name is written `~name:pinyin` and counts as a person.
+// separated by single spaces, one per slot in order. A name is written `~name:pinyin` and counts as a person; a name written
+// `~name:pinyin:place` (北京) counts as a place. A person's name followed by a place word stands for that place when a word
+// before it takes the place (去 李明 家 is judged as 去 家), so 我 去 李明 家 is fine though 去 李明 is not (TODO-6984).
 
 import /std/collections/*
 import /std/text/*
@@ -109,10 +111,14 @@ side_verdict([StringView] allowed, [StringView] refused, [StringView] token, [St
   return(side_uncovered())
 }
 
-// The categories of `token`: its vocabulary entry's, `person` for a name, empty when the word is not in the vocabulary.
+// The categories of `token`: its vocabulary entry's, `person` for a name (`place` for a name marked `~name:pinyin:place`),
+// empty when the word is not in the vocabulary.
 [StringView effects(none)]
 token_categories([Course] course, [StringView] token) {
   if(token.startsWith(textOf("~"))) {
+    if(list_piece(token.slice(1, token.count()), ":", 2).equalsText("place")) {
+      return(textOf("place"))
+    }
     return(textOf("person"))
   }
   [i32] at{vocab_index(course.vocabulary, token)}
@@ -344,11 +350,33 @@ pair_judged([SlotSentence] sentence, [i32] i, [i32] overridePos, [StringView] ca
   return(token_is_word(left.view()) && token_is_word(right.view()))
 }
 
+// Whether token `i` is a person's name followed by a place word (李明 家): the name tells whose place it is, so the word
+// before the name is judged against that place (去 李明 家 as 去 家).
+[bool effects(heap_alloc)]
+name_before_place_at([Course] course, [SlotSentence] sentence, [i32] i, [i32] overridePos, [StringView] candidate) {
+  if(i < 0 || i + 1 >= sentence.tokens.count()) {
+    return(false)
+  }
+  [String] name{token_text(sentence, i, overridePos, candidate)}
+  if(!name.view().startsWith(textOf("~")) || !token_categories(course, name.view()).equalsText("person")) {
+    return(false)
+  }
+  [String] place{token_text(sentence, i + 1, overridePos, candidate)}
+  return(list_has(token_categories(course, place.view()), " ", textOf("place")))
+}
+
 // The verdict of the pair (token `i`, token `i + 1`) with `candidate` standing in token `overridePos` (-1: none).
 [i32 effects(heap_alloc)]
 pair_at([Course] course, [SlotSentence] sentence, [i32] i, [i32] overridePos, [StringView] candidate) {
   [String] left{token_text(sentence, i, overridePos, candidate)}
   [String] right{token_text(sentence, i + 1, overridePos, candidate)}
+  // A word that takes a place (去, 在) before a name and its place (去 李明 家) is judged against the place.
+  if(name_before_place_at(course, sentence, i + 1, overridePos, candidate)) {
+    [String] place{token_text(sentence, i + 2, overridePos, candidate)}
+    if(after_side(course, left.view(), place.view()) == side_accept()) {
+      return(side_accept())
+    }
+  }
   [bool] skipRight{phrase_absorbs_at(course, sentence, i, overridePos, candidate)}
   [i32] verdict{pair_verdict(course, left.view(), right.view(), skipRight)}
   if(verdict != side_reject() || i < 1) {

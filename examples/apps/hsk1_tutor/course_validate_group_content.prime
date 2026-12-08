@@ -132,7 +132,7 @@ check_group_line([vector<WordGroup>] groups, [WordIndex] words, [vector<i32>] sc
     if(token.count() > 0 && token.startsWith(textOf("~"))) {
       [StringView] name{list_piece(token.slice(1, token.count()), ":", 0)}
       joined.appendBytes(name.data, name.count())
-      if(list_count(token.slice(1, token.count()), ":") != 2 || list_piece(token.slice(1, token.count()), ":", 1).count() == 0) {
+      if(!name_token_valid(token.slice(1, token.count()))) {
         problems.reportWord("group", group.id.view(), "has a name token without pinyin (write ~name:pinyin):", token)
       }
     }

@@ -219,6 +219,10 @@ check_slots([Reference<Checks> mut] c, [Course] course) {
   [SlotGrade] wrong{grade_slots(course, textOf("我 喝 _"), textOf("猫"), textOf(""), false)}
   c.expect(wrong.reason.count() > 0, "a wrong fill gives a reason")
   c.expect(slots_verdict(course, textOf("我 _ 茶"), textOf("茶 水")) != slot_right(), "more fillers than slots is never right")
+  c.expect(slots_verdict(course, textOf("我 去 _ 家"), textOf("~李明:lǐmíng")) == slot_right(), "a name before 家 after 去 is right")
+  c.expect(slots_verdict(course, textOf("我 去 _"), textOf("~北京:běijīng:place")) == slot_right(),
+           "a name marked as a place after 去 is right")
+  c.expect(slots_verdict(course, textOf("我 去 _"), textOf("~李明:lǐmíng")) == slot_wrong(), "a person after 去 is wrong")
 }
 
 [effects(heap_alloc)]

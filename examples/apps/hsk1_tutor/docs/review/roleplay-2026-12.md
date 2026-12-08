@@ -859,3 +859,16 @@ Setting: You are at a restaurant (饭店) with your friend 王红 (Wáng Hóng).
 - Hint on a reply that does not answer: Say 好 or 可以.
 - Reply (no key): model 好！ (hǎo!) "OK!"; needs: 好/可以; avoid: 不
   - accepted: 好！ / 好 / 好的 / 可以 / 好，明天见
+
+## Names before a place (TODO-6984, 2026-12-08)
+
+The slot grader used to refuse every name right after 去, so an answer in the learner's own words such as 我去李明家
+(wǒ qù Lǐ Míng jiā, "I am going to Li Ming's home") was graded wrong. It now judges a name followed by a place word as
+that place: 去 李明 家 is judged as 去 家. A name can also be marked as a place in the course data
+(`~北京:běijīng:place`), and then 我去北京 (wǒ qù Běijīng, "I am going to Beijing") is right. A person's name alone
+after 去 is still refused. Please check that these verdicts are right:
+
+- 我去李明家。 "I am going to Li Ming's home." (now right, for example in `RP-after-class` turn 1)
+- 我在王家吃饭。 "I eat at the Wangs' home." (now not refused)
+- 我去北京。 "I am going to Beijing." (right once 北京 is written as a place name; no course line uses that yet)
+- 我去李明。 (still wrong: a person cannot follow 去 without a place)

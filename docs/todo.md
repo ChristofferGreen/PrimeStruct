@@ -137,8 +137,9 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
-| TODO-6984 | The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京) | ready | hsk1-tutor |
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
+| TODO-7021 | The slot grader accepts a name right after 家: 我去家李明 is graded right | ready | hsk1-tutor |
+| TODO-7022 | An unsure conversation verdict shows a name as its raw `~name:pinyin` token | ready | hsk1-tutor |
 | TODO-7016 | The Cosmos proxy replaces the StepByStep Content-Security-Policy with its own | ready | hsk1-tutor |
 | TODO-7017 | StepByStep answers HEAD requests with 405 | ready | hsk1-tutor |
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | ready | hsk1-tutor |
@@ -584,18 +585,29 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [~] TODO-6984: The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京)
+- [ ] TODO-7021: The slot grader accepts a name right after 家: 我去家李明 is graded right
   - owner: ai
   - status: ready
-  - claimed_by: sbs-a (worktree agent-aa344d1a7a0990f16), 2026-12-08
   - created_at: 2026-12-08
-  - phase: HSK 1 tutor grading (found writing the TODO-6951 conversations)
+  - phase: HSK 1 tutor grading (found by TODO-6984)
   - parallel_track: hsk1-tutor
-  - scope: `engine_slots.prime` (mirrored by `fill_state` in scripts/check_hsk1_course.py) treats every `~name` token as a person and judges neighbouring pairs only, so the pair 去 + name is refused even when 家 follows (我去李明家, "I am going to Li Ming's home") and a place written as a name (北京, 上海, 南京 in course/artifacts.json) can never follow 去. A learner who answers a conversation turn in their own words with 我去李明家 is told the answer is wrong. Let a name followed by 家 (or another place noun) fill a place slot, and let a name be marked as a place (for example a `place` flag on the name or a `~name:pinyin:place` form) where the course needs one.
+  - scope: The rule of the place words (course/slots.json, 家 学校 商店 ...) lists `person` in `after` (for 学校 老师 and the like), so a name right after a place passes every pair: in `RP-after-class` turn 1 the answer 我去家李明 meets the reply `home` (needs 家) and the page says "Good: that answers it, and every pair of words fits". Refuse a person's name (`~name:pinyin`) right after a place word in engine_slots.prime and in `fill_state` of scripts/check_hsk1_course.py, or narrow the place rule's `after`, without refusing the course sentences and SLOT_ACCEPT frames that pass today.
   - acceptance:
-    - 我去李明家 and, with a place-marked name, 我去北京 grade as right in the app and in check_hsk1_course.py; 我去李明 (a person after 去) stays refused
-  - stop_rule: names after 去 and other place slots; no other slot rules.
-  - repro: in examples/apps/hsk1_tutor, `python3 -c "import sys,json;sys.path.insert(0,'scripts');import check_hsk1_course as c;v={x['hanzi']:str(x.get('categories','')).split() for x in json.load(open('course/vocabulary.json'))};s=json.load(open('course/slots.json'));t=['我','去','~李明:lǐmíng','家'];print(c.fill_state(s,v,t,[True]*4))"` prints "去 ~李明:lǐmíng is refused by a slot rule".
+    - 我去家李明 is wrong in `RP-after-class` turn 1 (POST /roleplay/answer) and in check_hsk1_course.py; 我去李明家 and 我回家 stay right; the course check reports 0 problems
+  - stop_rule: a name after a place word only.
+  - repro: start the app and `curl -s -X POST localhost:$PORT/roleplay/answer --data-urlencode rp=RP-after-class --data-urlencode answer=我去家李明` shows "Good: that answers it, and every pair of words fits".
+
+- [ ] TODO-7022: An unsure conversation verdict shows a name as its raw `~name:pinyin` token
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: HSK 1 tutor grading (found by TODO-6984)
+  - parallel_track: hsk1-tutor
+  - scope: The "can't check" reason of `grade_slots_core` (engine_slots.prime) and the refused-pair reason of `pair_reason` append the tokens as they are, so a name reaches the learner as its course token: answering 我在李明家 in `RP-after-class` before TODO-6984 showed "I do not know whether 在 and ~李明:lǐmíng go together", and any refused or unchecked pair with a name still does. Show a name as its characters (李明) in every reason the slot grader writes.
+  - acceptance:
+    - no page of the app shows a `~` name token in a grading reason: a conversation answer with an unchecked or refused pair that holds a name names it as 李明
+  - stop_rule: the text of the slot grader's reasons only.
+  - repro: start the app and `curl -s -X POST localhost:$PORT/roleplay/answer --data-urlencode rp=RP-after-class --data-urlencode answer=我在李明，我回家`: the page says "I do not know whether 在 and ~李明:lǐmíng go together".
 
 - [ ] TODO-6980: `StringMap.insert` of a view into a container element is refused as an escaping slice
   - owner: ai

@@ -519,7 +519,17 @@ def slot_rule_for(slots, word, side):
 
 
 def slot_cats(vocab, token):
-    return ["person"] if token.startswith("~") else vocab.get(token, [])
+    """A word's categories; a name is a person, or a place when written ~name:pinyin:place (token_categories)."""
+    if token.startswith("~"):
+        return ["place"] if token[1:].split(":")[2:3] == ["place"] else ["person"]
+    return vocab.get(token, [])
+
+
+def name_before_place(vocab, tokens, index):
+    """Whether tokens[index] is a person's name followed by a place word (李明 家), mirroring name_before_place_at."""
+    if index < 0 or index + 1 >= len(tokens) or not tokens[index].startswith("~"):
+        return False
+    return slot_cats(vocab, tokens[index]) == ["person"] and "place" in slot_cats(vocab, tokens[index + 1])
 
 
 def slot_pair_state(slots, vocab, left, right, skip_right):
@@ -548,7 +558,10 @@ def unit_word_before(slots, vocab, tokens, index):
 def slot_pair_state_at(slots, vocab, tokens, index):
     """The verdict of the pair (tokens[index], tokens[index + 1]) with the phrase rules of engine_slots.prime (pair_at): a word
     after a place a `phrase` word takes skips the before side of the next word, and a number after a `unit` word (星期 一)
-    that the plain rules refuse is judged as that word instead, by the before side of the next word only."""
+    that the plain rules refuse is judged as that word instead, by the before side of the next word only. A word that takes a
+    place before a name and its place (去 李明 家) is judged against the place (TODO-6984)."""
+    if name_before_place(vocab, tokens, index + 1) and slot_after_state(slots, vocab, tokens[index], tokens[index + 2]) == "yes":
+        return "yes"
     state = slot_pair_state(slots, vocab, tokens[index], tokens[index + 1], phrase_absorbs_at(slots, vocab, tokens, index))
     unit = unit_word_before(slots, vocab, tokens, index)
     if state != "no" or unit is None:
@@ -697,6 +710,10 @@ SLOT_ACCEPT = [
     "我 玩 雪",
     "好 一点儿 了",
     "八 块 吧",
+    # A name before a place stands for whose place it is, and a name marked as a place is one (TODO-6984).
+    "我 去 ~李明:lǐmíng 家",
+    "我 在 ~王:wáng 家 吃 饭",
+    "我 去 ~北京:běijīng:place",
 ]
 
 SLOT_REFUSE = [
@@ -745,6 +762,8 @@ SLOT_REFUSE = [
     "她 苹果 工作",
     "今天 一 去",
     "现在 个 喝",
+    "我 去 ~李明:lǐmíng",
+    "我 去 ~李明:lǐmíng 吃",
 ]
 
 
@@ -754,7 +773,7 @@ def check_slot_cases(slots, vocabulary):
     for frame, accepted in [(f, True) for f in SLOT_ACCEPT] + [(f, False) for f in SLOT_REFUSE]:
         tokens = frame.split()
         for token in tokens:
-            if token not in vocab:
+            if token not in vocab and not token.startswith("~"):
                 problem("slots.json", f"the regression frame {frame!r} names {token!r}, which is not in vocabulary.json")
         refused = fill_state(slots, vocab, tokens, [True] * len(tokens)) not in ("right", "unsure")
         if accepted and refused:
@@ -1184,7 +1203,8 @@ def check_group_contrasts(g, groups, scopes, vocab, illustration):
             if joined != line["text"]:
                 problem(where, f"the words of {line['text']!r} do not spell it")
             for token in line["words"].split():
-                if token.startswith("~") and (token.count(":") != 1 or not token.split(":")[1]):
+                # ~name:pinyin, or ~name:pinyin:place for a name that is a place (TODO-6984).
+                if token.startswith("~") and (token.split(":")[2:] not in ([], ["place"]) or not token.split(":")[1]):
                     problem(where, f"name {token!r} has no pinyin (write ~王:wáng)")
             check_group_word_scope(f"{where} {line['text']}", line["words"], g, groups, scopes, vocab, True)
         if lines[0].get("text") == lines[1].get("text"):

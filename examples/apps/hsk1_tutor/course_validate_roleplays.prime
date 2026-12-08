@@ -61,7 +61,7 @@ roleplay_spelled([vector<VocabEntry>] vocab, [StringView] id, [StringView] words
     [StringView] token{list_piece(words, " ", n)}
     if(token.startsWith(textOf("~"))) {
       [StringView] name{token.slice(1, token.count())}
-      if(list_count(name, ":") != 2 || list_piece(name, ":", 1).count() == 0) {
+      if(!name_token_valid(name)) {
         problems.reportWord("roleplay", id, "has a name token without pinyin (write ~name:pinyin):", token)
       }
       [StringView] shown{list_piece(name, ":", 0)}

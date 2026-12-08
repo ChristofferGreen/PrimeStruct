@@ -3097,6 +3097,7 @@ are left unarchived.
 | TODO-6973 | A struct field given a value of another numeric type fails only in VM lowering | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6974 | An `f64` and an `f32` operand of a builtin operator fail only in VM lowering | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6975 | A sed backup with merge conflict markers is tracked under docs/todo_archive | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6984 | The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6990 | Load the script on the story page so a word tap is a background post | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6991 | Remove the stray tracked copy docs/todo_archive/2026-12.md-e | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6992 | The pinyin guide said the app writes dictionary tones while the word list writes 不 and 一 changed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
