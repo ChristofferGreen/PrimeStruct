@@ -244,9 +244,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [ ] TODO-6943: `File<Mode>` cannot be opened by a path built at run time
+- [~] TODO-6943: `File<Mode>` cannot be opened by a path built at run time
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a7a2d0775df0312e5), 2026-12-08
   - created_at: 2026-12-07
   - phase: HSK 1 tutor findings (split from TODO-6433)
   - parallel_track: file-surface
