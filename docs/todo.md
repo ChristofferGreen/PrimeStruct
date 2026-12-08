@@ -262,9 +262,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: run the benchmark script on a busy machine; the plain `serve` list page row comes out slower than `1 worker`.
   - stop_rule: re-measure and record; no server changes.
 
-- [ ] TODO-6362: The outline lists generic definitions that no one instantiates
+- [~] TODO-6362: The outline lists generic definitions that no one instantiates
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a4968a31c73527970), 2026-12-08
   - created_at: 2026-12-02
   - phase: Development mode (found by TODO-6333)
   - parallel_track: dev-outline
