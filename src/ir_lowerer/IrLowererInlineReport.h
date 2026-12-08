@@ -20,6 +20,7 @@ struct InlineReportInput {
   const std::unordered_set<std::string> *structNames = nullptr;
   const std::unordered_map<std::string, uint64_t> *realCallReservationIndex = nullptr;
   const Definition *entryDefinition = nullptr;
+  const std::unordered_set<std::string> *inferredNonScalarResults = nullptr;
   bool allowStructs = false;
   bool allowStrings = false;
 };

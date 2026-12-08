@@ -148,7 +148,6 @@ of sync with them.
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6997 | A definition cannot return an `array<T>` of structs that own a `String` | ready | array-values |
 | TODO-6996 | A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch | ready | array-values |
@@ -1221,20 +1220,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the three leaves above exist as task blocks with their own scope, acceptance and stop_rule
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
-
-- [~] TODO-6794: A definition without a return type returning a struct fails IR validation when called from two places
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a12f37867bed3914f), 2026-12-08
-  - created_at: 2026-12-04
-  - phase: Found while implementing TODO-6782 (array fields)
-  - parallel_track: vm-structs
-  - scope: A definition that returns a struct local without a declared return type (`make_bag([i32] first) { [Bag] bag{Bag{[tag] first}} return(bag) }`) is inlined when it has one call site, but with two call sites the VM stops with `VM IR validation error: invalid IR instruction 41 in /make_bag: a called function returns an address of its own frame`. Declaring the return type (`[Bag]` before the name) works. The return type should be inferred from `return(bag)` the same way for the non-inlined definition, or the missing declaration diagnosed at semantics time.
-  - acceptance:
-    - the repro returns 7 on the VM, native and optexe
-    - a test covers a struct returned without a declared type from two call sites, with scalar and with owning fields
-  - stop_rule: struct return type inference for non-inlined calls.
-  - repro: `[struct] Bag { [i32] tag{1} [i32] other{2} }`, `make_bag([i32] first) { [Bag] bag{Bag{[tag] first}} return(bag) }`, `main() { [Bag] b{make_bag(3)} [Bag] c{make_bag(4)} return(b.tag + c.tag) }` with `primec --emit=vm`.
 
 - [~] TODO-6807: A `mut` array copy allocates but needs no `effects(heap_alloc)`
   - owner: ai

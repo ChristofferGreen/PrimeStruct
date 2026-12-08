@@ -568,6 +568,7 @@ bool IrLowerer::lower(const Program &program,
       .structNames = &structNames,
       .realCallReservationIndex = &setupStage.realCallReservationIndex,
       .entryDefinition = entryDef,
+      .inferredNonScalarResults = &setupStage.inferredNonScalarResults,
       .allowStructs = setupStage.realCallAllowStructs,
       .allowStrings = setupStage.realCallAllowStrings,
   });

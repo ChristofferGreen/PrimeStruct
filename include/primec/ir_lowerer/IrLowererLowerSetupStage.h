@@ -132,6 +132,9 @@ struct LowerSetupStageState {
   // while lowering, so the set grows to every such definition the program actually calls.
   std::vector<std::string> realCallEligibleOrder;
   std::unordered_map<std::string, uint64_t> realCallReservationIndex;
+  // The definitions without a declared result type whose inferred result is a struct or a collection: they stay
+  // inline at every call site (RealCallShapeContext::inferredNonScalarResults).
+  std::unordered_set<std::string> inferredNonScalarResults;
   // Struct parameters and results and `mut` receivers take real calls (the VM, the optimizing C++ emitters and the
   // arm64 native backend).
   bool realCallAllowStructs = false;

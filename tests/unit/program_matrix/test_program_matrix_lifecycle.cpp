@@ -1466,4 +1466,73 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+TEST_CASE("a struct or String result inferred from the body returns from several call sites") {
+  // A definition with two or more call sites may be lowered once and called; one whose result type is left out
+  // and inferred as a struct or a String stays inline at each call site instead of returning a frame address.
+  program_matrix::ProgramCase program;
+  program.name = "inferred_struct_results";
+  program.source = R"(
+import /std/collections/*
+import /std/text/*
+
+[struct]
+Bag() {
+  [i32] tag{1}
+  [i32] other{2}
+}
+
+[struct]
+Labeled() {
+  [String] label{String{}}
+  [i32] tag{1}
+}
+
+make_bag([i32] first) {
+  [Bag] bag{Bag{[tag] first}}
+  return(bag)
+}
+
+[effects(heap_alloc)]
+make_labeled([i32] first) {
+  [Labeled] made{Labeled{[label] stringFrom("abc"), [tag] first}}
+  return(made)
+}
+
+[effects(heap_alloc)]
+make_text([i32] count) {
+  [String mut] text{stringFrom("ab")}
+  if(count > 1) {
+    text = stringFrom("abcd")
+  }
+  return(text)
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [i32] blocks{heapLiveBlocks()}
+  text{stringHeapBytesInUse()}
+  if(true) {
+    [Bag] b{make_bag(3)}
+    [Bag] c{make_bag(4)}
+    print_line(b.tag + c.tag + c.other)
+    [Labeled] l{make_labeled(5)}
+    [Labeled] m{make_labeled(6)}
+    print_line(l.label.count() + m.tag)
+    print_line(make_text(1).count() + make_text(2).count())
+  }
+  print_line(heapLiveBlocks() - blocks)
+  print_line(stringHeapBytesInUse() - text)
+  return(make_bag(1).tag + make_bag(2).other)
+}
+)";
+  program.exitCode = 3;
+  program.stdoutText = "9\n9\n6\n0\n0\n";
+  program.onlyConfigs = {"vm-step-O0", "vm-O0", "vm-O2", "optexe-O2"};
+  if (program_matrix::nativeRunsStringHeap()) {
+    program.onlyConfigs.push_back("native-O0");
+    program.onlyConfigs.push_back("native-O2");
+  }
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();

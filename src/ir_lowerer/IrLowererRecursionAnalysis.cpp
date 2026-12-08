@@ -663,6 +663,13 @@ bool isSumParameter(const Definition &def,
                              definitionsByPath);
 }
 
+// A result type left out of the signature and inferred as a struct or a collection: the shape rules read the
+// declared type, so such a definition stays inline.
+bool hasInferredNonScalarResult(const Definition &def, const RealCallShapeContext &context) {
+  return context.inferredNonScalarResults != nullptr &&
+         context.inferredNonScalarResults->count(def.fullPath) != 0;
+}
+
 AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
                                          const RealCallShapeContext &context) {
   const auto &byPath = *context.definitionsByPath;
@@ -728,6 +735,9 @@ AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
     if (context.refuseSumParameters && isSumParameter(def, param, structNames, byPath)) {
       return AddressAbiBlocker::SumParameter;
     }
+  }
+  if (hasInferredNonScalarResult(def, context)) {
+    return AddressAbiBlocker::InferredResult;
   }
   // A `never` result (panic) is a void call: the callee ends the program with a trap.
   const std::string structResultPath = realCallStructReturnPath(def, structNames, byPath, true);
@@ -873,6 +883,10 @@ bool resolveTaskSpawnShape(const Definition &def,
     }
     shapeOut.parameters.push_back(std::move(parameter));
   }
+  if (hasInferredNonScalarResult(def, context)) {
+    reasonOut = "its result type is inferred: declare it to spawn the call";
+    return false;
+  }
   const bool scalarOrVoidResult = hasScalarOrVoidReturn(def);
   if (!scalarOrVoidResult) {
     shapeOut.resultStructPath =
@@ -962,7 +976,8 @@ bool isRealCallShapeEligible(const Definition &def, const RealCallShapeContext &
   const bool scalarOrNeverReturn =
       hasScalarOrVoidReturn(def) ||
       (context.allowNeverResult && hasTransformReturnType(def, "never"));
-  if (!hasOnlyScalarParameters(def) || !scalarOrNeverReturn || definitionUsesTry(def)) {
+  if (!hasOnlyScalarParameters(def) || !scalarOrNeverReturn || definitionUsesTry(def) ||
+      hasInferredNonScalarResult(def, context)) {
     return false;
   }
   if (def.returnExpr.has_value() &&
@@ -1014,13 +1029,14 @@ bool isTinyInlineLeaf(const Definition &def) {
   return true;
 }
 
-std::unordered_set<std::string>
-computeRealCallEligibleDefinitionPaths(const Program &program,
-                                       const std::string &entryPath,
-                                       bool allowMutReceivers,
-                                       bool allowNeverResult,
-                                       bool allowStringParams,
-                                       const std::vector<std::string> *libraryRoots) {
+std::unordered_set<std::string> computeRealCallEligibleDefinitionPaths(
+    const Program &program,
+    const std::string &entryPath,
+    bool allowMutReceivers,
+    bool allowNeverResult,
+    bool allowStringParams,
+    const std::vector<std::string> *libraryRoots,
+    const std::unordered_set<std::string> *inferredNonScalarResults) {
   const std::unordered_set<std::string> recursive = findRecursiveDefinitionPaths(program);
   const std::unordered_set<std::string> reachable =
       findReachableDefinitionPaths(program, entryPath, libraryRoots);
@@ -1046,8 +1062,9 @@ computeRealCallEligibleDefinitionPaths(const Program &program,
       libraryStructNames.insert(def.fullPath);
     }
   }
-  const RealCallShapeContext context{
+  RealCallShapeContext context{
       &byPath, &structNames, allowMutReceivers, allowNeverResult, allowStringParams};
+  context.inferredNonScalarResults = inferredNonScalarResults;
 
   std::unordered_set<std::string> eligible;
   for (const std::string &path : reachable) {

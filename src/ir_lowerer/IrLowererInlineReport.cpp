@@ -29,14 +29,15 @@ std::vector<IrInlineReportEntry> buildInlineReport(const InlineReportInput &inpu
       entry.blockerCode = "no-definition";
       entry.blockerText = "no definition of this path is in the program";
     } else {
-      const RealCallBlocker blocker = realCallBlocker(*definition,
-                                                      RealCallShapeContext{input.definitionsByPath,
-                                                                           input.structNames,
-                                                                           input.allowStructs,
-                                                                           false,
-                                                                           input.allowStrings,
-                                                                           false,
-                                                                           false});
+      RealCallShapeContext context{input.definitionsByPath,
+                                   input.structNames,
+                                   input.allowStructs,
+                                   false,
+                                   input.allowStrings,
+                                   false,
+                                   false};
+      context.inferredNonScalarResults = input.inferredNonScalarResults;
+      const RealCallBlocker blocker = realCallBlocker(*definition, context);
       if (!blocker.code.empty()) {
         entry.blockerCode = blocker.code;
         entry.blockerText = blocker.text;

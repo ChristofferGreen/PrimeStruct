@@ -2992,6 +2992,7 @@ are left unarchived.
 | TODO-6790 | The list version of the path overflows a 375 px screen for the current stop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6791 | The phone map road is wider than the mockup's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6793 | Assigning a whole `array<T>` field of a struct is rejected | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6795 | A `mut` array binding initialized from another array aliases it instead of copying | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6796 | An `array<T>` field cannot hold elements that need copy or destroy code | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6797 | A startup course failure prints only its first problem and the process lingers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

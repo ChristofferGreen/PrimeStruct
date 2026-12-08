@@ -27,15 +27,14 @@ bool taskSpawnRunsOnScheduler(const Definition &callee,
   }
   if (setupStage.realCallAllowStructs) {
     // The address ABI: scalars by value, structs through a heap block the spawner fills.
-    return resolveTaskSpawnShape(
-        callee,
-        RealCallShapeContext{&setupStage.defMap, &setupStage.structNames, true},
-        shapeOut,
-        reasonOut);
+    RealCallShapeContext context{&setupStage.defMap, &setupStage.structNames, true};
+    context.inferredNonScalarResults = &setupStage.inferredNonScalarResults;
+    return resolveTaskSpawnShape(callee, context, shapeOut, reasonOut);
   }
   // The scalar ABI: every parameter a plain scalar (no `mut`), a scalar or void result.
-  if (!isRealCallShapeEligible(
-          callee, RealCallShapeContext{&setupStage.defMap, &setupStage.structNames, false})) {
+  RealCallShapeContext scalarContext{&setupStage.defMap, &setupStage.structNames, false};
+  scalarContext.inferredNonScalarResults = &setupStage.inferredNonScalarResults;
+  if (!isRealCallShapeEligible(callee, scalarContext)) {
     reasonOut = "a parameter or the result is not a scalar a real call takes";
     return false;
   }

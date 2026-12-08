@@ -92,6 +92,8 @@ const char *addressAbiBlockerCode(AddressAbiBlocker blocker) {
     return "vector-result-not-owned";
   case AddressAbiBlocker::UnsupportedResult:
     return "unsupported-result";
+  case AddressAbiBlocker::InferredResult:
+    return "inferred-result";
   case AddressAbiBlocker::UsesTry:
     return "uses-try";
   case AddressAbiBlocker::GeneratedTailValue:
@@ -154,6 +156,10 @@ std::string describeAddressAbiBlocker(AddressAbiBlocker blocker, const Definitio
            "uses it as a runtime index: an argument of `print_line` or `count()`, a file open or "
            "another real call";
   }
+  case AddressAbiBlocker::InferredResult:
+    return "its result type is left out and inferred as a struct or a collection, which a real "
+           "call "
+           "returns only when the signature declares it";
   case AddressAbiBlocker::UsesTry:
     return "its body uses `try`";
   case AddressAbiBlocker::GeneratedTailValue:

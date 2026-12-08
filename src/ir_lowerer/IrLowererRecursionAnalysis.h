@@ -75,7 +75,9 @@ std::unordered_set<std::string> computeRealCallEligibleDefinitionPaths(
     bool allowStringParams = false,
     // The public functions of a library (`--emit=lib`): reached and reserved as
     // real calls whatever their call sites, when their shape allows it.
-    const std::vector<std::string> *libraryRoots = nullptr);
+    const std::vector<std::string> *libraryRoots = nullptr,
+    // The definitions whose inferred result is not a scalar (RealCallShapeContext::inferredNonScalarResults).
+    const std::unordered_set<std::string> *inferredNonScalarResults = nullptr);
 
 // What the real-call shape check needs to know about the program.
 struct RealCallShapeContext {
@@ -120,6 +122,9 @@ struct RealCallShapeContext {
   // A `ReadSlice<T>` or `WriteSlice<T>` parameter of a scalar element: the data address and element count of a
   // borrowed view, passed as the address of the caller's record. For the functions of a library.
   bool allowSliceParams = false;
+  // The definitions without a `return<T>` transform whose inferred result is a struct, a collection or another
+  // multi-slot value: the shape rules read the declared result type, so these stay inline at every call site.
+  const std::unordered_set<std::string> *inferredNonScalarResults = nullptr;
 };
 
 // Whether `def` can be lowered once as a function and called (the parameter, receiver and result shapes above),

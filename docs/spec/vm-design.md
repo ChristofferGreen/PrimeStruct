@@ -874,6 +874,10 @@
   returned needs the dynamic string-byte operation, which only the VM has (`LoadStringByteDynamic`); the long-term fix
   is that operation on `optexe` and native, which makes the call-site check unnecessary. A function reserved this way
   still needs two or more call sites. The functions of a library take a `string` result whatever the call sites.
+  The shape rules read the result type the signature declares: a definition whose result type is left out and
+  inferred from its `return` as a struct, a `String` or a collection is expanded at every call site (a scalar or
+  `string` result inferred that way is still a real call), and a public function of a library with such a result is
+  refused (`inferred-result`); declare the type to make it a real call.
   `String.append` costs the same as inlined: its length check and `growFor`'s capacity check are inlined into the callers
   and the C++ emitters call the bulk move (`__pstext_move`) directly instead of through the by-name host dispatch.
   Wasm (both profiles) takes the address ABI too, since its frames have addresses (`AddressOfLocal`, `LoadIndirect`
@@ -895,7 +899,8 @@
   `vector-parameter`, `templated-reference-parameter`, `string-parameter`, `parameter-type`, then one per body or
   result shape (`host-definition`, `struct-definition`, `sum-definition`, `compute-definition`,
   `on-error-handler` (the scalar ABI), `require-contract`, `collections-helper`, `lifecycle-helper`, `receiver-struct`, `closure-reference-capture`,
-  `collection-result`, `vector-result-not-owned`, `unsupported-result`, `uses-try`, `generated-tail-value`), and three
+  `collection-result`, `vector-result-not-owned`, `unsupported-result`, `inferred-result` (a result type left
+  out of the signature and inferred as a struct or a collection), `uses-try`, `generated-tail-value`), and three
   that are not a shape rule: `tiny-leaf` (cheaper inline), `entry-point`, and `not-reserved` (a shape the check takes
   that the target did not reserve; the scalar ABI has rules of its own that the report names only for its parameters, `host`, `struct`, `sum`, `compute` and `on_error` shapes). The report
   follows `--emit`: without it, and in `primevm`, the listing is lowered for the backend-neutral scalar ABI, where

@@ -24,6 +24,7 @@ enum class AddressAbiBlocker {
   CollectionResult,
   VectorResultNotOwned,
   UnsupportedResult,
+  InferredResult,
   UsesTry,
   GeneratedTailValue,
 };

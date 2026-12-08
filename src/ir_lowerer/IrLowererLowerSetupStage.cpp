@@ -8,13 +8,56 @@
 #include "primec/ir_lowerer/IrLowererLowerLocalsSetup.h"
 #include "IrLowererRecursionAnalysis.h"
 #include "primec/ir_lowerer/IrLowererSetupMathHelpers.h"
+#include "primec/frontend/SemanticProduct.h"
 #include "primec/semantics/ImportedDefinitions.h"
+#include "primec/support/CollectionHelperNames.h"
 #include "primec/support/SourceLocationMapper.h"
 
 #include <algorithm>
 #include <unordered_set>
 
 namespace primec::ir_lowerer {
+
+namespace {
+
+// The definitions without a `return<T>` transform whose published return fact is a struct or a collection.
+std::unordered_set<std::string>
+collectInferredNonScalarResults(const Program &program, const SemanticProgram *semanticProgram) {
+  std::unordered_set<std::string> paths;
+  if (semanticProgram == nullptr) {
+    return paths;
+  }
+  const std::string_view arrayKind =
+      collection_helpers::formatCollectionFamily(collection_helpers::CollectionFamily::Array)
+          .substr(1);
+  for (const Definition &def : program.definitions) {
+    if (definitionHasTransform(def, "return") || definitionHasTransform(def, "struct") ||
+        definitionHasTransform(def, "sum")) {
+      continue;
+    }
+    const auto pathId = semanticProgramLookupCallTargetStringId(*semanticProgram, def.fullPath);
+    if (!pathId.has_value()) {
+      continue;
+    }
+    const SemanticProgramReturnFact *fact =
+        semanticProgramLookupPublishedReturnFactByDefinitionPathId(*semanticProgram, *pathId);
+    if (fact == nullptr) {
+      continue;
+    }
+    std::string_view kind =
+        semanticProgramResolveCallTargetString(*semanticProgram, fact->returnKindId);
+    if (kind.empty()) {
+      kind = fact->returnKind;
+    }
+    if (kind == arrayKind || !fact->structPath.empty() ||
+        !semanticProgramResolveCallTargetString(*semanticProgram, fact->structPathId).empty()) {
+      paths.insert(def.fullPath);
+    }
+  }
+  return paths;
+}
+
+} // namespace
 
 bool runLowerSetupStage(const LowerSetupStageInput &input,
                         LowerSetupStageState &stateOut,
@@ -51,6 +94,8 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
   stateOut.allowDynamicStrings = input.validationTarget == IrValidationTarget::Vm;
   stateOut.realCallEligibleOrder.clear();
   stateOut.realCallReservationIndex.clear();
+  stateOut.inferredNonScalarResults =
+      collectInferredNonScalarResults(*input.program, input.semanticProgram);
   // The address ABI needs a local address that names the same slot in every frame: the VM, optcpp and the simple C++
   // emitters number all live locals, and the arm64 native backend addresses locals by their machine address (a
   // caller's frame stays in place while its callees run). The x86_64 native backend and its JIT keep the scalar ABI
@@ -89,7 +134,8 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
                                                 stateOut.realCallAllowStructs,
                                                 stateOut.runtimeErrorsTrap,
                                                 stateOut.realCallAllowStrings,
-                                                input.libraryRoots)) {
+                                                input.libraryRoots,
+                                                &stateOut.inferredNonScalarResults)) {
       ordered.push_back(path);
     }
     std::sort(ordered.begin(), ordered.end());
@@ -132,6 +178,7 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
                                       stateOut.realCallAllowStructs,
                                       stateOut.runtimeErrorsTrap,
                                       stateOut.realCallAllowStrings};
+    shapeContext.inferredNonScalarResults = &stateOut.inferredNonScalarResults;
     shapeContext.allowSlotResults = true;
     shapeContext.refuseSumParameters = true;
     shapeContext.allowVectorResults = true;

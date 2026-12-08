@@ -307,6 +307,14 @@ TEST_CASE("emit-lib names the result shape a refused public function has") {
        "use_ref([Reference<Pick>] value) {\n  return(2i32)\n}\n",
        "public function /use_ref cannot be compiled into a library: parameter `value` is a sum, "
        "which a real call does not take"},
+      // A result type left out of the signature is inferred; a struct result is returned by a real call only when
+      // the signature declares it.
+      {"inferred_struct_result",
+       "[struct] Bag { [i32] tag{1} }\n\n[public]\nmake_bag([i32] first) {\n"
+       "  [Bag] bag{Bag{[tag] first}}\n  return(bag)\n}\n",
+       "public function /make_bag cannot be compiled into a library: its result type is left out "
+       "and "
+       "inferred as a struct or a collection"},
   };
   for (const auto &[name, source, message] : refused) {
     INFO(name);

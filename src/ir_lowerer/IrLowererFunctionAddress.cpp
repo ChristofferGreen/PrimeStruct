@@ -53,6 +53,7 @@ RealCallShapeContext callSiteRealCallContext(const LowerSetupStageState &setupSt
                                false,
                                lifecycleReentry};
   context.allowSlotResults = isIndirectCallDefinition(callee);
+  context.inferredNonScalarResults = &setupStage.inferredNonScalarResults;
   return context;
 }
 
