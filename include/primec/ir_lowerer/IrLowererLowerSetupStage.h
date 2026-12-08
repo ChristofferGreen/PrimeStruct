@@ -135,6 +135,8 @@ struct LowerSetupStageState {
   // The definitions without a declared result type whose inferred result is a struct or a collection: they stay
   // inline at every call site (RealCallShapeContext::inferredNonScalarResults).
   std::unordered_set<std::string> inferredNonScalarResults;
+  // Those of them whose inferred result is a builtin `vector<T>`, with `T`.
+  InferredVectorResults inferredVectorResults;
   // Struct parameters and results and `mut` receivers take real calls (the VM, the optimizing C++ emitters and the
   // arm64 native backend).
   bool realCallAllowStructs = false;

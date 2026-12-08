@@ -162,6 +162,16 @@ std::string declaredBuiltinVectorReturnElementText(const Definition &definition)
   return {};
 }
 
+std::string builtinVectorResultElementText(const Definition &definition,
+                                           const InferredVectorResults *inferred) {
+  std::string declared = declaredBuiltinVectorReturnElementText(definition);
+  if (!declared.empty() || inferred == nullptr || inferred->empty()) {
+    return declared;
+  }
+  const auto inferredIt = inferred->find(definition.fullPath);
+  return inferredIt == inferred->end() ? std::string{} : inferredIt->second;
+}
+
 StructTypeResolutionAdapters makeStructTypeResolutionAdapters(
     const std::unordered_set<std::string> &structNames,
     const std::unordered_map<std::string, std::string> &importAliases) {

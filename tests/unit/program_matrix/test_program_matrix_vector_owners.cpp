@@ -1839,4 +1839,49 @@ Holder() {
                         "53\n57\n10\n52\n13\n54\n");
 }
 
+TEST_CASE("a definition whose inferred result is a vector hands the vector over") {
+  // No declared result type: the call result is a fresh vector as with `[vector<T>]` declared, so a binding owns it,
+  // an element or count read frees it at the end of the read, a discarded result is freed, and a returned `copy`
+  // parameter is the callee's own copy.
+  runVectorOwnerProgram("inferred_vector_results",
+                        R"(
+[effects(heap_alloc)]
+inferred_values([i32] first) {
+  [vector<i32> mut] values{vector<i32>{first, first + 1}}
+  return(values)
+}
+
+[effects(heap_alloc)]
+inferred_named([i32] id) {
+  [vector<Named> mut] out{vector<Named>{}}
+  out.push(Named{label(id)})
+  return(out)
+}
+
+[effects(heap_alloc)]
+inferred_copy([vector<i32> copy] values) {
+  return(values)
+}
+
+[effects(heap_alloc)]
+inferred_forward([i32] id) {
+  return(inferred_named(id))
+}
+)",
+                        R"(
+    [vector<i32>] n{inferred_values(7)}
+    print_line(n[1])
+    [vector<i32> mut] m{inferred_values(1)}
+    m.push(5)
+    print_line(m[2] + inferred_values(2)[0] + inferred_values(3).count())
+    inferred_values(4)
+    [vector<Named>] named{inferred_named(3)}
+    print_line(first_byte(named[0].text) + first_byte(inferred_forward(4)[0].text))
+    inferred_named(5)
+    [vector<i32>] copied{inferred_copy(n)}
+    print_line(copied[0] + n[0])
+)",
+                        "8\n9\n103\n14\n");
+}
+
 TEST_SUITE_END();

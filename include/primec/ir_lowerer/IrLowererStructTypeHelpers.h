@@ -147,6 +147,10 @@ bool resolveBuiltinVectorElementStructPath(const std::string &elementText,
                                            std::string &elementStructPathOut);
 // The element type text `T` of a definition declared `return<vector<T>>`; empty for any other return type.
 std::string declaredBuiltinVectorReturnElementText(const Definition &definition);
+// The element type text `T` of the builtin `vector<T>` `definition` returns, declared or inferred (`inferred` may be
+// null); empty for any other result.
+std::string builtinVectorResultElementText(const Definition &definition,
+                                           const InferredVectorResults *inferred);
 
 StructTypeResolutionAdapters makeStructTypeResolutionAdapters(
     const std::unordered_set<std::string> &structNames,

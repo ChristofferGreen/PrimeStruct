@@ -46,8 +46,9 @@ bool isStdlibVectorValueReaderPath(const std::string &path, size_t argCount) {
                            base == collection_helpers::kCanonicalVectorCapacity);
 }
 
-bool isFreshBuiltinVectorExpr(
-    const Expr &expr, const std::function<const Definition *(const Expr &)> &resolveCallee) {
+bool isFreshBuiltinVectorExpr(const Expr &expr,
+                              const std::function<const Definition *(const Expr &)> &resolveCallee,
+                              const InferredVectorResults *inferredVectorResults) {
   if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess) {
     return false;
   }
@@ -88,7 +89,8 @@ bool isFreshBuiltinVectorExpr(
       return normalizeCollectionBindingTypeName(trimTemplateTypeText(base)) == "vector";
     }
   }
-  return false;
+  return inferredVectorResults != nullptr && !inferredVectorResults->empty() &&
+         inferredVectorResults->count(callee->fullPath) != 0;
 }
 
 } // namespace primec::ir_lowerer

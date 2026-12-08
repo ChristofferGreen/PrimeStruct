@@ -245,9 +245,11 @@ bool borrowedVectorElementAccessName(const std::string &path, std::string &acces
 bool isStdlibVectorValueReaderPath(const std::string &path, size_t argCount);
 // Whether `expr` makes a fresh builtin `vector<T>` nobody else owns: the vector constructor or a
 // user definition or method returning a vector, never a name, field, element or stdlib accessor
-// result. `resolveCallee` resolves a method call too (see makeCallOrMethodResolver).
+// result. `resolveCallee` resolves a method call too (see makeCallOrMethodResolver). A definition that leaves its
+// result type out returns a fresh vector when `inferredVectorResults` names it.
 bool isFreshBuiltinVectorExpr(const Expr &expr,
-                              const std::function<const Definition *(const Expr &)> &resolveCallee);
+                              const std::function<const Definition *(const Expr &)> &resolveCallee,
+                              const InferredVectorResults *inferredVectorResults = nullptr);
 // A callee resolver for calls and method calls: a method call resolves through the type of its
 // receiver in `locals`, any other call by name. The arguments must outlive the returned function.
 std::function<const Definition *(const Expr &)> makeCallOrMethodResolver(

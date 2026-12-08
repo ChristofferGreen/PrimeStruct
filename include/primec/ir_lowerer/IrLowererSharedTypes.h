@@ -122,6 +122,11 @@ inline bool isSingleSlotPointerStyleKeyValueStorage(int32_t elemSlotCount) {
 
 using LocalMap = std::unordered_map<std::string, LocalInfo>;
 
+// The definitions that leave their result type out and return a builtin vector, by path, with the element type text
+// `T` of the `vector<T>` they return (from the semantic product's return facts): such a definition hands over a vector
+// of its own as one that declares `vector<T>` does.
+using InferredVectorResults = std::unordered_map<std::string, std::string>;
+
 // Canonical lowerer callback aliases for signatures that mention LocalMap or
 // LocalInfo; the Expr-only ones live in primec/support/CallbackTypes.h.
 using ExprLocalsPredicateFn = std::function<bool(const Expr &, const LocalMap &)>;

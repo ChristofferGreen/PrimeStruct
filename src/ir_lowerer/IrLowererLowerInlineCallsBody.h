@@ -775,7 +775,8 @@
             ir_lowerer::isFreshBuiltinVectorExpr(
                 *argExpr,
                 ir_lowerer::makeCallOrMethodResolver(
-                    resolveDefinitionCall, resolveMethodCallDefinition, callerLocals));
+                    resolveDefinitionCall, resolveMethodCallDefinition, callerLocals),
+                &setupStage.inferredVectorResults);
         std::string elementStructPath;
         bool elementKnown = false;
         for (const auto &transform : param.transforms()) {

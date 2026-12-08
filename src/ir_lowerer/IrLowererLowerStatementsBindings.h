@@ -113,7 +113,8 @@
              ir_lowerer::isFreshBuiltinVectorExpr(
                  initExpr,
                  ir_lowerer::makeCallOrMethodResolver(
-                     resolveDefinitionCall, resolveMethodCallDefinition, localsIn));
+                     resolveDefinitionCall, resolveMethodCallDefinition, localsIn),
+                 &setupStage.inferredVectorResults);
     };
     auto extractDeclaredSumReturnDefinition = [&]() -> const Definition * {
       const std::string &definitionPath =
@@ -481,7 +482,8 @@
                      ir_lowerer::isFreshBuiltinVectorExpr(
                          *vectorArg,
                          ir_lowerer::makeCallOrMethodResolver(
-                             resolveDefinitionCall, resolveMethodCallDefinition, localsIn)) ||
+                             resolveDefinitionCall, resolveMethodCallDefinition, localsIn),
+                         &setupStage.inferredVectorResults) ||
                      (isSimpleCallName(*vectorArg, "move") && vectorArg->args().size() == 1 &&
                       vectorArg->args().front().kind() == Expr::Kind::Name))));
               if (!copyable) {

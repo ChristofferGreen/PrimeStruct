@@ -47,7 +47,8 @@
            ir_lowerer::isFreshBuiltinVectorExpr(
                candidate.args().front(),
                ir_lowerer::makeCallOrMethodResolver(
-                   resolveDefinitionCall, resolveMethodCallDefinition, localsIn));
+                   resolveDefinitionCall, resolveMethodCallDefinition, localsIn),
+               &setupStage.inferredVectorResults);
   };
 
   // A place (a chain of field and element reads) inside such a statement temporary: it is gone when the
@@ -127,7 +128,8 @@
            ir_lowerer::isFreshBuiltinVectorExpr(
                read->args().front(),
                ir_lowerer::makeCallOrMethodResolver(
-                   resolveDefinitionCall, resolveMethodCallDefinition, localsIn)))) {
+                   resolveDefinitionCall, resolveMethodCallDefinition, localsIn),
+               &setupStage.inferredVectorResults))) {
         const Definition *reader = read->isMethodCall ? resolveMethodCallDefinition(*read, localsIn)
                                                       : resolveDefinitionCall(*read);
         const auto resultKind =
@@ -176,6 +178,13 @@
                       trimTemplateTypeText(transform.templateArgs.front()), base, elementText)) {
                 vectorType.templateArgs.push_back(trimTemplateTypeText(elementText));
                 break;
+              }
+            }
+            if (vectorType.templateArgs.empty()) {
+              if (std::string inferredElement = ir_lowerer::builtinVectorResultElementText(
+                      *maker, &setupStage.inferredVectorResults);
+                  !inferredElement.empty()) {
+                vectorType.templateArgs.push_back(std::move(inferredElement));
               }
             }
           }

@@ -1061,7 +1061,8 @@ namespace primec::ir_lowerer {
                         ir_lowerer::makeCallOrMethodResolver(
                             resolveDefinitionCall,
                             setupStage.inferenceSetupBootstrap.resolveMethodCallDefinition,
-                            valueLocals));
+                            valueLocals),
+                        &setupStage.inferredVectorResults);
           if (releasedDropFlagLocal >= 0) {
             function.instructions.push_back({IrOpcode::PushI32, 0});
             function.instructions.push_back(

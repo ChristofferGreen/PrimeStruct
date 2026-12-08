@@ -167,7 +167,8 @@
                         !ir_lowerer::isFreshBuiltinVectorExpr(
                             rhsExpr,
                             ir_lowerer::makeCallOrMethodResolver(
-                                resolveDefinitionCall, resolveMethodCallDefinition, localsIn)) &&
+                                resolveDefinitionCall, resolveMethodCallDefinition, localsIn),
+                            &setupStage.inferredVectorResults) &&
                         !ir_lowerer::emitBuiltinVectorCopyFromPtrs(newPtrLocal,
                                                                    srcPtrLocal,
                                                                    elementPath,
@@ -243,7 +244,8 @@
                         !ir_lowerer::isFreshBuiltinVectorExpr(
                             rhsExpr,
                             ir_lowerer::makeCallOrMethodResolver(
-                                resolveDefinitionCall, resolveMethodCallDefinition, localsIn)) &&
+                                resolveDefinitionCall, resolveMethodCallDefinition, localsIn),
+                            &setupStage.inferredVectorResults) &&
                         !ir_lowerer::emitBuiltinVectorCopyFromPtrs(
                             newPtrLocal,
                             srcPtrLocal,

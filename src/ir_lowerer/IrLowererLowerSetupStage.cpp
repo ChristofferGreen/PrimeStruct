@@ -11,6 +11,8 @@
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/semantics/ImportedDefinitions.h"
 #include "primec/support/CollectionHelperNames.h"
+#include "primec/support/TypeText.h"
+#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/SourceLocationMapper.h"
 
 #include <algorithm>
@@ -20,12 +22,16 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-// The definitions without a `return<T>` transform whose published return fact is a struct or a collection.
-std::unordered_set<std::string>
-collectInferredNonScalarResults(const Program &program, const SemanticProgram *semanticProgram) {
-  std::unordered_set<std::string> paths;
+// The definitions without a `return<T>` transform whose published return fact is a struct or a collection
+// (`paths`), and among them those that return a builtin `vector<T>`, with `T` (`vectorResults`).
+void collectInferredNonScalarResults(const Program &program,
+                                     const SemanticProgram *semanticProgram,
+                                     std::unordered_set<std::string> &paths,
+                                     InferredVectorResults &vectorResults) {
+  paths.clear();
+  vectorResults.clear();
   if (semanticProgram == nullptr) {
-    return paths;
+    return;
   }
   const std::string_view arrayKind =
       collection_helpers::formatCollectionFamily(collection_helpers::CollectionFamily::Array)
@@ -53,8 +59,22 @@ collectInferredNonScalarResults(const Program &program, const SemanticProgram *s
         !semanticProgramResolveCallTargetString(*semanticProgram, fact->structPathId).empty()) {
       paths.insert(def.fullPath);
     }
+    // A collection result (a void one keeps the binding type text of its last statement).
+    if (kind != arrayKind) {
+      continue;
+    }
+    std::string typeText{
+        semanticProgramResolveCallTargetString(*semanticProgram, fact->bindingTypeTextId)};
+    if (typeText.empty()) {
+      typeText = fact->bindingTypeText;
+    }
+    std::string base;
+    std::string elementText;
+    if (splitTemplateTypeName(trimTemplateTypeText(typeText), base, elementText) &&
+        isBuiltinCollectionTypeName(trimTemplateTypeText(base), "vector")) {
+      vectorResults.emplace(def.fullPath, trimTemplateTypeText(elementText));
+    }
   }
-  return paths;
 }
 
 } // namespace
@@ -94,8 +114,10 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
   stateOut.allowDynamicStrings = input.validationTarget == IrValidationTarget::Vm;
   stateOut.realCallEligibleOrder.clear();
   stateOut.realCallReservationIndex.clear();
-  stateOut.inferredNonScalarResults =
-      collectInferredNonScalarResults(*input.program, input.semanticProgram);
+  collectInferredNonScalarResults(*input.program,
+                                  input.semanticProgram,
+                                  stateOut.inferredNonScalarResults,
+                                  stateOut.inferredVectorResults);
   // The address ABI needs a local address that names the same slot in every frame: the VM, optcpp and the simple C++
   // emitters number all live locals, and the arm64 native backend addresses locals by their machine address (a
   // caller's frame stays in place while its callees run). The x86_64 native backend and its JIT keep the scalar ABI

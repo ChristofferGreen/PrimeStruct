@@ -146,8 +146,8 @@ of sync with them.
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-7010 | A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call | ready | vm-structs |
 | TODO-7011 | A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)` | ready | array-values |
+| TODO-7021 | A definition with an inferred result that returns a vector field is rejected with `expected array` | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6426 | There are no bitwise operators | ready | integer-ops |
@@ -1203,20 +1203,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [~] TODO-7010: A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Found while implementing TODO-6794 (inferred struct results)
-  - parallel_track: vm-structs
-  - scope: `make_numbers([i32] first) { [vector<i32> mut] numbers{vector<i32>{first, first + 1}} return(numbers) }` (no declared result type, `effects(heap_alloc)`) bound as `[vector<i32>] n{make_numbers(7)}` leaves one heap block live after `n`'s scope ends; with `[vector<i32>]` declared on `make_numbers` the change is 0. The lowerer's fresh-vector checks (`isFreshBuiltinVectorExpr` and the binding ownership that uses it) read only the declared `return<T>` transform, so the call result is taken for a place and neither the binding nor the statement end frees it.
-  - acceptance:
-    - the repro prints 8 and 0 on the VM, native and optexe
-    - a program-matrix case covers a bound, a `mut` bound and an only-indexed call of a definition whose inferred result is a vector, with the live heap blocks back to their start
-  - stop_rule: ownership of inferred vector results of inlined calls.
-  - repro: `import /std/collections/*`, `[effects(heap_alloc)] make_numbers([i32] first) { [vector<i32> mut] numbers{vector<i32>{first, first + 1}} return(numbers) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()`, then in an `if(true)` block `[vector<i32>] n{make_numbers(7)}` and `print_line(n[1])`, then printing the change, with `primec --emit=vm` (prints 8 and 1).
-
 - [~] TODO-7011: A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)`
   - owner: ai
   - status: ready
@@ -1230,6 +1216,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the stdlib, the example apps and the tests that copy vectors declare the effect
   - stop_rule: the effect check for vector copies.
   - repro: `import /std/collections/*`, `dupv([vector<i32>] a) { [vector<i32> mut] b{a} return(b[0]) }`, `first([vector<i32> copy] v) { return(v[0]) }`, `main` with `effects(heap_alloc, io_out)`: `[vector<i32>] a{vector<i32>{1, 2}}`, `return(dupv(a) + first(a))` with `primec --emit=vm` compiles.
+
+- [ ] TODO-7021: A definition with an inferred result that returns a vector field is rejected with `expected array`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Found while implementing TODO-7010 (inferred vector results)
+  - parallel_track: vm-structs
+  - scope: `field_items([Box] b) { return(b.items) }` with `b.items` a `vector<i32>` field and no declared result type fails semantic validation with `return type mismatch: expected array`; with `[vector<i32>]` declared the same body compiles and returns a copy of the field. The inferred result of a vector field return should be `vector<T>` as for a vector local (the published return fact names `return_kind="array"` for vectors, which the field's type is compared against).
+  - acceptance:
+    - the repro prints 2 on the VM, native and optexe, and the call result is a fresh copy (heap blocks back to their start after a binding of it)
+    - a semantics test covers the inferred field return; a negative test keeps a mismatched second `return` (a scalar) rejected
+  - stop_rule: the inferred result type of a returned vector field.
+  - repro: `import /std/collections/*`, `[struct] Box() { [vector<i32> mut] items{vector<i32>{1, 2}} }`, `[effects(heap_alloc)] field_inferred([Box] b) { return(b.items) }`, `main` with `effects(heap_alloc, io_out)`: `[Box] b{Box{}}`, `return(field_inferred(b)[1])` with `primec --emit=vm` (fails with `return type mismatch: expected array`).
 
 - [ ] TODO-6422: A handler lambda cannot declare its own effects
   - owner: ai

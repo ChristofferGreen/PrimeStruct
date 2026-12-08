@@ -814,7 +814,8 @@
       const auto returnDefIt = defMap.find(returnDefinitionPath);
       const std::string returnedElementText =
           returnDefIt != defMap.end() && returnDefIt->second != nullptr
-              ? ir_lowerer::declaredBuiltinVectorReturnElementText(*returnDefIt->second)
+              ? ir_lowerer::builtinVectorResultElementText(*returnDefIt->second,
+                                                           &setupStage.inferredVectorResults)
               : std::string{};
       std::string returnedElementStructPath;
       if (!returnedElementText.empty() &&

@@ -458,11 +458,14 @@ if (isLoopCall(stmt)) {
       const auto resolveDiscardedCallee = ir_lowerer::makeCallOrMethodResolver(
           resolveDefinitionCall, resolveMethodCallDefinition, localsIn);
       const Definition *discardedVectorMethod = nullptr;
-      if (stmt.isMethodCall && ir_lowerer::isFreshBuiltinVectorExpr(stmt, resolveDiscardedCallee)) {
+      if (stmt.isMethodCall &&
+          ir_lowerer::isFreshBuiltinVectorExpr(
+              stmt, resolveDiscardedCallee, &setupStage.inferredVectorResults)) {
         discardedVectorMethod = resolveDiscardedCallee(stmt);
       }
       if (discardedVectorMethod != nullptr ||
-          ir_lowerer::isFreshBuiltinVectorExpr(stmt, resolveDiscardedCallee)) {
+          ir_lowerer::isFreshBuiltinVectorExpr(
+              stmt, resolveDiscardedCallee, &setupStage.inferredVectorResults)) {
         std::string elementText;
         std::string elementNamespace = stmt.namespacePrefix();
         std::string collectionName;
@@ -484,6 +487,10 @@ if (isLoopCall(stmt)) {
               elementText = trimTemplateTypeText(elementText);
               break;
             }
+          }
+          if (elementText.empty()) {
+            elementText = ir_lowerer::builtinVectorResultElementText(
+                *callee, &setupStage.inferredVectorResults);
           }
         }
         std::string elementStructPath;
