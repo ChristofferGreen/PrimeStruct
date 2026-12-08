@@ -32,6 +32,9 @@ struct LowerReturnEmitInlineContext {
   // and the definition whose call result a `return` hands on as it is.
   int32_t ownedResultFlagLocal = -1;
   std::string forwardDefPath;
+  // The result's struct elements need copy or destroy code: a returned array literal hands its elements on
+  // (OwnedArrayLocalFlag::Elements).
+  bool resultOwnsLiteralElements = false;
   std::vector<size_t> returnJumps;
   // Depth of the cleanup scope stack with the callee body's scope on top; a return from a
   // nested block cleans the scopes above it before jumping to the call's exit.

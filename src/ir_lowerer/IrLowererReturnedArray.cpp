@@ -69,13 +69,20 @@ bool emitReturnedArrayFieldInit(
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     int32_t destFieldPtrLocal,
     int32_t srcArrayLocal,
-    int32_t elementSlots) {
+    int32_t elementSlots,
+    const std::function<bool()> &emitViewCopy) {
   const int32_t flagLocal = returnedArrayOwnedFlagOfCall(published, arg, resolveDefinitionCall);
   if (flagLocal < 0) {
     return false;
   }
   const auto local = [](int32_t index) { return static_cast<uint64_t>(index); };
+  const auto clearFlag = [&]() {
+    instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(OwnedArrayLocalFlag::None)});
+    instructions.push_back({IrOpcode::StoreLocal, local(flagLocal)});
+  };
   instructions.push_back({IrOpcode::LoadLocal, local(flagLocal)});
+  instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(OwnedArrayLocalFlag::Buffer)});
+  instructions.push_back({IrOpcode::CmpEqI32, 0});
   const size_t jumpToClone = instructions.size();
   instructions.push_back({IrOpcode::JumpIfZero, 0});
   // An owned heap buffer: the field takes it over and the flag no longer frees it.
@@ -83,14 +90,58 @@ bool emitReturnedArrayFieldInit(
   instructions.push_back({IrOpcode::LoadLocal, local(srcArrayLocal)});
   instructions.push_back({IrOpcode::StoreIndirect, 0});
   instructions.push_back({IrOpcode::Pop, 0});
-  instructions.push_back({IrOpcode::PushI32, 0});
-  instructions.push_back({IrOpcode::StoreLocal, local(flagLocal)});
-  const size_t jumpToEnd = instructions.size();
+  clearFlag();
+  std::vector<size_t> jumpsToEnd{instructions.size()};
   instructions.push_back({IrOpcode::Jump, 0});
   instructions[jumpToClone].imm = static_cast<uint64_t>(instructions.size());
-  emitOwnedArrayClone(instructions, allocTempLocal, destFieldPtrLocal, srcArrayLocal, elementSlots);
-  instructions[jumpToEnd].imm = static_cast<uint64_t>(instructions.size());
+  if (emitViewCopy) {
+    // The elements of a returned frame array are the result's own: the field takes them over into a buffer of its
+    // own. A view of a place copies the elements with their copy code.
+    instructions.push_back({IrOpcode::LoadLocal, local(flagLocal)});
+    const size_t jumpToView = instructions.size();
+    instructions.push_back({IrOpcode::JumpIfZero, 0});
+    emitOwnedArrayClone(
+        instructions, allocTempLocal, destFieldPtrLocal, srcArrayLocal, elementSlots);
+    clearFlag();
+    jumpsToEnd.push_back(instructions.size());
+    instructions.push_back({IrOpcode::Jump, 0});
+    instructions[jumpToView].imm = static_cast<uint64_t>(instructions.size());
+    if (!emitViewCopy()) {
+      return false;
+    }
+  } else {
+    emitOwnedArrayClone(
+        instructions, allocTempLocal, destFieldPtrLocal, srcArrayLocal, elementSlots);
+  }
+  for (const size_t jump : jumpsToEnd) {
+    instructions[jump].imm = static_cast<uint64_t>(instructions.size());
+  }
   return true;
+}
+
+ReturnedArrayFieldInitFn makeReturnedArrayFieldInit(
+    std::vector<IrInstruction> &instructions,
+    Int32ProviderFn allocTempLocal,
+    const ReturnedArrayResult &published,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall) {
+  return [&instructions,
+          allocTempLocal = std::move(allocTempLocal),
+          &published,
+          &resolveDefinitionCall](const Expr &arg,
+                                  int32_t srcArrayLocal,
+                                  int32_t destPtrLocal,
+                                  const StructSlotFieldInfo &field,
+                                  const std::function<bool()> &emitViewCopy) {
+    return emitReturnedArrayFieldInit(instructions,
+                                      allocTempLocal,
+                                      published,
+                                      arg,
+                                      resolveDefinitionCall,
+                                      destPtrLocal,
+                                      srcArrayLocal,
+                                      field.arrayElementSlotCount,
+                                      emitViewCopy);
+  };
 }
 
 bool emitOwnedArrayFieldAssign(
@@ -108,6 +159,22 @@ bool emitOwnedArrayFieldAssign(
   instructions.push_back({IrOpcode::LoadLocal, local(destFieldPtrLocal)});
   instructions.push_back({IrOpcode::LoadIndirect, 0});
   instructions.push_back({IrOpcode::StoreLocal, local(oldBufferLocal)});
+  // A clone of a place whose elements are copied with their copy code.
+  const auto emitPlaceCopy = [&]() {
+    emitOwnedArrayClone(
+        instructions, allocTempLocal, destFieldPtrLocal, srcArrayLocal, elementSlots);
+    const int32_t srcSlotPtrLocal = allocTempLocal();
+    instructions.push_back({IrOpcode::AddressOfLocal, local(srcArrayLocal)});
+    instructions.push_back({IrOpcode::StoreLocal, local(srcSlotPtrLocal)});
+    return emitOwnedArrayElementLoop(instructions,
+                                     allocTempLocal,
+                                     destFieldPtrLocal,
+                                     srcSlotPtrLocal,
+                                     elementSlots,
+                                     elementHelpers->copyElement);
+  };
+  const std::function<bool()> emitViewCopy =
+      elementHelpers != nullptr ? std::function<bool()>(emitPlaceCopy) : std::function<bool()>{};
   if (!emitReturnedArrayFieldInit(instructions,
                                   allocTempLocal,
                                   published,
@@ -115,22 +182,16 @@ bool emitOwnedArrayFieldAssign(
                                   resolveDefinitionCall,
                                   destFieldPtrLocal,
                                   srcArrayLocal,
-                                  elementSlots)) {
-    emitOwnedArrayClone(
-        instructions, allocTempLocal, destFieldPtrLocal, srcArrayLocal, elementSlots);
+                                  elementSlots,
+                                  emitViewCopy)) {
     // The elements of a place are copied; those of a literal are temporaries the field takes over.
     if (elementHelpers != nullptr && !isArrayLiteralExpr(rhs)) {
-      const int32_t srcSlotPtrLocal = allocTempLocal();
-      instructions.push_back({IrOpcode::AddressOfLocal, local(srcArrayLocal)});
-      instructions.push_back({IrOpcode::StoreLocal, local(srcSlotPtrLocal)});
-      if (!emitOwnedArrayElementLoop(instructions,
-                                     allocTempLocal,
-                                     destFieldPtrLocal,
-                                     srcSlotPtrLocal,
-                                     elementSlots,
-                                     elementHelpers->copyElement)) {
+      if (!emitPlaceCopy()) {
         return false;
       }
+    } else {
+      emitOwnedArrayClone(
+          instructions, allocTempLocal, destFieldPtrLocal, srcArrayLocal, elementSlots);
     }
   }
   if (elementHelpers != nullptr) {
@@ -160,11 +221,12 @@ bool emitOwnedArrayFieldAssign(
   return true;
 }
 
-void emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
+bool emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
                               const Int32ProviderFn &allocTempLocal,
                               int32_t localIndex,
                               int32_t ownedFlagLocal,
-                              int32_t elementSlots) {
+                              int32_t elementSlots,
+                              const OwnedArrayElementHelpers *elementHelpers) {
   const auto local = [](int32_t index) { return static_cast<uint64_t>(index); };
   instructions.push_back({IrOpcode::LoadLocal, local(ownedFlagLocal)});
   const size_t jumpToCopy = instructions.size();
@@ -179,9 +241,24 @@ void emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
   instructions.push_back({IrOpcode::AddressOfLocal, local(localIndex)});
   instructions.push_back({IrOpcode::StoreLocal, local(destAddressLocal)});
   emitOwnedArrayClone(instructions, allocTempLocal, destAddressLocal, srcArrayLocal, elementSlots);
-  instructions.push_back({IrOpcode::PushI32, 1});
+  if (elementHelpers != nullptr) {
+    // The viewed elements stay the place's own: the copy runs each element's copy code.
+    const int32_t srcAddressLocal = allocTempLocal();
+    instructions.push_back({IrOpcode::AddressOfLocal, local(srcArrayLocal)});
+    instructions.push_back({IrOpcode::StoreLocal, local(srcAddressLocal)});
+    if (!emitOwnedArrayElementLoop(instructions,
+                                   allocTempLocal,
+                                   destAddressLocal,
+                                   srcAddressLocal,
+                                   elementSlots,
+                                   elementHelpers->copyElement)) {
+      return false;
+    }
+  }
+  instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(OwnedArrayLocalFlag::Buffer)});
   instructions.push_back({IrOpcode::StoreLocal, local(ownedFlagLocal)});
   instructions[jumpToEnd].imm = static_cast<uint64_t>(instructions.size());
+  return true;
 }
 
 bool callReadsReturnedArrays(

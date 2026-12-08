@@ -365,12 +365,24 @@ void bindOwnedArrayLocal(
     // The flag of the call's expansion says whether the result is a heap buffer; the local owns it from here on.
     info.dropFlagLocal = callResultFlagLocal;
     if (info.isMutable) {
-      // Any other result views the caller's array or a frame array: the `mut` local gets a copy of its own.
-      emitReturnedArrayMutCopy(instructions,
-                               allocTempLocal,
-                               info.index,
-                               callResultFlagLocal,
-                               ownedArrayElementSlots(info));
+      // A result that owns nothing views the caller's array or a frame array: the `mut` local gets a copy of its
+      // own, its elements copied by their copy code.
+      if (elementsNeedLifecycle) {
+        const OwnedArrayElementHelpers helpers =
+            setupStage.ownedArrayElementHelpers(info.arrayElementLifecyclePath, locals);
+        (void)emitReturnedArrayMutCopy(instructions,
+                                       allocTempLocal,
+                                       info.index,
+                                       callResultFlagLocal,
+                                       ownedArrayElementSlots(info),
+                                       &helpers);
+      } else {
+        (void)emitReturnedArrayMutCopy(instructions,
+                                       allocTempLocal,
+                                       info.index,
+                                       callResultFlagLocal,
+                                       ownedArrayElementSlots(info));
+      }
     }
   } else {
     const int32_t elementSlots = ownedArrayElementSlots(info);

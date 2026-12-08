@@ -797,7 +797,7 @@ main() {
             "heap_alloc effect") != std::string::npos);
 }
 
-TEST_CASE("returning an array of structs that own a String is rejected") {
+TEST_CASE("returning a borrowed array of structs that own a String is a diagnostic") {
   const std::string source = R"(
 import /std/text/*
 
@@ -807,25 +807,23 @@ Note() {
 }
 
 [array<Note> effects(heap_alloc)]
-dup_notes([array<Note>] src) {
-  [array<Note> mut] c{src}
-  return(c)
+view_notes([array<Note>] src) {
+  return(src)
 }
 
 [effects(heap_alloc)]
 main() {
   [array<Note> mut] a{array<Note>{Note{}}}
-  [array<Note>] b{dup_notes(a)}
+  [array<Note>] b{view_notes(a)}
   return(b.count())
 }
 )";
-  const std::string srcPath = writeTemp("vm_returned_array_lifecycle_element.prime", source);
+  const std::string srcPath = writeTemp("vm_returned_array_borrowed_elements.prime", source);
   const std::string errPath = (std::filesystem::temp_directory_path() /
-                               "primec_vm_returned_array_lifecycle_element_err.txt")
+                               "primec_vm_returned_array_borrowed_elements_err.txt")
                                   .string();
   CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main 2> " + errPath) == 2);
-  CHECK(readFile(errPath).find("does not support returning an array of /Note from /dup_notes: "
-                               "copying or destroying /Note runs code") != std::string::npos);
+  CHECK(readFile(errPath).find("borrowed parameter escapes via return: src") != std::string::npos);
 }
 
 TEST_SUITE_END();

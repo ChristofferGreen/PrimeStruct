@@ -14,6 +14,11 @@
 
 namespace primec::ir_lowerer {
 
+// Initializes an `array<T>` field from a call that returns an array (arg, srcArrayLocal, destPtrLocal, field,
+// emitViewCopy); returns false when `arg` is no such call (makeReturnedArrayFieldInit, IrLowererReturnedArray.h).
+using ReturnedArrayFieldInitFn = std::function<bool(
+    const Expr &, int32_t, int32_t, const StructSlotFieldInfo &, const std::function<bool()> &)>;
+
 using ResolveInlineStructSlotLayoutFn = std::function<bool(const std::string &, StructSlotLayoutInfo &)>;
 using InferInlineStructExprPathFn = std::function<std::string(const Expr &, const LocalMap &)>;
 using InferInlineStructFieldLocalInfoFn = std::function<bool(const Expr &, const LocalMap &, LocalInfo &, std::string &)>;
@@ -44,9 +49,9 @@ bool emitInlineStructDefinitionArguments(
     // copies; shouldDisarmStructCopySourceExpr when unset.
     const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryCopySource = {},
     // Initializes an `array<T>` field from a call that returns an array (arg, srcArrayLocal, destPtrLocal,
-    // field): takes an owned buffer over instead of cloning it; returns false when `arg` is no such call.
-    const std::function<bool(const Expr &, int32_t, int32_t, const StructSlotFieldInfo &)>
-        &emitReturnedArrayFieldInit = {});
+    // field, emitViewCopy): takes an owned buffer over instead of cloning it; returns false when `arg` is no such
+    // call. `emitViewCopy` copies a result that views a place with its elements' copy code (emitReturnedArrayFieldInit).
+    const ReturnedArrayFieldInitFn &emitReturnedArrayFieldInit = {});
 
 bool emitInlineStructDefinitionArguments(const std::string &calleePath,
                                          const std::vector<const Expr *> &orderedArgs,

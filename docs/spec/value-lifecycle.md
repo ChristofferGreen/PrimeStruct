@@ -244,8 +244,13 @@
   (`tests/unit/program_matrix/test_program_matrix_array_fields.cpp` checks the string heap). A definition may return
   an array of structs whose copy and destroy are plain slot copies, with the same handoff as an array of scalars (a
   returned `mut` copy is owned by the binding of the call, a result that is only indexed is freed at the end of the
-  statement). Returning an array of structs whose copy or destroy runs code is rejected (`does not support returning
-  an array of /Note from /dup_notes`) until its element ownership is defined.
+  statement). An array of structs whose copy or destroy runs code returns its elements with it: a returned buffer
+  (a `mut` copy, a `copy` parameter) holds elements of its own, and a returned array literal (`return(array<Note>{...})`,
+  or a read-only local bound to one) hands its elements on in the frame array. A binding of the call result, `mut` or
+  not, owns those elements and destroys them at scope end; a result that is only indexed destroys them at the end of
+  the statement; a `mut` binding of a result that owns nothing gets a copy whose elements ran their copy helpers; an
+  `array<T>` struct field built or assigned from the call takes an owned buffer over, takes a literal's elements into
+  a buffer of its own, and copies any other result element by element.
   Assigning to an element of a builtin vector of structs or `String`s (`items[at] = items[at - 1i32]`,
   `this.names[i] = value`) steps by the element size, copies a place on the right (the source element stays readable)
   or takes over a temporary, and destroys the element it replaces, so a shift loop over a `vector<String>` frees each

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "primec/ir/Ir.h"
+#include "primec/ir_lowerer/IrLowererInlineStructArgHelpers.h"
 #include "primec/ir_lowerer/IrLowererLowerReturnEmitStage.h"
 #include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/ir_lowerer/IrLowererSharedTypes.h"
@@ -48,7 +49,9 @@ int32_t returnedArrayOwnedFlagOfCall(
 
 // Initializes an owned `array<T>` struct field (the slot `destFieldPtrLocal` points to) from the call result `arg`,
 // whose array pointer is in `srcArrayLocal`: an owned heap buffer is taken over (its flag is cleared), any other
-// array is cloned. Returns false and emits nothing when `arg` is not a call that returns an array.
+// array is cloned. When the elements need copy or destroy code `emitViewCopy` is given: it emits the clone of a
+// result that views a place (its elements copied), and a frame array whose elements the result owns is cloned with
+// its elements taken over. Returns false and emits nothing when `arg` is not a call that returns an array.
 bool emitReturnedArrayFieldInit(
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
@@ -57,7 +60,17 @@ bool emitReturnedArrayFieldInit(
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     int32_t destFieldPtrLocal,
     int32_t srcArrayLocal,
-    int32_t elementSlots);
+    int32_t elementSlots,
+    const std::function<bool()> &emitViewCopy = {});
+
+// The struct-argument emitter's callback (IrLowererInlineStructArgHelpers.h) that initializes an `array<T>` field from
+// a call that returns an array with `emitReturnedArrayFieldInit`. `instructions`, `published` and
+// `resolveDefinitionCall` must outlive it.
+ReturnedArrayFieldInitFn makeReturnedArrayFieldInit(
+    std::vector<IrInstruction> &instructions,
+    Int32ProviderFn allocTempLocal,
+    const ReturnedArrayResult &published,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall);
 
 // `assign` of a whole `array<T>` struct field (the slot `destFieldPtrLocal` points to) from `rhs`, whose array
 // pointer is in `srcArrayLocal`: the new array is taken over (an owned returned buffer) or cloned (any other array,
@@ -76,7 +89,9 @@ bool emitOwnedArrayFieldAssign(
     const OwnedArrayElementHelpers *elementHelpers = nullptr);
 
 // The element struct of the `array<T>` result `callee` declares when copying or destroying `T` runs code (a `String`
-// field, a vector, a helper), else empty: returning such an array is not supported yet.
+// field, a vector, a helper), else empty: such a result hands its elements on with the array, and its flag says
+// whether it owns a heap buffer and its elements (OwnedArrayLocalFlag::Buffer), only the elements of a frame array
+// (OwnedArrayLocalFlag::Elements) or nothing (a view of a place).
 std::string returnedArrayLifecycleElement(
     const Definition &callee,
     const std::function<bool(const std::string &, const std::string &, std::string &)>
@@ -86,12 +101,15 @@ std::string returnedArrayLifecycleElement(
 
 // A `mut` array local `localIndex` bound from a call result whose flag `ownedFlagLocal` is clear (a view of a
 // parameter, a field or an element, or a frame array) gets a heap copy of its own and the flag is set, so a write
-// through the local never reaches the caller's array. `elementSlots` is the slot count of one element.
-void emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
+// through the local never reaches the caller's array. `elementSlots` is the slot count of one element; with
+// `elementHelpers` each copied element runs its copy code. A result that owns its elements (any other flag) is the
+// local's as it is.
+bool emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
                               const Int32ProviderFn &allocTempLocal,
                               int32_t localIndex,
                               int32_t ownedFlagLocal,
-                              int32_t elementSlots);
+                              int32_t elementSlots,
+                              const OwnedArrayElementHelpers *elementHelpers = nullptr);
 
 // Whether the call `expr` only reads or copies its arguments, so that a returned array passed to it can be freed
 // at the end of the statement: `at`, `count`, `assign` to an owned array local, a call that returns a scalar.

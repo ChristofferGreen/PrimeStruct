@@ -784,6 +784,14 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       if (returnedIt != localsIn.end()) {
         ir_lowerer::emitReturnedArrayHandoff(
             function.instructions, returnedIt->second, activeInlineContext->ownedResultFlagLocal);
+      } else if (activeInlineContext->resultOwnsLiteralElements &&
+                 ir_lowerer::isArrayLiteralExpr(returned)) {
+        // The literal's elements are temporaries of this expansion: the caller owns them with the frame array.
+        function.instructions.push_back(
+            {IrOpcode::PushI32, static_cast<uint64_t>(ir_lowerer::OwnedArrayLocalFlag::Elements)});
+        function.instructions.push_back(
+            {IrOpcode::StoreLocal,
+             static_cast<uint64_t>(activeInlineContext->ownedResultFlagLocal)});
       } else if (returned.kind() == Expr::Kind::Call && !returned.isBinding &&
                  !returned.isMethodCall) {
         const Definition *returnedCallee = resolveDefinitionCall(returned);

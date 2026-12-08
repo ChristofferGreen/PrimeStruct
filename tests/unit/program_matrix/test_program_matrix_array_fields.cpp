@@ -194,6 +194,29 @@ rewrite_note([array<Note> copy mut] src) {
   return(src[0].text.count())
 }
 
+[array<Note> effects(heap_alloc)]
+dup_notes([array<Note>] src) {
+  [array<Note> mut] c{src}
+  c[0].text = stringFrom("dup")
+  return(c)
+}
+
+[array<Note> effects(heap_alloc)]
+fresh_notes() {
+  return(array<Note>{Note{[text] stringFrom("lit")}, Note{[text] stringFrom("abcd"), [id] 2}})
+}
+
+[array<Note> effects(heap_alloc)]
+local_notes() {
+  [array<Note>] made{array<Note>{Note{[text] stringFrom("local")}}}
+  return(made)
+}
+
+[array<Note> effects(heap_alloc)]
+pass_notes([array<Note> copy] src) {
+  return(src)
+}
+
 [effects(heap_alloc)]
 sum_bag([Bag] bag) {
   return(bag.values[0] + bag.values[1] + bag.values.count())
@@ -771,6 +794,59 @@ TEST_CASE("assigning a whole array field frees the old buffer") {
     print_line(bag.values.count())
 )",
                        "2\n17\n21\n52\n1\n2\n");
+}
+
+// A returned array of structs whose copy or destroy runs code hands its elements on with it: an owned buffer (a
+// `mut` copy, a `copy` parameter) and a returned literal's frame elements go to the binding, are destroyed at the end
+// of the statement when the result is only indexed, and a `mut` binding owns its elements.
+
+TEST_CASE("a definition returns an array of structs that own a String") {
+  runNoteProgram("returned_array_string_elements",
+                 R"(
+    [array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcdefgh")}}}
+    [array<Note> mut] d{dup_notes(a)}
+    [array<Note>] e{dup_notes(a)}
+    print_line(d[0].text.count())
+    print_line(e[0].text.count())
+    print_line(a[0].text.count())
+    print_line(dup_notes(a)[0].text.count())
+    [array<Note>] f{fresh_notes()}
+    print_line(f[1].text.count())
+    [array<Note> mut] m{fresh_notes()}
+    m[0].text = stringFrom("changed")
+    print_line(m[0].text.count())
+    print_line(fresh_notes()[0].text.count())
+    [array<Note> mut] p{pass_notes(a)}
+    p[0].text = stringFrom("xy")
+    print_line(p[0].text.count() + a[0].text.count())
+    print_line(pass_notes(a)[0].id)
+    [array<Note>] l{local_notes()}
+    print_line(l[0].text.count())
+    print_line(local_notes()[0].text.count())
+)",
+                 "3\n3\n8\n3\n4\n7\n3\n10\n1\n5\n5\n");
+}
+
+TEST_CASE("an array field takes a returned array of structs that own a String") {
+  runNoteProgram("returned_array_string_elements_fields",
+                 R"(
+    [array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcdefgh")}}}
+    [Notebook] b1{Notebook{[notes] fresh_notes()}}
+    print_line(b1.notes[1].text.count())
+    [Notebook] b2{Notebook{[notes] pass_notes(a)}}
+    print_line(b2.notes[0].text.count())
+    [Notebook] b3{Notebook{[notes] dup_notes(a)}}
+    print_line(b3.notes[0].text.count())
+    [Notebook mut] b4{Notebook{}}
+    b4.notes = fresh_notes()
+    print_line(b4.notes[0].text.count())
+    b4.notes = pass_notes(a)
+    print_line(b4.notes[0].text.count())
+    b4.notes = dup_notes(a)
+    print_line(b4.notes[0].text.count())
+    print_line(a[0].text.count())
+)",
+                 "4\n8\n3\n3\n8\n3\n8\n");
 }
 
 TEST_SUITE_END();

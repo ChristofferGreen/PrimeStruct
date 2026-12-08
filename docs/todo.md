@@ -149,7 +149,6 @@ of sync with them.
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
-| TODO-6997 | A definition cannot return an `array<T>` of structs that own a `String` | ready | array-values |
 | TODO-7012 | A call that returns an array and whose result is discarded leaks the returned buffer | ready | array-values |
 | TODO-7013 | Returning a read-only view of an array the callee owns hands the caller a freed buffer | ready | array-values |
 | TODO-7010 | A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call | ready | vm-structs |
@@ -1236,21 +1235,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the program-matrix cases and stdlib code that copy arrays declare the effect
   - stop_rule: the effect check for array copies.
   - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
-
-- [~] TODO-6997: A definition cannot return an `array<T>` of structs that own a `String`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a12f37867bed3914f), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Found while implementing TODO-6944 (returned arrays of structs)
-  - parallel_track: array-values
-  - scope: Returning an array of structs whose copy or destroy runs code (a `String` field, a vector, a helper) is rejected at the call (`does not support returning an array of /Note from /dup_notes: copying or destroying /Note runs code`). Without that check a returned frame literal (`return(array<Note>{Note{[text] stringFrom("lit")}})`) bound read-only or only indexed leaked its elements' text (string heap +64 on the VM), and a `mut` binding of a result that is not an owned buffer would copy element slots without running the elements' copy helpers. The returned elements need the ownership rules of array locals (TODO-6945): an owned buffer hands its elements over with it, a frame literal's elements go to the binding (or are destroyed at the end of the statement), and a `mut` copy runs each element's copy helpers.
-  - acceptance:
-    - the repro prints 3, 3, 8, 3, 0 and 0 on the VM, native and optexe, and the frame-literal variant prints a string heap change of 0
-    - a program-matrix case covers a `mut` and a read-only binding of the call result and a result that is only indexed, for a returned `mut` copy and a returned literal, with the live heap blocks and string heap back to their start
-    - the compile-run test that pins the diagnostic is replaced
-  - stop_rule: returned arrays of structs whose elements need copy or destroy code.
-  - repro: `[struct] Note { [String mut] text{String{}} [i32] id{1} }`, `[array<Note> effects(heap_alloc)] dup_notes([array<Note>] src) { [array<Note> mut] c{src} c[0].text = stringFrom("dup") return(c) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()` and `stringHeapBytesInUse()`, then in an `if(true)` block `[array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcdefgh")}}}`, `[array<Note> mut] d{dup_notes(a)}`, `[array<Note>] e{dup_notes(a)}`, printing `d[0].text.count()`, `e[0].text.count()`, `a[0].text.count()`, `dup_notes(a)[0].text.count()`, then both changes, with `primec --emit=vm`.
 
 - [ ] TODO-7012: A call that returns an array and whose result is discarded leaks the returned buffer
   - owner: ai

@@ -306,8 +306,7 @@ bool emitInlineStructDefinitionArguments(
     std::optional<int32_t> destBaseLocal,
     const std::function<bool(int32_t, int32_t, const StructSlotFieldInfo &)> &emitPlaceCopyHelpers,
     const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryCopySource,
-    const std::function<bool(const Expr &, int32_t, int32_t, const StructSlotFieldInfo &)>
-        &emitReturnedArrayFieldInit) {
+    const ReturnedArrayFieldInitFn &emitReturnedArrayFieldInit) {
   StructSlotLayoutInfo layout;
   if (!resolveStructSlotLayout(calleePath, layout)) {
     return false;
@@ -383,10 +382,15 @@ bool emitInlineStructDefinitionArguments(
       emitInstruction(IrOpcode::AddressOfLocal,
                       static_cast<uint64_t>(baseLocal + field.slotOffset));
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
-      // A returned array that owns its buffer hands it to the field instead of being cloned and leaked.
+      // A returned array that owns its buffer hands it to the field instead of being cloned and leaked; one that
+      // views a place is copied with its elements' copy code.
+      std::function<bool()> emitViewCopy;
+      if (field.arrayElementNeedsLifecycle && emitPlaceCopyHelpers) {
+        emitViewCopy = [&]() { return emitPlaceCopyHelpers(destPtrLocal, srcSlotPtrLocal, field); };
+      }
       const bool tookOverReturned =
           emitReturnedArrayFieldInit &&
-          emitReturnedArrayFieldInit(*arg, arrayLocal, destPtrLocal, field);
+          emitReturnedArrayFieldInit(*arg, arrayLocal, destPtrLocal, field, emitViewCopy);
       // An array literal's elements are temporaries nothing else destroys: the field takes them over as slots.
       StructSlotFieldInfo cloneField = field;
       cloneField.arrayElementNeedsLifecycle =

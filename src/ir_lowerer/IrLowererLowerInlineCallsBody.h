@@ -490,19 +490,10 @@
               [&](const Expr &argExpr, const LocalMap &argLocals) {
                 return stateOut.isTemporaryStructCopySource(argExpr, argLocals);
               },
-              [&](const Expr &argExpr,
-                  int32_t srcArrayLocal,
-                  int32_t destPtrLocal,
-                  const StructSlotFieldInfo &field) {
-                return ir_lowerer::emitReturnedArrayFieldInit(function.instructions,
-                                                              allocTempLocal,
-                                                              setupStage.returnedArrayResult,
-                                                              argExpr,
-                                                              resolveDefinitionCall,
-                                                              destPtrLocal,
-                                                              srcArrayLocal,
-                                                              field.arrayElementSlotCount);
-              })) {
+              ir_lowerer::makeReturnedArrayFieldInit(function.instructions,
+                                                     allocTempLocal,
+                                                     setupStage.returnedArrayResult,
+                                                     resolveDefinitionCall))) {
         popFileScope();
         popInlineStack();
         return false;
