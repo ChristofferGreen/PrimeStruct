@@ -845,9 +845,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: scalar arguments at `f32`/`f64` parameters; integer parameters keep their current widening.
   - repro: `[f64 effects(none)] take([f64] v) { return(v) }  [int effects(none)] main() { [f64] y{take(1i32)}  if(y == 1.0f64) { return(3) }  return(4) }` with `primevm`: exits 4.
 
-- [ ] TODO-6973: A struct field given a value of another numeric type fails only in VM lowering
+- [~] TODO-6973: A struct field given a value of another numeric type fails only in VM lowering
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a78f088b09467b932), 2026-12-08
   - created_at: 2026-12-08
   - phase: Language core (conversions; found with TODO-6937)
   - parallel_track: float-widening
