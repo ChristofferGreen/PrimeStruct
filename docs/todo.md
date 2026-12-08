@@ -674,9 +674,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: first-visit hero on `/` only; do not redesign the SVG path map itself.
 
-- [ ] TODO-6959: Redesign `/words` (single search, status filters, clickable Hanzi, mobile cards) and learner-facing `/progress` + session end
+- [~] TODO-6959: Redesign `/words` (single search, status filters, clickable Hanzi, mobile cards) and learner-facing `/progress` + session end
   - owner: ai
   - status: ready
+  - claimed_by: sbs-c (worktree agent-a0323a6ff4758101c), 2026-12-08
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first UX (non-audio)
   - parallel_track: hsk1-tutor
