@@ -859,9 +859,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: method calls and assignment whose receiver is a `soa<T>` field; no change to soa locals.
   - repro: `primec --emit=vm` of a program importing `/std/text/*`, `/std/collections/*` and `/std/collections/soa/*` with `[reflect struct] Particle() { [i32] x{0} }`, `[struct] Cloud() { [soa<Particle> mut] items{soa<Particle>{}} }` and `[effects(heap_alloc, io_out)] main() { start{heapLiveBlocks()}  if(true) { [Cloud mut] cloud{Cloud{}}  cloud.items.push(Particle{4})  [Particle] p{cloud.items.get(0)}  print_line(count(cloud.items))  print_line(p.x) }  print_line(heapLiveBlocks() - start)  return(0) }`: it fails with `unknown call target: push`.
 
-- [ ] TODO-7050: A struct binding from a `Reference` result of another type passes semantics
+- [~] TODO-7050: A struct binding from a `Reference` result of another type passes semantics
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-af0ba72162014fe16), 2026-12-08
   - created_at: 2026-12-08
   - phase: Semantics (found with TODO-6983)
   - parallel_track: diagnostics-types
