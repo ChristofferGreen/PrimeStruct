@@ -241,19 +241,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [~] TODO-7064: `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a71099fb673a2d232), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: File I/O (found by TODO-6943)
-  - parallel_track: file-surface
-  - scope: a templated helper `/File/openRead<Path>([Path] path) { return(File<Read>(path)) }` breaks even a `string` path: the instance body's `File` call carries the namespace prefix `/File`, so the lowerer resolves `/File/File` instead of the builtin `File` and reports no lowered definition. Resolve the builtin `File` (and other builtin generic constructors) in a call whose namespace prefix is the `/File` helper namespace, the way a non-template helper body resolves it.
-  - acceptance:
-    - a templated `/File` helper calling `File<Read>(path)` lowers and opens a file on the VM; a test covers it
-  - stop_rule: the namespaced builtin `File` call in template instances.
-  - repro: add `[public effects(file_read), return<Result<File<Read>, FileError>>] /File/openText<Path>([Path] path) { return(File<Read>(path)) }` to a program importing `/std/file/*` and call `/File/openText("a.txt")?`: lowering fails on `/File/File`.
-
 - [ ] TODO-6940: The todo_web outline golden failed once in a full gate and passed alone
   - owner: ai
   - status: ready

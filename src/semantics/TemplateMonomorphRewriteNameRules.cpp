@@ -59,6 +59,13 @@ PhaseStatus rewriteNameAndTransforms(ExprRewriteContext &rc) {
   auto &allowMathBare = rc.allowMathBare;
   if (expr.isName() || expr.isCall()) {
     expr.setNamespacePrefix(namespacePrefix);
+    // A templated `File<Mode>(path)` names the builtin file handle, not a `File` of the instance's namespace (a
+    // `/File` helper's instance sits in `/File`): it keeps the root spelling a non-template body has.
+    if (expr.isCall() && !expr.isMethodCall && expr.name() == "File" &&
+        !expr.templateArgs().empty() && !namespacePrefix.empty() &&
+        ctx.sourceDefs.count(namespacePrefix + "/File") == 0) {
+      expr.setNamespacePrefix("");
+    }
   }
   rewriteCallableShapes(
       expr, mapping, allowedParams, namespacePrefix, ctx, locals, params, allowMathBare);

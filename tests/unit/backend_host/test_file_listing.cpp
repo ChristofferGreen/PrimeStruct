@@ -368,6 +368,56 @@ TEST_CASE("a File constructed with a run-time path next to the file helpers open
   checkOpenedFile(root, optexeOutput("open_constructor", openByPathProgram(root, false, true)));
 }
 
+// A templated helper of the `/File` namespace opens the builtin `File<Read>(path)`, for a literal and a view path
+// (without `/std/file`, whose import routes the call through the open helpers).
+namespace {
+std::string templatedOpenProgram(const std::filesystem::path &file) {
+  return std::string("import /std/text/*\n"
+                     "import /std/text/view/*\n\n"
+                     "[public effects(file_read), return<Result<File<Read>, FileError>>]\n"
+                     "/File/openFirst<Path>([Path] path) {\n"
+                     "  return(File<Read>(path))\n"
+                     "}\n\n"
+                     "[return<Result<FileError>> effects(file_read, heap_alloc, io_out, io_err)"
+                     " on_error<FileError, /log_file_error>]\n"
+                     "read_first([String] name) {\n"
+                     "  [File<Read>] text{/File/openFirst(name.view())?}\n"
+                     "  [i32 mut] first{0}\n"
+                     "  text.readByte(first)?\n"
+                     "  print_line(first)\n"
+                     "  [File<Read>] again{/File/openFirst(\"") +
+         file.string() +
+         "\")?}\n"
+         "  again.readByte(first)?\n"
+         "  print_line(first)\n"
+         "  return(Result.ok())\n"
+         "}\n\n"
+         "[effects(io_err)]\n"
+         "log_file_error([FileError] err) {\n"
+         "  print_line_error(err.why())\n"
+         "}\n\n"
+         "[effects(file_read, heap_alloc, io_out, io_err)]\n"
+         "main() {\n"
+         "  read_first(stringFrom(\"" +
+         file.string() +
+         "\"))\n"
+         "  return(0)\n"
+         "}\n";
+}
+} // namespace
+
+TEST_CASE("a templated File helper opens the builtin File on the VM") {
+  const std::filesystem::path root = makeOpenFixture("vm_open_templated");
+  std::ofstream(root / "first.txt", std::ios::binary) << "hey";
+  CHECK(vmOutput(templatedOpenProgram(root / "first.txt")) == "104\n104\n");
+}
+
+TEST_CASE("a templated File helper opens the builtin File through optexe") {
+  const std::filesystem::path root = makeOpenFixture("optexe_open_templated");
+  std::ofstream(root / "first.txt", std::ios::binary) << "hey";
+  CHECK(optexeOutput("open_templated", templatedOpenProgram(root / "first.txt")) == "104\n104\n");
+}
+
 TEST_CASE("a File path that is not text is an argument type mismatch") {
   ScriptEngine engine;
   const auto script = engine.compileSource("/file_open_number.prime", R"(
