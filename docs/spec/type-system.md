@@ -599,7 +599,7 @@ main() {
 
 ### Expression Rules
 - **Literals:** fixed type determined by suffix (`1i32`, `2u64`, `3u8`, `1.0f32`, `"hi"utf8`, `true`).
-  A plain integer literal adopts an `i64`, `u64`, `u8` or `f64` that a binding, return, argument or unsigned
+  A plain integer literal adopts an `i64`, `u64`, `u8`, `f64` or `f32` that a binding, return, argument or unsigned
   operand expects when its value fits (see Literals and Composite Construction, Expected-type literals).
   A literal with an explicit suffix (`5i32`) keeps that type.
 - **Bindings:** declared type in the transform list, or `auto` if omitted.
@@ -607,7 +607,9 @@ main() {
   in either direction: `[f64] z{a}` for an `f32` value `a` and `[f32] z{2.5f64}` are `binding initializer type
   mismatch: expected f64 got f32; write convert<f64>(...)` (and the `f32` form); write `[f64] z{convert<f64>(a)}`
   (or a plain literal, `[f64] z{1.5}`). A call argument of the other float width for an `f32` or `f64` parameter is
-  the same `argument type mismatch`. The software `integer`, `decimal` and `complex` bindings keep accepting the
+  the same `argument type mismatch`, and so is an integer or `bool` value for an `f32` or `f64` parameter
+  (`take(a)` for an `i32` `a` is `argument type mismatch for /take parameter v: expected f64 got i32; write
+  convert<f64>(...)`); a plain literal there takes the parameter's type. The software `integer`, `decimal` and `complex` bindings keep accepting the
   narrower scalars, which they hold without loss.
 - **Calls:** well-typed if the callee resolves to a definition or builtin, and every argument matches the parameter
   type.

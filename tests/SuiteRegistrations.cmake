@@ -60,6 +60,7 @@ set(PrimeStructSemanticsTestSuites
   primestruct.semantics.bindings.core
   primestruct.semantics.bindings.pointers
   primestruct.semantics.bindings.assignments
+  primestruct.semantics.bindings.float_conversions
   primestruct.semantics.bindings.control_flow
   primestruct.semantics.bindings.struct_defaults
   primestruct.semantics.struct_helpers

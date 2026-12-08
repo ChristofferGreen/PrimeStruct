@@ -9,9 +9,10 @@
 - **Expected-type literals:** a plain integer literal reads as `i32` unless a declared type is expected where it
   stands, and then it takes that type when the value fits: a binding initializer (`[i64 mut] x{5}`), a `return`
   value, a call, method-call or constructor argument (`f(0)` for an `[i64]` parameter) and the value of an
-  assignment take `i64`, `u64`, `u8` or `f64` (`[f64] h{1}` is `1.0f64`). A plain literal next to a `u8` or `u64`
+  assignment take `i64`, `u64`, `u8`, `f64` or `f32` (`[f64] h{1}` is `1.0f64`, `take32(1)` for an `[f32]`
+  parameter passes `1.0f32`). A plain literal next to a `u8` or `u64`
   operand of a builtin comparison or arithmetic operator (`bytes.byteAt(i) == 110`, `n + 1` for a `u64`) takes the
-  operand's type. A value that does not fit (`== 300` against a `u8`, `-1` as a `u64`, an integer an `f64` cannot
+  operand's type. A value that does not fit (`== 300` against a `u8`, `-1` as a `u64`, an integer an `f64` or `f32` cannot
   hold exactly) is a diagnostic (`integer literal 300 does not fit u8`). Where overloads disagree about the
   expected type the literal stays `i32`. Only literals adapt: a typed value never converts implicitly (`convert<T>`
   is still required). An explicit suffix keeps its type: `[i64] x{5i32}` is a type mismatch, only a literal written

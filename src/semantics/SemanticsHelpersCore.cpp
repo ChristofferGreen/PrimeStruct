@@ -913,6 +913,10 @@ bool isSoftwareNumericParamCompatible(ReturnKind expectedKind, ReturnKind actual
     return isSoftwareIntegerKind(actualKind);
   case ReturnKind::Float32:
   case ReturnKind::Float64:
+    // An integer or bool value converts to a float only through `convert<T>(...)`; a plain literal is retyped by
+    // its expected type before validation.
+    return actualKind == ReturnKind::Float32 || actualKind == ReturnKind::Float64 ||
+           actualKind == ReturnKind::Decimal;
   case ReturnKind::Decimal:
     return isSoftwareDecimalKind(actualKind);
   case ReturnKind::Complex:

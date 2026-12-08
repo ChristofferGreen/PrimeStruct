@@ -11,9 +11,11 @@ namespace primec {
 namespace {
 
 constexpr int64_t MaxExactFloatInteger = int64_t{1} << 53;
+constexpr int64_t MaxExactFloat32Integer = int64_t{1} << 24;
 
 bool isLiteralTarget(const std::string &typeName) {
-  return typeName == "i64" || typeName == "u64" || typeName == "u8" || typeName == "f64";
+  return typeName == "i64" || typeName == "u64" || typeName == "u8" || typeName == "f64" ||
+         typeName == "f32";
 }
 
 bool isBuiltinBinaryOperator(const Expr &expr) {
@@ -117,18 +119,15 @@ bool retypeIntegerLiteral(Expr &literal, const std::string &typeName, std::strin
     literal.wideLiteral = Expr::WideLiteral::None;
     return true;
   }
-  if (typeName == "f64") {
-    if (beyondI64) {
-      error = "integer literal " + text + " is not exactly representable as f64";
-      return false;
-    }
-    if (value > MaxExactFloatInteger || value < -MaxExactFloatInteger) {
-      error = "integer literal " + text + " is not exactly representable as f64";
+  if (typeName == "f64" || typeName == "f32") {
+    const int64_t exactLimit = typeName == "f64" ? MaxExactFloatInteger : MaxExactFloat32Integer;
+    if (beyondI64 || value > exactLimit || value < -exactLimit) {
+      error = "integer literal " + text + " is not exactly representable as " + typeName;
       return false;
     }
     literal.setKind(Expr::Kind::FloatLiteral);
     literal.setFloatValue(text + ".0");
-    literal.floatWidth = 64;
+    literal.floatWidth = typeName == "f64" ? 64 : 32;
     literal.intWidth = 32;
     literal.wideLiteral = Expr::WideLiteral::None;
     return true;

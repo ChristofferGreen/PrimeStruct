@@ -207,7 +207,6 @@ of sync with them.
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 | TODO-6932 | A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper | ready | map-reference-reads |
 | TODO-6933 | A typed scalar argument of another width or float precision passes a user parameter | ready | float-widening |
-| TODO-6972 | A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted | ready | float-widening |
 | TODO-6973 | A struct field given a value of another numeric type fails only in VM lowering | ready | float-widening |
 | TODO-6974 | An `f64` and an `f32` operand of a builtin operator fail only in VM lowering | ready | float-widening |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
@@ -840,21 +839,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: scalar kind checks of user-defined call arguments; no change to literal typing. Whether `f32` widens to `f64` is TODO-6937.
   - repro: `[i64 effects(none)] wide([i64] v) { return(v) }` `[int effects(none)] main() { [i32] a{1}  [i64] y{wide(a)}  return(0) }` with `primevm`: exits 0. Same with `[f32 effects(none)] half([f32] v) { return(v) }` and `[f64] a{0.1}  [f32] y{half(a)}`.
-  - notes: the kind check is reached; `isSoftwareNumericParamCompatible` (src/semantics/SemanticsHelpersCore.cpp) accepts every integer kind and `bool` for an integer or float parameter before it. Since TODO-6937 the `half(a)` form (a float of the other width) is rejected; the integer widths remain, and TODO-6972 is the same check for integer and bool values at float parameters.
-
-- [~] TODO-6972: A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a78f088b09467b932), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Language core (conversions; found with TODO-6937)
-  - parallel_track: float-widening
-  - scope: `isSoftwareNumericParamCompatible` (src/semantics/SemanticsHelpersCore.cpp) lets every integer kind and `bool` through for an `f32`/`f64` parameter, as it does for the software `decimal`, so `take(1i32)` and `take(true)` for `[f64] v` compile, and the lowering passes the bits unconverted: `take(1i32) == 1.0f64` is false, and `take32(1)` for an `[f32]` parameter is not `1.0f32`. TODO-6937 rejects only the other float width; TODO-6933 (another integer width or a narrowing float at a user parameter) is the same check. Reject the non-float scalars at a float parameter (as `[i64]` rejects `f32`), keeping plain literals, which the expected-type rule retypes, and the software `decimal`/`complex` parameters.
-  - acceptance:
-    - the repro is `argument type mismatch for /take parameter v: expected f64 got i32`; `take(1)` still compiles and passes 1.0
-    - a semantics test pins the integer, bool and plain-literal forms; full release gate green
-  - stop_rule: scalar arguments at `f32`/`f64` parameters; integer parameters keep their current widening.
-  - repro: `[f64 effects(none)] take([f64] v) { return(v) }  [int effects(none)] main() { [f64] y{take(1i32)}  if(y == 1.0f64) { return(3) }  return(4) }` with `primevm`: exits 4.
+  - notes: the kind check is reached; `isSoftwareNumericParamCompatible` (src/semantics/SemanticsHelpersCore.cpp) accepts every integer kind and `bool` for an integer or float parameter before it. The `half(a)` form (a float of the other width) and integer or bool values at float parameters are rejected now; the integer widths at integer parameters remain.
 
 - [~] TODO-6973: A struct field given a value of another numeric type fails only in VM lowering
   - owner: ai

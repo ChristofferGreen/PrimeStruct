@@ -194,6 +194,13 @@ addPrimeStructManagedDoctestSuite(
 )
 
 addPrimeStructManagedDoctestSuite(
+  "primestruct.semantics.bindings.float_conversions"
+  ${PrimeStructManagedSemanticsCommon}
+  TOTAL_CASES 3
+  SHARD_PREFIX "bindings_float_conversions"
+)
+
+addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.bindings.control_flow"
   ${PrimeStructManagedSemanticsCommon}
   TOTAL_CASES 45

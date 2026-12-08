@@ -588,6 +588,7 @@ add_executable(PrimeStruct_semantics_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/bindings/test_semantics_bindings_assignments.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/bindings/test_semantics_bindings_core.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/bindings/test_semantics_bindings_core_transforms.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/semantics/bindings/test_semantics_bindings_float_conversions.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/bindings/test_semantics_bindings_control_flow.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/bindings/test_semantics_bindings_control_flow_borrowing.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/bindings/test_semantics_bindings_pointers.cpp

@@ -7,7 +7,7 @@
 
 namespace primec {
 
-// A plain integer literal takes the type a declared site expects of it: `i64`, `u64`, `u8` or `f64`
+// A plain integer literal takes the type a declared site expects of it: `i64`, `u64`, `u8`, `f64` or `f32`
 // (docs/spec/literals-and-composite-construction.md, Expected-type literals). A plain literal reads as `i32`, so
 // this runs at the sites `rewriteExpectedTypeSites` finds (a binding initializer, a return value, a call or
 // constructor argument, an assignment) and retypes the literal in place when its value fits the target. A value that
@@ -27,7 +27,7 @@ public:
 // Whether `expr` is a literal written without a width of its own (an `i32` literal): the only literal that adapts.
 bool isAdaptableIntegerLiteral(const Expr &expr);
 
-// Retypes the `i32` literal `literal` as `typeName` (`i64`, `u64`, `u8` or `f64`). Returns false with `error` set when
+// Retypes the `i32` literal `literal` as `typeName` (`i64`, `u64`, `u8`, `f64` or `f32`). Returns false with `error` set when
 // the value does not fit.
 bool retypeIntegerLiteral(Expr &literal, const std::string &typeName, std::string &error);
 

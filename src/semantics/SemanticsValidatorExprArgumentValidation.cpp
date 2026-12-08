@@ -723,11 +723,16 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
           "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
               ": expected " + typeNameForReturnKind(expectedKind) + " got bool");
     }
-    // A float of the other width converts only explicitly, in either direction.
-    const bool floatWidthMismatch =
-        (expectedKind == ReturnKind::Float32 && actualKind == ReturnKind::Float64) ||
-        (expectedKind == ReturnKind::Float64 && actualKind == ReturnKind::Float32);
-    if (floatWidthMismatch) {
+    // A float of the other width, an integer or a bool converts to a float parameter only explicitly.
+    const bool floatParam =
+        expectedKind == ReturnKind::Float32 || expectedKind == ReturnKind::Float64;
+    const bool needsFloatConvert =
+        floatParam && actualKind != expectedKind &&
+        (actualKind == ReturnKind::Float32 || actualKind == ReturnKind::Float64 ||
+         actualKind == ReturnKind::Int || actualKind == ReturnKind::Int64 ||
+         actualKind == ReturnKind::UInt64 || actualKind == ReturnKind::UInt8 ||
+         actualKind == ReturnKind::Bool || actualKind == ReturnKind::Integer);
+    if (needsFloatConvert) {
       return failArgumentValidation(arg,
                                     "argument type mismatch for " + diagnosticResolved +
                                         " parameter " + param.name + ": expected " +
