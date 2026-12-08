@@ -183,7 +183,17 @@ bool resolveFieldBindingTarget(const Expr &target,
     receiverStructPath = semantics::normalizeBindingTypeName(receiverBase);
   }
   if (!receiverStructPath.empty() && receiverStructPath.front() != '/') {
-    receiverStructPath = semantics::resolveTypePath(receiverStructPath, receiver.namespacePrefix());
+    const std::string bareName = receiverStructPath;
+    receiverStructPath = semantics::resolveTypePath(bareName, receiver.namespacePrefix());
+    // A struct the program imports (`[ClientResponse] response` with `import /std/http/client/*`) is named by its
+    // import alias, not under the receiver's namespace.
+    if (ctx.sourceDefs.count(receiverStructPath) == 0) {
+      if (const std::string imported = resolveStructLikeTypePathForTemplatedVectorFallback(
+              bareName, receiver.namespacePrefix(), ctx);
+          !imported.empty()) {
+        receiverStructPath = imported;
+      }
+    }
   }
   auto structIt = ctx.sourceDefs.find(receiverStructPath);
   if (structIt == ctx.sourceDefs.end() || !isStructDefinition(structIt->second)) {

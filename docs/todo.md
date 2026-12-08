@@ -184,7 +184,6 @@ of sync with them.
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
-| TODO-7088 | A string literal is not taken as a `StringView` argument on a view of an imported struct's field | ready | text-view-arguments |
 
 ### Ready Now
 
@@ -1137,16 +1136,3 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
-
-- [~] TODO-7088: A string literal is not taken as a `StringView` argument on a view of an imported struct's field
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Compiler bug found while doing TODO-6368 (ACME bad-nonce test)
-  - parallel_track: text-view-arguments
-  - scope: `client.accountUrl.view().endsWith("/account/1")` (and `startsWith`, `contains`) on a `String` field of the stdlib's `AcmeClient` fails in semantics with `argument type mismatch for /std/text/view/StringView/endsWith parameter suffix: expected /std/text/view/StringView`, where the same call on a local `String`, or on the `String` field of a struct the program defines, takes the literal. Copying the field into a local first (`[String] account{client.accountUrl}`) works, which tests/fixtures/http/acme_nonce.prime does.
-  - acceptance:
-    - the repro returns 1 on the VM; a semantics case pins a literal argument on a view of an imported struct's `String` field
-  - stop_rule: literal arguments to `StringView` parameters on that receiver shape; no other conversions.
-  - repro: `import /std/acme/*  import /std/acme/client/*  import /std/text/*  import /std/text/view/*  [unsafe int effects(heap_alloc)] main() { [AcmeClient mut] client{AcmeClient{}}  client.accountUrl = stringFrom("https://a/account/1")  if(client.accountUrl.view().endsWith("/account/1")) { return(1) }  return(0) }` with `primevm`: `Semantic error: argument type mismatch for /std/text/view/StringView/endsWith parameter suffix: expected /std/text/view/StringView`.

@@ -351,4 +351,44 @@ TEST_CASE("a string literal assigned to a String field needs heap_alloc") {
         std::string::npos);
 }
 
+// The receiver is a view of a `String` field of a struct the program imports by its short name.
+const std::string ImportedFieldViewHead = R"(
+import /std/http/*
+import /std/http/client/*
+import /std/text/*
+import /std/text/view/*
+
+[unsafe int effects(heap_alloc)]
+main() {
+  [ClientResponse mut] response{ClientResponse{}}
+  response.body = stringFrom("https://a/account/1")
+)";
+
+TEST_CASE("a literal converts to a StringView argument on a view of an imported struct's field") {
+  const std::string source = ImportedFieldViewHead + R"(
+  if(response.body.view().endsWith("/account/1")) {
+    return(1)
+  }
+  return(0)
+}
+)";
+  std::string error;
+  CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+}
+
+TEST_CASE("a non-text argument on a view of an imported struct's field is rejected") {
+  const std::string source = ImportedFieldViewHead + R"(
+  if(response.body.view().endsWith(5)) {
+    return(1)
+  }
+  return(0)
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK(error.find(
+            "argument type mismatch for /std/text/view/StringView/endsWith parameter suffix") !=
+        std::string::npos);
+}
+
 TEST_SUITE_END();

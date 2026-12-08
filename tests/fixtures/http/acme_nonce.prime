@@ -30,8 +30,7 @@ main() {
     if(registered != 0) {
       return(3)
     }
-    [String] account{client.accountUrl}
-    if(!account.view().endsWith("/account/1")) {
+    if(!client.accountUrl.view().endsWith("/account/1")) {
       return(4)
     }
     return(0)
@@ -39,8 +38,7 @@ main() {
   if(registered != acmeAccountFailedCode()) {
     return(5)
   }
-  [String] problem{client.problem}
-  if(!problem.view().contains("badNonce")) {
+  if(!client.problem.view().contains("badNonce")) {
     return(6)
   }
   return(0)
