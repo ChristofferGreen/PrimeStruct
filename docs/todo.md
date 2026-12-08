@@ -146,7 +146,7 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
-| TODO-7053 | With the collections import a bare `at(m, k)` ignores a user root `at` taking the map | blocked | map-reference-reads |
+| TODO-7053 | With the collections import a bare `at(m, k)` ignores a user root `at` taking the map | ready | map-reference-reads |
 | TODO-7058 | A program's own root `/at` takes over the stdlib's explicit `/at` element reads | ready | map-reference-reads |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -687,10 +687,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
 
-- [ ] TODO-7053: With the collections import a bare `at(m, k)` ignores a user root `at` taking the map
+- [~] TODO-7053: With the collections import a bare `at(m, k)` ignores a user root `at` taking the map
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7058
+  - status: ready
+  - claimed_by: lang-b (worktree-agent-a71099fb673a2d232), 2026-12-08
   - created_at: 2026-12-08
   - phase: Compiler bug found while doing TODO-6932 (map reads)
   - parallel_track: map-reference-reads
