@@ -9468,6 +9468,7 @@ Total: 12252 test cases across 718 files.
 - count reads a soa through a reference or a pointer
 - a Mutex of a map owns the table in a slot
 - a Mutex of a soa hands its body a reference the soa helpers take
+- a soa field owns its column and frees it with its struct
 
 ### test_program_matrix_user_at_sources.cpp
 
@@ -9868,7 +9869,7 @@ Total: 12252 test cases across 718 files.
 - lock misuse faults in threads mode as it does on the default schedule
 - 32-bit and 64-bit atomics answer as they do on the default schedule
 
-## semantics/bindings (331 tests, 9 files)
+## semantics/bindings (332 tests, 9 files)
 
 ### test_semantics_bindings_assignments.cpp
 
@@ -9921,6 +9922,7 @@ Total: 12252 test cases across 718 files.
 - a mut vector binding or assign from a vector place requires heap_alloc
 - a definition with a copy vector or array parameter requires heap_alloc
 - vector copies with heap_alloc declared and vector views need no more
+- a soa field rejects a soa of another element type
 
 ### test_semantics_bindings_control_flow.cpp
 

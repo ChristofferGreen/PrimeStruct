@@ -154,13 +154,11 @@ bool resolveSpecializedExperimentalSoaVectorStructPathFromTypeText(
 
 std::string resolveSoaVectorFieldStructPath(const std::string &typeName,
                                             const std::string &typeTemplateArg) {
-  if (!isBuiltinSoaVectorTypeName(typeName)) {
-    std::string specializedStructPath;
-    if (resolveSpecializedExperimentalSoaVectorStructPathFromTypeText(
-            buildTemplatedTypeName(typeName, typeTemplateArg),
-            specializedStructPath)) {
-      return specializedStructPath;
-    }
+  std::string specializedStructPath;
+  if (!typeTemplateArg.empty() &&
+      resolveSpecializedExperimentalSoaVectorStructPathFromTypeText(
+          buildTemplatedTypeName(typeName, typeTemplateArg), specializedStructPath)) {
+    return specializedStructPath;
   }
   return normalizeVectorStructPath(typeName);
 }
@@ -348,6 +346,25 @@ bool resolveStructSlotLayoutFromDefinitionFields(
   StructSlotLayoutInfo layout;
   layout.structPath = structPath;
   int32_t offset = 1;
+  // A `soa<T>` field holds the whole stdlib soa record inline (the record header and its column), so the struct's
+  // copy and destroy run the record's helpers and free the column with the struct.
+  auto resolveSoaFieldLayout = [&](const std::string &soaPath, StructSlotFieldInfo &fieldInfo) {
+    StructSlotLayoutInfo soaLayout;
+    if (!resolveStructSlotLayoutFromDefinitionFields(soaPath,
+                                                     collectStructLayoutFields,
+                                                     resolveDefinitionNamespacePrefix,
+                                                     resolveStructTypeName,
+                                                     valueKindFromTypeName,
+                                                     layoutCache,
+                                                     layoutStack,
+                                                     soaLayout,
+                                                     error)) {
+      return false;
+    }
+    fieldInfo.structPath = soaLayout.structPath.empty() ? soaPath : soaLayout.structPath;
+    fieldInfo.slotCount = soaLayout.totalSlots;
+    return true;
+  };
   layout.fields.reserve(fields.size());
   for (const auto &field : fields) {
     if (field.isStatic) {
@@ -433,8 +450,11 @@ bool resolveStructSlotLayoutFromDefinitionFields(
         resolveBuiltinVectorFieldElement(
             binding.typeTemplateArg, namespacePrefix, resolveStructTypeName, info);
       } else if (normalizeCollectionBindingTypeName(binding.typeName) == "soa") {
-        info.structPath = resolveSoaVectorFieldStructPath(binding.typeName, binding.typeTemplateArg);
-        info.slotCount = 5;
+        if (!resolveSoaFieldLayout(
+                resolveSoaVectorFieldStructPath(binding.typeName, binding.typeTemplateArg), info)) {
+          layoutStack.erase(structPath);
+          return false;
+        }
       } else if (normalizeCollectionBindingTypeName(binding.typeName) == "Result") {
         std::vector<std::string> args;
         if (!splitTemplateArgs(binding.typeTemplateArg, args) || (args.size() != 1 && args.size() != 2)) {
@@ -484,8 +504,11 @@ bool resolveStructSlotLayoutFromDefinitionFields(
       }
       if (splitTemplateTypeName(binding.typeName, inlineTemplateBase, inlineTemplateArg) &&
           normalizeCollectionBindingTypeName(inlineTemplateBase) == "soa") {
-        info.structPath = resolveSoaVectorFieldStructPath(inlineTemplateBase, inlineTemplateArg);
-        info.slotCount = 3;
+        if (!resolveSoaFieldLayout(
+                resolveSoaVectorFieldStructPath(inlineTemplateBase, inlineTemplateArg), info)) {
+          layoutStack.erase(structPath);
+          return false;
+        }
         layout.fields.push_back(info);
         offset += info.slotCount;
         continue;

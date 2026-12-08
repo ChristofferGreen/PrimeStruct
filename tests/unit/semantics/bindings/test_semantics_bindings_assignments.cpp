@@ -1334,4 +1334,39 @@ main() {
   CHECK(error.empty());
 }
 
+// A `soa<T>` field takes only a soa of its own element type.
+TEST_CASE("a soa field rejects a soa of another element type") {
+  std::string error;
+  CHECK_FALSE(validateProgram(R"(
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0}
+}
+
+[reflect struct]
+Other() {
+  [i32] y{0}
+}
+
+[struct]
+Cloud() {
+  [soa<Particle> mut] items{soa<Particle>{}}
+}
+
+[effects(heap_alloc)]
+main() {
+  [soa<Other> mut] others{soa<Other>{}}
+  [Cloud] cloud{Cloud{others}}
+  return(count(cloud.items))
+}
+)",
+                              "/main",
+                              error));
+  CHECK(error.find("argument type mismatch for /Cloud parameter items: expected soa<Particle> got "
+                   "soa<Other>") != std::string::npos);
+}
+
 TEST_SUITE_END();

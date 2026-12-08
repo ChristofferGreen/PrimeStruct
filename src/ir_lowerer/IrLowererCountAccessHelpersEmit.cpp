@@ -66,6 +66,28 @@ const LocalInfo *soaRecordAddressLocal(const Expr &target, const LocalMap &local
   return it != locals.end() && isSoaRecordAddressLocal(it->second) ? &it->second : nullptr;
 }
 
+// Whether the field access `target` reads a `soa<T>` field, by the type the semantic product publishes for it.
+bool isSoaFieldAccess(const Expr &target,
+                      const SemanticProgram *semanticProgram,
+                      const SemanticProductIndex *semanticIndex) {
+  if (semanticProgram == nullptr || semanticIndex == nullptr) {
+    return false;
+  }
+  const SemanticProgramQueryFact *fact =
+      findSemanticProductQueryFact(semanticProgram, *semanticIndex, target);
+  if (fact == nullptr) {
+    return false;
+  }
+  std::string typeText = fact->queryTypeTextId != InvalidSymbolId
+                             ? std::string(semanticProgramResolveCallTargetString(
+                                   *semanticProgram, fact->queryTypeTextId))
+                             : fact->queryTypeText;
+  std::string base;
+  std::string argText;
+  return splitTemplateTypeName(trimTemplateTypeText(typeText), base, argText) &&
+         normalizeCollectionBindingTypeName(trimTemplateTypeText(base)) == "soa";
+}
+
 } // namespace
 
 CountAccessCallEmitResult tryEmitCountAccessCall(
@@ -379,10 +401,13 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     if (!emitDynamicVectorHeaderBase(target)) {
       return false;
     }
-    // A Vector field lowers to the address of its inline record, whose count is at slot 1.
+    // A Vector field lowers to the address of its inline record, whose count is at slot 1; a soa field's record
+    // keeps the column's count at slot 2 (after the record header and the column header).
     if ((target.kind() == Expr::Kind::Call && target.isFieldAccess) ||
         isDereferencedVectorRecordTarget(target)) {
-      emitInstruction(IrOpcode::PushI64, IrSlotBytes);
+      const bool soaField =
+          target.isFieldAccess && isSoaFieldAccess(target, semanticProgram, semanticIndex);
+      emitInstruction(IrOpcode::PushI64, (soaField ? 2ull : 1ull) * IrSlotBytes);
       emitInstruction(IrOpcode::AddI64, 0);
     }
     emitInstruction(IrOpcode::LoadIndirect, 0);

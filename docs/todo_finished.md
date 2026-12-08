@@ -3130,6 +3130,7 @@ are left unarchived.
 | TODO-7024 | Indexing a `vector<T>` parameter needs `import /std/collections/*` where a local does not | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7026 | The StepByStep build beat misses the CPU time of clang's `-cc1` child | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7038 | A range `for` does not check its element type against the collection's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7031 | A `soa<T>` field of a struct counts wrong and leaks its column | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 
 <!-- INDEX-END -->
 

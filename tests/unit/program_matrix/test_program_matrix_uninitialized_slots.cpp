@@ -792,4 +792,75 @@ main() {
   runSlotProgram("mutex_of_soa_slot", source, "3 12 0h", false);
 }
 
+// A `soa<T>` field holds the whole stdlib soa record inline: `count` reads the column's count, a copy of the struct
+// (a binding, a `vector<Cloud>` element) gets a column of its own, and destroying the struct frees its column, so
+// the heap is back at its start.
+TEST_CASE("a soa field owns its column and frees it with its struct") {
+  const std::string source = R"(
+import /std/text/*
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0}
+}
+
+[struct]
+Cloud() {
+  [soa<Particle> mut] items{soa<Particle>{}}
+}
+
+[effects(heap_alloc), soa<Particle>]
+make_particles([i32] base, [i32] amount) {
+  [soa<Particle> mut] out{soa<Particle>{}}
+  for([i32 mut] i{0}; i < amount; ++i) {
+    out.push(Particle{base + i})
+  }
+  return(out)
+}
+
+[effects(heap_alloc), Cloud]
+make_cloud([i32] amount) {
+  return(Cloud{make_particles(1, amount)})
+}
+
+[effects(heap_alloc)]
+use_field() {
+  [Cloud] cloud{Cloud{make_particles(7, 2)}}
+  return(count(cloud.items))
+}
+
+[effects(heap_alloc)]
+copies() {
+  [Cloud] first{make_cloud(3)}
+  [Cloud mut] second{first}
+  [Cloud] third{second}
+  second = make_cloud(1)
+  [vector<Cloud> mut] clouds{vector<Cloud>{}}
+  clouds.push(third)
+  clouds.push(Cloud{make_particles(2, 4)})
+  return(count(first.items) * 1000 + count(second.items) * 100 + count(clouds[0].items) * 10 +
+         count(clouds[1].items))
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [i32] start{heapLiveBlocks()}
+  print_line(use_field())
+  print_line(heapLiveBlocks() - start)
+  print_line(copies())
+  print_line(heapLiveBlocks() - start)
+  if(true) {
+    [Cloud] empty{Cloud{}}
+    print_line(count(empty.items))
+  }
+  print_line(heapLiveBlocks() - start)
+  return(0)
+}
+)";
+  // The Wasm emitter has no soa columns.
+  runSlotProgram("soa_struct_field", source, "2 0h 3134 0h 0 0h", false);
+}
+
 TEST_SUITE_END();
