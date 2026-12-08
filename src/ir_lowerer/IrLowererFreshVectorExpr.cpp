@@ -93,4 +93,35 @@ bool isFreshBuiltinVectorExpr(const Expr &expr,
          inferredVectorResults->count(callee->fullPath) != 0;
 }
 
+bool isFreshSoaVectorExpr(const Expr &expr,
+                          const std::function<const Definition *(const Expr &)> &resolveCallee) {
+  if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess) {
+    return false;
+  }
+  // `take(storage)` moves the soa out of uninitialized storage.
+  if (!expr.isMethodCall && isSimpleCallName(expr, "take") && expr.args().size() == 1) {
+    return true;
+  }
+  if (std::string collectionName; !expr.isMethodCall &&
+                                  getBuiltinCollectionName(expr, collectionName) &&
+                                  !isUserShadowedCollectionCall(expr, resolveCallee)) {
+    return collectionName == "soa";
+  }
+  const Definition *callee = resolveCallee ? resolveCallee(expr) : nullptr;
+  if (callee == nullptr) {
+    return false;
+  }
+  for (const auto &transform : callee->transforms) {
+    std::string base;
+    std::string argText;
+    if (transform.name == "return" && transform.templateArgs.size() == 1 &&
+        splitTemplateTypeName(
+            trimTemplateTypeText(transform.templateArgs.front()), base, argText)) {
+      const std::string name = normalizeCollectionBindingTypeName(trimTemplateTypeText(base));
+      return name == "soa" || name == collection_paths::kSoaVectorTypeName;
+    }
+  }
+  return false;
+}
+
 } // namespace primec::ir_lowerer

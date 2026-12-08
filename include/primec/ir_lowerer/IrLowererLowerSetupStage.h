@@ -7,6 +7,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "primec/ir_lowerer/IrLowererErrorLocator.h"
@@ -101,6 +102,11 @@ struct LowerSetupStageState {
     const Definition *sumDef = nullptr;
   };
   std::vector<DropEntry> dropEntries;
+  // Adds `entry` to `dropEntries` and to the innermost scope, which runs it when it ends.
+  void addScopeDrop(DropEntry entry) {
+    dropEntries.push_back(std::move(entry));
+    fileScopeStack.back().push_back(-static_cast<int32_t>(dropEntries.size()));
+  }
   // Drop entries (as stored in `fileScopeStack`) of hidden locals that live to the end of the statement
   // being lowered, and how many statements are being lowered around the current expression.
   std::vector<int32_t> statementTemporaryDrops;

@@ -557,6 +557,107 @@ main() {
   runSlotProgram("slot_of_soa", source, "2h 11 123 0h", false);
 }
 
+// A `soa<T>` local that makes a soa, or is handed one by a call, destroys it when its scope ends and so frees its
+// column once; a read-only view of it, a `soa<T>` parameter and a `Reference<soa<T>>` parameter free nothing, and a
+// discarded returned soa is destroyed at the end of its statement. A local, a parameter and the stdlib helpers name
+// the same record, so `count_ref` takes the `Reference` parameter.
+TEST_CASE("a soa local frees its column once when its scope ends") {
+  const std::string source = R"(
+import /std/text/*
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0}
+  [i32] y{0}
+}
+
+[effects(heap_alloc), soa<Particle>]
+make_particles([i32] base) {
+  [soa<Particle> mut] out{soa<Particle>{}}
+  out.push(Particle{base, 1})
+  out.push(Particle{base + 1, 2})
+  return(out)
+}
+
+[effects(none)]
+view_total([soa<Particle>] values) {
+  return(count(values) * 10)
+}
+
+[effects(none)]
+reference_count([Reference<soa<Particle>>] values) {
+  return(/std/collections/soa/count_ref<Particle>(values))
+}
+
+[effects(heap_alloc)]
+local_count() {
+  [soa<Particle> mut] out{soa<Particle>{}}
+  out.push(Particle{9, 9})
+  return(count(out))
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [i32] start{heapLiveBlocks()}
+  print_line(local_count() + local_count())
+  print_line(heapLiveBlocks() - start)
+  if(true) {
+    [soa<Particle> mut] got{make_particles(4)}
+    [soa<Particle>] view{got}
+    [Particle] second{got.get(1)}
+    print_line(view_total(got) + count(view) * 100 + second.x)
+    print_line(reference_count(location(got)))
+    print_line(heapLiveBlocks() - start)
+  }
+  print_line(heapLiveBlocks() - start)
+  repeat(3) {
+    make_particles(1)
+  }
+  print_line(heapLiveBlocks() - start)
+  return(0)
+}
+)";
+  // The Wasm emitter has no soa columns.
+  runSlotProgram("soa_local_scope_end", source, "2 0h 225 2 1h 0h 0h", false);
+}
+
+// The record of a `soa<T>` whose element is named inside a namespace is the same stdlib specialization the soa
+// helpers use, so the local's column is freed too.
+TEST_CASE("a soa of a namespaced element frees its column") {
+  const std::string source = R"(
+import /std/text/*
+import /std/collections/*
+import /std/collections/soa/*
+
+namespace geo {
+  [public reflect struct]
+  Point() {
+    [i32] x{0}
+  }
+
+  [public effects(heap_alloc)]
+  point_total([i32] first) {
+    [soa<Point> mut] points{soa<Point>{}}
+    points.push(Point{first})
+    points.push(Point{first + 1})
+    [Point] second{points.get(1)}
+    return(count(points) * 100 + second.x)
+  }
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [i32] start{heapLiveBlocks()}
+  print_line(/geo/point_total(5))
+  print_line(heapLiveBlocks() - start)
+  return(0)
+}
+)";
+  runSlotProgram("soa_namespaced_element", source, "206 0h", false);
+}
+
 // `Mutex<map<i32, i32>>` owns the table in a map slot: the handle's copies share it, and its last destroy frees both
 // buffers, the slot and the control cell.
 TEST_CASE("a Mutex of a map owns the table in a slot") {

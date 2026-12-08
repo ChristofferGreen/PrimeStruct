@@ -321,7 +321,11 @@
   of one body instead of repeating it at each one: docs/spec/vm-design.md, Shared exit paths). A builtin `vector<T>` local initialized by a constructor or a
   call returning a vector (its result type declared `vector<T>` or inferred from its `return`) owns it the same way: its elements are destroyed and its buffer freed when its scope ends,
   a `mut` binding initialized from another vector binding owns its copy the same way, and a read-only one is a view
-  and destroys nothing. A builtin `vector<T>` field of a struct (including a closure's by-value capture and the
+  and destroys nothing. A `soa<T>` local initialized by `soa<T>{}`, `take(slot)` or a call whose result type is
+  declared `soa<T>` owns it too: its column is destroyed when its scope ends, and a discarded call result of that
+  type is destroyed at the end of its statement; a binding of a soa place, a `soa<T>` parameter and a
+  `Reference<soa<T>>` are views. A local, a parameter and the stdlib soa helpers name one record for `soa<T>`, the
+  stdlib `SoaVector<T>` specialization, also for an element type named inside a namespace. A builtin `vector<T>` field of a struct (including a closure's by-value capture and the
   closure a `Function` box holds) owns its buffer too: destroying the struct destroys the field's elements and frees
   the buffer. A move hands the buffer over without a second owner, and a record that does not own its buffer (a view,
   a disarmed temporary) frees nothing. A struct field initialized

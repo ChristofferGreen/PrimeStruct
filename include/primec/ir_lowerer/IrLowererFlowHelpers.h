@@ -250,6 +250,10 @@ bool isStdlibVectorValueReaderPath(const std::string &path, size_t argCount);
 bool isFreshBuiltinVectorExpr(const Expr &expr,
                               const std::function<const Definition *(const Expr &)> &resolveCallee,
                               const InferredVectorResults *inferredVectorResults = nullptr);
+// Whether `expr` makes a fresh `soa<T>` nobody else owns: the soa constructor, `take` of a slot or a definition
+// returning a soa.
+bool isFreshSoaVectorExpr(const Expr &expr,
+                          const std::function<const Definition *(const Expr &)> &resolveCallee);
 // A callee resolver for calls and method calls: a method call resolves through the type of its
 // receiver in `locals`, any other call by name. The arguments must outlive the returned function.
 std::function<const Definition *(const Expr &)> makeCallOrMethodResolver(

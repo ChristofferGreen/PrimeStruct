@@ -3,6 +3,7 @@
 #include "primec/support/Hash.h"
 #include "primec/ir_lowerer/IrLowererHelpers.h"
 
+#include <algorithm>
 #include <cctype>
 #include <sstream>
 #include <string_view>
@@ -177,19 +178,76 @@ std::string specializedCollectionVectorRecordPathForElementType(
   return specializedPath.str();
 }
 
-std::string specializedExperimentalSoaVectorStructPathForElementType(
-    const std::string &elementTypeText) {
-  std::string normalized = elementTypeText;
-  while (!normalized.empty() &&
-         std::isspace(static_cast<unsigned char>(normalized.front()))) {
-    normalized.erase(normalized.begin());
+namespace {
+
+// Element type text without whitespace or a leading `/`, the key of a soa specialization.
+std::string soaElementKey(std::string_view text) {
+  std::string key;
+  key.reserve(text.size());
+  for (const char c : text) {
+    if (!std::isspace(static_cast<unsigned char>(c))) {
+      key.push_back(c);
+    }
   }
-  while (!normalized.empty() &&
-         std::isspace(static_cast<unsigned char>(normalized.back()))) {
-    normalized.pop_back();
+  if (!key.empty() && key.front() == '/') {
+    key.erase(key.begin());
   }
-  if (!normalized.empty() && normalized.front() == '/') {
-    normalized.erase(normalized.begin());
+  return key;
+}
+
+// (element key, struct path) of each `soa<T>` specialization of the program being lowered, sorted by key.
+thread_local std::vector<std::pair<std::string, std::string>> activeSoaVectorSpecializations;
+
+const std::string *findSoaVectorSpecialization(const std::string &key) {
+  const auto &entries = activeSoaVectorSpecializations;
+  const auto exact = std::lower_bound(
+      entries.begin(), entries.end(), key, [](const auto &entry, const std::string &value) {
+        return entry.first < value;
+      });
+  if (exact != entries.end() && exact->first == key) {
+    return &exact->second;
+  }
+  if (key.find('/') != std::string::npos) {
+    return nullptr;
+  }
+  const std::string *match = nullptr;
+  for (const auto &[entryKey, path] : entries) {
+    const size_t slash = entryKey.rfind('/');
+    if (slash != std::string::npos && entryKey.compare(slash + 1, std::string::npos, key) == 0) {
+      if (match != nullptr) {
+        return nullptr;
+      }
+      match = &path;
+    }
+  }
+  return match;
+}
+
+} // namespace
+
+ScopedSoaVectorSpecializations::ScopedSoaVectorSpecializations(const Program &program)
+    : previous_(std::move(activeSoaVectorSpecializations)) {
+  const std::string templatePath = collection_paths::memberPath(
+      collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName);
+  std::vector<std::pair<std::string, std::string>> entries;
+  for (const Definition &def : program.definitions) {
+    if (def.instanceOfTemplate == templatePath && def.instanceTemplateArgs.size() == 1) {
+      entries.emplace_back(soaElementKey(def.instanceTemplateArgs.front()), def.fullPath);
+    }
+  }
+  std::sort(entries.begin(), entries.end());
+  activeSoaVectorSpecializations = std::move(entries);
+}
+
+ScopedSoaVectorSpecializations::~ScopedSoaVectorSpecializations() {
+  activeSoaVectorSpecializations = std::move(previous_);
+}
+
+std::string
+specializedExperimentalSoaVectorStructPathForElementType(const std::string &elementTypeText) {
+  std::string normalized = soaElementKey(elementTypeText);
+  if (const std::string *specialization = findSoaVectorSpecialization(normalized)) {
+    return *specialization;
   }
   const uint64_t hash = nameHashSkippingWhitespace(normalized);
   std::ostringstream specializedPath;

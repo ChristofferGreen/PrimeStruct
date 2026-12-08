@@ -116,6 +116,14 @@
                      resolveDefinitionCall, resolveMethodCallDefinition, localsIn),
                  &setupStage.inferredVectorResults);
     };
+    // A `soa<T>` local owns its record when the initializer makes a fresh soa.
+    auto initializerMakesFreshSoa = [&](const LocalInfo &soaInfo, const Expr &initExpr) {
+      return soaInfo.isSoaVector && !soaInfo.structTypeName.empty() && !fileScopeStack.empty() &&
+             ir_lowerer::isFreshSoaVectorExpr(
+                 initExpr,
+                 ir_lowerer::makeCallOrMethodResolver(
+                     resolveDefinitionCall, resolveMethodCallDefinition, localsIn));
+    };
     auto extractDeclaredSumReturnDefinition = [&]() -> const Definition * {
       const std::string &definitionPath =
           activeInlineContext != nullptr ? activeInlineContext->defPath : function.name;

@@ -403,6 +403,23 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
           return mapPath;
         }
       }
+      // A definition returning a `soa<T>` by value: the discarded soa owns its column.
+      if (ir_lowerer::isFreshSoaVectorExpr(stmtExpr, [&](const Expr &callExpr) {
+            return callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)
+                                         : resolveDefinitionCall(callExpr);
+          })) {
+        if (std::string soaPath = inferStructExprPath(stmtExpr, locals);
+            !soaPath.empty() && ir_lowerer::structNeedsDestroyHelpers(
+                                    soaPath,
+                                    [&](const std::string &path) {
+                                      return ir_lowerer::findStackDestroyHelper(defMap, path);
+                                    },
+                                    [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
+                                      return resolveStructSlotLayout(path, layoutOut);
+                                    })) {
+          return soaPath;
+        }
+      }
     }
     if (stmtExpr.kind() != Expr::Kind::Call || stmtExpr.isBinding ||
         !ir_lowerer::isStructConstructorCallShape(stmtExpr)) {

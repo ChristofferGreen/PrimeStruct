@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "primec/ast/Ast.h"
@@ -23,8 +24,25 @@ std::string vectorPushAllocationFailedMessage();
 std::string vectorReserveAllocationFailedMessage();
 std::string specializedCollectionVectorRecordPathForElementType(
     const std::string &elementTypeText);
+// The struct path of `soa<T>` for the element type text `T`: the stdlib specialization of the program being lowered
+// (see ScopedSoaVectorSpecializations), else a path hashed from the text alone.
 std::string specializedExperimentalSoaVectorStructPathForElementType(
     const std::string &elementTypeText);
+
+// The `soa<T>` specializations of one program, installed for the duration of its lowering (lowerer-scoped, per
+// thread): a `soa<Particle>` local, parameter and field then name the record the stdlib helpers take and destroy.
+// The template arguments of a specialization are spelled as semantics resolved them (`Particle` at the root,
+// `/geo/Particle` for a `Particle` named inside `geo`); a bare name the lowerer sees without its namespace matches
+// the one specialization whose element leaf it is.
+struct ScopedSoaVectorSpecializations {
+  explicit ScopedSoaVectorSpecializations(const Program &program);
+  ~ScopedSoaVectorSpecializations();
+  ScopedSoaVectorSpecializations(const ScopedSoaVectorSpecializations &) = delete;
+  ScopedSoaVectorSpecializations &operator=(const ScopedSoaVectorSpecializations &) = delete;
+
+private:
+  std::vector<std::pair<std::string, std::string>> previous_;
+};
 
 bool isSimpleCallName(const Expr &expr, const char *nameToMatch);
 // TODO-5288: single shared implementation for this stage - see

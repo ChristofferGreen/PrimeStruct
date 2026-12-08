@@ -486,6 +486,12 @@
                                       function.instructions,
                                       allocTempLocal,
                                       setupStage);
+      // A `soa<T>` local that makes or is handed a soa of its own destroys it, freeing its column, at scope end.
+      if (initializerMakesFreshSoa(info, init)) {
+        info.dropFlagLocal = allocTempLocal();
+        ir_lowerer::emitSetI32Local(function.instructions, info.dropFlagLocal, 1);
+        setupStage.addScopeDrop({info.index, info.dropFlagLocal, info.structTypeName});
+      }
       // The element struct of a `vector<T>` binding, when `T` is a struct.
       std::string vectorElementStructPath;
       bool vectorElementTypeFound = false;

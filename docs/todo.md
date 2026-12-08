@@ -162,9 +162,10 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-6349 | A `soa<T>` local leaks its column buffer at scope end | ready | soa-lifecycle |
 | TODO-6350 | `count` of a `Reference<soa<T>>` reads the record header | ready | soa-lifecycle |
 | TODO-6351 | A `Reference<soa<T>>` parameter does not match the stdlib helpers' `SoaVector<T>` | ready | soa-lifecycle |
+| TODO-7026 | A `soa<T>` field of a struct counts wrong and leaks its column | ready | soa-lifecycle |
+| TODO-7027 | `get` on a second `soa<T>` element type resolves to the first one's specialization | ready | soa-lifecycle |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
@@ -938,21 +939,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [~] TODO-6349: A `soa<T>` local leaks its column buffer at scope end
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
-  - created_at: 2026-12-01
-  - phase: Value lifecycle (found with the map and soa slot leaf)
-  - parallel_track: soa-lifecycle
-  - scope: a `[soa<Particle> mut]` local that pushes at least once is not destroyed when its scope ends: its column buffer stays on the VM and `optexe` heap, once per call of the function. The lowerer names such a local's record `/std/collections/soa/SoaVector__t<hash of the raw element text>` (`specializedExperimentalSoaVectorStructPathForElementType`, which unit tests pin to `dd6edf08e597bb3d` for `Particle`), while the stdlib specialization is `SoaVector__t<hash of "type:Particle">` (`fc1e251518ef318d`). The raw-hash path resolves only through the layout fallback, whose column path has no destroy helper, so the scope-end drop finds nothing to run. The semantic product now publishes the real path for the fact of a `soa` slot (`collection_specializations`, `struct_path`), and a slot of a `soa<T>` reads it; publishing it for every `soa` fact made a call that passes a `soa` local to a `Reference<soa<T>>` parameter fail with a struct parameter type mismatch (the parameter keeps the raw-hash path), so the identities have to change together. Give a local, a parameter and a field the same path and run the column's `Destroy` once.
-  - acceptance:
-    - the repro below prints `0` after both calls on the VM and `optexe`
-    - a `soa<T>` field of a struct and a returned `soa<T>` free their column once; the unit tests that pin the raw-hash path are updated with the reason
-    - full release gate green
-  - stop_rule: the struct path of `soa<T>` locals, parameters and fields and their scope-end destroy; no change to the soa API.
-  - repro: `primec --emit=vm` of a program that imports `/std/text/*`, `/std/collections/*` and `/std/collections/soa/*`, declares `[reflect struct] Particle() { [i32] x{0i32} }` and a `[effects(heap_alloc), return<int>] use_local() { [soa<Particle> mut] out{soa<Particle>{}}  out.push(Particle{9i32})  return(count(out)) }`, and prints `heapLiveBlocks() - start` after `use_local()` in `main`: it prints 1 where 0 is expected.
-
 - [~] TODO-6350: `count` of a `Reference<soa<T>>` reads the record header
   - owner: ai
   - status: ready
@@ -981,6 +967,34 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the type identity of declared `Reference<soa<T>>` and `Pointer<soa<T>>` bindings.
   - repro: `primec --emit=vm` of a program with `cell{Mutex<soa<Particle>>{s}}` and `cell.locked([]([Reference<soa<Particle>>] values) { return(/std/collections/soa/count_ref<Particle>(values)) })`.
+
+- [ ] TODO-7026: A `soa<T>` field of a struct counts wrong and leaks its column
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Value lifecycle (split from TODO-6349, soa locals)
+  - parallel_track: soa-lifecycle
+  - scope: a struct field `[soa<Particle> mut] items{soa<Particle>{}}` is laid out as one slot (`/Cloud size=8 fields=1`) that holds the address of a `SoaVector<Particle>` record kept in the frame of the code that built it, not the record itself. `count(cloud.items)` reads the record header through the vector-field path (slot 1, the column header, 4) instead of the count (slot 2), destroying the struct never destroys the column, so its buffer leaks, and `cloud.items.push(...)` is an unknown call at semantic validation. A soa local frees its column since TODO-6349; the field should hold the record inline like a builtin `vector<T>` field and be destroyed with its struct.
+  - acceptance:
+    - the repro prints 2 and then 0 on the VM, `optexe` and native (native without the heap line)
+    - a struct with a soa field returned from a function and copied keeps one owner of each column (heap back to its start)
+    - full release gate green
+  - stop_rule: the layout, count and destroy of a `soa<T>` struct field.
+  - repro: `primec --emit=vm` of a program importing `/std/text/*`, `/std/collections/*` and `/std/collections/soa/*` with `[reflect struct] Particle() { [i32] x{0} }`, `[struct] Cloud() { [soa<Particle> mut] items{soa<Particle>{}} }`, `[effects(heap_alloc), soa<Particle>] make_particles([i32] base) { [soa<Particle> mut] out{soa<Particle>{}}  out.push(Particle{base})  out.push(Particle{base + 1})  return(out) }`, `[effects(heap_alloc)] use_field() { [Cloud] cloud{Cloud{make_particles(7)}}  return(count(cloud.items)) }` and a `main` that prints `use_field()` and `heapLiveBlocks() - start`: it prints 4 and 1.
+
+- [ ] TODO-7027: `get` on a second `soa<T>` element type resolves to the first one's specialization
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Value lifecycle (found with TODO-6349, soa locals)
+  - parallel_track: soa-lifecycle
+  - scope: with two soa element types in one program, `bs.get(0)` of a `soa<B>` fails semantic validation with `binding initializer type mismatch` when `as.get(0)` of a `soa<A>` comes first: the method call resolves to the `get` of the first specialization. One soa element type per program works. A `soa<T>` parameter's `get(values, 0)` fails the same way in some programs.
+  - acceptance:
+    - the repro returns 3 on the VM, `optexe` and native
+    - a semantics test with two soa element types covers `get`, `ref` and `count`; a negative test keeps a `[B] b{as.get(0)}` (the wrong element type) rejected
+    - full release gate green
+  - stop_rule: method resolution on soa values of different element types.
+  - repro: `primec --emit=vm` of a program importing `/std/collections/*` and `/std/collections/soa/*` with `[reflect struct] A() { [i32] x{0} }`, `[reflect struct] B() { [i32] y{0} }` and `[effects(heap_alloc)] main() { [soa<A> mut] as{soa<A>{}}  as.push(A{1})  [soa<B> mut] bs{soa<B>{}}  bs.push(B{2})  [A] a{as.get(0)}  [B] b{bs.get(0)}  return(a.x + b.y) }`: it fails with `binding initializer type mismatch` at `[B] b{bs.get(0)}`.
 
 - [ ] TODO-6082: `borrowed binding: v (root: v, sink: v)` names the sink
   - owner: ai
