@@ -743,9 +743,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the bare `at`/`at_unsafe` rewrite with a user-defined root helper; method spellings unchanged.
   - repro: `[return<int> effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }` and `[return<int>] main() { [map<i32, string>] values{map<i32, string>(1i32, "one"utf8)}  return(at(values, 1i32)) }` with `primevm`: `unknown call target: /std/collections/map/at`.
 
-- [ ] TODO-6933: A typed scalar argument of another width or float precision passes a user parameter
+- [~] TODO-6933: A typed scalar argument of another width or float precision passes a user parameter
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
   - created_at: 2026-12-07
   - phase: Compiler bug found while looking at TODO-6937 (conversions)
   - parallel_track: float-widening
