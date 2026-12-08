@@ -659,9 +659,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: visual/text pinyin chart, sandhi drills, and IME fix only; audio playback attaches later in TODO-6438/TODO-6446.
 
-- [ ] TODO-6961: Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard)
+- [~] TODO-6961: Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard)
   - owner: ai
   - status: ready
+  - claimed_by: sbs-b (worktree-agent-a22a9ca39176cf802), 2026-12-08
   - created_at: 2026-12-07
   - phase: HSK 1 tutor reliability & production quality
   - parallel_track: hsk1-tutor
