@@ -126,7 +126,17 @@ write_reading_cell([/std/html/Writer mut] page, [Course] course, [ReadingArtifac
     if(token.equalsText("|")) {
       return(n + 1)
     }
+    // A punctuation mark stays on the line of the token before it (TODO-7014).
+    [bool] glued{n + 1 < count && closing_punct(list_piece(words, " ", n + 1))}
+    if(glued) {
+      open_tag(page, "span", "nb")
+    }
     write_reading_token(page, course, piece, line, n, token, openSlot)
+    if(glued) {
+      ++n
+      write_reading_token(page, course, piece, line, n, list_piece(words, " ", n), openSlot)
+      page.endElement("span")
+    }
   }
   return(-1)
 }

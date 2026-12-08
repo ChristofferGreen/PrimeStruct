@@ -137,7 +137,6 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
-| TODO-7014 | Story lines on a phone start a new line with punctuation | ready | hsk1-tutor |
 | TODO-6984 | The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京) | ready | hsk1-tutor |
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
 | TODO-6993 | Index the O(N^2) lookups of the HSK 1 course validators so cold start validates in under 5 s | ready | hsk1-tutor |
@@ -586,17 +585,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a reviewer signs the tags off or lists corrections
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
-
-- [ ] TODO-7014: Story lines on a phone start a new line with punctuation
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-08
-  - phase: HSK 1 tutor story reader (found in the 375 px check of TODO-6968)
-  - parallel_track: hsk1-tutor
-  - scope: on `/story?group=greetings` at 375 px a line wraps between a tappable word and the punctuation after it, so `！` or `，` stands alone at the start of the next line (`请` / `！`). Each word and each punctuation mark is its own inline box, and a browser may break between two such boxes. Keep a punctuation mark on the line of the token before it (wrap the pair in one no-wrap span when the next token is punctuation) in `web_story.prime` and `web_reading.prime`.
-  - acceptance:
-    - at 375 px no line of `/story?group=greetings` or `/reading?id=hello-chat` starts with punctuation, and a tap still opens the popover on the right word
-  - stop_rule: line breaking before punctuation only.
 
 - [ ] TODO-6984: The slot grader refuses 去 before a name: 我去李明家 and a city name (去北京)
   - owner: ai

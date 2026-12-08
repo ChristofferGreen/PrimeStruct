@@ -20,6 +20,12 @@ list_has([StringView] list, [string] separator, [StringView] word) {
   return(false)
 }
 
+// Whether `token` is a punctuation mark that must not start a line (it stays with the token before it).
+[bool effects(none)]
+closing_punct([StringView] token) {
+  return(list_has(textOf("， 。 ！ ？ 、 ： ； ” ’ ） 》 …"), " ", token))
+}
+
 // How many non-empty pieces `list` has.
 [return<i32> effects(none)]
 list_count([StringView] list, [string] separator) {

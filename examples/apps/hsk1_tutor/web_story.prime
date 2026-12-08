@@ -150,8 +150,19 @@ write_story_text([/std/html/Writer mut] page, [Course] course, [Learner] learner
     if(group.story[line].speaker.count() > 0) {
       write_story_speaker(page, group.story[line].speaker.view())
     }
-    for([i32 mut] at{0}; at < list_count(group.story[line].words.view(), " "); ++at) {
+    [i32] count{list_count(group.story[line].words.view(), " ")}
+    for([i32 mut] at{0}; at < count; ++at) {
+      // A punctuation mark stays on the line of the token before it (TODO-7014).
+      [bool] glued{at + 1 < count && closing_punct(story_token(group, line, at + 1))}
+      if(glued) {
+        open_tag(page, "span", "nb")
+      }
       write_story_token(page, course, learner, group, line, at, story_token(group, line, at), day, openSlot)
+      if(glued) {
+        ++at
+        write_story_token(page, course, learner, group, line, at, story_token(group, line, at), day, openSlot)
+        page.endElement("span")
+      }
     }
     page.endElement("p")
   }
