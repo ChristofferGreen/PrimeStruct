@@ -1200,9 +1200,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the inferred result type of a returned vector field.
   - repro: `import /std/collections/*`, `[struct] Box() { [vector<i32> mut] items{vector<i32>{1, 2}} }`, `[effects(heap_alloc)] field_inferred([Box] b) { return(b.items) }`, `main` with `effects(heap_alloc, io_out)`: `[Box] b{Box{}}`, `return(field_inferred(b)[1])` with `primec --emit=vm` (fails with `return type mismatch: expected array`).
 
-- [ ] TODO-6422: A handler lambda cannot declare its own effects
+- [~] TODO-6422: A handler lambda cannot declare its own effects
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
   - created_at: 2026-12-03
   - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: web-handlers
