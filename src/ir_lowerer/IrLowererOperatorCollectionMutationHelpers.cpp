@@ -495,7 +495,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       }
       if (it->second.kind == LocalInfo::Kind::Vector && it->second.isSoaVector &&
           !it->second.structTypeName.empty() && context.emitOwnedStructAssign) {
-        // A `soa<T>` local holds the address of its `SoaVector<T>` record: the column it held is destroyed and the
+        // A `soa<T>` local holds the address of its stdlib soa record: the column it held is destroyed and the
         // new soa copied or taken over, as for a struct local.
         return emitAssignToRecordLocal(context,
                                        it->second.index,

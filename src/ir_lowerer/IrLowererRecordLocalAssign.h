@@ -1,7 +1,7 @@
 #pragma once
 
 // Assignment to a local that holds the address of a struct record: a struct value local, a struct `Reference`
-// local and a `soa<T>` local (whose record is the stdlib `SoaVector<T>`). The new value is copied (a place) or taken
+// local and a `soa<T>` local (whose record is the stdlib soa record). The new value is copied (a place) or taken
 // over (a temporary) into the record; with an owning local the value it held is destroyed first
 // (docs/spec/value-lifecycle.md, Copies).
 
