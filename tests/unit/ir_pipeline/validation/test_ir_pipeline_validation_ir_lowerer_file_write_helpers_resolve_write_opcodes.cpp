@@ -382,7 +382,7 @@ main() {
   REQUIRE(binding.isBinding);
   REQUIRE(binding.args().size() == 1);
   REQUIRE(binding.args().front().kind() == primec::Expr::Kind::Call);
-  CHECK(binding.args().front().name() == "/File/open_write");
+  CHECK(binding.args().front().name() == "/File/openWrite");
   CHECK(binding.args().front().templateArgs().empty());
   REQUIRE(binding.args().front().args().size() == 1);
   CHECK(binding.args().front().args().front().kind() == primec::Expr::Kind::StringLiteral);
