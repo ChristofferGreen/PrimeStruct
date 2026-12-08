@@ -1,0 +1,74 @@
+// File writes that a /std/http handler hands off so that no disk flush runs under the app's lock
+// (docs/spec/stdlib-reference.md, /std/http/writes). A `serveWorkers` handler that is not a view runs inside the app's
+// write lock, so a `writeFileAtomic` there makes every other request wait for the disk. The handler queues the write on
+// a `FileWriter` instead, and the writer's task writes each file with /std/os `writeFileAtomic`, one at a time, in the
+// order the writes were queued. Handlers queue under the write lock, one at a time, so two writes of one path land in
+// the order the handlers ran. Linking is that of /std/os.
+import /std/os/*
+import /std/sync/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace http {
+namespace writes {
+
+  // A queued write: the whole new contents of the file at `path`.
+  [public struct]
+  FileWrite() {
+    [public String] path{String{}}
+    [public String] data{String{}}
+  }
+
+  // The queue a handler hands its writes to. A copy shares the queue, so the app's state holds one and the task that
+  // runs `runFileWriter` another. `write` waits only while `capacity` writes are queued and not yet written.
+  [public struct]
+  FileWriter() {
+    [public i32] capacity{64}
+    [Channel<FileWrite>] jobs{Channel<FileWrite>{[capacity] capacity}}
+
+    // Queues `data` as the new contents of `path`. No disk I/O happens here.
+    [void effects(heap_alloc, channel)]
+    write([String] path, [String] data) {
+      this.jobs.send(FileWrite{[path] path, [data] data})
+    }
+
+    // Ends the queue: `runFileWriter` writes what is queued and returns. A later `write` faults.
+    [void effects(channel)]
+    close() {
+      this.jobs.close()
+    }
+  }
+
+  // Writes the queued files in order until the writer is closed and its queue is empty; returns how many writes
+  // failed. Each failure is logged to stderr as `cannot write <path>: error <code>` (`code` is the -100 - errno of
+  // `writeFileAtomic`). Run it on a task of its own: `[Task<i32>] saving{[spawn] runFileWriter(writer)}`, then
+  // `writer.close()` and `wait(saving)` when the server has returned.
+  [public i32 effects(heap_alloc, channel, file_write)]
+  runFileWriter([FileWriter] writer) {
+    [i32 mut] failures{0}
+    [bool mut] open{true}
+    while(open) {
+      pick(writer.jobs.receive()) {
+        none {
+          open = false
+        }
+        some(job) {
+          [i32] code{writeFileAtomic(job.path, job.data.view().bytes(), false)}
+          if(code != 0) {
+            failures = failures + 1
+            [String mut] line{stringFrom("cannot write ")}
+            line.appendString(job.path)
+            line.append(": error ")
+            line.appendI64(convert<i64>(code))
+            logLine(line)
+          }
+        }
+      }
+    }
+    return(failures)
+  }
+
+} // namespace writes
+} // namespace http
+} // namespace std

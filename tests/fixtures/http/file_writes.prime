@@ -1,0 +1,53 @@
+// /std/http/writes: writes queued under a write lock land after it, in the order they were queued, and a failed write
+// is counted and logged. Run from a scratch folder: it writes `writes_out/` there.
+import /std/http/writes/*
+import /std/os/*
+import /std/sync/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Journal() {
+  [FileWriter] writer{FileWriter{}}
+  [i32 mut] turns{0}
+}
+
+// What a handler does under the write lock: counts the turn and queues the file's new contents.
+[effects(heap_alloc, lock, channel)]
+record_turn([RwLock<Journal>] journal) {
+  [mut] answer{[]([Reference<Journal>] state) {
+    state.turns = state.turns + 1
+    [String mut] text{stringFrom("turn ")}
+    text.appendI64(convert<i64>(state.turns))
+    state.writer.write(stringFrom("writes_out/state.txt"), text)
+  }}
+  journal.write(answer)
+}
+
+[effects(heap_alloc, lock, channel)]
+record_turns([RwLock<Journal>] journal, [i32] count) {
+  for([i32 mut] n{0}; n < count; ++n) {
+    record_turn(journal)
+  }
+}
+
+[int effects(heap_alloc, io_out, io_err, file_read, file_write, task, lock, channel)]
+main() {
+  if(makeDirectories(stringFrom("writes_out")) != 0) {
+    return(2)
+  }
+  [FileWriter] writer{FileWriter{[capacity] 4}}
+  [Task<i32>] saving{[spawn] runFileWriter(writer)}
+  [RwLock<Journal>] journal{RwLock<Journal>{Journal{[writer] writer}}}
+  [Task<void>] left{[spawn] record_turns(journal, 40)}
+  [Task<void>] right{[spawn] record_turns(journal, 40)}
+  wait(left, right)
+  writer.write(stringFrom("writes_out/missing/state.txt"), stringFrom("lost"))
+  writer.close()
+  [i32] failures{wait(saving)}
+  [String mut] saved{String{}}
+  [i32] read{readFile(stringFrom("writes_out/state.txt"), saved, 1024)}
+  print_line(saved.view())
+  print_line(failures)
+  return(if(read >= 0, then() { 0 }, else() { 3 }))
+}

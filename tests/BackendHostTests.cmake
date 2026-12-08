@@ -9,6 +9,7 @@ add_executable(PrimeStruct_cpp_host_call_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_net.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_http.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_sessions.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_file_writes.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_json.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_outline_display.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_path.cpp
@@ -140,6 +141,17 @@ add_test(
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_sessions_optexe
                      PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
+
+# /std/http/writes: file writes queued under a lock (tests/unit/backend_host/test_file_writes.cpp). One case builds the
+# fixture with optexe and runs it, the other checks a compile error.
+primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+          "--test-suite=primestruct.backend.file_writes"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_file_writes
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_file_writes
+                     PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
 
 # /std/web: controls with click closures (tests/unit/backend_host/test_web.cpp); two of its cases build optexe programs.
 # (12 cases, 268 s in a loaded gate: shards of two.)

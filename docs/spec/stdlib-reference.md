@@ -1659,6 +1659,65 @@ Serve it with `serve(site_app())` (the program also imports `/std/http/server/*`
 first `GET /visit` answers `1` with a `Set-Cookie: sid=<32 hex digits>; Path=/; HttpOnly; SameSite=Lax` header, and
 the same request with `Cookie: sid=<that id>` answers `2`.
 
+### File writes after the lock (`/std/http/writes`)
+
+`import /std/http/writes/*` lets a handler hand a durable file write to a task of its own, so no disk flush runs while
+the handler holds the app's lock. A `serveWorkers` handler that is not a view runs inside the write lock, one at a time;
+`/std/os` `writeFileAtomic` flushes the file to disk, so a handler that calls it makes every other request wait for the
+disk. It needs the `/std/os` shim (an `optexe` program links stdlib/std/os/os_posix.cpp).
+
+- `FileWriter{}` (`FileWriter{[capacity] n}`, default 64): a queue of writes. A copy shares the queue, so the app's
+  state holds one and the writer's task another.
+  - `write(path, data)` (`heap_alloc`, `channel`): queues `data` as the whole new contents of the file at `path`. No disk
+    I/O happens; it waits only while `capacity` writes are queued and not yet written.
+  - `close()` (`channel`): ends the queue; what is queued is still written, and a later `write` faults.
+- `FileWrite`: a queued write, `path` and `data` (`String`).
+- `runFileWriter(writer) -> i32` (`heap_alloc`, `channel`, `file_write`): writes the queued files with `writeFileAtomic`,
+  one at a time and in the order they were queued, until the writer is closed and empty, and returns how many writes
+  failed. Each failure is logged to stderr as `cannot write <path>: error <code>` (`code` is the `-100 - errno` of
+  `writeFileAtomic`). Run it on a task: handlers queue under the write lock one at a time, so two writes of one path
+  land in the order the handlers ran.
+
+```prime
+import /std/http/writes/*
+import /std/os/*
+import /std/sync/*
+import /std/text/*
+
+[struct]
+Journal() {
+  [FileWriter] writer{FileWriter{}}
+  [i32 mut] turns{0}
+}
+
+[effects(heap_alloc, lock, channel)]
+record_turn([RwLock<Journal>] journal) {
+  [mut] answer{[]([Reference<Journal>] state) {
+    state.turns = state.turns + 1
+    [String mut] text{stringFrom("turn ")}
+    text.appendI64(convert<i64>(state.turns))
+    state.writer.write(stringFrom("journal.txt"), text)
+  }}
+  journal.write(answer)
+}
+
+[int effects(heap_alloc, file_write, task, lock, channel)]
+main() {
+  [FileWriter] writer{FileWriter{}}
+  [Task<i32>] saving{[spawn] runFileWriter(writer)}
+  [RwLock<Journal>] journal{RwLock<Journal>{Journal{[writer] writer}}}
+  record_turn(journal)
+  record_turn(journal)
+  writer.close()
+  return(wait(saving))
+}
+```
+
+In a server the `FileWriter` lives in the handler's state, `runFileWriter` is spawned before `serveWorkers` and the
+writer is closed and its task waited for when `serveWorkers` returns (tests/fixtures/http/file_writes.prime queues 80
+writes from two tasks under an `RwLock` write). Queueing needs the `channel` effect in the handler, which
+`serveWorkers` already requires of its caller.
+
 ### Shared state (`/std/sync`)
 
 `import /std/sync/*` provides `Atomic<i32>` and `Atomic<i64>`, `Mutex<T>`, `RwLock<T>` and `Channel<T>` (below); `/std/http/server`

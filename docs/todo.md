@@ -158,6 +158,8 @@ of sync with them.
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
 | TODO-7070 | Assigning to a `soa<T>` local is an unknown method | ready | soa-lifecycle |
+| TODO-7075 | A struct method with an omitted return type that calls a Channel method is an internal compiler error | ready | inferred-void-methods |
+| TODO-7076 | StepByStep saves learners through a `FileWriter` | ready | stepbystep-saves |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
@@ -585,27 +587,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [~] TODO-6982: Let a `serveWorkers` handler write a file after the write lock is released
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-af0ba72162014fe16), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: /std/http (split from TODO-6961)
-  - scope: a non-view handler of `serveWorkers` runs entirely inside the `RwLock` write lock, and `/std/os`
-    `writeFileAtomic` always `fsync`s, so StepByStep's `save_learner` (examples/apps/hsk1_tutor/main.prime) holds the
-    global write lock through a disk flush on every answer and every other learner waits. Add a stdlib way to finish
-    durable I/O outside the lock and in order per file: for example a `Response`/handler hook that runs a closure after
-    the write lock is released, or a /std/http writer task with a channel of (path, bytes) jobs that writes atomically in
-    arrival order. Then move `save_learner`'s write there (serialize under the lock, write after it).
-  - repro: start the app (`PORT=18876 DATA_DIR=... ./hsk1_tutor`), run two clients that POST `/save` in a loop; each
-    request holds the write lock for the `fsync` of `writeFileAtomic` (ps_os_write_file_atomic in
-    stdlib/std/os/os_posix.cpp), so GETs of other learners' session pages queue behind it.
-  - acceptance:
-    - a handler can hand a file write to run after the lock, in order per path, with its error reported back (logged)
-    - StepByStep saves through it and no `fsync` runs while the write lock is held; two saves of one learner never land
-      out of order
-  - stop_rule: the after-lock write mechanism and its use in save_learner; no change to what is saved.
-
 - [ ] TODO-7018: The StepByStep build and route CTest entries add about 700 s to a loaded gate
   - owner: ai
   - status: ready
@@ -854,6 +835,32 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the repro prints 5 and 0 on the VM and `optexe`, and 5 on native without the heap line
     - a soa local assigned from a place (another soa local) gets a column of its own; a semantics test keeps a soa of another element type rejected
   - stop_rule: assignment to a `soa<T>` local; no change to soa fields.
+
+- [ ] TODO-7075: A struct method with an omitted return type that calls a Channel method is an internal compiler error
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Semantics (found with TODO-6982)
+  - parallel_track: inferred-void-methods
+  - scope: a struct method whose return type is omitted and whose body ends in a void call on a `Channel` field (`[effects(channel)] close() { this.jobs.close() }`) passes semantics, but the lowerer stops with `internal compiler error (please report it): missing semantic-product callable result metadata: /Queue/close`. The same method with `[void effects(channel)]` compiles and runs. A definition that only holds such a struct as a field and runs a lambda under `RwLock.write` reports the same error for itself (`/record_turn`), so the error names the wrong definition too.
+  - repro: `primec --emit=vm` of `import /std/sync/*`, `[struct] Queue() { [Channel<i32>] jobs{Channel<i32>{[capacity] 4}} [effects(channel)] close() { this.jobs.close() } }` and `[int effects(heap_alloc, channel)] main() { [Queue] queue{Queue{}} queue.close() return(3) }`: `VM lowering error: internal compiler error ... /Queue/close` (origin/master the same); with `[void effects(channel)]` it returns 3.
+  - acceptance:
+    - the repro returns 3 on the VM and optexe with the return type omitted
+    - a semantics or lowering test pins it; a method whose omitted return type cannot be inferred still gets a diagnostic, not an internal error
+  - stop_rule: the result metadata of methods with an omitted void return; no change to Channel.
+
+- [ ] TODO-7076: StepByStep saves learners through a `FileWriter`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: /std/http (split from TODO-6982)
+  - parallel_track: stepbystep-saves
+  - scope: `/std/http/writes` (`FileWriter`, `runFileWriter`) lets a handler queue a file write under the `serveWorkers` write lock and have it written, in queue order, by a task of its own. StepByStep's `save_learner` (examples/apps/hsk1_tutor/main.prime) still calls `writeFileAtomic` under the lock, so every answer holds the global write lock through an `fsync`. Move the write to a `FileWriter` in `HskApp` (serialize under the lock, queue the text, spawn `runFileWriter` before `serveWorkers`, close and wait after). The revision bump and the "could not be saved" notice depend on the write's result today: decide how a queued write reports a failure to the learner (the writer logs it; a failure count or a per-path status the next page reads).
+  - repro: start the app (`PORT=18876 DATA_DIR=... ./hsk1_tutor`), run two clients that POST `/save` in a loop; each request holds the write lock for the `fsync` of `writeFileAtomic`, so GETs of other learners' session pages queue behind it.
+  - acceptance:
+    - no `fsync` runs while the write lock is held; two saves of one learner never land out of order
+    - a failed save is still reported to the learner on a later page
+  - stop_rule: save_learner's write path and the writer's lifetime in main; no change to what is saved.
 
 - [ ] TODO-6082: `borrowed binding: v (root: v, sink: v)` names the sink
   - owner: ai
