@@ -1136,6 +1136,26 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         instructions.push_back({IrOpcode::LoadIndirect, 0});
         return true;
       }
+      if (fieldStructPath == vectorBuiltinStructNormalizedPath() &&
+          fieldSlotCount == BuiltinVectorRecordSlots && context.emitOwnedStructAssign) {
+        // A builtin vector field owns its buffer: the lowerer copies a place and destroys the old vector.
+        if (!emitExpr(expr.args()[1], localsIn)) {
+          return false;
+        }
+        const int32_t srcPtrLocal = allocTempLocal();
+        instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+        if (!context.emitOwnedStructAssign(destPtrLocal,
+                                           srcPtrLocal,
+                                           fieldSlotCount,
+                                           std::string(BuiltinVectorFieldAssignPath) +
+                                               receiverStruct + "/" + target.name(),
+                                           expr.args()[1],
+                                           -1)) {
+          return false;
+        }
+        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal)});
+        return true;
+      }
       if (!fieldStructPath.empty()) {
         const Expr &rhsExpr = expr.args()[1];
         const std::string rhsStruct = inferStructExprPath(rhsExpr, localsIn);

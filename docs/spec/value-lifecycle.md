@@ -211,7 +211,10 @@
   Assigning the whole field (`bag.values = other`) gives it a buffer of its own: an
   array place on the right (a local, another field, the field itself) or a literal is copied, an owned returned
   buffer (`bag.values = dup_array(a)`) is taken over, and the buffer the field held is freed after the new one is
-  in place, so `bag.values = bag.values` stays valid. A struct temporary that is only read through a field
+  in place, so `bag.values = bag.values` stays valid. A builtin `vector<T>` field assigned a whole vector (`holder.items = loaded`,
+  also `this.items = loaded` in a `mut` method) works the same way: a vector place on the right is copied with its
+  elements' copy helpers, a fresh vector or `move(v)` is taken over, and the vector the field held is destroyed with
+  its elements after the new one is in place; a vector of another element type is a diagnostic. A struct temporary that is only read through a field
   (`Bag{}.values[0]`, `Bag{}.tag`, `make_bag().values.count()`) is destroyed like any temporary field-access
   receiver: after a scalar field is read, and at the end of the statement when the field is an `array<T>`, which
   stays a place inside the temporary while it is indexed or counted.

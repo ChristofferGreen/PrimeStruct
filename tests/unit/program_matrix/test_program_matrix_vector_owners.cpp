@@ -1782,4 +1782,61 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+TEST_CASE("assigning a vector place to a vector field gives the field a copy of its own") {
+  // `this.items = loaded` copies the elements (their String and vector fields too) and destroys the vector the
+  // field held; a temporary or a moved local is taken over, and `this.items = this.items` stays valid.
+  runVectorOwnerProgram("vector_field_assign_place",
+                        R"(
+[struct]
+Item() {
+  [String mut] name{String{}}
+  [vector<i32> mut] parts{vector<i32>{}}
+}
+
+[vector<Item> effects(heap_alloc)]
+load_items([i32] first) {
+  [vector<Item> mut] items{vector<Item>{}}
+  items.push(Item{[name] label(first), [parts] vector<i32>{first, 2}})
+  items.push(Item{[name] label(first + 1), [parts] vector<i32>{3}})
+  return(items)
+}
+
+[struct]
+Holder() {
+  [vector<Item> mut] items{vector<Item>{}}
+  [vector<i32> mut] numbers{vector<i32>{}}
+
+  [mut effects(heap_alloc, io_out)]
+  load([i32] first) {
+    [vector<Item>] loaded{load_items(first)}
+    this.items = loaded
+    this.items = loaded
+    return(first_byte(this.items[1].name) + this.items[0].parts[0] + loaded.count())
+  }
+
+  [mut effects(heap_alloc, io_out)]
+  keep() {
+    this.items = this.items
+    [vector<i32> mut] moved{make_values(7)}
+    this.numbers = move(moved)
+    return(this.items.count() + this.numbers[1])
+  }
+}
+)",
+                        R"(
+    [Holder mut] holder{Holder{}}
+    print_line(holder.load(1))
+    print_line(holder.load(3))
+    print_line(holder.keep())
+    print_line(first_byte(holder.items[0].name) + holder.items[1].parts.count())
+    [vector<i32>] numbers{make_values(4)}
+    holder.numbers = numbers
+    holder.numbers[0] = 9
+    print_line(numbers[0] + holder.numbers[0])
+    holder.items = load_items(5)
+    print_line(first_byte(holder.items[1].name))
+)",
+                        "53\n57\n10\n52\n13\n54\n");
+}
+
 TEST_SUITE_END();

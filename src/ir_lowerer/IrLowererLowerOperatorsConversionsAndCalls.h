@@ -125,6 +125,66 @@
                         slotCount,
                         elementsNeedLifecycle ? &elementHelpers : nullptr);
                   }
+                  if (const std::string_view vectorFieldPrefix =
+                          ir_lowerer::BuiltinVectorFieldAssignPath;
+                      structPath.rfind(vectorFieldPrefix, 0) == 0) {
+                    // A builtin vector field: its record is replaced where it is, as for a mutable borrow below.
+                    const std::string fieldPath = structPath.substr(vectorFieldPrefix.size());
+                    const size_t fieldSplit = fieldPath.find_last_of('/');
+                    StructSlotFieldInfo fieldInfo;
+                    if (fieldSplit == std::string::npos ||
+                        !resolveStructFieldSlot(fieldPath.substr(0, fieldSplit),
+                                                fieldPath.substr(fieldSplit + 1),
+                                                fieldInfo) ||
+                        !fieldInfo.builtinVectorElementKnown) {
+                      // An element type that is not known keeps sharing the buffer, as a struct copy does.
+                      return emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, slotCount);
+                    }
+                    const std::string &elementPath = fieldInfo.builtinVectorElementStructPath;
+                    LowerSetupStageState::DropEntry entry{destPtrLocal, -1, std::string{}};
+                    StructSlotLayoutInfo elementLayout;
+                    entry.builtinVectorElementSlots =
+                        !elementPath.empty() && resolveLayout(elementPath, elementLayout)
+                            ? std::max<int32_t>(1, elementLayout.totalSlots)
+                            : 1;
+                    entry.builtinVectorElementCopyPath = elementPath;
+                    if (!elementPath.empty() &&
+                        ir_lowerer::structNeedsDestroyHelpers(
+                            elementPath, findDestroyHelper, resolveLayout)) {
+                      entry.structPath = elementPath;
+                    }
+                    const int32_t newBaseLocal = nextLocal;
+                    nextLocal += slotCount;
+                    if (!emitStructCopySlots(newBaseLocal, srcPtrLocal, slotCount)) {
+                      return false;
+                    }
+                    const int32_t newPtrLocal = allocTempLocal();
+                    emitInstruction(IrOpcode::AddressOfLocal, static_cast<uint64_t>(newBaseLocal));
+                    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(newPtrLocal));
+                    // A temporary or a moved local is taken over; a place is copied first, so `this.items =
+                    // this.items` stays valid.
+                    if (!isSimpleCallName(rhsExpr, "move") &&
+                        !ir_lowerer::isFreshBuiltinVectorExpr(
+                            rhsExpr,
+                            ir_lowerer::makeCallOrMethodResolver(
+                                resolveDefinitionCall, resolveMethodCallDefinition, localsIn)) &&
+                        !ir_lowerer::emitBuiltinVectorCopyFromPtrs(newPtrLocal,
+                                                                   srcPtrLocal,
+                                                                   elementPath,
+                                                                   findCopyHelper,
+                                                                   resolveLayout,
+                                                                   allocTempLocal,
+                                                                   function.instructions,
+                                                                   localsIn,
+                                                                   emitInlineDefinitionCall,
+                                                                   error)) {
+                      return false;
+                    }
+                    if (!emitBuiltinVectorDrop(entry)) {
+                      return false;
+                    }
+                    return emitStructCopyFromPtrs(destPtrLocal, newPtrLocal, slotCount);
+                  }
                   if (structPath == ir_lowerer::BuiltinVectorAssignPath) {
                     // The target's element type comes from its binding; a vector whose element copy is not
                     // known is only repointed.

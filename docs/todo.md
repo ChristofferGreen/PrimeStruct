@@ -201,7 +201,6 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
-| TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 | TODO-6932 | A user-defined root `at` loses a bare `at(m, k)` call on a builtin map to the stdlib helper | ready | map-reference-reads |
 | TODO-6933 | A typed scalar argument of another width or float precision passes a user parameter | ready | float-widening |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
@@ -1556,17 +1555,4 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
-
-- [~] TODO-6880: Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`)
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a12f37867bed3914f), 2026-12-08
-  - created_at: 2026-12-06
-  - parallel_track: vm-structs
-  - scope: Assigning a returned `vector<T>` (where `T` is a struct containing owning `String` / nested `vector<...>` fields, such as `ws-manager`'s `Manifest`) into a `mut` field of another struct inside a `[mut]` method (`this.items = loaded`) succeeds for `.count()` but faults with `VM error: invalid indirect address in IR` (and invalid heap free on exit in `--emit=optexe`) when subsequently indexing `this.items[i].field`. The identical assignment to a local `[vector<T> mut]` variable and passing it to free functions succeeds cleanly.
-  - implementation_notes: Reproducer: define `[struct] Holder() { [vector<Item> mut] items{vector<Item>{}}; [mut] load() { pick(loadItems()) { ok(loaded) { this.items = loaded } ... }; logLine(this.items[0i32].name) } }` where `Item` contains `String` and nested `vector<...>` fields. Check struct-field assignment lowering for `vector<Struct>` (slot offset / shallow copy vs move / premature destruction of the `pick` payload buffer) in `src/ir_lowerer/` and `src/backend/` (`optcpp`).
-  - acceptance:
-    - minimal unit test reproducing `this.items = loaded` + `this.items[i].field` inside a `[mut]` struct method passes with 0 leaks on both `--emit=vm` and `--emit=optexe`
-    - repeated reassignment (`this.items = loaded1; this.items = loaded2`) destroys the previous buffer cleanly without double-free or dangling element pointers
-  - stop_rule: fix struct-field `vector<Struct>` reassignment ownership/lowering and add regression tests; do not refactor unrelated struct or array lowering paths.
 

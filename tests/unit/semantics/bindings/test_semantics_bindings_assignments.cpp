@@ -1072,4 +1072,28 @@ main() {
   }
 }
 
+TEST_CASE("assigning a vector of another element type to a vector field is a diagnostic") {
+  // A vector field takes a copy of a vector place of its own element type only.
+  const AssignDiagnostic found = firstAssignDiagnostic(R"(
+import /std/collections/*
+
+[struct]
+Holder() {
+  [vector<i32> mut] numbers{vector<i32>{}}
+}
+
+[effects(heap_alloc)]
+main() {
+  [Holder mut] holder{Holder{}}
+  [i64] four{4}
+  [vector<i64>] wide{vector<i64>{four}}
+  holder.numbers = wide
+  return(0)
+}
+)");
+  CHECK(found.message.find("assign value type mismatch: expected vector<i32>, got vector<i64>") ==
+        0);
+  CHECK(found.line == 14);
+}
+
 TEST_SUITE_END();

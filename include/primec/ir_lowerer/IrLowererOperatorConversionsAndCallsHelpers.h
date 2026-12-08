@@ -44,6 +44,10 @@ using EmitConversionsAndCallsStructCopyFromPtrsFn = std::function<bool(int32_t, 
 // is the local that holds the record pointer and the slot count is `BuiltinVectorRecordSlots`.
 inline constexpr const char *BuiltinVectorAssignPath = "<builtin vector record>";
 inline constexpr int32_t BuiltinVectorRecordSlots = 5;
+// With `BuiltinVectorFieldAssignPath` followed by `<struct path>/<field name>` the target is a builtin `vector<T>`
+// struct field: `destPtrLocal` holds the address of the field's record, which gets a copy of a place on the right (a
+// temporary is taken over) before the vector the field held is destroyed.
+inline constexpr const char *BuiltinVectorFieldAssignPath = "<builtin vector field>";
 // With `OwnedArrayFieldAssignPath` the target is an `array<T>` struct field: `destPtrLocal` holds the address of the
 // field slot, `srcPtrLocal` the new array and the slot count is the slot count of one element; the struct path is
 // `OwnedArrayFieldAssignPath` followed by the element struct's path (nothing for a scalar element).
