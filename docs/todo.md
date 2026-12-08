@@ -584,9 +584,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-6982: Let a `serveWorkers` handler write a file after the write lock is released
+- [~] TODO-6982: Let a `serveWorkers` handler write a file after the write lock is released
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-af0ba72162014fe16), 2026-12-08
   - created_at: 2026-12-08
   - phase: /std/http (split from TODO-6961)
   - scope: a non-view handler of `serveWorkers` runs entirely inside the `RwLock` write lock, and `/std/os`
