@@ -711,9 +711,11 @@ Linux and macOS:
 - `close(socket) -> i32`: 0 or a negative code.
 - `connectLoopback(port, timeoutMs) -> i32`: a client connection to 127.0.0.1, for tests and health checks.
 - `connectHost(host, port, timeoutMs) -> i32`: a client connection to a DNS name or an address literal (`host` is
-  `name.view().bytes()`). The name is resolved with the system resolver (`getaddrinfo`, which has no timeout of its own),
-  and each address, IPv4 and IPv6, is tried in turn within the one `timeoutMs`. Returns the socket,
-  `resolveFailedCode()` (-8) when the name does not resolve, or the code of the last address that failed.
+  `name.view().bytes()`). The name is resolved with the system resolver (`getaddrinfo`) on a helper thread, so the
+  lookup ends at the deadline (`timeoutCode()`) or at the stop signal of `/std/os` (`interruptedCode()`) even when the
+  resolver does not answer, and each address, IPv4 and IPv6, is tried in turn within the rest of the one `timeoutMs`.
+  An address literal needs no lookup. Returns the socket, `resolveFailedCode()` (-8) when the name does not resolve, or
+  the code of the last address that failed.
 - `wakePipe() -> WakePipe`: a pipe with which one thread wakes another that waits in `poll`. `WakePipe` has two
   descriptors, `reader` and `writer`, both non-blocking; when opening fails, `reader` is the negative code. The
   waiting thread marks `reader` in its `poll` interest beside its sockets. Close both ends with `close`.

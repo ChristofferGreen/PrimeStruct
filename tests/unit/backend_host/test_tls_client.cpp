@@ -439,4 +439,70 @@ TEST_CASE("the TLS client through optexe reports resolver, request and context e
   reportsErrorsWithoutServer(Backend::Optexe);
 }
 
+namespace {
+
+// A resolver for net_connect_host that answers only when the test lets it, standing in for one that does not answer.
+struct SilentResolver {
+  std::mutex mutex;
+  std::condition_variable changed;
+  bool released = false;
+  bool answered = false;
+  int calls = 0;
+};
+
+SilentResolver silentResolver;
+
+int silentResolve(const char *, const char *, const addrinfo *, addrinfo **found) {
+  std::unique_lock<std::mutex> lock(silentResolver.mutex);
+  ++silentResolver.calls;
+  silentResolver.changed.notify_all();
+  silentResolver.changed.wait(lock, [] { return silentResolver.released; });
+  *found = nullptr;
+  silentResolver.answered = true;
+  silentResolver.changed.notify_all();
+  return EAI_AGAIN;
+}
+
+int failingResolve(const char *, const char *, const addrinfo *, addrinfo **found) {
+  *found = nullptr;
+  return EAI_NONAME;
+}
+
+int32_t connectToName(const std::string &name, int32_t timeoutMs) {
+  std::string bytes = name;
+  return net_connect_host(reinterpret_cast<uint8_t *>(bytes.data()), bytes.size(), 443, timeoutMs);
+}
+
+} // namespace
+
+// The resolver never answers while the call runs, so the call can only return through its own deadline.
+TEST_CASE("a host name lookup that does not answer returns the timeout code") {
+  net_set_resolver_for_tests(&silentResolve);
+  const int32_t result = connectToName("silent.invalid", 50);
+  CHECK(result == -1); // timeoutCode()
+  {
+    std::unique_lock<std::mutex> lock(silentResolver.mutex);
+    CHECK(silentResolver.calls == 1);
+    silentResolver.released = true;
+    silentResolver.changed.notify_all();
+    // The helper thread still holds the resolver; let it finish before the next case replaces it.
+    silentResolver.changed.wait(lock, [] { return silentResolver.answered; });
+  }
+  net_set_resolver_for_tests(nullptr);
+}
+
+TEST_CASE("a host name lookup that fails returns the resolve-failed code, and an address needs no "
+          "resolver") {
+  net_set_resolver_for_tests(&failingResolve);
+  CHECK(connectToName("missing.invalid", 1000) == -8); // resolveFailedCode()
+  // An address literal is not given to the resolver: nothing listens on port 443 of 127.0.0.1 here, so the connect
+  // itself fails, with a code other than the resolver's.
+  const int32_t literal = connectToName("127.0.0.1", 1000);
+  CHECK(literal != -8);
+  if (literal >= 0) {
+    close(literal);
+  }
+  net_set_resolver_for_tests(nullptr);
+}
+
 TEST_SUITE_END();

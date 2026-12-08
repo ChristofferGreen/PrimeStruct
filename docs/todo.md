@@ -123,7 +123,6 @@ of sync with them.
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-6340 | The VM inspector v1 is part of development mode | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
-| TODO-6361 | A host name lookup in `connectHost` can outlast its timeout | deferred | net-resolver |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6360 | A VM embedding that never serves HTTPS needs no `tls_*` host bindings | ready | vm-host-verify |
 | TODO-6362 | The outline lists generic definitions that no one instantiates | ready | dev-outline |
@@ -251,20 +250,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the cause is found from that message (or a stress run that reproduces it) and fixed in primec or in the test, so the case is deterministic; or the test is deleted with the reason in the commit
   - stop_rule: this golden comparison; no other outline changes.
   - repro: not reproduced alone; run the full release gate and read the `todo_web.outline.json differs at line N` message of the shard when it fails.
-
-- [~] TODO-6361: A host name lookup in `connectHost` can outlast its timeout
-  - owner: ai
-  - status: deferred
-  - claimed_by: lang-b (worktree-agent-a86ca9ac8505fbd29), 2026-12-08
-  - created_at: 2026-12-02
-  - phase: Web apps, HTTPS (found by TODO-6345)
-  - parallel_track: net-resolver
-  - scope: `net_connect_host` (stdlib/std/net/native/net_shim.cpp) resolves with `getaddrinfo`, which has no timeout, so an unreachable resolver holds the call past `timeoutMs` (and past a signal: it is not interruptible). Resolve in a helper thread, or with `getaddrinfo_a` or `gai_suspend` where available, and give up at the deadline with `timeoutCode()`; the stop signal of /std/os should end the wait with `interruptedCode()`.
-  - acceptance:
-    - a lookup that does not answer returns `timeoutCode()` within `timeoutMs`, tested without the network (a hook that replaces the resolver in the test build, not the system resolver)
-    - full release gate green
-  - repro: point the resolver at a silent server and call `connectHost("example.org", 443, 1000)`: it returns after the resolver's own timeout (five seconds or more per attempt), not after one second.
-  - stop_rule: the lookup deadline only; no caching, no DNS-over-anything.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai

@@ -1,8 +1,9 @@
 // POSIX host side of /std/net (stdlib/std/net/net.prime), linked into an --emit=optexe program with --link-arg.
-// TCP over IPv4, no globals, so threads may call it at once as long as each descriptor has one user at a time (the
-// wake pipe's write end is the exception: any thread may write it). It installs no signal handlers: /std/os
-// (os_posix.cpp) installs SIGTERM and SIGINT without SA_RESTART, so a blocking poll returns EINTR here and the
-// caller sees interruptedCode().
+// TCP over IPv4, no globals but the atomic resolver a test may put in, so threads may call it at once as long as each
+// descriptor has one user at a time (the wake pipe's write end is the exception: any thread may write it). It installs
+// no signal handlers: /std/os (os_posix.cpp) installs SIGTERM and SIGINT without SA_RESTART, so a blocking poll returns
+// EINTR here and the caller sees interruptedCode(). A host name is resolved on a helper thread that blocks every
+// signal, so a lookup ends at its timeout and at the stop signal even though getaddrinfo itself does not.
 #include "net_common.h"
 
 #include <arpa/inet.h>
@@ -13,12 +14,24 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <pthread.h>
+#include <signal.h>
+
+#include <atomic>
 #include <cerrno>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
+
+extern "C" {
+// A replacement for getaddrinfo in name lookups (tests only; see net_set_resolver_for_tests).
+typedef int (*NetResolver)(const char *, const char *, const addrinfo *, addrinfo **);
+}
 
 namespace {
 
@@ -70,6 +83,93 @@ int32_t connectTo(int family, const sockaddr *address, socklen_t length, int32_t
   }
   fcntl(fd, F_SETFL, flags);
   return fd;
+}
+
+// The resolver net_connect_host uses for a name, getaddrinfo unless a test replaced it (net_set_resolver_for_tests).
+std::atomic<NetResolver> resolverOverride{nullptr};
+
+// One name lookup on a helper thread: getaddrinfo has no timeout and is not interrupted by a signal, so the caller
+// waits on `ready` instead and may give up. Whoever lets go last (the caller or the helper) frees it.
+struct Lookup {
+  std::mutex mutex;
+  int status = EAI_FAIL;
+  addrinfo *found = nullptr;
+  int ready[2] = {-1, -1};
+
+  ~Lookup() {
+    if (found != nullptr) {
+      freeaddrinfo(found);
+    }
+    for (const int fd : ready) {
+      if (fd >= 0) {
+        close(fd);
+      }
+    }
+  }
+};
+
+// Resolves `name` within `timeoutMs` (negative waits without a limit): 0 with the addresses in `found`, TimeoutCode
+// when the resolver has not answered by then, InterruptedCode when a signal (the stop signal of /std/os) ends the
+// wait, or ResolveFailedCode.
+int32_t resolveWithin(const std::string &name,
+                      const std::string &service,
+                      int32_t timeoutMs,
+                      addrinfo **found) {
+  addrinfo hints = {};
+  hints.ai_family = AF_UNSPEC;
+  hints.ai_socktype = SOCK_STREAM;
+  // An address literal needs no resolver.
+  hints.ai_flags = AI_NUMERICHOST;
+  if (getaddrinfo(name.c_str(), service.c_str(), &hints, found) == 0 && *found != nullptr) {
+    return 0;
+  }
+  *found = nullptr;
+  hints.ai_flags = 0;
+  NetResolver resolver = resolverOverride.load();
+  if (resolver == nullptr) {
+    resolver = &getaddrinfo;
+  }
+  auto lookup = std::make_shared<Lookup>();
+  if (pipe(lookup->ready) != 0) {
+    return codeOf(errno);
+  }
+  for (const int fd : lookup->ready) {
+    fcntl(fd, F_SETFD, FD_CLOEXEC);
+  }
+  // The helper takes no signals, so the stop signal reaches a thread that can act on it.
+  sigset_t all;
+  sigset_t previous;
+  sigfillset(&all);
+  pthread_sigmask(SIG_SETMASK, &all, &previous);
+  try {
+    std::thread([lookup, resolver, name, service, hints]() {
+      addrinfo *result = nullptr;
+      const int status = resolver(name.c_str(), service.c_str(), &hints, &result);
+      {
+        std::lock_guard<std::mutex> guard(lookup->mutex);
+        lookup->status = status;
+        lookup->found = result;
+      }
+      const uint8_t byte = 1;
+      while (write(lookup->ready[1], &byte, 1) < 0 && errno == EINTR) {
+      }
+    }).detach();
+  } catch (...) {
+    pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+    return codeOf(EAGAIN);
+  }
+  pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+  const int32_t waited = waitFor(lookup->ready[0], POLLIN, timeoutMs);
+  if (waited != 0) {
+    return waited;
+  }
+  std::lock_guard<std::mutex> guard(lookup->mutex);
+  if (lookup->status != 0 || lookup->found == nullptr) {
+    return ResolveFailedCode;
+  }
+  *found = lookup->found;
+  lookup->found = nullptr;
+  return 0;
 }
 
 } // namespace
@@ -177,6 +277,12 @@ int32_t net_close(int32_t fd) { return close(fd) == 0 ? 0 : codeOf(errno); }
 // A pipe that wakes the thread waiting in net_poll: it watches the read end, and another thread writes a byte to the
 // write end. Both ends do not block. Returns the read end in the high 32 bits and the write end in the low 32, or a
 // negative code.
+// Replaces the resolver of name lookups (null restores getaddrinfo). For tests: a lookup that never answers needs no
+// network. Lookups already running keep the resolver they started with.
+void net_set_resolver_for_tests(NetResolver resolver) {
+  resolverOverride.store(resolver);
+}
+
 int64_t net_wake_open(void) {
   int ends[2] = {-1, -1};
   if (pipe(ends) != 0) {
@@ -225,10 +331,10 @@ int32_t net_connect(int32_t port, int32_t timeoutMs) {
       AF_INET, reinterpret_cast<const sockaddr *>(&address), sizeof(address), timeoutMs);
 }
 
-// A client connection to `host` (a name or an address literal) at `port`: the name is resolved with getaddrinfo
-// (which has no timeout of its own, so a dead resolver can hold the call longer than `timeoutMs`), and each address
-// is tried in turn, IPv4 and IPv6, sharing the one `timeoutMs` budget. Returns the socket, ResolveFailedCode when the
-// name does not resolve, or the code of the last failed address.
+// A client connection to `host` (a name or an address literal) at `port`: the name is resolved on a helper thread
+// within `timeoutMs`, and each address is tried in turn, IPv4 and IPv6, sharing the rest of that budget. Returns the
+// socket, ResolveFailedCode when the name does not resolve, TimeoutCode when the resolver does not answer in time,
+// InterruptedCode when a signal ends the wait, or the code of the last failed address.
 int32_t net_connect_host(uint8_t *host, uint64_t hostLength, int32_t port, int32_t timeoutMs) {
   if (port <= 0 || port > 65535) {
     return -100 - EINVAL;
@@ -238,15 +344,13 @@ int32_t net_connect_host(uint8_t *host, uint64_t hostLength, int32_t port, int32
   }
   const std::string name(reinterpret_cast<const char *>(host), static_cast<size_t>(hostLength));
   const std::string service = std::to_string(port);
-  addrinfo hints = {};
-  hints.ai_family = AF_UNSPEC;
-  hints.ai_socktype = SOCK_STREAM;
-  addrinfo *found = nullptr;
-  if (getaddrinfo(name.c_str(), service.c_str(), &hints, &found) != 0 || found == nullptr) {
-    return ResolveFailedCode;
-  }
   const auto end =
       std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs < 0 ? 0 : timeoutMs);
+  addrinfo *found = nullptr;
+  const int32_t resolved = resolveWithin(name, service, timeoutMs, &found);
+  if (resolved != 0) {
+    return resolved;
+  }
   int32_t result = ResolveFailedCode;
   for (const addrinfo *entry = found; entry != nullptr; entry = entry->ai_next) {
     int32_t left = -1;

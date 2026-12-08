@@ -168,9 +168,9 @@ namespace net {
   }
 
   // A client connection to `host` (a DNS name or an IP address literal, as bytes: `name.view().bytes()`) at `port`. The
-  // name is resolved with the system resolver, which has no timeout of its own, and each address (IPv4 and IPv6) is
-  // tried in turn within `timeoutMs` (negative waits forever). Returns the socket, resolveFailedCode(), or the code of
-  // the last address that failed (timeoutCode(), -100 - errno).
+  // name is resolved and each address (IPv4 and IPv6) tried in turn, all within `timeoutMs` (negative waits forever).
+  // Returns the socket, resolveFailedCode(), timeoutCode() when the resolver or the addresses do not answer in time,
+  // interruptedCode() at the stop signal, or the code of the last address that failed (-100 - errno).
   [public unsafe return<i32> effects(net_io)]
   connectHost([ReadSlice<u8>] host, [i32] port, [i32] timeoutMs) {
     return(net_connect_host(host.dataUnsafe(), convert<u64>(host.count()), port, timeoutMs))

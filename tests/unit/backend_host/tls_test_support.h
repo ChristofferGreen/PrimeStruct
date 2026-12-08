@@ -23,6 +23,7 @@
 #include <openssl/x509v3.h>
 
 #include <arpa/inet.h>
+#include <netdb.h>
 #include <netinet/in.h>
 #include <signal.h>
 #include <sys/socket.h>
@@ -60,6 +61,8 @@ int32_t net_poll(uint8_t *interest, uint64_t length, int32_t timeoutMs);
 int32_t net_close(int32_t fd);
 int32_t net_connect(int32_t port, int32_t timeoutMs);
 int32_t net_connect_host(uint8_t *host, uint64_t hostLength, int32_t port, int32_t timeoutMs);
+void net_set_resolver_for_tests(
+    int (*resolver)(const char *, const char *, const addrinfo *, addrinfo **));
 int64_t net_wake_open();
 int32_t net_wake(int32_t writer);
 int32_t net_wake_drain(int32_t reader);
