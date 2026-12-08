@@ -150,8 +150,10 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6997 | A definition cannot return an `array<T>` of structs that own a `String` | ready | array-values |
-| TODO-7003 | A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call | ready | vm-structs |
-| TODO-7004 | A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)` | ready | array-values |
+| TODO-7012 | A call that returns an array and whose result is discarded leaks the returned buffer | ready | array-values |
+| TODO-7013 | Returning a read-only view of an array the callee owns hands the caller a freed buffer | ready | array-values |
+| TODO-7010 | A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call | ready | vm-structs |
+| TODO-7011 | A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6426 | There are no bitwise operators | ready | integer-ops |
@@ -1250,7 +1252,33 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: returned arrays of structs whose elements need copy or destroy code.
   - repro: `[struct] Note { [String mut] text{String{}} [i32] id{1} }`, `[array<Note> effects(heap_alloc)] dup_notes([array<Note>] src) { [array<Note> mut] c{src} c[0].text = stringFrom("dup") return(c) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()` and `stringHeapBytesInUse()`, then in an `if(true)` block `[array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcdefgh")}}}`, `[array<Note> mut] d{dup_notes(a)}`, `[array<Note>] e{dup_notes(a)}`, printing `d[0].text.count()`, `e[0].text.count()`, `a[0].text.count()`, `dup_notes(a)[0].text.count()`, then both changes, with `primec --emit=vm`.
 
-- [ ] TODO-7003: A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call
+- [ ] TODO-7012: A call that returns an array and whose result is discarded leaks the returned buffer
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Found while implementing TODO-6997 (returned arrays of structs that own a String)
+  - parallel_track: array-values
+  - scope: An expression statement that calls a definition returning an owned array (`dup_numbers(a)` alone, where `dup_numbers` returns a `mut` copy) leaves the returned heap buffer live: nothing reads the expansion's ownership flag once the value is popped. With struct elements that own a `String` the elements' text leaks too. A discarded result should be released at the end of the statement as an only-indexed result is.
+  - acceptance:
+    - the repro prints 1 and 0 on the VM, native and optexe
+    - a program-matrix case discards the result of a returned `mut` copy of scalars and of structs holding a `String`, and of a returned literal of such structs, with the live heap blocks and the string heap back to their start
+  - stop_rule: release of discarded returned arrays.
+  - repro: `import /std/text/*`, `[array<i32> effects(heap_alloc)] dup_numbers([array<i32>] src) { [array<i32> mut] c{src} return(c) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()`, then in an `if(true)` block `[array<i32> mut] a{array<i32>{1, 2}}`, `dup_numbers(a)`, `print_line(a[0])`, then printing the change, with `primec --emit=vm` (prints 1 and 1).
+
+- [ ] TODO-7013: Returning a read-only view of an array the callee owns hands the caller a freed buffer
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Found while implementing TODO-6997 (returned arrays of structs that own a String)
+  - parallel_track: array-values
+  - scope: A definition that returns a read-only array local bound to an array it owns (`[array<i32> mut] c{src} [array<i32>] view{c} return(view)`), or an array field of a `copy` struct parameter (`return(bag.values)` with `[Bag copy] bag`), frees that array when its body ends, so the caller reads a freed buffer: `invalid indirect address in IR` on the VM and optexe, `array index out of bounds` natively. The same holds for a read-only local bound to a `copy` array parameter (`[array<i32> copy] src`, `[array<i32>] view{src}`, `return(view)`), which owns its copy since TODO-6996. Such a return should hand the owned array on (or copy it), or be a diagnostic.
+  - acceptance:
+    - the repro prints 8 and 0 on the VM, native and optexe, or each form is rejected at compile time with a diagnostic naming the returned local
+    - a program-matrix case covers the three forms for scalar elements and for structs holding a `String`
+  - stop_rule: returns of views of arrays the callee owns.
+  - repro: `import /std/text/*`, `[array<i32> effects(heap_alloc)] pass_view([array<i32>] src) { [array<i32> mut] c{src} [array<i32>] view{c} return(view) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()`, then in an `if(true)` block `[array<i32> mut] a{array<i32>{7, 8}}`, `[array<i32>] v{pass_view(a)}`, `print_line(v[1])`, then printing the change, with `primec --emit=vm`.
+
+- [ ] TODO-7010: A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call
   - owner: ai
   - status: ready
   - created_at: 2026-12-08
@@ -1263,7 +1291,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: ownership of inferred vector results of inlined calls.
   - repro: `import /std/collections/*`, `[effects(heap_alloc)] make_numbers([i32] first) { [vector<i32> mut] numbers{vector<i32>{first, first + 1}} return(numbers) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()`, then in an `if(true)` block `[vector<i32>] n{make_numbers(7)}` and `print_line(n[1])`, then printing the change, with `primec --emit=vm` (prints 8 and 1).
 
-- [ ] TODO-7004: A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)`
+- [ ] TODO-7011: A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)`
   - owner: ai
   - status: ready
   - created_at: 2026-12-08
