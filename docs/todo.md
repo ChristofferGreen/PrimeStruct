@@ -753,9 +753,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
       that says to read through the `Reference`
   - stop_rule: concurrent read-only copies of a session value in views; no change to the write lock.
 
-- [ ] TODO-6967: Add passwordless cross-device sync code (and QR link) so learners can seamlessly switch phone and desktop
+- [~] TODO-6967: Add passwordless cross-device sync code (and QR link) so learners can seamlessly switch phone and desktop
   - owner: ai
   - status: ready
+  - claimed_by: sbs-b (worktree-agent-a815a60a65b424e9b), 2026-12-08
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first UX (non-audio)
   - parallel_track: hsk1-tutor
