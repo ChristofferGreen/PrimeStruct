@@ -354,9 +354,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: `[public return<T> template<T>] identity([T] value) { return(value) }` in a module with no call: `primec --emit=outline m.prime` has no `/identity`.
   - stop_rule: generic definitions in the outline; no other fields.
 
-- [ ] TODO-6364: `print` and `print_line` refuse a `String` or `StringView`
+- [~] TODO-6364: `print` and `print_line` refuse a `String` or `StringView`
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a78f088b09467b932), 2026-12-08
   - created_at: 2026-12-02
   - phase: Compiler limitations (found by TODO-6336)
   - parallel_track: print-text
