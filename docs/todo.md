@@ -630,9 +630,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors
   - stop_rule: remaining 8 communicative task scenarios only.
 
-- [ ] TODO-6963: Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift
+- [~] TODO-6963: Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift
   - owner: ai
   - status: ready
+  - claimed_by: sbs-c (worktree-agent-a62c41bcdf6938ce4), 2026-12-08
   - created_at: 2026-12-07
   - phase: HSK 1 tutor reliability & production quality
   - parallel_track: hsk1-tutor
