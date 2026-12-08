@@ -1182,9 +1182,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [ ] TODO-7033: A definition with an inferred result that returns a vector field is rejected with `expected array`
+- [~] TODO-7033: A definition with an inferred result that returns a vector field is rejected with `expected array`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
   - created_at: 2026-12-08
   - phase: Found while implementing TODO-7010 (inferred vector results)
   - parallel_track: vm-structs
