@@ -1193,9 +1193,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [ ] TODO-7012: A call that returns an array and whose result is discarded leaks the returned buffer
+- [~] TODO-7012: A call that returns an array and whose result is discarded leaks the returned buffer
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
   - created_at: 2026-12-08
   - phase: Found while implementing TODO-6997 (returned arrays of structs that own a String)
   - parallel_track: array-values
