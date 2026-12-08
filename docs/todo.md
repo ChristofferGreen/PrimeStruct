@@ -731,9 +731,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the QR drawing of the existing link only; no change to the code, its lifetime or the redeem flow.
   - repro: make a sync code on /export: the card shows the code and the link only.
 
-- [ ] TODO-6463: The VM's `pow` and `exp` are far off for ordinary arguments
+- [~] TODO-6463: The VM's `pow` and `exp` are far off for ordinary arguments
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a6d3b5851e6bdd3fb), 2026-12-08
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (found writing FSRS-6, TODO-6461)
   - parallel_track: math-accuracy
