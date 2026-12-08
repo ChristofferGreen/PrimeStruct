@@ -58,7 +58,14 @@ const VmHostBinding *VmHostFunctions::find(std::string_view name) const {
   return it == bindings_.end() ? nullptr : &it->second;
 }
 
-bool VmHostFunctions::verify(const IrModule &module, std::string &error) const {
+std::string unboundHostFunctionMessage(const IrHostImport &import) {
+  return "unbound host function: " + import.name + " " +
+         describeSignature(import.parameters, import.returnKind);
+}
+
+bool VmHostFunctions::verify(const IrModule &module,
+                             std::string &error,
+                             UnboundHostImports unbound) const {
   for (const IrHostImport &import : module.hostImports) {
     if (!textHostFunctionName(import.name).empty()) {
       continue;  // answered by the VM itself (the string heap)
@@ -69,7 +76,10 @@ bool VmHostFunctions::verify(const IrModule &module, std::string &error) const {
     }
     const VmHostBinding *binding = find(import.name);
     if (binding == nullptr || (!binding->invoke && !binding->invokeString)) {
-      error = "unbound host function: " + import.name + " " + describeSignature(import.parameters, import.returnKind);
+      if (unbound == UnboundHostImports::ReportAtCall) {
+        continue;
+      }
+      error = unboundHostFunctionMessage(import);
       return false;
     }
     if (binding->parameters != import.parameters || binding->returnKind != import.returnKind) {

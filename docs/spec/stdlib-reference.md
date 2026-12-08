@@ -600,7 +600,7 @@ primec --emit=optexe server.prime -o server --link-arg stdlib/std/os/os_posix.cp
 On the VM, `primevm` and `primec --emit=vm` answer the file and environment functions themselves (`envOr`,
 `fileSize`, `readFile`, `writeFileAtomic`, `makeDirectories`, `removeFile`) with the shim's results
 (src/runtime/VmOsHost.cpp). The clock, the stop signal, `logLine`, `randomBytes` and `runProcess` stay unbound there:
-a program that calls one fails before it starts with `unbound host function: <name>`. An embedding host
+a program that calls one fails at that call with `unbound host function: <name>`. An embedding host
 (`primec::embed::ScriptEngine`) binds none of them unless it binds them itself.
 
 - `envOr(name, fallback) -> String`: the environment variable `name`, or `fallback` when it is not set.

@@ -102,7 +102,7 @@ bool VmDebugSession::start(const IrModule &module,
                           std::string &error,
                           const std::vector<std::string_view> &args,
                           const VmHostFunctions &hostFunctions) {
-  if (!hostFunctions.verify(module, error)) {
+  if (!hostFunctions.verify(module, error, UnboundHostImports::ReportAtCall)) {
     return false;
   }
   if (!start(module, error, args)) {

@@ -79,9 +79,12 @@ main() {
 
   Expected IR: `host_imports[0] = host_fill(bytes, u64) -> void`.
 - The embedder binds every declared function, by name, with a matching signature
-  (`Script::bind` in `docs/Embedding.md`). A missing or mismatched binding fails
-  before any instruction runs. A declared host function that is never called adds
-  no requirement.
+  (`Script::bind` in `docs/Embedding.md`). A mismatched binding fails before any
+  instruction runs. A missing binding fails when the function is called, with
+  `unbound host function: <name> <signature>`, so a host function the run never
+  reaches (the `tls_*` functions of a server that serves plain HTTP) needs no
+  binding; `Script::checkHostBindings` reports a missing one before the run. A
+  declared host function that is never called adds no requirement.
 - `primevm` has no bindings, so running a script that calls a host function there
   reports `unbound host function: <name>`.
 

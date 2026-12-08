@@ -2770,6 +2770,7 @@ are left unarchived.
 | TODO-6355 | The operator prediction types calls, methods and fields of math types | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6357 | A user method named `ok` is read as `Result.ok`: the call answers true or fails to lower | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6358 | A local named `run` in a stdlib function makes the entry `/std/build_runner/run` of `primec build` ambiguous | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6360 | A VM embedding that never serves HTTPS needs no `tls_*` host bindings | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6361 | A host name lookup in `connectHost` can outlast its timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6364 | `print` and `print_line` refuse a `String` or `StringView` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6366 | File > Reload loads the current tab's file again from disk | [undated.md](todo_archive/undated.md) | - |

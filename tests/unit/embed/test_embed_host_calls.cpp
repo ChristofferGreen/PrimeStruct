@@ -292,10 +292,12 @@ TEST_CASE("debug sessions run host calls with bindings supplied") {
   CHECK(reason == VmDebugStopReason::Exit);
   CHECK(static_cast<int32_t>(session.snapshot().result) == 42);
 
+  // A missing binding fails at the call, not at the start.
   VmHostFunctions none;
   VmDebugSession unbound;
-  CHECK_FALSE(unbound.start(module, error, std::vector<std::string_view>{"prog"}, none));
-  CHECK(error.find("unbound host function: host_add") != std::string::npos);
+  REQUIRE_MESSAGE(unbound.start(module, error, std::vector<std::string_view>{"prog"}, none), error);
+  CHECK_FALSE(unbound.continueExecution(reason, error));
+  CHECK(error.find("unbound host function: host_add (i32, i32) -> i32") != std::string::npos);
 }
 
 namespace {

@@ -41,6 +41,9 @@ struct VmHostBinding {
   VmHostThreading threading = VmHostThreading::Serialized;
 };
 
+// What `VmHostFunctions::verify` does with a host import that has no binding.
+enum class UnboundHostImports { Reject, ReportAtCall };
+
 class VmHostFunctions {
 public:
   // Adds or replaces the binding for `name`.
@@ -48,15 +51,22 @@ public:
   const VmHostBinding *find(std::string_view name) const;
   size_t size() const { return bindings_.size(); }
 
-  // Checks that every host import of `module` is bound with the same signature.
-  // Run before executing so an incomplete embedding fails without running any
-  // instruction.
-  bool verify(const IrModule &module, std::string &error) const;
+  // Checks the host imports of `module` before any instruction runs: a bound import must have the script's
+  // signature, and no import may return a module-table string. With `UnboundHostImports::Reject` (what an embedding
+  // asks for when it checks its bindings) an unbound import fails too; with `ReportAtCall` (what execution uses) it
+  // fails only when it is called, with the same `unbound host function: <name> <signature>` message, so an embedding
+  // need not bind host functions its program never reaches (the `tls_*` functions of a plain-HTTP server).
+  bool verify(const IrModule &module,
+              std::string &error,
+              UnboundHostImports unbound = UnboundHostImports::Reject) const;
 
 private:
   std::map<std::string, VmHostBinding, std::less<>> bindings_;
 };
 
 const char *irHostValueKindName(IrHostValueKind kind);
+
+// The message for a call of a host import that has no binding: `unbound host function: <name> (<params>) -> <ret>`.
+std::string unboundHostFunctionMessage(const IrHostImport &import);
 
 } // namespace primec

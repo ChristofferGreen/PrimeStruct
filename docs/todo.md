@@ -124,7 +124,6 @@ of sync with them.
 | TODO-6340 | The VM inspector v1 is part of development mode | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
-| TODO-6360 | A VM embedding that never serves HTTPS needs no `tls_*` host bindings | ready | vm-host-verify |
 | TODO-6362 | The outline lists generic definitions that no one instantiates | ready | dev-outline |
 | TODO-6363 | The outline gives each definition its end position | ready | dev-outline |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -262,21 +261,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the table in docs/WebAppsPlan.md has load averages under 1 and no plain-HTTP row that is slower than the same server with more work
   - repro: run the benchmark script on a busy machine; the plain `serve` list page row comes out slower than `1 worker`.
   - stop_rule: re-measure and record; no server changes.
-
-- [~] TODO-6360: A VM embedding that never serves HTTPS needs no `tls_*` host bindings
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a86ca9ac8505fbd29), 2026-12-08
-  - created_at: 2026-12-02
-  - phase: Web apps, HTTPS (found by TODO-6344)
-  - parallel_track: vm-host-verify
-  - scope: `serve` and `serveWorkers` refer to the `tls_*` host functions (they serve HTTPS when `ServerConfig.tls` is set), and `VmHostFunctions::verify` (src/runtime/VmHost.cpp) rejects every unbound host import of the module at load. So each VM embedding that runs the HTTP server must bind `tls_begin`, `tls_handshake`, `tls_recv`, `tls_send`, `tls_pending` and `tls_close` even when it never serves TLS; optexe does not have the problem (weak stand-ins in net_shim.cpp). TODO-6344 bound stand-ins in tests/unit/runtime/test_vm_serve_workers.cpp. Fix in `verify` or in how the IR collects host imports: for example, defer the unbound-import error to the first call of that import (the message `unbound host function: <name>` stays), or leave out imports that no reachable code calls.
-  - acceptance:
-    - a VM embedding that binds only the `net_*` and `/std/os` host functions runs a plain-HTTP `serve` and `serveWorkers`, and a call to an unbound function still reports `unbound host function: <name>`
-    - the stand-in bindings are removed from tests/unit/runtime/test_vm_serve_workers.cpp
-    - full release gate green
-  - repro: remove the `tls_*` bindings from `scriptedHosts` in tests/unit/runtime/test_vm_serve_workers.cpp; every case of PrimeStruct_vm_serve_workers fails with `unbound host function: tls_pending (i32) -> i32`.
-  - stop_rule: the host-import check only; no TLS changes.
 
 - [ ] TODO-6362: The outline lists generic definitions that no one instantiates
   - owner: ai

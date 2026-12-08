@@ -239,13 +239,7 @@ VmHostFunctions scriptedHosts(ScriptedNet &net, bool withClose = true) {
     return slot(0);
   });
   // The server also refers to the TLS host functions (it serves HTTPS when `ServerConfig.tls` is set); these scenarios
-  // are plain HTTP, so none is called, and a call would answer "TLS unavailable" (-7).
-  bind(hosts, "tls_begin", {I32, I32}, I32, [](const uint64_t *) { return slot(-7); });
-  bind(hosts, "tls_handshake", {I32, I32}, I32, [](const uint64_t *) { return slot(-7); });
-  bind(hosts, "tls_recv", {I32, Buffer, U64, I32}, I64, [](const uint64_t *) { return slot(-7); });
-  bind(hosts, "tls_send", {I32, Buffer, U64, I32}, I64, [](const uint64_t *) { return slot(-7); });
-  bind(hosts, "tls_pending", {I32}, I32, [](const uint64_t *) { return slot(0); });
-  bind(hosts, "tls_close", {I32}, I32, [](const uint64_t *) { return slot(-7); });
+  // are plain HTTP, so none is called and none is bound: an unbound host function fails only when it is called.
   // The redirect listener reads an ACME challenge answer from a file when `ServerConfig.acmeChallenges` is set; these
   // scenarios never set it, so no file is read.
   bind(hosts, "ps_os_file_size", {IrHostValueKind::Text}, I64, [](const uint64_t *) {

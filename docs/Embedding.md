@@ -162,8 +162,11 @@ host_add([i32] a, [i32] b) {
 ```
 
 These lower to the `CallHost` IR opcode and the module's host import table. `Script::requiredHostFunctions()` lists what a script needs
-and `checkHostBindings()` reports anything missing or mismatched; `run()` does
-the same check first and returns a diagnostic without executing anything.
+and `checkHostBindings()` reports anything missing or mismatched; `run()` checks
+the bound signatures first and returns a diagnostic without executing anything
+on a mismatch, while a missing binding fails only when the script calls it
+(`unbound host function: <name> <signature>`), so a host function the run never
+reaches needs no binding.
 Host functions that throw are reported as errors. Only the VM and `--emit=ir`
 bytecode support host calls (native/C++/wasm/GLSL emission rejects them); VM
 debug sessions and `primevm` have no bindings. Offline bytecode that declares

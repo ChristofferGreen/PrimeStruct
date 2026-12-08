@@ -107,7 +107,7 @@ bool handleVmHostCall(const VmHostFunctions *hostFunctions,
   }
   const VmHostBinding *binding = hostFunctions != nullptr ? hostFunctions->find(import.name) : nullptr;
   if (binding == nullptr || (!binding->invoke && !binding->invokeString)) {
-    error = "unbound host function: " + import.name;
+    error = unboundHostFunctionMessage(import);
     return false;
   }
   // Threads mode: a host function runs one at a time unless it is registered reentrant, and a main-thread-only one
@@ -459,7 +459,8 @@ bool executeVmModule(const IrModule &module,
   if (!module.hostImports.empty()) {
     // Not a function-local static: statics must not hold arena-allocated state.
     const VmHostFunctions noBindings;
-    if (!(hostFunctions != nullptr ? *hostFunctions : noBindings).verify(module, error)) {
+    if (!(hostFunctions != nullptr ? *hostFunctions : noBindings)
+             .verify(module, error, UnboundHostImports::ReportAtCall)) {
       return false;
     }
   }
