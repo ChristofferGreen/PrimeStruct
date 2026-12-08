@@ -1235,9 +1235,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: ownership of inferred vector results of inlined calls.
   - repro: `import /std/collections/*`, `[effects(heap_alloc)] make_numbers([i32] first) { [vector<i32> mut] numbers{vector<i32>{first, first + 1}} return(numbers) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()`, then in an `if(true)` block `[vector<i32>] n{make_numbers(7)}` and `print_line(n[1])`, then printing the change, with `primec --emit=vm` (prints 8 and 1).
 
-- [ ] TODO-7011: A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)`
+- [~] TODO-7011: A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
   - created_at: 2026-12-08
   - phase: Found while implementing TODO-6807 (heap_alloc for array copies)
   - parallel_track: array-values
