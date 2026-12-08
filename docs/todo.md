@@ -1220,9 +1220,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [ ] TODO-7081: Indexing a vector goes to a program's own root `at` taking a map
+- [~] TODO-7081: Indexing a vector goes to a program's own root `at` taking a map
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a86ca9ac8505fbd29), 2026-12-08
   - created_at: 2026-12-08
   - phase: Compiler bug found while doing TODO-7058 (map reads)
   - parallel_track: map-reference-reads
