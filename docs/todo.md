@@ -854,9 +854,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the stray file and the two hygiene rules.
   - repro: `git ls-files docs/todo_archive | rg -- '-e$'` and `rg -n '^<<<<<<<' docs/todo_archive/2026-12.md-e`.
 
-- [ ] TODO-6972: A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted
+- [~] TODO-6972: A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a78f088b09467b932), 2026-12-08
   - created_at: 2026-12-08
   - phase: Language core (conversions; found with TODO-6937)
   - parallel_track: float-widening
