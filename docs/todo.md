@@ -722,9 +722,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
       that says to read through the `Reference`
   - stop_rule: concurrent read-only copies of a session value in views; no change to the write lock.
 
-- [ ] TODO-6964: Add authentic HSK 1 real-world reading artifacts (chat threads, menus, signs, schedules, receipts) across regions
+- [~] TODO-6964: Add authentic HSK 1 real-world reading artifacts (chat threads, menus, signs, schedules, receipts) across regions
   - owner: ai
   - status: ready
+  - claimed_by: sbs-c (worktree-agent-ae7a0c2973a7a9aea), 2026-12-08
   - created_at: 2026-12-07
   - phase: HSK 1 tutor text-first content (non-audio)
   - parallel_track: hsk1-tutor
