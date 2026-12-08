@@ -147,7 +147,6 @@ of sync with them.
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-7012 | A call that returns an array and whose result is discarded leaks the returned buffer | ready | array-values |
-| TODO-7013 | Returning a read-only view of an array the callee owns hands the caller a freed buffer | ready | array-values |
 | TODO-7010 | A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call | ready | vm-structs |
 | TODO-7011 | A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
@@ -1218,20 +1217,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a program-matrix case discards the result of a returned `mut` copy of scalars and of structs holding a `String`, and of a returned literal of such structs, with the live heap blocks and the string heap back to their start
   - stop_rule: release of discarded returned arrays.
   - repro: `import /std/text/*`, `[array<i32> effects(heap_alloc)] dup_numbers([array<i32>] src) { [array<i32> mut] c{src} return(c) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()`, then in an `if(true)` block `[array<i32> mut] a{array<i32>{1, 2}}`, `dup_numbers(a)`, `print_line(a[0])`, then printing the change, with `primec --emit=vm` (prints 1 and 1).
-
-- [~] TODO-7013: Returning a read-only view of an array the callee owns hands the caller a freed buffer
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Found while implementing TODO-6997 (returned arrays of structs that own a String)
-  - parallel_track: array-values
-  - scope: A definition that returns a read-only array local bound to an array it owns (`[array<i32> mut] c{src} [array<i32>] view{c} return(view)`), or an array field of a `copy` struct parameter (`return(bag.values)` with `[Bag copy] bag`), frees that array when its body ends, so the caller reads a freed buffer: `invalid indirect address in IR` on the VM and optexe, `array index out of bounds` natively. The same holds for a read-only local bound to a `copy` array parameter (`[array<i32> copy] src`, `[array<i32>] view{src}`, `return(view)`), which owns its copy since TODO-6996. Such a return should hand the owned array on (or copy it), or be a diagnostic.
-  - acceptance:
-    - the repro prints 8 and 0 on the VM, native and optexe, or each form is rejected at compile time with a diagnostic naming the returned local
-    - a program-matrix case covers the three forms for scalar elements and for structs holding a `String`
-  - stop_rule: returns of views of arrays the callee owns.
-  - repro: `import /std/text/*`, `[array<i32> effects(heap_alloc)] pass_view([array<i32>] src) { [array<i32> mut] c{src} [array<i32>] view{c} return(view) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()`, then in an `if(true)` block `[array<i32> mut] a{array<i32>{7, 8}}`, `[array<i32>] v{pass_view(a)}`, `print_line(v[1])`, then printing the change, with `primec --emit=vm`.
 
 - [~] TODO-7010: A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call
   - owner: ai

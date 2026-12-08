@@ -28,6 +28,90 @@ void emitReturnedArrayHandoff(std::vector<IrInstruction> &instructions,
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultFlagLocal)});
 }
 
+void emitReturnedArrayViewHandoff(std::vector<IrInstruction> &instructions,
+                                  const LocalMap &locals,
+                                  const LocalInfo &returned,
+                                  int32_t resultFlagLocal) {
+  if (resultFlagLocal < 0 || returned.dropFlagLocal >= 0 || ownedArrayElementSlots(returned) <= 0) {
+    return;
+  }
+  // The owners in slot order, so the emitted code does not depend on the map's order.
+  std::vector<const LocalInfo *> owners;
+  for (const auto &[name, info] : locals) {
+    if (info.dropFlagLocal >= 0 && info.index != returned.index &&
+        ownedArrayElementSlots(info) > 0) {
+      owners.push_back(&info);
+    }
+  }
+  std::sort(owners.begin(), owners.end(), [](const LocalInfo *left, const LocalInfo *right) {
+    return left->index < right->index;
+  });
+  const auto local = [](int32_t index) { return static_cast<uint64_t>(index); };
+  for (const LocalInfo *owner : owners) {
+    instructions.push_back({IrOpcode::LoadLocal, local(returned.index)});
+    instructions.push_back({IrOpcode::LoadLocal, local(owner->index)});
+    instructions.push_back({IrOpcode::CmpEqI64, 0});
+    const size_t skip = instructions.size();
+    instructions.push_back({IrOpcode::JumpIfZero, 0});
+    instructions.push_back({IrOpcode::LoadLocal, local(owner->dropFlagLocal)});
+    instructions.push_back({IrOpcode::StoreLocal, local(resultFlagLocal)});
+    instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(OwnedArrayLocalFlag::None)});
+    instructions.push_back({IrOpcode::StoreLocal, local(owner->dropFlagLocal)});
+    instructions[skip].imm = static_cast<uint64_t>(instructions.size());
+  }
+}
+
+int32_t emitReturnedArrayFieldHandoff(
+    std::vector<IrInstruction> &instructions,
+    const Int32ProviderFn &allocTempLocal,
+    const Expr &returned,
+    const LocalMap &locals,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
+    int32_t resultFlagLocal) {
+  if (resultFlagLocal < 0 || returned.kind() != Expr::Kind::Call || !returned.isFieldAccess ||
+      returned.args().size() != 1 || returned.args().front().kind() != Expr::Kind::Name) {
+    return -1;
+  }
+  const auto ownerIt = locals.find(returned.args().front().name());
+  if (ownerIt == locals.end() || ownerIt->second.kind != LocalInfo::Kind::Value ||
+      ownerIt->second.structTypeName.empty() || ownerIt->second.dropFlagLocal < 0) {
+    return -1;
+  }
+  StructSlotLayoutInfo layout;
+  if (!resolveLayout(ownerIt->second.structTypeName, layout)) {
+    return -1;
+  }
+  const auto fieldIt =
+      std::find_if(layout.fields.begin(),
+                   layout.fields.end(),
+                   [&](const StructSlotFieldInfo &field) { return field.name == returned.name(); });
+  if (fieldIt == layout.fields.end() || !isOwnedArrayField(*fieldIt)) {
+    return -1;
+  }
+  const auto local = [](int32_t index) { return static_cast<uint64_t>(index); };
+  const int32_t fieldPtrLocal = allocTempLocal();
+  const int32_t arrayLocal = allocTempLocal();
+  instructions.push_back({IrOpcode::LoadLocal, local(ownerIt->second.index)});
+  instructions.push_back(
+      {IrOpcode::PushI64, static_cast<uint64_t>(fieldIt->slotOffset) * IrSlotBytes});
+  instructions.push_back({IrOpcode::AddI64, 0});
+  instructions.push_back({IrOpcode::StoreLocal, local(fieldPtrLocal)});
+  instructions.push_back({IrOpcode::LoadLocal, local(fieldPtrLocal)});
+  instructions.push_back({IrOpcode::LoadIndirect, 0});
+  instructions.push_back({IrOpcode::StoreLocal, local(arrayLocal)});
+  // An empty field is skipped by the struct's destroy (emitOwnedArrayFieldDestroy).
+  instructions.push_back({IrOpcode::LoadLocal, local(fieldPtrLocal)});
+  instructions.push_back({IrOpcode::PushI64, 0});
+  instructions.push_back({IrOpcode::StoreIndirect, 0});
+  instructions.push_back({IrOpcode::Pop, 0});
+  instructions.push_back({IrOpcode::LoadLocal, local(arrayLocal)});
+  instructions.push_back({IrOpcode::PushI64, 0});
+  instructions.push_back({IrOpcode::CmpNeI64, 0});
+  static_assert(static_cast<int32_t>(OwnedArrayLocalFlag::Buffer) == 1);
+  instructions.push_back({IrOpcode::StoreLocal, local(resultFlagLocal)});
+  return arrayLocal;
+}
+
 void publishReturnedArrayResult(std::vector<IrInstruction> &instructions,
                                 ReturnedArrayResult &published,
                                 const LowerReturnEmitInlineContext &context,

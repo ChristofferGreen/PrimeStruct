@@ -227,9 +227,12 @@
   borrows: the caller sees them, a later write through the parameter never reaches the source, and an array of
   another count stops the program with `array index out of bounds` (the caller's array keeps its size). A definition that returns an array is expanded inline, and returning a `mut` array copy
   (`return(c)`) hands its heap buffer to the caller instead of freeing it: the expansion records whether its result is
-  such a buffer (a frame array or a view of a parameter is not). A binding of the call result, `mut` or not, owns the
+  such a buffer (a frame array or a view of a parameter is not). A read-only local that views an array the callee
+  owns (`[array<i32>] view{c}` of a `mut` copy `c` or of a `copy` parameter) and an `array<T>` field of a struct the
+  callee owns (`return(bag.values)` with `[Bag copy] bag`, or a struct local) hand that buffer and its elements on the
+  same way: the owner no longer frees them when the callee's body ends. A binding of the call result, `mut` or not, owns the
   buffer and frees it at scope end; a `mut` binding of a result that is not such a buffer (`return(src)` of a
-  parameter, `return(bag.values)`, a frame array) gets a heap copy of its own, so a write through it never reaches the
+  parameter, `return(bag.values)` of a read-only parameter, a frame array) gets a heap copy of its own, so a write through it never reaches the
   caller's array; an `array<T>` struct field built from the call result (`Bag{[values] dup_array(a)}`) takes the
   buffer over and clones any other result; `assign` takes a copy of it and frees the temporary; a result that is only read
   (`make()[0]`, `make().count()`, an argument of a call that returns a scalar) is freed at

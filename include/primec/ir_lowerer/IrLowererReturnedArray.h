@@ -31,6 +31,27 @@ void emitReturnedArrayHandoff(std::vector<IrInstruction> &instructions,
                               const LocalInfo &returned,
                               int32_t resultFlagLocal);
 
+// `return(view)` of a read-only array local `returned` that owns nothing: when at run time it views the buffer of an
+// array local of the expansion that owns one (`[array<i32> mut] c{src}` and `[array<i32>] view{c}`, a `copy`
+// parameter), that local's ownership passes to the caller as `return(c)` passes it, and the local no longer frees the
+// buffer when its scope ends. `locals` are the expansion's own locals.
+void emitReturnedArrayViewHandoff(std::vector<IrInstruction> &instructions,
+                                  const LocalMap &locals,
+                                  const LocalInfo &returned,
+                                  int32_t resultFlagLocal);
+
+// `return(value.field)` of an `array<T>` field of a struct local the expansion owns (a struct local, a `copy`
+// parameter): the field's buffer and its elements pass to the caller. Stores the field's array pointer in a new
+// local, which it returns, empties the field so the struct's destroy skips it, and sets the result flag when the
+// field held a buffer. Returns -1 and emits nothing when `returned` is not such a field.
+int32_t emitReturnedArrayFieldHandoff(
+    std::vector<IrInstruction> &instructions,
+    const Int32ProviderFn &allocTempLocal,
+    const Expr &returned,
+    const LocalMap &locals,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
+    int32_t resultFlagLocal);
+
 // Called when an expansion of `context` ends, with the expansion that contains it (`parent`, may be null): records
 // the result and, when `parent` returns this call's result as is (`return(callee(...))`), hands the flag on.
 void publishReturnedArrayResult(std::vector<IrInstruction> &instructions,

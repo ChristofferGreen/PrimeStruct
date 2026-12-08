@@ -223,6 +223,52 @@ pass_notes([array<Note> copy] src) {
 sum_bag([Bag] bag) {
   return(bag.values[0] + bag.values[1] + bag.values.count())
 }
+
+[array<i32> effects(heap_alloc)]
+view_of_copy([array<i32>] src) {
+  [array<i32> mut] c{src}
+  c[0] = 30
+  [array<i32>] view{c}
+  return(view)
+}
+
+[array<i32> effects(heap_alloc)]
+view_of_parameter([array<i32>] src) {
+  [array<i32> mut] c{src}
+  c[0] = 60
+  [array<i32>] view{src}
+  return(view)
+}
+
+[array<i32> effects(heap_alloc)]
+view_of_copy_parameter([array<i32> copy] src) {
+  [array<i32>] view{src}
+  return(view)
+}
+
+[array<i32> effects(heap_alloc)]
+copied_bag_values([Bag copy] bag) {
+  return(bag.values)
+}
+
+[array<Note> effects(heap_alloc)]
+view_of_note_copy([array<Note>] src) {
+  [array<Note> mut] c{src}
+  c[0].text = stringFrom("view")
+  [array<Note>] view{c}
+  return(view)
+}
+
+[array<Note> effects(heap_alloc)]
+view_of_note_parameter([array<Note> copy] src) {
+  [array<Note>] view{src}
+  return(view)
+}
+
+[array<Note> effects(heap_alloc)]
+copied_notebook_notes([Notebook copy] book) {
+  return(book.notes)
+}
 )";
 
 void runArrayFieldProgram(const std::string &name,
@@ -849,6 +895,57 @@ TEST_CASE("an array field takes a returned array of structs that own a String") 
     print_line(a[0].text.count())
 )",
                  "4\n8\n3\n3\n8\n3\n8\n");
+}
+
+// Returning a read-only view of an array the callee owns (a `mut` copy, a `copy` parameter, an array field of a
+// `copy` struct parameter) hands the owned buffer and its elements to the caller instead of freeing them when the
+// callee's body ends.
+
+TEST_CASE("a returned view of an array the callee owns hands the buffer on") {
+  runArrayFieldProgram("returned_view_of_owned_array",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [array<i32>] v{view_of_copy(a)}
+    print_line(v[0] + v[1])
+    [array<i32> mut] m{view_of_copy(a)}
+    m[1] = 9
+    print_line(m[0] + m[1])
+    print_line(view_of_copy(a)[0])
+    [array<i32>] p{view_of_copy_parameter(a)}
+    print_line(p[0] + p[1])
+    print_line(view_of_copy_parameter(a)[1])
+    [Bag] bag{Bag{}}
+    [array<i32>] f{copied_bag_values(bag)}
+    print_line(f[0] + f[2])
+    print_line(copied_bag_values(bag)[1] + bag.values[1])
+    [array<i32>] r{view_of_parameter(a)}
+    print_line(r[0] + a[0])
+    [array<i32> mut] s{view_of_parameter(a)}
+    s[0] = 5
+    print_line(s[0] + a[0])
+    print_line(a[0])
+)",
+                       "32\n39\n30\n3\n2\n10\n10\n2\n6\n1\n");
+}
+
+TEST_CASE("a returned view of an array of structs that own a String hands the elements on") {
+  runNoteProgram("returned_view_of_owned_string_elements",
+                 R"(
+    [array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcdefgh")}}}
+    [array<Note>] v{view_of_note_copy(a)}
+    print_line(v[0].text.count())
+    print_line(view_of_note_copy(a)[0].text.count())
+    [array<Note>] p{view_of_note_parameter(a)}
+    print_line(p[0].text.count())
+    [array<Note> mut] q{view_of_note_parameter(a)}
+    q[0].text = stringFrom("x")
+    print_line(q[0].text.count() + a[0].text.count())
+    [Notebook] book{Notebook{[notes] array<Note>{Note{[text] stringFrom("abc")}}}}
+    [array<Note>] n{copied_notebook_notes(book)}
+    print_line(n[0].text.count() + book.notes[0].text.count())
+    print_line(copied_notebook_notes(book)[0].text.count())
+)",
+                 "4\n4\n8\n9\n6\n3\n");
 }
 
 TEST_SUITE_END();

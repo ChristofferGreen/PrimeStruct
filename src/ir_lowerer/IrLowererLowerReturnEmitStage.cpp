@@ -777,13 +777,41 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     const bool returnsOwnedArray = isReturnCall(stmt) && stmt.args().size() == 1 &&
                                    activeInlineContext != nullptr &&
                                    activeInlineContext->ownedResultFlagLocal >= 0;
+    // `return(value.field)` of an array field the expansion owns returns the field's buffer from a hidden local.
+    std::optional<Expr> fieldReturn;
+    LocalMap fieldReturnLocals;
     if (returnsOwnedArray) {
       const Expr &returned = stmt.args().front();
       const auto returnedIt =
           returned.kind() == Expr::Kind::Name ? localsIn.find(returned.name()) : localsIn.end();
+      int32_t fieldArrayLocal = -1;
       if (returnedIt != localsIn.end()) {
         ir_lowerer::emitReturnedArrayHandoff(
             function.instructions, returnedIt->second, activeInlineContext->ownedResultFlagLocal);
+        ir_lowerer::emitReturnedArrayViewHandoff(function.instructions,
+                                                 localsIn,
+                                                 returnedIt->second,
+                                                 activeInlineContext->ownedResultFlagLocal);
+      } else if (fieldArrayLocal = ir_lowerer::emitReturnedArrayFieldHandoff(
+                     function.instructions,
+                     [&]() { return allocTempLocal(); },
+                     returned,
+                     localsIn,
+                     resolveStructSlotLayout,
+                     activeInlineContext->ownedResultFlagLocal);
+                 fieldArrayLocal >= 0) {
+        LocalInfo fieldArrayInfo;
+        fieldArrayInfo.kind = LocalInfo::Kind::Value;
+        fieldArrayInfo.valueKind = LocalInfo::ValueKind::Int64;
+        fieldArrayInfo.index = fieldArrayLocal;
+        const std::string hiddenName = "__returned_field_array_" + std::to_string(fieldArrayLocal);
+        fieldReturnLocals = localsIn;
+        fieldReturnLocals.emplace(hiddenName, fieldArrayInfo);
+        Expr nameExpr;
+        nameExpr.setKind(Expr::Kind::Name);
+        nameExpr.setName(hiddenName);
+        fieldReturn = stmt;
+        fieldReturn->mutableArgs().front() = std::move(nameExpr);
       } else if (activeInlineContext->resultOwnsLiteralElements &&
                  ir_lowerer::isArrayLiteralExpr(returned)) {
         // The literal's elements are temporaries of this expansion: the caller owns them with the frame array.
@@ -800,7 +828,9 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       }
     }
     ++setupStage.statementNesting;
-    const bool lowered = emitStatementBody(stmt, localsIn);
+    const bool lowered = fieldReturn.has_value()
+                             ? emitStatementBody(*fieldReturn, fieldReturnLocals)
+                             : emitStatementBody(stmt, localsIn);
     --setupStage.statementNesting;
     if (returnsOwnedArray && activeInlineContext != nullptr) {
       activeInlineContext->forwardDefPath.clear();
