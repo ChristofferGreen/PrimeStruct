@@ -873,9 +873,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a semantics test pins it; `[Learner] held{store.read(0)}` still validates and copies
   - stop_rule: the type check of a struct binding from a Reference or Pointer result; no change to the copy.
 
-- [ ] TODO-7045: Importing `/std/collections/vector/*` breaks a `StringMap<i32>` beside a `vector<struct>`
+- [~] TODO-7045: Importing `/std/collections/vector/*` breaks a `StringMap<i32>` beside a `vector<struct>`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-af0ba72162014fe16), 2026-12-08
   - created_at: 2026-12-08
   - phase: Semantics (found with TODO-6980)
   - parallel_track: collections-imports
