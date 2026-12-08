@@ -821,9 +821,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a soa local assigned from a place (another soa local) gets a column of its own; a semantics test keeps a soa of another element type rejected
   - stop_rule: assignment to a `soa<T>` local; no change to soa fields.
 
-- [ ] TODO-7075: A struct method with an omitted return type that calls a Channel method is an internal compiler error
+- [~] TODO-7075: A struct method with an omitted return type that calls a Channel method is an internal compiler error
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a4968a31c73527970), 2026-12-08
   - created_at: 2026-12-08
   - phase: Semantics (found with TODO-6982)
   - parallel_track: inferred-void-methods
