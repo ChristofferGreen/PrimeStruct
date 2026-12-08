@@ -784,9 +784,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: `String` locals initialized from a string literal; no new String API.
   - repro: `import /std/text/*  [effects(heap_alloc, io_out)] main() { [String] word{"hey"} print_line(word.count()) print_line(convert<i32>(word[0])) return(0) }`: `VM error: invalid indirect address in IR: 0` before any output.
 
-- [ ] TODO-7024: Indexing a `vector<T>` parameter needs `import /std/collections/*` where a local does not
+- [~] TODO-7024: Indexing a `vector<T>` parameter needs `import /std/collections/*` where a local does not
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
   - created_at: 2026-12-08
   - phase: Language surface (docs/spec/host-and-core-library.md)
   - parallel_track: vector-parameter-at
