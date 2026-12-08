@@ -151,6 +151,8 @@ of sync with them.
 | TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6997 | A definition cannot return an `array<T>` of structs that own a `String` | ready | array-values |
 | TODO-6996 | A `[array<Struct> copy]` parameter is rejected by the lowerer with a vector type mismatch | ready | array-values |
+| TODO-7003 | A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call | ready | vm-structs |
+| TODO-7004 | A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6426 | There are no bitwise operators | ready | integer-ops |
@@ -1262,6 +1264,32 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the compile-run test that pins the diagnostic is replaced
   - stop_rule: returned arrays of structs whose elements need copy or destroy code.
   - repro: `[struct] Note { [String mut] text{String{}} [i32] id{1} }`, `[array<Note> effects(heap_alloc)] dup_notes([array<Note>] src) { [array<Note> mut] c{src} c[0].text = stringFrom("dup") return(c) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()` and `stringHeapBytesInUse()`, then in an `if(true)` block `[array<Note> mut] a{array<Note>{Note{[text] stringFrom("abcdefgh")}}}`, `[array<Note> mut] d{dup_notes(a)}`, `[array<Note>] e{dup_notes(a)}`, printing `d[0].text.count()`, `e[0].text.count()`, `a[0].text.count()`, `dup_notes(a)[0].text.count()`, then both changes, with `primec --emit=vm`.
+
+- [ ] TODO-7003: A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Found while implementing TODO-6794 (inferred struct results)
+  - parallel_track: vm-structs
+  - scope: `make_numbers([i32] first) { [vector<i32> mut] numbers{vector<i32>{first, first + 1}} return(numbers) }` (no declared result type, `effects(heap_alloc)`) bound as `[vector<i32>] n{make_numbers(7)}` leaves one heap block live after `n`'s scope ends; with `[vector<i32>]` declared on `make_numbers` the change is 0. The lowerer's fresh-vector checks (`isFreshBuiltinVectorExpr` and the binding ownership that uses it) read only the declared `return<T>` transform, so the call result is taken for a place and neither the binding nor the statement end frees it.
+  - acceptance:
+    - the repro prints 8 and 0 on the VM, native and optexe
+    - a program-matrix case covers a bound, a `mut` bound and an only-indexed call of a definition whose inferred result is a vector, with the live heap blocks back to their start
+  - stop_rule: ownership of inferred vector results of inlined calls.
+  - repro: `import /std/collections/*`, `[effects(heap_alloc)] make_numbers([i32] first) { [vector<i32> mut] numbers{vector<i32>{first, first + 1}} return(numbers) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()`, then in an `if(true)` block `[vector<i32>] n{make_numbers(7)}` and `print_line(n[1])`, then printing the change, with `primec --emit=vm` (prints 8 and 1).
+
+- [ ] TODO-7004: A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Found while implementing TODO-6807 (heap_alloc for array copies)
+  - parallel_track: array-values
+  - scope: `[vector<i32> mut] b{a}` with `a` a vector place, and a `[vector<i32> copy]` parameter given a place, copy the vector into a new heap buffer, but a definition with the default effects compiles them, so an allocation hides behind a call that declares no effect. A vector literal requires the effect (`collection literal requires heap_alloc effect`); the copies should too, as `mut` array copies do. The defaults are not widened.
+  - acceptance:
+    - a `mut` vector binding and `assign` to a `mut` vector local from a vector place, and a definition with a `copy` vector parameter, are rejected without `effects(heap_alloc)` with a diagnostic naming the binding or the parameter
+    - the stdlib, the example apps and the tests that copy vectors declare the effect
+  - stop_rule: the effect check for vector copies.
+  - repro: `import /std/collections/*`, `dupv([vector<i32>] a) { [vector<i32> mut] b{a} return(b[0]) }`, `first([vector<i32> copy] v) { return(v[0]) }`, `main` with `effects(heap_alloc, io_out)`: `[vector<i32>] a{vector<i32>{1, 2}}`, `return(dupv(a) + first(a))` with `primec --emit=vm` compiles.
 
 - [ ] TODO-6422: A handler lambda cannot declare its own effects
   - owner: ai
