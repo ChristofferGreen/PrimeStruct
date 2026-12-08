@@ -343,9 +343,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the snapshot picture is byte-identical to before for the existing screenshot tests
     - full release gate green
   - stop_rule: the memory the picture's capture and encoding use; no change to what is drawn.
-- [ ] TODO-6384: A save in the editor starts one outline run, not two
+- [~] TODO-6384: A save in the editor starts one outline run, not two
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-09
   - created_at: 2026-12-02
   - phase: Development mode (docs/AiWorkflowPlan.md section 4.1)
   - parallel_track: dev-mode-shell
