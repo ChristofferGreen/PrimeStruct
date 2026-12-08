@@ -714,9 +714,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the cost of these CTest entries only; no new checks.
   - repro: run `./scripts/compile.sh --release` and read the times of `PrimeStruct_hsk1_native_build` and `PrimeStruct_hsk1_routes` in `build-release/Testing/Temporary/LastTest.log`.
 
-- [ ] TODO-7017: StepByStep answers HEAD requests with 405
+- [~] TODO-7017: StepByStep answers HEAD requests with 405
   - owner: ai
   - status: ready
+  - claimed_by: sbs-a (worktree agent-aa344d1a7a0990f16), 2026-12-08
   - created_at: 2026-12-08
   - phase: HSK 1 tutor deployment (found in the live check)
   - parallel_track: hsk1-tutor
