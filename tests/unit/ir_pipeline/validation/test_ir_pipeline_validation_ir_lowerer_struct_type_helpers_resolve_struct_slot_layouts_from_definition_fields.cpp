@@ -744,17 +744,15 @@ TEST_CASE("ir lowerer struct type helpers report definition slot layout diagnost
                                                                              layout,
                                                                              error));
     CHECK(error.empty());
-    // TODO-5210 (resolved): same 3->5 slot header growth as the
-    // "resolve bare std ui field aliases" test above (already validated
-    // for SoA's own internal SoaColumn storage layout at line ~408 in
-    // this file, `storageLayout.totalSlots == 5`) - a soa-typed struct
-    // field occupies the full 5-slot header inline, not 3.
-    CHECK(layout.totalSlots == 6);
+    // A soa field takes the program's SoaVector<T> specialization and holds its
+    // six-slot record (header plus the five-slot column) inline, so the record's
+    // copy and destroy helpers run for the field.
+    CHECK(layout.totalSlots == 7);
     REQUIRE(layout.fields.size() == 1);
     CHECK(layout.fields[0].name == "storage");
     CHECK(layout.fields[0].slotOffset == 1);
-    CHECK(layout.fields[0].slotCount == 5);
-    CHECK(layout.fields[0].structPath == "/soa");
+    CHECK(layout.fields[0].slotCount == 6);
+    CHECK(layout.fields[0].structPath.rfind("/std/collections/soa/SoaVector__", 0) == 0);
   }
 
   {
@@ -781,12 +779,12 @@ TEST_CASE("ir lowerer struct type helpers report definition slot layout diagnost
                                                                              layout,
                                                                              error));
     CHECK(error.empty());
-    // TODO-5210 (resolved): same 3->5 slot header growth as above.
-    CHECK(layout.totalSlots == 6);
+    // The same six-slot SoaVector<T> record as the soa field above.
+    CHECK(layout.totalSlots == 7);
     REQUIRE(layout.fields.size() == 1);
     CHECK(layout.fields[0].name == "storage");
     CHECK(layout.fields[0].slotOffset == 1);
-    CHECK(layout.fields[0].slotCount == 5);
+    CHECK(layout.fields[0].slotCount == 6);
     CHECK(layout.fields[0].structPath.rfind(
               "/std/collections/soa/SoaVector__", 0) == 0);
   }
