@@ -238,9 +238,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [ ] TODO-6940: The todo_web outline golden failed once in a full gate and passed alone
+- [~] TODO-6940: The todo_web outline golden failed once in a full gate and passed alone
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-09
   - created_at: 2026-12-07
   - phase: Test determinism (found by TODO-6423)
   - parallel_track: outline-golden
