@@ -102,12 +102,20 @@ or a semicolon if you intended to index.
 - Text transforms run before the AST exists. Operator transforms scan the raw character stream and rewrite when they see
   a left operand and right operand, allowing optional whitespace around the operator token. Slash paths remain intact
   when `/` begins a path segment with no left operand (start of line or immediately after whitespace/delimiters). Binary
-  operators respect standard precedence and associativity: `*`/`/` bind tighter than `+`/`-`, comparisons (`<`, `>`,
-  `<=`, `>=`, `==`, `!=`) bind tighter than `&&`/`||`, and assignment (`=`) is lowest precedence and right-associative.
+  operators respect the precedence and associativity of C++, from tightest to loosest: `*` `/`, then `+` `-`, the
+  shifts `<<` `>>`, the ordering comparisons `<` `>` `<=` `>=`, the equality comparisons `==` `!=`, then `&`, `^`, `|`,
+  `&&`, `||`, and assignment (`=`), which is lowest and right-associative; every other binary operator is
+  left-associative. As in C++, `&`, `^` and `|` bind looser than `==`, so a mask test needs its parentheses:
+  `(flags & 4) != 0`.
   Operators follow the same operand-based rule (`a > b` → `greater_than(a, b)`, `a < b` → `less_than(a, b)`, `a >= b` →
   `greater_equal(a, b)`, `a <= b` → `less_equal(a, b)`, `a == b` → `equal(a, b)`, `a != b` → `not_equal(a, b)`, `a && b`
-  → `and(a, b)`, `a || b` → `or(a, b)`, `!a` → `not(a)`, `-a` → `negate(a)`, `a = b` → `assign(a, b)`, `++a` / `a++` →
-  `increment(a)`, `--a` / `a--` → `decrement(a)`).
+  → `and(a, b)`, `a || b` → `or(a, b)`, `a & b` → `bit_and(a, b)`, `a | b` → `bit_or(a, b)`, `a ^ b` → `bit_xor(a, b)`,
+  `a << b` → `shl(a, b)`, `a >> b` → `shr(a, b)`, `!a` → `not(a)`, `~a` → `bit_not(a)`, `-a` → `negate(a)`, `a = b` →
+  `assign(a, b)`, `++a` / `a++` → `increment(a)`, `--a` / `a--` → `decrement(a)`). The bitwise operators take integer
+  operands of one type (host-and-core-library.md, `bit_and`). A `>` that closes a template argument list stays a
+  delimiter, so `vector<vector<i32>>` is two closing brackets, not a shift; an `&` written directly before an operand
+  with a space before it (`a &b`) is the prefix `location` operator, so a binary `&` takes a space on both sides or on
+  neither. For example `x & (1 << 3) | y` becomes `bit_or(bit_and(x, shl(1, 3)), y)`.
   Postfix forms bind tighter than every prefix and binary operator: a call, an index, a `.member` name and the `?` try
   suffix belong to their operand, so `-id(5i32)` → `negate(id(5i32))`, `-v[i].x` → `negate(v[i].x)`, `x? + 1i32` →
   `plus(x?, 1i32)` and `1i32 + f()?.field` → `plus(1i32, f()?.field)`. Prefix operators nested in an operand are

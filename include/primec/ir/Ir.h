@@ -7,7 +7,7 @@
 namespace primec {
 
 constexpr uint32_t IrSchemaMagic = 0x50534952u; // "PSIR"
-constexpr uint32_t IrSchemaVersion = 42u;
+constexpr uint32_t IrSchemaVersion = 43u;
 // v34 only appends TaskSpawn and TaskWait, v35 only the Atomic* opcodes, v36 only MutexLock and MutexUnlock and v37
 // only ConditionWait and ConditionNotify, so a v33 to v36 module loads unchanged (it cannot hold the opcodes added
 // after it). v38 appends a section after the host imports (the functions that are imports of a library) and
@@ -30,6 +30,8 @@ constexpr uint32_t IrSchemaVersion = 42u;
 // so a loaded older module is rewritten with the table and runs unchanged.
 // v42 only appends FunctionAddress, CallIndirect and CallIndirectVoid, so a v33 to v41 module loads unchanged (it cannot
 // hold them) and a writer always writes v42. The format of a module is otherwise the same as v41.
+// v43 only appends the bitwise opcodes (AndI32 to ShrU64), so a v33 to v42 module loads unchanged (it cannot hold
+// them) and a writer always writes v43. The format of a module is otherwise the same as v42.
 // The opcode bytes of a marked PushI32 and PushI64 in a serialized module (v39); no opcode may take these values, and
 // lowering uses them for the same pushes until it resolves them into IrInstruction::isStringLiteral.
 constexpr uint8_t IrStringPushI32Code = 0xFEu;
@@ -236,6 +238,22 @@ enum class IrOpcode : uint8_t {
   // no function, or names one that takes another number of parameters than p is a runtime fault.
   CallIndirect,
   CallIndirectVoid,
+  // Bitwise operations (docs/spec/vm-design.md, Bitwise operations; added in PSIR v43). Each pops the right operand,
+  // then the left one, and pushes the result. And, Or and Xor work on the full slot, like the I32 arithmetic opcodes,
+  // so canonical (sign-extended) i32 operands give a canonical result. A shift takes its count modulo the width: the
+  // I32 shifts use the low 5 bits of the count and work on the low 32 bits, pushing a sign-extended result; the 64-bit
+  // shifts use the low 6 bits. ShrI32 and ShrI64 shift in copies of the sign bit, ShrU64 shifts in zeros.
+  AndI32,
+  OrI32,
+  XorI32,
+  ShlI32,
+  ShrI32,
+  AndI64,
+  OrI64,
+  XorI64,
+  ShlI64,
+  ShrI64,
+  ShrU64,
 };
 
 enum class IrStructFieldCategory : uint8_t {

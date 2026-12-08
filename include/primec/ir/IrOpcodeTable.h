@@ -16,6 +16,7 @@ enum class IrOpCategory : uint8_t {
   Local,      // load, store or take the address of a local
   Stack,      // Dup, Pop
   IntArith,   // integer add, sub, mul, div, neg
+  IntBitwise, // integer and, or, xor and shifts
   FloatArith, // float add, sub, mul, div, neg
   Compare,
   Convert,
@@ -184,7 +185,18 @@ enum class IrOpResult : uint8_t { None, Bool, I32, I64, U64, F32, F64 };
   X(FmaF64, Other, None, F64, 1, 1, 1)                                                             \
   X(FunctionAddress, Other, None, U64, 0, 1, 1)                                                    \
   X(CallIndirect, Call, None, None, 0, 1, 1)                                                       \
-  X(CallIndirectVoid, Call, None, None, 0, 1, 1)
+  X(CallIndirectVoid, Call, None, None, 0, 1, 1)                                                   \
+  X(AndI32, IntBitwise, None, I32, 1, 1, 1)                                                        \
+  X(OrI32, IntBitwise, None, I32, 1, 1, 1)                                                         \
+  X(XorI32, IntBitwise, None, I32, 1, 1, 1)                                                        \
+  X(ShlI32, IntBitwise, None, I32, 1, 1, 1)                                                        \
+  X(ShrI32, IntBitwise, None, I32, 1, 1, 1)                                                        \
+  X(AndI64, IntBitwise, None, I64, 1, 1, 1)                                                        \
+  X(OrI64, IntBitwise, None, I64, 1, 1, 1)                                                         \
+  X(XorI64, IntBitwise, None, I64, 1, 1, 1)                                                        \
+  X(ShlI64, IntBitwise, None, I64, 1, 1, 1)                                                        \
+  X(ShrI64, IntBitwise, None, I64, 1, 1, 1)                                                        \
+  X(ShrU64, IntBitwise, None, U64, 1, 1, 1)
 
 struct IrOpcodeInfo {
   IrOpcode op;

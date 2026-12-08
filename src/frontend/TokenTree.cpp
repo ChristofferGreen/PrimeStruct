@@ -80,7 +80,8 @@ bool needsFallbackSpaceBetween(const Token *prev, const Token &next) {
   }
   if (prev->kind == TokenKind::LParen || prev->kind == TokenKind::LBracket ||
       prev->kind == TokenKind::LAngle || prev->kind == TokenKind::Dot ||
-      prev->kind == TokenKind::Bang || prev->kind == TokenKind::Ampersand) {
+      prev->kind == TokenKind::Bang || prev->kind == TokenKind::Ampersand ||
+      prev->kind == TokenKind::Tilde) {
     return false;
   }
   if (next.kind == TokenKind::RParen || next.kind == TokenKind::RBracket ||

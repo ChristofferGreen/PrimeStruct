@@ -5,6 +5,7 @@
 
 #include "TemplateMonomorphImplicitTemplateInference.h"
 #include "TemplateMonomorphTypeResolution.h"
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec {
 
@@ -19,9 +20,21 @@ bool isLiteralTarget(const std::string &typeName) {
 }
 
 bool isBuiltinBinaryOperator(const Expr &expr) {
-  static constexpr std::string_view names[] = {"equal",       "not_equal",     "less_than", "less_equal",
-                                               "greater_than", "greater_equal", "plus",      "minus",
-                                               "multiply",     "divide"};
+  static constexpr std::string_view names[] = {"equal",
+                                               "not_equal",
+                                               "less_than",
+                                               "less_equal",
+                                               "greater_than",
+                                               "greater_equal",
+                                               "plus",
+                                               "minus",
+                                               "multiply",
+                                               "divide",
+                                               "bit_and",
+                                               "bit_or",
+                                               "bit_xor",
+                                               "shl",
+                                               "shr"};
   if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall ||
       expr.isBraceConstructor || expr.args().size() != 2) {
     return false;
@@ -39,17 +52,29 @@ bool isBuiltinBinaryOperator(const Expr &expr) {
   return false;
 }
 
-// The unsigned type (`u8` or `u64`) of an operand, or empty. A builtin arithmetic call of an unsigned operand and a
-// plain literal (`n + 1`) has that operand's type: the literal is retyped when the call itself is visited.
-std::string unsignedOperandType(const Expr &operand, const ExpectedTypeScope &scope) {
+bool isBitwiseOperatorCall(const Expr &expr) {
+  return expr.kind() == Expr::Kind::Call && !expr.isMethodCall &&
+         isBitwiseOperatorName(expr.name());
+}
+
+// The unsigned type (`u8` or `u64`) of an operand, or empty; with `includeI64` an `i64` too. A builtin arithmetic call
+// of an unsigned operand and a plain literal (`n + 1`) has that operand's type: the literal is retyped when the call
+// itself is visited. With `includeI64` (the operands of a bitwise operator, which take one integer type) a literal
+// already retyped counts as well, so `(x << 40) >> 38` finds `x` through the inner call, and `~x` has the type of `x`.
+std::string
+unsignedOperandType(const Expr &operand, const ExpectedTypeScope &scope, bool includeI64 = false) {
   if (isBuiltinBinaryOperator(operand) && operand.name() != "equal" &&
       operand.name() != "not_equal" && operand.name().compare(0, 4, "less") != 0 &&
       operand.name().compare(0, 7, "greater") != 0) {
     for (size_t i = 0; i < 2; ++i) {
-      if (isAdaptableIntegerLiteral(operand.args()[i])) {
-        return unsignedOperandType(operand.args()[1 - i], scope);
+      const Expr &arg = operand.args()[i];
+      if (isAdaptableIntegerLiteral(arg) || (includeI64 && arg.kind() == Expr::Kind::Literal)) {
+        return unsignedOperandType(operand.args()[1 - i], scope, includeI64);
       }
     }
+  }
+  if (includeI64 && isBitwiseOperatorCall(operand) && operand.args().size() == 1) {
+    return unsignedOperandType(operand.args().front(), scope, includeI64);
   }
   semantics::BindingInfo info;
   if (!inferBindingTypeForMonomorph(operand, scope.params, scope.locals, scope.allowMathBare, scope.ctx, info) ||
@@ -57,7 +82,7 @@ std::string unsignedOperandType(const Expr &operand, const ExpectedTypeScope &sc
     return {};
   }
   const std::string type = semantics::normalizeBindingTypeName(info.typeName);
-  return type == "u8" || type == "u64" ? type : std::string();
+  return type == "u8" || type == "u64" || (includeI64 && type == "i64") ? type : std::string();
 }
 
 // Whether `operand` has the type `f64`. A builtin arithmetic call of an `f64` operand and a plain float literal
@@ -221,7 +246,7 @@ bool rewriteOperandLiterals(Expr &expr, const ExpectedTypeScope &scope, std::str
     if (scope.ctx.sourceDefs.count(resolveCalleePath(expr, scope.namespacePrefix, scope.ctx)) > 0) {
       return true;
     }
-    const std::string otherType = unsignedOperandType(other, scope);
+    const std::string otherType = unsignedOperandType(other, scope, isBitwiseOperatorCall(expr));
     if (!otherType.empty() && !retypeIntegerLiteral(literal, otherType, error)) {
       return false;
     }

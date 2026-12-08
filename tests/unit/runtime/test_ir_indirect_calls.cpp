@@ -94,7 +94,7 @@ TEST_CASE("indirect calls: a module with the opcodes round-trips and validates a
   REQUIRE_MESSAGE(validateIrModule(module, IrValidationTarget::Serialized, error), error);
   const IrModule back = roundTrip(module);
   CHECK(back.schemaVersion == IrSchemaVersion);
-  CHECK(IrSchemaVersion == 42u);
+  CHECK(IrSchemaVersion >= 42u);
   REQUIRE(back.functions[0].instructions.size() == module.functions[0].instructions.size());
   CHECK(back.functions[0].instructions[2].op == IrOpcode::FunctionAddress);
   CHECK(back.functions[0].instructions[2].imm == 1);

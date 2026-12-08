@@ -879,15 +879,16 @@ TypeId inferBuiltinCallTypeId(HirLowerContext &ctx,
     return unwrapTypeForFieldOrDeref(ctx, type0, true);
   }
   if (leaf == "move" || leaf == "take" || leaf == "borrow" || leaf == "realloc" ||
-      leaf == "increment" || leaf == "decrement" || leaf == "negate" || leaf == "abs" ||
-      leaf == "sign" || leaf == "saturate") {
+      leaf == "increment" || leaf == "decrement" || leaf == "negate" || leaf == "bit_not" ||
+      leaf == "abs" || leaf == "sign" || leaf == "saturate") {
     return type0 != InvalidTypeId ? type0 : ctx.builtins.voidId;
   }
   if (leaf == "assign") {
     return type1 != InvalidTypeId ? type1 : (type0 != InvalidTypeId ? type0 : ctx.builtins.voidId);
   }
   if (leaf == "plus" || leaf == "minus" || leaf == "multiply" || leaf == "divide" ||
-      leaf == "modulo" || leaf == "pow" || leaf == "min" || leaf == "max") {
+      leaf == "modulo" || leaf == "pow" || leaf == "min" || leaf == "max" || leaf == "bit_and" ||
+      leaf == "bit_or" || leaf == "bit_xor" || leaf == "shl" || leaf == "shr") {
     return combineNumericTypeIds(ctx, type0, type1, arg0, arg1);
   }
   if (leaf == "clamp" || leaf == "lerp") {

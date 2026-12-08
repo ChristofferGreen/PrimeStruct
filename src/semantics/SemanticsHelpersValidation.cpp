@@ -5,6 +5,7 @@
 #include <functional>
 #include <limits>
 #include <string_view>
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::semantics {
 
@@ -559,7 +560,7 @@ bool tryInferBindingTypeFromInitializer(const Expr &initializer,
         return ReturnKind::Unknown;
       }
       if (getBuiltinOperatorName(expr, builtinName)) {
-        if (builtinName == "negate") {
+        if (isUnaryOperatorName(builtinName)) {
           if (expr.args().size() != 1) {
             return ReturnKind::Unknown;
           }

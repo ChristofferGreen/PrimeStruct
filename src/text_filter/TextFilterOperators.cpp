@@ -35,6 +35,17 @@ bool isNonOperandKeyword(const TokenTreeNode &node) {
          tok.text == "while" || tok.text == "loop";
 }
 
+// A `<` that is half of an adjacent `<<`, which is a shift and never opens a template argument list.
+bool isShiftLeftHalf(const std::vector<TokenTreeNode> &nodes, std::size_t pos) {
+  auto isAngle = [&](std::size_t index) {
+    return index < nodes.size() && nodes[index].isLeaf() &&
+           nodes[index].token.kind == TokenKind::LAngle;
+  };
+  return (pos > 0 && isAngle(pos - 1) &&
+          text_filter::tokensAdjacent(nodes[pos - 1].token, nodes[pos].token)) ||
+         (isAngle(pos + 1) && text_filter::tokensAdjacent(nodes[pos].token, nodes[pos + 1].token));
+}
+
 // `looksLikeTemplateListClose` for a sequence that starts at `sequenceBegin`: the right operand of a
 // split `a -1` is parsed as a sequence of its own, so the scan for the opening `<` stops there.
 bool looksLikeTemplateListCloseFrom(const std::vector<TokenTreeNode> &nodes,
@@ -57,6 +68,9 @@ bool looksLikeTemplateListCloseFrom(const std::vector<TokenTreeNode> &nodes,
       continue;
     }
     if (kind == TokenKind::LAngle) {
+      if (isShiftLeftHalf(nodes, pos)) {
+        continue;
+      }
       if (depth == 0) {
         std::size_t close = 0;
         return text_filter::looksLikeTemplateList(nodes, pos, &close) && close == closeIndex;
@@ -66,6 +80,19 @@ bool looksLikeTemplateListCloseFrom(const std::vector<TokenTreeNode> &nodes,
   }
   return false;
 }
+
+// Binding strength of the binary operators, loosest first; the order is C++'s (docs/spec/transforms.md).
+constexpr int AssignPrecedence = 1;
+constexpr int OrPrecedence = 2;
+constexpr int AndPrecedence = 3;
+constexpr int BitOrPrecedence = 4;
+constexpr int BitXorPrecedence = 5;
+constexpr int BitAndPrecedence = 6;
+constexpr int EqualityPrecedence = 7;
+constexpr int RelationalPrecedence = 8;
+constexpr int ShiftPrecedence = 9;
+constexpr int AdditivePrecedence = 10;
+constexpr int MultiplicativePrecedence = 11;
 
 bool matchBinaryOperator(const std::vector<TokenTreeNode> &nodes,
                          std::size_t sequenceBegin,
@@ -83,27 +110,38 @@ bool matchBinaryOperator(const std::vector<TokenTreeNode> &nodes,
 
   if (second != nullptr) {
     if (first.kind == TokenKind::Pipe && second->kind == TokenKind::Pipe) {
-      out = {"or", 2, false, 2, false, false, first};
+      out = {"or", OrPrecedence, false, 2, false, false, first};
       return true;
     }
     if (first.kind == TokenKind::Ampersand && second->kind == TokenKind::Ampersand) {
-      out = {"and", 3, false, 2, false, false, first};
+      out = {"and", AndPrecedence, false, 2, false, false, first};
       return true;
     }
     if (first.kind == TokenKind::Equal && second->kind == TokenKind::Equal) {
-      out = {"equal", 4, false, 2, false, false, first};
+      out = {"equal", EqualityPrecedence, false, 2, false, false, first};
       return true;
     }
     if (first.kind == TokenKind::Bang && second->kind == TokenKind::Equal) {
-      out = {"not_equal", 4, false, 2, false, false, first};
+      out = {"not_equal", EqualityPrecedence, false, 2, false, false, first};
       return true;
     }
     if (first.kind == TokenKind::RAngle && second->kind == TokenKind::Equal) {
-      out = {"greater_equal", 5, false, 2, false, false, first};
+      out = {"greater_equal", RelationalPrecedence, false, 2, false, false, first};
       return true;
     }
     if (first.kind == TokenKind::LAngle && second->kind == TokenKind::Equal) {
-      out = {"less_equal", 5, false, 2, false, false, first};
+      out = {"less_equal", RelationalPrecedence, false, 2, false, false, first};
+      return true;
+    }
+    // `>>` is a shift unless its first `>` closes a template argument list (`vector<vector<i32>>`).
+    if (first.kind == TokenKind::RAngle && second->kind == TokenKind::RAngle &&
+        !looksLikeTemplateListCloseFrom(nodes, sequenceBegin, idx)) {
+      out = {"shr", ShiftPrecedence, false, 2, false, false, first};
+      return true;
+    }
+    // `<<` is always a shift: no template argument list opens with `<`.
+    if (first.kind == TokenKind::LAngle && second->kind == TokenKind::LAngle) {
+      out = {"shl", ShiftPrecedence, false, 2, false, false, first};
       return true;
     }
   }
@@ -113,39 +151,48 @@ bool matchBinaryOperator(const std::vector<TokenTreeNode> &nodes,
       if (looksLikeTemplateListCloseFrom(nodes, sequenceBegin, idx)) {
         return false;
       }
-      out = {"greater_than", 5, false, 1, false, false, first};
+      out = {"greater_than", RelationalPrecedence, false, 1, false, false, first};
       return true;
     case TokenKind::LAngle:
       if (text_filter::looksLikeTemplateList(nodes, idx)) {
         return false;
       }
-      out = {"less_than", 5, false, 1, false, false, first};
+      out = {"less_than", RelationalPrecedence, false, 1, false, false, first};
+      return true;
+    case TokenKind::Ampersand:
+      out = {"bit_and", BitAndPrecedence, false, 1, false, false, first};
+      return true;
+    case TokenKind::Caret:
+      out = {"bit_xor", BitXorPrecedence, false, 1, false, false, first};
+      return true;
+    case TokenKind::Pipe:
+      out = {"bit_or", BitOrPrecedence, false, 1, false, false, first};
       return true;
     case TokenKind::Plus:
-      out = {"plus", 6, false, 1, false, false, first};
+      out = {"plus", AdditivePrecedence, false, 1, false, false, first};
       return true;
     case TokenKind::Minus:
-      out = {"minus", 6, false, 1, false, false, first};
+      out = {"minus", AdditivePrecedence, false, 1, false, false, first};
       return true;
     case TokenKind::Star:
-      out = {"multiply", 7, false, 1, false, false, first};
+      out = {"multiply", MultiplicativePrecedence, false, 1, false, false, first};
       return true;
     case TokenKind::Slash:
-      out = {"divide", 7, false, 1, false, false, first};
+      out = {"divide", MultiplicativePrecedence, false, 1, false, false, first};
       return true;
     case TokenKind::Equal:
-      out = {"assign", 1, true, 1, false, false, first};
+      out = {"assign", AssignPrecedence, true, 1, false, false, first};
       return true;
     case TokenKind::Number:
       if (first.line == lhsEndLine && first.text.size() >= 2 && first.text[0] == '-') {
-        out = {"minus", 6, false, 1, true, false, first};
+        out = {"minus", AdditivePrecedence, false, 1, true, false, first};
         return true;
       }
       return false;
     case TokenKind::Identifier:
       if (first.line == lhsEndLine && first.text.size() >= 2 && first.text[0] == '/' &&
           first.text.find('/', 1) == std::string::npos) {
-        out = {"divide", 7, false, 1, false, true, first};
+        out = {"divide", MultiplicativePrecedence, false, 1, false, true, first};
         return true;
       }
       return false;

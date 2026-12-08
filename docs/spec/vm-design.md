@@ -37,8 +37,9 @@
   later expansions are calls too, and every other lifecycle helper stays inline.
 - **GLSL note:** GLSL/SPIR-V emission routes through canonical IR (`glsl-ir`/`spirv-ir`) and `IrValidationTarget::Glsl`;
   these modes emit backend output directly without requiring PSIR serialization.
-- **PSIR versioning:** current portable IR is PSIR v42 (v24 to v42 are listed in `include/primec/ir/Ir.h`'s opcode
-  comments and the finished TODO log). v42 appends `FunctionAddress`, `CallIndirect` and `CallIndirectVoid` (see
+- **PSIR versioning:** current portable IR is PSIR v43 (v24 to v43 are listed in `include/primec/ir/Ir.h`'s opcode
+  comments and the finished TODO log). v43 appends the bitwise opcodes `AndI32` to `ShrU64` (see Bitwise operations);
+  a v33 to v42 module still loads. v42 appends `FunctionAddress`, `CallIndirect` and `CallIndirectVoid` (see
   Function addresses). v40 appends `FmaF32` and `FmaF64` (see Fused multiply-add). Migration: the
   module layout is unchanged, so a v33 to v41 module still loads (it cannot hold the opcodes) and a writer always
   writes v42; the loader refuses an opcode newer than the module's version. v39 marks string literal pushes, as the
@@ -320,6 +321,42 @@
   (x86_64 native, which takes scalar parameters only until TODO-5752) does not lower a `Function` with a struct or
   `Reference` parameter. The simple C++ emitters (`cpp`, `exe`) take the address ABI (below). The `Function` value of docs/spec/value-lifecycle.md is built on
   these two.
+- **Bitwise operations (PSIR v43):** `AndI32`, `OrI32`, `XorI32`, `ShlI32`, `ShrI32`, `AndI64`, `OrI64`, `XorI64`,
+  `ShlI64`, `ShrI64` and `ShrU64` pop the right operand (the shift count), then the left one, and push the result
+  (immediate 0, no fault). They are pure opcodes of `IrPureSemantics.h`, so the VM kernels, constant folding and the
+  C++ emitters share one definition. `And`, `Or` and `Xor` work on the full slot; the shifts take the count modulo the
+  width: the I32 shifts use its low 5 bits, shift the low 32 bits of the left operand and push the result
+  sign-extended (so no `SextI32` follows them), the 64-bit shifts use its low 6 bits. `ShrI32` and `ShrI64` shift in
+  copies of the sign bit and `ShrU64` shifts in zeros. Lowering (docs/spec/host-and-core-library.md, `bit_and`) picks
+  the I32 forms for `i32` and the 64-bit forms for `i64`, `u64` and `u8`; `bit_not` is an `Xor` with all bits set
+  (255 for `u8`), and a `u8` shift masks its count with `7` first, and a `u8` `shl` is followed by `ZextU8`. Each
+  backend gets the semantics from its own instructions: wasm `i32.shl`/`i64.shr_s` and friends (which mask the count
+  the same way), arm64 `AND`/`ORR`/`EOR` and `LSLV`/`ASRV`/`LSRV` (the W form plus `SXTW` for the I32 shifts), x86_64
+  `and`/`or`/`xor` and `shl`/`sar`/`shr` by `cl` (32-bit plus `movsxd` for the I32 shifts), and GLSL `&`, `|`, `^`,
+  `<<`, `>>` on its 32-bit ints with the count masked by 31. The native JIT runs them through the VM's handlers.
+  Migration: v43 only appends the opcodes, so a v33 to v42 module loads unchanged and a writer always writes v43.
+
+  ```
+  [i32] main() {
+    [i32] flags{5}
+    return((flags & 4) | 1 << 3)
+  }
+  ```
+
+  lowers (`--dump-stage ir_lowered`) to
+
+  ```
+  PushI32 5
+  StoreLocal local 0
+  LoadLocal local 0
+  PushI32 4
+  AndI32
+  PushI32 1
+  PushI32 3
+  ShlI32
+  OrI32
+  ReturnI32
+  ```
 - **Fused multiply-add (PSIR v40):** `FmaF32` and `FmaF64` pop `c`, then `b`, then `a` and push `a * b + c` rounded
   once, the result of C's `fmaf` and `fma` (`std::fma`); the product is not rounded before the addition, so the result
   can differ from `MulF32` then `AddF32` (and the `F64` forms), which round twice (immediate 0, no fault). The `fma`

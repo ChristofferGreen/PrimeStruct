@@ -52,6 +52,11 @@ bool foldedPush(IrOpcode op, uint64_t result, IrOpcode &pushOp, uint64_t &imm) {
   case IrOpcode::DivI32:
   case IrOpcode::NegI32:
   case IrOpcode::SextI32:
+  case IrOpcode::AndI32:
+  case IrOpcode::OrI32:
+  case IrOpcode::XorI32:
+  case IrOpcode::ShlI32:
+  case IrOpcode::ShrI32:
   case IrOpcode::ConvertF32ToI32:
   case IrOpcode::ConvertF64ToI32:
     if (!fitsInt32(result)) {
@@ -66,6 +71,12 @@ bool foldedPush(IrOpcode op, uint64_t result, IrOpcode &pushOp, uint64_t &imm) {
   case IrOpcode::DivI64:
   case IrOpcode::DivU64:
   case IrOpcode::NegI64:
+  case IrOpcode::AndI64:
+  case IrOpcode::OrI64:
+  case IrOpcode::XorI64:
+  case IrOpcode::ShlI64:
+  case IrOpcode::ShrI64:
+  case IrOpcode::ShrU64:
   case IrOpcode::ConvertF32ToI64:
   case IrOpcode::ConvertF64ToI64:
   case IrOpcode::ConvertF32ToU64:

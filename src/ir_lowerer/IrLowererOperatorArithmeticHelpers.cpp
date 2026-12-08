@@ -8,6 +8,7 @@
 #include <functional>
 #include <optional>
 #include <vector>
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::ir_lowerer {
 
@@ -288,6 +289,67 @@ bool rewriteMathArithmeticCall(const Expr &expr,
   return false;
 }
 
+// `bit_and`, `bit_or`, `bit_xor`, `bit_not`, `shl` and `shr` on integer operands of one type
+// (docs/spec/host-and-core-library.md). The I32 forms keep an i32 canonical, so no SextI32 follows; a u8 shift
+// takes its count modulo 8 and a left shift drops the bits above the byte.
+OperatorArithmeticEmitResult emitBitwiseOperatorExpr(const std::string &builtin,
+                                                     const Expr &expr,
+                                                     const LocalMap &localsIn,
+                                                     const ExprLocalsPredicateFn &emitExpr,
+                                                     const ExprLocalsValueKindFn &inferExprKind,
+                                                     const EmitInstructionFn &emitInstruction,
+                                                     std::string &error) {
+  const bool isNot = builtin == "bit_not";
+  if (expr.args().size() != (isNot ? 1u : 2u)) {
+    error =
+        builtin + (isNot ? " requires exactly one argument" : " requires exactly two arguments");
+    return OperatorArithmeticEmitResult::Error;
+  }
+  for (const Expr &arg : expr.args()) {
+    if (!emitExpr(arg, localsIn)) {
+      return OperatorArithmeticEmitResult::Error;
+    }
+  }
+  using Kind = LocalInfo::ValueKind;
+  const Kind kind = inferExprKind(expr.args().front(), localsIn);
+  if (kind != Kind::Int32 && kind != Kind::Int64 && kind != Kind::UInt64 && kind != Kind::UInt8) {
+    error = "bitwise operators require integer operands";
+    return OperatorArithmeticEmitResult::Error;
+  }
+  const bool isI32 = kind == Kind::Int32;
+  const bool isU8 = kind == Kind::UInt8;
+  if (isNot) {
+    const uint64_t allBits = isU8 ? 0xFFu : ~uint64_t{0};
+    emitInstruction(isI32 ? IrOpcode::PushI32 : IrOpcode::PushI64, allBits);
+    emitInstruction(isI32 ? IrOpcode::XorI32 : IrOpcode::XorI64, 0);
+    return OperatorArithmeticEmitResult::Handled;
+  }
+  if (builtin == "bit_and") {
+    emitInstruction(isI32 ? IrOpcode::AndI32 : IrOpcode::AndI64, 0);
+  } else if (builtin == "bit_or") {
+    emitInstruction(isI32 ? IrOpcode::OrI32 : IrOpcode::OrI64, 0);
+  } else if (builtin == "bit_xor") {
+    emitInstruction(isI32 ? IrOpcode::XorI32 : IrOpcode::XorI64, 0);
+  } else {
+    const bool isLeft = builtin == "shl";
+    if (isU8) {
+      emitInstruction(IrOpcode::PushI64, 7);
+      emitInstruction(IrOpcode::AndI64, 0);
+    }
+    if (isI32) {
+      emitInstruction(isLeft ? IrOpcode::ShlI32 : IrOpcode::ShrI32, 0);
+    } else if (isLeft) {
+      emitInstruction(IrOpcode::ShlI64, 0);
+    } else {
+      emitInstruction(kind == Kind::Int64 ? IrOpcode::ShrI64 : IrOpcode::ShrU64, 0);
+    }
+    if (isU8 && isLeft) {
+      emitInstruction(IrOpcode::ZextU8, 0);
+    }
+  }
+  return OperatorArithmeticEmitResult::Handled;
+}
+
 } // namespace
 
 OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
@@ -302,6 +364,10 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
   std::string builtin;
   if (!getBuiltinOperatorName(expr, builtin)) {
     return OperatorArithmeticEmitResult::NotHandled;
+  }
+  if (isBitwiseOperatorName(builtin)) {
+    return emitBitwiseOperatorExpr(
+        builtin, expr, localsIn, emitExpr, inferExprKind, emitInstruction, error);
   }
 
   if (builtin == "negate") {

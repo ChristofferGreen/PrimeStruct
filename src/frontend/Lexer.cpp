@@ -550,6 +550,10 @@ Token Lexer::readPunct(std::uint32_t unitId) {
     return makeToken(TokenKind::Bang, "!", startLine, startColumn, unitId, start, pos_);
   case '|':
     return makeToken(TokenKind::Pipe, "|", startLine, startColumn, unitId, start, pos_);
+  case '^':
+    return makeToken(TokenKind::Caret, "^", startLine, startColumn, unitId, start, pos_);
+  case '~':
+    return makeToken(TokenKind::Tilde, "~", startLine, startColumn, unitId, start, pos_);
   case '?':
     return makeToken(TokenKind::Question, "?", startLine, startColumn, unitId, start, pos_);
   case ';':

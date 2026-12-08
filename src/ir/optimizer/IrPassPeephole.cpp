@@ -90,6 +90,8 @@ bool producesCanonicalI32(IrOpcode op) {
   switch (op) {
   case IrOpcode::PushI32:
   case IrOpcode::SextI32:
+  case IrOpcode::ShlI32:
+  case IrOpcode::ShrI32:
   case IrOpcode::ConvertF32ToI32:
   case IrOpcode::ConvertF64ToI32:
   case IrOpcode::LoadStringByte:

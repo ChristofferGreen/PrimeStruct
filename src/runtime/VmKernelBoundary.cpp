@@ -42,6 +42,8 @@ const char *pureOpcodeUnderflowMessage(IrOpcode op) {
     default:
       return "IR stack underflow on div";
     }
+  case IrOpCategory::IntBitwise:
+    return "IR stack underflow on bitwise op";
   case IrOpCategory::SignExtend:
     return "IR stack underflow on sext";
   case IrOpCategory::ZeroExtend:

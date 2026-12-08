@@ -461,6 +461,7 @@ class Arm64Emitter {
   void emitDivisorCheck(uint8_t reg);
   void emitNeg();
   void emitSextI32(); // low 32 bits of the top operand, sign-extended (SXTW)
+  void emitBitwise(IrOpcode op); // AndI32 .. ShrU64: the two top operands combined
   void emitAddF32();
   void emitSubF32();
   void emitMulF32();

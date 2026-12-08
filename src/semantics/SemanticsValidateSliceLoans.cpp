@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::semantics {
 
@@ -374,7 +375,8 @@ struct Checker {
                                                                  "or",
                                                                  "not",
                                                                  "count"};
-    if (listed(Numeric, sliceLoanLeafName(value.name()))) {
+    if (listed(Numeric, sliceLoanLeafName(value.name())) ||
+        isBitwiseOperatorName(sliceLoanLeafName(value.name()))) {
       return true;
     }
     return resultCannotBorrow(value, depth);

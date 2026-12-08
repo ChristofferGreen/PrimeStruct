@@ -736,4 +736,54 @@ main() {
   CHECK(error.empty());
 }
 
+namespace {
+std::string rewriteOperators(const std::string &body) {
+  primec::TextFilterPipeline pipeline;
+  std::string output;
+  std::string error;
+  CHECK(pipeline.apply("main(){ " + body + " }\n", output, error));
+  CHECK(error.empty());
+  return output;
+}
+} // namespace
+
+TEST_CASE("rewrites bitwise operators with C++ precedence") {
+  CHECK(rewriteOperators("return(a & b)").find("bit_and(a, b)") != std::string::npos);
+  CHECK(rewriteOperators("return(a|b)").find("bit_or(a, b)") != std::string::npos);
+  CHECK(rewriteOperators("return(a ^ b)").find("bit_xor(a, b)") != std::string::npos);
+  CHECK(rewriteOperators("return(~a)").find("bit_not(a)") != std::string::npos);
+  CHECK(rewriteOperators("return(~0)").find("bit_not(0)") != std::string::npos);
+  CHECK(rewriteOperators("return(a << b)").find("shl(a, b)") != std::string::npos);
+  CHECK(rewriteOperators("return(a>>b)").find("shr(a, b)") != std::string::npos);
+  CHECK(rewriteOperators("return(a | b ^ c & d)").find("bit_or(a, bit_xor(b, bit_and(c, d)))") !=
+        std::string::npos);
+  CHECK(rewriteOperators("return(a + b << c - d)").find("shl(plus(a, b), minus(c, d))") !=
+        std::string::npos);
+  CHECK(rewriteOperators("return(a << b < c)").find("less_than(shl(a, b), c)") !=
+        std::string::npos);
+  CHECK(rewriteOperators("return(a & b == c)").find("bit_and(a, equal(b, c))") !=
+        std::string::npos);
+  CHECK(rewriteOperators("return((a & b) != 0 && c | d > e)")
+            .find("and(not_equal(bit_and(a, b), 0), bit_or(c, greater_than(d, e)))") !=
+        std::string::npos);
+  CHECK(rewriteOperators("x = a >> 1 >> 2").find("assign(x, shr(shr(a, 1), 2))") !=
+        std::string::npos);
+  // `< 40 >` between `<<` and `>>` is not a template argument list.
+  CHECK(rewriteOperators("return(big << 40 >> 3)").find("shr(shl(big, 40), 3)") !=
+        std::string::npos);
+}
+
+TEST_CASE("bitwise operator rewrite keeps templates, logic and location") {
+  const std::string nested =
+      rewriteOperators("[vector<vector<i32>>] v{vector<vector<i32>>()} return(v)");
+  CHECK(nested.find("vector<vector<i32>>") != std::string::npos);
+  CHECK(nested.find("shr(") == std::string::npos);
+  CHECK(rewriteOperators("return(a && b || c)").find("or(and(a, b), c)") != std::string::npos);
+  CHECK(rewriteOperators("return(&value)").find("location(value)") != std::string::npos);
+  const std::string mapped =
+      rewriteOperators("[map<i32, vector<i32>>] m{map<i32, vector<i32>>()} return(m)");
+  CHECK(mapped.find("map<i32, vector<i32>>") != std::string::npos);
+  CHECK(mapped.find("shr(") == std::string::npos);
+}
+
 TEST_SUITE_END();

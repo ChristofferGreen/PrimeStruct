@@ -12,6 +12,7 @@
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::ir_lowerer {
 
@@ -35,42 +36,31 @@ bool isScopedBuiltinControlAlias(const std::string &name) {
 }
 
 bool isNamespacedStdlibBuiltinAlias(const std::string &alias) {
-  return alias == "assign" || alias == "if" || alias == "while" ||
-         alias == "take" || alias == "borrow" || alias == "init" ||
-         alias == "drop" || alias == "increment" ||
-         alias == "decrement" || alias == "return" ||
-         alias == "then" || alias == "else" || alias == "do" ||
-         alias == "block" || alias == "loop" || alias == "for" ||
-         alias == "repeat" || alias == "try" || alias == "location" ||
-         alias == "dereference" || collection_helpers::isCountHelperName(alias) || alias == "capacity" ||
-         collection_helpers::isToAosHelperName(alias) ||
-         alias == "push" || alias == "pop" || alias == "reserve" ||
-         alias == "clear" || alias == "remove_at" ||
-         alias == "remove_swap" || alias == "move" ||
-         alias == "negate" || alias == "plus" || alias == "minus" ||
-         alias == "multiply" || alias == "divide" ||
-         alias == "greater_than" || alias == "less_than" ||
-         alias == "equal" || alias == "not_equal" ||
-         alias == "greater_equal" || alias == "less_equal" ||
+  return alias == "assign" || alias == "if" || alias == "while" || alias == "take" ||
+         alias == "borrow" || alias == "init" || alias == "drop" || alias == "increment" ||
+         alias == "decrement" || alias == "return" || alias == "then" || alias == "else" ||
+         alias == "do" || alias == "block" || alias == "loop" || alias == "for" ||
+         alias == "repeat" || alias == "try" || alias == "location" || alias == "dereference" ||
+         collection_helpers::isCountHelperName(alias) || alias == "capacity" ||
+         collection_helpers::isToAosHelperName(alias) || alias == "push" || alias == "pop" ||
+         alias == "reserve" || alias == "clear" || alias == "remove_at" || alias == "remove_swap" ||
+         alias == "move" || alias == "negate" || alias == "plus" || alias == "minus" ||
+         isBitwiseOperatorName(alias) || alias == "multiply" || alias == "divide" ||
+         alias == "greater_than" || alias == "less_than" || alias == "equal" ||
+         alias == "not_equal" || alias == "greater_equal" || alias == "less_equal" ||
          alias == "and" || alias == "or" || alias == "not" ||
-         collection_helpers::isGetHelperName(alias) || collection_helpers::isRefHelperName(alias) || alias == "at" ||
-         alias == "at_unsafe" || alias == "array" ||
-         alias == "vector" || alias == "map" ||
-         alias == "convert" ||
-         alias == "clamp" || alias == "min" || alias == "max" ||
-         alias == "lerp" || alias == "fma" || alias == "hypot" ||
-         alias == "copysign" || alias == "radians" ||
-         alias == "degrees" || alias == "sin" || alias == "cos" ||
-         alias == "tan" || alias == "atan2" || alias == "asin" ||
-         alias == "acos" || alias == "atan" || alias == "sinh" ||
-         alias == "cosh" || alias == "tanh" || alias == "asinh" ||
-         alias == "acosh" || alias == "atanh" || alias == "exp" ||
-         alias == "exp2" || alias == "log" || alias == "log2" ||
-         alias == "log10" || alias == "abs" || alias == "sign" ||
-         alias == "saturate" || alias == "pow" ||
-         alias == "is_nan" || alias == "is_inf" ||
-         alias == "is_finite" || alias == "floor" ||
-         alias == "ceil" || alias == "round" || alias == "trunc" ||
+         collection_helpers::isGetHelperName(alias) || collection_helpers::isRefHelperName(alias) ||
+         alias == "at" || alias == "at_unsafe" || alias == "array" || alias == "vector" ||
+         alias == "map" || alias == "convert" || alias == "clamp" || alias == "min" ||
+         alias == "max" || alias == "lerp" || alias == "fma" || alias == "hypot" ||
+         alias == "copysign" || alias == "radians" || alias == "degrees" || alias == "sin" ||
+         alias == "cos" || alias == "tan" || alias == "atan2" || alias == "asin" ||
+         alias == "acos" || alias == "atan" || alias == "sinh" || alias == "cosh" ||
+         alias == "tanh" || alias == "asinh" || alias == "acosh" || alias == "atanh" ||
+         alias == "exp" || alias == "exp2" || alias == "log" || alias == "log2" ||
+         alias == "log10" || alias == "abs" || alias == "sign" || alias == "saturate" ||
+         alias == "pow" || alias == "is_nan" || alias == "is_inf" || alias == "is_finite" ||
+         alias == "floor" || alias == "ceil" || alias == "round" || alias == "trunc" ||
          alias == "fract" || alias == "sqrt" || alias == "cbrt";
 }
 
@@ -264,11 +254,12 @@ static bool isInternalSoaStorageBareBuiltin(const std::string &name) {
          name == "try" || name == "pick" || name == "wait" || name == "location" ||
          name == "dereference" || collection_helpers::isCountHelperName(name) ||
          name == "capacity" || collection_helpers::isToAosHelperName(name) || name == "push" ||
-         name == "reserve" || name == "move" || name == "negate" || name == "plus" ||
-         name == "minus" || name == "multiply" || name == "divide" || name == "greater_than" ||
-         name == "less_than" || name == "equal" || name == "not_equal" || name == "greater_equal" ||
-         name == "less_equal" || name == "and" || name == "or" || name == "not" ||
-         collection_helpers::isGetHelperName(name) || collection_helpers::isRefHelperName(name);
+         name == "reserve" || name == "move" || name == "negate" || isBitwiseOperatorName(name) ||
+         name == "plus" || name == "minus" || name == "multiply" || name == "divide" ||
+         name == "greater_than" || name == "less_than" || name == "equal" || name == "not_equal" ||
+         name == "greater_equal" || name == "less_equal" || name == "and" || name == "or" ||
+         name == "not" || collection_helpers::isGetHelperName(name) ||
+         collection_helpers::isRefHelperName(name);
 }
 
 // Lowerer policy row: namespace-joined names, vector collection aliases, internal SoA storage aliases and scoped
@@ -636,7 +627,8 @@ bool getBuiltinOperatorName(const Expr &expr, std::string &out) {
     }
     name = name.substr(slash + 1);
   }
-  if (name == "plus" || name == "minus" || name == "multiply" || name == "divide" || name == "negate") {
+  if (name == "plus" || name == "minus" || name == "multiply" || name == "divide" ||
+      name == "negate" || isBitwiseOperatorName(name)) {
     out = name;
     return true;
   }

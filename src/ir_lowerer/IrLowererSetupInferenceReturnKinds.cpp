@@ -2,6 +2,7 @@
 
 #include "primec/ir_lowerer/IrLowererHelpers.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::ir_lowerer {
 
@@ -343,7 +344,7 @@ ComparisonOperatorCallReturnKindResolution inferComparisonOperatorCallReturnKind
     return ComparisonOperatorCallReturnKindResolution::NotMatched;
   }
 
-  if (builtin == "negate") {
+  if (isUnaryOperatorName(builtin)) {
     if (expr.args().size() != 1) {
       return ComparisonOperatorCallReturnKindResolution::Resolved;
     }

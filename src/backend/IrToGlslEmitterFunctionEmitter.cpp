@@ -23,6 +23,13 @@ bool emitInstruction(const IrInstruction &instruction,
     out << "        pc = " << nextIndex << ";\n";
     out << "        break;\n";
   };
+  const auto emitShift = [&](const char *op) {
+    out << "        int right = stack[--sp];\n";
+    out << "        int left = stack[--sp];\n";
+    out << "        stack[sp++] = left " << op << " (right & 31);\n";
+    out << "        pc = " << nextIndex << ";\n";
+    out << "        break;\n";
+  };
   const auto emitCompare = [&](const char *op) {
     out << "        int right = stack[--sp];\n";
     out << "        int left = stack[--sp];\n";
@@ -198,6 +205,34 @@ bool emitInstruction(const IrInstruction &instruction,
       return true;
     case IrOpcode::NegI64:
       out << "        stack[sp - 1] = -stack[sp - 1];\n";
+      out << "        pc = " << nextIndex << ";\n";
+      out << "        break;\n";
+      return true;
+    case IrOpcode::AndI32:
+    case IrOpcode::AndI64:
+      emitBinary("&");
+      return true;
+    case IrOpcode::OrI32:
+    case IrOpcode::OrI64:
+      emitBinary("|");
+      return true;
+    case IrOpcode::XorI32:
+    case IrOpcode::XorI64:
+      emitBinary("^");
+      return true;
+    case IrOpcode::ShlI32:
+    case IrOpcode::ShlI64:
+      // GLSL ints are 32-bit, and a count of 32 or more is undefined there: the count is masked as the VM's I32 form.
+      emitShift("<<");
+      return true;
+    case IrOpcode::ShrI32:
+    case IrOpcode::ShrI64:
+      emitShift(">>");
+      return true;
+    case IrOpcode::ShrU64:
+      out << "        uint right = uint(stack[--sp]);\n";
+      out << "        uint left = uint(stack[--sp]);\n";
+      out << "        stack[sp++] = int(left >> (right & 31u));\n";
       out << "        pc = " << nextIndex << ";\n";
       out << "        break;\n";
       return true;

@@ -13,6 +13,7 @@
 #include "primec/support/BuiltinArrayAccessNameClassifier.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::ir_lowerer {
 
@@ -100,38 +101,28 @@ bool isNamespacedStdlibBuiltinAlias(const std::string &alias) {
       return true;
     }
   }
-  return alias == "assign" || alias == "if" || alias == "while" ||
-         alias == "take" || alias == "borrow" || alias == "init" ||
-         alias == "drop" || alias == "increment" ||
-         alias == "decrement" || alias == "return" ||
-         alias == "then" || alias == "else" || alias == "do" ||
-         alias == "block" || alias == "loop" || alias == "for" ||
-         alias == "repeat" || alias == "try" || alias == "location" ||
-         alias == "dereference" || alias == "move" ||
-         alias == "negate" || alias == "plus" || alias == "minus" ||
-         alias == "multiply" || alias == "divide" ||
-         alias == "greater_than" || alias == "less_than" ||
-         alias == "equal" || alias == "not_equal" ||
-         alias == "greater_equal" || alias == "less_equal" ||
-         alias == "and" || alias == "or" || alias == "not" ||
-         alias == "array" || alias == "vector" ||
-         (!keyValueAlias.empty() && alias == keyValueAlias) ||
-         alias == "convert" ||
-         alias == "clamp" || alias == "min" || alias == "max" ||
-         alias == "lerp" || alias == "fma" || alias == "hypot" ||
-         alias == "copysign" || alias == "radians" ||
-         alias == "degrees" || alias == "sin" || alias == "cos" ||
-         alias == "tan" || alias == "atan2" || alias == "asin" ||
-         alias == "acos" || alias == "atan" || alias == "sinh" ||
-         alias == "cosh" || alias == "tanh" || alias == "asinh" ||
-         alias == "acosh" || alias == "atanh" || alias == "exp" ||
-         alias == "exp2" || alias == "log" || alias == "log2" ||
-         alias == "log10" || alias == "abs" || alias == "sign" ||
-         alias == "saturate" || alias == "pow" ||
-         alias == "is_nan" || alias == "is_inf" ||
-         alias == "is_finite" || alias == "floor" ||
-         alias == "ceil" || alias == "round" || alias == "trunc" ||
-         alias == "fract" || alias == "sqrt" || alias == "cbrt";
+  return alias == "assign" || alias == "if" || alias == "while" || alias == "take" ||
+         alias == "borrow" || alias == "init" || alias == "drop" || alias == "increment" ||
+         alias == "decrement" || alias == "return" || alias == "then" || alias == "else" ||
+         alias == "do" || alias == "block" || alias == "loop" || alias == "for" ||
+         alias == "repeat" || alias == "try" || alias == "location" || alias == "dereference" ||
+         alias == "move" || alias == "negate" || alias == "plus" || alias == "minus" ||
+         isBitwiseOperatorName(alias) || alias == "multiply" || alias == "divide" ||
+         alias == "greater_than" || alias == "less_than" || alias == "equal" ||
+         alias == "not_equal" || alias == "greater_equal" || alias == "less_equal" ||
+         alias == "and" || alias == "or" || alias == "not" || alias == "array" ||
+         alias == "vector" || (!keyValueAlias.empty() && alias == keyValueAlias) ||
+         alias == "convert" || alias == "clamp" || alias == "min" || alias == "max" ||
+         alias == "lerp" || alias == "fma" || alias == "hypot" || alias == "copysign" ||
+         alias == "radians" || alias == "degrees" || alias == "sin" || alias == "cos" ||
+         alias == "tan" || alias == "atan2" || alias == "asin" || alias == "acos" ||
+         alias == "atan" || alias == "sinh" || alias == "cosh" || alias == "tanh" ||
+         alias == "asinh" || alias == "acosh" || alias == "atanh" || alias == "exp" ||
+         alias == "exp2" || alias == "log" || alias == "log2" || alias == "log10" ||
+         alias == "abs" || alias == "sign" || alias == "saturate" || alias == "pow" ||
+         alias == "is_nan" || alias == "is_inf" || alias == "is_finite" || alias == "floor" ||
+         alias == "ceil" || alias == "round" || alias == "trunc" || alias == "fract" ||
+         alias == "sqrt" || alias == "cbrt";
 }
 
 bool shouldStripBuiltinPrefix(const std::string &prefix,

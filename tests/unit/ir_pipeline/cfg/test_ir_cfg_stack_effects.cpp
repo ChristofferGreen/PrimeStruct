@@ -145,6 +145,20 @@ std::vector<EffectCase> buildCases() {
         IrOpcode::CmpGeU64}) {
     add(op, 0, intOperands);
   }
+  // Bitwise operands whose results differ from both operands (7 | 3 would leave 7 on the stack).
+  for (const IrOpcode op : {IrOpcode::AndI32,
+                            IrOpcode::OrI32,
+                            IrOpcode::XorI32,
+                            IrOpcode::ShlI32,
+                            IrOpcode::ShrI32,
+                            IrOpcode::AndI64,
+                            IrOpcode::OrI64,
+                            IrOpcode::XorI64,
+                            IrOpcode::ShlI64,
+                            IrOpcode::ShrI64,
+                            IrOpcode::ShrU64}) {
+    add(op, 0, {pushI32(5), pushI32(2)});
+  }
   add(IrOpcode::NegI32, 0, {pushI32(5)});
   add(IrOpcode::SextI32, 0, {{IrOpcode::PushI64, 0x100000005ull}});
   add(IrOpcode::NegI64, 0, {pushI32(5)});

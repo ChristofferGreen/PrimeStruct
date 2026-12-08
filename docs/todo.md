@@ -149,7 +149,6 @@ of sync with them.
 | TODO-7033 | A definition with an inferred result that returns a vector field is rejected with `expected array` | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
-| TODO-6426 | There are no bitwise operators | ready | integer-ops |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-6430 | Range `for([T] item : items) { ... }` as a transform that lowers to an index loop | ready | range-for |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
@@ -1227,21 +1226,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: embedding text and binary files as constants; no resource directory or watcher.
   - repro: `[string] css{embed("web_style.css")}` then `response.text(textOf(css), "text/css")` (what examples/apps/hsk1_tutor/web_style.prime wanted).
-
-- [~] TODO-6426: There are no bitwise operators
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a6d3b5851e6bdd3fb), 2026-12-08
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
-  - parallel_track: integer-ops
-  - scope: Flag bits and masks are done with division and subtraction (`(mask / bit) - ((mask / bit) / 2) * 2 == 1` in engine_types.prime and engine_evidence.prime; stdlib/std/http/sessions.prime says the same in a comment). `&`, `|`, `^`, `~`, `<<`, `>>` on integers would make flag fields and hashing readable and cheaper.
-  - acceptance:
-    - the six operators on `i32`, `u32`, `i64`, `u64` and `u8` on the VM and the native, C++ and wasm backends, with the usual C++ precedence
-    - shifts past the width are a defined fault or masked, documented in docs/spec
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: the integer operators; not boolean `&&`/`||` and not new types.
-  - repro: `[i32] flags{5}` then `[bool] has{(flags & 4) != 0}` (what the app wanted to write for `mask_has`).
 
 - [ ] TODO-6427: A program with a large constant table emits megabytes of C++ and compiles for minutes
   - owner: ai

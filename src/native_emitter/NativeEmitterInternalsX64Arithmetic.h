@@ -454,6 +454,58 @@ inline void X64Emitter::emitDivU() {
   emitPushReg(0);
 }
 
+// rax is the left operand and rcx the count or right operand. `shl`/`sar`/`shr` by `cl` take the count modulo the
+// operand width (32 for the I32 shifts, whose result is then sign-extended, 64 otherwise), as the IR defines it.
+inline void X64Emitter::emitBitwise(IrOpcode op) {
+  emitPopReg(1);
+  emitPopReg(0);
+  const auto shiftRaxByCl = [&](bool wide, uint8_t extension) {
+    if (wide) {
+      emitByte(0x48); // REX.W
+    }
+    emitByte(0xD3);
+    emitByte(static_cast<uint8_t>(0xC0 | (extension << 3))); // r/m = rax
+  };
+  switch (op) {
+  case IrOpcode::AndI32:
+  case IrOpcode::AndI64:
+    emitByte(0x48);
+    emitByte(0x21); // and rax, rcx
+    emitByte(0xC8);
+    break;
+  case IrOpcode::OrI32:
+  case IrOpcode::OrI64:
+    emitByte(0x48);
+    emitByte(0x09); // or rax, rcx
+    emitByte(0xC8);
+    break;
+  case IrOpcode::XorI32:
+  case IrOpcode::XorI64:
+    emitByte(0x48);
+    emitByte(0x31); // xor rax, rcx
+    emitByte(0xC8);
+    break;
+  case IrOpcode::ShlI32:
+    shiftRaxByCl(false, 4);
+    emitMovsxdRegReg(0, 0);
+    break;
+  case IrOpcode::ShrI32:
+    shiftRaxByCl(false, 7);
+    emitMovsxdRegReg(0, 0);
+    break;
+  case IrOpcode::ShlI64:
+    shiftRaxByCl(true, 4);
+    break;
+  case IrOpcode::ShrI64:
+    shiftRaxByCl(true, 7);
+    break;
+  default: // ShrU64
+    shiftRaxByCl(true, 5);
+    break;
+  }
+  emitPushReg(0);
+}
+
 inline void X64Emitter::emitSignExtendTop32() {
   emitPopReg(0);
   emitMovsxdRegReg(0, 0);

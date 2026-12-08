@@ -89,6 +89,36 @@ bool pureExpression(IrOpcode op, const std::string &a, const std::string &b, std
   case IrOpcode::ZextU8:
     expr = "(" + a + " & UINT64_C(0xff))";
     return true;
+  case IrOpcode::AndI32:
+  case IrOpcode::AndI64:
+    expr = "(" + a + " & " + b + ")";
+    return true;
+  case IrOpcode::OrI32:
+  case IrOpcode::OrI64:
+    expr = "(" + a + " | " + b + ")";
+    return true;
+  case IrOpcode::XorI32:
+  case IrOpcode::XorI64:
+    expr = "(" + a + " ^ " + b + ")";
+    return true;
+  case IrOpcode::ShlI32:
+    expr =
+        "static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(static_cast<uint32_t>(" +
+        a + ") << (" + b + " & 31u))))";
+    return true;
+  case IrOpcode::ShrI32:
+    expr = "static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(" + a + ") >> (" + b +
+           " & 31u)))";
+    return true;
+  case IrOpcode::ShlI64:
+    expr = "(" + a + " << (" + b + " & 63u))";
+    return true;
+  case IrOpcode::ShrI64:
+    expr = "static_cast<uint64_t>(static_cast<int64_t>(" + a + ") >> (" + b + " & 63u))";
+    return true;
+  case IrOpcode::ShrU64:
+    expr = "(" + a + " >> (" + b + " & 63u))";
+    return true;
   case IrOpcode::AddF32:
     f32bin("+");
     return true;

@@ -60,6 +60,43 @@ inline void Arm64Emitter::emitSextI32() {
   emitPushReg(0);
 }
 
+// x1 is the left operand and x0 the count or right operand. The register-form shifts (LSLV, LSRV, ASRV) take the
+// count modulo the register width, as the IR defines it; the I32 shifts use the W form and sign-extend the result.
+inline void Arm64Emitter::emitBitwise(IrOpcode op) {
+  constexpr uint32_t Operands = (0u << 16) | (1u << 5) | 0u; // rd x0, rn x1, rm x0
+  switch (op) {
+  case IrOpcode::AndI32:
+  case IrOpcode::AndI64:
+    emitBinaryOp(0x8A000000u | Operands); // AND x0, x1, x0
+    return;
+  case IrOpcode::OrI32:
+  case IrOpcode::OrI64:
+    emitBinaryOp(0xAA000000u | Operands); // ORR x0, x1, x0
+    return;
+  case IrOpcode::XorI32:
+  case IrOpcode::XorI64:
+    emitBinaryOp(0xCA000000u | Operands); // EOR x0, x1, x0
+    return;
+  case IrOpcode::ShlI32:
+    emitBinaryOp(0x1AC02000u | Operands); // LSLV w0, w1, w0
+    emitSextI32();
+    return;
+  case IrOpcode::ShrI32:
+    emitBinaryOp(0x1AC02800u | Operands); // ASRV w0, w1, w0
+    emitSextI32();
+    return;
+  case IrOpcode::ShlI64:
+    emitBinaryOp(0x9AC02000u | Operands); // LSLV x0, x1, x0
+    return;
+  case IrOpcode::ShrI64:
+    emitBinaryOp(0x9AC02800u | Operands); // ASRV x0, x1, x0
+    return;
+  default:
+    emitBinaryOp(0x9AC02400u | Operands); // LSRV x0, x1, x0 (ShrU64)
+    return;
+  }
+}
+
 inline void Arm64Emitter::emitAddF32() {
   emitFloatBinaryOp(false, kFaddD0D0D1, kFaddS0S0S1);
 }

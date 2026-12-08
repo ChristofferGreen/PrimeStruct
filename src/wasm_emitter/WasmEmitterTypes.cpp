@@ -61,6 +61,11 @@ bool opSignature(IrOpcode op, OpSignature &sig) {
   case IrOpcode::SubI32:
   case IrOpcode::MulI32:
   case IrOpcode::DivI32:
+  case IrOpcode::AndI32:
+  case IrOpcode::OrI32:
+  case IrOpcode::XorI32:
+  case IrOpcode::ShlI32:
+  case IrOpcode::ShrI32:
     sig = {{I32, I32}, I32};
     return true;
   case IrOpcode::NegI32:
@@ -72,6 +77,12 @@ bool opSignature(IrOpcode op, OpSignature &sig) {
   case IrOpcode::MulI64:
   case IrOpcode::DivI64:
   case IrOpcode::DivU64:
+  case IrOpcode::AndI64:
+  case IrOpcode::OrI64:
+  case IrOpcode::XorI64:
+  case IrOpcode::ShlI64:
+  case IrOpcode::ShrI64:
+  case IrOpcode::ShrU64:
     sig = {{I64, I64}, I64};
     return true;
   case IrOpcode::NegI64:

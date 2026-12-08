@@ -169,7 +169,18 @@ enum class IrOperandClass : uint8_t {
   X(FmaF64, None)                                                                                  \
   X(FunctionAddress, Function)                                                                     \
   X(CallIndirect, ParameterCount)                                                                  \
-  X(CallIndirectVoid, ParameterCount)
+  X(CallIndirectVoid, ParameterCount)                                                              \
+  X(AndI32, None)                                                                                  \
+  X(OrI32, None)                                                                                   \
+  X(XorI32, None)                                                                                  \
+  X(ShlI32, None)                                                                                  \
+  X(ShrI32, None)                                                                                  \
+  X(AndI64, None)                                                                                  \
+  X(OrI64, None)                                                                                   \
+  X(XorI64, None)                                                                                  \
+  X(ShlI64, None)                                                                                  \
+  X(ShrI64, None)                                                                                  \
+  X(ShrU64, None)
 
 struct IrOperandInfo {
   IrOpcode op;

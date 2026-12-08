@@ -427,4 +427,53 @@ main() {
   CHECK(error.find("mixed int/float") != std::string::npos);
 }
 
+TEST_CASE("bitwise operators accept integers of one type and literals") {
+  const std::string source = R"(
+[int]
+main() {
+  [i32] flags{5}
+  [u64] wide{12}
+  [u8] byte{200}
+  [i64] big{1}
+  [bool] has{(flags & 4) != 0}
+  [u64] w{(wide | 1) ^ ~wide >> 2}
+  [u8] b{byte << 1 & 15}
+  [i64] s{big << 40 >> 3}
+  return(flags & 1)
+}
+)";
+  std::string error;
+  CHECK(validateProgramThroughCompilePipeline(
+      source, "/main", {"io_out", "io_err"}, {"io_out", "io_err"}, error));
+  CHECK(error.empty());
+}
+
+TEST_CASE("bitwise operators reject non-integer operands") {
+  for (const std::string body : {"[f64] x{1.5}\n  [f64] y{x & 1.0}",
+                                 "[bool] t{true}\n  [bool] y{t | t}",
+                                 "[f32] z{1.5}\n  [f32] y{~z}"}) {
+    const std::string source = "[int]\nmain() {\n  " + body + "\n  return(0)\n}\n";
+    std::string error;
+    CHECK_FALSE(validateProgramThroughCompilePipeline(
+        source, "/main", {"io_out", "io_err"}, {"io_out", "io_err"}, error));
+    CHECK(error.find("bitwise operators require integer operands") != std::string::npos);
+  }
+}
+
+TEST_CASE("bitwise operators reject two integer types") {
+  const std::string source = R"(
+[int]
+main() {
+  [i32] count{3}
+  [i64] big{1}
+  [i64] y{big << count}
+  return(0)
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgramThroughCompilePipeline(
+      source, "/main", {"io_out", "io_err"}, {"io_out", "io_err"}, error));
+  CHECK(error.find("bitwise operators require operands of one integer type") != std::string::npos);
+}
+
 TEST_SUITE_END();

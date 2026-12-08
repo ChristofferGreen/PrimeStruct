@@ -19,6 +19,7 @@
 #include <string_view>
 #include <utility>
 #include "SemanticsBuiltinPathHelpersShared.h"
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::semantics {
 using namespace builtinPathHelpers;
@@ -213,7 +214,8 @@ bool getBuiltinOperatorName(const Expr &expr, std::string &out) {
   if (name.find('/') != std::string::npos) {
     return false;
   }
-  if (name == "plus" || name == "minus" || name == "multiply" || name == "divide" || name == "negate") {
+  if (name == "plus" || name == "minus" || name == "multiply" || name == "divide" ||
+      name == "negate" || isBitwiseOperatorName(name)) {
     out = name;
     return true;
   }

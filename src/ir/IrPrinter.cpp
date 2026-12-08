@@ -7,6 +7,7 @@
 #include <sstream>
 #include <unordered_map>
 #include <unordered_set>
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec {
 
@@ -392,7 +393,7 @@ std::string IrPrinter::print(const Program &program) const {
         return ReturnKind::Bool;
       }
       if (getBuiltinOperatorName(expr, builtinName)) {
-        if (builtinName == "negate") {
+        if (isUnaryOperatorName(builtinName)) {
           if (expr.args().size() != 1) {
             return ReturnKind::Unknown;
           }

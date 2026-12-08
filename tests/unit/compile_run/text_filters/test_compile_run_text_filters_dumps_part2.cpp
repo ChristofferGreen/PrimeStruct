@@ -1446,4 +1446,28 @@ main() {
   CHECK(dumpA.find("builtin.collection") != std::string::npos);
 }
 
+TEST_CASE("dump stages show bitwise operators as calls and opcodes") {
+  const std::string source = R"(
+[i32] main() {
+  [i32] flags{5}
+  return((flags & 4) | 1 << 3)
+}
+)";
+  const std::string srcPath = writeTemp("compile_dump_bitwise.prime", source);
+  const auto dump = [&](const std::string &stage) {
+    const std::string outPath =
+        (testScratchPath("") / ("primec_dump_bitwise_" + stage + ".txt")).string();
+    CHECK(runCommand("./primec " + quoteShellArg(srcPath) + " --emit=vm --dump-stage " + stage +
+                     " > " + quoteShellArg(outPath)) == 0);
+    return readFile(outPath);
+  };
+  CHECK(dump("pre_ast").find("return(bit_or(bit_and(flags, 4i32), shl(1i32, 3i32)))") !=
+        std::string::npos);
+  CHECK(dump("ir").find("return bit_or(bit_and(flags, 4), shl(1, 3))") != std::string::npos);
+  const std::string lowered = dump("ir_lowered");
+  CHECK(lowered.find("LoadLocal local 0\n  0003  PushI32 4\n  0004  AndI32\n  0005  PushI32 1\n"
+                     "  0006  PushI32 3\n  0007  ShlI32\n  0008  OrI32\n  0009  ReturnI32") !=
+        std::string::npos);
+}
+
 TEST_SUITE_END();

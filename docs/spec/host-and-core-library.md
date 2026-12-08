@@ -192,6 +192,23 @@ main() {
   `-2147483648` on the VM, native, and C++ (`exe`, `optexe`) backends. `increment`, `decrement`, `abs`
   and `pow` wrap the same way, and `lerp`, `clamp`, `min`, `max` and `sign` agree at the `i32` limits on every backend
   (the arm64 emitter's `SextI32` is unverified: TODO-5483).
+- **`bit_and`, `bit_or`, `bit_xor`, `bit_not`, `shl`, `shr`:** the bitwise wrappers the operators `&`, `|`, `^`, `~`,
+  `<<` and `>>` desugar to (see transforms.md for the precedence). The operands are integers (`i32`, `i64`, `u64`,
+  `u8`) of one type, and the result has that type: as for arithmetic, a plain literal operand takes the other
+  operand's type, and a `bool`, float, string or pointer operand, or two integer types, is a compile error
+  (`bitwise operators require integer operands`, `bitwise operators require operands of one integer type`). `shr` is
+  arithmetic (it copies the sign bit) for the signed `i32` and `i64` and logical (it shifts in zeros) for `u64` and
+  `u8`. The shift count is taken modulo the bit width of the operand type: only its low 5 bits count for `i32`, 6 for
+  `i64` and `u64` and 3 for `u8`, so `1 << 33` is `2`, `x << 64` on an `i64` is `x` and a negative count `-1` shifts by
+  `31` (an `i32`). A shift is never undefined and never faults; the bits shifted out are dropped, so `i32` and `u8`
+  results wrap like the arithmetic above (`1 << 31` is `-2147483648`, a `u8` `200 << 1` is `144`). The behaviour is
+  the same on the VM, native, the C++ emitters (`exe`, `optexe`), wasm and GLSL.
+
+  ```
+  [i32] flags{5}
+  [bool] hasFour{(flags & 4) != 0}
+  [i32] mask{flags | (1 << 3)}
+  ```
 - **`greater_than(left, right)`, `less_than(left, right)`, `greater_equal(left, right)`, `less_equal(left, right)`,
   `equal(left, right)`, `not_equal(left, right)`, `and(left, right)`, `or(left, right)`, `not(value)`:** comparison
   wrappers used after operator/control-flow desugaring. Comparisons respect operand signedness (`u64` uses unsigned

@@ -689,7 +689,8 @@ bool deserializeIr(const std::vector<uint8_t> &data, IrModule &out, std::string 
       }
       const uint8_t minOpcode = IrOpcodeMin;
       // A module of an older version can only hold the opcodes that version had: v34 appended the task opcodes,
-      // v35 the atomic ones, v36 the mutex ones, v37 the condition ones, v40 the fused multiply-adds and v42 the function address opcodes.
+      // v35 the atomic ones, v36 the mutex ones, v37 the condition ones, v40 the fused multiply-adds, v42 the function
+      // address opcodes and v43 the bitwise ones.
       const uint8_t maxOpcode = version < 34u   ? static_cast<uint8_t>(IrOpcode::Trap)
                                 : version < 35u ? static_cast<uint8_t>(IrOpcode::TaskWait)
                                 : version < 36u
@@ -697,6 +698,7 @@ bool deserializeIr(const std::vector<uint8_t> &data, IrModule &out, std::string 
                                 : version < 37u ? static_cast<uint8_t>(IrOpcode::MutexUnlock)
                                 : version < 40u ? static_cast<uint8_t>(IrOpcode::ConditionNotify)
                                 : version < 42u ? static_cast<uint8_t>(IrOpcode::FmaF64)
+                                : version < 43u ? static_cast<uint8_t>(IrOpcode::CallIndirectVoid)
                                                 : IrOpcodeMax;
       if (opcodeValue < minOpcode || opcodeValue > maxOpcode) {
         error = "unsupported IR opcode";

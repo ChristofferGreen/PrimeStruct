@@ -731,6 +731,30 @@ Why this is good:
 - `1_000` reads as one number and `1,2` always reads as two arguments.
 - The separator sits only between digits of the integer part, so every literal has one spelling rule.
 
+### Flag Bits with Bitwise Operators
+
+Test and set flag bits with `&`, `|` and `<<` instead of dividing by powers of two.
+
+```prime
+[bool effects(none)]
+has_flag([i32] flags, [i32] bit) {
+  return((flags & bit) != 0)
+}
+
+[int]
+main() {
+  [i32] flags{5 | 1 << 3}
+  if(has_flag(flags, 8)) {
+    return(1)
+  }
+  return(0)
+}
+```
+
+Why this is good:
+- The mask test says what it checks; the parentheses are needed because `&` binds looser than `!=`, as in C++.
+- The operands share one integer type, so the result has that type and a plain literal takes it.
+
 ### Array Literals with Direct Indexing
 
 When the data is fixed-size and local to one expression, an array literal can

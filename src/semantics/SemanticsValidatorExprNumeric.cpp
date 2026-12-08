@@ -4,6 +4,7 @@
 #include "SemanticsValidatorExprNumericInternal.h"
 
 #include "primec/support/OperatorRewriteTargets.h"
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::semantics {
 
@@ -391,9 +392,29 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
   std::string builtinName;
   if (getBuiltinOperatorName(expr, builtinName)) {
     handled = true;
-    size_t expectedArgs = builtinName == "negate" ? 1 : 2;
+    size_t expectedArgs = isUnaryOperatorName(builtinName) ? 1 : 2;
     if (expr.args().size() != expectedArgs) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
+    }
+    if (isBitwiseOperatorName(builtinName)) {
+      // Integer operands of one type (docs/spec/host-and-core-library.md, `bit_and`); a plain literal already took
+      // the other operand's type.
+      ReturnKind operandKind = ReturnKind::Unknown;
+      for (const auto &arg : expr.args()) {
+        const ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
+        if (kind != ReturnKind::Int && kind != ReturnKind::Int64 && kind != ReturnKind::UInt64 &&
+            kind != ReturnKind::UInt8) {
+          return failNumericDiagnostic("bitwise operators require integer operands in " +
+                                       state_.currentValidationState.context.definitionPath);
+        }
+        if (operandKind != ReturnKind::Unknown && kind != operandKind) {
+          return failNumericDiagnostic(
+              "bitwise operators require operands of one integer type in " +
+              state_.currentValidationState.context.definitionPath);
+        }
+        operandKind = kind;
+      }
+      return validateArgs();
     }
     const bool isPlusMinus = builtinName == "plus" || builtinName == "minus";
     bool leftPointer = false;

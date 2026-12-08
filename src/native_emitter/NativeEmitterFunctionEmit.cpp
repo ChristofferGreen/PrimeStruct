@@ -2,6 +2,7 @@
 #include "NativeEmitterFunctionQueries.h"
 #include "NativeEmitterPromotion.h"
 #include "primec/ir/IrNativeTextHost.h"
+#include "primec/ir/IrOpcodeTable.h"
 
 #include <algorithm>
 #include <fcntl.h>
@@ -260,6 +261,10 @@ bool emitNativeFunctions(const IrModule &module,
     // calls it with the operands already on the memory operand stack.
     const auto emitTemplateInstruction = [&](size_t index) -> bool {
       const auto &inst = fn.instructions[index];
+      if (irOpcodeCategory(inst.op) == IrOpCategory::IntBitwise) {
+        emitter.emitBitwise(inst.op);
+        return true;
+      }
       switch (inst.op) {
       case IrOpcode::PushI32:
         emitter.emitPushI32(static_cast<int32_t>(inst.imm));

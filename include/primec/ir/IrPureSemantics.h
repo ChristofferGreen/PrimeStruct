@@ -102,6 +102,17 @@ constexpr int irPureOpcodeArity(IrOpcode op) {
   case IrOpcode::CmpLeF64:
   case IrOpcode::CmpGtF64:
   case IrOpcode::CmpGeF64:
+  case IrOpcode::AndI32:
+  case IrOpcode::OrI32:
+  case IrOpcode::XorI32:
+  case IrOpcode::ShlI32:
+  case IrOpcode::ShrI32:
+  case IrOpcode::AndI64:
+  case IrOpcode::OrI64:
+  case IrOpcode::XorI64:
+  case IrOpcode::ShlI64:
+  case IrOpcode::ShrI64:
+  case IrOpcode::ShrU64:
     return 2;
   default:
     return 0;
@@ -214,6 +225,36 @@ inline IrPureEval evalPureOpcode(IrOpcode op, uint64_t lhs, uint64_t rhs, uint64
     return IrPureEval::Ok;
   case IrOpcode::ZextU8:
     result = lhs & 0xFFull;
+    return IrPureEval::Ok;
+
+  // Bitwise operations: the shift count is taken modulo the width, so no count is undefined.
+  case IrOpcode::AndI32:
+  case IrOpcode::AndI64:
+    result = lhs & rhs;
+    return IrPureEval::Ok;
+  case IrOpcode::OrI32:
+  case IrOpcode::OrI64:
+    result = lhs | rhs;
+    return IrPureEval::Ok;
+  case IrOpcode::XorI32:
+  case IrOpcode::XorI64:
+    result = lhs ^ rhs;
+    return IrPureEval::Ok;
+  case IrOpcode::ShlI32:
+    result = static_cast<uint64_t>(
+        static_cast<int64_t>(static_cast<int32_t>(static_cast<uint32_t>(lhs) << (rhs & 31u))));
+    return IrPureEval::Ok;
+  case IrOpcode::ShrI32:
+    result = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(lhs) >> (rhs & 31u)));
+    return IrPureEval::Ok;
+  case IrOpcode::ShlI64:
+    result = lhs << (rhs & 63u);
+    return IrPureEval::Ok;
+  case IrOpcode::ShrI64:
+    result = static_cast<uint64_t>(asSigned(lhs) >> (rhs & 63u));
+    return IrPureEval::Ok;
+  case IrOpcode::ShrU64:
+    result = lhs >> (rhs & 63u);
     return IrPureEval::Ok;
 
   case IrOpcode::AddF32:

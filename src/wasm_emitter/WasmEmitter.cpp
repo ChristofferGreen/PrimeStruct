@@ -24,6 +24,17 @@ constexpr uint8_t WasmOpI32Load = 0x28;
 constexpr uint8_t WasmOpI32Const = 0x41;
 constexpr uint8_t WasmOpI64Const = 0x42;
 constexpr uint8_t WasmOpI64And = 0x83;
+// Bitwise opcodes: and, or, xor, shl, shr_s and shr_u of i32 (0x71 to 0x76) and of i64 (0x83 to 0x88).
+constexpr uint8_t WasmOpI32And = 0x71;
+constexpr uint8_t WasmOpI32Or = 0x72;
+constexpr uint8_t WasmOpI32Xor = 0x73;
+constexpr uint8_t WasmOpI32Shl = 0x74;
+constexpr uint8_t WasmOpI32ShrS = 0x75;
+constexpr uint8_t WasmOpI64Or = 0x84;
+constexpr uint8_t WasmOpI64Xor = 0x85;
+constexpr uint8_t WasmOpI64Shl = 0x86;
+constexpr uint8_t WasmOpI64ShrS = 0x87;
+constexpr uint8_t WasmOpI64ShrU = 0x88;
 constexpr uint8_t WasmOpI32Eqz = 0x45;
 constexpr uint8_t WasmOpI32Eq = 0x46;
 constexpr uint8_t WasmOpI32Ne = 0x47;
@@ -206,6 +217,40 @@ bool emitSimpleInstructionImpl(const IrInstruction &inst,
       out.push_back(WasmOpI64Const);
       appendS64Leb(-1, out);
       out.push_back(WasmOpI64Mul);
+      return true;
+    // wasm masks a shift count modulo the width, as the IR defines it.
+    case IrOpcode::AndI32:
+      out.push_back(WasmOpI32And);
+      return true;
+    case IrOpcode::OrI32:
+      out.push_back(WasmOpI32Or);
+      return true;
+    case IrOpcode::XorI32:
+      out.push_back(WasmOpI32Xor);
+      return true;
+    case IrOpcode::ShlI32:
+      out.push_back(WasmOpI32Shl);
+      return true;
+    case IrOpcode::ShrI32:
+      out.push_back(WasmOpI32ShrS);
+      return true;
+    case IrOpcode::AndI64:
+      out.push_back(WasmOpI64And);
+      return true;
+    case IrOpcode::OrI64:
+      out.push_back(WasmOpI64Or);
+      return true;
+    case IrOpcode::XorI64:
+      out.push_back(WasmOpI64Xor);
+      return true;
+    case IrOpcode::ShlI64:
+      out.push_back(WasmOpI64Shl);
+      return true;
+    case IrOpcode::ShrI64:
+      out.push_back(WasmOpI64ShrS);
+      return true;
+    case IrOpcode::ShrU64:
+      out.push_back(WasmOpI64ShrU);
       return true;
     case IrOpcode::CmpEqI32:
       out.push_back(WasmOpI32Eq);

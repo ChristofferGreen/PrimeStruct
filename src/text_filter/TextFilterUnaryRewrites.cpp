@@ -511,7 +511,10 @@ bool tryRewriteSimplePrefix(std::vector<TokenTreeNode> &nodes,
     index = afterOperand - 1;
     return true;
   }
-  if (!right.isLeaf() || right.token.kind != TokenKind::Identifier) {
+  // `~` also takes a number (`~0`); the other prefix operators have no use for one (`-1` is a literal).
+  const bool numberOperand =
+      opKind == TokenKind::Tilde && right.isLeaf() && right.token.kind == TokenKind::Number;
+  if (!right.isLeaf() || (right.token.kind != TokenKind::Identifier && !numberOperand)) {
     return false;
   }
   std::vector<TokenTreeNode> operand;
@@ -596,6 +599,12 @@ bool applyUnaryOperatorsNodes(std::vector<TokenTreeNode> &nodes, std::string &er
       return false;
     }
     if (tryRewriteSimplePrefix(nodes, i, out, TokenKind::Minus, "negate", false, error)) {
+      continue;
+    }
+    if (!error.empty()) {
+      return false;
+    }
+    if (tryRewriteSimplePrefix(nodes, i, out, TokenKind::Tilde, "bit_not", false, error)) {
       continue;
     }
     if (!error.empty()) {

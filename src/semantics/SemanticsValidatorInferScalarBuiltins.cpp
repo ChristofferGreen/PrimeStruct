@@ -1,5 +1,6 @@
 #include "TypeCheckerInference.h"
 #include "NameResolver.h"
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::semantics {
 
@@ -151,7 +152,7 @@ ReturnKind TypeCheckerInference::inferScalarBuiltinReturnKind(
 
   if (getBuiltinOperatorName(expr, builtinName)) {
     handled = true;
-    if (builtinName == "negate") {
+    if (isUnaryOperatorName(builtinName)) {
       if (expr.args().size() != 1) {
         return ReturnKind::Unknown;
       }

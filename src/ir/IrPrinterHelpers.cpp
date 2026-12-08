@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string_view>
 #include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::ir_printer {
 
@@ -128,7 +129,8 @@ bool getBuiltinOperatorName(const Expr &expr, std::string &out) {
   if (!readSingleSegmentName(expr.name(), name)) {
     return false;
   }
-  if (name == "plus" || name == "minus" || name == "multiply" || name == "divide" || name == "negate") {
+  if (name == "plus" || name == "minus" || name == "multiply" || name == "divide" ||
+      name == "negate" || isBitwiseOperatorName(name)) {
     out = name;
     return true;
   }

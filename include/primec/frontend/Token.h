@@ -35,6 +35,8 @@ enum class TokenKind {
   Slash,
   Bang,
   Pipe,
+  Caret,
+  Tilde,
   Question,
   Semicolon,
   Comment,

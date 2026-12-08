@@ -105,6 +105,15 @@ addPrimeStructManagedDoctestSuite(
 )
 
 addPrimeStructManagedDoctestSuite(
+  "primestruct.semantics.operators"
+  ${PrimeStructManagedSemanticsCommon}
+  SOURCE_FILE "*test_semantics_entry_operators.cpp"
+  RANGE_FIRST 28
+  RANGE_LAST 30
+  SHARD_PREFIX "bitwise"
+)
+
+addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.math_imports"
   TARGET PrimeStruct_semantics_tests
   TIMEOUT 300

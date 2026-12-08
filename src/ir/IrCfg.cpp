@@ -125,6 +125,17 @@ bool computeIrStackEffect(const IrInstruction &instruction,
   case IrOpcode::MulI64:
   case IrOpcode::DivI64:
   case IrOpcode::DivU64:
+  case IrOpcode::AndI32:
+  case IrOpcode::OrI32:
+  case IrOpcode::XorI32:
+  case IrOpcode::ShlI32:
+  case IrOpcode::ShrI32:
+  case IrOpcode::AndI64:
+  case IrOpcode::OrI64:
+  case IrOpcode::XorI64:
+  case IrOpcode::ShlI64:
+  case IrOpcode::ShrI64:
+  case IrOpcode::ShrU64:
   case IrOpcode::AddF32:
   case IrOpcode::SubF32:
   case IrOpcode::MulF32:
