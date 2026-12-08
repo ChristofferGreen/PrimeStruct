@@ -18329,113 +18329,235 @@
       ],
       "story": [
         {
-          "text": "星期日，我早上九点起床。",
-          "words": "星期日 ， 我 早上 九 点 起床 。",
-          "meaning": "On Sunday I get up at nine in the morning.",
-          "targets": "星期日 我 早上 九 点 起床",
-          "patterns": "G-clock G-time G-numeral G-time-measure G-number-phrase",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "今天我不工作，我休息一下。",
-          "words": "今天 我 不 工作 ， 我 休息 一下 。",
-          "meaning": "I am not working today, so I take a little rest.",
-          "targets": "今天 我 不 工作 休息 一下",
-          "patterns": "G-bu G-time G-verb-complement G-adverbial",
+          "text": "星期六早上，李明十点起床。",
+          "words": "星期 六 早上 ， ~李明:lǐmíng 十 点 起床 。",
+          "meaning": "On Saturday morning Li Ming gets up at ten.",
+          "targets": "起床",
+          "patterns": "G-numeral G-time G-date G-clock G-time-measure",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "朋友给我打电话。",
-          "words": "朋友 给 我 打电话 。",
-          "meaning": "A friend calls me.",
-          "targets": "朋友 给 我 打电话",
+          "text": "他今天不工作。",
+          "words": "他 今天 不 工作 。",
+          "meaning": "He is not working today.",
+          "targets": "他 今天 不 工作",
+          "patterns": "G-bu G-adverbial G-personal-pronoun G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "十点半，王红给他打电话。",
+          "words": "十 点 半 ， ~王红:wánghóng 给 他 打电话 。",
+          "meaning": "At half past ten Wang Hong phones him.",
+          "targets": "给 打电话",
+          "patterns": "G-personal-pronoun G-numeral G-clock G-time-measure G-double-object",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，李明！你正在做什么？",
+          "words": "喂 ， ~李明:lǐmíng ！ 你 正在 做 什么 ？",
+          "meaning": "Hello, Li Ming! What are you doing?",
+          "targets": "正在",
+          "patterns": "G-interjection G-question-word G-personal-pronoun G-progressive",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "我正在休息。你呢？",
+          "words": "我 正在 休息 。 你 呢 ？",
+          "meaning": "I'm resting. And you?",
+          "targets": "正在 休息",
+          "patterns": "G-personal-pronoun G-progressive",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我正在工作。你今天几点起床？",
+          "words": "我 正在 工作 。 你 今天 几 点 起床 ？",
+          "meaning": "I'm working. What time did you get up today?",
+          "targets": "正在 起床",
+          "patterns": "G-question-word G-personal-pronoun G-time G-progressive",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "我今天十点起床。",
+          "words": "我 今天 十 点 起床 。",
+          "meaning": "Today I got up at ten.",
+          "targets": "起床",
+          "patterns": "G-personal-pronoun G-numeral G-time G-clock G-time-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "十点？很晚！我早上六点起床。",
+          "words": "十 点 ？ 很 晚 ！ 我 早上 六 点 起床 。",
+          "meaning": "Ten? That's late! I get up at six in the morning.",
+          "targets": "起床",
+          "patterns": "G-hen G-personal-pronoun G-numeral G-time G-clock G-time-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "六点？太早了！",
+          "words": "六 点 ？ 太 早 了 ！",
+          "meaning": "Six? That's too early!",
+          "targets": "六 点 太 早",
+          "patterns": "G-hen G-exclamation G-numeral G-clock G-time-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "你晚上几点睡觉？",
+          "words": "你 晚上 几 点 睡觉 ？",
+          "meaning": "What time do you go to bed?",
+          "targets": "睡觉",
+          "patterns": "G-question-word G-personal-pronoun G-time G-separable-verb",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "我晚上十二点睡觉。",
+          "words": "我 晚上 十 二 点 睡觉 。",
+          "meaning": "I go to bed at twelve at night.",
+          "targets": "睡觉",
+          "patterns": "G-personal-pronoun G-numeral G-time G-clock G-time-measure G-separable-verb",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "太晚了！",
+          "words": "太 晚 了 ！",
+          "meaning": "That's too late!",
+          "targets": "太 晚",
+          "patterns": "G-hen G-exclamation",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "下午我来找你，好吗？",
+          "words": "下午 我 来 找 你 ， 好 吗 ？",
+          "meaning": "I'll come and find you this afternoon, OK?",
+          "targets": "找",
+          "patterns": "G-ma G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "好，你来吧！",
+          "words": "好 ， 你 来 吧 ！",
+          "meaning": "Sure, come on over!",
+          "targets": "好 你 来",
+          "patterns": "G-ba G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "下午三点，李明听见王红叫他。",
+          "words": "下午 三 点 ， ~李明:lǐmíng 听见 ~王红:wánghóng 叫 他 。",
+          "meaning": "At three in the afternoon Li Ming hears Wang Hong call him.",
+          "targets": "听见",
+          "patterns": "G-personal-pronoun G-numeral G-time G-clock G-time-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他看见王红，很高兴。",
+          "words": "他 看见 ~王红:wánghóng ， 很 高兴 。",
+          "meaning": "He sees Wang Hong and is very happy.",
+          "targets": "看见",
+          "patterns": "G-hen G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "王红，请休息一下！",
+          "words": "~王红:wánghóng ， 请 休息 一下 ！",
+          "meaning": "Wang Hong, have a little rest!",
+          "targets": "休息 一下 请",
+          "patterns": "G-imperative G-verb-complement",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "谢谢！",
+          "words": "谢谢 ！",
+          "meaning": "Thank you!",
+          "targets": "谢谢",
           "patterns": "",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "他说：“你正在做什么？”",
-          "words": "他 说 ： “ 你 正在 做 什么 ？ ”",
-          "meaning": "He says, \"What are you doing?\"",
-          "targets": "他 说 你 正在 做 什么",
-          "patterns": "G-progressive G-question-word G-adverbial",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "我说：“我正在休息。”",
-          "words": "我 说 ： “ 我 正在 休息 。 ”",
-          "meaning": "I say, \"I am resting.\"",
-          "targets": "我 说 正在 休息",
-          "patterns": "G-progressive G-adverbial",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "他说：“下午我来找你。”",
-          "words": "他 说 ： “ 下午 我 来 找 你 。 ”",
-          "meaning": "He says, \"I will come and find you this afternoon.\"",
-          "targets": "他 说 下午 我 来 找 你",
-          "patterns": "G-time",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "我说：“好，你来吧！”",
-          "words": "我 说 ： “ 好 ， 你 来 吧 ！ ”",
-          "meaning": "I say, \"Good, come on over!\"",
-          "targets": "我 说 好 你 来",
-          "patterns": "G-ba",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "晚上我十点睡觉。",
-          "words": "晚上 我 十 点 睡觉 。",
-          "meaning": "At night I go to bed at ten.",
-          "targets": "晚上 我 十 点 睡觉",
-          "patterns": "G-clock G-time G-separable-verb G-numeral G-time-measure G-number-phrase",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         }
       ],
       "questions": [
         {
           "id": "daily-routine-q1",
           "kind": "choice",
-          "prompt": "In the story, what time does the speaker get up?",
-          "options": "九点 / 七点 / 十点 / 六点半",
-          "answers": "九点",
-          "words": "九 点 七 十 六 半",
-          "why": "The first line says 星期日，我早上九点起床: the speaker gets up at nine on Sunday morning. 十点 is the time the speaker goes to bed."
+          "prompt": "In the story, what time does Li Ming get up?",
+          "options": "十点 / 六点 / 十二点 / 三点",
+          "answers": "十点",
+          "words": "十 点 六 二 三",
+          "why": "Li Ming says 我今天十点起床. Six is when Wang Hong gets up, and twelve is when he goes to bed."
         },
         {
           "id": "daily-routine-q2",
           "kind": "choice",
-          "prompt": "In the story, what is the speaker doing when the friend calls?",
-          "options": "休息 / 工作 / 学习 / 睡觉",
-          "answers": "休息",
-          "words": "休息 工作 学习 睡觉",
-          "why": "The friend asks 你正在做什么？ and the speaker answers 我正在休息. 工作 is what the speaker is not doing today."
+          "prompt": "What is Wang Hong doing when she phones?",
+          "options": "工作 / 休息 / 睡觉 / 学习",
+          "answers": "工作",
+          "words": "工作 休息 睡觉 学习",
+          "why": "正在 before a verb says what someone is doing right now: Wang Hong says 我正在工作. Li Ming is the one resting (休息)."
         },
         {
           "id": "daily-routine-q3",
+          "kind": "choice",
+          "prompt": "In the story, when does Li Ming go to bed?",
+          "options": "晚上十二点 / 晚上十点 / 早上六点 / 下午三点",
+          "answers": "晚上十二点",
+          "words": "晚上 十 二 点 早上 六 下午 三",
+          "why": "He says 我晚上十二点睡觉: twelve at night. 睡觉 is to go to bed."
+        },
+        {
+          "id": "daily-routine-q4",
           "kind": "typed",
           "prompt": "Write in characters: I will call you tomorrow.",
           "options": "",
           "answers": "我明天给你打电话|明天我给你打电话",
           "words": "我 明天 给 你 打电话",
-          "why": "给你 comes before 打电话, and the time word comes before 给: 我明天给你打电话."
+          "why": "给 and the person come before 打电话: 给你打电话 is to phone you. The time word 明天 goes before or after the subject."
         }
       ],
       "contrasts": [
@@ -19693,83 +19815,186 @@
       ],
       "story": [
         {
-          "text": "今天是星期日，朋友来了。",
-          "words": "今天 是 星期日 ， 朋友 来 了 。",
-          "meaning": "Today is Sunday, and a friend has come.",
-          "targets": "今天 是 星期日 朋友 来",
-          "patterns": "G-le G-shi G-time",
+          "text": "早上七点，大卫吃面包和鸡蛋，喝牛奶。",
+          "words": "早上 七 点 ， ~大卫:dàwèi 吃 面包 和 鸡蛋 ， 喝 牛奶 。",
+          "meaning": "At seven in the morning David has bread and eggs and drinks milk.",
+          "targets": "面包 鸡蛋 牛奶",
+          "patterns": "G-numeral G-time G-clock G-time-measure G-conj-he",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "我做饺子，朋友做菜。",
-          "words": "我 做 饺子 ， 朋友 做 菜 。",
-          "meaning": "I make dumplings, and my friend makes the dishes.",
-          "targets": "我 做 饺子 朋友 菜",
-          "patterns": "",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "中午我们吃饺子和菜。",
-          "words": "中午 我们 吃 饺子 和 菜 。",
-          "meaning": "At noon we eat dumplings and the dishes.",
-          "targets": "中午 我们 吃 饺子 和 菜",
-          "patterns": "G-conj-he G-personal-pronoun G-time",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "朋友说：“我喝茶，你喝什么？”",
-          "words": "朋友 说 ： “ 我 喝 茶 ， 你 喝 什么 ？ ”",
-          "meaning": "My friend says, \"I will have tea. What will you have?\"",
-          "targets": "朋友 说 我 喝 茶 你 什么",
-          "patterns": "G-question-word",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "我说：“我喝水。”",
-          "words": "我 说 ： “ 我 喝 水 。 ”",
-          "meaning": "I say, \"I will have water.\"",
-          "targets": "我 说 喝 水",
-          "patterns": "",
+          "text": "中午，李明来了。",
+          "words": "中午 ， ~李明:lǐmíng 来 了 。",
+          "meaning": "At noon Li Ming comes over.",
+          "targets": "中午 来",
+          "patterns": "G-le G-time",
           "band": "short",
           "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "大卫，中午我们吃什么？",
+          "words": "~大卫:dàwèi ， 中午 我们 吃 什么 ？",
+          "meaning": "David, what shall we eat for lunch?",
+          "targets": "中午 我们 吃 什么",
+          "patterns": "G-question-word G-personal-pronoun G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我们吃饺子，好吗？",
+          "words": "我们 吃 饺子 ， 好 吗 ？",
+          "meaning": "Shall we have dumplings?",
+          "targets": "饺子",
+          "patterns": "G-ma G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "好，我们吃饺子吧！",
+          "words": "好 ， 我们 吃 饺子 吧 ！",
+          "meaning": "Good, let's have dumplings!",
+          "targets": "饺子",
+          "patterns": "G-ba G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "你喝茶吗？",
+          "words": "你 喝 茶 吗 ？",
+          "meaning": "Do you drink tea?",
+          "targets": "茶",
+          "patterns": "G-ma G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我不喝茶，我喝水。",
+          "words": "我 不 喝 茶 ， 我 喝 水 。",
+          "meaning": "I don't drink tea; I'll have water.",
+          "targets": "茶 水",
+          "patterns": "G-bu G-adverbial G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "中午你也喝牛奶吗？",
+          "words": "中午 你 也 喝 牛奶 吗 ？",
+          "meaning": "Do you drink milk at noon too?",
+          "targets": "牛奶",
+          "patterns": "G-ye-dou G-adverbial G-ma G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "不，我早上喝牛奶。",
+          "words": "不 ， 我 早上 喝 牛奶 。",
+          "meaning": "No, I drink milk in the morning.",
+          "targets": "牛奶",
+          "patterns": "G-bu G-adverbial G-personal-pronoun G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "李明，中国人早上吃什么？",
+          "words": "~李明:lǐmíng ， 中国 人 早上 吃 什么 ？",
+          "meaning": "Li Ming, what do Chinese people eat in the morning?",
+          "targets": "中国 人 早上 吃 什么",
+          "patterns": "G-question-word G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "有的人吃包子，有的人吃面条儿。",
+          "words": "有的 人 吃 包子 ， 有的 人 吃 面条儿 。",
+          "meaning": "Some people eat steamed buns, and some eat noodles.",
+          "targets": "包子 面条儿",
+          "patterns": "",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我早上吃包子，喝茶。",
+          "words": "我 早上 吃 包子 ， 喝 茶 。",
+          "meaning": "In the morning I eat steamed buns and drink tea.",
+          "targets": "包子 茶",
+          "patterns": "G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我早上吃面包，喝牛奶。",
+          "words": "我 早上 吃 面包 ， 喝 牛奶 。",
+          "meaning": "In the morning I eat bread and drink milk.",
+          "targets": "面包 牛奶",
+          "patterns": "G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "明天早上你来，我们吃包子！",
+          "words": "明天 早上 你 来 ， 我们 吃 包子 ！",
+          "meaning": "Come tomorrow morning, and we'll have steamed buns!",
+          "targets": "包子",
+          "patterns": "G-personal-pronoun G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "好！谢谢你！",
+          "words": "好 ！ 谢谢 你 ！",
+          "meaning": "Great! Thank you!",
+          "targets": "好 谢谢 你",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "晚上，大卫吃米饭和菜。",
+          "words": "晚上 ， ~大卫:dàwèi 吃 米饭 和 菜 。",
+          "meaning": "In the evening David has rice and vegetables.",
+          "targets": "米饭 菜",
+          "patterns": "G-time G-conj-he",
+          "band": "medium",
+          "difficulty": 2,
           "kind": "sentence"
         },
         {
           "text": "他也吃了一些水果。",
           "words": "他 也 吃 了 一些 水果 。",
           "meaning": "He also ate some fruit.",
-          "targets": "他 也 吃 一些 水果",
-          "patterns": "G-le G-ye-dou G-adverbial",
+          "targets": "水果",
+          "patterns": "G-ye-dou G-adverbial G-le G-personal-pronoun",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "朋友说：“谢谢！”",
-          "words": "朋友 说 ： “ 谢谢 ！ ”",
-          "meaning": "My friend says, \"Thank you!\"",
-          "targets": "朋友 说 谢谢",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "我说：“不客气！”",
-          "words": "我 说 ： “ 不客气 ！ ”",
-          "meaning": "I say, \"You are welcome!\"",
-          "targets": "我 说 不客气",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
           "kind": "sentence"
         }
       ],
@@ -19777,29 +20002,47 @@
         {
           "id": "food-drink-q1",
           "kind": "choice",
-          "prompt": "In the story, what do they eat at noon?",
-          "options": "饺子和菜 / 面包和鸡蛋 / 米饭和菜 / 面条儿和水果",
-          "answers": "饺子和菜",
-          "words": "饺子 和 菜 面包 鸡蛋 米饭 面条儿 水果",
-          "why": "The third line says 中午我们吃饺子和菜. 水果 is what the friend eats afterwards."
+          "prompt": "In the story, what does David have in the morning?",
+          "options": "面包和鸡蛋 / 包子和茶 / 饺子和水 / 米饭和菜",
+          "answers": "面包和鸡蛋",
+          "words": "面包 和 鸡蛋 包子 茶 饺子 水 米饭 菜",
+          "why": "The story opens with 大卫吃面包和鸡蛋，喝牛奶. Steamed buns and tea are what Li Ming has in the morning."
         },
         {
           "id": "food-drink-q2",
           "kind": "choice",
-          "prompt": "In the story, what does the friend drink?",
-          "options": "茶 / 水 / 牛奶 / 茶和水",
-          "answers": "茶",
-          "words": "茶 水 牛奶 和",
-          "why": "The friend says 我喝茶. 水 is what the speaker drinks."
+          "prompt": "In the story, what do Li Ming and David eat at noon?",
+          "options": "饺子 / 面条儿 / 包子 / 米饭",
+          "answers": "饺子",
+          "words": "饺子 面条儿 包子 米饭",
+          "why": "David asks 我们吃饺子，好吗？ and Li Ming agrees: 我们吃饺子吧！"
         },
         {
           "id": "food-drink-q3",
+          "kind": "choice",
+          "prompt": "In the story, what does David drink at noon?",
+          "options": "水 / 茶 / 牛奶",
+          "answers": "水",
+          "words": "水 茶 牛奶",
+          "why": "He says 我不喝茶，我喝水, and he drinks milk only in the morning."
+        },
+        {
+          "id": "food-drink-q4",
+          "kind": "typed",
+          "prompt": "Li Ming says some Chinese people eat noodles in the morning. What do the others eat? Write the word in characters.",
+          "options": "",
+          "answers": "包子",
+          "words": "包子",
+          "why": "有的人吃包子，有的人吃面条儿: some eat steamed buns (包子), some eat noodles."
+        },
+        {
+          "id": "food-drink-q5",
           "kind": "typed",
           "prompt": "Write in characters: I eat noodles.",
           "options": "",
           "answers": "我吃面条儿",
           "words": "我 吃 面条儿",
-          "why": "吃 takes the food right after it: 我吃面条儿. 面条儿 ends in 儿."
+          "why": "The verb 吃 comes before the food: 我吃面条儿."
         }
       ],
       "contentComplete": true
@@ -20767,74 +21010,188 @@
       ],
       "story": [
         {
-          "text": "今天我做晚饭，朋友来吃饭。",
-          "words": "今天 我 做 晚饭 ， 朋友 来 吃 饭 。",
-          "meaning": "Today I make dinner, and a friend comes to eat.",
-          "targets": "今天 我 做 晚饭 朋友 来 吃 饭",
-          "patterns": "G-time",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "我做饺子和菜。",
-          "words": "我 做 饺子 和 菜 。",
-          "meaning": "I make dumplings and dishes.",
-          "targets": "我 做 饺子 和 菜",
-          "patterns": "G-conj-he",
+          "text": "星期天晚上，王红做晚饭。",
+          "words": "星期天 晚上 ， ~王红:wánghóng 做 晚饭 。",
+          "meaning": "On Sunday evening Wang Hong makes dinner.",
+          "targets": "晚饭",
+          "patterns": "G-time G-date",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
         },
         {
-          "text": "朋友说：“你做的饺子太好吃了！”",
-          "words": "朋友 说 ： “ 你 做 的 饺子 太 好吃 了 ！ ”",
-          "meaning": "My friend says, \"The dumplings you made are so tasty!\"",
-          "targets": "朋友 说 你 做 饺子 太 好吃",
-          "patterns": "G-hen G-le G-exclamation",
+          "text": "张伟和李明来吃饭。",
+          "words": "~张伟:zhāngwěi 和 ~李明:lǐmíng 来 吃 饭 。",
+          "meaning": "Zhang Wei and Li Ming come to eat.",
+          "targets": "饭",
+          "patterns": "G-prep-object",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "我说：“谢谢，请吃！”",
-          "words": "我 说 ： “ 谢谢 ， 请 吃 ！ ”",
-          "meaning": "I say, \"Thank you, please eat!\"",
-          "targets": "我 说 谢谢 请 吃",
-          "patterns": "G-imperative",
+          "text": "你们喜欢吃什么？",
+          "words": "你们 喜欢 吃 什么 ？",
+          "meaning": "What do you like to eat?",
+          "targets": "喜欢",
+          "patterns": "G-question-word G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "我喜欢吃饺子。",
+          "words": "我 喜欢 吃 饺子 。",
+          "meaning": "I like dumplings.",
+          "targets": "喜欢",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "我爱吃面条儿。",
+          "words": "我 爱 吃 面条儿 。",
+          "meaning": "I love noodles.",
+          "targets": "爱",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "好，我做饺子，也做面条儿。",
+          "words": "好 ， 我 做 饺子 ， 也 做 面条儿 。",
+          "meaning": "Good, I'll make dumplings and noodles too.",
+          "targets": "好 我 做 饺子 也 面条儿",
+          "patterns": "G-ye-dou G-adverbial G-parallel-clause G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你喜欢做饭吗？",
+          "words": "你 喜欢 做饭 吗 ？",
+          "meaning": "Do you like cooking?",
+          "targets": "喜欢 做饭",
+          "patterns": "G-ma G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "我很喜欢做饭。",
+          "words": "我 很 喜欢 做饭 。",
+          "meaning": "I like cooking very much.",
+          "targets": "喜欢 做饭",
+          "patterns": "G-hen G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "晚上七点，他们吃晚饭。",
+          "words": "晚上 七 点 ， 他们 吃 晚饭 。",
+          "meaning": "At seven in the evening they have dinner.",
+          "targets": "晚饭",
+          "patterns": "G-personal-pronoun G-numeral G-time G-clock G-time-measure",
+          "band": "long",
+          "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "朋友说：“我爱吃饺子。”",
-          "words": "朋友 说 ： “ 我 爱 吃 饺子 。 ”",
-          "meaning": "My friend says, \"I love dumplings.\"",
-          "targets": "朋友 说 我 爱 吃 饺子",
+          "text": "饺子太好吃了！",
+          "words": "饺子 太 好吃 了 ！",
+          "meaning": "The dumplings are delicious!",
+          "targets": "好吃",
+          "patterns": "G-hen G-exclamation",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "面条儿也很好吃！",
+          "words": "面条儿 也 很 好吃 ！",
+          "meaning": "The noodles are very tasty too!",
+          "targets": "好吃",
+          "patterns": "G-ye-dou G-adverbial G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "明天你们来吃早饭吧！",
+          "words": "明天 你们 来 吃 早饭 吧 ！",
+          "meaning": "Come for breakfast tomorrow!",
+          "targets": "早饭",
+          "patterns": "G-ba G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "早饭？我们几点来？",
+          "words": "早饭 ？ 我们 几 点 来 ？",
+          "meaning": "Breakfast? What time shall we come?",
+          "targets": "早饭",
+          "patterns": "G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "早上八点。我做包子。",
+          "words": "早上 八 点 。 我 做 包子 。",
+          "meaning": "Eight in the morning. I'll make steamed buns.",
+          "targets": "早上 八 点 我 做 包子",
+          "patterns": "G-personal-pronoun G-numeral G-time G-clock G-time-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "太好了！我爱吃包子！",
+          "words": "太 好 了 ！ 我 爱 吃 包子 ！",
+          "meaning": "Great! I love steamed buns!",
+          "targets": "爱",
+          "patterns": "G-hen G-exclamation G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "王红，谢谢你请我们吃晚饭！",
+          "words": "~王红:wánghóng ， 谢谢 你 请 我们 吃 晚饭 ！",
+          "meaning": "Wang Hong, thank you for having us to dinner!",
+          "targets": "晚饭 请",
+          "patterns": "G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "不客气！",
+          "words": "不客气 ！",
+          "meaning": "You're welcome!",
+          "targets": "不客气",
           "patterns": "",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "他吃了一些饺子，也喝了茶。",
-          "words": "他 吃 了 一些 饺子 ， 也 喝 了 茶 。",
-          "meaning": "He ate some dumplings and had some tea too.",
-          "targets": "他 吃 一些 饺子 也 喝 茶",
-          "patterns": "G-le G-ye-dou G-parallel-clause G-adverbial",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "我很高兴。",
-          "words": "我 很 高兴 。",
-          "meaning": "I am very happy.",
-          "targets": "我 很 高兴",
-          "patterns": "G-hen G-subject-predicate",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         }
       ],
       "questions": [
@@ -20842,28 +21199,37 @@
           "id": "meals-liking-q1",
           "kind": "choice",
           "prompt": "In the story, who makes dinner?",
-          "options": "我 / 朋友 / 老师 / 同学",
-          "answers": "我",
-          "words": "我 朋友 老师 同学",
-          "why": "The first line says 今天我做晚饭: the speaker cooks, and the friend comes to eat."
+          "options": "Wang Hong / Zhang Wei / Li Ming",
+          "answers": "Wang Hong",
+          "words": "",
+          "why": "The story opens with 王红做晚饭: Wang Hong makes dinner, and the two others come to eat."
         },
         {
           "id": "meals-liking-q2",
           "kind": "choice",
-          "prompt": "In the story, what does the friend say about the dumplings?",
-          "options": "太好吃了 / 不好吃 / 不太好吃 / 有点儿不好吃",
-          "answers": "太好吃了",
-          "words": "太 好吃 了 不 有点儿",
-          "why": "The friend says 你做的饺子太好吃了: the dumplings are very tasty."
+          "prompt": "In the story, what does Li Ming love to eat?",
+          "options": "面条儿 / 饺子 / 包子 / 米饭",
+          "answers": "面条儿",
+          "words": "面条儿 饺子 包子 米饭",
+          "why": "Li Ming says 我爱吃面条儿. Dumplings and steamed buns are what Zhang Wei likes."
         },
         {
           "id": "meals-liking-q3",
+          "kind": "choice",
+          "prompt": "What will Wang Hong make for breakfast?",
+          "options": "包子 / 饺子 / 面条儿 / 面包",
+          "answers": "包子",
+          "words": "包子 饺子 面条儿 面包",
+          "why": "For breakfast at eight she says 我做包子: steamed buns."
+        },
+        {
+          "id": "meals-liking-q4",
           "kind": "typed",
           "prompt": "Write in characters: I like cooking.",
           "options": "",
           "answers": "我喜欢做饭",
           "words": "我 喜欢 做饭",
-          "why": "喜欢 comes before the verb it goes with: 喜欢做饭. 饭 is the thing that is made."
+          "why": "喜欢 comes before what you like doing: 喜欢做饭."
         }
       ],
       "contrasts": [
@@ -22142,113 +22508,267 @@
       ],
       "story": [
         {
-          "text": "我想吃饺子。",
-          "words": "我 想 吃 饺子 。",
-          "meaning": "I want to eat dumplings.",
-          "targets": "我 想 吃 饺子",
-          "patterns": "G-xiang-yao",
+          "text": "王红，你会做饺子吗？",
+          "words": "~王红:wánghóng ， 你 会 做 饺子 吗 ？",
+          "meaning": "Wang Hong, can you make dumplings?",
+          "targets": "会",
+          "patterns": "G-ma G-personal-pronoun G-hui-neng",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "会，我很会做饺子。",
+          "words": "会 ， 我 很 会 做 饺子 。",
+          "meaning": "Yes, I'm good at making dumplings.",
+          "targets": "会",
+          "patterns": "G-hen G-personal-pronoun G-hui-neng",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "我不会做饭。我能看你做饺子吗？",
+          "words": "我 不 会 做饭 。 我 能 看 你 做 饺子 吗 ？",
+          "meaning": "I can't cook. Can I watch you make dumplings?",
+          "targets": "会 能",
+          "patterns": "G-bu G-adverbial G-ma G-personal-pronoun G-hui-neng",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "可以！你明天下午来吧。",
+          "words": "可以 ！ 你 明天 下午 来 吧 。",
+          "meaning": "Sure! Come tomorrow afternoon.",
+          "targets": "可以",
+          "patterns": "G-ba G-personal-pronoun G-time G-keyi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "三点可以吗？",
+          "words": "三 点 可以 吗 ？",
+          "meaning": "Is three o'clock all right?",
+          "targets": "可以",
+          "patterns": "G-ma G-numeral G-clock G-time-measure G-keyi",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
         },
         {
-          "text": "我的朋友会做饺子。",
-          "words": "我 的 朋友 会 做 饺子 。",
-          "meaning": "My friend can make dumplings.",
-          "targets": "我 朋友 会 做 饺子",
-          "patterns": "G-de G-hui-neng",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "我问他：“你今天能来吗？”",
-          "words": "我 问 他 ： “ 你 今天 能 来 吗 ？ ”",
-          "meaning": "I ask him, \"Can you come today?\"",
-          "targets": "我 问 他 你 今天 能 来",
-          "patterns": "G-hui-neng G-ma G-time",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "他说：“可以！”",
-          "words": "他 说 ： “ 可以 ！ ”",
-          "meaning": "He says, \"Sure!\"",
-          "targets": "他 说 可以",
-          "patterns": "G-keyi",
+          "text": "可以，三点见！",
+          "words": "可以 ， 三 点 见 ！",
+          "meaning": "Yes, see you at three!",
+          "targets": "可以",
+          "patterns": "G-numeral G-clock G-time-measure G-keyi",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "他问我：“你要吃什么菜？”",
-          "words": "他 问 我 ： “ 你 要 吃 什么 菜 ？ ”",
-          "meaning": "He asks me, \"What dishes do you want?\"",
-          "targets": "他 问 我 你 要 吃 什么 菜",
-          "patterns": "G-question-word G-xiang-yao",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "我说：“我要饺子，不要面条儿。”",
-          "words": "我 说 ： “ 我 要 饺子 ， 不要 面条儿 。 ”",
-          "meaning": "I say, \"I want dumplings, not noodles.\"",
-          "targets": "我 说 要 饺子 不要 面条儿",
-          "patterns": "",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "他说：“好，我知道了。”",
-          "words": "他 说 ： “ 好 ， 我 知道 了 。 ”",
-          "meaning": "He says, \"Good, I understand.\"",
-          "targets": "他 说 好 我 知道",
-          "patterns": "G-le",
+          "text": "星期六下午三点，大卫来了。",
+          "words": "星期 六 下午 三 点 ， ~大卫:dàwèi 来 了 。",
+          "meaning": "At three on Saturday afternoon David came.",
+          "targets": "星期 六 下午 三 点 来",
+          "patterns": "G-le G-numeral G-time G-date G-clock G-time-measure",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "我很高兴。",
-          "words": "我 很 高兴 。",
-          "meaning": "I am very happy.",
-          "targets": "我 很 高兴",
-          "patterns": "G-hen G-subject-predicate",
+          "text": "你要喝茶吗？",
+          "words": "你 要 喝 茶 吗 ？",
+          "meaning": "Would you like some tea?",
+          "targets": "要",
+          "patterns": "G-ma G-personal-pronoun G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "不要，谢谢。我想喝水。",
+          "words": "不要 ， 谢谢 。 我 想 喝 水 。",
+          "meaning": "No, thanks. I'd like water.",
+          "targets": "不要 想",
+          "patterns": "G-personal-pronoun G-xiang-yao G-buyao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "王红做饺子，大卫看。",
+          "words": "~王红:wánghóng 做 饺子 ， ~大卫:dàwèi 看 。",
+          "meaning": "Wang Hong makes dumplings, and David watches.",
+          "targets": "做 饺子 看",
+          "patterns": "",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
+        },
+        {
+          "text": "我不知道怎么做。我可以问你吗？",
+          "words": "我 不 知道 怎么 做 。 我 可以 问 你 吗 ？",
+          "meaning": "I don't know how to make them. May I ask you?",
+          "targets": "知道 可以 问",
+          "patterns": "G-bu G-adverbial G-ma G-question-word G-personal-pronoun G-keyi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "可以，你问吧！",
+          "words": "可以 ， 你 问 吧 ！",
+          "meaning": "Sure, go ahead and ask!",
+          "targets": "可以 问",
+          "patterns": "G-ba G-personal-pronoun G-keyi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "我能做吗？",
+          "words": "我 能 做 吗 ？",
+          "meaning": "Can I make some?",
+          "targets": "能",
+          "patterns": "G-ma G-personal-pronoun G-hui-neng",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "能！你做吧。",
+          "words": "能 ！ 你 做 吧 。",
+          "meaning": "Yes! Go ahead.",
+          "targets": "能",
+          "patterns": "G-ba G-personal-pronoun G-hui-neng",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "大卫做了一些饺子。",
+          "words": "~大卫:dàwèi 做 了 一些 饺子 。",
+          "meaning": "David made some dumplings.",
+          "targets": "做 一些 饺子",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "对吗？",
+          "words": "对 吗 ？",
+          "meaning": "Is this right?",
+          "targets": "对",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "对！很好！",
+          "words": "对 ！ 很 好 ！",
+          "meaning": "Right! Very good!",
+          "targets": "对",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "晚上，他们吃饺子。",
+          "words": "晚上 ， 他们 吃 饺子 。",
+          "meaning": "In the evening they eat the dumplings.",
+          "targets": "晚上 他们 吃 饺子",
+          "patterns": "G-personal-pronoun G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得我的饺子很好吃！",
+          "words": "我 觉得 我 的 饺子 很 好吃 ！",
+          "meaning": "I think my dumplings are very tasty!",
+          "targets": "觉得",
+          "patterns": "G-hen G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "我也觉得很好吃！",
+          "words": "我 也 觉得 很 好吃 ！",
+          "meaning": "I think they are very tasty too!",
+          "targets": "觉得",
+          "patterns": "G-ye-dou G-adverbial G-hen G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         }
       ],
       "questions": [
         {
           "id": "wants-abilities-q1",
           "kind": "choice",
-          "prompt": "In the story, what does the speaker want to eat?",
-          "options": "饺子 / 面条儿 / 米饭 / 面包",
-          "answers": "饺子",
-          "words": "饺子 面条儿 米饭 面包",
-          "why": "The first line says 我想吃饺子. 面条儿 is what the speaker does not want (不要面条儿)."
+          "prompt": "What does David say about cooking?",
+          "options": "我不会做饭 / 我会做饭 / 我不想做饭 / 我想做饭",
+          "answers": "我不会做饭",
+          "words": "我 不 会 做饭 想",
+          "why": "会 is can, as a skill that is learned, and 不会 cannot: David cannot cook, so he asks to watch. 想 would be want to."
         },
         {
           "id": "wants-abilities-q2",
           "kind": "choice",
-          "prompt": "In the story, who can make dumplings?",
-          "options": "朋友 / 我 / 老师 / 同学",
-          "answers": "朋友",
-          "words": "朋友 我 老师 同学",
-          "why": "The second line says 我的朋友会做饺子: 会 shows a learned skill, and it is the friend who has it."
+          "prompt": "In the story, at what time does David come?",
+          "options": "下午三点 / 下午四点 / 上午十点 / 晚上七点",
+          "answers": "下午三点",
+          "words": "下午 三 点 四 上午 十 晚上 七",
+          "why": "David asks 三点可以吗？ and Wang Hong says 可以，三点见！ He comes 星期六下午三点."
         },
         {
           "id": "wants-abilities-q3",
+          "kind": "choice",
+          "prompt": "In the story, what does David want to drink?",
+          "options": "水 / 茶 / 牛奶",
+          "answers": "水",
+          "words": "水 茶 牛奶",
+          "why": "He says 不要，谢谢。我想喝水: no tea, he wants water."
+        },
+        {
+          "id": "wants-abilities-q4",
           "kind": "typed",
           "prompt": "Write in characters: I can speak Chinese.",
           "options": "",
           "answers": "我会说汉语|我会说中文",
           "words": "我 会 说 汉语 中文",
-          "why": "会 comes before the verb it goes with: 我会说汉语. 会 is a skill you have learned."
+          "why": "Speaking a language is a learned skill, so it takes 会: 我会说汉语."
+        },
+        {
+          "id": "wants-abilities-q5",
+          "kind": "typed",
+          "prompt": "Write in characters: I want to eat dumplings.",
+          "options": "",
+          "answers": "我想吃饺子|我要吃饺子",
+          "words": "我 想 吃 饺子 要",
+          "why": "想 (want to) comes before the verb: 我想吃饺子."
         }
       ],
       "contrasts": [
@@ -23808,113 +24328,235 @@
       ],
       "story": [
         {
-          "text": "今天我去买东西。",
-          "words": "今天 我 去 买 东西 。",
-          "meaning": "Today I go shopping.",
-          "targets": "今天 我 去 买 东西",
-          "patterns": "G-time",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "我想买衣服，也想买水果。",
-          "words": "我 想 买 衣服 ， 也 想 买 水果 。",
-          "meaning": "I want to buy clothes, and fruit too.",
-          "targets": "我 想 买 衣服 也 水果",
-          "patterns": "G-xiang-yao G-ye-dou G-parallel-clause G-adverbial",
+          "text": "星期六上午，李明去买东西。",
+          "words": "星期 六 上午 ， ~李明:lǐmíng 去 买 东西 。",
+          "meaning": "On Saturday morning Li Ming goes shopping.",
+          "targets": "买 东西",
+          "patterns": "G-numeral G-time G-date",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "那个人卖苹果。",
-          "words": "那个 人 卖 苹果 。",
-          "meaning": "That person sells apples.",
-          "targets": "那个 人 卖 苹果",
-          "patterns": "G-demonstrative",
+          "text": "请问，这个手机怎么卖？",
+          "words": "请问 ， 这个 手机 怎么 卖 ？",
+          "meaning": "Excuse me, how much is this phone?",
+          "targets": "手机 卖",
+          "patterns": "G-question-word G-demonstrative",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "我问他：“苹果怎么卖？”",
-          "words": "我 问 他 ： “ 苹果 怎么 卖 ？ ”",
-          "meaning": "I ask him, \"How much are the apples?\"",
-          "targets": "我 问 他 苹果 怎么 卖",
-          "patterns": "G-question-word",
+          "text": "这个手机一千八百块。",
+          "words": "这个 手机 一 千 八 百 块 。",
+          "meaning": "This phone is one thousand eight hundred kuai.",
+          "targets": "手机 块",
+          "patterns": "G-demonstrative G-numeral G-measure G-number-phrase G-money",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "phrase",
+          "speaker": "先生"
         },
         {
-          "text": "他说：“苹果卖五块。”",
-          "words": "他 说 ： “ 苹果 卖 五 块 。 ”",
-          "meaning": "He says, \"The apples are five yuan.\"",
-          "targets": "他 说 苹果 卖 五 块",
-          "patterns": "G-money G-numeral G-number-phrase",
+          "text": "一千八百块？太贵了！",
+          "words": "一 千 八 百 块 ？ 太 贵 了 ！",
+          "meaning": "One thousand eight hundred? That's too expensive!",
+          "targets": "块 贵",
+          "patterns": "G-hen G-exclamation G-numeral G-measure G-number-phrase G-money",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "我觉得很便宜，我要一些。",
-          "words": "我 觉得 很 便宜 ， 我 要 一些 。",
-          "meaning": "I think that is cheap, so I will take some.",
-          "targets": "我 觉得 很 便宜 要 一些",
-          "patterns": "G-hen G-xiang-yao",
+          "text": "那个手机便宜，九百块。",
+          "words": "那个 手机 便宜 ， 九 百 块 。",
+          "meaning": "That phone is cheap: nine hundred kuai.",
+          "targets": "手机 便宜 块",
+          "patterns": "G-demonstrative G-numeral G-measure G-number-phrase G-money",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "先生"
         },
         {
-          "text": "我买了苹果，也买了衣服。",
-          "words": "我 买 了 苹果 ， 也 买 了 衣服 。",
-          "meaning": "I bought apples, and clothes too.",
-          "targets": "我 买 苹果 也 衣服",
-          "patterns": "G-le G-ye-dou G-parallel-clause G-adverbial",
+          "text": "九百块，可以。那个电脑多少钱？",
+          "words": "九 百 块 ， 可以 。 那个 电脑 多少 钱 ？",
+          "meaning": "Nine hundred is fine. How much is that computer?",
+          "targets": "块 电脑 钱",
+          "patterns": "G-question-word G-demonstrative G-numeral G-measure G-number-phrase G-keyi G-money",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "我很高兴。",
-          "words": "我 很 高兴 。",
-          "meaning": "I am very happy.",
-          "targets": "我 很 高兴",
-          "patterns": "G-hen G-subject-predicate",
+          "text": "那个电脑五千块。",
+          "words": "那个 电脑 五 千 块 。",
+          "meaning": "That computer is five thousand kuai.",
+          "targets": "电脑 块",
+          "patterns": "G-demonstrative G-numeral G-measure G-number-phrase G-money",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "先生"
+        },
+        {
+          "text": "我不要电脑，我要那个手机。",
+          "words": "我 不 要 电脑 ， 我 要 那个 手机 。",
+          "meaning": "I don't want a computer; I want that phone.",
+          "targets": "电脑 手机",
+          "patterns": "G-bu G-adverbial G-personal-pronoun G-demonstrative G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "好！九百块。",
+          "words": "好 ！ 九 百 块 。",
+          "meaning": "Good! Nine hundred kuai.",
+          "targets": "块",
+          "patterns": "G-numeral G-measure G-number-phrase G-money",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "先生"
+        },
+        {
+          "text": "八百块，可以吗？",
+          "words": "八 百 块 ， 可以 吗 ？",
+          "meaning": "Would eight hundred be all right?",
+          "targets": "块",
+          "patterns": "G-ma G-numeral G-measure G-number-phrase G-keyi G-money",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "八百五十块吧。",
+          "words": "八 百 五 十 块 吧 。",
+          "meaning": "Let's say eight hundred and fifty.",
+          "targets": "块",
+          "patterns": "G-ba G-numeral G-measure G-number-phrase G-money",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "phrase",
+          "speaker": "先生"
+        },
+        {
+          "text": "好，我买了！",
+          "words": "好 ， 我 买 了 ！",
+          "meaning": "OK, I'll take it!",
+          "targets": "买",
+          "patterns": "G-le G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "李明买了那个手机。",
+          "words": "~李明:lǐmíng 买 了 那个 手机 。",
+          "meaning": "Li Ming bought that phone.",
+          "targets": "买 手机",
+          "patterns": "G-le G-demonstrative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
+        },
+        {
+          "text": "他还想买衣服。",
+          "words": "他 还 想 买 衣服 。",
+          "meaning": "He also wants to buy clothes.",
+          "targets": "买 衣服",
+          "patterns": "G-hai G-adverbial G-personal-pronoun G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们卖衣服吗？",
+          "words": "你们 卖 衣服 吗 ？",
+          "meaning": "Do you sell clothes?",
+          "targets": "卖 衣服",
+          "patterns": "G-ma G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "不卖。我们卖手机、电脑和电视。",
+          "words": "不 卖 。 我们 卖 手机 、 电脑 和 电视 。",
+          "meaning": "No. We sell phones, computers and televisions.",
+          "targets": "卖 手机 电脑 电视",
+          "patterns": "G-bu G-adverbial G-personal-pronoun G-conj-he",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "先生"
+        },
+        {
+          "text": "好，谢谢！再见！",
+          "words": "好 ， 谢谢 ！ 再见 ！",
+          "meaning": "OK, thank you! Goodbye!",
+          "targets": "好 谢谢 再见",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         }
       ],
       "questions": [
         {
           "id": "shopping-q1",
           "kind": "choice",
-          "prompt": "In the story, what does the speaker want to buy?",
-          "options": "衣服和水果 / 手机和电脑 / 电视和衣服 / 苹果和面包",
-          "answers": "衣服和水果",
-          "words": "衣服 和 水果 手机 电脑 电视 苹果 面包",
-          "why": "The second line says 我想买衣服，也想买水果: clothes and fruit."
+          "prompt": "In the story, how much is the first phone?",
+          "options": "一千八百块 / 九百块 / 八百五十块 / 五千块",
+          "answers": "一千八百块",
+          "words": "一 千 八 百 块 九 五 十",
+          "why": "这个手机一千八百块: one thousand eight hundred kuai, too expensive for Li Ming. Five thousand is the computer."
         },
         {
           "id": "shopping-q2",
           "kind": "choice",
-          "prompt": "In the story, how much are the apples?",
-          "options": "五块 / 十块 / 三块 / 五十块",
-          "answers": "五块",
-          "words": "五 块 十 三",
-          "why": "The seller says 苹果卖五块. The speaker thinks that is cheap (很便宜)."
+          "prompt": "How much does Li Ming pay for his phone in the end?",
+          "options": "八百五十块 / 八百块 / 九百块 / 一千八百块",
+          "answers": "八百五十块",
+          "words": "八 百 五 十 块 九 一 千",
+          "why": "Li Ming offers 八百块, the seller says 八百五十块吧, and Li Ming says 好，我买了."
         },
         {
           "id": "shopping-q3",
+          "kind": "choice",
+          "prompt": "Why does Li Ming not take the first phone?",
+          "options": "It is too expensive. / It is too cheap. / It is too old.",
+          "answers": "It is too expensive.",
+          "words": "",
+          "why": "He says 太贵了: 贵 is expensive, and 太……了 is too. Cheap would be 便宜."
+        },
+        {
+          "id": "shopping-q4",
           "kind": "typed",
           "prompt": "Write in characters: I want to buy a phone.",
           "options": "",
-          "answers": "我想买手机",
-          "words": "我 想 买 手机",
-          "why": "想 comes before 买, and 手机 is what is bought: 我想买手机. There is no measure word here."
+          "answers": "我想买手机|我要买手机",
+          "words": "我 想 买 手机 要",
+          "why": "想 or 要 comes before 买, and the thing bought comes after it: 我想买手机."
+        },
+        {
+          "id": "shopping-q5",
+          "kind": "typed",
+          "prompt": "Write in characters: How much is this computer?",
+          "options": "",
+          "answers": "这个电脑多少钱|这个电脑怎么卖|这个电脑多少钱？|这个电脑怎么卖？",
+          "words": "这个 电脑 多少 钱 怎么 卖",
+          "why": "多少钱 asks the price and comes after the thing: 这个电脑多少钱？ 怎么卖 is also used in shops."
         }
       ],
       "contrasts": [
@@ -25081,103 +25723,267 @@
       ],
       "story": [
         {
-          "text": "今天是星期日，我不去学校。",
-          "words": "今天 是 星期日 ， 我 不 去 学校 。",
-          "meaning": "Today is Sunday, so I do not go to school.",
-          "targets": "今天 是 星期日 我 不 去 学校",
-          "patterns": "G-bu G-date G-shi G-time G-adverbial",
+          "text": "星期六上午，李明和大卫去买东西。",
+          "words": "星期 六 上午 ， ~李明:lǐmíng 和 ~大卫:dàwèi 去 买 东西 。",
+          "meaning": "On Saturday morning Li Ming and David go shopping.",
+          "targets": "星期 六 上午 和 去 买 东西",
+          "patterns": "G-numeral G-time G-date G-prep-object",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "我和朋友去超市买东西。",
-          "words": "我 和 朋友 去 超市 买 东西 。",
-          "meaning": "My friend and I go to the supermarket to shop.",
-          "targets": "我 和 朋友 去 超市 买 东西",
-          "patterns": "G-conj-he",
+          "text": "李明，那是什么？",
+          "words": "~李明:lǐmíng ， 那 是 什么 ？",
+          "meaning": "Li Ming, what is that?",
+          "targets": "那 是 什么",
+          "patterns": "G-shi G-question-word G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "那是医院。我妈妈是那个医院的医生。",
+          "words": "那 是 医院 。 我 妈妈 是 那个 医院 的 医生 。",
+          "meaning": "That is a hospital. My mother is a doctor at that hospital.",
+          "targets": "医院",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "这是什么店？",
+          "words": "这 是 什么 店 ？",
+          "meaning": "What shop is this?",
+          "targets": "店",
+          "patterns": "G-shi G-question-word G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "这是书店。你想买书吗？",
+          "words": "这 是 书店 。 你 想 买 书 吗 ？",
+          "meaning": "This is a bookshop. Do you want to buy a book?",
+          "targets": "书店",
+          "patterns": "G-shi G-ma G-personal-pronoun G-demonstrative G-xiang-yao",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "超市的水果很便宜，我买了苹果。",
-          "words": "超市 的 水果 很 便宜 ， 我 买 了 苹果 。",
-          "meaning": "The fruit at the supermarket is cheap, and I buy apples.",
-          "targets": "超市 水果 很 便宜 我 买 苹果",
-          "patterns": "G-de G-hen G-le",
+          "text": "想！我想买汉语书。",
+          "words": "想 ！ 我 想 买 汉语 书 。",
+          "meaning": "Yes! I want to buy Chinese books.",
+          "targets": "想 我 买 汉语 书",
+          "patterns": "G-personal-pronoun G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "他们去书店，大卫买了两本汉语书。",
+          "words": "他们 去 书店 ， ~大卫:dàwèi 买 了 两 本 汉语 书 。",
+          "meaning": "They go into the bookshop, and David buys two Chinese books.",
+          "targets": "书店",
+          "patterns": "G-le G-personal-pronoun G-numeral G-measure G-number-phrase",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "朋友想去书店，我也想去。",
-          "words": "朋友 想 去 书店 ， 我 也 想 去 。",
-          "meaning": "My friend wants to go to the bookshop, and I want to go too.",
-          "targets": "朋友 想 去 书店 我 也",
-          "patterns": "G-xiang-yao G-ye-dou G-parallel-clause G-adverbial",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
+          "text": "你还要买什么？",
+          "words": "你 还 要 买 什么 ？",
+          "meaning": "What else do you want to buy?",
+          "targets": "你 还 要 买 什么",
+          "patterns": "G-hai G-adverbial G-question-word G-personal-pronoun G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "书店的书很好，我买了一本。",
-          "words": "书店 的 书 很 好 ， 我 买 了 一 本 。",
-          "meaning": "The books at the bookshop are good, and I buy one.",
-          "targets": "书店 书 很 好 我 买 一 本",
-          "patterns": "G-de G-hen G-le G-measure G-numeral G-number-phrase",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
+          "text": "我要买一些水果和牛奶。",
+          "words": "我 要 买 一些 水果 和 牛奶 。",
+          "meaning": "I want to buy some fruit and milk.",
+          "targets": "我 要 买 一些 水果 和 牛奶",
+          "patterns": "G-personal-pronoun G-conj-he G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
         },
         {
-          "text": "下午我们去电影院。",
-          "words": "下午 我们 去 电影院 。",
-          "meaning": "In the afternoon we go to the cinema.",
-          "targets": "下午 我们 去 电影院",
-          "patterns": "G-time",
+          "text": "好，我们去超市吧！",
+          "words": "好 ， 我们 去 超市 吧 ！",
+          "meaning": "OK, let's go to the supermarket!",
+          "targets": "超市",
+          "patterns": "G-ba G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "超市的东西很便宜。",
+          "words": "超市 的 东西 很 便宜 。",
+          "meaning": "Things at the supermarket are cheap.",
+          "targets": "超市",
+          "patterns": "G-hen G-de",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
         },
         {
-          "text": "晚上我们去饭店吃饭。",
-          "words": "晚上 我们 去 饭店 吃 饭 。",
-          "meaning": "In the evening we go to a restaurant to eat.",
-          "targets": "晚上 我们 去 饭店 吃 饭",
-          "patterns": "G-time",
+          "text": "下午我们去电影院，好吗？",
+          "words": "下午 我们 去 电影院 ， 好 吗 ？",
+          "meaning": "Shall we go to the cinema this afternoon?",
+          "targets": "电影院",
+          "patterns": "G-ma G-personal-pronoun G-time",
           "band": "medium",
           "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "好！晚上你来我家吃饭吧！",
+          "words": "好 ！ 晚上 你 来 我 家 吃 饭 吧 ！",
+          "meaning": "Sure! And come to my home for dinner this evening!",
+          "targets": "家",
+          "patterns": "G-ba G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "谢谢！你家有几口人？",
+          "words": "谢谢 ！ 你 家 有 几 口 人 ？",
+          "meaning": "Thank you! How many people are there in your family?",
+          "targets": "家",
+          "patterns": "G-question-word G-personal-pronoun G-measure G-number-phrase G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "我家有四口人：爸爸、妈妈、妹妹和我。",
+          "words": "我 家 有 四 口 人 ： 爸爸 、 妈妈 、 妹妹 和 我 。",
+          "meaning": "There are four of us: my dad, my mum, my younger sister and me.",
+          "targets": "家",
+          "patterns": "G-personal-pronoun G-numeral G-measure G-number-phrase G-you G-conj-he",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "晚上，大卫来了。",
+          "words": "晚上 ， ~大卫:dàwèi 来 了 。",
+          "meaning": "In the evening David comes over.",
+          "targets": "晚上 来",
+          "patterns": "G-le G-time",
+          "band": "short",
+          "difficulty": 1,
           "kind": "sentence"
+        },
+        {
+          "text": "这是我的房间。",
+          "words": "这 是 我 的 房间 。",
+          "meaning": "This is my room.",
+          "targets": "房间",
+          "patterns": "G-shi G-de G-personal-pronoun G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "这些书都是你的吗？",
+          "words": "这些 书 都 是 你 的 吗 ？",
+          "meaning": "Are all these books yours?",
+          "targets": "这些 书 都 是 你",
+          "patterns": "G-shi G-ye-dou G-adverbial G-ma G-de G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "有的是我的，有的是我妹妹的。",
+          "words": "有的 是 我 的 ， 有的 是 我 妹妹 的 。",
+          "meaning": "Some are mine and some are my younger sister's.",
+          "targets": "有的 是 我 妹妹",
+          "patterns": "G-shi G-de G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "吃饭了！",
+          "words": "吃 饭 了 ！",
+          "meaning": "Dinner is ready!",
+          "targets": "吃 饭",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "妈妈"
         }
       ],
       "questions": [
         {
           "id": "places-town-q1",
           "kind": "choice",
-          "prompt": "In the story, where do the speaker and the friend go first?",
-          "options": "超市 / 书店 / 医院 / 学校",
-          "answers": "超市",
-          "words": "超市 书店 医院 学校",
-          "why": "The second line says 我和朋友去超市买东西. The bookshop is the next place, and 学校 is where the speaker is not going today."
+          "prompt": "In the story, where does Li Ming's mother work?",
+          "options": "医院 / 学校 / 书店 / 超市",
+          "answers": "医院",
+          "words": "医院 学校 书店 超市",
+          "why": "Li Ming says 我妈妈是那个医院的医生: she is a doctor at that hospital."
         },
         {
           "id": "places-town-q2",
           "kind": "choice",
-          "prompt": "In the story, where do they eat in the evening?",
-          "options": "饭店 / 家 / 商店 / 电影院",
-          "answers": "饭店",
-          "words": "饭店 家 商店 电影院",
-          "why": "The last place is named in 晚上我们去饭店吃饭. The cinema is where they go in the afternoon."
+          "prompt": "In the story, how many books does David buy?",
+          "options": "两本 / 一本 / 三本 / 四本",
+          "answers": "两本",
+          "words": "两 本 一 三 四",
+          "why": "大卫买了两本汉语书: two (两) books; 本 is the measure word for books."
         },
         {
           "id": "places-town-q3",
+          "kind": "choice",
+          "prompt": "Where do they go to buy fruit and milk?",
+          "options": "超市 / 书店 / 饭店 / 医院",
+          "answers": "超市",
+          "words": "超市 书店 饭店 医院",
+          "why": "David wants 水果和牛奶, and Li Ming says 我们去超市吧: the supermarket."
+        },
+        {
+          "id": "places-town-q4",
+          "kind": "choice",
+          "prompt": "How many people are there in Li Ming's family?",
+          "options": "四口人 / 三口人 / 五口人 / 两口人",
+          "answers": "四口人",
+          "words": "四 口 人 三 五 两",
+          "why": "我家有四口人: his dad, mum, younger sister and himself. 口 counts the people of a family."
+        },
+        {
+          "id": "places-town-q5",
           "kind": "typed",
           "prompt": "Write in characters: I want to go to the cinema.",
           "options": "",
-          "answers": "我想去电影院",
-          "words": "我 想 去 电影院",
-          "why": "想 comes before 去, and the place follows 去: 我想去电影院."
+          "answers": "我想去电影院|我要去电影院",
+          "words": "我 想 去 电影院 要",
+          "why": "去 comes before the place: 去电影院, and 想 (want to) before 去."
         }
       ],
       "contrasts": [
@@ -26305,103 +27111,234 @@
       ],
       "story": [
         {
-          "text": "星期日早上，我找我的手机。",
-          "words": "星期日 早上 ， 我 找 我 的 手机 。",
-          "meaning": "On Sunday morning I look for my phone.",
-          "targets": "星期日 早上 我 找 手机",
-          "patterns": "G-date G-de G-time",
+          "text": "星期天早上，张伟找他的猫。",
+          "words": "星期天 早上 ， ~张伟:zhāngwěi 找 他 的 猫 。",
+          "meaning": "On Sunday morning Zhang Wei looks for his cat.",
+          "targets": "星期天 早上 找 他 猫",
+          "patterns": "G-de G-personal-pronoun G-time G-date",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "我问妈妈：“手机在哪儿？”",
-          "words": "我 问 妈妈 ： “ 手机 在 哪儿 ？ ”",
-          "meaning": "I ask my mother, \"Where is my phone?\"",
-          "targets": "我 问 妈妈 手机 在 哪儿",
+          "text": "妈妈，猫在哪儿？",
+          "words": "妈妈 ， 猫 在 哪儿 ？",
+          "meaning": "Mum, where is the cat?",
+          "targets": "在 哪儿",
           "patterns": "G-question-word G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "不在房间里吗？",
+          "words": "不 在 房间 里 吗 ？",
+          "meaning": "Isn't it in your room?",
+          "targets": "在 里",
+          "patterns": "G-bu G-adverbial G-ma G-zai G-locative-noun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "妈妈"
+        },
+        {
+          "text": "房间里没有。",
+          "words": "房间 里 没有 。",
+          "meaning": "It's not in the room.",
+          "targets": "里",
+          "patterns": "G-meiyou G-locative-noun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "桌子下呢？",
+          "words": "桌子 下 呢 ？",
+          "meaning": "What about under the table?",
+          "targets": "下",
+          "patterns": "G-ne G-locative-noun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "妈妈"
+        },
+        {
+          "text": "桌子下也没有。",
+          "words": "桌子 下 也 没有 。",
+          "meaning": "It's not under the table either.",
+          "targets": "下",
+          "patterns": "G-ye-dou G-adverbial G-meiyou G-locative-noun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "椅子上呢？",
+          "words": "椅子 上 呢 ？",
+          "meaning": "And on the chair?",
+          "targets": "上",
+          "patterns": "G-ne G-locative-noun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "妈妈"
+        },
+        {
+          "text": "椅子上有我的书，没有猫。",
+          "words": "椅子 上 有 我 的 书 ， 没有 猫 。",
+          "meaning": "My books are on the chair, but no cat.",
+          "targets": "上",
+          "patterns": "G-de G-personal-pronoun G-meiyou G-locative-noun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "张伟，你的猫在我的房间里！",
+          "words": "~张伟:zhāngwěi ， 你 的 猫 在 我 的 房间 里 ！",
+          "meaning": "Zhang Wei, your cat is in my room!",
+          "targets": "在 里",
+          "patterns": "G-de G-personal-pronoun G-zai G-locative-noun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "爸爸"
+        },
+        {
+          "text": "猫在爸爸的椅子上睡觉。",
+          "words": "猫 在 爸爸 的 椅子 上 睡觉 。",
+          "meaning": "The cat is asleep on Dad's chair.",
+          "targets": "在 上",
+          "patterns": "G-de G-zai G-separable-verb G-locative-noun",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "妈妈说：“在桌子上吧。”",
-          "words": "妈妈 说 ： “ 在 桌子 上 吧 。 ”",
-          "meaning": "My mother says, \"It is on the table, I think.\"",
-          "targets": "妈妈 说 在 桌子 上",
-          "patterns": "G-ba G-locative-noun G-zai",
+          "text": "我看见你了！",
+          "words": "我 看见 你 了 ！",
+          "meaning": "I can see you!",
+          "targets": "我 看见 你",
+          "patterns": "G-le G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "中午，张伟的姐姐给他打电话。",
+          "words": "中午 ， ~张伟:zhāngwěi 的 姐姐 给 他 打电话 。",
+          "meaning": "At noon Zhang Wei's older sister phones him.",
+          "targets": "中午 姐姐 给 他 打电话",
+          "patterns": "G-de G-personal-pronoun G-time G-double-object",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "我说：“桌子上没有。”",
-          "words": "我 说 ： “ 桌子 上 没有 。 ”",
-          "meaning": "I say, \"It is not on the table.\"",
-          "targets": "我 说 桌子 上 没有",
-          "patterns": "G-locative-noun G-meiyou",
+          "text": "他姐姐在国外工作。",
+          "words": "他 姐姐 在 国外 工作 。",
+          "meaning": "His older sister works abroad.",
+          "targets": "在 国外",
+          "patterns": "G-personal-pronoun G-zai",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
         },
         {
-          "text": "妈妈说：“你看一下椅子下边。”",
-          "words": "妈妈 说 ： “ 你 看 一下 椅子 下 边 。 ”",
-          "meaning": "My mother says, \"Have a look under the chair.\"",
-          "targets": "妈妈 说 你 看 一下 椅子 下 边",
-          "patterns": "G-locative-noun G-verb-complement",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
+          "text": "姐姐，你在哪儿？",
+          "words": "姐姐 ， 你 在 哪儿 ？",
+          "meaning": "Sister, where are you?",
+          "targets": "在 哪儿",
+          "patterns": "G-question-word G-personal-pronoun G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
         },
         {
-          "text": "手机在椅子下边，猫在椅子上睡觉。",
-          "words": "手机 在 椅子 下 边 ， 猫 在 椅子 上 睡觉 。",
-          "meaning": "The phone is under the chair, and the cat is asleep on the chair.",
-          "targets": "手机 在 椅子 下 边 猫 上 睡觉",
-          "patterns": "G-locative-noun G-zai G-separable-verb",
+          "text": "我在饭店吃午饭。你呢？",
+          "words": "我 在 饭店 吃 午饭 。 你 呢 ？",
+          "meaning": "I'm having lunch at a restaurant. And you?",
+          "targets": "在",
+          "patterns": "G-personal-pronoun G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "姐姐"
+        },
+        {
+          "text": "我在家，猫在我的桌子上。",
+          "words": "我 在 家 ， 猫 在 我 的 桌子 上 。",
+          "meaning": "I'm at home, and the cat is on my desk.",
+          "targets": "在 上",
+          "patterns": "G-de G-personal-pronoun G-zai G-locative-noun",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
         },
         {
-          "text": "我说：“谢谢，妈妈！”",
-          "words": "我 说 ： “ 谢谢 ， 妈妈 ！ ”",
-          "meaning": "I say, \"Thank you, Mum!\"",
-          "targets": "我 说 谢谢 妈妈",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
+          "text": "我想你，也想你的猫！",
+          "words": "我 想 你 ， 也 想 你 的 猫 ！",
+          "meaning": "I miss you, and I miss your cat too!",
+          "targets": "我 想 你 也 猫",
+          "patterns": "G-ye-dou G-adverbial G-parallel-clause G-de G-personal-pronoun G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "姐姐"
         }
       ],
       "questions": [
         {
           "id": "where-things-are-q1",
           "kind": "choice",
-          "prompt": "In the story, where is the phone in the end?",
-          "options": "桌子上 / 椅子下边 / 房间里 / 书店里",
-          "answers": "椅子下边",
-          "words": "桌子 上 椅子 下 边 房间 里 书店",
-          "why": "The last lines say 手机在椅子下边: the phone is under the chair. 桌子上 is where the mother guessed it was."
+          "prompt": "Where is the cat sleeping when Zhang Wei finds it?",
+          "options": "椅子上 / 椅子下 / 桌子上 / 桌子下",
+          "answers": "椅子上",
+          "words": "椅子 上 下 桌子",
+          "why": "猫在爸爸的椅子上睡觉: on Dad's chair. 上 is on and 下 is under."
         },
         {
           "id": "where-things-are-q2",
           "kind": "choice",
-          "prompt": "In the story, where does the mother first think the phone is?",
-          "options": "桌子上 / 椅子下边 / 家里 / 学校里",
-          "answers": "桌子上",
-          "words": "桌子 上 椅子 下 边 家 里 学校",
-          "why": "She says 在桌子上吧: she thinks it is on the table, and the speaker says it is not."
+          "prompt": "In the story, where does Zhang Wei's older sister work?",
+          "options": "In another country / In China / In a restaurant",
+          "answers": "In another country",
+          "words": "",
+          "why": "他姐姐在国外工作: 国外 is abroad. She is only having lunch in a restaurant."
         },
         {
           "id": "where-things-are-q3",
+          "kind": "choice",
+          "prompt": "What does Zhang Wei find on the chair in his room?",
+          "options": "书 / 猫 / 手机 / 杯子",
+          "answers": "书",
+          "words": "书 猫 手机 杯子",
+          "why": "He says 椅子上有我的书，没有猫: his books, not the cat."
+        },
+        {
+          "id": "where-things-are-q4",
           "kind": "typed",
           "prompt": "Write in characters: Where is the school?",
           "options": "",
-          "answers": "学校在哪儿|学校在哪里",
+          "answers": "学校在哪儿|学校在哪里|学校在哪儿？|学校在哪里？",
           "words": "学校 在 哪儿 哪里",
-          "why": "The place comes first and 在 joins it to the question word: 学校在哪儿 (or 学校在哪里)."
+          "why": "The thing comes first, then 在, then the place or 哪儿 to ask for it: 学校在哪儿？"
+        },
+        {
+          "id": "where-things-are-q5",
+          "kind": "typed",
+          "prompt": "Write in characters: The book is on the table.",
+          "options": "",
+          "answers": "书在桌子上",
+          "words": "书 在 桌子 上",
+          "why": "The thing, then 在, then the place: 书在桌子上. 上 goes after the place word."
         }
       ],
       "contrasts": [
@@ -27637,73 +28574,187 @@
       ],
       "story": [
         {
-          "text": "星期日，我去朋友家。",
-          "words": "星期日 ， 我 去 朋友 家 。",
-          "meaning": "On Sunday I go to my friend's home.",
-          "targets": "星期日 我 去 朋友 家",
-          "patterns": "G-date",
+          "text": "请问，书店在哪儿？",
+          "words": "请问 ， 书店 在 哪儿 ？",
+          "meaning": "Excuse me, where is the bookshop?",
+          "targets": "请问 书店 在 哪儿",
+          "patterns": "G-question-word G-zai",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
         },
         {
-          "text": "他家在学校后面。",
-          "words": "他 家 在 学校 后面 。",
-          "meaning": "His home is behind the school.",
-          "targets": "他 家 在 学校 后面",
-          "patterns": "G-locative-noun G-zai",
+          "text": "书店在那边。",
+          "words": "书店 在 那边 。",
+          "meaning": "The bookshop is over there.",
+          "targets": "那边",
+          "patterns": "G-demonstrative G-zai",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "女士"
         },
         {
-          "text": "学校前面有一个超市，我去那里买东西。",
-          "words": "学校 前面 有 一 个 超市 ， 我 去 那里 买 东西 。",
-          "meaning": "There is a supermarket in front of the school, and I go there to shop.",
-          "targets": "学校 前面 有 一 个 超市 我 去 那里 买 东西",
-          "patterns": "G-demonstrative G-locative-noun G-measure G-you G-numeral G-existence G-number-phrase",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
+          "text": "那边？是学校后面吗？",
+          "words": "那边 ？ 是 学校 后面 吗 ？",
+          "meaning": "Over there? Is it behind the school?",
+          "targets": "那边 后面",
+          "patterns": "G-shi G-ma G-demonstrative G-locative-noun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
         },
         {
-          "text": "超市里面有水果，也有面包。",
-          "words": "超市 里面 有 水果 ， 也 有 面包 。",
-          "meaning": "The supermarket has fruit and bread.",
-          "targets": "超市 里面 有 水果 也 面包",
-          "patterns": "G-locative-noun G-ye-dou G-you G-parallel-clause G-existence G-adverbial",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
+          "text": "不是，书店在学校前面。",
+          "words": "不 是 ， 书店 在 学校 前面 。",
+          "meaning": "No, the bookshop is in front of the school.",
+          "targets": "前面",
+          "patterns": "G-shi G-bu G-adverbial G-zai G-locative-noun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "女士"
         },
         {
-          "text": "我买了苹果和面包。",
-          "words": "我 买 了 苹果 和 面包 。",
-          "meaning": "I buy apples and bread.",
-          "targets": "我 买 苹果 和 面包",
-          "patterns": "G-conj-he G-le",
+          "text": "谢谢！",
+          "words": "谢谢 ！",
+          "meaning": "Thank you!",
+          "targets": "谢谢",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "不客气。",
+          "words": "不客气 。",
+          "meaning": "You're welcome.",
+          "targets": "不客气",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "女士"
+        },
+        {
+          "text": "大卫在书店前面看见了王红。",
+          "words": "~大卫:dàwèi 在 书店 前面 看见 了 ~王红:wánghóng 。",
+          "meaning": "In front of the bookshop David sees Wang Hong.",
+          "targets": "前面",
+          "patterns": "G-le G-zai G-locative-noun",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "朋友家在那边，我去那边找他。",
-          "words": "朋友 家 在 那边 ， 我 去 那边 找 他 。",
-          "meaning": "My friend's home is over there, and I go over to find him.",
-          "targets": "朋友 家 在 那边 我 去 找 他",
-          "patterns": "G-demonstrative G-zai G-suffix",
+          "text": "大卫！你也来这儿买书？",
+          "words": "~大卫:dàwèi ！ 你 也 来 这儿 买 书 ？",
+          "meaning": "David! Are you here to buy books too?",
+          "targets": "这儿",
+          "patterns": "G-ye-dou G-adverbial G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "是，我想买汉语书。这里有吗？",
+          "words": "是 ， 我 想 买 汉语 书 。 这里 有 吗 ？",
+          "meaning": "Yes, I want to buy Chinese books. Do they have any here?",
+          "targets": "这里",
+          "patterns": "G-shi G-ma G-personal-pronoun G-demonstrative G-you G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "有，汉语书在里面，在后面的桌子上。",
+          "words": "有 ， 汉语 书 在 里面 ， 在 后面 的 桌子 上 。",
+          "meaning": "Yes, the Chinese books are inside, on the table at the back.",
+          "targets": "里面 后面",
+          "patterns": "G-de G-you G-zai G-locative-noun",
           "band": "long",
           "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "他们去书店里面。",
+          "words": "他们 去 书店 里面 。",
+          "meaning": "They go into the bookshop.",
+          "targets": "里面",
+          "patterns": "G-personal-pronoun G-locative-noun",
+          "band": "short",
+          "difficulty": 1,
           "kind": "sentence"
         },
         {
-          "text": "他说：“你来了，我很高兴！”",
-          "words": "他 说 ： “ 你 来 了 ， 我 很 高兴 ！ ”",
-          "meaning": "He says, \"You are here, and I am so glad!\"",
-          "targets": "他 说 你 来 我 很 高兴",
-          "patterns": "G-hen G-le",
+          "text": "这些书都是汉语书吗？",
+          "words": "这些 书 都 是 汉语 书 吗 ？",
+          "meaning": "Are these books all Chinese books?",
+          "targets": "这些 书 都 是 汉语",
+          "patterns": "G-shi G-ye-dou G-adverbial G-ma G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "上面的是汉语书，下面的不是。",
+          "words": "上面 的 是 汉语 书 ， 下面 的 不 是 。",
+          "meaning": "The ones on top are Chinese books; the ones below are not.",
+          "targets": "上面 下面",
+          "patterns": "G-shi G-bu G-adverbial G-de G-locative-noun",
           "band": "long",
           "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "好，我买一本。",
+          "words": "好 ， 我 买 一 本 。",
+          "meaning": "Good, I'll buy one.",
+          "targets": "好 我 买 一 本",
+          "patterns": "G-personal-pronoun G-numeral G-measure G-number-phrase",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "好！你买了书，我们去外边喝茶吧。",
+          "words": "好 ！ 你 买 了 书 ， 我们 去 外边 喝 茶 吧 。",
+          "meaning": "Good! When you've bought the book, let's go out for tea.",
+          "targets": "外边",
+          "patterns": "G-ba G-le G-personal-pronoun G-locative-noun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "好！那边有一个饭店，我们去那儿吧。",
+          "words": "好 ！ 那边 有 一 个 饭店 ， 我们 去 那儿 吧 。",
+          "meaning": "Great! There is a restaurant over there; let's go there.",
+          "targets": "那边 那儿",
+          "patterns": "G-ba G-personal-pronoun G-demonstrative G-numeral G-measure G-number-phrase G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "他们在那儿喝茶。",
+          "words": "他们 在 那儿 喝 茶 。",
+          "meaning": "They have tea there.",
+          "targets": "那儿",
+          "patterns": "G-personal-pronoun G-demonstrative G-zai",
+          "band": "short",
+          "difficulty": 1,
           "kind": "sentence"
         }
       ],
@@ -27711,29 +28762,38 @@
         {
           "id": "here-there-q1",
           "kind": "choice",
-          "prompt": "In the story, where is the friend's home?",
-          "options": "学校后面 / 学校前面 / 超市里面 / 医院后面",
-          "answers": "学校后面",
-          "words": "学校 后面 前面 超市 里面 医院",
-          "why": "The second line says 他家在学校后面: behind the school. 学校前面 is where the supermarket is."
+          "prompt": "In the story, where is the bookshop?",
+          "options": "学校前面 / 学校后面 / 学校里面 / 学校外边",
+          "answers": "学校前面",
+          "words": "学校 前面 后面 里面 外边",
+          "why": "David guesses 学校后面, but the lady says 不是，书店在学校前面: in front of the school."
         },
         {
           "id": "here-there-q2",
           "kind": "choice",
-          "prompt": "In the story, what does the speaker buy at the supermarket?",
-          "options": "苹果和面包 / 水和茶 / 书和电脑 / 衣服和手机",
-          "answers": "苹果和面包",
-          "words": "苹果 和 面包 水 茶 书 电脑 衣服 手机",
-          "why": "The fifth line says 我买了苹果和面包: apples and bread."
+          "prompt": "In the story, where are the Chinese books?",
+          "options": "后面的桌子上 / 前面的桌子上 / 后面的桌子下 / 前面的桌子下",
+          "answers": "后面的桌子上",
+          "words": "后面 的 桌子 上 前面 下",
+          "why": "Wang Hong says they are 在后面的桌子上: on the table at the back."
         },
         {
           "id": "here-there-q3",
+          "kind": "choice",
+          "prompt": "Which books are Chinese books?",
+          "options": "上面的 / 下面的 / 外边的",
+          "answers": "上面的",
+          "words": "上面 的 下面 外边",
+          "why": "上面的是汉语书，下面的不是: the ones on top. 上面 is on top and 下面 below."
+        },
+        {
+          "id": "here-there-q4",
           "kind": "typed",
-          "prompt": "Write in characters: There is a supermarket in front of the school.",
+          "prompt": "Write in characters: The school is over there.",
           "options": "",
-          "answers": "学校前面有超市|学校前面有一个超市",
-          "words": "学校 前面 有 超市 一 个",
-          "why": "The place comes first, then the side word, then 有 and what is there: 学校前面有超市."
+          "answers": "学校在那边|学校在那儿|学校在那里|学校在那边。|学校在那儿。|学校在那里。",
+          "words": "学校 在 那边 那儿 那里",
+          "why": "The place word 那边 (or 那儿, 那里) comes after 在: 学校在那边."
         }
       ],
       "contrasts": [
@@ -28759,103 +29819,253 @@
       ],
       "story": [
         {
-          "text": "星期日，我想去朋友家。",
-          "words": "星期日 ， 我 想 去 朋友 家 。",
-          "meaning": "On Sunday I want to go to my friend's home.",
-          "targets": "星期日 我 想 去 朋友 家",
-          "patterns": "G-date G-xiang-yao",
+          "text": "爸爸，我们几点去学校？",
+          "words": "爸爸 ， 我们 几 点 去 学校 ？",
+          "meaning": "Dad, what time are we going to school?",
+          "targets": "爸爸 我们 几 点 去 学校",
+          "patterns": "G-question-word G-personal-pronoun",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "我没有车，我坐出租车去。",
-          "words": "我 没有 车 ， 我 坐 出租车 去 。",
-          "meaning": "I do not have a car, so I take a taxi.",
-          "targets": "我 没有 车 坐 出租车 去",
-          "patterns": "G-meiyou G-serial-verb",
+          "text": "七点四十，你坐我的车去。",
+          "words": "七 点 四 十 ， 你 坐 我 的 车 去 。",
+          "meaning": "At seven forty; you'll go in my car.",
+          "targets": "坐 车",
+          "patterns": "G-de G-personal-pronoun G-numeral G-clock G-time-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "爸爸"
+        },
+        {
+          "text": "七点四十分，爸爸的车不能开了。",
+          "words": "七 点 四 十 分 ， 爸爸 的 车 不 能 开 了 。",
+          "meaning": "At seven forty, Dad's car won't drive.",
+          "targets": "车",
+          "patterns": "G-bu G-adverbial G-de G-le G-numeral G-clock G-time-measure G-hui-neng",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "我三点到朋友家。",
-          "words": "我 三 点 到 朋友 家 。",
-          "meaning": "I get to my friend's home at three.",
-          "targets": "我 三 点 到 朋友 家",
-          "patterns": "G-clock G-numeral G-time-measure G-number-phrase",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "朋友说：“请坐，请喝茶。”",
-          "words": "朋友 说 ： “ 请 坐 ， 请 喝 茶 。 ”",
-          "meaning": "My friend says, \"Please sit down and have some tea.\"",
-          "targets": "朋友 说 请 坐 喝 茶",
-          "patterns": "",
+          "text": "车不能开了！你坐出租车去学校吧。",
+          "words": "车 不 能 开 了 ！ 你 坐 出租车 去 学校 吧 。",
+          "meaning": "The car won't go! Take a taxi to school.",
+          "targets": "车 坐 出租车",
+          "patterns": "G-bu G-adverbial G-ba G-le G-personal-pronoun G-hui-neng",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "爸爸"
         },
         {
-          "text": "我们喝茶，也吃苹果。",
-          "words": "我们 喝 茶 ， 也 吃 苹果 。",
-          "meaning": "We drink tea and eat apples too.",
-          "targets": "我们 喝 茶 也 吃 苹果",
-          "patterns": "G-ye-dou G-parallel-clause G-adverbial",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "晚上六点，我坐出租车回家。",
-          "words": "晚上 六 点 ， 我 坐 出租车 回 家 。",
-          "meaning": "At six in the evening I take a taxi home.",
-          "targets": "晚上 六 点 我 坐 出租车 回 家",
-          "patterns": "G-clock G-time G-numeral G-time-measure G-number-phrase G-serial-verb",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "我说：“谢谢你，再见！”",
-          "words": "我 说 ： “ 谢谢 你 ， 再见 ！ ”",
-          "meaning": "I say, \"Thank you, goodbye!\"",
-          "targets": "我 说 谢谢 你 再见",
-          "patterns": "",
+          "text": "李明在外边找出租车。",
+          "words": "~李明:lǐmíng 在 外边 找 出租车 。",
+          "meaning": "Li Ming looks for a taxi outside.",
+          "targets": "出租车",
+          "patterns": "G-zai G-locative-noun",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
+        },
+        {
+          "text": "出租车来了。",
+          "words": "出租车 来 了 。",
+          "meaning": "A taxi comes.",
+          "targets": "出租车",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好！我去学校。",
+          "words": "你好 ！ 我 去 学校 。",
+          "meaning": "Hello! To the school, please.",
+          "targets": "你好 我 去 学校",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "开车的先生问：“哪个学校？”",
+          "words": "开车 的 先生 问 ： “ 哪个 学校 ？ ”",
+          "meaning": "The driver asks, \"Which school?\"",
+          "targets": "开车",
+          "patterns": "G-de G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "医院前面的那个学校。",
+          "words": "医院 前面 的 那个 学校 。",
+          "meaning": "The school in front of the hospital.",
+          "targets": "医院 前面 那个 学校",
+          "patterns": "G-de G-demonstrative G-locative-noun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "先生说：“好，二十分钟到。”",
+          "words": "先生 说 ： “ 好 ， 二 十 分钟 到 。 ”",
+          "meaning": "The driver says, \"OK, we'll be there in twenty minutes.\"",
+          "targets": "到",
+          "patterns": "G-numeral",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "八点二十分，李明到了学校。",
+          "words": "八 点 二 十 分 ， ~李明:lǐmíng 到 了 学校 。",
+          "meaning": "At eight twenty Li Ming arrived at school.",
+          "targets": "到",
+          "patterns": "G-le G-numeral G-clock G-time-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "李明，你今天怎么坐出租车来了？",
+          "words": "~李明:lǐmíng ， 你 今天 怎么 坐 出租车 来 了 ？",
+          "meaning": "Li Ming, why did you come by taxi today?",
+          "targets": "坐 出租车",
+          "patterns": "G-le G-question-word G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "爸爸的车不能开了。",
+          "words": "爸爸 的 车 不 能 开 了 。",
+          "meaning": "Dad's car won't drive.",
+          "targets": "车",
+          "patterns": "G-bu G-adverbial G-de G-le G-hui-neng",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "没关系。晚上你怎么回家？",
+          "words": "没关系 。 晚上 你 怎么 回 家 ？",
+          "meaning": "Never mind. How will you get home this evening?",
+          "targets": "回",
+          "patterns": "G-question-word G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "我妈妈开车来学校，我坐她的车回家。",
+          "words": "我 妈妈 开车 来 学校 ， 我 坐 她 的 车 回 家 。",
+          "meaning": "My mum is driving to school, and I'll go home in her car.",
+          "targets": "开车 坐 车 回",
+          "patterns": "G-de G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "晚上，妈妈开车到了学校。",
+          "words": "晚上 ， 妈妈 开车 到 了 学校 。",
+          "meaning": "In the evening Mum drove to the school.",
+          "targets": "开车 到",
+          "patterns": "G-le G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "李明，我们回家吧！",
+          "words": "~李明:lǐmíng ， 我们 回 家 吧 ！",
+          "meaning": "Li Ming, let's go home!",
+          "targets": "回",
+          "patterns": "G-ba G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "妈妈"
+        },
+        {
+          "text": "好！明天我也坐你的车，可以吗？",
+          "words": "好 ！ 明天 我 也 坐 你 的 车 ， 可以 吗 ？",
+          "meaning": "OK! Can I come in your car tomorrow too?",
+          "targets": "坐 车",
+          "patterns": "G-ye-dou G-adverbial G-parallel-clause G-ma G-de G-personal-pronoun G-time G-keyi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "可以！",
+          "words": "可以 ！",
+          "meaning": "Of course!",
+          "targets": "可以",
+          "patterns": "G-keyi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "妈妈"
         }
       ],
       "questions": [
         {
           "id": "getting-around-q1",
           "kind": "choice",
-          "prompt": "In the story, how does the speaker go to the friend's home?",
+          "prompt": "In the story, how does Li Ming get to school?",
           "options": "坐出租车 / 坐火车 / 坐飞机 / 开车",
           "answers": "坐出租车",
           "words": "坐 出租车 火车 飞机 开车",
-          "why": "The second line says 我没有车，我坐出租车去: there is no car, so the speaker takes a taxi."
+          "why": "Dad's car will not drive, so he says 你坐出租车去学校吧. 坐 is used for riding in a vehicle."
         },
         {
           "id": "getting-around-q2",
           "kind": "choice",
-          "prompt": "In the story, what time does the speaker arrive?",
-          "options": "三点 / 六点 / 九点 / 十点",
-          "answers": "三点",
-          "words": "三 点 六 九 十",
-          "why": "The third line says 我三点到朋友家. 六点 is the time the speaker goes home."
+          "prompt": "In the story, when does Li Ming arrive at school?",
+          "options": "八点二十分 / 七点四十分 / 八点 / 八点四十分",
+          "answers": "八点二十分",
+          "words": "八 点 二 十 分 七 四",
+          "why": "八点二十分，李明到了学校: 到 is to arrive. Seven forty is when they wanted to leave."
         },
         {
           "id": "getting-around-q3",
+          "kind": "choice",
+          "prompt": "Who takes Li Ming home in the evening?",
+          "options": "His mother / His father / His teacher",
+          "answers": "His mother",
+          "words": "",
+          "why": "Li Ming says 我妈妈开车来学校，我坐她的车回家: his mother drives him home."
+        },
+        {
+          "id": "getting-around-q4",
           "kind": "typed",
           "prompt": "Write in characters: I take the train to school.",
           "options": "",
           "answers": "我坐火车去学校",
           "words": "我 坐 火车 去 学校",
-          "why": "坐 and its means of travel come before 去 and the place: 我坐火车去学校."
+          "why": "How you go comes before where you go: 坐火车 + 去学校."
+        },
+        {
+          "id": "getting-around-q5",
+          "kind": "typed",
+          "prompt": "Write in characters: He arrives home at six.",
+          "options": "",
+          "answers": "他六点到家|他六点到家了|他六点回家",
+          "words": "他 六 点 到 家 了 回",
+          "why": "The time comes before the verb: 他六点到家. 到家 is to arrive home."
         }
       ],
       "contrasts": [
@@ -29714,103 +30924,227 @@
       ],
       "story": [
         {
-          "text": "我家有五口人。",
-          "words": "我 家 有 五 口 人 。",
-          "meaning": "There are five people in my family.",
-          "targets": "我 家 有 五 口 人",
-          "patterns": "G-measure G-you G-numeral G-number-phrase",
+          "text": "王红，你妹妹上学了吗？",
+          "words": "~王红:wánghóng ， 你 妹妹 上学 了 吗 ？",
+          "meaning": "Wang Hong, does your younger sister go to school yet?",
+          "targets": "上学",
+          "patterns": "G-ma G-le G-personal-pronoun",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "我哥哥是大学生，他在大学学习。",
-          "words": "我 哥哥 是 大学生 ， 他 在 大学 学习 。",
-          "meaning": "My older brother is a university student and studies at university.",
-          "targets": "我 哥哥 是 大学生 他 在 大学 学习",
-          "patterns": "G-shi G-zai",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "我是中学生，我弟弟是小学生。",
-          "words": "我 是 中学生 ， 我 弟弟 是 小学生 。",
-          "meaning": "I am a secondary school student and my younger brother is a primary school pupil.",
-          "targets": "我 是 中学生 弟弟 小学生",
-          "patterns": "G-shi",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "早上七点，我和弟弟上学。",
-          "words": "早上 七 点 ， 我 和 弟弟 上学 。",
-          "meaning": "At seven in the morning my brother and I go to school.",
-          "targets": "早上 七 点 我 和 弟弟 上学",
-          "patterns": "G-clock G-conj-he G-time G-numeral G-time-measure G-number-phrase",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "我们坐车去学校。",
-          "words": "我们 坐 车 去 学校 。",
-          "meaning": "We go to school by car.",
-          "targets": "我们 坐 车 去 学校",
-          "patterns": "G-serial-verb",
+          "text": "上学了，她是小学生。",
+          "words": "上学 了 ， 她 是 小学生 。",
+          "meaning": "Yes, she does; she is a primary school pupil.",
+          "targets": "上学 小学生",
+          "patterns": "G-shi G-le G-personal-pronoun",
           "band": "short",
           "difficulty": 1,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         },
         {
-          "text": "我爸爸开车去工作，我妈妈在小学工作。",
-          "words": "我 爸爸 开车 去 工作 ， 我 妈妈 在 小学 工作 。",
-          "meaning": "My father drives to work and my mother works at a primary school.",
-          "targets": "我 爸爸 开车 去 工作 妈妈 在 小学",
-          "patterns": "G-zai G-serial-verb",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
+          "text": "她在哪个小学上学？",
+          "words": "她 在 哪个 小学 上学 ？",
+          "meaning": "Which primary school does she go to?",
+          "targets": "小学 上学",
+          "patterns": "G-question-word G-personal-pronoun G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "晚上，我们都回家吃饭。",
-          "words": "晚上 ， 我们 都 回 家 吃 饭 。",
-          "meaning": "In the evening we all go home to eat.",
-          "targets": "晚上 我们 都 回 家 吃 饭",
-          "patterns": "G-time G-ye-dou G-adverbial",
+          "text": "她在我们家前面的小学上学。",
+          "words": "她 在 我们 家 前面 的 小学 上学 。",
+          "meaning": "She goes to the primary school in front of our home.",
+          "targets": "小学 上学",
+          "patterns": "G-de G-personal-pronoun G-zai G-locative-noun",
           "band": "medium",
           "difficulty": 2,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你哥哥呢？",
+          "words": "你 哥哥 呢 ？",
+          "meaning": "And your older brother?",
+          "targets": "你 哥哥",
+          "patterns": "G-ne G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我哥哥是大学生，他在大学学电脑。",
+          "words": "我 哥哥 是 大学生 ， 他 在 大学 学 电脑 。",
+          "meaning": "My older brother is a university student; he studies computing at university.",
+          "targets": "大学生 大学 学",
+          "patterns": "G-shi G-personal-pronoun G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "他的大学在哪儿？",
+          "words": "他 的 大学 在 哪儿 ？",
+          "meaning": "Where is his university?",
+          "targets": "大学",
+          "patterns": "G-de G-question-word G-personal-pronoun G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "他的大学在国外，他坐飞机去。",
+          "words": "他 的 大学 在 国外 ， 他 坐 飞机 去 。",
+          "meaning": "His university is abroad; he goes there by plane.",
+          "targets": "大学",
+          "patterns": "G-de G-personal-pronoun G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你呢？你是中学生吧？",
+          "words": "你 呢 ？ 你 是 中学生 吧 ？",
+          "meaning": "And you? You're at secondary school, aren't you?",
+          "targets": "中学生",
+          "patterns": "G-shi G-ne G-ba G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "是，我是中学生，你也是！",
+          "words": "是 ， 我 是 中学生 ， 你 也 是 ！",
+          "meaning": "Yes, I'm a secondary school student, and so are you!",
+          "targets": "中学生",
+          "patterns": "G-shi G-ye-dou G-adverbial G-parallel-clause G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "对！我们是同学。",
+          "words": "对 ！ 我们 是 同学 。",
+          "meaning": "Right! We're classmates.",
+          "targets": "对 我们 是 同学",
+          "patterns": "G-shi G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "明年你想上大学吗？",
+          "words": "明年 你 想 上 大学 吗 ？",
+          "meaning": "Do you want to go to university next year?",
+          "targets": "大学",
+          "patterns": "G-ma G-personal-pronoun G-time G-xiang-yao G-locative-noun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "想！我想学电脑。",
+          "words": "想 ！ 我 想 学 电脑 。",
+          "meaning": "Yes! I want to study computing.",
+          "targets": "学",
+          "patterns": "G-personal-pronoun G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我也想上大学，我想做老师。",
+          "words": "我 也 想 上 大学 ， 我 想 做 老师 。",
+          "meaning": "I want to go to university too; I want to be a teacher.",
+          "targets": "大学",
+          "patterns": "G-ye-dou G-adverbial G-parallel-clause G-personal-pronoun G-xiang-yao G-locative-noun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你会是一个好老师！",
+          "words": "你 会 是 一 个 好 老师 ！",
+          "meaning": "You'll be a good teacher!",
+          "targets": "你 会 是 一 个 好 老师",
+          "patterns": "G-shi G-personal-pronoun G-numeral G-measure G-number-phrase G-hui-neng",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "谢谢！我们现在去上学吧！",
+          "words": "谢谢 ！ 我们 现在 去 上学 吧 ！",
+          "meaning": "Thank you! Let's go to school now!",
+          "targets": "上学",
+          "patterns": "G-ba G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         }
       ],
       "questions": [
         {
           "id": "school-years-q1",
           "kind": "choice",
-          "prompt": "In the story, who is a university student?",
-          "options": "我哥哥 / 我 / 我弟弟 / 我妈妈",
-          "answers": "我哥哥",
-          "words": "我 哥哥 弟弟 妈妈",
-          "why": "The second line says 我哥哥是大学生. The speaker is a 中学生 and the younger brother a 小学生."
+          "prompt": "In the story, what is Wang Hong's younger sister?",
+          "options": "小学生 / 中学生 / 大学生",
+          "answers": "小学生",
+          "words": "小学生 中学生 大学生",
+          "why": "她是小学生: a primary school pupil (小学 is primary school). Wang Hong and Li Ming are secondary school students, and the brother is at university."
         },
         {
           "id": "school-years-q2",
           "kind": "choice",
-          "prompt": "In the story, how do the speaker and the brother go to school?",
-          "options": "坐火车 / 坐出租车 / 坐飞机 / 开车",
-          "answers": "坐火车",
-          "words": "坐 火车 出租车 飞机 开车",
-          "why": "The fifth line says 我们坐火车去学校. 开车 is what the father does to go to work."
+          "prompt": "How does Wang Hong's older brother go to his university?",
+          "options": "坐飞机 / 坐火车 / 开车 / 坐出租车",
+          "answers": "坐飞机",
+          "words": "坐 飞机 火车 开车 出租车",
+          "why": "His university is abroad: 他坐飞机去, he goes by plane."
         },
         {
           "id": "school-years-q3",
+          "kind": "choice",
+          "prompt": "What does Li Ming want to study at university?",
+          "options": "Computing / Chinese / Medicine",
+          "answers": "Computing",
+          "words": "",
+          "why": "He says 我想学电脑: computing. Wang Hong wants to be a teacher."
+        },
+        {
+          "id": "school-years-q4",
+          "kind": "choice",
+          "prompt": "What does Wang Hong want to be?",
+          "options": "老师 / 医生 / 学生",
+          "answers": "老师",
+          "words": "老师 医生 学生",
+          "why": "我想做老师: she wants to be a teacher."
+        },
+        {
+          "id": "school-years-q5",
           "kind": "typed",
           "prompt": "Write in characters: My younger brother is a primary school pupil.",
           "options": "",
-          "answers": "我弟弟是小学生",
-          "words": "我 弟弟 是 小学生",
-          "why": "是 joins the person and the kind of pupil: 我弟弟是小学生."
+          "answers": "我弟弟是小学生|我的弟弟是小学生",
+          "words": "我 弟弟 是 小学生 的",
+          "why": "是 joins the person and what they are: 我弟弟是小学生."
         }
       ],
       "contrasts": [
@@ -30673,84 +32007,196 @@
       ],
       "story": [
         {
-          "text": "我在大学学汉语。",
-          "words": "我 在 大学 学 汉语 。",
-          "meaning": "I study Chinese at university.",
-          "targets": "我 在 大学 学 汉语",
-          "patterns": "G-zai",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "星期一上午九点，我们上课。",
-          "words": "星期 一 上午 九 点 ， 我们 上课 。",
-          "meaning": "On Monday morning at nine we have class.",
-          "targets": "星期 一 上午 九 点 我们 上课",
-          "patterns": "G-clock G-time G-separable-verb G-numeral G-time-measure G-number-phrase",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "老师在写汉字，我们看。",
-          "words": "老师 在 写 汉字 ， 我们 看 。",
-          "meaning": "The teacher is writing characters and we watch.",
-          "targets": "老师 在 写 汉字 我们 看",
-          "patterns": "G-progressive",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "老师问我：“这个字怎么读？”",
-          "words": "老师 问 我 ： “ 这个 字 怎么 读 ？ ”",
-          "meaning": "The teacher asks me: How do you read this character?",
-          "targets": "老师 问 我 这个 字 怎么 读",
-          "patterns": "G-demonstrative G-question-word",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "我会读，也会写。",
-          "words": "我 会 读 ， 也 会 写 。",
-          "meaning": "I can read it and I can write it too.",
-          "targets": "我 会 读 也 写",
-          "patterns": "G-hui-neng G-ye-dou G-parallel-clause G-adverbial",
+          "text": "星期一上午九点，大卫上汉语课。",
+          "words": "星期 一 上午 九 点 ， ~大卫:dàwèi 上 汉语 课 。",
+          "meaning": "On Monday at nine in the morning David has Chinese class.",
+          "targets": "课",
+          "patterns": "G-numeral G-time G-date G-clock G-time-measure G-locative-noun",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "十点半下课，我有一个问题。",
-          "words": "十 点 半 下课 ， 我 有 一 个 问题 。",
-          "meaning": "Class ends at half past ten and I have a question.",
-          "targets": "十 点 半 下课 我 有 一 个 问题",
-          "patterns": "G-clock G-measure G-you G-separable-verb G-numeral G-time-measure G-number-phrase",
+          "text": "同学们好！今天我们学写汉字。",
+          "words": "同学 们 好 ！ 今天 我们 学 写 汉字 。",
+          "meaning": "Hello, everyone! Today we will learn to write characters.",
+          "targets": "写 汉字",
+          "patterns": "G-personal-pronoun G-time G-suffix",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "请大家看，这个字怎么读？",
+          "words": "请 大家 看 ， 这个 字 怎么 读 ？",
+          "meaning": "Everyone, please look: how do you read this character?",
+          "targets": "字 读 请",
+          "patterns": "G-question-word G-personal-pronoun G-demonstrative G-imperative",
           "band": "long",
           "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "这是“人”字。",
+          "words": "这 是 “ 人 ” 字 。",
+          "meaning": "This is the character 人 (rén).",
+          "targets": "字",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "对！你们会写吗？",
+          "words": "对 ！ 你们 会 写 吗 ？",
+          "meaning": "Right! Can you write it?",
+          "targets": "写",
+          "patterns": "G-ma G-personal-pronoun G-hui-neng",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "我会读，我不会写。",
+          "words": "我 会 读 ， 我 不 会 写 。",
+          "meaning": "I can read it, but I can't write it.",
+          "targets": "读 写",
+          "patterns": "G-bu G-adverbial G-personal-pronoun G-hui-neng",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "没关系，你看我写。",
+          "words": "没关系 ， 你 看 我 写 。",
+          "meaning": "Never mind, watch me write it.",
+          "targets": "写",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "老师写了三个字：人、口、日。",
+          "words": "老师 写 了 三 个 字 ： 人 、 口 、 日 。",
+          "meaning": "The teacher wrote three characters: 人, 口 and 日.",
+          "targets": "写 字",
+          "patterns": "G-le G-numeral G-measure G-number-phrase G-time-measure",
+          "band": "medium",
+          "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "老师说：“你问吧。”",
-          "words": "老师 说 ： “ 你 问 吧 。 ”",
-          "meaning": "The teacher says: Go ahead and ask.",
-          "targets": "老师 说 你 问",
-          "patterns": "G-ba",
+          "text": "大家写一下。",
+          "words": "大家 写 一下 。",
+          "meaning": "Everyone, write them.",
+          "targets": "写",
+          "patterns": "G-personal-pronoun G-verb-complement",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "大卫写了十遍。",
+          "words": "~大卫:dàwèi 写 了 十 遍 。",
+          "meaning": "David wrote them ten times.",
+          "targets": "写",
+          "patterns": "G-le G-numeral G-measure G-number-phrase",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
         },
         {
-          "text": "下课后，我在家读书，写汉字。",
-          "words": "下课 后 ， 我 在 家 读书 ， 写 汉字 。",
-          "meaning": "After class I read and write characters at home.",
-          "targets": "下课 后 我 在 家 读书 写 汉字",
-          "patterns": "G-locative-noun G-zai G-separable-verb",
+          "text": "老师，我有一个问题，可以问吗？",
+          "words": "老师 ， 我 有 一 个 问题 ， 可以 问 吗 ？",
+          "meaning": "Teacher, I have a question. May I ask?",
+          "targets": "问题",
+          "patterns": "G-ma G-personal-pronoun G-numeral G-measure G-number-phrase G-you G-keyi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "你问吧。",
+          "words": "你 问 吧 。",
+          "meaning": "Go ahead and ask.",
+          "targets": "你 问",
+          "patterns": "G-ba G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "这个字我写对了吗？",
+          "words": "这个 字 我 写 对 了 吗 ？",
+          "meaning": "Did I write this character right?",
+          "targets": "字 写",
+          "patterns": "G-ma G-le G-personal-pronoun G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
+        },
+        {
+          "text": "对，很好！",
+          "words": "对 ， 很 好 ！",
+          "meaning": "Yes, very good!",
+          "targets": "对 很 好",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "老师"
+        },
+        {
+          "text": "十点半，下课了。",
+          "words": "十 点 半 ， 下课 了 。",
+          "meaning": "At half past ten class is over.",
+          "targets": "下课",
+          "patterns": "G-le G-numeral G-clock G-time-measure G-separable-verb",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "下课后，大卫去书店买书。",
+          "words": "下课 后 ， ~大卫:dàwèi 去 书店 买 书 。",
+          "meaning": "After class David goes to the bookshop to buy books.",
+          "targets": "下课",
+          "patterns": "G-separable-verb G-locative-noun",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
+        },
+        {
+          "text": "晚上，他在家读书，写汉字。",
+          "words": "晚上 ， 他 在 家 读书 ， 写 汉字 。",
+          "meaning": "In the evening he reads and writes characters at home.",
+          "targets": "读书 写 汉字",
+          "patterns": "G-personal-pronoun G-time G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢写汉字！",
+          "words": "我 喜欢 写 汉字 ！",
+          "meaning": "I like writing characters!",
+          "targets": "写 汉字",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~大卫:dàwèi"
         }
       ],
       "questions": [
@@ -30758,28 +32204,46 @@
           "id": "class-writing-q1",
           "kind": "choice",
           "prompt": "In the story, what time does the class start?",
-          "options": "九点 / 八点 / 十点半 / 十二点",
+          "options": "九点 / 十点 / 十点半 / 八点",
           "answers": "九点",
-          "words": "九 点 八 十 半 二",
-          "why": "The second line says 九点，我们上课. 十点半 is when the class ends (下课)."
+          "words": "九 点 十 半 八",
+          "why": "星期一上午九点，大卫上汉语课: class starts at nine. It ends at half past ten."
         },
         {
           "id": "class-writing-q2",
           "kind": "choice",
-          "prompt": "In the story, what does the teacher write?",
-          "options": "汉字 / 名字 / 问题 / 书",
-          "answers": "汉字",
-          "words": "汉字 名字 问题 书",
-          "why": "The third line says 老师在写汉字. The question is something the teacher asks, not writes."
+          "prompt": "Which characters does the teacher write?",
+          "options": "人、口、日 / 人、口、天 / 人、日、天 / 口、日、天",
+          "answers": "人、口、日",
+          "words": "人 口 日 天",
+          "why": "老师写了三个字：人、口、日."
         },
         {
           "id": "class-writing-q3",
+          "kind": "choice",
+          "prompt": "How many times does David write the characters?",
+          "options": "十遍 / 三遍 / 一遍 / 两遍",
+          "answers": "十遍",
+          "words": "十 遍 三 一 两",
+          "why": "大卫写了十遍: 遍 counts how many times something is done from start to end."
+        },
+        {
+          "id": "class-writing-q4",
           "kind": "typed",
-          "prompt": "Write in characters: I have a question.",
+          "prompt": "Write in characters: Can you read this character?",
           "options": "",
-          "answers": "我有一个问题|我有问题",
-          "words": "我 有 一 个 问题",
-          "why": "The sixth line says 我有一个问题. 有 takes the thing you have: 一个问题."
+          "answers": "你会读这个字吗|这个字你会读吗|你会读这个字吗？|这个字你会读吗？",
+          "words": "你 会 读 这个 字 吗",
+          "why": "会 (can, a learned skill) comes before 读, and 吗 at the end asks: 你会读这个字吗？"
+        },
+        {
+          "id": "class-writing-q5",
+          "kind": "typed",
+          "prompt": "In the story, what does David like doing? Write it in characters.",
+          "options": "",
+          "answers": "写汉字",
+          "words": "写 汉字",
+          "why": "He says 我喜欢写汉字: writing Chinese characters."
         }
       ],
       "contrasts": [
@@ -31611,113 +33075,243 @@
       ],
       "story": [
         {
-          "text": "我爸爸在公司上班。",
-          "words": "我 爸爸 在 公司 上班 。",
-          "meaning": "My father works at a company.",
-          "targets": "我 爸爸 在 公司 上班",
-          "patterns": "G-zai G-separable-verb",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "他八点上班，六点下班。",
-          "words": "他 八 点 上班 ， 六 点 下班 。",
-          "meaning": "He starts work at eight and finishes at six.",
-          "targets": "他 八 点 上班 六 下班",
-          "patterns": "G-clock G-separable-verb G-numeral G-time-measure G-number-phrase",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "今天是星期日，他不上班。",
-          "words": "今天 是 星期日 ， 他 不 上班 。",
-          "meaning": "Today is Sunday and he is not working.",
-          "targets": "今天 是 星期日 他 不 上班",
-          "patterns": "G-bu G-shi G-time G-separable-verb G-adverbial",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "爸爸在家听歌，也唱歌。",
-          "words": "爸爸 在 家 听 歌 ， 也 唱 歌 。",
-          "meaning": "Father listens to songs at home and sings too.",
-          "targets": "爸爸 在 家 听 歌 也 唱",
-          "patterns": "G-ye-dou G-zai G-parallel-clause G-adverbial",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "下午，爸爸问我：“你想看电影吗？”",
-          "words": "下午 ， 爸爸 问 我 ： “ 你 想 看 电影 吗 ？ ”",
-          "meaning": "In the afternoon Father asks me: Do you want to see a film?",
-          "targets": "下午 爸爸 问 我 你 想 看 电影",
-          "patterns": "G-ma G-time G-xiang-yao",
+          "text": "王红的爸爸在一个公司上班。",
+          "words": "~王红:wánghóng 的 爸爸 在 一 个 公司 上班 。",
+          "meaning": "Wang Hong's father works at a company.",
+          "targets": "公司 上班",
+          "patterns": "G-de G-numeral G-measure G-number-phrase G-zai G-separable-verb",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "我说：“想！”",
-          "words": "我 说 ： “ 想 ！ ”",
-          "meaning": "I say: Yes!",
-          "targets": "我 说 想",
-          "patterns": "G-xiang-yao",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "我们下午看电影，晚上在饭店吃饭。",
-          "words": "我们 下午 看 电影 ， 晚上 在 饭店 吃 饭 。",
-          "meaning": "We see a film in the afternoon and eat at a restaurant in the evening.",
-          "targets": "我们 下午 看 电影 晚上 在 饭店 吃 饭",
-          "patterns": "G-time G-zai",
+          "text": "他早上八点上班，下午五点下班。",
+          "words": "他 早上 八 点 上班 ， 下午 五 点 下班 。",
+          "meaning": "He starts work at eight in the morning and finishes at five in the afternoon.",
+          "targets": "上班 下班",
+          "patterns": "G-personal-pronoun G-numeral G-time G-clock G-time-measure G-separable-verb",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "我觉得今天很好玩儿。",
-          "words": "我 觉得 今天 很 好玩儿 。",
-          "meaning": "I think today was great fun.",
-          "targets": "我 觉得 今天 很 好玩儿",
-          "patterns": "G-hen G-time",
+          "text": "星期五晚上，爸爸下班回家。",
+          "words": "星期 五 晚上 ， 爸爸 下班 回 家 。",
+          "meaning": "On Friday evening Dad comes home from work.",
+          "targets": "下班",
+          "patterns": "G-numeral G-time G-date G-separable-verb",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "王红，明天是星期六，我不上班。我们去玩吧！",
+          "words": "~王红:wánghóng ， 明天 是 星期 六 ， 我 不 上班 。 我们 去 玩 吧 ！",
+          "meaning": "Wang Hong, tomorrow is Saturday and I'm not working. Let's go out and have fun!",
+          "targets": "上班 玩",
+          "patterns": "G-shi G-bu G-adverbial G-ba G-personal-pronoun G-numeral G-time G-date G-separable-verb",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "爸爸"
+        },
+        {
+          "text": "好！我们去哪儿玩？",
+          "words": "好 ！ 我们 去 哪儿 玩 ？",
+          "meaning": "Great! Where shall we go?",
+          "targets": "玩",
+          "patterns": "G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "我们去看电影，好吗？",
+          "words": "我们 去 看 电影 ， 好 吗 ？",
+          "meaning": "Shall we go and see a film?",
+          "targets": "电影",
+          "patterns": "G-ma G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "爸爸"
+        },
+        {
+          "text": "好！看什么电影？",
+          "words": "好 ！ 看 什么 电影 ？",
+          "meaning": "Yes! What film shall we see?",
+          "targets": "电影",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "你想看什么电影？",
+          "words": "你 想 看 什么 电影 ？",
+          "meaning": "What film do you want to see?",
+          "targets": "电影",
+          "patterns": "G-question-word G-personal-pronoun G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "爸爸"
+        },
+        {
+          "text": "我想看中国电影。",
+          "words": "我 想 看 中国 电影 。",
+          "meaning": "I want to see a Chinese film.",
+          "targets": "电影",
+          "patterns": "G-personal-pronoun G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "看了电影，我们去唱歌吧！",
+          "words": "看 了 电影 ， 我们 去 唱 歌 吧 ！",
+          "meaning": "After the film, let's go singing!",
+          "targets": "电影 唱 歌",
+          "patterns": "G-ba G-le G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "妈妈"
+        },
+        {
+          "text": "太好了！我喜欢唱歌。",
+          "words": "太 好 了 ！ 我 喜欢 唱 歌 。",
+          "meaning": "Great! I like singing.",
+          "targets": "唱 歌",
+          "patterns": "G-hen G-exclamation G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "星期六下午，他们看了电影。",
+          "words": "星期 六 下午 ， 他们 看 了 电影 。",
+          "meaning": "On Saturday afternoon they saw a film.",
+          "targets": "电影",
+          "patterns": "G-le G-personal-pronoun G-numeral G-time G-date",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "晚上，他们去唱歌。",
+          "words": "晚上 ， 他们 去 唱 歌 。",
+          "meaning": "In the evening they went singing.",
+          "targets": "唱 歌",
+          "patterns": "G-personal-pronoun G-time",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
+        },
+        {
+          "text": "爸爸唱中国歌，王红也唱。",
+          "words": "爸爸 唱 中国 歌 ， ~王红:wánghóng 也 唱 。",
+          "meaning": "Dad sang Chinese songs, and Wang Hong sang too.",
+          "targets": "唱 歌",
+          "patterns": "G-ye-dou G-adverbial G-parallel-clause",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "王红，你觉得今天好玩儿吗？",
+          "words": "~王红:wánghóng ， 你 觉得 今天 好玩儿 吗 ？",
+          "meaning": "Wang Hong, did you have fun today?",
+          "targets": "好玩儿",
+          "patterns": "G-ma G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "妈妈"
+        },
+        {
+          "text": "非常好玩儿！",
+          "words": "非常 好玩儿 ！",
+          "meaning": "It was great fun!",
+          "targets": "好玩儿",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "下星期我们再来玩！",
+          "words": "下 星期 我们 再 来 玩 ！",
+          "meaning": "Let's come again next week!",
+          "targets": "玩",
+          "patterns": "G-personal-pronoun G-zai-again G-adverbial G-locative-noun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "爸爸"
+        },
+        {
+          "text": "好！谢谢爸爸！",
+          "words": "好 ！ 谢谢 爸爸 ！",
+          "meaning": "Great! Thank you, Dad!",
+          "targets": "好 谢谢 爸爸",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
         }
       ],
       "questions": [
         {
           "id": "work-leisure-q1",
           "kind": "choice",
-          "prompt": "In the story, what does the father do at home on Sunday?",
-          "options": "听歌 / 做饭 / 玩电脑 / 睡觉",
-          "answers": "听歌",
-          "words": "听 歌 做饭 玩 电脑 睡觉",
-          "why": "The fourth line says 爸爸在家听歌，也唱歌. Nothing is said about cooking, the computer or sleeping."
+          "prompt": "In the story, when does Wang Hong's father finish work?",
+          "options": "下午五点 / 早上八点 / 下午八点 / 早上五点",
+          "answers": "下午五点",
+          "words": "下午 五 点 早上 八",
+          "why": "他早上八点上班，下午五点下班: 上班 is to start work and 下班 to finish it."
         },
         {
           "id": "work-leisure-q2",
           "kind": "choice",
-          "prompt": "In the story, where do they eat in the evening?",
-          "options": "饭店 / 公司 / 电影院 / 家",
-          "answers": "饭店",
-          "words": "饭店 公司 电影院 家",
-          "why": "The seventh line says 晚上在饭店吃饭. The film is in the afternoon."
+          "prompt": "What do they do on Saturday evening?",
+          "options": "唱 歌 / 看电影 / 上班 / 吃饭",
+          "answers": "唱 歌",
+          "words": "唱 歌 看 电影 上班 吃 饭",
+          "why": "They see the film in the afternoon, and 晚上，他们去唱歌: in the evening they go singing."
         },
         {
           "id": "work-leisure-q3",
+          "kind": "choice",
+          "prompt": "What film does Wang Hong want to see?",
+          "options": "中国电影 / 外国电影 / 电视",
+          "answers": "中国电影",
+          "words": "中国 电影 外国 电视",
+          "why": "She says 我想看中国电影: a Chinese film."
+        },
+        {
+          "id": "work-leisure-q4",
           "kind": "typed",
-          "prompt": "Write in characters: Dad sings at home.",
+          "prompt": "Write in characters: My father works at a company.",
           "options": "",
-          "answers": "爸爸在家唱歌|我爸爸在家唱歌",
-          "words": "我 爸爸 在 家 唱 歌",
-          "why": "The fourth line says 爸爸在家听歌，也唱歌. 在家 gives the place before the verb."
+          "answers": "我爸爸在公司上班|我爸爸在公司工作|我的爸爸在公司上班|我的爸爸在公司工作",
+          "words": "我 爸爸 在 公司 上班 工作 的",
+          "why": "The place comes with 在 before the verb: 在公司上班."
+        },
+        {
+          "id": "work-leisure-q5",
+          "kind": "typed",
+          "prompt": "Write in characters: Do you like singing?",
+          "options": "",
+          "answers": "你喜欢唱歌吗|你喜欢唱歌吗？",
+          "words": "你 喜欢 唱 歌 吗",
+          "why": "喜欢 comes before the activity, and 吗 at the end makes the question: 你喜欢唱歌吗？"
         }
       ],
       "contrasts": [
@@ -32700,93 +34294,243 @@
       ],
       "story": [
         {
-          "text": "今天是星期日，商店里的人很多。",
-          "words": "今天 是 星期日 ， 商店 里 的 人 很 多 。",
-          "meaning": "Today is Sunday and the shop is full of people.",
-          "targets": "今天 是 星期日 商店 里 人 很 多",
-          "patterns": "G-de G-hen G-locative-noun G-shi G-time",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "我和妈妈去买衣服。",
-          "words": "我 和 妈妈 去 买 衣服 。",
-          "meaning": "My mother and I go to buy clothes.",
-          "targets": "我 和 妈妈 去 买 衣服",
-          "patterns": "G-conj-he",
+          "text": "星期六，商店里的人很多。",
+          "words": "星期 六 ， 商店 里 的 人 很 多 。",
+          "meaning": "On Saturday the shop is full of people.",
+          "targets": "多",
+          "patterns": "G-hen G-de G-numeral G-date G-locative-noun",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "这件衣服太大了，我要小的。",
-          "words": "这 件 衣服 太 大 了 ， 我 要 小 的 。",
-          "meaning": "This piece of clothing is too big; I want the small one.",
-          "targets": "这 件 衣服 太 大 我 要 小",
-          "patterns": "G-de G-demonstrative G-hen G-le G-measure G-xiang-yao G-exclamation",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "那件衣服很好看，也很便宜。",
-          "words": "那 件 衣服 很 好看 ， 也 很 便宜 。",
-          "meaning": "That piece of clothing looks nice and is cheap too.",
-          "targets": "那 件 衣服 很 好看 也 便宜",
-          "patterns": "G-demonstrative G-hen G-measure G-ye-dou G-parallel-clause",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "妈妈说：“我们买那件衣服吧。”",
-          "words": "妈妈 说 ： “ 我们 买 那 件 衣服 吧 。 ”",
-          "meaning": "Mother says: Let us buy that one.",
-          "targets": "妈妈 说 我们 买 那 件 衣服",
-          "patterns": "G-ba G-demonstrative G-measure",
+          "text": "王红和妈妈去买衣服。",
+          "words": "~王红:wánghóng 和 妈妈 去 买 衣服 。",
+          "meaning": "Wang Hong and her mother go to buy clothes.",
+          "targets": "和 妈妈 去 买 衣服",
+          "patterns": "G-prep-object",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "我很高兴，晚上我想穿新衣服。",
-          "words": "我 很 高兴 ， 晚上 我 想 穿 新 衣服 。",
-          "meaning": "I am happy; I want to wear the new clothes this evening.",
-          "targets": "我 很 高兴 晚上 想 穿 新 衣服",
-          "patterns": "G-hen G-time G-xiang-yao G-attributive",
+          "text": "王红，你看，这件衣服很漂亮！",
+          "words": "~王红:wánghóng ， 你 看 ， 这 件 衣服 很 漂亮 ！",
+          "meaning": "Wang Hong, look, this is a very pretty top!",
+          "targets": "漂亮",
+          "patterns": "G-hen G-personal-pronoun G-demonstrative G-measure G-number-phrase",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "妈妈"
+        },
+        {
+          "text": "这件衣服太大了。我要小的。",
+          "words": "这 件 衣服 太 大 了 。 我 要 小 的 。",
+          "meaning": "This top is too big. I want a small one.",
+          "targets": "大 小",
+          "patterns": "G-hen G-de G-exclamation G-personal-pronoun G-demonstrative G-measure G-number-phrase G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "这件小的呢？",
+          "words": "这 件 小 的 呢 ？",
+          "meaning": "What about this small one?",
+          "targets": "小",
+          "patterns": "G-ne G-de G-demonstrative G-measure G-number-phrase",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "妈妈"
+        },
+        {
+          "text": "这件小的很好看！多少钱？",
+          "words": "这 件 小 的 很 好看 ！ 多少 钱 ？",
+          "meaning": "This small one looks nice! How much is it?",
+          "targets": "小 好看",
+          "patterns": "G-hen G-de G-question-word G-demonstrative G-measure G-number-phrase",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "卖衣服的女士说：“三百块。”",
+          "words": "卖 衣服 的 女士 说 ： “ 三 百 块 。 ”",
+          "meaning": "The saleswoman says, \"Three hundred kuai.\"",
+          "targets": "卖 衣服 女士 说 三 百 块",
+          "patterns": "G-de G-numeral G-measure G-number-phrase G-money",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "三百块？太贵了！",
+          "words": "三 百 块 ？ 太 贵 了 ！",
+          "meaning": "Three hundred? That's too expensive!",
+          "targets": "三 百 块 太 贵",
+          "patterns": "G-hen G-exclamation G-numeral G-measure G-number-phrase G-money",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "妈妈"
+        },
+        {
+          "text": "女士说：“这件衣服是新的，不贵。”",
+          "words": "女士 说 ： “ 这 件 衣服 是 新 的 ， 不 贵 。 ”",
+          "meaning": "The saleswoman says, \"This one is new; it's not expensive.\"",
+          "targets": "新",
+          "patterns": "G-shi G-bu G-adverbial G-de G-demonstrative G-measure G-number-phrase",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
+        },
+        {
+          "text": "那件呢？",
+          "words": "那 件 呢 ？",
+          "meaning": "And that one?",
+          "targets": "那 件",
+          "patterns": "G-ne G-demonstrative G-measure G-number-phrase",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "女士说：“那件衣服一百块，很便宜。”",
+          "words": "女士 说 ： “ 那 件 衣服 一 百 块 ， 很 便宜 。 ”",
+          "meaning": "The saleswoman says, \"That one is a hundred kuai; it's cheap.\"",
+          "targets": "女士 说 那 件 衣服 一 百 块 很 便宜",
+          "patterns": "G-hen G-demonstrative G-numeral G-measure G-number-phrase G-money",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那件衣服不好看。我要这件新的。",
+          "words": "那 件 衣服 不 好看 。 我 要 这 件 新 的 。",
+          "meaning": "That one doesn't look nice. I want this new one.",
+          "targets": "好看 新",
+          "patterns": "G-bu G-adverbial G-de G-personal-pronoun G-demonstrative G-measure G-number-phrase G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "好吧，我们买这件。",
+          "words": "好 吧 ， 我们 买 这 件 。",
+          "meaning": "All right, we'll buy this one.",
+          "targets": "好 我们 买 这 件",
+          "patterns": "G-ba G-personal-pronoun G-demonstrative G-measure G-number-phrase",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "妈妈"
+        },
+        {
+          "text": "卖衣服的女士很忙。",
+          "words": "卖 衣服 的 女士 很 忙 。",
+          "meaning": "The saleswoman is very busy.",
+          "targets": "忙",
+          "patterns": "G-hen G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "妈妈，你不买衣服吗？",
+          "words": "妈妈 ， 你 不 买 衣服 吗 ？",
+          "meaning": "Mum, aren't you buying any clothes?",
+          "targets": "妈妈 你 不 买 衣服",
+          "patterns": "G-bu G-adverbial G-ma G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "我的衣服很多，我不买。",
+          "words": "我 的 衣服 很 多 ， 我 不 买 。",
+          "meaning": "I have lots of clothes; I won't buy any.",
+          "targets": "多",
+          "patterns": "G-bu G-adverbial G-hen G-de G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "妈妈"
+        },
+        {
+          "text": "妈妈，你也买一件吧！你穿这件衣服很好看。",
+          "words": "妈妈 ， 你 也 买 一 件 吧 ！ 你 穿 这 件 衣服 很 好看 。",
+          "meaning": "Mum, buy one too! You look nice in this one.",
+          "targets": "好看",
+          "patterns": "G-ye-dou G-adverbial G-parallel-clause G-hen G-ba G-personal-pronoun G-demonstrative G-numeral G-measure G-number-phrase",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~王红:wánghóng"
+        },
+        {
+          "text": "好，我也买一件！",
+          "words": "好 ， 我 也 买 一 件 ！",
+          "meaning": "All right, I'll buy one too!",
+          "targets": "好 我 也 买 一 件",
+          "patterns": "G-ye-dou G-adverbial G-parallel-clause G-personal-pronoun G-numeral G-measure G-number-phrase",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "妈妈"
         }
       ],
       "questions": [
         {
           "id": "describing-q1",
           "kind": "choice",
-          "prompt": "In the story, why does the speaker not take the first piece of clothing?",
-          "options": "太大了 / 太小了 / 太贵了 / 太慢了",
+          "prompt": "Why does Wang Hong not take the first top?",
+          "options": "太大了 / 太小了 / 太贵了",
           "answers": "太大了",
-          "words": "太 大 了 小 贵 慢",
-          "why": "The third line says 太大了，我要小的. The small one is the one they buy."
+          "words": "太 大 了 小 贵",
+          "why": "She says 这件衣服太大了。我要小的: it is too big, so she wants a small one."
         },
         {
           "id": "describing-q2",
           "kind": "choice",
-          "prompt": "In the story, how many people are in the shop?",
-          "options": "很多 / 很少 / 不多 / 没有",
-          "answers": "很多",
-          "words": "很 多 少 不 没有",
-          "why": "The first line says 商店里的人很多."
+          "prompt": "How much is the new top that Wang Hong buys?",
+          "options": "三百块 / 一百块 / 两百块",
+          "answers": "三百块",
+          "words": "三 百 块 一 两",
+          "why": "The saleswoman says 三百块 for the small new one. A hundred kuai is the cheap one Wang Hong does not like."
         },
         {
           "id": "describing-q3",
+          "kind": "choice",
+          "prompt": "What does Wang Hong say about the cheap top?",
+          "options": "It does not look nice. / It is too big. / It is too expensive.",
+          "answers": "It does not look nice.",
+          "words": "",
+          "why": "She says 那件衣服不好看: 好看 is good-looking, and 不 makes it not."
+        },
+        {
+          "id": "describing-q4",
+          "kind": "choice",
+          "prompt": "Who buys clothes in the end?",
+          "options": "Wang Hong and her mother / Only Wang Hong / Only her mother",
+          "answers": "Wang Hong and her mother",
+          "words": "",
+          "why": "They buy the new top for Wang Hong, and then her mother says 好，我也买一件！"
+        },
+        {
+          "id": "describing-q5",
           "kind": "typed",
-          "prompt": "Write in characters: This piece of clothing is very pretty.",
+          "prompt": "Write in characters: This top is very pretty.",
           "options": "",
-          "answers": "这件衣服很漂亮",
-          "words": "这 件 衣服 很 漂亮",
-          "why": "The third line says 这件衣服很漂亮. Use 件 for clothes and 很 before the describing word."
+          "answers": "这件衣服很漂亮|这件衣服很好看",
+          "words": "这 件 衣服 很 漂亮 好看",
+          "why": "件 is the measure word for clothes, and 很 comes before the describing word: 这件衣服很漂亮."
         }
       ],
       "contrasts": [
@@ -33833,103 +35577,267 @@
       ],
       "story": [
         {
-          "text": "昨天天气很好，今天下雨了。",
-          "words": "昨天 天气 很 好 ， 今天 下雨 了 。",
-          "meaning": "The weather was nice yesterday, but today it is raining.",
-          "targets": "昨天 天气 很 好 今天 下雨",
-          "patterns": "G-hen G-le G-time G-le-change",
+          "text": "今天天气很冷，外边下雪了。",
+          "words": "今天 天气 很 冷 ， 外边 下 雪 了 。",
+          "meaning": "Today it is very cold, and it is snowing outside.",
+          "targets": "天气 冷 雪",
+          "patterns": "G-hen G-le G-time G-locative-noun",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "外边很冷，雨也很大。",
-          "words": "外边 很 冷 ， 雨 也 很 大 。",
-          "meaning": "It is cold outside and the rain is heavy too.",
-          "targets": "外边 很 冷 雨 也 大",
-          "patterns": "G-hen G-locative-noun G-ye-dou G-parallel-clause G-suffix",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
+          "text": "喂，张伟，今天你去学校吗？",
+          "words": "喂 ， ~张伟:zhāngwěi ， 今天 你 去 学校 吗 ？",
+          "meaning": "Hello, Zhang Wei, are you going to school today?",
+          "targets": "喂 今天 你 去 学校",
+          "patterns": "G-ma G-interjection G-personal-pronoun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "我弟弟生病了。",
-          "words": "我 弟弟 生病 了 。",
-          "meaning": "My younger brother is ill.",
-          "targets": "我 弟弟 生病",
-          "patterns": "G-le G-le-change G-separable-verb",
+          "text": "不去，我生病了。",
+          "words": "不 去 ， 我 生病 了 。",
+          "meaning": "No, I'm ill.",
+          "targets": "生病",
+          "patterns": "G-bu G-adverbial G-le G-personal-pronoun G-separable-verb",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "你怎么了？",
+          "words": "你 怎么 了 ？",
+          "meaning": "What's wrong?",
+          "targets": "你 怎么",
+          "patterns": "G-le G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "昨天我在外边玩雪，今天病了。",
+          "words": "昨天 我 在 外边 玩 雪 ， 今天 病 了 。",
+          "meaning": "Yesterday I played in the snow outside, and today I'm ill.",
+          "targets": "雪 病",
+          "patterns": "G-le G-personal-pronoun G-time G-zai G-locative-noun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "你去医院看病吧！",
+          "words": "你 去 医院 看病 吧 ！",
+          "meaning": "Go to the hospital and see a doctor!",
+          "targets": "看病",
+          "patterns": "G-ba G-personal-pronoun G-separable-verb",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "我不想去，外边太冷了。",
+          "words": "我 不 想 去 ， 外边 太 冷 了 。",
+          "meaning": "I don't want to go; it's too cold outside.",
+          "targets": "冷",
+          "patterns": "G-bu G-adverbial G-hen G-exclamation G-personal-pronoun G-xiang-yao G-locative-noun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "我来你家，我们去医院看病。",
+          "words": "我 来 你 家 ， 我们 去 医院 看病 。",
+          "meaning": "I'll come to your home, and we'll go to the hospital to see a doctor.",
+          "targets": "看病",
+          "patterns": "G-personal-pronoun G-separable-verb",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "李明到了张伟家。",
+          "words": "~李明:lǐmíng 到 了 ~张伟:zhāngwěi 家 。",
+          "meaning": "Li Ming arrived at Zhang Wei's home.",
+          "targets": "到 家",
+          "patterns": "G-le",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
         },
         {
-          "text": "妈妈说：“我们去医院看病吧。”",
-          "words": "妈妈 说 ： “ 我们 去 医院 看病 吧 。 ”",
-          "meaning": "Mother says: Let us go to the hospital to see a doctor.",
-          "targets": "妈妈 说 我们 去 医院 看病",
-          "patterns": "G-ba G-separable-verb",
-          "band": "medium",
-          "difficulty": 2,
+          "text": "他们去医院看病。",
+          "words": "他们 去 医院 看病 。",
+          "meaning": "They went to the hospital to see a doctor.",
+          "targets": "看病",
+          "patterns": "G-personal-pronoun G-separable-verb",
+          "band": "short",
+          "difficulty": 1,
           "kind": "sentence"
         },
         {
-          "text": "医生说：“他要多喝水，多休息。”",
-          "words": "医生 说 ： “ 他 要 多 喝 水 ， 多 休息 。 ”",
-          "meaning": "The doctor says: He needs to drink more water and rest more.",
-          "targets": "医生 说 他 要 多 喝 水 休息",
-          "patterns": "G-xiang-yao",
+          "text": "你生病几天了？",
+          "words": "你 生病 几 天 了 ？",
+          "meaning": "How many days have you been ill?",
+          "targets": "生病",
+          "patterns": "G-le G-question-word G-personal-pronoun G-separable-verb",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "医生"
+        },
+        {
+          "text": "一天。",
+          "words": "一 天 。",
+          "meaning": "One day.",
+          "targets": "一 天",
+          "patterns": "G-numeral",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "没关系，你的病不是大病。",
+          "words": "没关系 ， 你 的 病 不 是 大 病 。",
+          "meaning": "Don't worry, your illness is nothing serious.",
+          "targets": "病",
+          "patterns": "G-shi G-bu G-adverbial G-de G-personal-pronoun",
           "band": "medium",
           "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "医生"
+        },
+        {
+          "text": "你要多喝热水，多休息。",
+          "words": "你 要 多 喝 热 水 ， 多 休息 。",
+          "meaning": "You need to drink lots of hot water and rest a lot.",
+          "targets": "热",
+          "patterns": "G-personal-pronoun G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence",
+          "speaker": "医生"
+        },
+        {
+          "text": "谢谢医生！",
+          "words": "谢谢 医生 ！",
+          "meaning": "Thank you, doctor!",
+          "targets": "谢谢 医生",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "晚上，雪小了。",
+          "words": "晚上 ， 雪 小 了 。",
+          "meaning": "In the evening the snow eases.",
+          "targets": "雪",
+          "patterns": "G-le G-time",
+          "band": "short",
+          "difficulty": 1,
           "kind": "sentence"
         },
         {
-          "text": "下午，雨小了，我们回家。",
-          "words": "下午 ， 雨 小 了 ， 我们 回 家 。",
-          "meaning": "In the afternoon the rain eases and we go home.",
-          "targets": "下午 雨 小 我们 回 家",
-          "patterns": "G-le G-time G-le-change",
+          "text": "张伟，你现在怎么样？",
+          "words": "~张伟:zhāngwěi ， 你 现在 怎么样 ？",
+          "meaning": "Zhang Wei, how are you now?",
+          "targets": "你 现在 怎么样",
+          "patterns": "G-question-word G-personal-pronoun G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
+        },
+        {
+          "text": "好一点儿了，谢谢你！",
+          "words": "好 一点儿 了 ， 谢谢 你 ！",
+          "meaning": "A little better, thank you!",
+          "targets": "好 一点儿 谢谢 你",
+          "patterns": "G-le G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
+        },
+        {
+          "text": "明天不下雪了，天气很好。",
+          "words": "明天 不 下 雪 了 ， 天气 很 好 。",
+          "meaning": "Tomorrow it won't snow any more; the weather will be fine.",
+          "targets": "雪 天气",
+          "patterns": "G-bu G-adverbial G-hen G-le G-time G-locative-noun",
           "band": "long",
           "difficulty": 3,
-          "kind": "sentence"
+          "kind": "sentence",
+          "speaker": "~李明:lǐmíng"
         },
         {
-          "text": "晚上，弟弟的病好了。",
-          "words": "晚上 ， 弟弟 的 病 好 了 。",
-          "meaning": "In the evening my younger brother is better.",
-          "targets": "晚上 弟弟 病 好",
-          "patterns": "G-de G-le G-time G-le-change",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
+          "text": "太好了！",
+          "words": "太 好 了 ！",
+          "meaning": "Great!",
+          "targets": "太 好",
+          "patterns": "G-hen G-exclamation",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence",
+          "speaker": "~张伟:zhāngwěi"
         }
       ],
       "questions": [
         {
           "id": "weather-health-q1",
           "kind": "choice",
-          "prompt": "In the story, what is the weather like today?",
-          "options": "下雨 / 天气很好 / 下雪 / 很热",
-          "answers": "下雨",
-          "words": "下雨 天气 很 好 下 雪 热",
-          "why": "The first line says 今天下雨了. 天气很好 is how yesterday was."
+          "prompt": "What is the weather like today in the story?",
+          "options": "下雪 / 下雨 / 很热",
+          "answers": "下雪",
+          "words": "下 雪 下雨 很 热",
+          "why": "今天天气很冷，外边下雪了: it is cold and snowing. 下雨 would be rain."
         },
         {
           "id": "weather-health-q2",
           "kind": "choice",
-          "prompt": "In the story, who is ill?",
-          "options": "我弟弟 / 我妈妈 / 我 / 医生",
-          "answers": "我弟弟",
-          "words": "我 弟弟 妈妈 医生",
-          "why": "The third line says 我弟弟生病了. The mother and the doctor are the ones who help."
+          "prompt": "Why is Zhang Wei ill?",
+          "options": "He played in the snow yesterday. / He did not sleep. / He ate too much.",
+          "answers": "He played in the snow yesterday.",
+          "words": "",
+          "why": "He says 昨天我在外边玩雪，今天病了: he played in the snow outside."
         },
         {
           "id": "weather-health-q3",
+          "kind": "choice",
+          "prompt": "What does the doctor tell Zhang Wei to drink?",
+          "options": "热水 / 冷水 / 热茶 / 冷茶",
+          "answers": "热水",
+          "words": "热 水 冷 茶",
+          "why": "你要多喝热水: lots of hot water. 热 is hot and 冷 is cold."
+        },
+        {
+          "id": "weather-health-q4",
+          "kind": "choice",
+          "prompt": "How does Zhang Wei feel in the evening?",
+          "options": "A little better / Worse / The same",
+          "answers": "A little better",
+          "words": "",
+          "why": "He says 好一点儿了: 一点儿 after a describing word means a little more so, and 了 marks the change."
+        },
+        {
+          "id": "weather-health-q5",
           "kind": "typed",
           "prompt": "Write in characters: It is raining today.",
           "options": "",
-          "answers": "今天下雨了|今天在下雨",
-          "words": "今天 下雨 了 在",
-          "why": "The first line says 今天下雨了. 了 shows the rain has started."
+          "answers": "今天下雨了|今天在下雨|今天下雨|今天正在下雨",
+          "words": "今天 下雨 了 在 正在",
+          "why": "下雨 is to rain; 了 at the end marks the new situation: 今天下雨了."
         }
       ],
       "contrasts": [

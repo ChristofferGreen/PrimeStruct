@@ -679,6 +679,21 @@ SLOT_ACCEPT = [
     "我们 星期天 见",
     "十 点 见",
     "我们 是 去年 认识 的",
+    "我 能 做 吗",
+    "这 本 书 是 你 的 吗",
+    "这里 有 吗",
+    "上面 的 是 书",
+    "我们 去 外边 喝 茶",
+    "你 会 是 一 个 好 老师",
+    "我 上 汉语 课",
+    "同学 们 好",
+    "我 写 对 了 吗",
+    "爸爸 唱 中国 歌",
+    "谢谢 爸爸",
+    "你 怎么 了",
+    "我 玩 雪",
+    "好 一点儿 了",
+    "八 块 吧",
 ]
 
 SLOT_REFUSE = [
@@ -1081,18 +1096,12 @@ def check_group_word_scope(where, words, group, groups, scopes, vocab, skip_name
 
 
 # The size of a group's story (TODO-6948, TODO-6949): a graded dialogue or narrative of 15 to 25 lines with 4 or 5
-# comprehension questions. The groups in STORY_SIZE_PENDING still have their first short story (TODO-6949).
+# comprehension questions.
 STORY_LINES = (15, 25)
 STORY_QUESTIONS = (4, 5)
-STORY_SIZE_PENDING = set(
-    "daily-routine food-drink meals-liking wants-abilities shopping places-town where-things-are here-there getting-around "
-    "school-years class-writing work-leisure describing weather-health".split()
-)
 
 
 def check_story_size(where, group):
-    if group.get("id") in STORY_SIZE_PENDING:
-        return
     lines, questions = len(group.get("story", [])), len(group.get("questions", []))
     if not STORY_LINES[0] <= lines <= STORY_LINES[1]:
         problem(where, f"has a story of {lines} lines (it needs {STORY_LINES[0]} to {STORY_LINES[1]})")

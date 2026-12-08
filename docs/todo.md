@@ -138,7 +138,6 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
-| TODO-6949 | Expand stories for word groups 16 to 29 into 15-25 line graded dialogues/narratives with 4-5 questions each | ready | hsk1-tutor |
 | TODO-6950 | Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios | ready | hsk1-tutor |
 | TODO-6951 | Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice | blocked | hsk1-tutor |
 | TODO-6952 | Expand picture-frame imageFillers, rebalance slot templates, add difficulty-4 checks and fix remaining item leaks | ready | hsk1-tutor |
@@ -255,7 +254,7 @@ of sync with them.
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
-- HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6949` 15-25 line graded stories; `TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code), and engineering hardening (`TODO-6960` data-loss, import validation & 413 fix; `TODO-6961` `app.view`/stroke cache/no export polling/async save/`fsrs_log` guard; `TODO-6962` HTTP security; `TODO-6963` native engine/route tests & validator speed/consolidation). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
+- HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code), and engineering hardening (`TODO-6960` data-loss, import validation & 413 fix; `TODO-6961` `app.view`/stroke cache/no export polling/async save/`fsrs_log` guard; `TODO-6962` HTTP security; `TODO-6963` native engine/route tests & validator speed/consolidation). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
 
 ### Execution Queue
 
@@ -632,6 +631,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: groups 6 to 29; do not start before their content is complete.
   - repro: `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps`: "groups read by a native speaker" is 0 of 29.
   - notes: TODO-6948 (2026-12-07, sbs-c) rewrote the stories and story questions of groups 1 to 15 as 15 to 20 line graded dialogues and narratives with speakers; the full text is in examples/apps/hsk1_tutor/docs/review/stories-2026-12.md and waits for the same reader.
+  - notes: TODO-6949 (2026-12-08, sbs-c) replaced the stories of groups 16 to 29 with graded dialogues and narratives of 16 to 20 lines and 4 or 5 questions; their full text and the points to judge first are in examples/apps/hsk1_tutor/docs/review/stories-2026-12.md.
 
 - [ ] TODO-6612: The sentence tags were derived by rules and have not been read by a person
   - owner: human
@@ -644,19 +644,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a reviewer signs the tags off or lists corrections
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
-
-- [~] TODO-6949: Expand stories for word groups 16 to 29 into 15-25 line graded dialogues/narratives with 4-5 questions each
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-c (worktree-agent-ae00f35641a7e17a4), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor text-first content (non-audio)
-  - parallel_track: hsk1-tutor
-  - scope: expand the stories for groups 16 to 29 in `examples/apps/hsk1_tutor/course/groups.json` into coherent 15-25 line graded dialogues or mini-narratives strictly within each group's cumulative vocabulary scope, with 4-5 comprehension questions (choice and typed) per group, giving learners sustained HSK 1 reading fluency and clean scripts for future AI audio and video.
-  - acceptance:
-    - every group 16 to 29 in `course/groups.json` has 15 to 25 story lines and 4 to 5 comprehension questions within cumulative group scope
-    - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors
-  - stop_rule: groups 16 to 29 only.
 
 - [ ] TODO-6950: Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios
   - owner: ai
