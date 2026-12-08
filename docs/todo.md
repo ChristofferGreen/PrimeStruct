@@ -640,9 +640,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
       out of order
   - stop_rule: the after-lock write mechanism and its use in save_learner; no change to what is saved.
 
-- [ ] TODO-6983: Copying a session value in two `serveWorkers` views at once faults
+- [~] TODO-6983: Copying a session value in two `serveWorkers` views at once faults
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
   - created_at: 2026-12-08
   - phase: optcpp/optexe runtime or /std/http sessions (found by TODO-6961)
   - scope: in an `app.view` handler (read lock, several workers at once), `[Learner] held{app.sessions.read(slot)}`
