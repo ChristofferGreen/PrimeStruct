@@ -128,7 +128,6 @@ of sync with them.
 | TODO-6360 | A VM embedding that never serves HTTPS needs no `tls_*` host bindings | ready | vm-host-verify |
 | TODO-6362 | The outline lists generic definitions that no one instantiates | ready | dev-outline |
 | TODO-6363 | The outline gives each definition its end position | ready | dev-outline |
-| TODO-6364 | `print` and `print_line` refuse a `String` or `StringView` | ready | print-text |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
 | TODO-6368 | The ACME client's bad-nonce retry is tested against an authority that rejects a nonce | ready | https-acme |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
@@ -350,20 +349,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the golden tests and docs/spec/integration-and-tooling.md (Program Outline) are updated; full release gate green
   - repro: `[public return<T> template<T>] identity([T] value) { return(value) }` in a module with no call: `primec --emit=outline m.prime` has no `/identity`.
   - stop_rule: generic definitions in the outline; no other fields.
-
-- [~] TODO-6364: `print` and `print_line` refuse a `String` or `StringView`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a78f088b09467b932), 2026-12-08
-  - created_at: 2026-12-02
-  - phase: Compiler limitations (found by TODO-6336)
-  - parallel_track: print-text
-  - scope: `print_line(text.view())` and `print(text.view())` for a `String`'s view fail with `print_line requires an integer/bool or string literal/binding argument [PSC1005]`, while docs/spec/stdlib-reference.md (HTTPS client example, `print_line(page.body.view())`) writes it. A program that builds run-time text can print it only by writing the bytes to `/dev/stdout` through `File<Write>` or `writeText` (tests/fixtures/build/build_graph.prime does the first). Make `print`, `print_line`, `print_error` and `print_line_error` accept a `StringView` and a `String` (write the bytes) on the VM and the optimized C++ emitters, or correct the documentation when the decision is that they stay literal-only.
-  - repro: `[String mut] text{String{}}` / `text.append("hi")` / `print_line(text.view())` in `main` with `import /std/text/*` and `import /std/text/view/*`; `primevm -I stdlib repro.prime` reports PSC1005 at the `print_line` call.
-  - acceptance:
-    - the repro prints `hi` on the VM and through optexe; a negative test keeps the diagnostic for an argument that is not text
-    - docs/spec/stdlib-reference.md (print section) names the accepted argument types; full release gate green
-  - stop_rule: the four print calls and their documentation; no formatting or string interpolation.
 
 - [ ] TODO-6363: The outline gives each definition its end position
   - owner: ai

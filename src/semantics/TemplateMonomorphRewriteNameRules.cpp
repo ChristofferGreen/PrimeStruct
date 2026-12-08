@@ -5,6 +5,7 @@
 #include "TemplateMonomorphCallableRewrites.h"
 #include "TemplateMonomorphIntegerLiteralConversion.h"
 #include "TemplateMonomorphTextViewConversions.h"
+#include "TemplateMonomorphPrintTextRewrite.h"
 #include "TemplateMonomorphDefinitionBindingSetup.h"
 #include "TemplateMonomorphDefinitionExperimentalCollectionRewrites.h"
 #include "TemplateMonomorphDefinitionReturnOrchestration.h"
@@ -80,6 +81,7 @@ PhaseStatus rewriteNameAndTransforms(ExprRewriteContext &rc) {
         !rewriteOperandLiterals(expr, scope, error)) {
       return rc.done(false);
     }
+    rewritePrintOfText(expr, scope);
   }
   if (expr.kind() == Expr::Kind::Call && expr.name() == "ct_if" && expr.args().size() == 3) {
     if (!rewriteCompileTimePredicateExpr(

@@ -72,7 +72,29 @@ bool handleVmHostCall(const VmHostFunctions *hostFunctions,
       stack.push_back(textResult);
       return true;
     }
-    if (!callTextHostFunction(*text->heap, *text->core, textName, stack.data() + textBase, textResult, known, error)) {
+    if (textName == "__pstext_print" && text->output != nullptr && textArgCount == 3) {
+      // Printed run-time text goes where the print instructions write (the run's output sink).
+      const uint64_t length = stack[textBase + 1];
+      const uint8_t *first = length == 0 ? nullptr : text->core->byteSpan(stack[textBase], length);
+      if (length != 0 && first == nullptr) {
+        error = "invalid text range: " + std::to_string(length) + " bytes at " +
+                std::to_string(stack[textBase]);
+        return false;
+      }
+      writePrintedText(
+          std::string_view(reinterpret_cast<const char *>(first), static_cast<size_t>(length)),
+          stack[textBase + 2],
+          text->output);
+      stack.resize(textBase);
+      return true;
+    }
+    if (!callTextHostFunction(*text->heap,
+                              *text->core,
+                              textName,
+                              stack.data() + textBase,
+                              textResult,
+                              known,
+                              error)) {
       return false;
     }
     if (known) {
@@ -358,7 +380,7 @@ public:
                       const IrInstruction &inst,
                       std::vector<uint64_t> &stack,
                       std::string &error) override {
-    TextHeapContext text{&core(), &textHeap(), args_};
+    TextHeapContext text{&core(), &textHeap(), args_, outputSink_};
     return handleVmHostCall(hostFunctions_,
                             module,
                             inst,

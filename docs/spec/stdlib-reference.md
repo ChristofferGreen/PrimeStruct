@@ -148,7 +148,13 @@
   - **`at(value, index)` / `value.at(index)` / `value[index]` / `at_unsafe(value, index)`**: bounds-checked and
     unchecked indexing (`value[index]` and `value.at(index)` are the same safe operation). Vector forms currently
     require `import /std/collections/*`.
-  - **`print*`**: `print`, `print_line`, `print_error`, `print_line_error`.
+  - **`print*`**: `print`, `print_line`, `print_error`, `print_line_error`. Each takes one argument: an integer or
+    `bool`, a `string` (literal or binding), or run-time text, a `String` or a `StringView` (`print_line(text)`,
+    `print_line(text.view())`), whose bytes are written as they are, on the VM and the optimized C++ backends
+    (`optcpp`, `optexe`). For run-time text the call becomes `/std/text/printString(text, newline)` or
+    `/std/text/view/printView(text, newline)` (`printStringError`/`printViewError` for the error forms), so the text
+    module must be imported; any other argument is `print_line requires an integer/bool or string literal/binding
+    argument`.
   - **Collections:** `array<T>{...}`, `vector<T>{...}`, and stdlib map helpers such as
     `/std/collections/map/map<K, V>(key, value, ...)` or
     `/std/collections/map/map<K, V>(/std/collections/map/entry<K, V>(key, value))`. Legacy call-shaped collection helpers

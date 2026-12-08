@@ -2924,4 +2924,78 @@ TEST_CASE("a text chain with a number or without heap_alloc is still an error") 
                                          "[return<int>]\nmain() {\n  return(0i32)\n}\n"));
 }
 
+namespace {
+// print, print_line and the error forms of a String and a StringView, between prints of a literal and a number.
+std::string printTextProgram() {
+  return R"(import /std/text/*
+import /std/text/view/*
+
+[effects(heap_alloc, io_out, io_err)]
+main() {
+  [String mut] text{String{}}
+  text.append("hi")
+  print("a")
+  print_line(text)
+  print_line(1)
+  print_line(text.view())
+  print(text.view())
+  print_line("!")
+  print_error(text)
+  print_line_error(text.view())
+  [String] empty{String{}}
+  print_line(empty)
+  print_line(empty.view())
+  return(0)
+}
+)";
+}
+
+const char *PrintTextExpected = "ahi\n1\nhi\nhi!\n\n\n";
+} // namespace
+
+TEST_CASE("print and print_line write a String and a StringView on the VM") {
+  CHECK(vmOutput(printTextProgram()) == PrintTextExpected);
+}
+
+TEST_CASE("print and print_line write a String and a StringView through optexe") {
+  CHECK(optexeOutput("print_text", printTextProgram()) == PrintTextExpected);
+}
+
+TEST_CASE("print of a value that is not text stays a diagnostic") {
+  ScriptEngine engine;
+  const auto script = engine.compileSource("/print_not_text.prime", R"(import /std/text/*
+
+[struct]
+Point() {
+  [i32] x{0}
+}
+
+[effects(io_out)]
+main() {
+  [Point] p{Point{}}
+  print_line(p)
+  return(0)
+}
+)");
+  CHECK_FALSE(script.valid());
+  CHECK(script.diagnostics().find(
+            "print_line requires an integer/bool or string literal/binding argument") !=
+        std::string::npos);
+  // Printing a String needs the effect the builtin needs.
+  const auto noEffect = engine.compileSource("/print_text_effect.prime", R"(import /std/text/*
+
+[effects(heap_alloc)]
+show() {
+  [String] text{stringFrom("hi")}
+  print_line(text)
+}
+
+main() {
+  return(0)
+}
+)");
+  CHECK_FALSE(noEffect.valid());
+  CHECK(noEffect.diagnostics().find("io_out") != std::string::npos);
+}
+
 TEST_SUITE_END();

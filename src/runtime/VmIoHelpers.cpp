@@ -353,4 +353,8 @@ bool handleFileOpcode(const IrModule &module,
   }
 }
 
+void writePrintedText(std::string_view text, uint64_t flags, const VmOutputSink *sink) {
+  emitPrintedText(text, flags, sink);
+}
+
 } // namespace primec::vm_detail

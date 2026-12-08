@@ -23,4 +23,8 @@ bool handleFileOpcode(const IrModule &module,
                       std::string &error,
                       const VmOutputSink *sink = nullptr);
 
+// Writes printed text (and a line feed for PrintFlagNewline) to the sink when one is set, else to stdout or stderr
+// (PrintFlagStderr): the print instructions and `__pstext_print` share it, so their output keeps its order.
+void writePrintedText(std::string_view text, uint64_t flags, const VmOutputSink *sink);
+
 } // namespace primec::vm_detail

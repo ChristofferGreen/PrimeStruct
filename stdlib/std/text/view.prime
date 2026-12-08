@@ -1414,6 +1414,25 @@ namespace std {
   appendView([String mut] out, [/std/text/view/StringView] other) {
     out.appendBytes(other.data, other.fieldLength)
   }
+
+  // `print(view)` and `print_line(view)` of a StringView call this; `print_error` and `print_line_error` the form below.
+  [public effects(io_out)]
+  printView([/std/text/view/StringView] text, [bool] newline) {
+    [u64 mut] flags{0}
+    if(newline) {
+      flags = 1
+    }
+    /std/text/__pstext_print(text.data, convert<u64>(text.fieldLength), flags)
+  }
+
+  [public effects(io_err)]
+  printViewError([/std/text/view/StringView] text, [bool] newline) {
+    [u64 mut] flags{2}
+    if(newline) {
+      flags = 3
+    }
+    /std/text/__pstext_print(text.data, convert<u64>(text.fieldLength), flags)
+  }
   }
   }
 }

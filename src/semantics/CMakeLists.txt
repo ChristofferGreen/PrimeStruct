@@ -51,6 +51,7 @@ set(_primestruct_semantics_sources
   TemplateMonomorphExpectedTypeSites.cpp
   TemplateMonomorphIntegerLiteralConversion.cpp
   TemplateMonomorphTextViewConversions.cpp
+  TemplateMonomorphPrintTextRewrite.cpp
   TemplateMonomorphRewriteReceiverResolution.cpp
   TemplateMonomorphRewriteHelperPaths.cpp
   TemplateMonomorphRewriteConstructorValues.cpp

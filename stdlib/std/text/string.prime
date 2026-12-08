@@ -871,5 +871,29 @@ namespace std {
   setStringMemoryLimit([u64] bytes) {
     __pstext_set_limit(bytes)
   }
+
+  // Writes `count` bytes to standard output (standard error when `flags` has bit 1) and a line feed when it has bit 0.
+  [host return<void>]
+  __pstext_print([Pointer<u8>] address, [u64] count, [u64] flags) {
+  }
+
+  // `print(text)` and `print_line(text)` of a String call this; `print_error` and `print_line_error` the form below.
+  [public effects(io_out)]
+  printString([String] text, [bool] newline) {
+    [u64 mut] flags{0}
+    if(newline) {
+      flags = 1
+    }
+    __pstext_print(text.data, convert<u64>(text.fieldLength), flags)
+  }
+
+  [public effects(io_err)]
+  printStringError([String] text, [bool] newline) {
+    [u64 mut] flags{2}
+    if(newline) {
+      flags = 3
+    }
+    __pstext_print(text.data, convert<u64>(text.fieldLength), flags)
+  }
   }
 }

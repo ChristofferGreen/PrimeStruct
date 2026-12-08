@@ -967,6 +967,25 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     result = target < 0 ? 2 : (static_cast<uint32_t>(target) == index ? 1 : 0);
     return true;
   }
+  // `__pstext_print(address, count, flags)` writes `count` bytes to standard output (standard error when flags bit 1 is
+  // set) and a line feed when bit 0 is set: `print`, `print_line`, `print_error` and `print_line_error` of a String or
+  // StringView. It goes through the same C streams as the print instructions, so the output keeps its order.
+  if (name == "__pstext_print") {
+    const uint64_t length = args[1];
+    std::FILE *out = (args[2] & 2u) != 0 ? stderr : stdout;
+    if (length != 0) {
+      const uint8_t *first = core.byteSpan(args[0], length);
+      if (first == nullptr) {
+        error = "invalid text range: " + std::to_string(length) + " bytes at " + std::to_string(args[0]);
+        return false;
+      }
+      std::fwrite(first, 1, static_cast<size_t>(length), out);
+    }
+    if ((args[2] & 1u) != 0) {
+      std::fputc('\n', out);
+    }
+    return true;
+  }
   if (name == "__pstext_stage_stop") {
     const uint64_t length = args[1];
     if (length != 0) {

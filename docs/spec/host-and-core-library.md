@@ -176,8 +176,8 @@ main() {
   return exit code `3`. Parse/semantic/lowering errors remain exit code `2`.
 - **`print(value)` / `print_line(value)` / `print_error(value)` / `print_line_error(value)`:** stdout/stderr output
   primitives (statement-only). `print`/`print_line` require `io_out`, and `print_error`/`print_line_error` require
-  `io_err`. VM/native backends support integer/bool values plus string literals/bindings; other string operations still
-  require the C++ emitter.
+  `io_err`. VM/native backends support integer/bool values plus string literals/bindings; a stdlib `String` or
+  `StringView` prints its bytes on the VM and the optimized C++ backends (docs/spec/stdlib-reference.md, `print*`).
 - **`plus`, `minus`, `multiply`, `divide`, `negate`:** arithmetic wrappers used after operator desugaring. Operands must
   be numeric (`i32`, `i64`, `u64`, `f32`, `f64`); bool/string/pointer operands are rejected. Mixed signed/unsigned
   integer operands are rejected in VM/native lowering (`u64` only combines with `u64`), and `negate` rejects unsigned

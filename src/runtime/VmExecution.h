@@ -22,6 +22,8 @@ struct TextHeapContext {
   VmTextHeap *heap = nullptr;
   // The entry arguments (null when the run has none), for `__pstext_argument`.
   const std::vector<std::string_view> *args = nullptr;
+  // Where `__pstext_print` writes: the run's output sink, or null for stdout and stderr.
+  const VmOutputSink *output = nullptr;
 };
 
 bool executeVmModule(const IrModule &module,
