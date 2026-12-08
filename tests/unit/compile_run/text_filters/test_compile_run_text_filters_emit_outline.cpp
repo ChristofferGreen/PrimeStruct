@@ -4,7 +4,9 @@
 #include "test_compile_run_text_filters_helpers.h"
 
 #include <cstdlib>
+#include <map>
 #include <regex>
+#include <utility>
 
 TEST_SUITE_BEGIN("primestruct.compile.run.text_filters");
 
@@ -102,46 +104,103 @@ char charAt(const std::string &text, int line, int column) {
   return '\0';
 }
 
+// The size and modification time of every file an outline golden depends on: the stdlib, the program's folder and the
+// goldens. The outline is the same for the same files (any allocator pressure, any run), but it embeds the line of
+// every stdlib definition it reaches, so a checkout that changes under a running gate (a rebase, or a branch switched
+// in the worktree to make a commit) changes it. A golden test takes this before and after its run and names that cause
+// instead of reporting a different outline.
+std::map<std::string, std::pair<uintmax_t, std::filesystem::file_time_type>>
+outlineInputsState(const std::filesystem::path &programDir) {
+  std::map<std::string, std::pair<uintmax_t, std::filesystem::file_time_type>> state;
+  for (const std::filesystem::path &root :
+       {repoRoot() / "stdlib", programDir, repoRoot() / "tests" / "fixtures" / "outline"}) {
+    std::error_code ec;
+    for (std::filesystem::recursive_directory_iterator it(root, ec), end; !ec && it != end;
+         it.increment(ec)) {
+      if (!it->is_regular_file(ec)) {
+        continue;
+      }
+      state[it->path().string()] = {it->file_size(ec), it->last_write_time(ec)};
+    }
+  }
+  return state;
+}
+
+// True when the inputs are as they were; otherwise reports the first file that changed.
+bool outlineInputsUnchanged(
+    const std::map<std::string, std::pair<uintmax_t, std::filesystem::file_time_type>> &before,
+    const std::map<std::string, std::pair<uintmax_t, std::filesystem::file_time_type>> &after) {
+  if (before == after) {
+    return true;
+  }
+  auto changed = before.begin();
+  auto now = after.begin();
+  while (changed != before.end() && now != after.end() && *changed == *now) {
+    ++changed;
+    ++now;
+  }
+  const std::string file = changed != before.end() ? changed->first : now->first;
+  MESSAGE("the checkout changed while the outline ran ("
+          << file << "): the run is void, not a different outline");
+  return false;
+}
+
+// Runs the outline of `source` and compares it with `goldenName`, checking that its inputs did not change meanwhile.
+OutlineRun checkOutlineGolden(const std::filesystem::path &source,
+                              const std::string &tag,
+                              const std::string &goldenName) {
+  const auto before = outlineInputsState(source.parent_path());
+  const OutlineRun run = runOutline(source, "", tag);
+  REQUIRE(outlineInputsUnchanged(before, outlineInputsState(source.parent_path())));
+  CHECK(run.exitCode == 0);
+  CHECK(run.err.empty());
+  CHECK(matchesGolden(run.out, goldenName));
+  return run;
+}
+
 } // namespace
 
 TEST_CASE("emit-outline of a program with namespaces, summaries and a struct matches the golden") {
-  const OutlineRun run = runOutline(fixturePath("shapes.prime"), "", "shapes");
-  CHECK(run.exitCode == 0);
-  CHECK(run.err.empty());
+  const OutlineRun run =
+      checkOutlineGolden(fixturePath("shapes.prime"), "shapes", "shapes.outline.json");
   CHECK(run.out.find("\"outlineVersion\": 1") != std::string::npos);
-  CHECK(matchesGolden(run.out, "shapes.outline.json"));
 }
 
 TEST_CASE(
     "emit-outline of a net_io call chain matches the golden and carries the effect up the chain") {
-  const OutlineRun run = runOutline(fixturePath("chain.prime"), "", "chain");
-  CHECK(run.exitCode == 0);
-  CHECK(run.err.empty());
+  const OutlineRun run =
+      checkOutlineGolden(fixturePath("chain.prime"), "chain", "chain.outline.json");
   CHECK(run.out.find("\"net_io\"") != std::string::npos);
-  CHECK(matchesGolden(run.out, "chain.outline.json"));
 }
 
 TEST_CASE("emit-outline of examples/apps/todo_web matches the golden") {
-  const OutlineRun run =
-      runOutline(repoRoot() / "examples" / "apps" / "todo_web" / "main.prime", "", "todo_web");
-  CHECK(run.exitCode == 0);
-  CHECK(run.err.empty());
-  CHECK(matchesGolden(run.out, "todo_web.outline.json"));
+  checkOutlineGolden(repoRoot() / "examples" / "apps" / "todo_web" / "main.prime",
+                     "todo_web",
+                     "todo_web.outline.json");
+}
+
+TEST_CASE("a file of an outline's program folder that changes during the run is reported") {
+  const std::filesystem::path dir =
+      std::filesystem::path(
+          writeTemp("outline_inputs/main.prime", "[int]\nmain() {\n  return(0)\n}\n"))
+          .parent_path();
+  const auto before = outlineInputsState(dir);
+  CHECK(outlineInputsUnchanged(before, outlineInputsState(dir)));
+  writeTemp("outline_inputs/main.prime", "[int]\nmain() {\n  return(1)\n}\n\n");
+  CHECK_FALSE(outlineInputsUnchanged(before, outlineInputsState(dir)));
 }
 
 // A generic is listed as written: one that nothing instantiates (`/identity`, the struct `/Box` and its method) and one
 // with two instances (`/larger`), which reports the count and not the types of its first instance.
 TEST_CASE("emit-outline of generic definitions matches the golden") {
-  const OutlineRun run = runOutline(fixturePath("generics.prime"), "", "generics");
-  CHECK(run.exitCode == 0);
-  CHECK(run.err.empty());
+  const OutlineRun run =
+      checkOutlineGolden(fixturePath("generics.prime"), "generics", "generics.outline.json");
   CHECK(run.out.find("\"path\": \"/identity\"") != std::string::npos);
   CHECK(run.out.find("\"path\": \"/Box/get\"") != std::string::npos);
   CHECK(run.out.find("{\"parameters\": [\"[T] first\", \"[T] second\"], \"returns\": \"T\"}") !=
         std::string::npos);
   CHECK(run.out.find("\"instances\": 2,\n      \"templateParameters\": [\"T\"]") !=
         std::string::npos);
-  CHECK(matchesGolden(run.out, "generics.outline.json"));
 }
 
 TEST_CASE(

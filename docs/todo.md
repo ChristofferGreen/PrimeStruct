@@ -181,7 +181,6 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
-| TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 
@@ -231,19 +230,6 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
-
-- [~] TODO-6940: The todo_web outline golden failed once in a full gate and passed alone
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-09
-  - created_at: 2026-12-07
-  - phase: Test determinism (found by TODO-6423)
-  - parallel_track: outline-golden
-  - scope: `emit-outline of examples/apps/todo_web matches the golden` (ctest `PrimeStruct_primestruct_compile_run_text_filters_emit_outline_1_4`, tests/unit/compile_run/text_filters/test_compile_run_text_filters_emit_outline.cpp) failed in a full `./scripts/compile.sh --release` gate on 2026-12-07 with exit code 0 and empty stderr from `primec --emit=outline`, then passed alone (shard rerun, `ctest -R emit_outline`, all 210 text-filter shards at `--parallel 22`, 15 sequential and parallel `primec --emit=outline` runs byte-equal to the golden) and in the next full gate. The output therefore differed only under the load of the whole gate; the cause is not known. Since TODO-6423 the test prints the first differing line of the golden and of the written outline, so the next failure says what differs.
-  - acceptance:
-    - the cause is found from that message (or a stress run that reproduces it) and fixed in primec or in the test, so the case is deterministic; or the test is deleted with the reason in the commit
-  - stop_rule: this golden comparison; no other outline changes.
-  - repro: not reproduced alone; run the full release gate and read the `todo_web.outline.json differs at line N` message of the shard when it fails.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai
