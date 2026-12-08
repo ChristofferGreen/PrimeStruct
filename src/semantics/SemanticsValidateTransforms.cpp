@@ -881,6 +881,8 @@ bool rewriteSharedScopeStatement(Expr &stmt, std::string &error) {
         forCall.setKind(Expr::Kind::Call);
         forCall.setName("for");
         forCall.setNamespacePrefix(stmt.namespacePrefix());
+        forCall.sourceLine = stmt.sourceLine;
+        forCall.sourceColumn = stmt.sourceColumn;
         forCall.mutableTransforms() = std::move(stmt.mutableTransforms());
         forCall.mutableArgs().push_back(std::move(noOpInit));
         forCall.mutableArgNames().push_back(std::nullopt);

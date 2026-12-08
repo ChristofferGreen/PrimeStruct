@@ -236,7 +236,7 @@ addPrimeStructManagedDoctestSuite(
 addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.calls_flow.control"
   ${PrimeStructManagedSemanticsCommon}
-  TOTAL_CASES 89
+  TOTAL_CASES 92
   SHARD_PREFIX "calls_flow_control"
 )
 

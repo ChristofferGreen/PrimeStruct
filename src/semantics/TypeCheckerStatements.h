@@ -48,6 +48,10 @@ public:
                          const std::vector<Expr> *enclosingStatements = nullptr,
                          size_t statementIndex = 0,
                          bool allowCompileTimeTypeBindings = false);
+  // Compares the element type a rewritten range `for` declares with the type of its elements.
+  bool validateRangeForElementType(const std::vector<ParameterInfo> &params,
+                                   const std::unordered_map<std::string, BindingInfo> &locals,
+                                   const Expr &loop);
   bool validateBindingStatement(const std::vector<ParameterInfo> &params,
                                 std::unordered_map<std::string, BindingInfo> &locals,
                                 const Expr &stmt,

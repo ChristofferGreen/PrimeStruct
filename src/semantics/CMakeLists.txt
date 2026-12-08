@@ -266,6 +266,7 @@ set(_primestruct_semantics_sources
   SemanticsValidatorStatementBuiltins.cpp
   SemanticsValidatorStatementContainerHelpers.cpp
   SemanticsValidatorStatementControlFlow.cpp
+  SemanticsValidatorRangeForElementType.cpp
   SemanticsValidatorStatementLoopCountStep.cpp
   SemanticsValidatorStatementPrintability.cpp
   SemanticsValidatorStatementReturns.cpp

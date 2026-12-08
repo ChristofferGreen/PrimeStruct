@@ -297,7 +297,10 @@ for(
   - `item` names the element itself: each use in the body reads `items[index]` in place, so a walk over a
     `Vector<String>` copies and allocates nothing. With `[T mut] item`, assigning to `item` or its fields writes the
     element; without `mut`, an assignment, `++` or `--` of `item` is a compile error at the `for`. `T` is the
-    element type and is required; `[Reference<T>]` is refused (write `[T mut]`).
+    element type and is required; `[Reference<T>]` is refused (write `[T mut]`). `T` must be the type of
+    `items[index]`: `for([i64] x : xs)` over a `vector<i32>` is the compile error "range for element `x` has type
+    i64, but the elements of `xs` are i32" at the `for`. The rewritten loop carries `T` as the transform
+    `[__range_for_element<T>(item, items)]`, which the validator compares once template parameters are substituted.
   - The body may not change the count of the walked collection: a `push`, `pop`, `clear`, `insert`, `remove_at`,
     `remove_swap`, `erase`, `resize`, `reserve`, `append` or `assign` on it is a compile error at the `for`. Use the
     index loop for those walks.
@@ -317,8 +320,9 @@ for(
     ```
     `--dump-stage ast-semantic` shows the index loop (the hidden counter is `__range_for_index_<n>`):
     ```
-    for([i32, mut] __range_for_index_0{0}, less_than(__range_for_index_0, values.count()),
-        increment(__range_for_index_0), do() { assign(total, plus(total, at(values, __range_for_index_0))) })
+    [__range_for_element<i32>(value, values)] for([i32, mut] __range_for_index_0{0},
+        less_than(__range_for_index_0, values.count()), increment(__range_for_index_0),
+        do() { assign(total, plus(total, at(values, __range_for_index_0))) })
     ```
     and `--dump-stage ir_lowered` the loop's bound check against the array's count:
     ```

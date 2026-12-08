@@ -150,7 +150,6 @@ of sync with them.
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-7023 | A `[String]` local bound to a string literal faults on its first use on the VM | ready | string-literal-locals |
 | TODO-7024 | Indexing a `vector<T>` parameter needs `import /std/collections/*` where a local does not | ready | vector-parameter-at |
-| TODO-7038 | A range `for` does not check its element type against the collection's | ready | range-for |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-6435 | A vector element can be borrowed without copying it (`[Reference<Item>] item{...}`) | ready | element-references |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -801,21 +800,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a semantics test pins the parameter and the local; full release gate green
   - stop_rule: builtin `vector<T>` element reads; no change to the lazy import scan beyond what this needs.
   - repro: `first_over([vector<i32>] items, [i32] limit) { for([i32 mut] i{0}; i < items.count(); ++i) { [i32] item{items[i]} if(item > limit) { return(item) } } return(-1) }  [effects(heap_alloc, io_out)] main() { [vector<i32> mut] xs{vector<i32>(1, 2, 3, 4)} print_line(first_over(xs, 2)) }`: PSC1005 at `items[i]`.
-
-- [~] TODO-7038: A range `for` does not check its element type against the collection's
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Language surface (docs/spec/host-and-core-library.md, Range `for`)
-  - parallel_track: range-for
-  - scope: the range `for` of TODO-6430 makes `item` stand for `items[index]` so a read copies nothing; the `T` of `[T] item` is required but not compared with the element type, so `for([i64] x : xs)` over a `vector<i32>` compiles and `x` is an `i32`. `at<T>(items, index)` checks it for the stdlib `Vector<T>` and the builtin `vector<T>` but is refused for `array<T>` (`unknown call target: /array/at`), so the check needs a validator hook (a fact on the rewritten loop that the binding validator compares) rather than a template argument.
-  - acceptance:
-    - `for([i64] x : xs)` over a `vector<i32>` is a diagnostic at the `for` that names both types, for vector, `Vector`, array and `String` bytes
-    - a read-only walk over a `Vector<String>` still allocates nothing (tests/unit/program_matrix/test_program_matrix_range_for.cpp)
-    - full release gate green
-  - stop_rule: the element type check; no change to the rewrite's shape.
-  - repro: `import /std/collections/*  [effects(heap_alloc, io_out)] main() { [vector<i32> mut] xs{vector<i32>(1, 2)} for([i64] x : xs) { print_line(x) } }` compiles.
 
 - [ ] TODO-5821: The first toolbar of a launch does not hold up the first frame
   - owner: human

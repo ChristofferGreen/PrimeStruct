@@ -220,13 +220,17 @@ private:
 
   // Checks the element binding: it needs a type, and it names the element itself, so a reference or
   // pointer type is refused.
-  bool checkElement(const Expr &loop, const Expr &element, bool &isMutable) {
+  bool checkElement(const Expr &loop, const Expr &element, bool &isMutable, std::string &typeText) {
     bool hasType = false;
     for (const auto &transform : element.transforms()) {
       if (transform.name == "mut") {
         isMutable = true;
       } else if (!isBindingAuxTransformName(transform.name)) {
         hasType = true;
+        typeText = transform.name;
+        if (!transform.templateArgs.empty()) {
+          typeText += "<" + joinTemplateArgs(transform.templateArgs) + ">";
+        }
         if (transform.name == "Reference" || transform.name == "Pointer") {
           return fail(
               loop,
@@ -249,7 +253,8 @@ private:
     Expr body = std::move(loop.mutableArgs()[2]);
 
     bool isMutable = false;
-    if (!checkElement(loop, element, isMutable)) {
+    std::string elementType;
+    if (!checkElement(loop, element, isMutable, elementType)) {
       return false;
     }
 
@@ -257,6 +262,14 @@ private:
     const std::string indexName = "__range_for_index_" + std::to_string(loopId);
     std::optional<Expr> hiddenRange;
     Expr range;
+    Transform elementFact;
+    elementFact.name = RangeForElementTransformName;
+    elementFact.templateArgs.push_back(elementType);
+    elementFact.arguments.push_back(element.name());
+    elementFact.arguments.push_back(isPlace(collection) ? placeText(collection)
+                                                        : std::string("the collection"));
+    elementFact.sourceLine = loop.sourceLine;
+    elementFact.sourceColumn = loop.sourceColumn;
     if (isPlace(collection)) {
       std::string callName;
       for (const auto &statement : body.bodyArguments()) {
@@ -311,6 +324,7 @@ private:
 
     Expr indexLoop = callAt("for", {}, loop);
     indexLoop.mutableTransforms() = std::move(loop.mutableTransforms());
+    indexLoop.mutableTransforms().push_back(std::move(elementFact));
     indexLoop.mutableArgs().push_back(std::move(index));
     indexLoop.mutableArgs().push_back(std::move(condition));
     indexLoop.mutableArgs().push_back(std::move(step));

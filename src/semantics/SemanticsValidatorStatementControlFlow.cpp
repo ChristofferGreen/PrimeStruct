@@ -379,6 +379,9 @@ bool TypeCheckerStatements::validateControlFlowStatement(
                            namespacePrefix)) {
       return false;
     }
+    if (!validateRangeForElementType(params, locals, stmt)) {
+      return false;
+    }
     const Expr &cond = stmt.args()[1];
     if (cond.isBinding) {
       if (!validateStatement(

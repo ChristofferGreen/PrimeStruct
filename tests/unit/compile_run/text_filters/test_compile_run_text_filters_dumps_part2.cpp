@@ -1493,11 +1493,13 @@ main() {
   CHECK(
       dump("ast").find("for([i32] value{}, values, do() { assign(total, plus(total, value)) })") !=
       std::string::npos);
-  CHECK(dump("ast-semantic")
-            .find("for([i32, mut] __range_for_index_0{0}, less_than(__range_for_index_0, "
-                  "values.count()), "
-                  "increment(__range_for_index_0), do() { assign(total, plus(total, at(values, "
-                  "__range_for_index_0))) })") != std::string::npos);
+  CHECK(
+      dump("ast-semantic")
+          .find("[__range_for_element<i32>(value, values)] for([i32, mut] __range_for_index_0{0}, "
+                "less_than(__range_for_index_0, "
+                "values.count()), "
+                "increment(__range_for_index_0), do() { assign(total, plus(total, at(values, "
+                "__range_for_index_0))) })") != std::string::npos);
   const std::string lowered = dump("ir_lowered");
   CHECK(lowered.find(
             "LoadLocal local 6\n  0015  LoadLocal local 4\n  0016  LoadIndirect\n  0017  CmpLtI32\n"

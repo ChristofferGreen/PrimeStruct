@@ -541,4 +541,78 @@ TEST_CASE("range for rejects a missing element type and a write without mut") {
   CHECK(error.find("range for element `x` is not mutable (`assign`)") != std::string::npos);
 }
 
+TEST_CASE("range for rejects an element type that is not the collection's") {
+  std::string error;
+  int line = 0;
+  int column = 0;
+  CHECK_FALSE(
+      validateRangeForBody("  for([i64] x : xs) {\n    print_line(x)\n  }", error, &line, &column));
+  CHECK(error.find("range for element `x` has type i64, but the elements of `xs` are i32") !=
+        std::string::npos);
+  CHECK(line == 6);
+  CHECK(column == 3);
+  error.clear();
+  CHECK_FALSE(validateRangeForBody(
+      "  [array<i32>] fixed{array<i32>(1)}\n  for([bool] x : fixed) {\n    print_line(x)\n  }",
+      error));
+  CHECK(error.find("range for element `x` has type bool, but the elements of `fixed` are i32") !=
+        std::string::npos);
+  error.clear();
+  CHECK_FALSE(
+      validateRangeForBody("  for([f64] x : vector<i32>(3)) {\n    print_line(x)\n  }", error));
+  CHECK(error.find("range for element `x` has type f64, but the elements of the collection are "
+                   "i32") != std::string::npos);
+}
+
+TEST_CASE("range for compares the element type with stdlib vector and String elements") {
+  const std::string prelude = "import /std/collections/*\nimport /std/text/*\n\n"
+                              "[effects(heap_alloc, io_out)]\nmain() {\n"
+                              "  [Vector<String> mut] names{Vector<String>{}}\n"
+                              "  [String mut] word{String{}}\n";
+  const auto validate = [&](const std::string &body, std::string &error) {
+    return validateProgramThroughCompilePipeline(
+        prelude + body + "\n}\n", "/main", {"io_out", "io_err"}, {"io_out", "io_err"}, error);
+  };
+  std::string error;
+  CHECK(validate("  for([String] name : names) {\n    print_line(name.count())\n  }\n"
+                 "  for([u8] byte : word) {\n    print_line(convert<i32>(byte))\n  }",
+                 error));
+  CHECK(error.empty());
+  error.clear();
+  CHECK_FALSE(validate("  for([i32] name : names) {\n    print_line(name)\n  }", error));
+  CHECK(error.find("range for element `name` has type i32, but the elements of `names` are") !=
+        std::string::npos);
+  error.clear();
+  CHECK_FALSE(validate("  for([i32] byte : word) {\n    print_line(byte)\n  }", error));
+  CHECK(error.find("range for element `byte` has type i32, but the elements of `word` are u8") !=
+        std::string::npos);
+}
+
+TEST_CASE("range for checks a generic element type after substitution") {
+  const std::string source = "import /std/collections/*\n\n"
+                             "sum_all<T>([vector<T>] xs) {\n"
+                             "  [T mut] total{0}\n"
+                             "  for([T] x : xs) {\n    total = total + x\n  }\n"
+                             "  return(total)\n}\n\n"
+                             "wrong<T>([vector<T>] xs) {\n"
+                             "  for([i64] x : xs) {\n    print_line(x)\n  }\n}\n\n"
+                             "[effects(heap_alloc, io_out, io_err)]\nmain() {\n"
+                             "  [vector<i32> mut] xs{vector<i32>(1, 2)}\n"
+                             "  print_line(sum_all(xs))\n  CALL\n}\n";
+  const auto withCall = [&](const std::string &call) {
+    std::string text = source;
+    text.replace(text.find("CALL"), 4, call);
+    return text;
+  };
+  std::string error;
+  CHECK(validateProgramThroughCompilePipeline(
+      withCall(""), "/main", {"io_out", "io_err"}, {"io_out", "io_err"}, error));
+  CHECK_MESSAGE(error.empty(), error);
+  error.clear();
+  CHECK_FALSE(validateProgramThroughCompilePipeline(
+      withCall("wrong(xs)"), "/main", {"io_out", "io_err"}, {"io_out", "io_err"}, error));
+  CHECK(error.find("range for element `x` has type i64, but the elements of `xs` are i32") !=
+        std::string::npos);
+}
+
 TEST_SUITE_END();
