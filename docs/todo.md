@@ -599,9 +599,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
       `vector<StringView>` push) is still refused
   - stop_rule: the escape rule for parameters that copy (StringMap keys); no change to StringMap itself.
 
-- [ ] TODO-6981: Assigning a local `vector<struct>` to a field through a `Reference` leaves a dangling vector
+- [~] TODO-6981: Assigning a local `vector<struct>` to a field through a `Reference` leaves a dangling vector
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
   - created_at: 2026-12-08
   - phase: IR lowering (found by TODO-6960)
   - scope: `holder.log = shorter`, where `holder` is a `[Reference<Holder> mut]` parameter, `log` a
