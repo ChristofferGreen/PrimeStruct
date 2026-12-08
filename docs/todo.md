@@ -251,9 +251,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this golden comparison; no other outline changes.
   - repro: not reproduced alone; run the full release gate and read the `todo_web.outline.json differs at line N` message of the shard when it fails.
 
-- [ ] TODO-6361: A host name lookup in `connectHost` can outlast its timeout
+- [~] TODO-6361: A host name lookup in `connectHost` can outlast its timeout
   - owner: ai
   - status: deferred
+  - claimed_by: lang-b (worktree-agent-a86ca9ac8505fbd29), 2026-12-08
   - created_at: 2026-12-02
   - phase: Web apps, HTTPS (found by TODO-6345)
   - parallel_track: net-resolver
