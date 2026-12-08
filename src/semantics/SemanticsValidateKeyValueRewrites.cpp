@@ -596,6 +596,39 @@ void rewriteBuiltinKeyValueInsertStatements(
     const std::string &definitionNamespace,
     bool methodCallsOnly);
 
+// A program's own root `/at` or `/at_unsafe` taking a map receives a bare call on a map, but a vector receiver
+// (`numbers[1]` is `at(numbers, 1)`) keeps the element read: the call is spelled as the builtin access
+// `/std/collections/at`, which the program does not define. True when the call was respelled.
+bool keepVectorElementReadBesideUserRootAt(
+    Expr &expr,
+    const std::unordered_map<std::string, semantics::BindingInfo> &bindings,
+    const std::unordered_map<std::string, const Definition *> &definitionMap,
+    const std::unordered_set<std::string> &structPaths,
+    const std::string &definitionNamespace) {
+  if (expr.isMethodCall || !expr.namespacePrefix().empty() || expr.args().size() != 2 ||
+      (expr.name() != "at" && expr.name() != "at_unsafe") || !expr.templateArgs().empty() ||
+      semantics::hasNamedArguments(expr.argNames()) || expr.hasBodyArguments) {
+    return false;
+  }
+  const auto defIt = definitionMap.find("/" + expr.name());
+  if (defIt == definitionMap.end() || defIt->second == nullptr ||
+      defIt->second->parameters.empty()) {
+    return false;
+  }
+  const auto firstParam = extractParsedBindingInfo(defIt->second->parameters.front(), &structPaths);
+  if (!firstParam.has_value() || !isBuiltinKeyValueMutationBinding(*firstParam)) {
+    return false;
+  }
+  const auto receiverBinding = resolveBuiltinKeyValueInsertReceiverBinding(
+      expr.args().front(), bindings, definitionMap, structPaths, definitionNamespace);
+  if (!receiverBinding.has_value() || receiverBinding->typeTemplateArg.empty() ||
+      semantics::normalizeBindingTypeName(receiverBinding->typeName) != "vector") {
+    return false;
+  }
+  expr.setName(collection_helpers::kCanonicalCollectionsRoot + expr.name());
+  return true;
+}
+
 void rewriteBuiltinKeyValueInsertExpr(
     Expr &expr,
     const std::unordered_map<std::string, semantics::BindingInfo> &bindings,
@@ -645,6 +678,10 @@ void rewriteBuiltinKeyValueInsertExpr(
                                            true);
   }
   if (expr.kind() != Expr::Kind::Call || expr.args().empty()) {
+    return;
+  }
+  if (keepVectorElementReadBesideUserRootAt(
+          expr, bindings, definitionMap, structPaths, definitionNamespace)) {
     return;
   }
   if (methodCallsOnly && !expr.isMethodCall) {

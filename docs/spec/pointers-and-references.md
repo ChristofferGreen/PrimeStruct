@@ -252,6 +252,8 @@
     `/at_unsafe` (taking the map first) or `/map/*` definitions, instead of falling back to compiler-owned builtin
     call semantics; a program's own root `/at` or `/at_unsafe` whose first parameter is a map receives the bare call, with
     or without the map helpers imported, while the method spellings `m.at(k)` and `m.at_unsafe(k)` keep the map helper.
+    Such a helper does not take a vector: indexing a vector (`numbers[1]`, which is `at(numbers, 1)`) and a bare
+    `at(numbers, i)` or `at_unsafe(numbers, i)` on a vector binding stay the vector's element read.
     The stdlib's own element
     reads of an `args<T>` pack or an array (the `map`, `vector` and `soa` constructors from values, `panic`) spell
     the builtin access `/std/collections/at(values, index)`, a path the program does not define, so a program's root

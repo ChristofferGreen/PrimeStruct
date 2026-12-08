@@ -190,7 +190,8 @@ of sync with them.
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
-| TODO-7081 | Indexing a vector goes to a program's own root `at` taking a map | ready | map-reference-reads |
+| TODO-7086 | `numbers.at(i)` on a vector is an unknown call target beside a program's own root `at` taking a map | ready | map-reference-reads |
+| TODO-7087 | A vector argument to an `array<T>` parameter is not reported as a type mismatch | ready | call-argument-types |
 
 ### Ready Now
 
@@ -1223,15 +1224,26 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [~] TODO-7081: Indexing a vector goes to a program's own root `at` taking a map
+- [ ] TODO-7086: `numbers.at(i)` on a vector is an unknown call target beside a program's own root `at` taking a map
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-a86ca9ac8505fbd29), 2026-12-08
   - created_at: 2026-12-08
-  - phase: Compiler bug found while doing TODO-7058 (map reads)
+  - phase: Compiler bug found while doing TODO-7081 (map reads)
   - parallel_track: map-reference-reads
-  - scope: with `import /std/collections/*` and a program's own root `/at([map<i32, string>] values, [i32] key)`, `numbers[1]` on a `vector<i32>` resolves to the user's `/at` in semantics (the semantic product's direct call target is `/at`) without checking the vector argument against the map parameter, and the VM lowerer fails with `struct parameter type mismatch: expected /std/collections/map/MapValue__t..., got /std/collections/vector/Vector__t...`. The index operator on a vector should take the vector's element read whatever root `at` the program defines (or report an argument type mismatch, never a lowering error).
+  - scope: with `import /std/collections/*` and a program's own root `/at([map<i32, string>] values, [i32] key)`, the method spelling `numbers.at(1)` on a `vector<i32>` fails in semantics with `unknown call target: at`; without the user's root `at` it returns the element. The index operator and the bare call on a vector keep the element read (TODO-7081 respells them as `/std/collections/at` in src/semantics/SemanticsValidateKeyValueRewrites.cpp), but the method resolution of a vector receiver gives up when a root `/at` exists.
   - acceptance:
-    - the repro returns 9 on the VM and through `optexe`; a program-matrix case pins it next to a bare `at(m, k)` that still reaches the user's helper
-  - stop_rule: the index operator on a vector beside a user root `at`; no change to the bare call on a map.
-  - repro: `import /std/collections/*  [return<int> effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }  [effects(heap_alloc), return<int>] main() { [vector<i32> mut] numbers{vector<i32>()}  numbers.push(5)  numbers.push(9)  return(numbers[1]) }` with `primevm`: `VM lowering error: struct parameter type mismatch: expected /std/collections/map/MapValue__tf0365049593fa0cc, got /std/collections/vector/Vector__t25a78a513414c3bf` (also on origin/master dcbe35b22).
+    - the repro returns 9 on the VM and through `optexe`, also with `at_unsafe`; a program-matrix case in user_at_sources pins it
+  - stop_rule: the `at`/`at_unsafe` method on a vector beside a user root `at`; no change to the map methods.
+  - repro: `import /std/collections/*  [int effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }  [int effects(heap_alloc)] main() { [vector<i32> mut] numbers{vector<i32>()}  numbers.push(5)  numbers.push(9)  return(numbers.at(1)) }` with `primevm`: `Semantic error: unknown call target: at`.
+
+- [ ] TODO-7087: A vector argument to an `array<T>` parameter is not reported as a type mismatch
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Compiler bug found while doing TODO-7081 (map reads)
+  - parallel_track: call-argument-types
+  - scope: a call that passes a `vector<i32>` binding to a parameter declared `[array<i32>]` validates and runs (the callee gets the vector), where a `[map<i32, string>]` parameter reports `argument type mismatch for /foo parameter values: expected map<i32, string> got vector<i32>`. Either the spec allows a vector where an array is asked for (then name the rule in docs/spec and test what the callee may do with it) or the call is the same argument type mismatch.
+  - acceptance:
+    - the repro either reports `argument type mismatch ... expected array<i32> got vector<i32>`, or the spec states the conversion and a program-matrix case pins it on the VM and `optexe`
+  - stop_rule: vector arguments to array parameters; no other argument conversions.
+  - repro: `import /std/collections/*  [int effects(none)] foo([array<i32>] values, [i32] key) { return(key) }  [int effects(heap_alloc)] main() { [vector<i32> mut] numbers{vector<i32>()}  numbers.push(5)  return(foo(numbers, 1)) }` with `primevm`: exits 1, no diagnostic.

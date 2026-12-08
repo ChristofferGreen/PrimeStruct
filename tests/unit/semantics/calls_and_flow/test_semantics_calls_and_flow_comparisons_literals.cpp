@@ -83,6 +83,48 @@ main() {
   CHECK(error.find("comparisons do not support mixed string/numeric operands") != std::string::npos);
 }
 
+TEST_CASE("indexing a vector beside a root at taking a map reads the element") {
+  const std::string source = R"(
+import /std/collections/*
+
+[int effects(none)]
+at([map<i32, string>] values, [i32] key) {
+  return(key)
+}
+
+[bool effects(heap_alloc)]
+main() {
+  [vector<string> mut] words{vector<string>()}
+  words.push("one"utf8)
+  return(equal(words[0], "one"utf8))
+}
+  )";
+  std::string error;
+  CHECK(validateProgram(source, "/main", error));
+  CHECK(error.empty());
+}
+
+TEST_CASE("indexing a vector beside a root at taking a map checks the index") {
+  const std::string source = R"(
+import /std/collections/*
+
+[int effects(none)]
+at([map<i32, string>] values, [i32] key) {
+  return(key)
+}
+
+[int effects(heap_alloc)]
+main() {
+  [vector<i32> mut] numbers{vector<i32>()}
+  numbers.push(5)
+  return(numbers[true])
+}
+  )";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK(error.find("at requires integer index") != std::string::npos);
+}
+
 TEST_CASE("arithmetic operators reject bool operands") {
   const std::string source = R"(
 [return<int>]

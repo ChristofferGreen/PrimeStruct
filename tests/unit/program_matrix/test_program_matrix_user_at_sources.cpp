@@ -371,4 +371,39 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// Indexing a vector is the element read even beside a program's own root `at` taking a map, also inside a branch
+// body; a bare `at(m, k)` on the map still reaches the user's helper.
+TEST_CASE("indexing a vector beside a user root at taking a map reads the element") {
+  program_matrix::ProgramCase program;
+  program.name = "vector_index_beside_user_root_at";
+  program.source = R"(
+import /std/collections/*
+
+[int effects(none)]
+at([map<i32, string>] values, [i32] key) {
+  return(key)
+}
+
+[int effects(none)]
+at_unsafe([map<i32, string>] values, [i32] key) {
+  return(key * 10)
+}
+
+[int effects(heap_alloc)]
+main() {
+  [vector<i32> mut] numbers{vector<i32>()}
+  numbers.push(5)
+  numbers.push(9)
+  [map<i32, string>] values{map<i32, string>(1, "one"utf8)}
+  [i32 mut] total{numbers[1] + at_unsafe(numbers, 0) * 10}
+  if(numbers.count() > 1) {
+    total = total + numbers[0] * 20
+  }
+  return(total + at(values, 3) * 30)
+}
+)";
+  program.exitCode = 249;
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();
