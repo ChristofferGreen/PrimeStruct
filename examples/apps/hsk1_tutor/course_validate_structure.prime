@@ -56,14 +56,7 @@ vocabulary_categories() {
 // Whether `category` is one of `vocabulary_categories()`.
 [return<bool> effects(none)]
 valid_category([StringView] category) {
-  [StringView] all{textOf(vocabulary_categories())}
-  [i32] total{list_count(all, " ")}
-  for([i32 mut] n{0i32}; n < total; ++n) {
-    if(list_piece(all, " ", n).equals(category)) {
-      return(true)
-    }
-  }
-  return(false)
+  return(list_has(textOf(vocabulary_categories()), " ", category))
 }
 
 // The parts of speech an entry's `pos` may name, separated by spaces (TODO-6555). Keep examples/apps/hsk1_tutor/scripts/check_hsk1_course.py
@@ -77,14 +70,7 @@ part_of_speech_tokens() {
 // Whether `token` is one of `part_of_speech_tokens()`.
 [return<bool> effects(none)]
 valid_part_of_speech([StringView] token) {
-  [StringView] all{textOf(part_of_speech_tokens())}
-  [i32] total{list_count(all, " ")}
-  for([i32 mut] n{0i32}; n < total; ++n) {
-    if(list_piece(all, " ", n).equals(token)) {
-      return(true)
-    }
-  }
-  return(false)
+  return(list_has(textOf(part_of_speech_tokens()), " ", token))
 }
 
 // The name the word page shows for a part-of-speech token; any other token is returned as it is.

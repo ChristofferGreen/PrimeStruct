@@ -4,18 +4,45 @@
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
+import /std/text/string_map/*
+
+// Where the piece of `list` that starts at `start` ends: at the next `cut` at or after `start`, else at the end. The list
+// helpers below walk a list once from piece to piece with it (TODO-6993): `splitPart(cut, n)` scans from the start for
+// every `n`, which made a loop over the pieces quadratic and the startup validation take tens of seconds.
+[i32 effects(none)]
+piece_end([StringView] list, [StringView] cut, [i32] start) {
+  [i32] at{list.indexOfFrom(cut, start)}
+  if(at < 0 || cut.count() == 0) {
+    return(list.count())
+  }
+  return(at)
+}
+
+// Where the piece after the one that ends at `stop` starts (past the separator; one byte on for an empty separator, so a
+// walk always ends).
+[i32 effects(none)]
+piece_next([i32] stop, [StringView] cut) {
+  if(cut.count() == 0) {
+    return(stop + 1)
+  }
+  return(stop + cut.count())
+}
 
 // Whether `word` is one of the non-empty pieces of `list`, split at `separator`.
 [return<bool> effects(none)]
 list_has([StringView] list, [string] separator, [StringView] word) {
   [StringView] whole{list}
   [StringView] cut{textOf(separator)}
-  [i32] pieces{whole.splitCount(cut)}
-  for([i32 mut] n{0i32}; n < pieces; ++n) {
-    [StringView] piece{whole.splitPart(cut, n)}
-    if(piece.count() > 0i32 && piece.equals(word)) {
+  if(word.count() == 0 || !whole.contains(word)) {
+    return(false)
+  }
+  [i32 mut] start{0}
+  while(start <= whole.count()) {
+    [i32] stop{piece_end(whole, cut, start)}
+    if(stop - start == word.count() && whole.slice(start, stop).equals(word)) {
       return(true)
     }
+    start = piece_next(stop, cut)
   }
   return(false)
 }
@@ -31,12 +58,14 @@ closing_punct([StringView] token) {
 list_count([StringView] list, [string] separator) {
   [StringView] whole{list}
   [StringView] cut{textOf(separator)}
-  [i32] pieces{whole.splitCount(cut)}
-  [i32 mut] total{0i32}
-  for([i32 mut] n{0i32}; n < pieces; ++n) {
-    if(whole.splitPart(cut, n).count() > 0i32) {
-      total = total + 1i32
+  [i32 mut] total{0}
+  [i32 mut] start{0}
+  while(start <= whole.count()) {
+    [i32] stop{piece_end(whole, cut, start)}
+    if(stop > start) {
+      total = total + 1
     }
+    start = piece_next(stop, cut)
   }
   return(total)
 }
@@ -46,16 +75,17 @@ list_count([StringView] list, [string] separator) {
 list_piece([StringView] list, [string] separator, [i32] index) {
   [StringView] whole{list}
   [StringView] cut{textOf(separator)}
-  [i32] pieces{whole.splitCount(cut)}
-  [i32 mut] seen{0i32}
-  for([i32 mut] n{0i32}; n < pieces; ++n) {
-    [StringView] piece{whole.splitPart(cut, n)}
-    if(piece.count() > 0i32) {
+  [i32 mut] seen{0}
+  [i32 mut] start{0}
+  while(start <= whole.count()) {
+    [i32] stop{piece_end(whole, cut, start)}
+    if(stop > start) {
       if(seen == index) {
-        return(piece)
+        return(whole.slice(start, stop))
       }
-      seen = seen + 1i32
+      seen = seen + 1
     }
+    start = piece_next(stop, cut)
   }
   return(textOf(""))
 }
@@ -132,14 +162,82 @@ group_words([WordGroup] group) {
   return(group.batches.view().replaceAll(textOf("|"), textOf(" ")))
 }
 
+// Whether `group` lists `word` in one of its batches (words separated by spaces, batches by `|`), read in place.
+[bool effects(none)]
+group_has_word([WordGroup] group, [StringView] word) {
+  [StringView] batches{group.batches.view()}
+  if(word.count() == 0 || !batches.contains(word)) {
+    return(false)
+  }
+  [StringView] cut{textOf("|")}
+  [i32 mut] start{0}
+  while(start <= batches.count()) {
+    [i32] stop{piece_end(batches, cut, start)}
+    if(list_has(batches.slice(start, stop), " ", word)) {
+      return(true)
+    }
+    start = stop + 1
+  }
+  return(false)
+}
+
 // The index of the first group that lists `word`, or -1 when none does.
 [i32 effects(heap_alloc)]
 group_of_word([vector<WordGroup>] groups, [StringView] word) {
   for([i32 mut] n{0}; n < groups.count(); ++n) {
-    [String] words{group_words(groups[n])}
-    if(list_has(words.view(), " ", word)) {
+    if(group_has_word(groups[n], word)) {
       return(n)
     }
   }
   return(-1)
+}
+
+// The vocabulary by word (TODO-6993): the position of each entry (the first, for a word listed twice) and the group that
+// lists it, built once so a rule that looks up every token of every line does not scan the vocabulary and the groups for
+// each one.
+[struct]
+WordIndex() {
+  [StringMap<i32> mut] positions{StringMap<i32>{}}
+  [vector<i32> mut] owners{vector<i32>()}
+
+  // The position of `word` in the vocabulary, or -1 (as `vocab_index`).
+  [i32 effects(none)]
+  position([StringView] word) {
+    return(this.positions.getOr(word, -1))
+  }
+
+  // The first group that lists `word`, or -1 (as `group_of_word`) for a vocabulary word; -1 for any other.
+  [i32 effects(none)]
+  owner([StringView] word) {
+    [i32] at{this.positions.getOr(word, -1)}
+    if(at < 0) {
+      return(-1)
+    }
+    return(this.owners[at])
+  }
+}
+
+// The position of each vocabulary word (the first entry, for a word listed twice), so `getOr(word, -1)` answers what
+// `vocab_index` answers without a scan.
+[StringMap<i32> effects(heap_alloc)]
+vocab_positions([vector<VocabEntry>] vocab) {
+  [StringMap<i32> mut] positions{StringMap<i32>{}}
+  for([i32 mut] n{0}; n < vocab.count(); ++n) {
+    [String] word{vocab[n].hanzi.view().toOwned()}
+    if(!positions.contains(word.view())) {
+      positions.insert(word.view(), n)
+    }
+  }
+  return(positions)
+}
+
+// The index of `vocab` and the groups that list its words.
+[WordIndex effects(heap_alloc)]
+word_index([vector<VocabEntry>] vocab, [vector<WordGroup>] groups) {
+  [WordIndex mut] index{WordIndex{}}
+  index.positions = vocab_positions(vocab)
+  for([i32 mut] n{0}; n < vocab.count(); ++n) {
+    index.owners.push(group_of_word(groups, vocab[n].hanzi.view()))
+  }
+  return(index)
 }

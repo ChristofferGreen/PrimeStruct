@@ -8,13 +8,14 @@ import<"./course_validate_structure.prime">
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
+import /std/text/string_map/*
 
 // Reports each piece of `list` (separated by spaces) that is neither a category nor a vocabulary word, with `detail`.
 [effects(heap_alloc)]
-check_slot_list([vector<VocabEntry>] vocab, [StringView] rule, [string] detail, [StringView] list, [Reference<Problems>] problems) {
+check_slot_list([StringMap<i32>] words, [StringView] rule, [string] detail, [StringView] list, [Reference<Problems>] problems) {
   for([i32 mut] n{0}; n < list_count(list, " "); ++n) {
     [StringView] piece{list_piece(list, " ", n)}
-    if(!valid_category(piece) && vocab_index(vocab, piece) < 0) {
+    if(words.getOr(piece, -1) < 0 && !valid_category(piece)) {
       problems.reportWord("slot", rule, detail, piece)
     }
   }
@@ -23,6 +24,7 @@ check_slot_list([vector<VocabEntry>] vocab, [StringView] rule, [string] detail, 
 // A slot rule names vocabulary words, sets at least one list, and no word has two rules for the same side.
 [effects(heap_alloc)]
 check_slot_rules([vector<SlotRule>] rules, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  [StringMap<i32>] words{vocab_positions(vocab)}
   for([i32 mut] n{0}; n < rules.count(); ++n) {
     [StringView] label{list_piece(rules[n].words.view(), " ", 0)}
     if(list_count(rules[n].words.view(), " ") == 0) {
@@ -36,13 +38,13 @@ check_slot_rules([vector<SlotRule>] rules, [vector<VocabEntry>] vocab, [Referenc
     if(rules[n].phrase.count() > 0 && !rules[n].phrase.view().equalsText("yes") && !rules[n].phrase.view().equalsText("unit")) {
       problems.report("slot", label, "has a phrase value that is not yes or unit")
     }
-    check_slot_list(vocab, label, "the before list has a piece that is no category or vocabulary word:", rules[n].before.view(), problems)
-    check_slot_list(vocab, label, "the beforeNot list has a piece that is no category or vocabulary word:", rules[n].beforeNot.view(), problems)
-    check_slot_list(vocab, label, "the after list has a piece that is no category or vocabulary word:", rules[n].after.view(), problems)
-    check_slot_list(vocab, label, "the afterNot list has a piece that is no category or vocabulary word:", rules[n].afterNot.view(), problems)
+    check_slot_list(words, label, "the before list has a piece that is no category or vocabulary word:", rules[n].before.view(), problems)
+    check_slot_list(words, label, "the beforeNot list has a piece that is no category or vocabulary word:", rules[n].beforeNot.view(), problems)
+    check_slot_list(words, label, "the after list has a piece that is no category or vocabulary word:", rules[n].after.view(), problems)
+    check_slot_list(words, label, "the afterNot list has a piece that is no category or vocabulary word:", rules[n].afterNot.view(), problems)
     for([i32 mut] w{0}; w < list_count(rules[n].words.view(), " "); ++w) {
       [StringView] word{list_piece(rules[n].words.view(), " ", w)}
-      if(vocab_index(vocab, word) < 0) {
+      if(words.getOr(word, -1) < 0) {
         problems.reportWord("slot", label, "names a word that is not in the vocabulary:", word)
       }
       for([i32 mut] m{n + 1}; m < rules.count(); ++m) {

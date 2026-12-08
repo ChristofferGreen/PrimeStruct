@@ -58,14 +58,15 @@ check_contrast_lines([WordGroup] group, [GroupContrast] pair, [Reference<Problem
 // Every contrast pair of every group passes the rules above, and both of its lines the rules of a sentence.
 [effects(heap_alloc)]
 check_group_contrasts([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  [WordIndex] words{word_index(vocab, groups)}
   for([i32 mut] n{0}; n < groups.count(); ++n) {
     [vector<i32>] scope{group_scope(groups, n)}
     for([i32 mut] p{0}; p < groups[n].contrasts.count(); ++p) {
       [GroupContrast] pair{groups[n].contrasts[p]}
       check_contrast_owner(groups, vocab, groups[n], n, pair, p, problems)
       check_contrast_lines(groups[n], pair, problems)
-      check_group_line(groups, vocab, scope, groups[n], pair.a, problems)
-      check_group_line(groups, vocab, scope, groups[n], pair.b, problems)
+      check_group_line(groups, words, scope, groups[n], pair.a, problems)
+      check_group_line(groups, words, scope, groups[n], pair.b, problems)
     }
   }
 }

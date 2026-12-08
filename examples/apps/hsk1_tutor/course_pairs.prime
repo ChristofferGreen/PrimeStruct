@@ -48,12 +48,13 @@ add_pair([StringView] left, [StringView] right, [Reference<String> mut] pairs) {
 [effects(heap_alloc)]
 add_line_pairs([StringView] words, [Reference<String> mut] pairs) {
   [StringView] whole{words}
-  [StringView] cut{textOf(" ")}
-  [i32] total{whole.splitCount(cut)}
   [bool mut] hasPrevious{false}
   [StringView mut] previous{textOf("")}
-  for([i32 mut] n{0}; n < total; ++n) {
-    [StringView] token{whole.splitPart(cut, n)}
+  [i32 mut] start{0}
+  while(start <= whole.count()) {
+    [i32] stop{piece_end(whole, textOf(" "), start)}
+    [StringView] token{whole.slice(start, stop)}
+    start = stop + 1
     if(token.count() > 0) {
       if(token_is_word(token)) {
         if(hasPrevious) {
@@ -74,13 +75,7 @@ item_words_are_sentence([Item] item) {
   if(item.words.count() == 0 || item.answers.count() == 0) {
     return(false)
   }
-  [StringView] whole{item.words.view()}
-  [StringView] cut{textOf(" ")}
-  [String mut] joined{String{}}
-  for([i32 mut] n{0}; n < whole.splitCount(cut); ++n) {
-    [StringView] token{whole.splitPart(cut, n)}
-    joined.appendBytes(token.data, token.count())
-  }
+  [String] joined{item.words.view().replaceAll(textOf(" "), textOf(""))}
   return(list_has(item.answers.view(), "|", joined.view()))
 }
 

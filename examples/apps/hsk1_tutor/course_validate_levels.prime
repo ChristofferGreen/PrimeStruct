@@ -26,9 +26,8 @@ supports_level_four([Item] item) {
 [bool effects(none)]
 skill_requires_modality([vector<Item>] items, [StringView] skill, [string] modality) {
   for([i32 mut] n{0}; n < items.count(); ++n) {
-    [Item] item{items[n]}
-    if(item.skill.view().equals(skill) && item.modality.view().equalsText(modality) &&
-       !item.role.view().equalsText("placement") && !item.role.view().equalsText("remediation")) {
+    if(items[n].skill.view().equals(skill) && items[n].modality.view().equalsText(modality) &&
+       !items[n].role.view().equalsText("placement") && !items[n].role.view().equalsText("remediation")) {
       return(true)
     }
   }
@@ -40,8 +39,7 @@ skill_requires_modality([vector<Item>] items, [StringView] skill, [string] modal
 count_level_four_checks([vector<Item>] items, [StringView] skill, [string] modality) {
   [i32 mut] total{0}
   for([i32 mut] n{0}; n < items.count(); ++n) {
-    [Item] item{items[n]}
-    if(item.skill.view().equals(skill) && item.modality.view().equalsText(modality) && supports_level_four(item)) {
+    if(items[n].skill.view().equals(skill) && items[n].modality.view().equalsText(modality) && supports_level_four(items[n])) {
       total = total + 1
     }
   }

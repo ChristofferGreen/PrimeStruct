@@ -47,11 +47,10 @@ check_withheld_is_not_check([vector<Item>] items, [Item] item, [Reference<Proble
     return()
   }
   for([i32 mut] n{0}; n < items.count(); ++n) {
-    [Item] other{items[n]}
-    if(other.role.view().equalsText("check") && other.skill.view().equals(item.skill.view()) &&
-       other.prompt.view().equals(item.prompt.view()) && other.answers.view().equals(item.answers.view()) &&
-       other.script.view().equals(item.script.view())) {
-      problems.reportWord("item", item.id.view(), "is also a check item, repeating the prompt, answers and script of", other.id.view())
+    if(items[n].role.view().equalsText("check") && items[n].skill.view().equals(item.skill.view()) &&
+       items[n].prompt.view().equals(item.prompt.view()) && items[n].answers.view().equals(item.answers.view()) &&
+       items[n].script.view().equals(item.script.view())) {
+      problems.reportWord("item", item.id.view(), "is also a check item, repeating the prompt, answers and script of", items[n].id.view())
     }
   }
 }

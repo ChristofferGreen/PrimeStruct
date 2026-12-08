@@ -40,6 +40,11 @@ group_scope([vector<WordGroup>] groups, [i32] start) {
 // Whether `token` is only punctuation or spaces.
 [bool effects(heap_alloc)]
 token_is_punctuation([StringView] token) {
+  // A token that starts with a CJK ideograph (lead byte 0xE4 to 0xE9) is a word: answered without decoding it, since
+  // every token of every line comes here (TODO-6993).
+  if(token.count() > 0 && convert<i32>(token.byteAt(0)) >= 228 && convert<i32>(token.byteAt(0)) <= 233) {
+    return(false)
+  }
   [vector<i32>] points{code_points(token)}
   for([i32 mut] n{0}; n < points.count(); ++n) {
     if(!is_punct_cp(points[n]) && !is_space_cp(points[n])) {
@@ -51,13 +56,14 @@ token_is_punctuation([StringView] token) {
 
 // Reports `word` unless it is a vocabulary entry of group `scope` (a group the content may use) or a word `group` borrows.
 [effects(heap_alloc)]
-check_word_in_scope([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
+check_word_in_scope([vector<WordGroup>] groups, [WordIndex] words, [vector<i32>] scope, [WordGroup] group,
                     [StringView] word, [Reference<Problems>] problems) {
-  if(vocab_index(vocab, word) < 0) {
+  [i32] at{words.position(word)}
+  if(at < 0) {
     problems.reportWord("group", group.id.view(), "uses a token that is no vocabulary word, name or punctuation mark:", word)
     return()
   }
-  [i32] owner{group_of_word(groups, word)}
+  [i32] owner{words.owners[at]}
   if(owner < 0) {
     problems.reportWord("group", group.id.view(), "uses a word that is in no group:", word)
     return()
@@ -76,7 +82,7 @@ borrow_limit() {
 // The borrowed words of `group` (TODO-6560): at most `borrow_limit()`, each a vocabulary word of another group that the
 // group does not already require.
 [effects(heap_alloc)]
-check_group_borrows([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
+check_group_borrows([vector<WordGroup>] groups, [WordIndex] words, [vector<i32>] scope, [WordGroup] group,
                     [Reference<Problems>] problems) {
   [i32] total{list_count(group.borrows.view(), " ")}
   if(total > borrow_limit()) {
@@ -84,8 +90,8 @@ check_group_borrows([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vec
   }
   for([i32 mut] n{0}; n < total; ++n) {
     [StringView] word{list_piece(group.borrows.view(), " ", n)}
-    [i32] owner{group_of_word(groups, word)}
-    if(vocab_index(vocab, word) < 0 || owner < 0) {
+    [i32] owner{words.owner(word)}
+    if(words.position(word) < 0 || owner < 0) {
       problems.reportWord("group", group.id.view(), "borrows a word that is in no group:", word)
     } else {
       if(scope[owner] == 1) {
@@ -109,25 +115,31 @@ check_line_borrowed_targets([WordGroup] group, [GroupLine] line, [Reference<Prob
 // A sentence or story line has text and a meaning, its tokens are vocabulary words of the group or the groups it requires
 // (or punctuation, or a `~name:pinyin` name token), and the tokens joined without the `~` marks and the pinyin are the text.
 [effects(heap_alloc)]
-check_group_line([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
+check_group_line([vector<WordGroup>] groups, [WordIndex] words, [vector<i32>] scope, [WordGroup] group,
                  [GroupLine] line, [Reference<Problems>] problems) {
   if(line.text.count() == 0 || line.meaning.count() == 0) {
     problems.reportWord("group", group.id.view(), "has a line without text or meaning:", line.text.view())
     return()
   }
   [String mut] joined{String{}}
-  for([i32 mut] n{0}; n < list_count(line.words.view(), " "); ++n) {
-    [StringView] token{list_piece(line.words.view(), " ", n)}
-    if(token.startsWith(textOf("~"))) {
+  // One walk over the tokens (every line of every group comes here, so no `list_piece` per token).
+  [StringView] all{line.words.view()}
+  [i32 mut] start{0}
+  while(start <= all.count()) {
+    [i32] stop{piece_end(all, textOf(" "), start)}
+    [StringView] token{all.slice(start, stop)}
+    start = stop + 1
+    if(token.count() > 0 && token.startsWith(textOf("~"))) {
       [StringView] name{list_piece(token.slice(1, token.count()), ":", 0)}
       joined.appendBytes(name.data, name.count())
       if(list_count(token.slice(1, token.count()), ":") != 2 || list_piece(token.slice(1, token.count()), ":", 1).count() == 0) {
         problems.reportWord("group", group.id.view(), "has a name token without pinyin (write ~name:pinyin):", token)
       }
-    } else {
+    }
+    if(token.count() > 0 && !token.startsWith(textOf("~"))) {
       joined.appendBytes(token.data, token.count())
       if(!token_is_punctuation(token)) {
-        check_word_in_scope(groups, vocab, scope, group, token, problems)
+        check_word_in_scope(groups, words, scope, group, token, problems)
       }
     }
   }
@@ -138,14 +150,14 @@ check_group_line([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector
 
 // The speaker of a story line (TODO-6948) is empty, a name token `~name:pinyin` or a vocabulary word the group may use.
 [effects(heap_alloc)]
-check_line_speaker([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
+check_line_speaker([vector<WordGroup>] groups, [WordIndex] words, [vector<i32>] scope, [WordGroup] group,
                    [GroupLine] line, [Reference<Problems>] problems) {
   [StringView] speaker{line.speaker.view()}
   if(speaker.count() == 0) {
     return()
   }
   if(!speaker.startsWith(textOf("~"))) {
-    check_word_in_scope(groups, vocab, scope, group, speaker, problems)
+    check_word_in_scope(groups, words, scope, group, speaker, problems)
     return()
   }
   [StringView] name{speaker.slice(1, speaker.count())}
@@ -178,13 +190,13 @@ characters_covered([StringView] text, [StringView] words) {
 // The text of a story line without its closing punctuation mark (the last token, when it is neither a vocabulary word nor a
 // name).
 [StringView effects(none)]
-line_core([vector<VocabEntry>] vocab, [GroupLine] line) {
+line_core([WordIndex] words, [GroupLine] line) {
   [i32] tokens{list_count(line.words.view(), " ")}
   if(tokens == 0) {
     return(line.text.view())
   }
   [StringView] last{list_piece(line.words.view(), " ", tokens - 1)}
-  if(vocab_index(vocab, last) < 0 && !last.startsWith("~") && line.text.count() > last.count()) {
+  if(words.position(last) < 0 && !last.startsWith("~") && line.text.count() > last.count()) {
     return(line.text.view().slice(0, line.text.count() - last.count()))
   }
   return(line.text.view())
@@ -193,10 +205,10 @@ line_core([vector<VocabEntry>] vocab, [GroupLine] line) {
 // A question may not hand over its answer: a typed question's answer is not written in the story, and a choice question's
 // prompt does not quote a line of the story (examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md section 2).
 [effects(heap_alloc)]
-check_question_copies_story([vector<VocabEntry>] vocab, [WordGroup] group, [GroupQuestion] question,
+check_question_copies_story([WordIndex] words, [WordGroup] group, [GroupQuestion] question,
                             [Reference<Problems>] problems) {
   for([i32 mut] s{0}; s < group.story.count(); ++s) {
-    [StringView] core{line_core(vocab, group.story[s])}
+    [StringView] core{line_core(words, group.story[s])}
     if(core.count() > 0 && question.kind.view().equalsText("typed")) {
       for([i32 mut] v{0}; v < list_count(question.answers.view(), "|"); ++v) {
         if(list_piece(question.answers.view(), "|", v).equals(core)) {
@@ -213,7 +225,7 @@ check_question_copies_story([vector<VocabEntry>] vocab, [WordGroup] group, [Grou
 // A question has a prompt and answers, a kind with the options it needs, and the Chinese words it lists are in scope, are
 // used by its text, and cover every Chinese character of its text.
 [effects(heap_alloc)]
-check_group_question([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
+check_group_question([vector<WordGroup>] groups, [WordIndex] words, [vector<i32>] scope, [WordGroup] group,
                      [GroupQuestion] question, [Reference<Problems>] problems) {
   [bool] choice{question.kind.view().equalsText("choice")}
   if(!choice && !question.kind.view().equalsText("typed")) {
@@ -222,7 +234,7 @@ check_group_question([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [ve
   if(question.prompt.count() == 0 || question.answers.count() == 0) {
     problems.reportWord("group", group.id.view(), "has a question without prompt or answers:", question.id.view())
   }
-  check_question_copies_story(vocab, group, question, problems)
+  check_question_copies_story(words, group, question, problems)
   if(question.why.count() == 0) {
     problems.reportWord("group", group.id.view(), "has a question without a why:", question.id.view())
   }
@@ -243,7 +255,7 @@ check_group_question([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [ve
   text.appendString(question.answers)
   for([i32 mut] n{0}; n < list_count(question.words.view(), " "); ++n) {
     [StringView] word{list_piece(question.words.view(), " ", n)}
-    check_word_in_scope(groups, vocab, scope, group, word, problems)
+    check_word_in_scope(groups, words, scope, group, word, problems)
     if(!text.view().contains(word)) {
       problems.reportWord("group", group.id.view(), "lists a question word its text does not use:", word)
     }
@@ -256,20 +268,21 @@ check_group_question([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [ve
 // The sentences, story lines and questions of every group stay inside the vocabulary the group may use.
 [effects(heap_alloc)]
 check_group_content([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  [WordIndex] words{word_index(vocab, groups)}
   for([i32 mut] n{0}; n < groups.count(); ++n) {
     [vector<i32>] scope{group_scope(groups, n)}
-    check_group_borrows(groups, vocab, scope, groups[n], problems)
+    check_group_borrows(groups, words, scope, groups[n], problems)
     for([i32 mut] s{0}; s < groups[n].sentences.count(); ++s) {
-      check_group_line(groups, vocab, scope, groups[n], groups[n].sentences[s], problems)
+      check_group_line(groups, words, scope, groups[n], groups[n].sentences[s], problems)
       check_line_borrowed_targets(groups[n], groups[n].sentences[s], problems)
     }
     for([i32 mut] s{0}; s < groups[n].story.count(); ++s) {
-      check_group_line(groups, vocab, scope, groups[n], groups[n].story[s], problems)
-      check_line_speaker(groups, vocab, scope, groups[n], groups[n].story[s], problems)
+      check_group_line(groups, words, scope, groups[n], groups[n].story[s], problems)
+      check_line_speaker(groups, words, scope, groups[n], groups[n].story[s], problems)
       check_line_borrowed_targets(groups[n], groups[n].story[s], problems)
     }
     for([i32 mut] q{0}; q < groups[n].questions.count(); ++q) {
-      check_group_question(groups, vocab, scope, groups[n], groups[n].questions[q], problems)
+      check_group_question(groups, words, scope, groups[n], groups[n].questions[q], problems)
     }
   }
 }

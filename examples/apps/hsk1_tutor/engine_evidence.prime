@@ -35,32 +35,12 @@ schedule_review([Reference<Learner> mut] learner, [i32] skill, [i64] day, [i32] 
 
 [i32 effects(none)]
 list_count_text([StringView] list) {
-  [StringView] cut{textOf(" ")}
-  [i32] pieces{list.splitCount(cut)}
-  [i32 mut] total{0}
-  for([i32 mut] n{0}; n < pieces; ++n) {
-    if(list.splitPart(cut, n).count() > 0) {
-      total = total + 1
-    }
-  }
-  return(total)
+  return(list_count(list, " "))
 }
 
 [StringView effects(none)]
 list_piece_text([StringView] list, [i32] index) {
-  [StringView] cut{textOf(" ")}
-  [i32] pieces{list.splitCount(cut)}
-  [i32 mut] seen{0}
-  for([i32 mut] n{0}; n < pieces; ++n) {
-    [StringView] piece{list.splitPart(cut, n)}
-    if(piece.count() > 0) {
-      if(seen == index) {
-        return(piece)
-      }
-      seen = seen + 1
-    }
-  }
-  return(textOf(""))
+  return(list_piece(list, " ", index))
 }
 
 // A new learner record: every skill Not assessed at level 0, with the modalities its items need.
