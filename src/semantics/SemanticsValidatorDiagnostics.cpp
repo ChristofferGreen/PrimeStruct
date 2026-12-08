@@ -102,6 +102,12 @@ bool SemanticDiagnostics::failExprDiagnostic(const Expr &expr, std::string messa
              !isExplicitStdNamespacedVectorHelperCall(expr, "capacity")) {
     message = hasNamedArguments(expr.argNames()) ? "named arguments not supported for builtin calls"
                                                  : "argument count mismatch for builtin capacity";
+  } else if (message ==
+                 "unknown call target: " + canonicalVectorCompatibilityHelperPathOrFallback("at") ||
+             message == "unknown call target: " +
+                            canonicalVectorCompatibilityHelperPathOrFallback("at_unsafe")) {
+    // The element read of a builtin `vector<T>` is a stdlib helper, for a local and a parameter alike.
+    message += " (indexing a vector needs import /std/collections/*)";
   }
   // A failure the validator already dropped (an inference that failed, cleared `error_` and went another way) leaves
   // the spans its scopes captured. The primary span is only set when none is set, so a new failure, which starts

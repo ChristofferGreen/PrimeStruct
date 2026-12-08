@@ -10225,7 +10225,7 @@ Total: 12245 test cases across 718 files.
 - zero-arg struct call allows Create to fill missing fields
 - zero-arg struct call rejects missing Create fields
 
-## semantics/calls_and_flow (1661 tests, 51 files)
+## semantics/calls_and_flow (1662 tests, 51 files)
 
 ### test_semantics_calls_and_flow_access.cpp
 
@@ -11740,6 +11740,7 @@ Total: 12245 test cases across 718 files.
 - range for rejects an element type that is not the collection's
 - range for compares the element type with stdlib vector and String elements
 - range for checks a generic element type after substitution
+- indexing a vector parameter or local needs the collections import alike
 
 ### test_semantics_calls_and_flow_control_misc.cpp
 

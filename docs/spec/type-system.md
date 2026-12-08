@@ -252,6 +252,10 @@ re-defining it piecemeal.
   in block form; the statement's result is dropped like that of any other
   user function (it is not destroyed as a fresh builtin vector unless the
   function returns `vector<T>`).
+- **Element reads of a builtin `vector<T>`:** `items[i]`, `at` and `at_unsafe` on a `vector<T>` call the helpers of
+  `/std/collections/vector`, for a local and a parameter alike, so the file needs `import /std/collections/*`
+  (or `/std/collections/vector/*`). Without it the read is `unknown call target: /std/collections/vector/at
+  (indexing a vector needs import /std/collections/*)`.
 - **Rooted same-path shadows (vector and map, symmetric):** an explicit user
   definition at a rooted same-path helper is an intentional override for the
   matching bare call on that receiver family, not a retiring alias. Bare

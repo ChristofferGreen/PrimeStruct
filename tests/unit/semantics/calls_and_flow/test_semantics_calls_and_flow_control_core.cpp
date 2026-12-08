@@ -615,4 +615,42 @@ TEST_CASE("range for checks a generic element type after substitution") {
         std::string::npos);
 }
 
+TEST_CASE("indexing a vector parameter or local needs the collections import alike") {
+  const std::string body = "first_over([vector<i32>] items, [i32] limit) {\n"
+                           "  for([i32 mut] i{0}; i < items.count(); ++i) {\n"
+                           "    [i32] item{items[i]}\n"
+                           "    if(item > limit) {\n      return(item)\n    }\n"
+                           "  }\n  return(-1)\n}\n\n"
+                           "[effects(heap_alloc, io_out, io_err)]\nmain() {\n"
+                           "  [vector<i32> mut] xs{vector<i32>(1, 2, 3, 4)}\n"
+                           "  print_line(first_over(xs, 2))\n"
+                           "  print_line(xs[1])\n}\n";
+  const auto validate = [](const std::string &source, std::string &error, int *line) {
+    primec::CompilePipelineDiagnosticInfo diagnostics;
+    const bool ok = validateProgramThroughCompilePipeline(
+        source, "/main", {"io_out", "io_err"}, {"io_out", "io_err"}, error, &diagnostics);
+    if (line != nullptr) {
+      *line = diagnostics.primarySpan.line;
+    }
+    return ok;
+  };
+  const std::string hint =
+      "unknown call target: /std/collections/vector/at (indexing a vector needs "
+      "import /std/collections/*)";
+  std::string error;
+  CHECK_MESSAGE(validate("import /std/collections/*\n\n" + body, error, nullptr), error);
+  error.clear();
+  int line = 0;
+  CHECK_FALSE(validate(body, error, &line));
+  CHECK(error.find(hint) != std::string::npos);
+  CHECK(line == 3);
+  const std::string localOnly = "[effects(heap_alloc, io_out, io_err)]\nmain() {\n"
+                                "  [vector<i32> mut] xs{vector<i32>(1, 2, 3, 4)}\n"
+                                "  [i32] i{1}\n  print_line(xs[i])\n}\n";
+  error.clear();
+  CHECK_FALSE(validate(localOnly, error, &line));
+  CHECK(error.find(hint) != std::string::npos);
+  CHECK(line == 5);
+}
+
 TEST_SUITE_END();

@@ -149,7 +149,6 @@ of sync with them.
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-7043 | Assigning a `string` to a `String` field is a type mismatch | ready | string-literal-locals |
-| TODO-7024 | Indexing a `vector<T>` parameter needs `import /std/collections/*` where a local does not | ready | vector-parameter-at |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-6435 | A vector element can be borrowed without copying it (`[Reference<Item>] item{...}`) | ready | element-references |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -785,20 +784,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a program-matrix case pins the field assignment; full release gate green
   - stop_rule: field assignments as expected-type sites; no new conversion.
   - repro: `import /std/text/*  [struct] Holder() { [String mut] text{String{}} }  [effects(heap_alloc, io_out)] main() { [Holder mut] h{Holder{}}  h.text = "abcd"  print_line(h.text.count()) }`: `assign value type mismatch: expected /std/text/String, got string`.
-
-- [~] TODO-7024: Indexing a `vector<T>` parameter needs `import /std/collections/*` where a local does not
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Language surface (docs/spec/host-and-core-library.md)
-  - parallel_track: vector-parameter-at
-  - scope: `items[i]` on a `[vector<i32>] items` parameter fails with `unknown call target: /std/collections/vector/at` unless the file imports `/std/collections/*`, while the same read of a `vector<i32>` local in `main` compiles without the import. Either both need the import (with a diagnostic that names it) or neither does. Found while writing the range-`for` tests (TODO-6430).
-  - acceptance:
-    - the repro compiles and prints 3 on the VM, or fails with a diagnostic that names the missing import, the same way for locals and parameters
-    - a semantics test pins the parameter and the local; full release gate green
-  - stop_rule: builtin `vector<T>` element reads; no change to the lazy import scan beyond what this needs.
-  - repro: `first_over([vector<i32>] items, [i32] limit) { for([i32 mut] i{0}; i < items.count(); ++i) { [i32] item{items[i]} if(item > limit) { return(item) } } return(-1) }  [effects(heap_alloc, io_out)] main() { [vector<i32> mut] xs{vector<i32>(1, 2, 3, 4)} print_line(first_over(xs, 2)) }`: PSC1005 at `items[i]`.
 
 - [ ] TODO-5821: The first toolbar of a launch does not hold up the first frame
   - owner: human
