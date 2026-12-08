@@ -9,6 +9,7 @@
 #include "primec/support/ProcessRunner.h"
 #include "primec/support/TempPaths.h"
 #include "primec/runtime/Vm.h"
+#include "primec/runtime/VmOsHost.h"
 #include "primec/backend/WasmEmitter.h"
 
 #include <array>
@@ -169,7 +170,7 @@ public:
     vm.setSyncRecordPath(options.vmRecordSyncPath);
     vm.setSyncReplayPath(options.vmReplaySyncPath);
     uint64_t vmResult = 0;
-    if (!vm.execute(module, vmResult, error, args)) {
+    if (!vm.execute(module, vmResult, error, args, vmOsHostFunctions())) {
       return false;
     }
     result.exitCode = static_cast<int>(static_cast<int32_t>(vmResult));

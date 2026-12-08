@@ -2,6 +2,7 @@ set(PRIMESTRUCT_RUNTIME_SOURCES
   Vm.cpp
   VmNativeJitHost.cpp
   VmHost.cpp
+  VmOsHost.cpp
   VmDebugHelpers.cpp
   VmDebugSession.cpp
   VmDebugSessionInstruction.cpp

@@ -10,6 +10,7 @@
 #include "primec/support/Options.h"
 #include "primec/support/OptionsParser.h"
 #include "primec/runtime/Vm.h"
+#include "primec/runtime/VmOsHost.h"
 #include "primec/runtime/VmDebugDap.h"
 #include "primec/runtime/VmStateSnapshot.h"
 #include "../runtime/VmDebugDapProtocol.h"
@@ -395,7 +396,7 @@ static int runDebugTrace(const primec::Options &options,
   std::string error;
   primec::VmDebugSession debugSession;
   debugSession.setScheduleSeed(options.vmScheduleSeed);
-  if (!debugSession.start(ir, error, args)) {
+  if (!debugSession.start(ir, error, args, primec::vmOsHostFunctions())) {
     return emitVmRuntimeFailure(options, vmDiagnostics, error);
   }
 
@@ -516,7 +517,7 @@ static int runDebugJson(const primec::Options &options,
   std::string error;
   primec::VmDebugSession debugSession;
   debugSession.setScheduleSeed(options.vmScheduleSeed);
-  if (!debugSession.start(ir, error, args)) {
+  if (!debugSession.start(ir, error, args, primec::vmOsHostFunctions())) {
     return emitVmRuntimeFailure(options, vmDiagnostics, error);
   }
 
@@ -691,7 +692,7 @@ static int repeatVmRun(const primec::Options &options,
     uint64_t result = 0;
     std::string error;
     int exitCode = 0;
-    if (!vm.execute(ir, result, error, args)) {
+    if (!vm.execute(ir, result, error, args, primec::vmOsHostFunctions())) {
       exitCode = emitVmRuntimeFailure(options, vmDiagnostics, error);
     } else {
       exitCode = static_cast<int>(static_cast<int32_t>(result));
@@ -801,7 +802,7 @@ int main(int argc, char **argv) {
   }
 
   int firstExit = 0;
-  if (!vm.execute(ir, result, error, args)) {
+  if (!vm.execute(ir, result, error, args, primec::vmOsHostFunctions())) {
     firstExit = emitVmRuntimeFailure(options, vmDiagnostics, error);
   } else {
     firstExit = static_cast<int>(static_cast<int32_t>(result));
