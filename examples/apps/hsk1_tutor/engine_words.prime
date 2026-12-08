@@ -476,6 +476,7 @@ word_finish([Reference<Learner> mut] learner, [Course] course, [i32] outcome, [S
   [i32] pos{word_track_pos(learner, entry.hanzi.view(), direction)}
   [bool] sameDay{pos >= 0 && !fsrs_is_new(learner.words[pos].card) && learner.words[pos].card.lastDay == day}
   [i64] days{word_record_helped(learner, entry.hanzi.view(), direction, outcome, help, day)}
+  words_add(learner.sessionWords, entry.hanzi.view())
   close_question(learner)
   // The check of a word group batch moves on when its question is graded.
   group_check_answered(learner, course, index, direction)

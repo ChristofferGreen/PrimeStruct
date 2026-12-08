@@ -18,7 +18,7 @@ Every page belongs to one of four places, and the menu names those places:
 | --- | --- | --- |
 | **Path** (`/`) | Where am I, what is next? | the map, group pages, the Sounds guide (`/start/pinyin`), stories reached from a stop, region gates |
 | **Practice** (`/tutor`) | Let me just study | the tutor session (due reviews first, then the current stop's next step), placement when it has not run |
-| **Words** (`/words`) | Look something up | word list with the Ask search box on top, word pages, a Stories tab (`/stories`) |
+| **Words** (`/words`) | Look something up | word list with one search and status filters, word pages, a Stories tab (`/stories`) |
 | **Progress** (`/progress`) | How am I doing? | Skill Map, Assessment (the HSK-style check), practice history |
 
 Everything else goes in a **More** menu at the end (a `<details>` dropdown, no script): Sounds guide, Flagged items,
@@ -49,14 +49,17 @@ returns to the map with the new dot filled.
 
 ## The Words page and the Progress page (done)
 
-- **Words** (`/words`) carries the Ask search box on top (a GET form to `/ask`, it records nothing) and a Words / Stories
-  switch: two links in a `<nav class="switch">`, the current one `aria-current="page"`, no script. `/stories` shows the
-  same switch and lights Words. The page's own search (by Hanzi, pinyin, meaning or topic) stays under it with its own
-  field id (`wq`), so the two boxes never share an id.
-- **Progress** (`/progress`) is one page, in this order: the Assessment entry (an attempt in progress, the last result in
-  one line with links to the result and the unlock rules, or whether the assessment is open or locked), the Skill Map
-  (mastery target, the branches, the selected skill's detail, the word groups, the coverage figures; unchanged from the
-  old page) and the practice history (the same list the Save and restore page shows). `/assessment` still lights Progress.
+- **Words** (`/words`) has a Words / Stories switch: two links in a `<nav class="switch">`, the current one
+  `aria-current="page"`, no script. `/stories` shows the same switch and lights Words. Since TODO-6959 the page has one
+  search (by Hanzi, pinyin, meaning or topic, field id `wq`) with the status filters All / Due / Learning / Mastered /
+  Unseen as buttons of the same GET form (`?status=`); a search that finds no word offers to send the text to `/ask` as a
+  quick question. Each Hanzi links to its word page, and below 720 px the rows are stacked cards.
+- **Progress** (`/progress`) is one page, in this order: the learner's figures (skills at the target, words met, reviews
+  due) and the words mastered / being learned / not asked yet (each a link to the filtered Words list), the Assessment
+  entry (an attempt in progress, the last result in one line with links to the result and the unlock rules, or whether
+  the assessment is open or locked), the Skill Map (mastery target, the branches, the selected skill's detail, the word
+  groups) and the practice history (the same list the Save and restore page shows). How much of the syllabus the course's
+  items cover is author-facing and lives on `/coverage`. `/assessment` still lights Progress.
 
 ## The Practice badge on every page
 

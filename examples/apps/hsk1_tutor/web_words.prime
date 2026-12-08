@@ -1,6 +1,7 @@
 // The Words page (TODO-6447): every vocabulary entry with its pinyin and meaning, the status of its two review tracks
 // (recognition: Hanzi to meaning; recall: meaning to Hanzi) and a link that practises it now. The search is a plain GET form
-// (`?q=`), so it works without the script. Built from the course and the learner; it changes neither.
+// (`?q=`, with the status filters All / Due / Learning / Mastered / Unseen as buttons of the same form, `?status=`), so it
+// works without the script; each Hanzi links to its word page. Built from the course and the learner; it changes neither.
 
 import<"./web_pages.prime">
 import<"./engine_lookup.prime">
@@ -68,6 +69,7 @@ word_search_rank([VocabEntry] entry, [StringView] query, [bool] hanzi, [StringVi
 write_track_cell([/std/html/Writer mut] page, [Learner] learner, [StringView] hanzi, [i32] direction, [i64] day) {
   [String] status{word_status_text(learner, hanzi, direction, day)}
   open_tag(page, "td", "")
+  page.attribute("data-label", word_header(3 + direction))
   [bool] due{status.view().startsWith("Due") || status.view().contains("review due")}
   [String mut] tone{stringFrom("tag")}
   if(track_mastered(learner, hanzi, direction)) {
@@ -84,15 +86,27 @@ write_track_cell([/std/html/Writer mut] page, [Learner] learner, [StringView] ha
 write_word_row([/std/html/Writer mut] page, [Learner] learner, [VocabEntry] entry, [i32] index, [i64] day) {
   open_tag(page, "tr", "")
   open_tag(page, "td", "hanzi")
+  page.attribute("data-label", word_header(0))
+  [String mut] wordHref{stringFrom("/word?w=")}
+  wordHref.appendString(number_string(index))
+  open_tag(page, "a", "")
+  page.attribute("href", wordHref.view())
   page.attribute("lang", "zh-Hans")
   page.text(entry.hanzi.view())
+  page.endElement("a")
   page.endElement("td")
-  text_tag(page, "td", "", entry.pinyin.view())
-  text_tag(page, "td", "", entry.gloss.view())
+  open_tag(page, "td", "")
+  page.attribute("data-label", word_header(1))
+  page.text(entry.pinyin.view())
+  page.endElement("td")
+  open_tag(page, "td", "")
+  page.attribute("data-label", word_header(2))
+  page.text(entry.gloss.view())
+  page.endElement("td")
   write_track_cell(page, learner, entry.hanzi.view(), 0, day)
   write_track_cell(page, learner, entry.hanzi.view(), 1, day)
   write_track_cell(page, learner, entry.hanzi.view(), 2, day)
-  open_tag(page, "td", "")
+  open_tag(page, "td", "actions")
   [String mut] href{stringFrom("/tutor?word=")}
   href.appendString(number_string(index))
   [String mut] label{stringFrom("Practise ")}
@@ -184,15 +198,140 @@ write_group_browser([/std/html/Writer mut] page, [Course] course, [i32] chosen) 
   page.endElement("details")
 }
 
+// Whether any review track of the word is due on `day`.
+[bool effects(heap_alloc)]
+word_any_due([Learner] learner, [StringView] hanzi, [i64] day) {
+  for([i32 mut] direction{0}; direction < 3; ++direction) {
+    [i32] pos{word_track_pos(learner, hanzi, direction)}
+    if(pos >= 0 && learner.words[pos].dueDay <= day) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether the word passes the status filter of the Words page (TODO-6959): "due" (a track due today), "learning" (asked, not
+// mastered in all three tracks), "mastered" or "unseen" (never asked); anything else lets every word through.
+[bool effects(heap_alloc)]
+word_status_match([Learner] learner, [StringView] hanzi, [StringView] status, [i64] day) {
+  if(status.equalsText("due")) {
+    return(word_any_due(learner, hanzi, day))
+  }
+  if(status.equalsText("learning")) {
+    return(word_seen(learner, hanzi) && !word_mastered(learner, hanzi))
+  }
+  if(status.equalsText("mastered")) {
+    return(word_mastered(learner, hanzi))
+  }
+  if(status.equalsText("unseen")) {
+    return(!word_seen(learner, hanzi))
+  }
+  return(true)
+}
+
+// The status filters, in order: the value sent as `status` and the label of its button.
+[string effects(none)]
+word_filter_value([i32] n) {
+  if(n == 1) {
+    return("due")
+  }
+  if(n == 2) {
+    return("learning")
+  }
+  if(n == 3) {
+    return("mastered")
+  }
+  if(n == 4) {
+    return("unseen")
+  }
+  return("")
+}
+
+[string effects(none)]
+word_filter_label([i32] n) {
+  if(n == 1) {
+    return("Due")
+  }
+  if(n == 2) {
+    return("Learning")
+  }
+  if(n == 3) {
+    return("Mastered")
+  }
+  if(n == 4) {
+    return("Unseen")
+  }
+  return("All")
+}
+
+// The one search of the Words page: the query field and the status filters as buttons of the same GET form, so a filter keeps
+// the query and the group and the page works without the script.
+[effects(heap_alloc)]
+write_words_search([/std/html/Writer mut] page, [StringView] query, [StringView] status, [StringView] groupId, [bool] grouped) {
+  page.beginForm("get", "/words")
+  page.attribute("class", "search")
+  page.attribute("role", "search")
+  open_tag(page, "label", "")
+  page.attribute("for", "wq")
+  page.text("Search words by Hanzi, pinyin, meaning or topic")
+  page.endElement("label")
+  page.voidElement("input")
+  page.attribute("type", "search")
+  page.attribute("id", "wq")
+  page.attribute("name", "q")
+  page.attribute("value", query)
+  page.attribute("lang", "zh-Hans")
+  page.attribute("autocomplete", "off")
+  if(grouped) {
+    page.input("hidden", "group", groupId)
+  }
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("name", "status")
+  page.attribute("value", status)
+  page.text("Search")
+  page.endElement("button")
+  open_tag(page, "div", "pills")
+  page.attribute("role", "group")
+  page.attribute("aria-label", "Show words")
+  for([i32 mut] n{0}; n < 5; ++n) {
+    page.beginElement("button")
+    page.attribute("type", "submit")
+    page.attribute("name", "status")
+    page.attribute("value", word_filter_value(n))
+    page.attribute("aria-pressed", if(status.equalsText(word_filter_value(n)), then() { "true" }, else() { "false" }))
+    page.text(word_filter_label(n))
+    page.endElement("button")
+  }
+  page.endElement("div")
+  page.endForm()
+}
+
+// When a search finds no word: the same text as a quick question (a GET form to /ask, which records nothing).
+[effects(heap_alloc)]
+write_ask_instead([/std/html/Writer mut] page, [StringView] query) {
+  page.beginForm("get", "/ask")
+  page.attribute("class", "row")
+  page.input("hidden", "q", query)
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn")
+  page.text("Ask it as a quick question")
+  page.endElement("button")
+  page.endForm()
+}
+
 // The Words page: every entry that matches `query` (all of them when it is empty).
 [String effects(heap_alloc)]
 words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
-  return(words_group_page(course, learner, day, query, ""))
+  return(words_group_page(course, learner, day, query, "", ""))
 }
 
-// The Words page of one word group (`groupId`, empty or unknown for all words): its words in teaching order, still searchable.
+// The Words page of one word group (`groupId`, empty or unknown for all words): its words in teaching order, still searchable
+// and filtered by `status` (word_status_match). Below 720 px the table's rows become stacked cards (the stylesheet, with each
+// cell's `data-label`).
 [String effects(heap_alloc)]
-words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] query, [StringView] groupId) {
+words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] query, [StringView] groupId, [StringView] status) {
   [i32] chosen{group_index(course.groups, groupId)}
   [/std/html/Writer mut] page{/std/html/Writer{}}
   layout_begin(page, "Words", Place.words, due_count(learner, day), true)
@@ -202,10 +341,6 @@ words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] que
   link_tag(page, "/tutor", "btn", "Open the Tutor")
   page.endElement("div")
   write_words_switch(page, 0)
-  open_tag(page, "section", "card")
-  page.attribute("aria-label", "Ask a quick question")
-  write_ask_form(page, "", "Ask a quick question")
-  page.endElement("section")
   text_tag(page, "p", "muted", "Every word has three review tracks, recognition (Hanzi to meaning), recall (meaning to Hanzi) and use (the word in a sentence), each scheduled on its own. The use track starts with the first sentence answer after recall. A track is mastered after two passes on later days; a pass on the same day does not count. The Tutor mixes one word review into every third question.")
   [i32 mut] asked{0}
   [i32 mut] mastered{0}
@@ -229,32 +364,14 @@ words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] que
   write_group_browser(page, course, chosen)
   open_tag(page, "section", "card")
   page.attribute("aria-label", "Vocabulary")
-  page.beginForm("get", "/words")
-  page.attribute("class", "search")
-  page.attribute("role", "search")
-  open_tag(page, "label", "")
-  page.attribute("for", "wq")
-  page.text("Search by Hanzi, pinyin, meaning or topic")
-  page.endElement("label")
-  page.voidElement("input")
-  page.attribute("type", "search")
-  page.attribute("id", "wq")
-  page.attribute("name", "q")
-  page.attribute("value", query)
-  page.attribute("lang", "zh-Hans")
-  page.attribute("autocomplete", "off")
-  if(chosen >= 0) {
-    page.input("hidden", "group", groupId)
-  }
-  page.button("Search")
-  page.endForm()
+  write_words_search(page, query, status, groupId, chosen >= 0)
   [StringView] wanted{trim_spaces(query)}
   [bool] hanzi{has_hanzi(wanted)}
   [String] fold{fold_for_search(wanted, false)}
   [String] compact{fold_for_search(wanted, true)}
   [i32 mut] shown{0}
   open_tag(page, "div", "tablewrap")
-  open_tag(page, "table", "inventory")
+  open_tag(page, "table", "inventory words")
   page.beginElement("thead")
   page.beginElement("tr")
   for([i32 mut] h{0}; h < 7; ++h) {
@@ -286,7 +403,7 @@ words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] que
     for([i32 mut] k{0}; k < order.count(); ++k) {
       [i32] n{order[k]}
       [i32] rank{if(wanted.count() == 0, then() { 1 }, else() { word_search_rank(course.vocabulary[n], wanted, hanzi, fold.view(), compact.view()) })}
-      if(rank == pass) {
+      if(rank == pass && word_status_match(learner, course.vocabulary[n].hanzi.view(), status, day)) {
         write_word_row(page, learner, course.vocabulary[n], n, day)
         shown = shown + 1
       }
@@ -300,7 +417,7 @@ words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] que
   count.append(" of ")
   count.appendString(number_string(course.vocabulary.count()))
   count.append(" words")
-  if(wanted.count() > 0) {
+  if(wanted.count() > 0 || word_filter_index(status) > 0) {
     count.append(" match")
   }
   if(chosen >= 0) {
@@ -312,7 +429,21 @@ words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] que
   page.attribute("role", "status")
   page.text(count.view())
   page.endElement("p")
+  if(shown == 0 && wanted.count() > 0) {
+    write_ask_instead(page, wanted)
+  }
   page.endElement("section")
   layout_end(page)
   return(page.out)
+}
+
+// The position of `status` among the filters, 0 (All) for an unknown value.
+[i32 effects(none)]
+word_filter_index([StringView] status) {
+  for([i32 mut] n{1}; n < 5; ++n) {
+    if(status.equalsText(word_filter_value(n))) {
+      return(n)
+    }
+  }
+  return(0)
 }

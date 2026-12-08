@@ -25,7 +25,7 @@
 //   POST /gate/start region=ID  /gate/answer /gate/dont-know   the check (no feedback until the last question); passing opens the next region
 //   GET  /start/pinyin      the first-step guide to pinyin, tones and typing (?next=placement or beginning picks where Done goes)
 //   POST /start/pinyin/check  grades one of its three warm-up questions (not recorded)   POST /start/pinyin/seen  marks the guide seen or skipped
-//   GET  /words             every vocabulary entry with its recognition and recall status (?q=); /tutor?word=N practises one
+//   GET  /words             every vocabulary entry with its recognition and recall status (?q=, ?status=due|learning|mastered|unseen); /tutor?word=N practises one
 //   GET  /characters        the course characters grouped by shared parts and the part drill (?drill=K&n=N&pick=C, never recorded)
 //   GET  /stories           the word groups that have a story    GET /story?group=ID  one story: every word a button, then its questions
 //   POST /story/lookup      a tap (group, tap="line-position"): scores the lookup, redirects back with its popover open (&open=)
@@ -88,8 +88,6 @@ HskApp() {
   [Course mut] course{Course{}}
   [String mut] dataDir{stringFrom("state")}
   [String mut] courseDir{stringFrom("examples/apps/hsk1_tutor/course")}
-  [i32 mut] wordsPractised{0}
-  [i32 mut] wordsTotal{0}
 }
 
 [String effects(heap_alloc)]
@@ -268,8 +266,10 @@ serve_style([Reference<Response>] response) {
 }
 
 // The page after an answer: when the answer closed its question, the next question follows the feedback in the same page.
+// The answer is counted in the session tally for the end page.
 [String effects(heap_alloc)]
 tutor_view_after([Course] course, [Reference<Learner> mut] learner, [TutorTurn] turn, [i64] day) {
+  tutor_tally(learner, turn)
   if(learner.phase.view().equalsText("done")) {
     [TutorTurn] next{tutor_next(learner, course, day)}
     return(tutor_view(course, learner, turn, next))
@@ -283,9 +283,6 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
   state.course = course
   state.dataDir = dataDir
   state.courseDir = courseDir
-  [CoverageReport] coverage{course_coverage(course)}
-  state.wordsPractised = coverage.vocabularyPractised
-  state.wordsTotal = coverage.vocabularyTotal
   [WebApp<HskApp> mut] app{WebApp<HskApp>{[state] state}}
   app.get("/", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -351,7 +348,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     learner.wordRun = false
     [String] selected{request.queryParam("skill")}
     [AssessmentGate] gate{gate_for(app, learner)}
-    send_page(response, learner, progress_page(app.course, learner, today_number(), gate, selected.view(), app.wordsPractised, app.wordsTotal))
+    send_page(response, learner, progress_page(app.course, learner, today_number(), gate, selected.view()))
   })
   app.get("/tutor", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -769,7 +766,8 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     prepare(app, learner, request, response)
     [String] query{request.queryParam("q")}
     [String] group{request.queryParam("group")}
-    send_page(response, learner, words_group_page(app.course, learner, today_number(), query.view(), group.view()))
+    [String] status{request.queryParam("status")}
+    send_page(response, learner, words_group_page(app.course, learner, today_number(), query.view(), group.view(), status.view()))
   })
   app.get("/stories", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

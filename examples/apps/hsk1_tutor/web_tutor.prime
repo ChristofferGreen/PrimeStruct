@@ -785,6 +785,116 @@ tutor_page([Course] course, [Reference<Learner> mut] learner, [TutorTurn] first,
   return(page.out)
 }
 
+// The number of different days with a recorded answer in the learner's evidence log.
+[i32 effects(heap_alloc)]
+study_day_count([Learner] learner) {
+  [vector<i64> mut] days{vector<i64>()}
+  for([i32 mut] n{0}; n < learner.log.count(); ++n) {
+    [bool mut] known{false}
+    for([i32 mut] k{0}; k < days.count(); ++k) {
+      if(days[k] == learner.log[n].day) {
+        known = true
+      }
+    }
+    if(!known) {
+      days.push(learner.log[n].day)
+    }
+  }
+  return(days.count())
+}
+
+// What the session did (TODO-6959): accuracy, the skills and words practised, the levels that rose and the study days so
+// far, from the session tally (`tutor_tally`) and the items it showed. A part with nothing to say is left out.
+[effects(heap_alloc)]
+write_session_summary([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+  [i32] graded{learner.sessionRight + learner.sessionMissed}
+  open_tag(page, "div", "stats")
+  if(graded > 0) {
+    [String mut] accuracy{String{}}
+    accuracy.appendString(number_string((learner.sessionRight * 100) / graded))
+    accuracy.append("%")
+    [String mut] note{String{}}
+    note.appendString(number_string(learner.sessionRight))
+    note.append(" of ")
+    note.appendString(number_string(graded))
+    note.append(" answers right")
+    write_figure(page, accuracy.view(), note.view())
+  }
+  [vector<i32> mut] skills{vector<i32>()}
+  [StringView] shown{learner.shown.view()}
+  for([i32 mut] n{0}; n < list_count(shown, " "); ++n) {
+    [i32] item{item_index(course.items, list_piece(shown, " ", n))}
+    [i32] skill{if(item >= 0, then() { skill_index(course.skills, course.items[item].skill.view()) }, else() { -1 })}
+    [bool mut] known{skill < 0}
+    for([i32 mut] k{0}; k < skills.count(); ++k) {
+      if(skills[k] == skill) {
+        known = true
+      }
+    }
+    if(!known) {
+      skills.push(skill)
+    }
+  }
+  [i32] wordCount{if(learner.sessionWords.count() == 0, then() { 0 }, else() { list_count(learner.sessionWords.view(), " ") })}
+  write_figure(page, number_string(skills.count()).view(), if(skills.count() == 1, then() { "skill practised" }, else() { "skills practised" }))
+  write_figure(page, number_string(wordCount).view(), if(wordCount == 1, then() { "word reviewed" }, else() { "words reviewed" }))
+  [i32] days{study_day_count(learner)}
+  write_figure(page, number_string(days).view(), if(days == 1, then() { "day of study so far" }, else() { "days of study so far" }))
+  page.endElement("div")
+  if(skills.count() > 0) {
+    [String mut] line{stringFrom("Skills: ")}
+    for([i32 mut] k{0}; k < skills.count(); ++k) {
+      if(k > 0) {
+        line.append(", ")
+      }
+      line.appendString(course.skills[skills[k]].name)
+    }
+    line.append(".")
+    text_tag(page, "p", "small", line.view())
+  }
+  if(wordCount > 0) {
+    open_tag(page, "p", "small")
+    page.text("Words: ")
+    open_tag(page, "span", "")
+    page.attribute("lang", "zh-Hans")
+    page.text(learner.sessionWords.view())
+    page.endElement("span")
+    page.endElement("p")
+  }
+  [vector<String> mut] ups{vector<String>()}
+  for([i32 mut] p{0}; p < learner.skills.count(); ++p) {
+    for([i32 mut] m{0}; m < 4; ++m) {
+      [i32] at{p * 4 + m}
+      if(at < learner.levels.count() && at < learner.sessionLevels.count() && learner.levels[at] > learner.sessionLevels[at]) {
+        [i32] skill{skill_index(course.skills, learner.skills[p].id.view())}
+        [String mut] up{String{}}
+        if(skill >= 0) {
+          up.appendString(course.skills[skill].name)
+        } else {
+          up.appendString(learner.skills[p].id)
+        }
+        up.append(" (")
+        up.appendString(modality_label(m))
+        up.append("): ")
+        up.appendString(level_label(learner.sessionLevels[at]))
+        up.append(" to ")
+        up.appendString(level_label(learner.levels[at]))
+        ups.push(up)
+      }
+    }
+  }
+  if(ups.count() == 0) {
+    text_tag(page, "p", "small", "No skill level changed this session.")
+  } else {
+    text_tag(page, "p", "", "Levels that rose this session:")
+    open_tag(page, "ul", "plain")
+    for([i32 mut] k{0}; k < ups.count(); ++k) {
+      text_tag(page, "li", "", ups[k].view())
+    }
+    page.endElement("ul")
+  }
+}
+
 // The screen after a session ends (or when nothing can be practised): a summary and where to go next.
 [String effects(heap_alloc)]
 tutor_end_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] last) {
@@ -806,6 +916,7 @@ tutor_end_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn
   if(last.feedback.count() > 0) {
     text_tag(page, "p", "muted", last.feedback.view())
   }
+  write_session_summary(page, course, learner)
   open_tag(page, "div", "row")
   if(last.questionId.view().equalsText("words")) {
     link_tag(page, "/words", "btn primary", "Back to Words")

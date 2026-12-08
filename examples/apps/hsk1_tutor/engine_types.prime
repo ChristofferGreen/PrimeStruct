@@ -249,6 +249,13 @@ Learner() {
   [String mut] startedItem{String{}}
   [i32 mut] sessionDone{0}
   [i32 mut] sessionAssisted{0}
+  // The tally of this session for its end page (TODO-6959, `tutor_tally`): answers right, answers missed or told, the words
+  // reviewed (Hanzi, space separated) and the skill levels when the session began. Not exported: a restored learner starts
+  // its next session with a fresh tally.
+  [i32 mut] sessionRight{0}
+  [i32 mut] sessionMissed{0}
+  [String mut] sessionWords{String{}}
+  [vector<i32> mut] sessionLevels{vector<i32>()}
   // The final assessment (engine_assessment.prime). `assessment` is its status: "locked" (no attempt yet), "active" (an
   // attempt is under way), "failed", "pending" (nothing failed, but a skill could not be asked) or "passed". The attempt
   // is the item ids in `assessItems` (space separated), the number answered `assessPos`, and `assessResults` holds one

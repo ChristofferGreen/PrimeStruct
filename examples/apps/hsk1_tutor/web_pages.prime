@@ -890,11 +890,10 @@ write_detail([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i
   page.endElement("aside")
 }
 
-// The Skill Map part of the Progress page: the target, course mastery, the seven branches, the selected skill, the word
-// groups and syllabus coverage.
+// The Skill Map part of the Progress page: the target, course mastery, the seven branches, the selected skill and the word
+// groups.
 [effects(heap_alloc)]
-write_skill_map([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i64] day, [StringView] selected,
-                [i32] practised, [i32] total) {
+write_skill_map([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i64] day, [StringView] selected) {
   [i32 mut] pos{skill_pos(learner, selected)}
   if(pos < 0) {
     pos = 0
@@ -922,25 +921,10 @@ write_skill_map([/std/html/Writer mut] page, [Course] course, [Learner] learner,
   write_detail(page, course, learner, pos, day)
   page.endElement("div")
   write_map_groups(page, course, learner)
-  open_tag(page, "section", "coverage")
-  page.attribute("aria-label", "Course coverage")
-  [i32] coverage{if(total > 0, then() { (practised * 100) / total }, else() { 0 })}
-  [String mut] cov{stringFrom("Course coverage ")}
-  cov.appendString(number_string(coverage))
-  cov.append("%")
-  text_tag(page, "strong", "", cov.view())
-  [String mut] words{String{}}
-  words.appendString(number_string(practised))
-  words.append(" of ")
-  words.appendString(number_string(total))
-  words.append(" ")
-  words.appendString(course.syllabus.name)
-  words.append(" words appear in the course's practice items (not your own progress)")
-  text_tag(page, "span", "muted", words.view())
-  text_tag(page, "span", "grow", "")
-  link_tag(page, "/coverage", "btn", "Coverage audit")
+  // How much of the syllabus the course's items cover is about the course, not the learner: it is on /coverage (TODO-6959).
+  open_tag(page, "div", "row")
   link_tag(page, "/start/pinyin", "btn", "Guide to pinyin")
-  page.endElement("section")
+  page.endElement("div")
 }
 
 // The practice history, newest first: the day, what it was about, and the outcome. The state keeps the latest

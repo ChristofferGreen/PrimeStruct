@@ -143,7 +143,6 @@ of sync with them.
 | TODO-6954 | Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls | ready | hsk1-tutor |
 | TODO-6955 | Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard | ready | hsk1-tutor |
 | TODO-6956 | Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement) | ready | hsk1-tutor |
-| TODO-6959 | Redesign `/words` (single search, status filters, clickable Hanzi, mobile cards) and learner-facing `/progress` + session end | ready | hsk1-tutor |
 | TODO-6961 | Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard) | ready | hsk1-tutor |
 | TODO-6962 | Harden HTTP security (`SECURE_COOKIES`, `0600` state files, HTML security headers, `POST` for state mutations) | ready | hsk1-tutor |
 | TODO-6963 | Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift | ready | hsk1-tutor |
@@ -673,21 +672,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - once the learner answers one item or starts a group/placement, the hero disappears and the normal Continue bar + map lead the page
     - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
   - stop_rule: first-visit hero on `/` only; do not redesign the SVG path map itself.
-
-- [~] TODO-6959: Redesign `/words` (single search, status filters, clickable Hanzi, mobile cards) and learner-facing `/progress` + session end
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-c (worktree agent-a0323a6ff4758101c), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor text-first UX (non-audio)
-  - parallel_track: hsk1-tutor
-  - scope: improve discoverability and learner clarity on `/words`, `/progress`, and `tutor_end_page`: (1) on `/words` (`web_words.prime:205-297`), unify the two competing search forms into one search bar with status filter pills (All / Due / Learning / Mastered / Unseen), make the Hanzi column a direct link to `/word?w=N`, and switch the 7-column table to stacked cards below 720 px; (2) on `tutor_end_page` (`web_tutor.prime:763-793`), show session accuracy, words/skills practised, any level-ups earned, and active study days; (3) on `/progress` (`web_pages.prime:792-936`), lead with learner-facing mastery summaries and move author-facing syllabus gap counts to `/coverage`; (4) fix narrow-phone (`<= 375 px`) top-nav cramping in `web_style.prime:77`.
-  - acceptance:
-    - `/words` has a single search input, working status filters, clickable Hanzi links, and no horizontal table overflow at 375 px
-    - `tutor_end_page` reports accuracy, practised items, and level changes for the session
-    - top nav fits cleanly at 375 px even with a 2-digit review badge
-    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
-  - stop_rule: `/words`, `/progress`, session-end, and narrow-mobile nav layout only.
 
 - [ ] TODO-6961: Eliminate global write-lock contention (`app.view`, in-memory `strokes.json`, no `/export.json` polling, `fsrs_log` guard)
   - owner: ai

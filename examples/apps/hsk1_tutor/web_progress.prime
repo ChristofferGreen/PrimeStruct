@@ -1,5 +1,5 @@
 // The Progress page (/progress, examples/apps/hsk1_tutor/docs/Hsk1NavPlan.md): how am I doing? It gathers the Assessment entry with the last result,
-// the Skill Map (the target, the branches, the selected skill, the word groups and the coverage) and the practice history.
+// the learner's figures (skills at the target, words, reviews due), the Skill Map (the target, the branches, the selected skill and the word groups) and the practice history.
 // It builds from the course and the learner and changes neither. The route is in main.prime.
 
 import<"./web_assessment.prime">
@@ -114,15 +114,52 @@ write_character_entry([/std/html/Writer mut] page, [Course] course, [Learner] le
   page.endElement("section")
 }
 
-// The Progress page: the assessment, the skills and the history. `selected` is the skill whose detail the map shows.
+// The words in the learner's own terms: how many are mastered in all three review tracks, how many are being learned and how
+// many have not been asked yet, with a link to the Words list filtered the same way.
+[effects(heap_alloc)]
+write_word_mastery([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+  [i32 mut] mastered{0}
+  [i32 mut] learning{0}
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    [StringView] hanzi{course.vocabulary[n].hanzi.view()}
+    if(word_mastered(learner, hanzi)) {
+      mastered = mastered + 1
+    } else {
+      if(word_seen(learner, hanzi)) {
+        learning = learning + 1
+      }
+    }
+  }
+  [i32] unseen{course.vocabulary.count() - mastered - learning}
+  open_tag(page, "p", "")
+  page.text("Words: ")
+  [String mut] label{number_string(mastered)}
+  label.append(" mastered")
+  link_tag(page, "/words?status=mastered", "", label.view())
+  page.text(", ")
+  label = number_string(learning)
+  label.append(" being learned")
+  link_tag(page, "/words?status=learning", "", label.view())
+  page.text(", ")
+  label = number_string(unseen)
+  label.append(" not asked yet")
+  link_tag(page, "/words?status=unseen", "", label.view())
+  page.text(".")
+  page.endElement("p")
+}
+
+// The Progress page: the learner's figures first (TODO-6959), then the assessment, the skills and the history. `selected` is
+// the skill whose detail the map shows. How much of the syllabus the course covers is on /coverage, not here.
 [String effects(heap_alloc)]
-progress_page([Course] course, [Learner] learner, [i64] day, [AssessmentGate] gate, [StringView] selected, [i32] practised,
-              [i32] total) {
+progress_page([Course] course, [Learner] learner, [i64] day, [AssessmentGate] gate, [StringView] selected) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Progress", Place.progress, due_count(learner, day), true)
+  [i32] dueCount{due_count(learner, day)}
+  layout_begin(page, "Progress", Place.progress, dueCount, true)
   text_tag(page, "h1", "big", "Progress")
+  write_figures(page, course, learner, dueCount)
+  write_word_mastery(page, course, learner)
   write_assessment_entry(page, course, learner, gate)
-  write_skill_map(page, course, learner, day, selected, practised, total)
+  write_skill_map(page, course, learner, day, selected)
   write_character_entry(page, course, learner)
   write_history(page, course, learner)
   layout_end(page)

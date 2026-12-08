@@ -133,7 +133,26 @@ tutor_begin([Reference<Learner> mut] learner, [Course] course, [NextTask] task) 
   learner.shown = String{}
   learner.sessionDone = 0
   learner.sessionAssisted = 0
+  learner.sessionRight = 0
+  learner.sessionMissed = 0
+  learner.sessionWords = String{}
+  learner.sessionLevels = vector<i32>()
+  for([i32 mut] n{0}; n < learner.levels.count(); ++n) {
+    learner.sessionLevels.push(learner.levels[n])
+  }
   return(tutor_start_task(learner, course, task))
+}
+
+// Counts an answered turn in the session tally (TODO-6959): right (outcome 0), or missed or told (1 and 4). Other turns (a
+// stale submit, an empty answer, a skipped question) count for neither.
+[effects(heap_alloc)]
+tutor_tally([Reference<Learner> mut] learner, [TutorTurn] turn) {
+  if(turn.outcome == 0) {
+    learner.sessionRight = learner.sessionRight + 1
+  }
+  if(turn.outcome == 1 || turn.outcome == 4) {
+    learner.sessionMissed = learner.sessionMissed + 1
+  }
 }
 
 // Asks the question of `task`. A lesson task teaches the lesson first (its objective and model come before the question)
