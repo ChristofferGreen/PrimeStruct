@@ -952,9 +952,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the layout, count and destroy of a `soa<T>` struct field.
   - repro: `primec --emit=vm` of a program importing `/std/text/*`, `/std/collections/*` and `/std/collections/soa/*` with `[reflect struct] Particle() { [i32] x{0} }`, `[struct] Cloud() { [soa<Particle> mut] items{soa<Particle>{}} }`, `[effects(heap_alloc), soa<Particle>] make_particles([i32] base) { [soa<Particle> mut] out{soa<Particle>{}}  out.push(Particle{base})  out.push(Particle{base + 1})  return(out) }`, `[effects(heap_alloc)] use_field() { [Cloud] cloud{Cloud{make_particles(7)}}  return(count(cloud.items)) }` and a `main` that prints `use_field()` and `heapLiveBlocks() - start`: it prints 4 and 1.
 
-- [ ] TODO-7032: `get` on a second `soa<T>` element type resolves to the first one's specialization
+- [~] TODO-7032: `get` on a second `soa<T>` element type resolves to the first one's specialization
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
   - created_at: 2026-12-08
   - phase: Value lifecycle (found with TODO-6349, soa locals)
   - parallel_track: soa-lifecycle
