@@ -138,7 +138,6 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
-| TODO-7016 | The Cosmos proxy replaces the StepByStep Content-Security-Policy with its own | ready | hsk1-tutor |
 | TODO-7020 | `/std/http` answers HEAD on a GET route or view with 405 | ready | http-server |
 | TODO-7017 | StepByStep answers HEAD requests with 405 | blocked | hsk1-tutor |
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | ready | hsk1-tutor |
@@ -658,19 +657,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the repro answers 80 concurrent copies without a fault, or the copy is a compile error in a view with a diagnostic
       that says to read through the `Reference`
   - stop_rule: concurrent read-only copies of a session value in views; no change to the write lock.
-
-- [ ] TODO-7016: The Cosmos proxy replaces the StepByStep Content-Security-Policy with its own
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-08
-  - phase: HSK 1 tutor deployment (found in the live check after TODO-6962)
-  - parallel_track: hsk1-tutor
-  - scope: the app sends `Content-Security-Policy: default-src 'self'; script-src 'self'; ...; frame-ancestors 'none'` (seen inside the container), but a browser at https://stepbystep.heuristics.art gets `content-security-policy: frame-ancestors 'self'`: the Cosmos reverse proxy sets its own header over the app's. `X-Frame-Options`, `Referrer-Policy`, `X-Content-Type-Options` and the `Secure` cookies do arrive. Find the Cosmos route setting that keeps the upstream header (or sets the app's policy there), document it in `examples/apps/hsk1_tutor/deploy/README.md`, and have the server owner apply it.
-  - acceptance:
-    - `curl -s -D - -o /dev/null https://stepbystep.heuristics.art/` shows the app's full policy with `script-src 'self'`
-    - the README names the proxy setting
-  - stop_rule: the proxy header only; no change to the app's policy.
-  - repro: `curl -s -D - -o /dev/null https://stepbystep.heuristics.art/ | grep -i content-security` prints `frame-ancestors 'self'` only.
 
 - [ ] TODO-7018: The StepByStep build and route CTest entries add about 700 s to a loaded gate
   - owner: ai

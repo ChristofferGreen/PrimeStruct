@@ -3120,6 +3120,7 @@ are left unarchived.
 | TODO-7013 | Returning a read-only view of an array the callee owns hands the caller a freed buffer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7014 | Story lines on a phone start a new line with punctuation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7015 | Conversation field keeps the last answer; sync code is off screen and its field unstyled | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7016 | The Cosmos proxy replaces the StepByStep Content-Security-Policy with its own | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7021 | The slot grader accepts a name right after 家: 我去家李明 is graded right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7022 | An unsure conversation verdict shows a name as its raw `~name:pinyin` token | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7026 | The StepByStep build beat misses the CPU time of clang's `-cc1` child | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
