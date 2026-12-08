@@ -598,14 +598,15 @@ void rewriteBuiltinKeyValueInsertStatements(
 
 // A program's own root `/at` or `/at_unsafe` taking a map receives a bare call on a map, but a vector receiver
 // (`numbers[1]` is `at(numbers, 1)`) keeps the element read: the call is spelled as the builtin access
-// `/std/collections/at`, which the program does not define. True when the call was respelled.
+// `/std/collections/at`, which the program does not define. The method spelling `numbers.at(1)` takes the same
+// rewrite. True when the call was respelled.
 bool keepVectorElementReadBesideUserRootAt(
     Expr &expr,
     const std::unordered_map<std::string, semantics::BindingInfo> &bindings,
     const std::unordered_map<std::string, const Definition *> &definitionMap,
     const std::unordered_set<std::string> &structPaths,
     const std::string &definitionNamespace) {
-  if (expr.isMethodCall || !expr.namespacePrefix().empty() || expr.args().size() != 2 ||
+  if (!expr.namespacePrefix().empty() || expr.args().size() != 2 ||
       (expr.name() != "at" && expr.name() != "at_unsafe") || !expr.templateArgs().empty() ||
       semantics::hasNamedArguments(expr.argNames()) || expr.hasBodyArguments) {
     return false;
@@ -626,6 +627,7 @@ bool keepVectorElementReadBesideUserRootAt(
     return false;
   }
   expr.setName(collection_helpers::kCanonicalCollectionsRoot + expr.name());
+  expr.isMethodCall = false;
   return true;
 }
 

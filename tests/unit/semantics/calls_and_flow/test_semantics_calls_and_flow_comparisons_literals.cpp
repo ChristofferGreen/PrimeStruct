@@ -125,6 +125,27 @@ main() {
   CHECK(error.find("at requires integer index") != std::string::npos);
 }
 
+TEST_CASE("the at method on a vector beside a root at taking a map checks the index") {
+  const std::string source = R"(
+import /std/collections/*
+
+[int effects(none)]
+at([map<i32, string>] values, [i32] key) {
+  return(key)
+}
+
+[int effects(heap_alloc)]
+main() {
+  [vector<i32> mut] numbers{vector<i32>()}
+  numbers.push(5)
+  return(numbers.at(true))
+}
+  )";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK(error.find("at requires integer index") != std::string::npos);
+}
+
 TEST_CASE("arithmetic operators reject bool operands") {
   const std::string source = R"(
 [return<int>]

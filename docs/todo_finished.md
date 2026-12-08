@@ -3162,6 +3162,7 @@ are left unarchived.
 | TODO-7070 | Assigning to a `soa<T>` local is an unknown method | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7075 | A struct method with an omitted return type that calls a Channel method is an internal compiler error | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7081 | Indexing a vector goes to a program's own root `at` taking a map | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7086 | `numbers.at(i)` on a vector is an unknown call target beside a program's own root `at` taking a map | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7093 | A `soa<T>` local made by a call with an inferred result leaks its column | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7094 | The return fact of a void definition names the type of its last statement | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7095 | Struct copy and destroy helpers are expanded at every copy and destroy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |

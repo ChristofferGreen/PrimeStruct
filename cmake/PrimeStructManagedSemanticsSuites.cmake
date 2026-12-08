@@ -286,7 +286,7 @@ addPrimeStructManagedDoctestSuite(
 addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.calls_flow.comparisons_literals"
   ${PrimeStructManagedSemanticsCommon}
-  TOTAL_CASES 37
+  TOTAL_CASES 38
   SHARD_PREFIX "calls_flow_comparisons_literals"
 )
 

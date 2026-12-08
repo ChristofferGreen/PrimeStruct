@@ -406,4 +406,39 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// The method spellings `numbers.at(i)` and `numbers.at_unsafe(i)` on a vector read the element beside a program's own
+// root `at` and `at_unsafe` taking a map, also inside a branch body.
+TEST_CASE("the at method on a vector beside a user root at taking a map reads the element") {
+  program_matrix::ProgramCase program;
+  program.name = "vector_at_method_beside_user_root_at";
+  program.source = R"(
+import /std/collections/*
+
+[int effects(none)]
+at([map<i32, string>] values, [i32] key) {
+  return(key)
+}
+
+[int effects(none)]
+at_unsafe([map<i32, string>] values, [i32] key) {
+  return(key * 2)
+}
+
+[int effects(heap_alloc)]
+main() {
+  [vector<i32> mut] numbers{vector<i32>()}
+  numbers.push(5)
+  numbers.push(9)
+  [map<i32, string>] values{map<i32, string>(1, "one")}
+  [i32 mut] total{numbers.at(1) + numbers.at_unsafe(0) * 10}
+  if(numbers.count() > 1) {
+    total = total + numbers.at(0)
+  }
+  return(total + at(values, 1) * 100 + at_unsafe(values, 2))
+}
+)";
+  program.exitCode = 168;
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();

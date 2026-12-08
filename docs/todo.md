@@ -184,7 +184,6 @@ of sync with them.
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
-| TODO-7086 | `numbers.at(i)` on a vector is an unknown call target beside a program's own root `at` taking a map | ready | map-reference-reads |
 | TODO-7087 | A vector argument to an `array<T>` parameter is not reported as a type mismatch | ready | call-argument-types |
 | TODO-7088 | A string literal is not taken as a `StringView` argument on a view of an imported struct's field | ready | text-view-arguments |
 
@@ -1139,19 +1138,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
-
-- [~] TODO-7086: `numbers.at(i)` on a vector is an unknown call target beside a program's own root `at` taking a map
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Compiler bug found while doing TODO-7081 (map reads)
-  - parallel_track: map-reference-reads
-  - scope: with `import /std/collections/*` and a program's own root `/at([map<i32, string>] values, [i32] key)`, the method spelling `numbers.at(1)` on a `vector<i32>` fails in semantics with `unknown call target: at`; without the user's root `at` it returns the element. The index operator and the bare call on a vector keep the element read (TODO-7081 respells them as `/std/collections/at` in src/semantics/SemanticsValidateKeyValueRewrites.cpp), but the method resolution of a vector receiver gives up when a root `/at` exists.
-  - acceptance:
-    - the repro returns 9 on the VM and through `optexe`, also with `at_unsafe`; a program-matrix case in user_at_sources pins it
-  - stop_rule: the `at`/`at_unsafe` method on a vector beside a user root `at`; no change to the map methods.
-  - repro: `import /std/collections/*  [int effects(none)] at([map<i32, string>] values, [i32] key) { return(key) }  [int effects(heap_alloc)] main() { [vector<i32> mut] numbers{vector<i32>()}  numbers.push(5)  numbers.push(9)  return(numbers.at(1)) }` with `primevm`: `Semantic error: unknown call target: at`.
 
 - [~] TODO-7087: A vector argument to an `array<T>` parameter is not reported as a type mismatch
   - owner: ai
