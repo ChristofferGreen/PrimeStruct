@@ -1618,9 +1618,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [ ] TODO-6880: Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`)
+- [~] TODO-6880: Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`)
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a12f37867bed3914f), 2026-12-08
   - created_at: 2026-12-06
   - parallel_track: vm-structs
   - scope: Assigning a returned `vector<T>` (where `T` is a struct containing owning `String` / nested `vector<...>` fields, such as `ws-manager`'s `Manifest`) into a `mut` field of another struct inside a `[mut]` method (`this.items = loaded`) succeeds for `.count()` but faults with `VM error: invalid indirect address in IR` (and invalid heap free on exit in `--emit=optexe`) when subsequently indexing `this.items[i].field`. The identical assignment to a local `[vector<T> mut]` variable and passing it to free functions succeeds cleanly.
