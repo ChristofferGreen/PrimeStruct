@@ -707,9 +707,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the effect check of calls through a `Function`; no effect inference.
   - repro: `[effects(io_out)] shout([i32] x) { print_line(x) }  [effects(heap_alloc)] make_handler() { [Function<void, i32> mut] handler{[effects(io_out)]([i32] x) { shout(x) }}  return(handler) }  [effects(heap_alloc)] main() { [Function<void, i32> mut] h{make_handler()}  h(7)  return(0) }`: compiles and prints 7 on the VM though main has no io_out.
 
-- [ ] TODO-7053: With the collections import a bare `at(m, k)` ignores a user root `at` taking the map
+- [~] TODO-7053: With the collections import a bare `at(m, k)` ignores a user root `at` taking the map
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a7a2d0775df0312e5), 2026-12-08
   - created_at: 2026-12-08
   - phase: Compiler bug found while doing TODO-6932 (map reads)
   - parallel_track: map-reference-reads
