@@ -23,6 +23,7 @@ std::vector<std::string> collectSourceDependencies(const ExpandedSource &source)
     }
     files.push_back(path.lexically_normal().string());
   }
+  files.insert(files.end(), source.embeddedFiles.begin(), source.embeddedFiles.end());
   std::sort(files.begin(), files.end());
   files.erase(std::unique(files.begin(), files.end()), files.end());
   return files;

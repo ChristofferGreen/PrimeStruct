@@ -143,7 +143,6 @@ of sync with them.
 | TODO-7025 | Semantic validation of the StepByStep app takes about 74 s | ready | semantic-throughput |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -997,22 +996,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the three leaves above exist as task blocks with their own scope, acceptance and stop_rule
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
-
-- [~] TODO-6425: A text file cannot be embedded in a program as a constant
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a71099fb673a2d232), 2026-12-08
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
-  - parallel_track: embed-assets
-  - scope: The stylesheet of a deployed app has to ship inside the one binary (the container holds nothing else), so web_style.prime builds it from about 45 `css(out, "...")` calls instead of keeping a `style.css` that designers can edit and tools can lint. A compile-time `embed("style.css")` that yields a `string` constant (path relative to the source file) would let the file stay a plain file.
-  - acceptance:
-    - `[string] css{embed("style.css")}` compiles on the VM and `optexe`/`optcpp` and the bytes match the file
-    - a missing file is a compile error with the path
-    - a size limit with a clear diagnostic
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: embedding text and binary files as constants; no resource directory or watcher.
-  - repro: `[string] css{embed("web_style.css")}` then `response.text(textOf(css), "text/css")` (what examples/apps/hsk1_tutor/web_style.prime wanted).
 
 - [ ] TODO-6427: A program with a large constant table emits megabytes of C++ and compiles for minutes
   - owner: ai

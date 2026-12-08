@@ -14,6 +14,7 @@ add_executable(PrimeStruct_cpp_host_call_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_outline_display.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_path.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_file_listing.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_embed_file.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_glob.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_graph.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_cache.cpp
@@ -365,6 +366,27 @@ add_test(
   NAME PrimeStruct_file_listing_optexe
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_file_listing_optexe
+                     PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
+
+# embed("path"): a file as a string constant (tests/unit/backend_host/test_embed_file.cpp). The VM and compile-error
+# cases and the optexe build are CTest entries of their own.
+primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+          "--test-suite=primestruct.backend.embed_file"
+          "--test-case-exclude=*through optexe*"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_embed_file
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_embed_file
+                     PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
+primestructWatchedCommand(testCommand 900 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+          "--test-suite=primestruct.backend.embed_file"
+          "--test-case=*through optexe*"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_embed_file_optexe
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_embed_file_optexe
                      PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
 
 # /std/glob: glob over a fixture tree (tests/unit/backend_host/test_glob.cpp). The VM cases and the optexe build are

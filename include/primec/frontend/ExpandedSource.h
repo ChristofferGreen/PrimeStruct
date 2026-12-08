@@ -102,6 +102,8 @@ struct ExpandedSource {
   std::string text;
   std::vector<SourceUnit> units = {};
   std::vector<SourceSegment> segments = {};
+  // Files whose bytes `embed("path")` calls put in the program, absolute and lexically normal.
+  std::vector<std::string> embeddedFiles = {};
   std::uint64_t generation = nextExpandedSourceGeneration();
   mutable SourceLocationMapperCache mapperCache = {};
 };

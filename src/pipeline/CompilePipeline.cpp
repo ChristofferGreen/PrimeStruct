@@ -26,6 +26,7 @@
 #include "primec/support/TextFilterPipeline.h"
 #include "primec/support/TransformRules.h"
 #include "../semantics/TypeResolutionGraph.h"
+#include "EmbedFileConstants.h"
 #include "OperatorHelperPrediction.h"
 
 #include <algorithm>
@@ -343,6 +344,11 @@ static bool runCompilePipelineRound(const Options &options,
     return failPipeline(CompilePipelineErrorStage::Parse, error, capturedDiagnosticInfo);
   }
   output.program = std::move(parsedStage.program);
+  if (!embedFileConstants(
+          output.program, importStage.expandedSource, output.expandedSource.embeddedFiles, error)) {
+    diagnosticSink.setSummary(error);
+    return failPipeline(CompilePipelineErrorStage::Semantic, error, capturedDiagnosticInfo);
+  }
   if (!checkImportedDeclarationSites(output.program, importStage.expandedSource, error) ||
       !checkProgramDefinesNoOwnedPath(
           output.program, importStage.expandedSource, importStage.libraryRoots, error)) {

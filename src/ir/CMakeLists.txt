@@ -20,6 +20,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_SOURCE_DIR}/src/pipeline/CompilePipelineStdlib.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/OperatorHelperPrediction.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/EmitDeps.cpp
+  ${CMAKE_SOURCE_DIR}/src/pipeline/EmbedFileConstants.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/LibraryUses.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/DeclarationText.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/DefinitionReferences.cpp

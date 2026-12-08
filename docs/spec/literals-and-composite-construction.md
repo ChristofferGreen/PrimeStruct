@@ -43,6 +43,26 @@
   `utf8`/`ascii`/`raw_utf8`/`raw_ascii` suffixes; the canonical/bottom-level form uses double-quoted strings with
   normalized escapes and an explicit `utf8`/`ascii` suffix. `implicit-utf8` (enabled by default) appends `utf8` when
   omitted.
+- **Embedded files:** `embed("path")` is a `string` constant holding the bytes of the file `path` names, read at
+  compile time; a relative path starts at the directory of the source file the call is written in. The compiler
+  replaces the call by a string literal right after parsing, so the constant works wherever a literal does, on every
+  backend, and `--emit-deps` lists the file. The argument must be one plain string literal (`embed takes one string
+  literal path`), a file that cannot be read is `embed cannot read file: <absolute path>`, and a file over 1 MiB is
+  `embed file is <n> bytes, over the limit of 1048576: <path>`; each names the call's file, line and column. A call
+  whose namespace, or one around it, defines an `embed` of its own calls that definition instead.
+  ```prime
+  main() {
+    [string] css{embed("style.css")}
+    print_line(css)
+  }
+  ```
+  With a `style.css` that holds `body {}` and a line end, `--dump-stage ast` shows the literal in place of the call:
+  ```
+  /main() {
+    [string] css{"body {}\n"utf8}
+    print_line(css)
+  }
+  ```
 - **Boolean:** keywords `true`, `false` map to backend equivalents.
 - **Composite constructors:** structured values are introduced through brace constructor forms only. Calls such as
   `ColorGrade(...)` are ordinary executions and do not construct values. Use `ColorGrade{[hue_shift] 0.1f32 [exposure]
