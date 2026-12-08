@@ -409,7 +409,8 @@ module {
   without its effects in the creator), and boxing a named
   function, callable struct, or closure into a `Function` value requires both `heap_alloc` and the boxed target's
   active effects in the enclosing caller. Calling a lambda or `Function` value does not re-require the creator's
-  effects in an already effectful caller, except that `[effects(none)]` callers reject invoking closures or
+  effects in an already effectful caller (a call through a `Function` needs the effects a lambda converted to it
+  states, value-lifecycle.md, Lambdas), except that `[effects(none)]` callers reject invoking closures or
   `Function` values that carry any active effects.
   Allocation is declared the same way: a collection literal that builds a heap buffer, a struct with an `array<T>`
   field, and a `mut` `array<T>` local that copies an array place or a call result into a buffer of its own (the

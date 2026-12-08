@@ -573,9 +573,11 @@ bad_set() {
   `[effects(file_read)]([Request] request) { ... }`, `[ref state, effects(heap_alloc, io_out)]([i32] x) { ... }`,
   `[effects(none)]`, at most once. Its body is checked against that list, a direct call of the closure needs those
   effects in the caller like any callee, and the definition that builds it needs only what it calls itself: boxing
-  the closure into a `Function` (a route handler) does not require its effects in the creator. A `Function` call
-  does not check the boxed target's effects (except in an `effects(none)` caller), so the effects such a lambda
-  states are its contract with the code that runs the `Function`, not checked there (TODO-7048).
+  the closure into a `Function` (a route handler) does not require its effects in the creator. The effects such a
+  lambda states are its contract with the code that runs the `Function`: a call through a `Function` type needs, in
+  the caller, every effect stated by a lambda the program converts to that type (`Function/call requires io_out
+  effect in /main (a lambda converted to this Function states it)` when `main` below lacks `io_out`). A lambda
+  without its own `effects(...)` adds nothing to that call: its effects are required where it is boxed.
 
   ```
   [effects(io_out)]

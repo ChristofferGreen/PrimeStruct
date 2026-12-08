@@ -1113,4 +1113,64 @@ main() {
   }
 }
 
+TEST_CASE("a call through a Function needs the effects its lambda states") {
+  const std::string program = R"(
+[effects(io_out)]
+shout([i32] x) {
+  print_line(x)
+}
+
+[effects(heap_alloc)]
+make_handler() {
+  [Function<void, i32> mut] handler{[effects(io_out)]([i32] x) { shout(x) }}
+  return(handler)
+}
+
+)";
+  SUBCASE("the caller lacks them") {
+    std::string error;
+    CHECK_FALSE(validateProgram(program + R"(
+[effects(heap_alloc)]
+main() {
+  [Function<void, i32> mut] h{make_handler()}
+  h(7i32)
+}
+)",
+                                "/main",
+                                error));
+    CHECK(error.find("Function/call requires io_out effect in /main") != std::string::npos);
+  }
+  SUBCASE("the caller has them") {
+    std::string error;
+    CHECK(validateProgram(program + R"(
+[effects(heap_alloc, io_out)]
+main() {
+  [Function<void, i32> mut] h{make_handler()}
+  h(7i32)
+}
+)",
+                          "/main",
+                          error));
+    CHECK(error.empty());
+  }
+  SUBCASE("a lambda without stated effects adds nothing to the call") {
+    std::string error;
+    CHECK(validateProgram(R"(
+[effects(heap_alloc) return<i32>]
+run_it([Function<i32, i32> mut] f) {
+  return(f(7i32))
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [Function<i32, i32> mut] h{[]([i32] x) { return(x) }}
+  run_it(h)
+}
+)",
+                          "/main",
+                          error));
+    CHECK(error.empty());
+  }
+}
+
 TEST_SUITE_END();

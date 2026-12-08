@@ -3139,6 +3139,7 @@ are left unarchived.
 | TODO-7033 | A definition with an inferred result that returns a vector field is rejected with `expected array` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7038 | A range `for` does not check its element type against the collection's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7043 | Assigning a `string` to a `String` field is a type mismatch | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7048 | A `Function` call does not check the effects its lambda states | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 
 <!-- INDEX-END -->
 

@@ -920,6 +920,9 @@ struct Definition {
   // definition it is written in.
   bool lambdaDeclaresEffects = false;
   bool isGeneratedFunctionCall = false;
+  // On the `call` of a generated `Function` instance: the effects stated by the lambdas converted to it, which a call
+  // through the `Function` needs in the caller.
+  std::vector<std::string> functionStatedEffects;
   bool isGeneratedFunctionForwarder = false;
   bool isGeneratedFunctionBox = false;
   int sourceLine = 0;

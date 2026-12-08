@@ -608,6 +608,7 @@ struct FunctionValueRewriter {
       return false;
     }
     std::set<std::string> effects;
+    std::set<std::string> statedEffects;
     std::set<std::string> capabilities;
     bool anyOmitsEffects = false;
     for (const std::string &closure : closures) {
@@ -615,6 +616,9 @@ struct FunctionValueRewriter {
         if (hasDeclaredEffects(*closureCall)) {
           const std::set<std::string> closureEffects = declaredNames(*closureCall, "effects");
           effects.insert(closureEffects.begin(), closureEffects.end());
+          if (closureCall->lambdaDeclaresEffects) {
+            statedEffects.insert(closureEffects.begin(), closureEffects.end());
+          }
         } else {
           anyOmitsEffects = true;
           if (hasDefaultEffects) {
@@ -666,6 +670,7 @@ struct FunctionValueRewriter {
     }
     target.transforms = std::move(transforms);
     target.isGeneratedFunctionCall = true;
+    target.functionStatedEffects.assign(statedEffects.begin(), statedEffects.end());
     return true;
   }
 

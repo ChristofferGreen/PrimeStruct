@@ -146,7 +146,6 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
-| TODO-7048 | A `Function` call does not check the effects its lambda states | ready | lambda-effects |
 | TODO-7053 | With the collections import a bare `at(m, k)` ignores a user root `at` taking the map | ready | map-reference-reads |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -661,20 +660,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - every rewritten app still builds (`--emit=optexe`) and its existing tests pass (focused ctest cases, not the full suite: the owner's machine is slow)
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
-
-- [~] TODO-7048: A `Function` call does not check the effects its lambda states
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a7a2d0775df0312e5), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Language surface (docs/spec/value-lifecycle.md)
-  - parallel_track: lambda-effects
-  - scope: a lambda may state its own effects (`[effects(io_out)](...) { ... }`); its body is checked against them and a direct call of the closure needs them in the caller, but a `Function` value built from it carries no effect set, so a call through the `Function` (src/semantics/EffectChecker.cpp, the box dispatch) needs nothing from the caller. Decide whether `Function` carries the effect set in its type (`Function<R, P...>` plus effects) or the runner states them, and check the call. Found while doing TODO-6422.
-  - acceptance:
-    - the repro is rejected with `requires io_out effect in /main`, and the same program with `effects(heap_alloc, io_out)` on main prints 7
-    - a semantics case pins the call through the `Function`; full release gate green
-  - stop_rule: the effect check of calls through a `Function`; no effect inference.
-  - repro: `[effects(io_out)] shout([i32] x) { print_line(x) }  [effects(heap_alloc)] make_handler() { [Function<void, i32> mut] handler{[effects(io_out)]([i32] x) { shout(x) }}  return(handler) }  [effects(heap_alloc)] main() { [Function<void, i32> mut] h{make_handler()}  h(7)  return(0) }`: compiles and prints 7 on the VM though main has no io_out.
 
 - [~] TODO-7053: With the collections import a bare `at(m, k)` ignores a user root `at` taking the map
   - owner: ai

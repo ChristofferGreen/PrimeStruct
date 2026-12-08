@@ -297,6 +297,18 @@ bool EffectChecker::validateCalleeEffects(const Expr &expr,
        isImportedDefinition(callee));
   const bool isCallerEffectsNone = caller.activeEffects.empty();
   if (!isCallerEffectsNone && (isGeneratedClosure || isGeneratedFnCall)) {
+    // The effects a lambda converted to this `Function` states are its contract with the code that calls it.
+    for (const std::string &effect : callee.functionStatedEffects) {
+      if (!requireEffect(effect, caller)) {
+        std::string callerLabel;
+        std::string callerKind;
+        formatCallerDescription(caller, callerLabel, callerKind);
+        return host_.failExprDiagnostic(expr,
+                                        "Function/call requires " + effect + " effect in " +
+                                            callerKind + callerLabel +
+                                            " (a lambda converted to this Function states it)");
+      }
+    }
     return true;
   }
   if (const std::string owner = recordingOwner(caller.definitionPath, caller.currentDefinition);
