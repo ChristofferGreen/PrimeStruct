@@ -191,6 +191,29 @@ main() {
   CHECK(error.find("lambda return type is stated more than once") != std::string::npos);
 }
 
+TEST_CASE("lambda effects stated twice or mixing none fail to parse") {
+  auto parseError = [](const std::string &source) {
+    primec::Lexer lexer(source);
+    primec::Parser parser(lexer.tokenize());
+    primec::Program program;
+    std::string error;
+    CHECK_FALSE(parser.parse(program, error));
+    return error;
+  };
+  CHECK(parseError(R"(
+main() {
+  [effects(io_out), effects(io_err)]() { print_line(1) }
+}
+)")
+            .find("lambda effects are stated more than once") != std::string::npos);
+  CHECK(parseError(R"(
+main() {
+  [effects(none, io_out)]() { print_line(1) }
+}
+)")
+            .find("effects(none) cannot be combined with other effects") != std::string::npos);
+}
+
 TEST_CASE("a lambda return type without a type fails to parse") {
   const std::string source = R"(
 [return<int>]

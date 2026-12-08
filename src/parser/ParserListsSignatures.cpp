@@ -107,7 +107,9 @@ bool Parser::parseLambdaCaptureList(std::vector<std::string> &captures,
       if (!matchRaw(TokenKind::LAngle)) {
         return fail("lambda return type requires a template argument: return<T>");
       }
-      if (!returnTransforms.empty()) {
+      if (std::any_of(returnTransforms.begin(),
+                      returnTransforms.end(),
+                      [](const Transform &transform) { return transform.name == "return"; })) {
         return fail("lambda return type is stated more than once");
       }
       Transform transform;
@@ -120,6 +122,54 @@ bool Parser::parseLambdaCaptureList(std::vector<std::string> &captures,
       }
       if (transform.templateArgs.size() != 1) {
         return fail("lambda return type requires exactly one type: return<T>");
+      }
+      returnTransforms.push_back(std::move(transform));
+      skipSeparators();
+      if (matchRaw(TokenKind::RBracket)) {
+        break;
+      }
+      continue;
+    }
+    // `effects(...)` states the lambda's own effects, spelled as the transform a definition carries.
+    if (matchRaw(TokenKind::Identifier) && tokens_[pos_].text == "effects" &&
+        tokens_[pos_ + 1].kind == TokenKind::LParen) {
+      Token name = consumeRaw(TokenKind::Identifier, "expected lambda effects");
+      if (name.kind == TokenKind::End) {
+        return false;
+      }
+      if (std::any_of(returnTransforms.begin(),
+                      returnTransforms.end(),
+                      [](const Transform &transform) { return transform.name == "effects"; })) {
+        return fail("lambda effects are stated more than once");
+      }
+      Transform transform;
+      transform.name = "effects";
+      transform.phase = TransformPhase::Auto;
+      transform.sourceLine = name.line;
+      transform.sourceColumn = name.column;
+      if (!expectRaw(TokenKind::LParen, "expected '(' after effects")) {
+        return false;
+      }
+      skipSeparators();
+      while (!matchRaw(TokenKind::RParen)) {
+        Token effect =
+            consumeRaw(TokenKind::Identifier, "expected an effect name in lambda effects");
+        if (effect.kind == TokenKind::End) {
+          return false;
+        }
+        transform.arguments.push_back(effect.text);
+        skipSeparators();
+      }
+      if (!expectRaw(TokenKind::RParen, "expected ')' after lambda effects")) {
+        return false;
+      }
+      // `effects(none)` declares that the lambda has no effects: the transform stays, its set is empty.
+      if (std::find(transform.arguments.begin(), transform.arguments.end(), "none") !=
+          transform.arguments.end()) {
+        if (transform.arguments.size() != 1) {
+          return fail("effects(none) cannot be combined with other effects");
+        }
+        transform.arguments.clear();
       }
       returnTransforms.push_back(std::move(transform));
       skipSeparators();

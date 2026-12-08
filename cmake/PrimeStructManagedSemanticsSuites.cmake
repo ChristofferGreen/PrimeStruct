@@ -338,7 +338,7 @@ addPrimeStructManagedDoctestSuite(
 addPrimeStructManagedDoctestSuite(
   "primestruct.semantics.lambdas"
   ${PrimeStructManagedSemanticsCommon}
-  TOTAL_CASES 49
+  TOTAL_CASES 50
   SHARD_PREFIX "lambdas"
 )
 

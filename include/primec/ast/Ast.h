@@ -916,6 +916,9 @@ struct Definition {
   bool hasReturnStatement = false;
   bool isNested = false;
   bool isGeneratedLambdaClosure = false;
+  // The `call` method of a closure whose lambda states its own `effects(...)` instead of taking the effects of the
+  // definition it is written in.
+  bool lambdaDeclaresEffects = false;
   bool isGeneratedFunctionCall = false;
   bool isGeneratedFunctionForwarder = false;
   bool isGeneratedFunctionBox = false;

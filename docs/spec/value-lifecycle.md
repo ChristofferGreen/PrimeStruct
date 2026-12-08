@@ -562,6 +562,46 @@ bad_set() {
     })
   }
   ```
+- **Effects:** a lambda without an `effects(...)` entry has the effects of the definition it is written in, and boxing
+  it into a `Function` needs them in the creator (language-core.md, Callee effects). A lambda may state its own
+  effects with the `effects(...)` transform a definition uses, written inside the capture list like `return<T>`:
+  `[effects(file_read)]([Request] request) { ... }`, `[ref state, effects(heap_alloc, io_out)]([i32] x) { ... }`,
+  `[effects(none)]`, at most once. Its body is checked against that list, a direct call of the closure needs those
+  effects in the caller like any callee, and the definition that builds it needs only what it calls itself: boxing
+  the closure into a `Function` (a route handler) does not require its effects in the creator. A `Function` call
+  does not check the boxed target's effects (except in an `effects(none)` caller), so the effects such a lambda
+  states are its contract with the code that runs the `Function`, not checked there (TODO-7048).
+
+  ```
+  [effects(io_out)]
+  shout([i32] x) {
+    print_line(x)
+  }
+
+  [effects(heap_alloc)]
+  make_handler() {
+    [Function<void, i32> mut] handler{[effects(io_out)]([i32] x) { shout(x) }}
+    return(handler)
+  }
+
+  [effects(heap_alloc, io_out)]
+  main() {
+    [Function<void, i32> mut] h{make_handler()}
+    h(7)
+  }
+  ```
+
+  `--dump-stage ast-semantic` shows the closure's `call` method with the lambda's own effects and its factory with
+  those of `make_handler`:
+
+  ```
+  [effects(io_out)] /make_handler__lambda0/call([i32] x) {
+    shout(x)
+  }
+  [return</make_handler__lambda0>, effects(heap_alloc)] /make_handler__lambda0_make() {
+    return /make_handler__lambda0()
+  }
+  ```
 - **Calling:** `f(x)` where `f` is a local, parameter or field whose type is a struct with a `call` method means
   `f.call(x)`, with labeled arguments allowed; indexing then calling (`handlers[i]` followed by `(x)`) calls the
   element. Lambdas and hand-written structs with `call` are therefore interchangeable: a generic

@@ -1054,4 +1054,63 @@ call_one([u64] address) {}
   }
 }
 
+TEST_CASE("a lambda that states its own effects is checked against them") {
+  const std::string shout = R"(
+[effects(io_out)]
+shout([i32] x) {
+  print_line(x)
+}
+)";
+  SUBCASE("it is created in a definition without those effects") {
+    std::string error;
+    CHECK(validateProgram(shout + R"(
+[effects(heap_alloc)]
+make_handler() {
+  [Function<void, i32> mut] handler{[effects(io_out)]([i32] x) { shout(x) }}
+  return(handler)
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [Function<void, i32> mut] handler{make_handler()}
+  handler(7i32)
+}
+)",
+                          "/main",
+                          error));
+    CHECK(error.empty());
+  }
+  SUBCASE("its body needs an effect it does not state") {
+    std::string error;
+    CHECK_FALSE(validateProgram(shout + R"(
+[effects(heap_alloc, io_out)]
+main() {
+  [Function<void, i32> mut] handler{[effects(heap_alloc)]([i32] x) { shout(x) }}
+  handler(1i32)
+}
+)",
+                                "/main",
+                                error));
+    CHECK(error.find("/shout requires io_out effect in a lambda in /main") != std::string::npos);
+  }
+  SUBCASE("a direct call needs the stated effects in the caller") {
+    std::string error;
+    CHECK_FALSE(validateProgram(shout + R"(
+[effects(heap_alloc)]
+run_direct() {
+  shouter{[effects(io_out)]([i32] x) { shout(x) }}
+  shouter(4i32)
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  run_direct()
+}
+)",
+                                "/main",
+                                error));
+    CHECK(error.find("requires io_out effect in /run_direct") != std::string::npos);
+  }
+}
+
 TEST_SUITE_END();

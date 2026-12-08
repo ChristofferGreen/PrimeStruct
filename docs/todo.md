@@ -145,10 +145,10 @@ of sync with them.
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-7033 | A definition with an inferred result that returns a vector field is rejected with `expected array` | ready | vm-structs |
-| TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-7043 | Assigning a `string` to a `String` field is a type mismatch | ready | string-literal-locals |
+| TODO-7048 | A `Function` call does not check the effects its lambda states | ready | lambda-effects |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-6435 | A vector element can be borrowed without copying it (`[Reference<Item>] item{...}`) | ready | element-references |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -785,6 +785,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: field assignments as expected-type sites; no new conversion.
   - repro: `import /std/text/*  [struct] Holder() { [String mut] text{String{}} }  [effects(heap_alloc, io_out)] main() { [Holder mut] h{Holder{}}  h.text = "abcd"  print_line(h.text.count()) }`: `assign value type mismatch: expected /std/text/String, got string`.
 
+- [ ] TODO-7048: A `Function` call does not check the effects its lambda states
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Language surface (docs/spec/value-lifecycle.md)
+  - parallel_track: lambda-effects
+  - scope: a lambda may state its own effects (`[effects(io_out)](...) { ... }`); its body is checked against them and a direct call of the closure needs them in the caller, but a `Function` value built from it carries no effect set, so a call through the `Function` (src/semantics/EffectChecker.cpp, the box dispatch) needs nothing from the caller. Decide whether `Function` carries the effect set in its type (`Function<R, P...>` plus effects) or the runner states them, and check the call. Found while doing TODO-6422.
+  - acceptance:
+    - the repro is rejected with `requires io_out effect in /main`, and the same program with `effects(heap_alloc, io_out)` on main prints 7
+    - a semantics case pins the call through the `Function`; full release gate green
+  - stop_rule: the effect check of calls through a `Function`; no effect inference.
+  - repro: `[effects(io_out)] shout([i32] x) { print_line(x) }  [effects(heap_alloc)] make_handler() { [Function<void, i32> mut] handler{[effects(io_out)]([i32] x) { shout(x) }}  return(handler) }  [effects(heap_alloc)] main() { [Function<void, i32> mut] h{make_handler()}  h(7)  return(0) }`: compiles and prints 7 on the VM though main has no io_out.
+
 - [ ] TODO-5821: The first toolbar of a launch does not hold up the first frame
   - owner: human
   - status: deferred
@@ -1171,20 +1184,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a semantics test covers the inferred field return; a negative test keeps a mismatched second `return` (a scalar) rejected
   - stop_rule: the inferred result type of a returned vector field.
   - repro: `import /std/collections/*`, `[struct] Box() { [vector<i32> mut] items{vector<i32>{1, 2}} }`, `[effects(heap_alloc)] field_inferred([Box] b) { return(b.items) }`, `main` with `effects(heap_alloc, io_out)`: `[Box] b{Box{}}`, `return(field_inferred(b)[1])` with `primec --emit=vm` (fails with `return type mismatch: expected array`).
-
-- [~] TODO-6422: A handler lambda cannot declare its own effects
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
-  - parallel_track: web-handlers
-  - scope: The lambdas given to `app.get` and `app.post` take the effects of the definition that contains them (`/prepare requires file_read effect in a lambda in /hsk_app`), so `hsk_app` lists `file_read, file_write` for all of its routes and a route that only needs `heap_alloc` cannot say so. A lambda should be able to write `[effects(heap_alloc, file_write)]` on itself, or the definition should infer the union of its lambdas' effects.
-  - acceptance:
-    - a route lambda with an `effects(...)` list of its own compiles, and the enclosing definition needs only what it calls itself
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: lambda effect annotations; not effect inference (TODO-6231).
-  - repro: `app.get("/", [effects(file_read)]([Reference<State>] s, [Request] r, [Reference<Response>] p) { ... })` in a definition with `effects(heap_alloc)` only.
 
 - [ ] TODO-6425: A text file cannot be embedded in a program as a constant
   - owner: ai

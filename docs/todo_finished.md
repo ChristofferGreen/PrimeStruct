@@ -2819,6 +2819,7 @@ are left unarchived.
 | TODO-6419 | A plain integer literal compared with a `u8` is rejected | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6420 | A user struct named `Task` is read as the stdlib `Task<T>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6421 | A `string` field or literal does not convert to a `StringView` parameter | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6422 | A handler lambda cannot declare its own effects | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6424 | /std/json `Writer` has no number writers and `Document` no `asI32` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6426 | There are no bitwise operators | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

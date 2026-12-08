@@ -887,13 +887,21 @@ private:
     if (mutableCall) {
       method.transforms.push_back(namedTransform("mut"));
     }
-    for (const Transform &transform : currentDef_->transforms) {
-      if (transform.name == "effects" || transform.name == "capabilities") {
-        method.transforms.push_back(transform);
+    // A lambda that states `effects(...)` has those; any other takes the effects of the definition it is written in.
+    for (const Transform &transform : lambda.transforms()) {
+      if (transform.name == "effects") {
+        method.lambdaDeclaresEffects = true;
+      }
+    }
+    if (!method.lambdaDeclaresEffects) {
+      for (const Transform &transform : currentDef_->transforms) {
+        if (transform.name == "effects" || transform.name == "capabilities") {
+          method.transforms.push_back(transform);
+        }
       }
     }
     for (const Transform &transform : lambda.transforms()) {
-      if (transform.name == "return") {
+      if (transform.name == "return" || transform.name == "effects") {
         method.transforms.push_back(transform);
       }
     }

@@ -404,7 +404,9 @@ module {
   method calls and calls to monomorphized templates (a specialization keeps its template's `[effects]`). Building a
   struct value is not a call, a `[host]` function carries no effects, and the helpers the compiler generates for
   `[reflect]` types (comparison, hash, clone, serialization, the Soa schema helpers) are pure, except `DebugPrint`, which
-  declares `effects(io_out)`.   A lambda body is checked against the effects of the definition the lambda is written in, and boxing a named
+  declares `effects(io_out)`.   A lambda body is checked against the effects of the definition the lambda is written in, or against its own
+  `effects(...)` when it states them in its capture list (value-lifecycle.md, Lambdas: such a closure is boxed
+  without its effects in the creator), and boxing a named
   function, callable struct, or closure into a `Function` value requires both `heap_alloc` and the boxed target's
   active effects in the enclosing caller. Calling a lambda or `Function` value does not re-require the creator's
   effects in an already effectful caller, except that `[effects(none)]` callers reject invoking closures or

@@ -289,7 +289,8 @@ bool EffectChecker::validateCalleeEffects(const Expr &expr,
   // Genuine compiler-generated closures and `Function` dispatch `.call()` are checked at creation/boxing time, and
   // are still rejected if invoked inside `[effects(none)]` when any effect is required; arbitrary user definitions
   // whose names contain `__lambda` or `__Function` are never exempted.
-  const bool isGeneratedClosure = callee.isGeneratedLambdaClosure;
+  // A lambda that states its own effects is called like any callee: its effects must be active in the caller.
+  const bool isGeneratedClosure = callee.isGeneratedLambdaClosure && !callee.lambdaDeclaresEffects;
   const bool isGeneratedFnCall =
       callee.isGeneratedFunctionCall ||
       (callee.name == "call" && callee.fullPath.rfind("/__Function", 0) == 0 &&
@@ -407,6 +408,15 @@ bool EffectChecker::validateFunctionBoxEffects(const Expr &expr,
     return true;
   }
   const Definition &closureCall = *callIt->second;
+  // A lambda that states its own effects carries them: boxing it does not need them in the creator, which only builds
+  // the value (docs/spec/language-core.md, lambda effects).
+  if (closureCall.lambdaDeclaresEffects) {
+    if (diagnosticSite != nullptr &&
+        !validateCalleeEffects(*diagnosticSite, *boxDefIt->second, caller)) {
+      return false;
+    }
+    return true;
+  }
   bool declaresEffects = false;
   for (const auto &transform : closureCall.transforms) {
     if (transform.name == "effects" && transform.templateArgs.empty()) {
