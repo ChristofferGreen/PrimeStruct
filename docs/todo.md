@@ -210,7 +210,6 @@ of sync with them.
 | TODO-6972 | A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted | ready | float-widening |
 | TODO-6973 | A struct field given a value of another numeric type fails only in VM lowering | ready | float-widening |
 | TODO-6974 | An `f64` and an `f32` operand of a builtin operator fail only in VM lowering | ready | float-widening |
-| TODO-6975 | A sed backup with merge conflict markers is tracked under docs/todo_archive | ready | repo-hygiene |
 | TODO-6940 | The todo_web outline golden failed once in a full gate and passed alone | ready | outline-golden |
 | TODO-6941 | A plain float literal where an `f64` is expected keeps the bits of an `f32` | ready | float-literals |
 | TODO-6943 | `File<Mode>` cannot be opened by a path built at run time | ready | file-surface |
@@ -842,19 +841,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: scalar kind checks of user-defined call arguments; no change to literal typing. Whether `f32` widens to `f64` is TODO-6937.
   - repro: `[i64 effects(none)] wide([i64] v) { return(v) }` `[int effects(none)] main() { [i32] a{1}  [i64] y{wide(a)}  return(0) }` with `primevm`: exits 0. Same with `[f32 effects(none)] half([f32] v) { return(v) }` and `[f64] a{0.1}  [f32] y{half(a)}`.
   - notes: the kind check is reached; `isSoftwareNumericParamCompatible` (src/semantics/SemanticsHelpersCore.cpp) accepts every integer kind and `bool` for an integer or float parameter before it. Since TODO-6937 the `half(a)` form (a float of the other width) is rejected; the integer widths remain, and TODO-6972 is the same check for integer and bool values at float parameters.
-
-- [~] TODO-6975: A sed backup with merge conflict markers is tracked under docs/todo_archive
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a78f088b09467b932), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Repository hygiene (found while rebasing TODO-6936)
-  - parallel_track: repo-hygiene
-  - scope: `docs/todo_archive/2026-12.md-e`, a BSD `sed -i -e` backup, was committed with 2c9b8d163 and holds `<<<<<<<`/`>>>>>>>` conflict markers (around line 1390). Nothing reads it, and scripts/check_repo_hygiene.py does not reject it. Delete it and make the hygiene check fail on tracked `*-e` sed backups and on conflict markers in tracked docs.
-  - acceptance:
-    - `git ls-files | rg -- '-e$'` is empty; ctest PrimeStruct_repo_hygiene fails on a tracked `*-e` file or a conflict marker in docs/
-  - stop_rule: the stray file and the two hygiene rules.
-  - repro: `git ls-files docs/todo_archive | rg -- '-e$'` and `rg -n '^<<<<<<<' docs/todo_archive/2026-12.md-e`.
 
 - [~] TODO-6972: A bool or integer argument for an `f32` or `f64` parameter is accepted and passed unconverted
   - owner: ai

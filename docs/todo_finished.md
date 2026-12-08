@@ -3085,6 +3085,7 @@ are left unarchived.
 | TODO-6964 | Add authentic HSK 1 real-world reading artifacts (chat threads, menus, signs, schedules, receipts) across r... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6965 | Track all 246 official recognition characters in `points.json` and add component/radical grouping drills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6966 | Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6975 | A sed backup with merge conflict markers is tracked under docs/todo_archive | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6990 | Load the script on the story page so a word tap is a background post | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6991 | Remove the stray tracked copy docs/todo_archive/2026-12.md-e | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6992 | The pinyin guide said the app writes dictionary tones while the word list writes 不 and 一 changed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

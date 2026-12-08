@@ -34,6 +34,14 @@ def main() -> int:
     expect(module.find_violations(["docs/.DS_Store"]) != [], "a .DS_Store file is reported")
     expect(module.find_violations(["tests/primec_tests.cpp"]) == [], "a file merely named like a scratch dir passes")
     expect(module.find_violations(["psir_notes.md"]) == [], "a non-.psir name containing psir passes")
+    expect(module.find_violations(["docs/todo_archive/2026-12.md-e"]) != [], "a sed -i -e backup is reported")
+    expect(module.find_violations(["src/x.cpp-e"]) != [], "a sed backup outside docs is reported")
+    expect(module.find_violations(["tools/make-e"]) == [], "a name ending in -e without an extension passes")
+    expect(module.conflict_marker_lines("a\n<<<<<<< HEAD\nb\n=======\nc\n>>>>>>> topic\n") == [2, 6],
+           "conflict marker lines are reported")
+    expect(module.conflict_marker_lines("a\n<<<<<<<\n") == [2], "a bare marker is reported")
+    expect(module.conflict_marker_lines("Title\n=======\n  <<<<<<< quoted\n<<<<<<<<x\n") == [],
+           "setext underlines, indented and longer runs pass")
 
     if failures:
         for failure in failures:
