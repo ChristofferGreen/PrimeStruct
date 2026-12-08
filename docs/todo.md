@@ -330,9 +330,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a note in docs/todo_log.md under TODO-6347 with the result
   - stop_rule: one staging certificate; no production certificate, no load test.
 
-- [ ] TODO-6368: The ACME client's bad-nonce retry is tested against an authority that rejects a nonce
+- [~] TODO-6368: The ACME client's bad-nonce retry is tested against an authority that rejects a nonce
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a86ca9ac8505fbd29), 2026-12-08
   - created_at: 2026-12-02
   - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
   - parallel_track: https-acme
