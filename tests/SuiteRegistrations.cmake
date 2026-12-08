@@ -809,6 +809,7 @@ set(PrimeStructProgramMatrixTestSuites
   primestruct.program_matrix.user_shadows
   primestruct.program_matrix.integer_literals
   primestruct.program_matrix.bitwise
+  primestruct.program_matrix.range_for
   primestruct.program_matrix.variadic_packs
   primestruct.program_matrix.vector_owners
   primestruct.program_matrix.vm_threads
@@ -820,7 +821,7 @@ set(PrimeStructProgramMatrixTestSuites
 set(PrimeStructProgramMatrixCaseCounts
   float_text=5 array_fields=32 atomics=5 channels=11 closures=13 closures_callables=11 closures_references=10 closures_fields=18 closures_routers=11 container_copies=22
   control=39 conversions=8 early_returns=10 error_handlers=8 element_assign=6 element_copies=17 element_receivers=18 indirect_calls=16 frontend_accept=11 lifecycle=30 math=4 runtime_faults=5 mutexes=13 uninitialized_slots=13 rwlocks=5 optimizer=16 pack_owners=5 parameter_modes=11 pick_returns=8 pick_value_arms=6 pick_subjects=21 pick_values=24 recursion=6 results=27 shared_programs=17
-  shared_strings=5 string_arenas=12 struct_methods=15 sum_owners=12 tasks=34 text_views=8 user_at_sources=7 user_shadows=16 integer_literals=4 bitwise=2 variadic_packs=5 vector_owners=54 vm_threads=4 vm_sync_replay=2)
+  shared_strings=5 string_arenas=12 struct_methods=15 sum_owners=12 tasks=34 text_views=8 user_at_sources=7 user_shadows=16 integer_literals=4 bitwise=2 range_for=2 variadic_packs=5 vector_owners=54 vm_threads=4 vm_sync_replay=2)
 foreach(suite IN LISTS PrimeStructProgramMatrixTestSuites)
   string(REPLACE "." "_" suiteId "${suite}")
   set(testName "PrimeStruct_${suiteId}")

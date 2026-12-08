@@ -84,6 +84,7 @@ add_executable(PrimeStruct_program_matrix_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_atomics.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_bitwise.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_range_for.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_mutexes.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_uninitialized_slots.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_rwlocks.cpp

@@ -775,7 +775,8 @@ Why this is good:
 ### Vector Loop with Current Verified Surface
 
 For vector examples, keep the currently verified import and constructor spelling
-visible.
+visible. Walk every element with a range `for`; keep the index loop for walks
+that need the index or change the collection's count.
 
 ```prime
 import /std/collections/*
@@ -784,10 +785,9 @@ import /std/collections/*
 sum_values() {
   [vector<int> mut] values{4, 8, 15}
   [int mut] total{0}
-  [int] count{values.count()}
 
-  for([int mut] index{0}; index < count; ++index) {
-    total = total + values[index]
+  for([int] value : values) {
+    total = total + value
   }
 
   return(total)
@@ -797,7 +797,8 @@ sum_values() {
 Why this is good:
 - The example is small but still shows a real collection workflow.
 - The required heap-allocation effect is visible at the function boundary.
-- The loop shape is explicit and easy to scan.
+- The range `for` names the element instead of a counter, a bound and `++`;
+  `[int mut] value` would write each element in place.
 
 ### Collection Method Sugar
 

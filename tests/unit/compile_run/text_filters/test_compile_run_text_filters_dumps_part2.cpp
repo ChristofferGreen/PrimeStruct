@@ -1470,4 +1470,41 @@ TEST_CASE("dump stages show bitwise operators as calls and opcodes") {
         std::string::npos);
 }
 
+TEST_CASE("dump stages show a range for and the index loop it becomes") {
+  const std::string source = R"(
+[i32 effects(heap_alloc)]
+main() {
+  [array<i32>] values{array<i32>(2, 3, 4)}
+  [i32 mut] total{0}
+  for([i32] value : values) {
+    total = total + value
+  }
+  return(total)
+}
+)";
+  const std::string srcPath = writeTemp("compile_dump_range_for.prime", source);
+  const auto dump = [&](const std::string &stage) {
+    const std::string outPath =
+        (testScratchPath("") / ("primec_dump_range_for_" + stage + ".txt")).string();
+    CHECK(runCommand("./primec " + quoteShellArg(srcPath) + " --emit=vm --dump-stage " + stage +
+                     " > " + quoteShellArg(outPath)) == 0);
+    return readFile(outPath);
+  };
+  CHECK(
+      dump("ast").find("for([i32] value{}, values, do() { assign(total, plus(total, value)) })") !=
+      std::string::npos);
+  CHECK(dump("ast-semantic")
+            .find("for([i32, mut] __range_for_index_0{0}, less_than(__range_for_index_0, "
+                  "values.count()), "
+                  "increment(__range_for_index_0), do() { assign(total, plus(total, at(values, "
+                  "__range_for_index_0))) })") != std::string::npos);
+  const std::string lowered = dump("ir_lowered");
+  CHECK(lowered.find(
+            "LoadLocal local 6\n  0015  LoadLocal local 4\n  0016  LoadIndirect\n  0017  CmpLtI32\n"
+            "  0018  JumpIfZero") != std::string::npos);
+  const std::string outPath = (testScratchPath("") / "primec_range_for_run.txt").string();
+  CHECK(runCommand("./primec " + quoteShellArg(srcPath) + " --emit=vm > " +
+                   quoteShellArg(outPath)) == 9);
+}
+
 TEST_SUITE_END();

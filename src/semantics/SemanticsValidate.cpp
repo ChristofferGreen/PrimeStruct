@@ -15,6 +15,7 @@
 #include "SemanticsValidateExperimentalGfxConstructors.h"
 #include "SemanticsValidateLambdaClosures.h"
 #include "SemanticsValidateFunctionValues.h"
+#include "SemanticsRangeForLoops.h"
 #include "SemanticsValidateTypeAliases.h"
 #include "SemanticsValidateExperimentalSoaFieldViewRewrites.h"
 #include "SemanticsValidateExperimentalSoaMethodRewrites.h"
@@ -379,6 +380,17 @@ bool runSemanticValidationManifestPass(
           state.program, state.semanticTransforms, state.error);
     case PassId::TypeAliases:
       return semantics::rewriteTypeAliases(state.program, state.error);
+    case PassId::RangeForLoops: {
+      int errorLine = 0;
+      int errorColumn = 0;
+      if (!semantics::rewriteRangeForLoops(state.program, state.error, errorLine, errorColumn)) {
+        if (errorLine > 0) {
+          DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
+        }
+        return false;
+      }
+      return true;
+    }
     case PassId::ExperimentalGfxConstructors:
       return semantics::rewriteExperimentalGfxConstructors(state.program, state.error);
     case PassId::ReflectionGeneratedHelpers:

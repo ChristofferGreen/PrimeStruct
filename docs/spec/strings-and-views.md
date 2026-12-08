@@ -138,7 +138,7 @@ Written once in `/std/collections/slice` and available on every `Slice<T, Capabi
 | Search (`T` `Comparable`) | `find(value)`, `rfind(value)`, `find(other: Slice<T>)`, `contains(...)`, `startsWith(...)`, `endsWith(...)`, `count(value)` |
 | Splitting | `split(separator)` yields the pieces between separators as slices of the same owner |
 | Comparison | `==` (element-wise), `<` and friends (lexicographic, `T` `Comparable`) |
-| Iteration | index loops (`for([i32 mut] i{0i32}, i < s.count(), i++) { ... }`); a range-`for` form is a separate language change |
+| Iteration | index loops (`for([i32 mut] i{0i32}, i < s.count(), i++) { ... }`) or a range `for` over the bytes (`for([u8] byte : s) { ... }`, docs/spec/host-and-core-library.md) |
 | Writes (`Write` only) | `[i] = v`, `fill(v)`, `copyFrom(other)` (same count), `reverse()`, `sort()` (`T` `Comparable`), `swap(i, j)` |
 | Copying out | `toOwned() -> Vector<T>` |
 

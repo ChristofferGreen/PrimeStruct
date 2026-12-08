@@ -25,6 +25,15 @@ const std::vector<SemanticValidationPassManifestEntry> &semanticValidationPassMa
        "replace each use of an [alias<Type>] definition with its target type, before the "
        "transform pass "
        "reads `alias<Type>` as a return type"},
+      {"range-for-loops",
+       SemanticValidationPassId::RangeForLoops,
+       SemanticValidationPassKind::CoreCanonicalization,
+       SemanticValidationPassOwnership::AstSyntax,
+       SemanticValidationPassOwnership::AstSyntax,
+       SemanticValidationPassAction::MutatesAst,
+       false,
+       "rewrite each range loop `for([T] item : items)` into the index loop it stands for, so the "
+       "transform pass and every later pass see only index loops"},
       {"semantic-transform-rules",
        SemanticValidationPassId::SemanticTransformRules,
        SemanticValidationPassKind::CoreCanonicalization,

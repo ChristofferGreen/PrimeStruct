@@ -150,7 +150,9 @@ of sync with them.
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
-| TODO-6430 | Range `for([T] item : items) { ... }` as a transform that lowers to an index loop | ready | range-for |
+| TODO-7023 | A `[String]` local bound to a string literal faults on its first use on the VM | ready | string-literal-locals |
+| TODO-7024 | Indexing a `vector<T>` parameter needs `import /std/collections/*` where a local does not | ready | vector-parameter-at |
+| TODO-7038 | A range `for` does not check its element type against the collection's | ready | range-for |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-6435 | A vector element can be borrowed without copying it (`[Reference<Item>] item{...}`) | ready | element-references |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -796,22 +798,45 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
 
-- [~] TODO-6430: Range `for([T] item : items) { ... }` as a transform that lowers to an index loop
+- [ ] TODO-7023: A `[String]` local bound to a string literal faults on its first use on the VM
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-a6d3b5851e6bdd3fb), 2026-12-08
-  - created_at: 2026-12-03
-  - phase: Language surface (docs/spec/transforms.md, docs/spec/language-core.md)
-  - parallel_track: range-for
-  - scope: the owner's direction (2026-12-03): add `for([Todo] todo : this.todos) { ... }`, with the `:` form handled by a transform that rewrites it to the existing index loop before semantics runs, so the base language and the backends gain nothing new. Apps now spell every walk over a collection as `for([i32 mut] index{0}; index < items.count(); ++index) { [T] item{items[index]} ... }` (the StepByStep app has 118 such loops; docs/spec/strings-and-views.md lists range-for as "a separate language change"). Spec first, in docs/spec/transforms.md and the loop rules of docs/spec/language-core.md: the collection expression is evaluated once into a hidden binding; the rewrite is `count()` plus `[i]` (or `at`), so it works for `vector<T>`, `Vector<T>`, `array`, `Slice`, `String`/`StringView` bytes and any type with `count()` and an index; the element binding's meaning (`[T] item` reads the element without copying an owning value, `[T mut] item` or `[Reference<T>] item` writes through to it, unless the spec settles on another rule); what happens when the body changes the collection's count (a clear rule, for example a compile error for `push`/`remove` on the walked collection); `break`/`continue`/`return` and `shared_scope` behave as in the index loop; diagnostics point at the user's `for`, not the rewrite. Then the transform, `--dump-stage` showing the rewritten loop, and docs/CodeExamples.md using the form.
+  - created_at: 2026-12-08
+  - phase: Language surface (docs/spec/strings-and-views.md)
+  - parallel_track: string-literal-locals
+  - scope: docs/spec/strings-and-views.md says a `String` binding from a `string` copies the text (`[String] name{"draft"}`), but on the VM the local's first use (`word.count()`, `word[0]`) stops with `VM error: invalid indirect address in IR: 0`. Found while writing the range-`for` tests (TODO-6430); `String{}` plus `pushByte` works.
   - acceptance:
-    - spec text with a minimal runnable example and the expected rewritten form; check_spec_docs.py passes
-    - positive tests on the VM and `optexe`: read-only walk over `vector<i32>`, `Vector<String>` (no element copy or allocation, checked with the string heap counters), a write-through walk, `break` and early `return`
-    - negative tests: a non-collection operand, a count change inside the body, a missing element type, each with a diagnostic at the `for`
-    - a parse + IR golden showing the rewrite (AGENTS.md: positive parse + IR test, negative diagnostic test)
-    - focused tests; the full gate before landing since the parser and transforms change
-  - stop_rule: range-for over indexable collections; iterators/generators and map key-value walks are separate leaves.
-  - repro: `for([Todo] todo : this.todos) { ... }` is a parse error today; the same walk needs a `[i32 mut]` counter, a bound and `++`.
+    - the repro prints 3 and 104 on the VM and through `optexe`
+    - a program-matrix case pins the literal-bound local; full release gate green
+  - stop_rule: `String` locals initialized from a string literal; no new String API.
+  - repro: `import /std/text/*  [effects(heap_alloc, io_out)] main() { [String] word{"hey"} print_line(word.count()) print_line(convert<i32>(word[0])) return(0) }`: `VM error: invalid indirect address in IR: 0` before any output.
+
+- [ ] TODO-7024: Indexing a `vector<T>` parameter needs `import /std/collections/*` where a local does not
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Language surface (docs/spec/host-and-core-library.md)
+  - parallel_track: vector-parameter-at
+  - scope: `items[i]` on a `[vector<i32>] items` parameter fails with `unknown call target: /std/collections/vector/at` unless the file imports `/std/collections/*`, while the same read of a `vector<i32>` local in `main` compiles without the import. Either both need the import (with a diagnostic that names it) or neither does. Found while writing the range-`for` tests (TODO-6430).
+  - acceptance:
+    - the repro compiles and prints 3 on the VM, or fails with a diagnostic that names the missing import, the same way for locals and parameters
+    - a semantics test pins the parameter and the local; full release gate green
+  - stop_rule: builtin `vector<T>` element reads; no change to the lazy import scan beyond what this needs.
+  - repro: `first_over([vector<i32>] items, [i32] limit) { for([i32 mut] i{0}; i < items.count(); ++i) { [i32] item{items[i]} if(item > limit) { return(item) } } return(-1) }  [effects(heap_alloc, io_out)] main() { [vector<i32> mut] xs{vector<i32>(1, 2, 3, 4)} print_line(first_over(xs, 2)) }`: PSC1005 at `items[i]`.
+
+- [ ] TODO-7038: A range `for` does not check its element type against the collection's
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-08
+  - phase: Language surface (docs/spec/host-and-core-library.md, Range `for`)
+  - parallel_track: range-for
+  - scope: the range `for` of TODO-6430 makes `item` stand for `items[index]` so a read copies nothing; the `T` of `[T] item` is required but not compared with the element type, so `for([i64] x : xs)` over a `vector<i32>` compiles and `x` is an `i32`. `at<T>(items, index)` checks it for the stdlib `Vector<T>` and the builtin `vector<T>` but is refused for `array<T>` (`unknown call target: /array/at`), so the check needs a validator hook (a fact on the rewritten loop that the binding validator compares) rather than a template argument.
+  - acceptance:
+    - `for([i64] x : xs)` over a `vector<i32>` is a diagnostic at the `for` that names both types, for vector, `Vector`, array and `String` bytes
+    - a read-only walk over a `Vector<String>` still allocates nothing (tests/unit/program_matrix/test_program_matrix_range_for.cpp)
+    - full release gate green
+  - stop_rule: the element type check; no change to the rewrite's shape.
+  - repro: `import /std/collections/*  [effects(heap_alloc, io_out)] main() { [vector<i32> mut] xs{vector<i32>(1, 2)} for([i64] x : xs) { print_line(x) } }` compiles.
 
 - [ ] TODO-5821: The first toolbar of a launch does not hold up the first frame
   - owner: human

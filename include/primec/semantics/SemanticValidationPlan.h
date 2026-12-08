@@ -57,6 +57,7 @@ struct SemanticValidationPlan {
 
 enum class SemanticValidationPassId {
   TypeAliases,
+  RangeForLoops,
   SemanticTransformRules,
   ExperimentalGfxConstructors,
   ReflectionGeneratedHelpers,

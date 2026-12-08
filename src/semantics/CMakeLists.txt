@@ -102,6 +102,7 @@ set(_primestruct_semantics_sources
   SemanticsValidateFunctionForwarders.cpp
   SemanticsValidateFunctionValues.cpp
   SemanticsValidateTypeAliases.cpp
+  SemanticsRangeForLoops.cpp
   SemanticsValidateExperimentalGfxConstructorsContext.cpp
   SemanticsValidateOmittedStructInitializers.cpp
   SemanticsAstBuilders.cpp

@@ -200,7 +200,27 @@ bool Parser::tryParseLoopFormAfterName(Expr &out,
       expect(TokenKind::Semicolon, "expected ';'");
     }
   };
-  if (keyword == "for") {
+  int rangeForLine = 0;
+  int rangeForColumn = 0;
+  if (keyword == "for" && isRangeForSlots()) {
+    size_t keywordIndex = savedPos;
+    while (keywordIndex > 0) {
+      --keywordIndex;
+      if (!isIgnorableToken(tokens_[keywordIndex].kind)) {
+        break;
+      }
+    }
+    const Token forToken = tokens_[keywordIndex];
+    rangeForLine = forToken.line;
+    rangeForColumn = forToken.column;
+    Expr element;
+    Expr collection;
+    if (!parseRangeForSlots(element, collection, namespacePrefix, forToken)) {
+      return false;
+    }
+    slots.push_back(std::move(element));
+    slots.push_back(std::move(collection));
+  } else if (keyword == "for") {
     BareBindingGuard bindingGuard(*this, true);
     ArgumentLabelGuard labelGuard(*this);
     for (int i = 0; i < 3; ++i) {
@@ -250,6 +270,10 @@ bool Parser::tryParseLoopFormAfterName(Expr &out,
   loopCall.setKind(Expr::Kind::Call);
   loopCall.setName(keyword);
   loopCall.setNamespacePrefix(namespacePrefix);
+  if (rangeForLine > 0) {
+    loopCall.sourceLine = rangeForLine;
+    loopCall.sourceColumn = rangeForColumn;
+  }
   loopCall.mutableTransforms() = transforms;
   for (size_t i = 0; i < slots.size(); ++i) {
     auto &slot = slots[i];
@@ -265,6 +289,79 @@ bool Parser::tryParseLoopFormAfterName(Expr &out,
   out = std::move(loopCall);
   parsed = true;
   return true;
+}
+
+bool Parser::isRangeForSlots() const {
+  int depth = 0;
+  for (size_t index = pos_; index < tokens_.size(); ++index) {
+    switch (tokens_[index].kind) {
+    case TokenKind::LParen:
+    case TokenKind::LBracket:
+    case TokenKind::LBrace:
+      ++depth;
+      break;
+    case TokenKind::RParen:
+    case TokenKind::RBracket:
+    case TokenKind::RBrace:
+      if (depth == 0) {
+        return false;
+      }
+      --depth;
+      break;
+    case TokenKind::Colon:
+      if (depth == 0) {
+        return true;
+      }
+      break;
+    case TokenKind::Semicolon:
+    case TokenKind::End:
+      if (depth == 0) {
+        return false;
+      }
+      break;
+    default:
+      break;
+    }
+  }
+  return false;
+}
+
+bool Parser::parseRangeForSlots(Expr &element,
+                                Expr &collection,
+                                const std::string &namespacePrefix,
+                                const Token &forToken) {
+  skipComments();
+  if (!match(TokenKind::LBracket)) {
+    return failAt(forToken.line,
+                  forToken.column,
+                  "range for requires an element type: for([T] item : items)");
+  }
+  std::vector<Transform> transforms;
+  if (!parseTransformList(transforms)) {
+    return false;
+  }
+  skipComments();
+  Token name = consume(TokenKind::Identifier, "expected range for element name");
+  if (name.kind == TokenKind::End) {
+    return false;
+  }
+  std::string nameError;
+  if (!validateIdentifierText(name.text, nameError)) {
+    return fail(nameError);
+  }
+  skipComments();
+  if (!expect(TokenKind::Colon, "expected ':' after range for element")) {
+    return false;
+  }
+  element.setKind(Expr::Kind::Call);
+  element.setName(name.text);
+  element.setNamespacePrefix(namespacePrefix);
+  element.sourceLine = name.line;
+  element.sourceColumn = name.column;
+  element.mutableTransforms() = std::move(transforms);
+  element.isBinding = true;
+  skipComments();
+  return parseExpr(collection, namespacePrefix);
 }
 
 bool Parser::tryParseLambdaExpr(Expr &out, const std::string &namespacePrefix, bool &parsed) {

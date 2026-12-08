@@ -130,6 +130,15 @@ private:
                                  const std::string &keyword,
                                  const std::vector<Transform> &transforms,
                                  bool &parsed);
+  // True when the `for(` slots at the current position hold a `:` outside nested brackets: the range form
+  // `for([T] item : items)`.
+  bool isRangeForSlots() const;
+  // Parses `[T] item : items` of a range `for` into the element binding (no initializer) and the
+  // collection; `forToken` is the position of the `for` its errors point at.
+  bool parseRangeForSlots(Expr &element,
+                          Expr &collection,
+                          const std::string &namespacePrefix,
+                          const Token &forToken);
 
   struct BraceListGuard {
     BraceListGuard(Parser &parser, bool allowBindings, bool allowReturn)

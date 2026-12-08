@@ -468,4 +468,77 @@ main() {
 
 #include "test_semantics_calls_and_flow_control_blocks.h"
 
+namespace {
+
+// Validates `body` as the body of a `main` that owns `[vector<i32> mut] xs{vector<i32>(1, 2)}`, through the
+// whole pipeline (text filters and the collections import), and returns the diagnostic and its position.
+bool validateRangeForBody(const std::string &body,
+                          std::string &error,
+                          int *line = nullptr,
+                          int *column = nullptr) {
+  const std::string source =
+      "import /std/collections/*\n\n[effects(heap_alloc, io_out)]\nmain() {\n"
+      "  [vector<i32> mut] xs{vector<i32>(1, 2)}\n" +
+      body + "\n}\n";
+  primec::CompilePipelineDiagnosticInfo diagnostics;
+  const bool ok = validateProgramThroughCompilePipeline(
+      source, "/main", {"io_out", "io_err"}, {"io_out", "io_err"}, error, &diagnostics);
+  if (line != nullptr) {
+    *line = diagnostics.primarySpan.line;
+    *column = diagnostics.primarySpan.column;
+  }
+  return ok;
+}
+
+} // namespace
+
+TEST_CASE("range for accepts reads, mut writes and a call operand") {
+  std::string error;
+  CHECK(validateRangeForBody("  for([i32] x : xs) {\n    print_line(x)\n  }\n"
+                             "  for([i32 mut] x : xs) {\n    x = x + 1\n  }\n"
+                             "  for([i32] x : vector<i32>(3)) {\n    print_line(x)\n  }",
+                             error));
+  CHECK(error.empty());
+}
+
+TEST_CASE("range for rejects a non-collection operand at the for") {
+  std::string error;
+  int line = 0;
+  int column = 0;
+  CHECK_FALSE(validateRangeForBody(
+      "  [i32] n{5}\n  for([i32] x : n) {\n    print_line(x)\n  }", error, &line, &column));
+  CHECK(error.find("unknown method: /i32/count") != std::string::npos);
+  CHECK(line == 7);
+  CHECK(column == 3);
+}
+
+TEST_CASE("range for rejects a body that changes the walked collection's count") {
+  std::string error;
+  int line = 0;
+  int column = 0;
+  CHECK_FALSE(
+      validateRangeForBody("  for([i32] x : xs) {\n    xs.push(x)\n  }", error, &line, &column));
+  CHECK(error.find("range for body changes the count of `xs` with `push`") != std::string::npos);
+  CHECK(line == 6);
+  CHECK(column == 3);
+}
+
+TEST_CASE("range for rejects a missing element type and a write without mut") {
+  std::string error;
+  int line = 0;
+  int column = 0;
+  CHECK_FALSE(
+      validateRangeForBody("  for(x : xs) {\n    print_line(x)\n  }", error, &line, &column));
+  CHECK(error.find("range for requires an element type: for([T] item : items)") !=
+        std::string::npos);
+  CHECK(line == 6);
+  CHECK(column == 3);
+  error.clear();
+  CHECK_FALSE(validateRangeForBody("  for([mut] x : xs) {\n    print_line(x)\n  }", error));
+  CHECK(error.find("range for element `x` requires an element type") != std::string::npos);
+  error.clear();
+  CHECK_FALSE(validateRangeForBody("  for([i32] x : xs) {\n    x = 3\n  }", error));
+  CHECK(error.find("range for element `x` is not mutable (`assign`)") != std::string::npos);
+}
+
 TEST_SUITE_END();

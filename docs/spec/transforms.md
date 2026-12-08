@@ -455,5 +455,8 @@ or a semicolon if you intended to index.
 - **`shared_scope`:** loop-only transform that makes a loop body share one scope across all iterations. Valid on
   `loop`/`while`/`for` only. Bindings declared in the loop body are initialized once before the loop body runs and
   persist for the duration of the loop without escaping the surrounding scope.
+- **Range `for`:** `for([T] item : items) { ... }` is surface syntax for an index loop; `:` appears only there. The
+  semantic pass `range-for-loops` rewrites it before the transform pass, so `shared_scope` and every later pass see
+  the index loop (docs/spec/host-and-core-library.md, Range `for`).
 The lists above reflect the built-in transforms recognized by the compiler today; future additions will extend them
 here.

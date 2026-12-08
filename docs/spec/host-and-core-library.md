@@ -281,6 +281,46 @@ for(
   do() { work(i) }
 )
 ```
+- **Range `for`:** `for([T] item : items) { ... }` walks every element of `items`, any value with `count()` and
+  `items[index]` (`vector<T>`, `Vector<T>`, `array<T>`, `Slice<T>`, the bytes of a `String`). It is a rewrite, not a
+  new loop: the `range-for-loops` pass (the second semantic pass) turns it into the index loop below before any other
+  pass, so the backends see an ordinary `for` and `--dump-stage ast-semantic` shows the rewrite.
+  - `items` is evaluated once: a name or a field path (`items`, `this.todos`) is read in place, and any other
+    expression is bound to a hidden local first.
+  - `item` names the element itself: each use in the body reads `items[index]` in place, so a walk over a
+    `Vector<String>` copies and allocates nothing. With `[T mut] item`, assigning to `item` or its fields writes the
+    element; without `mut`, an assignment, `++` or `--` of `item` is a compile error at the `for`. `T` is the
+    element type and is required; `[Reference<T>]` is refused (write `[T mut]`).
+  - The body may not change the count of the walked collection: a `push`, `pop`, `clear`, `insert`, `remove_at`,
+    `remove_swap`, `erase`, `resize`, `reserve`, `append` or `assign` on it is a compile error at the `for`. Use the
+    index loop for those walks.
+  - `return` leaves the loop as it leaves any loop; `[shared_scope]` applies to the rewritten loop. The language has
+    no `break` or `continue`.
+  - Example (exit code 9):
+    ```
+    [i32 effects(heap_alloc)]
+    main() {
+      [array<i32>] values{array<i32>(2, 3, 4)}
+      [i32 mut] total{0}
+      for([i32] value : values) {
+        total = total + value
+      }
+      return(total)
+    }
+    ```
+    `--dump-stage ast-semantic` shows the index loop (the hidden counter is `__range_for_index_<n>`):
+    ```
+    for([i32, mut] __range_for_index_0{0}, less_than(__range_for_index_0, values.count()),
+        increment(__range_for_index_0), do() { assign(total, plus(total, at(values, __range_for_index_0))) })
+    ```
+    and `--dump-stage ir_lowered` the loop's bound check against the array's count:
+    ```
+    0014  LoadLocal local 6
+    0015  LoadLocal local 4
+    0016  LoadIndirect
+    0017  CmpLtI32
+    0018  JumpIfZero -> 62
+    ```
 - **`return(value)`:** explicit return primitive; may appear as a statement inside control-flow blocks. For `void`
   definitions, `return()` is allowed. Implicit `return(void)` fires at end-of-body when omitted. Non-void definitions
   must return on all control paths; fallthrough is a compile-time error. Inside value blocks (binding initializers /

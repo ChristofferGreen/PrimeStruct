@@ -89,6 +89,7 @@ TEST_CASE("semantic validation pass manifest pins ordered pipeline phases") {
   using PassId = primec::semantics::SemanticValidationPassId;
   const std::vector<std::string> expectedNames = {
       "type-aliases",
+      "range-for-loops",
       "semantic-transform-rules",
       "experimental-gfx-constructors",
       "reflection-generated-helpers",
@@ -124,6 +125,7 @@ TEST_CASE("semantic validation pass manifest pins ordered pipeline phases") {
   CHECK(manifestPassNames() == expectedNames);
   CHECK(manifestPassIds() == std::vector<PassId>{
                                  PassId::TypeAliases,
+                                 PassId::RangeForLoops,
                                  PassId::SemanticTransformRules,
                                  PassId::ExperimentalGfxConstructors,
                                  PassId::ReflectionGeneratedHelpers,

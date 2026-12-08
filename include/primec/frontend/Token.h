@@ -37,6 +37,7 @@ enum class TokenKind {
   Pipe,
   Caret,
   Tilde,
+  Colon,
   Question,
   Semicolon,
   Comment,
