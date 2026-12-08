@@ -2148,13 +2148,16 @@ def roleplay_applies(entry, key):
 def check_roleplays(roleplays, points, vocabulary, slots):
     """roleplays.json: 3 to 5 turns linked to a communicative task, every line and model answer in course words, every
     accepted answer cut into course words (names of the scenario aside), met by the needs of its own reply and not refused by
-    a slot rule, and a line and a reply for every way into a turn."""
+    a slot rule, and a line and a reply for every way into a turn. Every communicative task has a conversation (TODO-6951)."""
     if not isinstance(roleplays, list):
         problem("roleplays.json", "must be a JSON array")
         return
     vocab = {v["hanzi"]: str(v.get("categories", "")).split() for v in vocabulary}
     tasks = {p.get("id") for p in points if p.get("kind") == "task"}
     unique("roleplays.json", [r.get("id") for r in roleplays], "roleplay id")
+    talked = {r.get("task") for r in roleplays}
+    for task in sorted(tasks - talked):
+        problem("roleplays.json", f"the communicative task {task} has no conversation")
     for scenario in roleplays:
         sid = scenario.get("id", "?")
         where = f"roleplays.json {sid}"

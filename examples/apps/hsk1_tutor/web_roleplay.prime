@@ -142,9 +142,11 @@ roleplay_pass_feedback([Course] course, [i32] at, [i32] turn, [RoleView] view) {
   [String mut] text{String{}}
   if(view.grade.verdict == RoleVerdict.right) {
     text = stringFrom("Right. ")
-    text.appendString(course.roleplays[at].turns[turn].replies[reply].meaning)
-    if(!normalize_text(view.answer.view()).view().equals(normalize_text(list_piece(course.roleplays[at].turns[turn].replies[reply].answers.view(), "|", 0)).view())) {
-      text.append(" The model answer: ")
+    // The meaning belongs to the model answer, so another accepted answer (再见 for 明天见) shows the model with it.
+    if(normalize_text(view.answer.view()).view().equals(normalize_text(list_piece(course.roleplays[at].turns[turn].replies[reply].answers.view(), "|", 0)).view())) {
+      text.appendString(course.roleplays[at].turns[turn].replies[reply].meaning)
+    } else {
+      text.append("The model answer: ")
       text.appendString(roleplay_model_text(course, at, turn, reply))
     }
     return(text)

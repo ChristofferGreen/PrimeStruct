@@ -410,3 +410,452 @@ Setting: It is the afternoon, at home. Your mother (妈妈) asks about dinner.
   - accepted: 谢谢妈妈！ / 谢谢 / 谢谢你 / 好，谢谢妈妈 / 好的，谢谢 / 谢谢，妈妈
 - Reply `ok`: model 好！ (hǎo!) "OK!"; needs: 好/可以; avoid: 不
   - accepted: 好！ / 好的 / 好，妈妈 / 可以
+
+## Plans for Saturday (`RP-trip`)
+
+Task `T-travel`: ask and answer about travel: way, plan, destination, asking the way.
+
+Setting: Your friend 李明 (Lǐ Míng) asks about your plans for Saturday.
+
+### Turn 1
+
+- 李明: 星期六你去哪儿？ (xīngqī liù nǐ qù nǎr?) "Where are you going on Saturday?"
+- Task for the learner: Say you are going to a friend's home (朋友家) or to the university (大学).
+- Hint on a reply that does not answer: Say where with 去: 我去朋友家.
+- Reply `friend`: model 我去朋友家。 (wǒ qù péngyou jiā.) "I am going to a friend's home."; needs: 朋友 家
+  - accepted: 我去朋友家。 / 去朋友家 / 朋友家 / 我去我朋友家 / 星期六我去朋友家 / 我要去朋友家
+- Reply `university`: model 我去大学。 (wǒ qù dàxué.) "I am going to the university."; needs: 大学
+  - accepted: 我去大学。 / 去大学 / 大学 / 我要去大学 / 星期六我去大学
+
+### Turn 2
+
+- 李明: 你怎么去？ (nǐ zěnme qù?) "How are you getting there?"
+- Task for the learner: Say you go by train (坐火车) or by taxi (坐出租车).
+- Hint on a reply that does not answer: Say how with 坐: 坐火车去.
+- Reply `train`: model 坐火车去。 (zuò huǒchē qù.) "By train."; needs: 火车
+  - accepted: 坐火车去。 / 坐火车 / 我坐火车去 / 火车 / 我坐火车
+- Reply `taxi`: model 坐出租车去。 (zuò chūzūchē qù.) "By taxi."; needs: 出租车
+  - accepted: 坐出租车去。 / 坐出租车 / 我坐出租车去 / 出租车 / 我坐出租车
+
+### Turn 3
+
+- 李明: 坐火车要几个小时？ (zuò huǒchē yào jǐ gè xiǎoshí?) "How many hours does the train take?" *(after answer `train`)*
+- 李明: 坐出租车要多少分钟？ (zuò chūzūchē yào duōshao fēnzhōng?) "How many minutes does the taxi take?" *(after answer `taxi`)*
+- Task for the learner: Say how long it takes: two hours (两个小时) by train, twenty minutes (二十分钟) by taxi.
+- Hint on a reply that does not answer: Give the time with 小时 (hours) or 分钟 (minutes).
+- Reply (no key) *(after answer `train`)*: model 两个小时。 (liǎng gè xiǎoshí.) "Two hours."; needs: 小时
+  - accepted: 两个小时。 / 两个小时 / 要两个小时 / 三个小时 / 要三个小时
+- Reply (no key) *(after answer `taxi`)*: model 二十分钟。 (èr shí fēnzhōng.) "Twenty minutes."; needs: 分钟
+  - accepted: 二十分钟。 / 二十分钟 / 要二十分钟 / 三十分钟 / 要三十分钟
+
+### Turn 4
+
+- 李明: 你去那儿做什么？ (nǐ qù nàr zuò shénme?) "What will you do there?"
+- Task for the learner: Say you are going to see a friend (看朋友), or to study (学习).
+- Hint on a reply that does not answer: Say what you will do: 我去看朋友.
+- Reply `see`: model 我去看朋友。 (wǒ qù kàn péngyou.) "I am going to see a friend."; needs: 朋友
+  - accepted: 我去看朋友。 / 看朋友 / 去看朋友 / 我去看我的朋友 / 我去看一个朋友
+- Reply `study`: model 我去学习。 (wǒ qù xuéxí.) "I am going there to study."; needs: 学习/学
+  - accepted: 我去学习。 / 学习 / 去学习 / 我去那儿学习 / 我去学习汉语
+
+### Turn 5
+
+- 李明: 太好了！ (tài hǎo le!) "Great!" *(after answer `see`)*
+- 李明: 你很爱学习！ (nǐ hěn ài xuéxí!) "You really like studying!" *(after answer `study`)*
+- 李明: 再见！ (zàijiàn!) "Goodbye!"
+- Task for the learner: Say goodbye.
+- Hint on a reply that does not answer: Say goodbye with 再见.
+- Reply (no key): model 再见！ (zàijiàn!) "Goodbye!"; needs: 见/再见
+  - accepted: 再见！ / 再见 / 好，再见 / 谢谢，再见
+
+## At the shop (`RP-shop`)
+
+Task `T-goods`: ask and answer about goods: names, prices, availability, wanting to buy.
+
+Setting: You are in a small shop (商店). The shopkeeper is 李先生 (Lǐ xiānsheng, Mr Li).
+
+### Turn 1
+
+- 李先生: 你好！你要买什么？ (nǐhǎo! nǐ yào mǎi shénme?) "Hello! What would you like to buy?"
+- Task for the learner: Say you want to buy apples (苹果).
+- Hint on a reply that does not answer: Name what you want: 我要买苹果.
+- Reply (no key): model 我要买苹果。 (wǒ yào mǎi píngguǒ.) "I want to buy apples."; needs: 苹果
+  - accepted: 我要买苹果。 / 买苹果 / 苹果 / 我想买苹果 / 我要苹果 / 我买苹果 / 有苹果吗
+
+### Turn 2
+
+- 李先生: 你要几个？ (nǐ yào jǐ gè?) "How many would you like?"
+- Task for the learner: Say how many: for example three (三个).
+- Hint on a reply that does not answer: Give a number with 个: 我要三个.
+- Reply (no key): model 我要三个。 (wǒ yào sān gè.) "I want three."; needs: 个
+  - accepted: 我要三个。 / 三个 / 要三个 / 我买三个 / 三个苹果 / 我要三个苹果
+
+### Turn 3
+
+- 李先生: 好。你还要什么？ (hǎo. nǐ hái yào shénme?) "OK. What else would you like?"
+- Task for the learner: Say you also want some bread (面包), or that you want nothing else (不要，谢谢).
+- Hint on a reply that does not answer: Say 面包, or 不要，谢谢 for nothing else.
+- Reply `none`: model 不要，谢谢。 (búyào, xièxie.) "Nothing else, thank you."; needs: 不/不要
+  - accepted: 不要，谢谢。 / 不要 / 不，谢谢
+- Reply `bread`: model 我还要面包。 (wǒ hái yào miànbāo.) "I also want some bread."; needs: 面包
+  - accepted: 我还要面包。 / 面包 / 还要面包 / 我还要一个面包 / 我要面包 / 我要一个面包
+
+### Turn 4
+
+- 李先生: 好，给你面包。 (hǎo, gěi nǐ miànbāo.) "OK, here is your bread." *(after answer `bread`)*
+- 李先生: 好。 (hǎo.) "OK." *(after answer `none`)*
+- Task for the learner: Ask how much it is (多少钱).
+- Hint on a reply that does not answer: Ask with 多少钱.
+- Reply (no key): model 多少钱？ (duōshao qián?) "How much is it?"; needs: 多少 钱
+  - accepted: 多少钱？ / 多少钱 / 请问，多少钱 / 这些多少钱
+
+### Turn 5
+
+- 李先生: 二十块钱。 (èr shí kuài qián.) "Twenty yuan."
+- Task for the learner: Say it is a little expensive (有点儿贵), or say OK (好).
+- Hint on a reply that does not answer: Say 有点儿贵, or 好.
+- Reply `dear`: model 有点儿贵。 (yǒudiǎnr guì.) "That's a little expensive."; needs: 贵
+  - accepted: 有点儿贵。 / 太贵了 / 有点儿贵 / 很贵 / 贵 / 太贵了吧
+- Reply `ok`: model 好，给你。 (hǎo, gěi nǐ.) "OK, here you are."; needs: 好/可以/给; avoid: 不 贵
+  - accepted: 好，给你。 / 好 / 好的 / 可以 / 好，给你钱
+
+### Ending
+
+- 李先生: 好，十八块吧！ (hǎo, shí bā kuài ba!) "All right, eighteen yuan then!" *(after answer `dear`)*
+- 李先生: 谢谢！再见！ (xièxie! zàijiàn!) "Thank you! Goodbye!" *(after answer `ok`)*
+
+## Ill at home (`RP-ill`)
+
+Task `T-illness`: say you are ill, want to see a doctor, or comfort someone who is ill.
+
+Setting: You are ill at home today. Your classmate 王红 (Wáng Hóng) phones you.
+
+### Turn 1
+
+- 王红: 喂，你好！你怎么了？ (wèi, nǐhǎo! nǐ zěnme le?) "Hello! What's wrong?"
+- Task for the learner: Say you are ill (生病了).
+- Hint on a reply that does not answer: Say you are ill: 我生病了.
+- Reply (no key): model 我生病了。 (wǒ shēngbìng le.) "I am ill."; needs: 病/生病
+  - accepted: 我生病了。 / 生病了 / 我病了 / 我今天生病了 / 我生病了，不能去上课
+
+### Turn 2
+
+- 王红: 你去医院了吗？ (nǐ qù yīyuàn le ma?) "Did you go to the hospital?"
+- Task for the learner: Say whether you went to the hospital: yes (去了) or not yet (还没有).
+- Hint on a reply that does not answer: Answer with 去了 (yes) or 没有 (no).
+- Reply `no`: model 还没有。 (hái méiyǒu.) "Not yet."; needs: 没/没有/不
+  - accepted: 还没有。 / 没有 / 还没去 / 我没去 / 没去 / 我还没去
+- Reply `went`: model 去了。 (qù le.) "Yes, I went."; needs: 去; avoid: 不 没 没有
+  - accepted: 去了。 / 去了 / 我去医院了 / 我去了 / 我上午去了 / 去医院了
+
+### Turn 3
+
+- 王红: 你要去医院看病！ (nǐ yào qù yīyuàn kànbìng!) "You should go to the hospital and see a doctor!" *(after answer `no`)*
+- 王红: 好。 (hǎo.) "Good." *(after answer `went`)*
+- 王红: 你要多休息。 (nǐ yào duō xiūxi.) "You need lots of rest."
+- Task for the learner: Thank her.
+- Hint on a reply that does not answer: Say 谢谢.
+- Reply (no key): model 谢谢！ (xièxie!) "Thank you!"; needs: 谢谢
+  - accepted: 谢谢！ / 谢谢你 / 好，谢谢 / 好的，谢谢你
+
+### Turn 4
+
+- 王红: 明天你来上课吗？ (míngtiān nǐ lái shàngkè ma?) "Will you come to class tomorrow?"
+- Task for the learner: Say whether you can come tomorrow: yes (能来) or no (不能来).
+- Hint on a reply that does not answer: Answer with 能来 or 不能来.
+- Reply `no`: model 不能来。 (bù néng lái.) "I can't come."; needs: 不
+  - accepted: 不能来。 / 我明天不能来 / 不来 / 不能 / 明天不来 / 我不能来
+- Reply `yes`: model 能来。 (néng lái.) "Yes, I can come."; needs: 来/能; avoid: 不
+  - accepted: 能来。 / 来 / 我明天来 / 能 / 我能来 / 明天能来
+
+### Turn 5
+
+- 王红: 没关系，你好好休息！ (méiguānxi, nǐhǎo hǎo xiūxi!) "Never mind, get a good rest!" *(after answer `no`)*
+- 王红: 太好了，明天见！ (tài hǎo le, míngtiān jiàn!) "Great, see you tomorrow!" *(after answer `yes`)*
+- Task for the learner: Say goodbye.
+- Hint on a reply that does not answer: Say goodbye with 再见.
+- Reply (no key): model 再见！ (zàijiàn!) "Goodbye!"; needs: 见/再见
+  - accepted: 再见！ / 再见 / 谢谢，再见 / 好，再见 / 明天见
+
+## Free time (`RP-free-time`)
+
+Task `T-leisure`: ask and answer about leisure activities: reading, singing, watching television.
+
+Setting: Your classmate 张伟 (Zhāng Wěi) asks what you do in your free time.
+
+### Turn 1
+
+- 张伟: 你喜欢做什么？ (nǐ xǐhuan zuò shénme?) "What do you like doing?"
+- Task for the learner: Say you like reading (看书), singing (唱歌) or watching television (看电视).
+- Hint on a reply that does not answer: Say what you like: 我喜欢看书.
+- Reply `read`: model 我喜欢看书。 (wǒ xǐhuan kàn shū.) "I like reading."; needs: 书/读书
+  - accepted: 我喜欢看书。 / 看书 / 喜欢看书 / 我爱看书 / 我喜欢读书
+- Reply `sing`: model 我喜欢唱歌。 (wǒ xǐhuan chàng gē.) "I like singing."; needs: 唱/歌
+  - accepted: 我喜欢唱歌。 / 唱歌 / 喜欢唱歌 / 我爱唱歌
+- Reply `tv`: model 我喜欢看电视。 (wǒ xǐhuan kàn diànshì.) "I like watching television."; needs: 电视
+  - accepted: 我喜欢看电视。 / 看电视 / 喜欢看电视 / 我爱看电视
+
+### Turn 2
+
+- 张伟: 我也喜欢看书。 (wǒ yě xǐhuan kàn shū.) "I like reading too." *(after answer `read`)*
+- 张伟: 我也喜欢唱歌。 (wǒ yě xǐhuan chàng gē.) "I like singing too." *(after answer `sing`)*
+- 张伟: 我也喜欢看电视。 (wǒ yě xǐhuan kàn diànshì.) "I like watching television too." *(after answer `tv`)*
+- 张伟: 你星期天做什么？ (nǐ xīngqītiān zuò shénme?) "What do you do on Sunday?"
+- Task for the learner: Say you rest at home (在家休息) or go to see a film (去看电影).
+- Hint on a reply that does not answer: Say what you do: 我在家休息.
+- Reply `rest`: model 我在家休息。 (wǒ zài jiā xiūxi.) "I rest at home."; needs: 休息
+  - accepted: 我在家休息。 / 在家休息 / 休息 / 我休息 / 星期天我在家休息
+- Reply `film`: model 我去看电影。 (wǒ qù kàn diànyǐng.) "I go to see a film."; needs: 电影
+  - accepted: 我去看电影。 / 看电影 / 去看电影 / 我看电影 / 星期天我去看电影
+
+### Turn 3
+
+- 张伟: 这个星期天我们去唱歌，好吗？ (zhège xīngqītiān wǒmen qù chàng gē, hǎo ma?) "Shall we go singing this Sunday?" *(after answer `rest`)*
+- 张伟: 这个星期天我也去，好吗？ (zhège xīngqītiān wǒ yě qù, hǎo ma?) "May I come too this Sunday?" *(after answer `film`)*
+- Task for the learner: Say yes (好).
+- Hint on a reply that does not answer: Say 好 or 可以.
+- Reply (no key): model 好！ (hǎo!) "OK!"; needs: 好/可以; avoid: 不
+  - accepted: 好！ / 好 / 好的 / 可以 / 好，我们去吧
+
+### Turn 4
+
+- 张伟: 我们几点去？ (wǒmen jǐ diǎn qù?) "What time shall we go?"
+- Task for the learner: Say a time: for example two in the afternoon (下午两点).
+- Hint on a reply that does not answer: Give a time with 点: 下午两点.
+- Reply (no key): model 下午两点。 (xiàwǔ liǎng diǎn.) "Two in the afternoon."; needs: 点
+  - accepted: 下午两点。 / 下午两点 / 两点 / 两点去 / 我们下午两点去 / 下午两点去吧
+
+### Turn 5
+
+- 张伟: 好，到时候见！ (hǎo, dào shíhou jiàn!) "OK, see you then!"
+- Task for the learner: Say goodbye.
+- Hint on a reply that does not answer: Say goodbye with 再见.
+- Reply (no key): model 再见！ (zàijiàn!) "Goodbye!"; needs: 见/再见
+  - accepted: 再见！ / 明天见 / 好，再见 / 好，明天见 / 再见，明天见
+
+## Studying Chinese (`RP-chinese-class`)
+
+Task `T-study`: ask and answer about study: school, subjects, class times.
+
+Setting: Your friend 王红 (Wáng Hóng) asks about your Chinese classes.
+
+### Turn 1
+
+- 王红: 你在哪儿学习汉语？ (nǐ zài nǎr xuéxí Hànyǔ?) "Where do you study Chinese?"
+- Task for the learner: Say you study at a university (大学) or at a school (学校).
+- Hint on a reply that does not answer: Say the place with 在: 我在大学学习汉语.
+- Reply `university`: model 我在大学学习汉语。 (wǒ zài dàxué xuéxí Hànyǔ.) "I study Chinese at a university."; needs: 大学
+  - accepted: 我在大学学习汉语。 / 在大学 / 大学 / 我在大学学习 / 在大学学习汉语
+- Reply `school`: model 我在学校学习汉语。 (wǒ zài xuéxiào xuéxí Hànyǔ.) "I study Chinese at a school."; needs: 学校
+  - accepted: 我在学校学习汉语。 / 在学校 / 学校 / 我在学校学习 / 在学校学习汉语
+
+### Turn 2
+
+- 王红: 你们几点上课？ (nǐmen jǐ diǎn shàngkè?) "What time do your classes start?"
+- Task for the learner: Say a time: for example eight in the morning (上午八点).
+- Hint on a reply that does not answer: Give a time with 点: 上午八点.
+- Reply (no key): model 上午八点上课。 (shàngwǔ bā diǎn shàngkè.) "Classes start at eight in the morning."; needs: 点
+  - accepted: 上午八点上课。 / 上午八点 / 八点 / 八点上课 / 我们上午八点上课 / 早上八点
+
+### Turn 3
+
+- 王红: 你们一个星期有几天课？ (nǐmen yī gè xīngqī yǒu jǐ tiān kè?) "How many days a week do you have classes?"
+- Task for the learner: Say how many days: for example five (五天).
+- Hint on a reply that does not answer: Give a number with 天: 五天.
+- Reply (no key): model 五天。 (wǔ tiān.) "Five days."; needs: 天
+  - accepted: 五天。 / 五天 / 有五天 / 我们有五天课 / 三天 / 有三天
+
+### Turn 4
+
+- 王红: 你喜欢学习汉语吗？ (nǐ xǐhuan xuéxí Hànyǔ ma?) "Do you like studying Chinese?"
+- Task for the learner: Say whether you like studying Chinese.
+- Hint on a reply that does not answer: Answer with 喜欢 or 不喜欢.
+- Reply `no`: model 不太喜欢。 (bù tài xǐhuan.) "Not really."; needs: 不 喜欢
+  - accepted: 不太喜欢。 / 不喜欢 / 我不喜欢 / 不太喜欢 / 我不太喜欢
+- Reply `yes`: model 我很喜欢！ (wǒ hěn xǐhuan!) "I like it a lot!"; needs: 喜欢; avoid: 不
+  - accepted: 我很喜欢！ / 很喜欢 / 喜欢 / 我喜欢学习汉语 / 我非常喜欢 / 我喜欢
+
+### Turn 5
+
+- 王红: 我也很喜欢！ (wǒ yě hěn xǐhuan!) "I like it a lot too!" *(after answer `yes`)*
+- 王红: 我很喜欢汉语！ (wǒ hěn xǐhuan Hànyǔ!) "I like Chinese a lot!" *(after answer `no`)*
+- 王红: 明天见！ (míngtiān jiàn!) "See you tomorrow!"
+- Task for the learner: Say goodbye.
+- Hint on a reply that does not answer: Say goodbye with 再见 or 明天见.
+- Reply (no key): model 明天见！ (míngtiān jiàn!) "See you tomorrow!"; needs: 见/再见
+  - accepted: 明天见！ / 再见！ / 明天见 / 好，再见 / 好，明天见 / 再见，明天见
+
+## After class (`RP-after-class`)
+
+Task `T-school`: ask and answer about school life and after-school activities.
+
+Setting: Class is over. Your classmate 李明 (Lǐ Míng) talks to you.
+
+### Turn 1
+
+- 李明: 下课了！你下午做什么？ (xiàkè le! nǐ xiàwǔ zuò shénme?) "Class is over! What are you doing this afternoon?"
+- Task for the learner: Say you are going home (回家) or to the bookshop (去书店).
+- Hint on a reply that does not answer: Say where you go: 我回家.
+- Reply `home`: model 我回家。 (wǒ huí jiā.) "I am going home."; needs: 家
+  - accepted: 我回家。 / 回家 / 我要回家 / 我下午回家 / 我想回家
+- Reply `bookshop`: model 我去书店。 (wǒ qù shūdiàn.) "I am going to the bookshop."; needs: 书店
+  - accepted: 我去书店。 / 去书店 / 书店 / 我要去书店 / 我下午去书店 / 我想去书店
+
+### Turn 2
+
+- 李明: 你回家做什么？ (nǐ huí jiā zuò shénme?) "What will you do at home?" *(after answer `home`)*
+- 李明: 你去书店买什么？ (nǐ qù shūdiàn mǎi shénme?) "What will you buy at the bookshop?" *(after answer `bookshop`)*
+- Task for the learner: Answer him: say what you will do or buy there.
+- Hint on a reply that does not answer: Say what you do (休息, 看电视) or what you buy (汉语书).
+- Reply (no key) *(after answer `home`)*: model 我在家休息。 (wǒ zài jiā xiūxi.) "I rest at home."; needs: 休息/电视/做饭/睡觉/书
+  - accepted: 我在家休息。 / 休息 / 我休息 / 看电视 / 我看电视 / 做饭 / 我做饭 / 睡觉 / 我睡觉
+- Reply (no key) *(after answer `bookshop`)*: model 我买汉语书。 (wǒ mǎi Hànyǔ shū.) "I am buying a Chinese book."; needs: 书
+  - accepted: 我买汉语书。 / 买书 / 买汉语书 / 我去买书 / 我想买一本汉语书 / 汉语书 / 我买书
+
+### Turn 3
+
+- 李明: 你明天上午有课吗？ (nǐ míngtiān shàngwǔ yǒu kè ma?) "Do you have classes tomorrow morning?"
+- Task for the learner: Say whether you have classes tomorrow morning.
+- Hint on a reply that does not answer: Answer with 有 or 没有.
+- Reply `no`: model 没有。 (méiyǒu.) "No, I don't."; needs: 没/没有/不
+  - accepted: 没有。 / 没有 / 没有课 / 明天上午没有课 / 我没有课
+- Reply `yes`: model 有。 (yǒu.) "Yes, I do."; needs: 有; avoid: 没 没有 不
+  - accepted: 有。 / 有 / 有课 / 明天上午有课 / 我有课
+
+### Turn 4
+
+- 李明: 太好了！明天上午我们去看电影吧！ (tài hǎo le! míngtiān shàngwǔ wǒmen qù kàn diànyǐng ba!) "Great! Let's go to the cinema tomorrow morning!" *(after answer `no`)*
+- 李明: 好。明天下午我们去看电影吧！ (hǎo. míngtiān xiàwǔ wǒmen qù kàn diànyǐng ba!) "OK. Let's go to the cinema tomorrow afternoon!" *(after answer `yes`)*
+- Task for the learner: Say OK (好), or that you are busy (我很忙).
+- Hint on a reply that does not answer: Say 好, or 我很忙.
+- Reply `busy`: model 对不起，我很忙。 (duìbuqǐ, wǒ hěn máng.) "Sorry, I am busy."; needs: 忙
+  - accepted: 对不起，我很忙。 / 我很忙 / 对不起，我很忙 / 很忙 / 我明天很忙
+- Reply `ok`: model 好！ (hǎo!) "OK!"; needs: 好/可以; avoid: 不
+  - accepted: 好！ / 好 / 好的 / 可以 / 好，我们去吧
+
+### Turn 5
+
+- 李明: 好，明天见！ (hǎo, míngtiān jiàn!) "Good, see you tomorrow!" *(after answer `ok`)*
+- 李明: 没关系，再见！ (méiguānxi, zàijiàn!) "Never mind, goodbye!" *(after answer `busy`)*
+- Task for the learner: Say goodbye.
+- Hint on a reply that does not answer: Say goodbye with 再见.
+- Reply (no key): model 再见！ (zàijiàn!) "Goodbye!"; needs: 见/再见
+  - accepted: 再见！ / 明天见 / 好，再见 / 好，明天见 / 再见，明天见
+
+## What do you do? (`RP-jobs`)
+
+Task `T-work`: ask and answer about work: job, hours, place, likes.
+
+Setting: At a friend's dinner, 王红 (Wáng Hóng) asks about your work.
+
+### Turn 1
+
+- 王红: 你做什么工作？ (nǐ zuò shénme gōngzuò?) "What work do you do?"
+- Task for the learner: Say you are a teacher (老师) or a doctor (医生).
+- Hint on a reply that does not answer: Say your job with 是: 我是老师.
+- Reply `teacher`: model 我是老师。 (wǒ shì lǎoshī.) "I am a teacher."; needs: 老师
+  - accepted: 我是老师。 / 老师 / 我是一个老师 / 我是汉语老师 / 我做老师
+- Reply `doctor`: model 我是医生。 (wǒ shì yīshēng.) "I am a doctor."; needs: 医生
+  - accepted: 我是医生。 / 医生 / 我是一个医生 / 我做医生
+
+### Turn 2
+
+- 王红: 你在哪儿工作？ (nǐ zài nǎr gōngzuò?) "Where do you work?"
+- Task for the learner: Say where you work: at a school (学校), a hospital (医院) or a company (公司).
+- Hint on a reply that does not answer: Say the place with 在: 我在学校工作.
+- Reply `school`: model 我在学校工作。 (wǒ zài xuéxiào gōngzuò.) "I work at a school."; needs: 学校
+  - accepted: 我在学校工作。 / 在学校 / 学校 / 在学校工作 / 我在一个学校工作
+- Reply `hospital`: model 我在医院工作。 (wǒ zài yīyuàn gōngzuò.) "I work at a hospital."; needs: 医院
+  - accepted: 我在医院工作。 / 在医院 / 医院 / 在医院工作 / 我在一个医院工作
+- Reply `company`: model 我在公司工作。 (wǒ zài gōngsī gōngzuò.) "I work at a company."; needs: 公司
+  - accepted: 我在公司工作。 / 在公司 / 公司 / 在公司工作 / 我在一个公司工作
+
+### Turn 3
+
+- 王红: 你几点上班？ (nǐ jǐ diǎn shàngbān?) "What time do you start work?"
+- Task for the learner: Say a time: for example eight (八点).
+- Hint on a reply that does not answer: Give a time with 点: 我八点上班.
+- Reply (no key): model 我八点上班。 (wǒ bā diǎn shàngbān.) "I start work at eight."; needs: 点
+  - accepted: 我八点上班。 / 八点 / 八点上班 / 早上八点 / 上午八点 / 我早上八点上班
+
+### Turn 4
+
+- 王红: 你喜欢你的工作吗？ (nǐ xǐhuan nǐ de gōngzuò ma?) "Do you like your work?"
+- Task for the learner: Say whether you like your work.
+- Hint on a reply that does not answer: Answer with 喜欢 or 不喜欢.
+- Reply `no`: model 不太喜欢。 (bù tài xǐhuan.) "Not really."; needs: 不 喜欢
+  - accepted: 不太喜欢。 / 不喜欢 / 我不喜欢 / 不太喜欢 / 我不太喜欢
+- Reply `yes`: model 我很喜欢。 (wǒ hěn xǐhuan.) "I like it a lot."; needs: 喜欢; avoid: 不
+  - accepted: 我很喜欢。 / 很喜欢 / 喜欢 / 我喜欢 / 我非常喜欢 / 我很喜欢我的工作
+
+### Turn 5
+
+- 王红: 太好了！你的工作忙吗？ (tài hǎo le! nǐ de gōngzuò máng ma?) "Great! Is your work busy?" *(after answer `yes`)*
+- 王红: 你的工作忙吗？ (nǐ de gōngzuò máng ma?) "Is your work busy?" *(after answer `no`)*
+- Task for the learner: Say whether your work is busy.
+- Hint on a reply that does not answer: Answer with 忙 or 不忙.
+- Reply `calm`: model 不忙。 (bù máng.) "It is not busy."; needs: 不 忙
+  - accepted: 不忙。 / 不忙 / 不太忙 / 工作不忙 / 我不忙
+- Reply `busy`: model 很忙。 (hěn máng.) "It is very busy."; needs: 忙; avoid: 不
+  - accepted: 很忙。 / 很忙 / 非常忙 / 对，很忙 / 太忙了 / 我很忙 / 工作很忙
+
+### Ending
+
+- 王红: 你要多休息！ (nǐ yào duō xiūxi!) "You need to rest more!" *(after answer `busy`)*
+- 王红: 真好！ (zhēn hǎo!) "That's nice!" *(after answer `calm`)*
+
+## Baozi or jiaozi? (`RP-baozi`)
+
+Task `T-chinese-food`: ask and answer about traditional Chinese food and drink: baozi, jiaozi, noodles, tea.
+
+Setting: You are at a restaurant (饭店) with your friend 王红 (Wáng Hóng).
+
+### Turn 1
+
+- 王红: 这儿的包子和饺子都很好吃。你想吃什么？ (zhèr de bāozi hé jiǎozi dōu hěn hǎochī. nǐ xiǎng chī shénme?) "The baozi and the dumplings here are both tasty. What would you like?"
+- Task for the learner: Say what you want: baozi (包子) or dumplings (饺子).
+- Hint on a reply that does not answer: Name the food: 我想吃包子.
+- Reply `baozi`: model 我想吃包子。 (wǒ xiǎng chī bāozi.) "I would like baozi."; needs: 包子
+  - accepted: 我想吃包子。 / 包子 / 我要包子 / 吃包子 / 想吃包子 / 我要吃包子
+- Reply `jiaozi`: model 我想吃饺子。 (wǒ xiǎng chī jiǎozi.) "I would like dumplings."; needs: 饺子
+  - accepted: 我想吃饺子。 / 饺子 / 我要饺子 / 吃饺子 / 想吃饺子 / 我要吃饺子
+
+### Turn 2
+
+- 王红: 好！你要几个包子？ (hǎo! nǐ yào jǐ gè bāozi?) "OK! How many baozi would you like?" *(after answer `baozi`)*
+- 王红: 好！你要多少饺子？ (hǎo! nǐ yào duōshao jiǎozi?) "OK! How many dumplings would you like?" *(after answer `jiaozi`)*
+- Task for the learner: Say how many: for example four (四个), or ten (十个).
+- Hint on a reply that does not answer: Give a number with 个: 我要四个.
+- Reply (no key): model 我要四个。 (wǒ yào sì gè.) "I would like four."; needs: 个
+  - accepted: 我要四个。 / 四个 / 要四个 / 十个 / 我要十个 / 我要两个
+
+### Turn 3
+
+- 王红: 你喝茶吗？ (nǐ hē chá ma?) "Do you drink tea?"
+- Task for the learner: Say yes, you drink tea; or say no, you drink water (水).
+- Hint on a reply that does not answer: Answer with 喝 (yes), or 不喝 and 水.
+- Reply `water`: model 不喝，我喝水。 (bù hē, wǒ hē shuǐ.) "No, I'll have water."; needs: 不/水
+  - accepted: 不喝，我喝水。 / 不喝 / 我喝水 / 喝水 / 不，我要水 / 水 / 我要水
+- Reply `tea`: model 喝，我喝茶。 (hē, wǒ hē chá.) "Yes, I'll have tea."; needs: 喝/茶/要/好; avoid: 不 水
+  - accepted: 喝，我喝茶。 / 喝 / 我喝茶 / 喝茶 / 好 / 要 / 好，我喝茶 / 茶
+
+### Turn 4
+
+- 王红: 这儿的茶很好。 (zhèr de chá hěn hǎo.) "The tea here is good." *(after answer `tea`)*
+- 王红: 好，给你水。 (hǎo, gěi nǐ shuǐ.) "OK, here is some water." *(after answer `water`)*
+- 王红: 菜来了！你觉得怎么样？ (cài lái le! nǐ juéde zěnmeyàng?) "The food is here! What do you think?"
+- Task for the learner: Say it is very tasty (很好吃), or not very tasty (不太好吃).
+- Hint on a reply that does not answer: Use 好吃 (tasty): 很好吃.
+- Reply `bad`: model 不太好吃。 (bù tài hǎochī.) "Not very tasty."; needs: 不 好吃
+  - accepted: 不太好吃。 / 不好吃 / 不太好吃 / 我觉得不好吃
+- Reply `good`: model 很好吃！ (hěn hǎochī!) "Very tasty!"; needs: 好吃; avoid: 不
+  - accepted: 很好吃！ / 很好吃 / 非常好吃 / 太好吃了 / 好吃 / 真好吃 / 我觉得很好吃
+
+### Turn 5
+
+- 王红: 我们明天再来吧！ (wǒmen míngtiān zài lái ba!) "Let's come again tomorrow!" *(after answer `good`)*
+- 王红: 没关系，明天我们去吃面条儿！ (méiguānxi, míngtiān wǒmen qù chī miàntiáor!) "Never mind, tomorrow we'll go and have noodles!" *(after answer `bad`)*
+- Task for the learner: Say OK (好).
+- Hint on a reply that does not answer: Say 好 or 可以.
+- Reply (no key): model 好！ (hǎo!) "OK!"; needs: 好/可以; avoid: 不
+  - accepted: 好！ / 好 / 好的 / 可以 / 好，明天见

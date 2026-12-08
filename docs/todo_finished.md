@@ -3073,6 +3073,7 @@ are left unarchived.
 | TODO-6948 | Expand stories for word groups 1 to 15 into 15-25 line graded dialogues/narratives with 4-5 questions each | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6949 | Expand stories for word groups 16 to 29 into 15-25 line graded dialogues/narratives with 4-5 questions each | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6950 | Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6951 | Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6952 | Expand picture-frame imageFillers, rebalance slot templates, add difficulty-4 checks and fix remaining item... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6953 | Expand cultural/pragmatic usage notes and in-course confusable character groups with targeted contrast drills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6954 | Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
