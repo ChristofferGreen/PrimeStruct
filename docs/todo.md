@@ -712,9 +712,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the QR drawing of the existing link only; no change to the code, its lifetime or the redeem flow.
   - repro: make a sync code on /export: the card shows the code and the link only.
 
-- [ ] TODO-6933: A typed scalar argument of another width or float precision passes a user parameter
+- [~] TODO-6933: A typed scalar argument of another width or float precision passes a user parameter
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a7a2d0775df0312e5), 2026-12-08
   - created_at: 2026-12-07
   - phase: Compiler bug found while looking at TODO-6937 (conversions)
   - parallel_track: float-widening
