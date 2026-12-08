@@ -243,6 +243,17 @@ append_view([Reference<String> mut] out, [StringView] text) {
   out.appendBytes(text.data, text.count())
 }
 
+// Appends the word `token` to the reason `out` as the learner sees it: a name (`~name:pinyin`) as its characters (李明),
+// any other word as it is (TODO-7022).
+[effects(heap_alloc)]
+append_token([Reference<String> mut] out, [StringView] token) {
+  if(token.startsWith(textOf("~"))) {
+    append_view(out, list_piece(token.slice(1, token.count()), ":", 0))
+  } else {
+    append_view(out, token)
+  }
+}
+
 // Why the pair `left right` is refused, in plain words: the hint of the rule side that refuses, or a general line.
 [String effects(heap_alloc)]
 pair_reason([Course] course, [StringView] left, [StringView] right, [bool] skipRight) {
@@ -267,9 +278,9 @@ pair_reason([Course] course, [StringView] left, [StringView] right, [bool] skipR
       return(reason)
     }
   }
-  append_view(reason, left)
+  append_token(reason, left)
   reason.append(" and ")
-  append_view(reason, right)
+  append_token(reason, right)
   reason.append(" do not go together here.")
   return(reason)
 }
@@ -483,9 +494,9 @@ clause_conflict([Course] course, [SlotSentence] sentence, [vector<i32>] actions)
     if(sentence.isOpen[first] == 1 || sentence.isOpen[second] == 1) {
       if(after_side(course, sentence.tokens[first].view(), sentence.tokens[second].view()) == side_reject()) {
         [String mut] reason{stringFrom("This sentence has two actions, ")}
-        append_view(reason, sentence.tokens[first].view())
+        append_token(reason, sentence.tokens[first].view())
         reason.append(" and ")
-        append_view(reason, sentence.tokens[second].view())
+        append_token(reason, sentence.tokens[second].view())
         reason.append(", and they do not go together like that.")
         return(reason)
       }
@@ -554,9 +565,9 @@ pattern_problem([Course] course, [SlotSentence] sentence) {
             reason.appendString(course.slots[at].afterHint)
             reason.append(".")
           } else {
-            append_view(reason, measure)
+            append_token(reason, measure)
             reason.append(" does not go with ")
-            append_view(reason, sentence.tokens[j].view())
+            append_token(reason, sentence.tokens[j].view())
             reason.append(".")
           }
           return(reason)
@@ -595,13 +606,13 @@ grade_slots_core([Course] course, [StringView] frame, [StringView] fillers, [Str
       [StringView] filler{sentence.tokens[k].view()}
       if(!filler.startsWith(textOf("~")) && vocab_index(course.vocabulary, filler) < 0) {
         [String mut] reason{String{}}
-        append_view(reason, filler)
+        append_token(reason, filler)
         reason.append(" is not one of the words in this course, so I cannot use it here.")
         return(wrong_grade(course, sentence, k, taught, onlyTaught, reason, withSuggestions))
       }
       if(onlyTaught && !filler.startsWith(textOf("~")) && !list_has(taught, " ", filler)) {
         [String mut] reason{stringFrom("You have not met ")}
-        append_view(reason, filler)
+        append_token(reason, filler)
         reason.append(" yet.")
         return(wrong_grade(course, sentence, k, taught, onlyTaught, reason, withSuggestions))
       }
@@ -636,9 +647,9 @@ grade_slots_core([Course] course, [StringView] frame, [StringView] fillers, [Str
   if(uncoveredAt >= 0) {
     grade.verdict = slot_unsure()
     [String mut] reason{stringFrom("I can't check this one: I do not know whether ")}
-    append_view(reason, sentence.tokens[uncoveredAt].view())
+    append_token(reason, sentence.tokens[uncoveredAt].view())
     reason.append(" and ")
-    append_view(reason, sentence.tokens[uncoveredAt + 1].view())
+    append_token(reason, sentence.tokens[uncoveredAt + 1].view())
     reason.append(" go together.")
     grade.reason = reason
     return(grade)

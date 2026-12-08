@@ -138,7 +138,6 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
-| TODO-7022 | An unsure conversation verdict shows a name as its raw `~name:pinyin` token | ready | hsk1-tutor |
 | TODO-7016 | The Cosmos proxy replaces the StepByStep Content-Security-Policy with its own | ready | hsk1-tutor |
 | TODO-7020 | `/std/http` answers HEAD on a GET route or view with 405 | ready | http-server |
 | TODO-7017 | StepByStep answers HEAD requests with 405 | blocked | hsk1-tutor |
@@ -584,19 +583,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a reviewer signs the tags off or lists corrections
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
-
-- [~] TODO-7022: An unsure conversation verdict shows a name as its raw `~name:pinyin` token
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-a (worktree agent-a609bfbc6d6667e8c), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: HSK 1 tutor grading (found by TODO-6984)
-  - parallel_track: hsk1-tutor
-  - scope: The "can't check" reason of `grade_slots_core` (engine_slots.prime) and the refused-pair reason of `pair_reason` append the tokens as they are, so a name reaches the learner as its course token: answering 我在李明家 in `RP-after-class` before TODO-6984 showed "I do not know whether 在 and ~李明:lǐmíng go together", and any refused or unchecked pair with a name still does. Show a name as its characters (李明) in every reason the slot grader writes.
-  - acceptance:
-    - no page of the app shows a `~` name token in a grading reason: a conversation answer with an unchecked or refused pair that holds a name names it as 李明
-  - stop_rule: the text of the slot grader's reasons only.
-  - repro: start the app and `curl -s -X POST localhost:$PORT/roleplay/answer --data-urlencode rp=RP-after-class --data-urlencode answer=我在李明，我回家`: the page says "I do not know whether 在 and ~李明:lǐmíng go together".
 
 - [ ] TODO-6980: `StringMap.insert` of a view into a container element is refused as an escaping slice
   - owner: ai

@@ -225,6 +225,10 @@ check_slots([Reference<Checks> mut] c, [Course] course) {
   c.expect(slots_verdict(course, textOf("我 去 _"), textOf("~李明:lǐmíng")) == slot_wrong(), "a person after 去 is wrong")
   c.expect(slots_verdict(course, textOf("我 去 家 _"), textOf("~李明:lǐmíng")) == slot_wrong(), "a name after 家 is wrong")
   c.expect(slots_verdict(course, textOf("我 回 _"), textOf("家")) == slot_right(), "家 after 回 stays right")
+  [SlotGrade] unsure{grade_slots(course, textOf("我 在 _"), textOf("~李明:lǐmíng"), textOf(""), false)}
+  c.expect(unsure.verdict == slot_unsure(), "a name after 在 is not checked")
+  c.expect(unsure.reason.view().contains(textOf("李明")) && !unsure.reason.view().contains(textOf("~")),
+           "an unchecked pair names a name as its characters")
 }
 
 [effects(heap_alloc)]
