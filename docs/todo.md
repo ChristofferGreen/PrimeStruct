@@ -140,7 +140,6 @@ of sync with them.
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6950 | Add multi-turn text roleplay engine and first 7 HSK 3.0 communicative task scenarios | ready | hsk1-tutor |
 | TODO-6951 | Add the remaining 8 HSK 3.0 communicative task scenarios so 15/15 tasks have multi-turn text practice | blocked | hsk1-tutor |
-| TODO-6955 | Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard | ready | hsk1-tutor |
 | TODO-6963 | Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift | ready | hsk1-tutor |
 | TODO-6964 | Add authentic HSK 1 real-world reading artifacts (chat threads, menus, signs, schedules, receipts) across regions | ready | hsk1-tutor |
 | TODO-6967 | Add passwordless cross-device sync code (and QR link) so learners can seamlessly switch phone and desktop | ready | hsk1-tutor |
@@ -631,20 +630,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - 15 of 15 `kind: "task"` entries in `course/points.json` are linked to validated multi-turn scenarios
     - `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` passes with 0 errors
   - stop_rule: remaining 8 communicative task scenarios only.
-
-- [~] TODO-6955: Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard
-  - owner: ai
-  - status: ready
-  - claimed_by: sbs-c (worktree-agent-ae7a0c2973a7a9aea), 2026-12-08
-  - created_at: 2026-12-07
-  - phase: HSK 1 tutor text-first UX (non-audio)
-  - parallel_track: hsk1-tutor
-  - scope: `examples/apps/hsk1_tutor/web_pinyin.prime` is currently a long static prose article with 3 warm-up forms, and warm-up #3 (`lines 247-258`) asks learners to type `你` with a Chinese IME but omits `data-ime="1"` and does not load `/static/app.js`. Add an interactive initial×final HSK 1 syllable chart (each valid HSK 1 syllable cell shows its tone-marked forms and links/previews the HSK 1 words that use it, with a clean hook ready for future audio playback), add interactive text-based tone-sandhi recognition drills (`不`, `一`, 3rd+3rd tone rules), and load `app.js` with `data-ime="1"` on warm-up #3 so IME Enter never prematurely submits.
-  - acceptance:
-    - `/start/pinyin` renders a responsive HSK 1 initial×final syllable chart with clickable syllable details and tone-sandhi practice drills (works with and without JS)
-    - warm-up #3 loads `/static/app.js` and carries `data-ime="1"`
-    - `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` succeeds
-  - stop_rule: visual/text pinyin chart, sandhi drills, and IME fix only; audio playback attaches later in TODO-6438/TODO-6446.
 
 - [ ] TODO-6963: Add compiled native engine/route tests in CTest, speed up course validation and retire Python validator drift
   - owner: ai

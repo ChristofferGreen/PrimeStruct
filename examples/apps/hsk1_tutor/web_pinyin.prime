@@ -1,10 +1,13 @@
 // The first-step guide to pinyin, the tones and typing (/start/pinyin, TODO-6521): what pinyin is, the four tones and the
 // neutral tone with a drawn pitch contour each, where the mark goes, tone changes, how to type pinyin in answers, how to
 // type Chinese characters with the system's pinyin keyboard, and three warm-up questions. The warm-ups are hard-coded here,
-// graded with the ordinary grading in engine_grade.prime and never recorded: no evidence, no history, no level. The page is
-// plain HTML (no script), so it reads and works without one. The routes are in main.prime.
+// graded with the ordinary grading in engine_grade.prime and never recorded: no evidence, no history, no level. The page
+// also has the HSK 1 syllable chart and the tone-change drills (web_pinyin_chart.prime, TODO-6955). It reads and works
+// without a script; /static/app.js only keeps Enter from sending warm-up 3 while a Chinese input method is composing
+// (`data-ime`). The routes are in main.prime.
 
 import<"./web_pages.prime">
+import<"./web_pinyin_chart.prime">
 import /std/collections/*
 import /std/html/*
 import /std/text/*
@@ -221,7 +224,7 @@ begin_warmup([/std/html/Writer mut] page, [i32] number, [StringView] next) {
   [String mut] action{stringFrom("/start/pinyin/check#")}
   action.appendString(id)
   page.beginForm("post", action.view())
-  page.attribute("class", "ask")
+  page.attribute("class", "ask warm")
   page.input("hidden", "q", number_string(number).view())
   page.input("hidden", "next", next)
 }
@@ -311,6 +314,7 @@ write_warmups([/std/html/Writer mut] page, [i32] checked, [StringView] answer, [
   end_warmup(page, 2, checked, grade)
   begin_warmup(page, 3, next)
   write_text_field(page, 3, "Using your pinyin keyboard, type the word for \"you\" (nǐ).", if(checked == 3, then() { answer }, else() { none }), true)
+  page.attribute("data-ime", "1")
   text_tag(page, "p", "small", "Cannot type Chinese characters yet? Follow the keyboard steps above, or skip this one.")
   end_warmup(page, 3, checked, grade)
   page.endElement("section")
@@ -364,9 +368,10 @@ write_guide_actions([/std/html/Writer mut] page, [Learner] learner, [StringView]
 }
 
 // The guide page. `checked` is the warm-up just answered (1 to 3, or 0 for none) with its `answer` and `grade`; `next` is
-// where the Continue button goes (see guide_target).
+// where the Continue button goes (see guide_target); `syllable` is the chart syllable whose details show (the `syl` query).
 [String effects(heap_alloc)]
-pinyin_guide_page([Learner] learner, [i64] day, [i32] checked, [StringView] answer, [Grade] grade, [StringView] next) {
+pinyin_guide_page([Course] course, [Learner] learner, [i64] day, [i32] checked, [StringView] answer, [Grade] grade, [StringView] next,
+                  [StringView] syllable) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   layout_begin(page, "Guide to pinyin", Place.path, due_count(learner, day), false)
   open_tag(page, "section", "card guide")
@@ -395,13 +400,16 @@ pinyin_guide_page([Learner] learner, [i64] day, [i32] checked, [StringView] answ
   text_tag(page, "li", "", "ü keeps its two dots after n and l: nǚ, lǜ. After j, q, x and y it is written u without dots: qù.")
   page.endElement("ul")
 
-  text_tag(page, "h2", "", "Tones change in speech, not in writing")
-  text_tag(page, "p", "", "Some tones change when words are said together, but pinyin keeps the dictionary tone. This app writes the dictionary form.")
+  write_syllable_chart(page, course, next, syllable)
+
+  text_tag(page, "h2", "", "Tones change in speech")
+  text_tag(page, "p", "", "Some tones change when words are said together. Pinyin mostly keeps the dictionary tone: two third tones are always written as third tones. 不 and 一 are written bù and yī on their own, but inside a word this app, like most word lists for learners, writes the tone that is said: 不客气 búkèqi, 一下 yíxià.")
   open_tag(page, "ul", "how")
   text_tag(page, "li", "", "Two third tones in a row: the first is said rising. 你好 is said ní hǎo and written nǐ hǎo.")
   text_tag(page, "li", "", "不 bù is said bú before a fourth tone: 不是 is said bú shì and written bù shì.")
-  text_tag(page, "li", "", "一 yī changes too: yí before a fourth tone (一个 is said yí gè) and yì before the other tones (一天 is said yì tiān).")
+  text_tag(page, "li", "", "一 yī changes too: yí before a fourth tone (一个 is said yí gè) and yì before the other tones (一天 is said yì tiān). Alone, at the end of a word and in numbers it stays yī: 第一 dì yī, 十一 shí yī.")
   page.endElement("ul")
+  write_sandhi_drills(page)
 
   text_tag(page, "h2", "", "Typing pinyin in answers")
   text_tag(page, "p", "", "Pinyin answers need no special keyboard: you type letters and a number for the tone on the keyboard you have.")
@@ -457,6 +465,7 @@ pinyin_guide_page([Learner] learner, [i64] day, [i32] checked, [StringView] answ
   write_warmups(page, checked, answer, grade, next)
   write_guide_actions(page, learner, next)
   page.endElement("section")
+  page.script("/static/app.js")
   layout_end(page)
   return(page.out)
 }

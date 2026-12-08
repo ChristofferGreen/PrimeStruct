@@ -1,0 +1,418 @@
+// The syllable chart and the tone-change drills of the pinyin guide (/start/pinyin, TODO-6955).
+//
+// The chart has one row per initial and one column per final that the HSK 1 words use; each cell is a syllable with the
+// tone-marked forms the words take. A cell links to the guide with `syl=<spelling>`, which shows that syllable's details
+// under the chart (its initial and final, and per form the words that use it, each linked to its word page), so the chart
+// works without a script and the page carries the details of one syllable only. Each form carries `data-syllable` (the spelling with its tone
+// number, `hao3`; 5 for the neutral tone) for the audio that comes later (TODO-6438). The chart's data is generated from
+// course/vocabulary.json into web_pinyin_chart_data.prime by scripts/gen_hsk1_pinyin_chart.py.
+//
+// The drills ask how a written pair is said. They are radio buttons with no form: the stylesheet shows the answer's
+// explanation under the pair as soon as one is picked, so they also work without a script, and nothing is recorded.
+
+import<"./web_pages.prime">
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./web_pinyin_chart_data.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The tone of a chart form ("3hǎo" is 3), 0 for the neutral tone.
+[i32 effects(heap_alloc)]
+chart_form_tone([StringView] form) {
+  return(form.slice(0, 1).parseI32Or(0))
+}
+
+// The spelling with its tone number for the audio hook: "hao3", "ma5" for the neutral tone.
+[String effects(heap_alloc)]
+chart_audio_name([StringView] spelling, [i32] tone) {
+  [String mut] name{spelling.toOwned()}
+  name.appendString(number_string(if(tone == 0, then() { 5 }, else() { tone })))
+  return(name)
+}
+
+// Whether `list` (" "-separated) holds `item`.
+[bool effects(heap_alloc)]
+chart_has([StringView] list, [StringView] item) {
+  for([i32 mut] n{0}; n < list_count(list, " "); ++n) {
+    if(list_piece(list, " ", n).equals(item)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The initials (or the finals, `part` 1) of the chart entries in chart order, " "-separated, each once.
+[String effects(heap_alloc)]
+chart_parts([vector<String>] entries, [i32] part) {
+  [String mut] seen{String{}}
+  for([i32 mut] n{0}; n < entries.count(); ++n) {
+    [StringView] piece{list_piece(entries[n].view(), "/", part)}
+    if(!chart_has(seen.view(), piece)) {
+      if(seen.count() > 0) {
+        seen.append(" ")
+      }
+      seen.appendBytes(piece.data, piece.count())
+    }
+  }
+  return(seen)
+}
+
+// The order of the finals across the chart: the standard table's order.
+[String effects(heap_alloc)]
+chart_final_order() {
+  return(stringFrom("a o e -i er ai ei ao ou an en ang eng ong i ia ie iao iu ian in iang ing iong u ua uo uai ui uan un uang ueng ü üe üan ün"))
+}
+
+// The finals the entries use, in the standard order.
+[String effects(heap_alloc)]
+chart_columns([vector<String>] entries) {
+  [String] used{chart_parts(entries, 1)}
+  [String] order{chart_final_order()}
+  [String mut] columns{String{}}
+  for([i32 mut] n{0}; n < list_count(order.view(), " "); ++n) {
+    [StringView] final{list_piece(order.view(), " ", n)}
+    if(chart_has(used.view(), final)) {
+      if(columns.count() > 0) {
+        columns.append(" ")
+      }
+      columns.appendBytes(final.data, final.count())
+    }
+  }
+  return(columns)
+}
+
+// The entries of the chart data, one text each.
+[vector<String> effects(heap_alloc)]
+chart_split([StringView] table) {
+  [vector<String> mut] entries{vector<String>()}
+  [i32 mut] at{0}
+  while(at < table.count()) {
+    [StringView] rest{table.slice(at, table.count())}
+    [i32] space{rest.indexOfByte(32u8)}
+    [i32] stop{if(space < 0, then() { rest.count() }, else() { space })}
+    if(stop > 0) {
+      entries.push(rest.slice(0, stop).toOwned())
+    }
+    at = at + stop + 1
+  }
+  return(entries)
+}
+
+// The position of the entry with initial `initial` and final `final`, or -1.
+[i32 effects(heap_alloc)]
+chart_entry([vector<String>] entries, [StringView] initial, [StringView] final) {
+  for([i32 mut] n{0}; n < entries.count(); ++n) {
+    [StringView] entry{entries[n].view()}
+    if(list_piece(entry, "/", 0).equals(initial) && list_piece(entry, "/", 1).equals(final)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The spelling of an entry ("hao") and its forms ("3hǎo=好,你好;4hào=号").
+[StringView effects(heap_alloc)]
+chart_spelling([StringView] entry) {
+  [StringView] rest{list_piece(entry, "/", 2)}
+  return(rest.slice(0, rest.indexOfByte(58u8)))
+}
+
+[StringView effects(heap_alloc)]
+chart_forms([StringView] entry) {
+  [StringView] rest{list_piece(entry, "/", 2)}
+  return(rest.slice(rest.indexOfByte(58u8) + 1, rest.count()))
+}
+
+// One tone-marked form, coloured by its tone, with the audio hook.
+[effects(heap_alloc)]
+write_chart_form([/std/html/Writer mut] page, [StringView] spelling, [StringView] form) {
+  [i32] tone{chart_form_tone(form)}
+  [StringView] marked{list_piece(form.slice(1, form.count()), "=", 0)}
+  [String mut] cls{stringFrom("sylform tone")}
+  cls.appendString(number_string(if(tone == 0, then() { 5 }, else() { tone })))
+  open_tag(page, "span", cls.view())
+  page.attribute("lang", "zh-Latn-pinyin")
+  page.attribute("data-syllable", chart_audio_name(spelling, tone).view())
+  page.text(marked)
+  page.endElement("span")
+}
+
+[String effects(heap_alloc)]
+chart_tone_name([i32] tone) {
+  if(tone == 1) {
+    return(stringFrom("first tone"))
+  }
+  if(tone == 2) {
+    return(stringFrom("second tone"))
+  }
+  if(tone == 3) {
+    return(stringFrom("third tone"))
+  }
+  if(tone == 4) {
+    return(stringFrom("fourth tone"))
+  }
+  return(stringFrom("neutral tone"))
+}
+
+// The guide's address showing the details of `spelling`; `next` is kept for the guide's Done button.
+[String effects(heap_alloc)]
+chart_href([StringView] spelling, [StringView] next) {
+  [String mut] href{stringFrom("/start/pinyin?")}
+  if(next.equalsText("placement") || next.equalsText("beginning")) {
+    href.append("next=")
+    href.appendBytes(next.data, next.count())
+    href.append("&")
+  }
+  href.append("syl=")
+  href.appendBytes(spelling.data, spelling.count())
+  href.append("#syllable")
+  return(href)
+}
+
+// The row heading of an initial: "-" is the row of syllables without one.
+[String effects(heap_alloc)]
+chart_initial_label([StringView] initial) {
+  if(initial.equalsText("-")) {
+    return(stringFrom("y, w or none"))
+  }
+  return(initial.toOwned())
+}
+
+[effects(heap_alloc)]
+write_chart_table([/std/html/Writer mut] page, [vector<String>] entries, [StringView] next, [StringView] chosen) {
+  [String] rows{chart_parts(entries, 0)}
+  [String] columns{chart_columns(entries)}
+  open_tag(page, "div", "chartscroll")
+  page.attribute("role", "region")
+  page.attribute("aria-labelledby", "chart-h")
+  page.attribute("tabindex", "0")
+  open_tag(page, "table", "sylchart")
+  open_tag(page, "thead", "")
+  open_tag(page, "tr", "")
+  open_tag(page, "th", "")
+  page.attribute("scope", "col")
+  page.text("Initial / final")
+  page.endElement("th")
+  for([i32 mut] c{0}; c < list_count(columns.view(), " "); ++c) {
+    open_tag(page, "th", "")
+    page.attribute("scope", "col")
+    page.attribute("lang", "zh-Latn-pinyin")
+    page.text(list_piece(columns.view(), " ", c))
+    page.endElement("th")
+  }
+  page.endElement("tr")
+  page.endElement("thead")
+  open_tag(page, "tbody", "")
+  for([i32 mut] r{0}; r < list_count(rows.view(), " "); ++r) {
+    [StringView] initial{list_piece(rows.view(), " ", r)}
+    open_tag(page, "tr", "")
+    open_tag(page, "th", "")
+    page.attribute("scope", "row")
+    page.text(chart_initial_label(initial).view())
+    page.endElement("th")
+    for([i32 mut] c{0}; c < list_count(columns.view(), " "); ++c) {
+      [i32] at{chart_entry(entries, initial, list_piece(columns.view(), " ", c))}
+      open_tag(page, "td", "")
+      if(at >= 0) {
+        [StringView] entry{entries[at].view()}
+        [StringView] spelling{chart_spelling(entry)}
+        [StringView] forms{chart_forms(entry)}
+        page.beginElement("a")
+        page.attribute("class", "syl")
+        page.attribute("href", chart_href(spelling, next).view())
+        if(spelling.equals(chosen)) {
+          page.attribute("aria-current", "true")
+        }
+        page.attribute("lang", "zh-Latn-pinyin")
+        for([i32 mut] f{0}; f < list_count(forms, ";"); ++f) {
+          write_chart_form(page, spelling, list_piece(forms, ";", f))
+        }
+        page.endElement("a")
+      }
+      page.endElement("td")
+    }
+    page.endElement("tr")
+  }
+  page.endElement("tbody")
+  page.endElement("table")
+  page.endElement("div")
+}
+
+// The details of one syllable: its parts, and per form the words with their pinyin and meaning.
+[effects(heap_alloc)]
+write_chart_detail([/std/html/Writer mut] page, [Course] course, [StringView] entry) {
+  [StringView] spelling{chart_spelling(entry)}
+  [StringView] forms{chart_forms(entry)}
+  [StringView] initial{list_piece(entry, "/", 0)}
+  open_tag(page, "section", "syldetail")
+  page.attribute("id", "syllable")
+  page.attribute("aria-live", "polite")
+  open_tag(page, "h3", "")
+  page.attribute("lang", "zh-Latn-pinyin")
+  page.text(spelling)
+  page.endElement("h3")
+  [String mut] parts{String{}}
+  if(initial.equalsText("-")) {
+    parts.append("No initial")
+  } else {
+    parts.append("Initial ")
+    parts.appendBytes(initial.data, initial.count())
+  }
+  parts.append(", final ")
+  [StringView] final{list_piece(entry, "/", 1)}
+  parts.appendBytes(final.data, final.count())
+  parts.append(".")
+  text_tag(page, "p", "small", parts.view())
+  open_tag(page, "ul", "plain sylwords")
+  for([i32 mut] f{0}; f < list_count(forms, ";"); ++f) {
+    [StringView] form{list_piece(forms, ";", f)}
+    [StringView] words{list_piece(form, "=", 1)}
+    open_tag(page, "li", "")
+    write_chart_form(page, spelling, form)
+    page.text(" ")
+    text_tag(page, "span", "small", chart_tone_name(chart_form_tone(form)).view())
+    open_tag(page, "ul", "plain")
+    for([i32 mut] w{0}; w < list_count(words, ","); ++w) {
+      [StringView] hanzi{list_piece(words, ",", w)}
+      [i32] index{vocab_index(course.vocabulary, hanzi)}
+      if(index >= 0) {
+        open_tag(page, "li", "")
+        [String mut] href{stringFrom("/word?w=")}
+        href.appendString(number_string(index))
+        page.beginElement("a")
+        page.attribute("href", href.view())
+        page.attribute("lang", "zh-Hans")
+        page.text(hanzi)
+        page.endElement("a")
+        page.text(" ")
+        open_tag(page, "span", "")
+        page.attribute("lang", "zh-Latn-pinyin")
+        page.text(course.vocabulary[index].pinyin.view())
+        page.endElement("span")
+        page.text(": ")
+        page.text(course.vocabulary[index].gloss.view())
+        page.endElement("li")
+      }
+    }
+    page.endElement("ul")
+    page.endElement("li")
+  }
+  page.endElement("ul")
+  open_tag(page, "p", "small")
+  link_tag(page, "#chart-h", "", "Back to the chart")
+  page.endElement("p")
+  page.endElement("section")
+}
+
+// The chart section: the heading, how to read it, the table and the details of the syllable `chosen` (none when it is empty
+// or no syllable of the chart).
+[effects(heap_alloc)]
+write_syllable_chart([/std/html/Writer mut] page, [Course] course, [StringView] next, [StringView] chosen) {
+  [String] table{pinyin_chart_entries()}
+  [vector<String>] entries{chart_split(table.view())}
+  open_tag(page, "section", "chart")
+  page.attribute("aria-labelledby", "chart-h")
+  open_tag(page, "h2", "")
+  page.attribute("id", "chart-h")
+  page.text("The syllables of HSK 1")
+  page.endElement("h2")
+  [String mut] intro{stringFrom("Every HSK 1 word is built from these ")}
+  intro.appendString(number_string(entries.count()))
+  intro.append(" syllables. A row is an initial, a column a final; a cell shows the tones the words use. Pick a syllable to see its words under the chart. The last row holds syllables with no initial: they are written with y or w in front (yī, wǒ) or start with a vowel (ài).")
+  text_tag(page, "p", "", intro.view())
+  write_chart_table(page, entries, next, chosen)
+  for([i32 mut] n{0}; n < entries.count(); ++n) {
+    if(chosen.count() > 0 && chart_spelling(entries[n].view()).equals(chosen)) {
+      write_chart_detail(page, course, entries[n].view())
+    }
+  }
+  page.endElement("section")
+}
+
+// The tone-change drills, one "written|options|right option|explanation" entry each (ended by "#"), options separated
+// by ";" and the right option counted from 0.
+[String effects(heap_alloc)]
+sandhi_drills() {
+  [String mut] drills{String{}}
+  drills.append("不是 (is not)|bù shì;bú shì|1|是 shì is a fourth tone, and 不 before a fourth tone is said bú.#")
+  drills.append("不好 (not good)|bù hǎo;bú hǎo|0|好 hǎo is a third tone: 不 changes only before a fourth tone, so it stays bù.#")
+  drills.append("不来 (not come)|bù lái;bú lái|0|来 lái is a second tone, so 不 stays bù.#")
+  drills.append("不去 (not go)|bù qù;bú qù|1|去 qù is a fourth tone, so 不 is said bú.#")
+  drills.append("一个 (one, a)|yī gè;yí gè;yì gè|1|个 gè is a fourth tone, and 一 before a fourth tone is said yí. 个 is often said light (yí ge); its own tone is still fourth.#")
+  drills.append("一天 (one day)|yī tiān;yí tiān;yì tiān|2|天 tiān is a first tone: before a first, second or third tone 一 is said yì.#")
+  drills.append("一点儿 (a little)|yī diǎnr;yí diǎnr;yì diǎnr|2|点 diǎn is a third tone, so 一 is said yì.#")
+  drills.append("第一 (first)|dì yī;dì yí;dì yì|0|一 at the end of a word, in numbers and in counting (第一, 十一) keeps its own tone, yī.#")
+  drills.append("你好 (hello)|nǐ hǎo;ní hǎo|1|Two third tones in a row: the first is said as a second tone, ní hǎo. It is still written nǐ hǎo.#")
+  drills.append("可以 (may, can)|kě yǐ;ké yǐ;kě yí|1|The first of two third tones rises: ké yǐ. The second keeps its third tone.#")
+  return(drills)
+}
+
+// One drill: the written pair, its spoken options as radio buttons and the two explanations the stylesheet shows when an
+// option is picked (input.ok is the right one).
+[effects(heap_alloc)]
+write_sandhi_drill([/std/html/Writer mut] page, [StringView] drill, [i32] number) {
+  [StringView] written{list_piece(drill, "|", 0)}
+  [StringView] options{list_piece(drill, "|", 1)}
+  [i32] right{list_piece(drill, "|", 2).parseI32Or(0)}
+  [StringView] why{list_piece(drill, "|", 3)}
+  [String mut] name{stringFrom("sandhi-")}
+  name.appendString(number_string(number))
+  open_tag(page, "fieldset", "sandhi")
+  open_tag(page, "legend", "")
+  page.text("How is ")
+  [i32] space{written.indexOfByte(32u8)}
+  open_tag(page, "span", "sandhiword")
+  page.attribute("lang", "zh-Hans")
+  page.text(written.slice(0, space))
+  page.endElement("span")
+  page.text(written.slice(space, written.count()))
+  page.text(" said?")
+  page.endElement("legend")
+  for([i32 mut] n{0}; n < list_count(options, ";"); ++n) {
+    [String mut] id{name.view().toOwned()}
+    id.append("-")
+    id.appendString(number_string(n))
+    page.voidElement("input")
+    page.attribute("type", "radio")
+    page.attribute("name", name.view())
+    page.attribute("id", id.view())
+    if(n == right) {
+      page.attribute("class", "ok")
+    }
+    open_tag(page, "label", "sandhiopt")
+    page.attribute("for", id.view())
+    page.attribute("lang", "zh-Latn-pinyin")
+    page.text(list_piece(options, ";", n))
+    page.endElement("label")
+  }
+  open_tag(page, "p", "sandhifb yes")
+  page.attribute("aria-live", "polite")
+  text_tag(page, "strong", "", "Right. ")
+  page.text(why)
+  page.endElement("p")
+  open_tag(page, "p", "sandhifb no")
+  page.attribute("aria-live", "polite")
+  text_tag(page, "strong", "", "Not quite. ")
+  page.text(why)
+  page.endElement("p")
+  page.endElement("fieldset")
+}
+
+[effects(heap_alloc)]
+write_sandhi_drills([/std/html/Writer mut] page) {
+  open_tag(page, "section", "sandhidrills")
+  page.attribute("aria-labelledby", "sandhi-h")
+  open_tag(page, "h3", "")
+  page.attribute("id", "sandhi-h")
+  page.text("Practise the tone changes")
+  page.endElement("h3")
+  text_tag(page, "p", "muted", "Each pair is written with its dictionary tones. Pick how it is said; the reason shows at once. Nothing is counted.")
+  [String] drills{sandhi_drills()}
+  for([i32 mut] n{0}; n < list_count(drills.view(), "#"); ++n) {
+    write_sandhi_drill(page, list_piece(drills.view(), "#", n), n + 1)
+  }
+  page.endElement("section")
+}

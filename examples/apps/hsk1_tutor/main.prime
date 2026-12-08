@@ -381,7 +381,8 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
     [String] next{request.queryParam("next")}
-    send_page(response, learner, pinyin_guide_page(learner, today_number(), 0, "", Grade{}, next.view()))
+    [String] syllable{request.queryParam("syl")}
+    send_page(response, learner, pinyin_guide_page(app.course, learner, today_number(), 0, "", Grade{}, next.view(), syllable.view()))
   })
   // A warm-up question is graded and shown; nothing is recorded, so the learner is not saved.
   app.post("/start/pinyin/check", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
@@ -395,7 +396,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [b
       return()
     }
     [Grade] grade{warmup_grade(number, answer.view())}
-    send_page(response, learner, pinyin_guide_page(learner, today_number(), number, answer.view(), grade, next.view()))
+    send_page(response, learner, pinyin_guide_page(app.course, learner, today_number(), number, answer.view(), grade, next.view(), ""))
   })
   app.post("/start/pinyin/seen", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

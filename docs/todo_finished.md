@@ -3074,6 +3074,7 @@ are left unarchived.
 | TODO-6952 | Expand picture-frame imageFillers, rebalance slot templates, add difficulty-4 checks and fix remaining item... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6953 | Expand cultural/pragmatic usage notes and in-course confusable character groups with targeted contrast drills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6954 | Upgrade `/strokes` from passive animation to interactive stroke-order tracing with step/speed controls | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6955 | Turn `/start/pinyin` into an interactive initial×final syllable chart with tone-sandhi drills and IME guard | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6956 | Add first-visit onboarding hero above the learning path map (beginner start vs. 5-question placement) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6957 | Fix Tutor feedback-vs-next-question rhythm, missing session Close button, keyboard shortcuts and `/own` IME... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6958 | Upgrade Story Reader UX with non-reflowing tap popover, `/word` links and persistent multi-question feedback | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
@@ -3085,6 +3086,7 @@ are left unarchived.
 | TODO-6966 | Add assessment scenarios SC3/SC4, fill early-group medium-band gaps, and harden Level 5 rubric check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6990 | Load the script on the story page so a word tap is a background post | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6991 | Remove the stray tracked copy docs/todo_archive/2026-12.md-e | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-6992 | The pinyin guide said the app writes dictionary tones while the word list writes 不 and 一 changed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 
 <!-- INDEX-END -->
 

@@ -49,6 +49,7 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[4]
@@ -2192,6 +2193,11 @@ def main(report=False, gaps=False):
     check_picture_fillers(vocabulary, slots if slots is not None else [])
     check_templates(templates if templates is not None else [], slots if slots is not None else [], vocabulary, patterns)
 
+    # The syllable chart of the pinyin guide is generated from vocabulary.json (TODO-6955).
+    chart = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve().parent / "gen_hsk1_pinyin_chart.py"), "--check"],
+                           capture_output=True, text=True)
+    if chart.returncode != 0:
+        problem("web_pinyin_chart_data.prime", chart.stderr.strip() or "the syllable chart is out of date")
     for line in problems:
         print(line)
     if report:
