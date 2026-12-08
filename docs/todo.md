@@ -146,7 +146,6 @@ of sync with them.
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-7012 | A call that returns an array and whose result is discarded leaks the returned buffer | ready | array-values |
 | TODO-7010 | A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call | ready | vm-structs |
 | TODO-7011 | A `mut` vector binding or `copy` vector parameter from a place allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
@@ -1203,20 +1202,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the three leaves above exist as task blocks with their own scope, acceptance and stop_rule
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
-
-- [~] TODO-7012: A call that returns an array and whose result is discarded leaks the returned buffer
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-aaf07c1165c52e07d), 2026-12-08
-  - created_at: 2026-12-08
-  - phase: Found while implementing TODO-6997 (returned arrays of structs that own a String)
-  - parallel_track: array-values
-  - scope: An expression statement that calls a definition returning an owned array (`dup_numbers(a)` alone, where `dup_numbers` returns a `mut` copy) leaves the returned heap buffer live: nothing reads the expansion's ownership flag once the value is popped. With struct elements that own a `String` the elements' text leaks too. A discarded result should be released at the end of the statement as an only-indexed result is.
-  - acceptance:
-    - the repro prints 1 and 0 on the VM, native and optexe
-    - a program-matrix case discards the result of a returned `mut` copy of scalars and of structs holding a `String`, and of a returned literal of such structs, with the live heap blocks and the string heap back to their start
-  - stop_rule: release of discarded returned arrays.
-  - repro: `import /std/text/*`, `[array<i32> effects(heap_alloc)] dup_numbers([array<i32>] src) { [array<i32> mut] c{src} return(c) }`, `main` with `effects(heap_alloc, io_out)` recording `heapLiveBlocks()`, then in an `if(true)` block `[array<i32> mut] a{array<i32>{1, 2}}`, `dup_numbers(a)`, `print_line(a[0])`, then printing the change, with `primec --emit=vm` (prints 1 and 1).
 
 - [~] TODO-7010: A definition whose inferred result is a `vector<T>` leaks the returned vector at each inlined call
   - owner: ai

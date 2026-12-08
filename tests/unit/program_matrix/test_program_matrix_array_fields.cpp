@@ -948,4 +948,33 @@ TEST_CASE("a returned view of an array of structs that own a String hands the el
                  "4\n4\n8\n9\n6\n3\n");
 }
 
+// A call that returns an array and whose result nobody uses frees the result at the end of its statement: an owned
+// buffer and the elements it owns, a returned literal's elements; a view of the caller's array stays the caller's.
+
+TEST_CASE("a discarded returned array is freed at the end of its statement") {
+  runNoteProgram("discarded_returned_arrays",
+                 R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    dup_array(a)
+    pass_array(a)
+    literal_array(3)
+    view_of_copy_parameter(a)
+    print_line(a[0] + a[1])
+    [array<Note> mut] notes{array<Note>{Note{[text] stringFrom("abcdefgh")}}}
+    dup_notes(notes)
+    fresh_notes()
+    pass_notes(notes)
+    view_of_note_copy(notes)
+    print_line(notes[0].text.count())
+    [i32 mut] i{0}
+    while(i < 3) {
+      dup_array(a)
+      dup_notes(notes)
+      i = i + 1
+    }
+    print_line(i)
+)",
+                 "3\n8\n3\n");
+}
+
 TEST_SUITE_END();

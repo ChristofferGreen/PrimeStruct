@@ -410,6 +410,12 @@ if (isLoopCall(stmt)) {
           return true;
         }
       }
+      // A discarded returned array is freed at the end of its statement (IrLowererReturnedArrayHoist.h).
+      if (bool lowered = false; !stmt.isMethodCall && !stmt.isFieldAccess &&
+                                ir_lowerer::bindDiscardedReturnedArray(
+                                    returnedArrayHoistInput, localsIn, stmt, lowered)) {
+        return lowered;
+      }
       // A discarded owning struct result (a call whose value nobody binds) is destroyed at the
       // end of its statement (docs/spec/value-lifecycle.md).
       if (const std::string discardedStruct = discardedTemporaryStructPath(stmt, localsIn);

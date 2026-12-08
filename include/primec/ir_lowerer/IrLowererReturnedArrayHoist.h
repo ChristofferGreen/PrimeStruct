@@ -54,6 +54,15 @@ bool hoistReturnedArrayArguments(const ReturnedArrayHoistInput &input,
                                  const Expr &expr,
                                  ReturnedArrayHoistResult &result);
 
+// An expression statement that calls a definition returning an array that can own a heap buffer (`dup_array(a)`
+// alone): the call result is bound to a hidden local that frees the buffer, and destroys elements it owns, at the end
+// of the statement. Returns false and emits nothing when `stmt` is no such call; else `lowered` says whether
+// lowering the binding succeeded.
+bool bindDiscardedReturnedArray(const ReturnedArrayHoistInput &input,
+                                const LocalMap &locals,
+                                const Expr &stmt,
+                                bool &lowered);
+
 // Called with the result of the rewritten call on the stack: when the result is one of the hoisted buffers the
 // result's ownership flag (and the flag of the expansion that returns the call as it is, `parentFlagLocal`, may be -1)
 // takes over the hidden local's drop flag, so the hidden local no longer frees it. `resultFlagLocal` is the flag of

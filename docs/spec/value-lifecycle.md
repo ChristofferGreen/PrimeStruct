@@ -235,7 +235,7 @@
   parameter, `return(bag.values)` of a read-only parameter, a frame array) gets a heap copy of its own, so a write through it never reaches the
   caller's array; an `array<T>` struct field built from the call result (`Bag{[values] dup_array(a)}`) takes the
   buffer over and clones any other result; `assign` takes a copy of it and frees the temporary; a result that is only read
-  (`make()[0]`, `make().count()`, an argument of a call that returns a scalar) is freed at
+  (`make()[0]`, `make().count()`, an argument of a call that returns a scalar) and a result nobody uses (`dup_array(a)` as a statement of its own) are freed at
   the end of the statement. The result type may be declared or inferred. A returned array passed to a call that
   returns an array is held by a hidden local until the end of the statement; when the call returns that very buffer
   (`pass_array(make())`), the call result takes the ownership at run time and the hidden local no longer frees it.
@@ -250,7 +250,7 @@
   statement). An array of structs whose copy or destroy runs code returns its elements with it: a returned buffer
   (a `mut` copy, a `copy` parameter) holds elements of its own, and a returned array literal (`return(array<Note>{...})`,
   or a read-only local bound to one) hands its elements on in the frame array. A binding of the call result, `mut` or
-  not, owns those elements and destroys them at scope end; a result that is only indexed destroys them at the end of
+  not, owns those elements and destroys them at scope end; a result that is only indexed or not used destroys them at the end of
   the statement; a `mut` binding of a result that owns nothing gets a copy whose elements ran their copy helpers; an
   `array<T>` struct field built or assigned from the call takes an owned buffer over, takes a literal's elements into
   a buffer of its own, and copies any other result element by element.

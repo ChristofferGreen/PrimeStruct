@@ -74,7 +74,48 @@ Expr makeHiddenBinding(const Expr &arg, int32_t id, const Definition &callee) {
   return hiddenBinding;
 }
 
+// Binds the call `arg` of `callee` to a hidden local of `locals` that frees the returned array at the end of the
+// statement; gives the hidden local's name. Returns false when lowering the binding failed.
+bool bindHiddenReturnedArray(const ReturnedArrayHoistInput &input,
+                             LocalMap &locals,
+                             const Expr &arg,
+                             const Definition &callee,
+                             std::string &hiddenNameOut) {
+  LowerSetupStageState &setupStage = input.setupStage;
+  auto &fileScopeStack = setupStage.fileScopeStack;
+  const Expr hiddenBinding = makeHiddenBinding(arg, input.allocTempLocal(), callee);
+  const size_t scopeDepth = fileScopeStack.size() - 1;
+  const size_t entriesBefore = fileScopeStack[scopeDepth].size();
+  if (!input.emitStatement(hiddenBinding, locals)) {
+    return false;
+  }
+  for (size_t entry = entriesBefore; entry < fileScopeStack[scopeDepth].size(); ++entry) {
+    if (fileScopeStack[scopeDepth][entry] < 0) {
+      setupStage.statementTemporaryDrops.push_back(fileScopeStack[scopeDepth][entry]);
+    }
+  }
+  hiddenNameOut = hiddenBinding.name();
+  return true;
+}
+
 } // namespace
+
+bool bindDiscardedReturnedArray(const ReturnedArrayHoistInput &input,
+                                const LocalMap &locals,
+                                const Expr &stmt,
+                                bool &lowered) {
+  if (input.setupStage.fileScopeStack.empty() || input.setupStage.statementNesting <= 0) {
+    return false;
+  }
+  const Definition *callee = returnedArrayCallee(input, stmt);
+  if (callee == nullptr) {
+    return false;
+  }
+  LocalMap hiddenLocals = locals;
+  std::string hiddenName;
+  lowered = bindHiddenReturnedArray(input, hiddenLocals, stmt, *callee, hiddenName);
+  return true;
+}
 
 bool mayHoistReturnedArrayArguments(const LowerSetupStageState &setupStage, const Expr &expr) {
   return expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.isFieldAccess &&
@@ -117,26 +158,19 @@ bool hoistReturnedArrayArguments(const ReturnedArrayHoistInput &input,
     if (argCallee == nullptr) {
       continue;
     }
-    const Expr hiddenBinding = makeHiddenBinding(arg, input.allocTempLocal(), *argCallee);
-    const size_t scopeDepth = fileScopeStack.size() - 1;
-    const size_t entriesBefore = fileScopeStack[scopeDepth].size();
-    if (!input.emitStatement(hiddenBinding, result.locals)) {
+    std::string hiddenName;
+    if (!bindHiddenReturnedArray(input, result.locals, arg, *argCallee, hiddenName)) {
       result.failed = true;
       return true;
     }
-    for (size_t entry = entriesBefore; entry < fileScopeStack[scopeDepth].size(); ++entry) {
-      if (fileScopeStack[scopeDepth][entry] < 0) {
-        setupStage.statementTemporaryDrops.push_back(fileScopeStack[scopeDepth][entry]);
-      }
-    }
-    const auto hiddenIt = result.locals.find(hiddenBinding.name());
+    const auto hiddenIt = result.locals.find(hiddenName);
     if (result.arrayCallee != nullptr && hiddenIt != result.locals.end() &&
         hiddenIt->second.dropFlagLocal >= 0) {
       result.hoisted.push_back({hiddenIt->second.index, hiddenIt->second.dropFlagLocal});
     }
     Expr nameExpr;
     nameExpr.setKind(Expr::Kind::Name);
-    nameExpr.setName(hiddenBinding.name());
+    nameExpr.setName(hiddenName);
     nameExpr.setNamespacePrefix(arg.namespacePrefix());
     result.rewritten.mutableArgs()[i] = std::move(nameExpr);
   }
