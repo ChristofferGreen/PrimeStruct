@@ -808,9 +808,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: builtin `vector<T>` element reads; no change to the lazy import scan beyond what this needs.
   - repro: `first_over([vector<i32>] items, [i32] limit) { for([i32 mut] i{0}; i < items.count(); ++i) { [i32] item{items[i]} if(item > limit) { return(item) } } return(-1) }  [effects(heap_alloc, io_out)] main() { [vector<i32> mut] xs{vector<i32>(1, 2, 3, 4)} print_line(first_over(xs, 2)) }`: PSC1005 at `items[i]`.
 
-- [ ] TODO-7038: A range `for` does not check its element type against the collection's
+- [~] TODO-7038: A range `for` does not check its element type against the collection's
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-abc7e07b33b6bdf9a), 2026-12-08
   - created_at: 2026-12-08
   - phase: Language surface (docs/spec/host-and-core-library.md, Range `for`)
   - parallel_track: range-for
