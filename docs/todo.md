@@ -150,7 +150,6 @@ of sync with them.
 | TODO-7048 | A `Function` call does not check the effects its lambda states | ready | lambda-effects |
 | TODO-7053 | With the collections import a bare `at(m, k)` ignores a user root `at` taking the map | ready | map-reference-reads |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
-| TODO-6435 | A vector element can be borrowed without copying it (`[Reference<Item>] item{...}`) | ready | element-references |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
@@ -1139,6 +1138,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: emission size for struct literals in pushes; no new optimisation passes elsewhere.
   - repro: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime -o app.cpp; wc -c app.cpp` prints about 13,400,000 and `c++ -std=c++23 -O2 -pthread app.cpp stdlib/std/net/native/net_shim.cpp stdlib/std/os/os_posix.cpp` runs for minutes.
+  - notes: measured 2026-12-08 with element references (`location(values[i])`): turning the tutor's 72 read-only `[T] x{place[i]}` locals into `[Reference<T>] x{location(place[i])}` (in a scratch copy; the app is unchanged) makes `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` write 114,619,760 bytes and 4,918,112 lines instead of 120,147,723 bytes and 5,169,419 lines (-4.6% bytes, -4.9% lines; emit 112 s instead of 119 s on a loaded machine). The element copies are not where most of the output comes from.
   - measurement (2026-12-03, StepByStep at fa00e143e, `--emit=optcpp`): 27.3 MB, 1,168,632 lines, 601 functions. Most of it is a few inlined bodies: `/parse_course` is 40 source lines (examples/apps/hsk1_tutor/course_load.prime) and emits one 111,793-line C++ function with a 25,912-slot `frame`; `/hsk_app` 79,694 lines (16,339 slots); `/main` 59,411; `serveWorkersUntil` 28,351; each `hsk_app` route lambda 14,000-25,000. Line shapes across the file: `sN = frame[N]` 320,796; `frame[N] = sN` 200,529; constant loads 177,813; address adds 127,342; `*ps_resolve(...) =` 65,004 and `= *ps_resolve(...)` 56,163 (a resolved load or store per field), 43,420 labels. The size comes from inlining field-wise struct copies and destroys (16-field `Item`, `String` fields) at every use instead of calling one copy/destroy helper per type, plus one C++ statement per stack-machine IR op with no copy propagation. Directions to weigh: an inlining budget (do not inline a callee past N IR ops or into a body past M), out-of-line copy/destroy helpers per struct type, and peephole folding of `s = frame[a]; frame[b] = s` pairs in the optcpp emitter. Reproduce: `examples/apps/hsk1_tutor/deploy/prepare.sh`, then measure `deploy/src/app.cpp`.
 
 - [ ] TODO-6434: `primevm` binds the `/std/os` host functions
@@ -1154,21 +1154,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: the file and environment host functions; not sockets or the clock.
   - repro: `[return<int> effects(file_write)] main() { writeFileAtomic(stringFrom("x"), stringFrom("y").view().bytes(), false) return(0) }`; `primevm` prints the unbound host function error.
-
-- [~] TODO-6435: A vector element can be borrowed without copying it
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a2e18c6efaa1db355), 2026-12-08
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
-  - parallel_track: element-references
-  - scope: `[Item] item{course.items[n]}` copies the element, and an `Item` with 16 `String` fields makes every such copy a field-wise copy in the generated C++ (the tutor's `--emit=optcpp` output went from 13.4 MB to 16.2 MB when its course structs changed from `string` to `String`). `[Reference<Item>] item{location(course.items[n])}` is refused with `location requires a local binding`, and `[Reference<Item>] item{course.items[n]}` with `Reference bindings require location(...)`. Allow a reference binding to a vector element (or a function that returns a reference to an element) so read-only walks need no copy.
-  - acceptance:
-    - the repro compiles and reads the element without copying it (the emitted C++ has no field-wise copy for it)
-    - the tutor's `--emit=optcpp` size is measured with its `[Item] x{items[i]}` locals turned into references, and the numbers go into TODO-6427
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: read-only and mutable references to vector elements; no iterator type.
-  - repro: `[return<int> effects(none)] first([vector<Item>] items) { [Reference<Item>] item{location(items[0])} return(item.lesson) }`: PSC1005 `location requires a local binding`.
 
 - [~] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
   - owner: ai

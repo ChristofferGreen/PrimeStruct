@@ -94,6 +94,7 @@ set(_primestruct_ir_lowerer_sources
   IrLowererOperatorCollectionMutationHelpers.cpp
   IrLowererOperatorConversionsAndCallsHelpers.cpp
   IrLowererOperatorMemoryPointerHelpers.cpp
+  IrLowererVectorElementLocation.cpp
   IrLowererPointeeRecordPaths.cpp
   IrLowererOperatorPowAbsSignHelpers.cpp
   IrLowererOperatorSaturateRoundingRootsHelpers.cpp

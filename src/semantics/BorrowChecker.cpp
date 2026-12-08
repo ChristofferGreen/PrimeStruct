@@ -575,7 +575,7 @@ BorrowChecker::liveContainerViewOf(const std::vector<ParameterInfo> &params,
   }
   std::string viewName;
   for (const auto &[name, binding] : locals) {
-    if (binding.isContainerView &&
+    if ((binding.isContainerView || binding.isElementReference) &&
         (binding.referenceRoot == rootName || aliasNames.count(binding.referenceRoot) > 0) &&
         ctx.state.endedReferenceBorrows.count(name) == 0 && (viewName.empty() || name < viewName)) {
       viewName = name;
@@ -965,11 +965,16 @@ bool BorrowChecker::checkBuiltinVectorMutation(
     }
     const std::string view = liveContainerViewOf(params, locals, root->name(), ctx);
     if (!view.empty()) {
+      const auto viewIt = locals.find(view);
+      const bool viewIsElementReference =
+          viewIt != locals.end() && viewIt->second.isElementReference;
       return host_.failExprDiagnostic(
           expr,
           "borrowed binding: " + root->name() + " (root: " + root->name() + ", sink: " + view +
-              "); " + root->name() + " cannot change while " + view + " still reads it: declare " +
-              view + " `mut` to give it its own copy");
+              "); " + root->name() + " cannot change while " + view +
+              (viewIsElementReference
+                   ? " still refers to one of its elements"
+                   : " still reads it: declare " + view + " `mut` to give it its own copy"));
     }
   }
   if (!storesArgument || expr.args()[1].kind() != Expr::Kind::Name) {

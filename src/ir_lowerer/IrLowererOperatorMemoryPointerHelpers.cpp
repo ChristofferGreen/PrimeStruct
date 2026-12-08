@@ -1,4 +1,5 @@
 #include "IrLowererOperatorConversionsAndCallsInternal.h"
+#include "IrLowererVectorElementLocation.h"
 
 #include "primec/ir_lowerer/IrLowererCallHelpers.h"
 #include "primec/ir_lowerer/IrLowererBindingTransformHelpers.h"
@@ -1127,6 +1128,13 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
           instructions.push_back({IrOpcode::AddI64, 0});
           return true;
         }
+      }
+      bool handledVectorElement = false;
+      if (!emitVectorElementLocation(target, context, handledVectorElement)) {
+        return false;
+      }
+      if (handledVectorElement) {
+        return true;
       }
       error = "location requires a local binding";
       return false;

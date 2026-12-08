@@ -1970,4 +1970,64 @@ shrink([Reference<Holder> mut] holder) {
                         "146\n6\n");
 }
 
+TEST_CASE("a Reference to a vector element reads and writes it in place") {
+  // `location(items[n])` and `location(course.items[n])` are the element's address in the buffer: reading through the
+  // Reference copies no `String`, a `mut` Reference writes the element itself, and nothing is left on either heap.
+  runVectorOwnerProgram("vector_element_reference",
+                        R"(
+[struct]
+Item() {
+  [i32] lesson{0}
+  [String] word{String{}}
+}
+
+[struct]
+Course() {
+  [vector<Item> mut] items{vector<Item>{}}
+}
+
+[effects(none)]
+first([vector<Item>] items) {
+  [Reference<Item>] item{location(items[0])}
+  return(item.lesson)
+}
+
+[effects(heap_alloc)]
+letters([Course] course) {
+  [i32 mut] sum{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Reference<Item>] item{location(course.items[n])}
+    sum = sum + item.lesson + item.word.count()
+  }
+  return(sum)
+}
+
+[effects(heap_alloc)]
+promote([Course mut] course) {
+  [Reference<Item> mut] item{location(course.items[1])}
+  item.lesson = item.lesson + 100
+}
+
+[effects(heap_alloc)]
+bump([vector<i32> mut] values) {
+  [Reference<i32> mut] slot{location(values[1])}
+  slot = slot + 10
+  values.push(values[1])
+}
+)",
+                        R"(
+    [Course mut] course{Course{}}
+    course.items.push(Item{[lesson] 3, [word] stringFrom("abc")})
+    course.items.push(Item{[lesson] 5, [word] stringFrom("de")})
+    print_line(first(course.items))
+    print_line(letters(course))
+    promote(course)
+    print_line(course.items[1].lesson)
+    [vector<i32> mut] values{vector<i32>{1, 2}}
+    bump(values)
+    print_line(values[1] + values[2])
+)",
+                        "3\n13\n105\n24\n");
+}
+
 TEST_SUITE_END();

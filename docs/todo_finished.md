@@ -2830,6 +2830,7 @@ are left unarchived.
 | TODO-6431 | A `Reference<i32> mut` parameter bound to an integer field of a local struct does not write through | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6432 | A long check function that takes a struct parameter fails VM lowering with "cannot resolve struct layout" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6433 | `/std/file` opens a path that is not a literal and reads a whole file | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
+| TODO-6435 | A vector element can be borrowed without copying it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6436 | A local named like a root definition is reported as an ambiguous bare name | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6437 | Run the brief's section 9 acceptance checks against the running StepByStep binary | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |

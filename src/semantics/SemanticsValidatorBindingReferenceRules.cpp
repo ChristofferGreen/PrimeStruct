@@ -123,6 +123,13 @@ PhaseStatus TypeCheckerStatements::bindReferenceRoot(BindingReferenceContext &ct
   }
   info.referenceRoot = std::move(borrowRoot);
   info.isUnsafeReference = state_.currentValidationState.context.definitionIsUnsafe;
+  info.isElementReference = target.kind() == Expr::Kind::Call && !target.isMethodCall &&
+                            target.args().size() == 2 &&
+                            (target.name() == "at" || target.name() == "at_unsafe");
+  if (info.isElementReference && info.isMutable && !isMutableRootBinding(ctx, info.referenceRoot)) {
+    return ctx.done(st.done(failBindingDiagnostic(
+        st, "Reference binding requires mutable root: " + info.referenceRoot)));
+  }
   return PhaseStatus::Continue;
 }
 

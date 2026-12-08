@@ -8769,7 +8769,7 @@ Total: 12252 test cases across 718 files.
 - parses public requirement syntax after text-filter normalization
 - parses public ct_if statement and expression branch syntax
 
-## program_matrix (670 tests, 47 files)
+## program_matrix (671 tests, 47 files)
 
 ### test_program_matrix_array_fields.cpp
 
@@ -9571,6 +9571,7 @@ Total: 12252 test cases across 718 files.
 - a definition whose inferred result is a vector hands the vector over
 - a definition whose inferred result is a vector field returns a copy
 - a vector local assigned to a field through a Reference is copied
+- a Reference to a vector element reads and writes it in place
 
 ### test_program_matrix_vm_sync_replay.cpp
 
@@ -9876,7 +9877,7 @@ Total: 12252 test cases across 718 files.
 - lock misuse faults in threads mode as it does on the default schedule
 - 32-bit and 64-bit atomics answer as they do on the default schedule
 
-## semantics/bindings (337 tests, 9 files)
+## semantics/bindings (339 tests, 9 files)
 
 ### test_semantics_bindings_assignments.cpp
 
@@ -10200,6 +10201,8 @@ Total: 12252 test cases across 718 files.
 - outside /std a private definition is callable from its namespace and the ones nested in it
 - outside /std a private method is not callable from outside its struct's namespace
 - a private method of Vector is not callable from a program
+- a Reference binds to a vector element in place
+- a vector element Reference keeps its vector unchanged until its last use
 
 ### test_semantics_bindings_struct_defaults.cpp
 

@@ -44,7 +44,7 @@ bool TypeCheckerExprs::validateExprEarlyPointerBuiltin(
     if (target.isFieldAccess && target.args().size() == 1) {
       return self(target.args().front(), self);
     }
-    // `location(at(values, index))`: the address of an element of a local array.
+    // `location(at(values, index))`: the address of an element of a local array or vector.
     if (!target.isMethodCall && target.args().size() == 2 &&
         (target.name() == "at" || target.name() == "at_unsafe") &&
         target.args().front().kind() == Expr::Kind::Name &&
@@ -67,9 +67,24 @@ bool TypeCheckerExprs::validateExprEarlyPointerBuiltin(
             bindingType = normalizeBindingTypeName(base);
           }
         }
-        if (bindingType == "array") {
+        // An element of a `vector<T>` is a place too (`location(values[i])`).
+        if (bindingType == "array" || bindingType == "vector") {
           return true;
         }
+      }
+    }
+    // `location(holder.items[i])`: an element of a vector field of a local or parameter.
+    if (!target.isMethodCall && target.args().size() == 2 &&
+        (target.name() == "at" || target.name() == "at_unsafe") &&
+        target.args().front().isFieldAccess && self(target.args().front(), self)) {
+      std::string receiverType;
+      std::string receiverBase;
+      std::string receiverElement;
+      if (inference_.inferQueryExprTypeText(target.args().front(), params, locals, receiverType) &&
+          splitTemplateTypeName(
+              normalizeBindingTypeName(receiverType), receiverBase, receiverElement) &&
+          normalizeBindingTypeName(receiverBase) == "vector") {
+        return true;
       }
     }
     std::string indexedElemType;

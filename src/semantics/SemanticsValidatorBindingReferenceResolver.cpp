@@ -561,6 +561,16 @@ bool TypeCheckerStatements::resolveBorrowRootExpr(BindingReferenceContext &ctx,
     rootOut = receiverRoot + "." + targetExpr.name();
     return true;
   }
+  // An element of an array or vector borrows the binding that holds the collection: a push may move every element.
+  if (targetExpr.kind() == Expr::Kind::Call && !targetExpr.isMethodCall &&
+      targetExpr.args().size() == 2 &&
+      (targetExpr.name() == "at" || targetExpr.name() == "at_unsafe")) {
+    if (!resolveBorrowRootExpr(ctx, targetExpr.args().front(), rootOut)) {
+      return false;
+    }
+    rootOut = rootOut.substr(0, rootOut.find('.'));
+    return true;
+  }
   return false;
 }
 

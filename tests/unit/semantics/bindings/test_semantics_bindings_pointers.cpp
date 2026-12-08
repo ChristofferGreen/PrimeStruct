@@ -3100,4 +3100,85 @@ TEST_CASE("a private method of Vector is not callable from a program") {
   }
 }
 
+// `location(values[i])` binds a `Reference` to an element in place, of a local, a parameter or a vector field.
+TEST_CASE("a Reference binds to a vector element in place") {
+  const std::string source = R"(
+import /std/collections/*
+
+[struct]
+Item() {
+  [i32] lesson{0}
+}
+
+[struct]
+Course() {
+  [vector<Item> mut] items{vector<Item>{}}
+}
+
+[effects(none)]
+first([vector<Item>] items) {
+  [Reference<Item>] item{location(items[0])}
+  return(item.lesson)
+}
+
+[effects(none)]
+second_lesson([Course] course) {
+  [Reference<Item>] item{location(course.items[1])}
+  return(item.lesson)
+}
+
+[effects(heap_alloc)]
+bump([vector<i32> mut] values) {
+  [Reference<i32> mut] slot{location(values[1])}
+  slot = slot + 10
+  values.push(values[1])
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [Course mut] course{Course{}}
+  course.items.push(Item{[lesson] 3})
+  course.items.push(Item{[lesson] 4})
+  [vector<i32> mut] values{vector<i32>{1, 2}}
+  bump(values)
+  return(first(course.items) + second_lesson(course) + values[2])
+}
+)";
+  std::string error;
+  CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+}
+
+// A push, pop or clear may move or free the elements, so it waits until the element Reference's last use; a `mut`
+// Reference to an element needs a mutable vector.
+TEST_CASE("a vector element Reference keeps its vector unchanged until its last use") {
+  auto check = [](const std::string &body, const std::string &expected) {
+    const std::string source =
+        "import /std/collections/*\n\n[struct]\nItem() {\n  [i32] lesson{0}\n}\n\n"
+        "[struct]\nCourse() {\n  [vector<Item> mut] items{vector<Item>{}}\n}\n\n"
+        "[effects(heap_alloc, io_out), return<int>]\nmain() {\n" +
+        body + "\n  return(0)\n}\n";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(error.find(expected) != std::string::npos, error);
+  };
+  check("  [vector<Item> mut] items{vector<Item>{}}\n  items.push(Item{[lesson] 3})\n"
+        "  [Reference<Item>] item{location(items[0])}\n  items.push(Item{[lesson] 4})\n  "
+        "print_line(item.lesson)",
+        "borrowed binding: items (root: items, sink: item); items cannot change while item still "
+        "refers to one of "
+        "its elements");
+  check("  [vector<i32> mut] values{vector<i32>{4, 5}}\n  [Reference<i32>] "
+        "slot{location(values[1])}\n"
+        "  values.clear()\n  print_line(slot)",
+        "borrowed binding: values (root: values, sink: slot)");
+  check(
+      "  [Course mut] course{Course{}}\n  course.items.push(Item{[lesson] 1})\n"
+      "  [Reference<Item>] item{location(course.items[0])}\n  course.items.push(Item{[lesson] 2})\n"
+      "  print_line(item.lesson)",
+      "borrowed binding: course (root: course, sink: item)");
+  check("  [vector<i32>] values{vector<i32>{4, 5}}\n  [Reference<i32> mut] "
+        "slot{location(values[1])}\n  slot = 7",
+        "Reference binding requires mutable root: values");
+}
+
 TEST_SUITE_END();

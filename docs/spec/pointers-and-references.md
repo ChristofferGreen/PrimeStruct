@@ -107,6 +107,14 @@
   read-only array receiver API (`count`/`at`/indexing) that value and reference arrays use.
 - **Array references:** `Reference<array<T>>` is allowed; treat the reference like an array value for `count`/`at` and
   other array operations while still using `location(...)` to form the reference.
+- **Element references:** `location(values[i])` (also `location(holder.items[i])`, `at_unsafe` unchecked) on a
+  `vector<T>` local, parameter or vector field is the address of that element in the buffer, so
+  `[Reference<Item>] item{location(course.items[n])}` reads the element without copying it and
+  `[Reference<Item> mut] item{location(items[n])}` writes the element itself. The reference borrows the binding that
+  holds the vector: until its last use a `push`, `pop`, `clear`, `reserve` or `remove_*` of that vector (which may move
+  or free the elements) is `borrowed binding: items (root: items, sink: item); items cannot change while item still
+  refers to one of its elements`, and a `mut` element reference needs a mutable vector (`Reference binding requires
+  mutable root: values`). A `vector<u8>` element (packed bytes) has no address of its own.
 - **Core pointer calls:** `location(value)` yields a pointer to a local binding or parameter (entry argument arrays are
   not addressable); `location(ref)` returns the pointer stored by a `Reference<T>` binding; `dereference(ptr)` reads
   through a pointer/reference form; `assign(dereference(ptr), value)` writes through the pointer. Pointer writes require

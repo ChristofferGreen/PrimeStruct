@@ -16,8 +16,10 @@ const Definition *ownerOf(const Definition &member, const SliceLoanProgramView &
 }
 
 // The callee of `call`; `this.helper(...)` inside a struct method names a sibling of `scope`.
-const Definition *resolveCallee(const Expr &call, const Definition &scope, const SliceLoanProgramView &program) {
-  if (const Definition *callee = resolveSliceLoanCallDefinition(call, scope.namespacePrefix, program.definitions)) {
+const Definition *
+resolveCallee(const Expr &call, const Definition &scope, const SliceLoanProgramView &program) {
+  if (const Definition *callee =
+          resolveSliceLoanCallDefinition(call, scope.namespacePrefix, program.definitions)) {
     return callee;
   }
   if (!call.isMethodCall || !call.resolvedCallPath().empty() || call.args().empty() ||
@@ -28,7 +30,8 @@ const Definition *resolveCallee(const Expr &call, const Definition &scope, const
   if (ownerEnd == std::string::npos || ownerEnd == 0) {
     return nullptr;
   }
-  const auto found = program.definitions.find(scope.fullPath.substr(0, ownerEnd) + "/" + call.name());
+  const auto found =
+      program.definitions.find(scope.fullPath.substr(0, ownerEnd) + "/" + call.name());
   return found == program.definitions.end() ? nullptr : found->second;
 }
 
@@ -58,12 +61,16 @@ const Expr *ownViewParameterFor(const Expr &call,
     }
   }
   if (param == nullptr || param->transforms().empty() ||
-      !isSliceLoanViewBinding(
-          *param, callee.namespacePrefix, program.carriers, program.allStructs, program.importAliases)) {
+      !isSliceLoanViewBinding(*param,
+                              callee.namespacePrefix,
+                              program.carriers,
+                              program.allStructs,
+                              program.importAliases)) {
     return nullptr;
   }
   const std::string typeLeaf = sliceLoanTypeLeafName(param->transforms().front().name);
-  if (namesTemplateArgument(&callee, typeLeaf) || namesTemplateArgument(ownerOf(callee, program), typeLeaf)) {
+  if (namesTemplateArgument(&callee, typeLeaf) ||
+      namesTemplateArgument(ownerOf(callee, program), typeLeaf)) {
     return nullptr;
   }
   return param;
@@ -103,13 +110,16 @@ bool expressionOnlyReads(const Expr &expr,
       return false;
     }
     const Definition *next = resolveCallee(expr, scope, program);
-    const Expr *nextParam = next == nullptr ? nullptr : ownViewParameterFor(expr, arg, *next, program);
-    if (nextParam == nullptr || !definitionOnlyReads(*next, nextParam->name(), program, depth + 1)) {
+    const Expr *nextParam =
+        next == nullptr ? nullptr : ownViewParameterFor(expr, arg, *next, program);
+    if (nextParam == nullptr ||
+        !definitionOnlyReads(*next, nextParam->name(), program, depth + 1)) {
       return false;
     }
   }
   for (const Expr &statement : expr.bodyArguments()) {
-    if (isParameterName(statement, param) || !expressionOnlyReads(statement, param, scope, program, depth)) {
+    if (isParameterName(statement, param) ||
+        !expressionOnlyReads(statement, param, scope, program, depth)) {
       return false;
     }
   }
@@ -121,7 +131,8 @@ bool definitionOnlyReads(const Definition &callee,
                          const SliceLoanProgramView &program,
                          int depth) {
   for (const Expr &statement : callee.statements) {
-    if (isParameterName(statement, param) || !expressionOnlyReads(statement, param, callee, program, depth)) {
+    if (isParameterName(statement, param) ||
+        !expressionOnlyReads(statement, param, callee, program, depth)) {
       return false;
     }
   }
@@ -140,7 +151,8 @@ bool sliceLoanCallOnlyReadsViewArgument(const Expr &call,
                                         const Definition &scope,
                                         const SliceLoanProgramView &program) {
   const Definition *callee = resolveCallee(call, scope, program);
-  const Expr *param = callee == nullptr ? nullptr : ownViewParameterFor(call, arg, *callee, program);
+  const Expr *param =
+      callee == nullptr ? nullptr : ownViewParameterFor(call, arg, *callee, program);
   return param != nullptr && definitionOnlyReads(*callee, param->name(), program, 1);
 }
 

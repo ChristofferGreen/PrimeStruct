@@ -50,6 +50,9 @@ struct BindingInfo {
   // element): a read-only view sharing that place's storage, borrowed from `referenceRoot` until
   // its last use. It owns nothing, so pushing it copies it.
   bool isContainerView = false;
+  // A `Reference` to an element of an array or vector (`location(values[i])`): a change that may move or free
+  // the elements of `referenceRoot` (a `push`, `pop`, `clear`, ...) waits until its last use.
+  bool isElementReference = false;
   // A struct field marked `ctor_only`: construction supplies it, the struct does not store it.
   bool isConstructionOnly = false;
   bool isEntryArgString = false;
