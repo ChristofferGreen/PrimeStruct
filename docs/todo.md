@@ -807,9 +807,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [ ] TODO-7070: Assigning to a `soa<T>` local is an unknown method
+- [~] TODO-7070: Assigning to a `soa<T>` local is an unknown method
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a4968a31c73527970), 2026-12-08
   - created_at: 2026-12-08
   - phase: Value lifecycle (found with TODO-7040, soa struct fields)
   - parallel_track: soa-lifecycle
