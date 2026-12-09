@@ -510,3 +510,68 @@ TEST_CASE("optexe indirect call with the wrong parameter count faults like the V
                   "indirect_arity",
                   0);
 }
+
+// The stack temporaries of a straight-line run are folded into the statement that uses them: a field copy (the address
+// of the target field, the address of the source field, a load and a store) is one statement instead of eight.
+TEST_CASE("optexe writes a field copy as one statement") {
+  const primec::IrModule module =
+      optimizer_test::moduleOf(optimizer_test::assemble({"PushI32 7",
+                                                         "StoreLocal 1",
+                                                         "AddressOfLocal 2",
+                                                         "PushI64 8",
+                                                         "AddI64",
+                                                         "AddressOfLocal 0",
+                                                         "PushI64 8",
+                                                         "AddI64",
+                                                         "LoadIndirect",
+                                                         "StoreIndirect",
+                                                         "Pop",
+                                                         "LoadLocal 3",
+                                                         "ReturnI32"}));
+  const std::string source = emitted(module);
+  CHECK(contains(source, "#define PS_R(address) ps_resolve(rt, frame, psBase, 4, (address))\n"));
+  CHECK(contains(source, "  *PS_R((PS_L(3) + 8u)) = *PS_R((PS_L(1) + 8u));\n"));
+  CHECK(contains(source, "  frame[1] = 7u;\n"));
+  CHECK_FALSE(contains(source, "  s2 = "));
+  expectMatchesVm(module, "folded_field_copy", 1);
+}
+
+// A folded value reads what the stack machine read: a load of a local or of an address is written to its slot before
+// a store that may change what it reads, a duplicated value is computed once, and of two operands that may fault the
+// first faults first.
+TEST_CASE("optexe folding keeps reads before stores and the first fault first") {
+  // 5 is read before local 0 becomes 9, through the local and through its address: (5 + 5 + 9) * 2.
+  expectMatchesVm(optimizer_test::moduleOf(optimizer_test::assemble({"PushI32 5",
+                                                                     "StoreLocal 0",
+                                                                     "LoadLocal 0",
+                                                                     "AddressOfLocal 0",
+                                                                     "LoadIndirect",
+                                                                     "AddressOfLocal 0",
+                                                                     "PushI32 9",
+                                                                     "StoreIndirect",
+                                                                     "Pop",
+                                                                     "AddI32",
+                                                                     "LoadLocal 0",
+                                                                     "AddI32",
+                                                                     "Dup",
+                                                                     "AddI32",
+                                                                     "ReturnI32"})),
+                  "folded_reads_before_stores",
+                  0);
+  // The division by zero comes first, then the load of a bad address: the VM faults on the division.
+  expectMatchesVm(optimizer_test::moduleOf(optimizer_test::assemble({"PushI32 7",
+                                                                     "PushI32 0",
+                                                                     "DivI32",
+                                                                     "PushI64 4096",
+                                                                     "LoadIndirect",
+                                                                     "AddI64",
+                                                                     "ReturnI32"})),
+                  "folded_first_fault_division",
+                  0);
+  // Two loads of bad addresses: the VM names the first address.
+  expectMatchesVm(
+      optimizer_test::moduleOf(optimizer_test::assemble(
+          {"PushI64 8192", "LoadIndirect", "PushI64 4096", "LoadIndirect", "AddI64", "ReturnI32"})),
+      "folded_first_fault_load",
+      0);
+}

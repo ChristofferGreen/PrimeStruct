@@ -348,7 +348,7 @@ TEST_CASE("optexe and optcpp emit kinds produce a fast executable and C++ source
   CHECK(contains(generated, "VM error: "));
   // Folding happened before emission: the constant 10 is in the source, the
   // multiplication is not.
-  CHECK(contains(generated, "UINT64_C(0xa)"));
+  CHECK(contains(generated, "10u"));
   CHECK_FALSE(contains(generated, "s0 * s1"));
 }
 

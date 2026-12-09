@@ -117,7 +117,8 @@ TEST_CASE("cpp-ir backend writes u64 compare source with canonical bool literals
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("s0 = static_cast<uint64_t>(s0 >= s1);") != std::string::npos);
+  // A comparison of two constants is evaluated by the emitter.
+  CHECK(source.find("s0 = 1u;") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend traps on empty non-entry function bodies") {
@@ -409,7 +410,8 @@ TEST_CASE("cpp-ir backend writes f32 opcode helpers") {
 
   const std::string source = readTextFile(outputPath);
   CHECK(source.find("ps_slot_f32") != std::string::npos);
-  CHECK(source.find("ps_f32(s0) + ps_f32(s1)") != std::string::npos);
+  CHECK(source.find("ps_f32(UINT64_C(0x40000000)) + ps_f32(UINT64_C(0x3f000000))") !=
+        std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes string byte load paths") {

@@ -35,9 +35,11 @@ TEST_CASE("cpp-ir backend writes indirect local pointer paths") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("s0 = (psBase + UINT64_C(1)) * PsSlotBytes;") != std::string::npos);
-  CHECK(source.find("*ps_resolve(rt, frame, psBase, 1, s0) = s1;") != std::string::npos);
-  CHECK(source.find("s1 = *ps_resolve(rt, frame, psBase, 1, s1);") != std::string::npos);
+  // The address and the stored constant stay expressions of the statement that uses them.
+  CHECK(source.find("#define PS_R(address) ps_resolve(rt, frame, psBase, 1, (address))") !=
+        std::string::npos);
+  CHECK(source.find("*PS_R(PS_L(1)) = 8u;") != std::string::npos);
+  CHECK(source.find("s1 = *PS_R(PS_L(1));") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend rejects dup and pop stack underflows via cfg verification") {

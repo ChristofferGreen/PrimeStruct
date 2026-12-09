@@ -6,6 +6,7 @@
 #include "primec/ir/IrPureSemantics.h"
 
 #include "IrToCppHostImports.h"
+#include "IrToOptCppExpressionStack.h"
 #include "IrToOptCppRuntime.h"
 #include "primec/runtime/VmHeapArenas.h"
 #include "primec/runtime/VmHeapCore.h"
@@ -13,6 +14,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <memory>
 #include <set>
 #include <sstream>
 #include <string>
@@ -20,6 +22,15 @@
 
 namespace primec {
 namespace {
+
+using optcpp::pureExpression;
+
+// Whether a pure opcode works on float slots, which the emitter does not evaluate itself.
+bool isFloatPureOpcode(IrOpcode op) {
+  const IrOpcodeInfo *info = irOpcodeInfo(op);
+  const std::string_view name = info != nullptr ? info->name : "";
+  return name.find("F32") != std::string_view::npos || name.find("F64") != std::string_view::npos;
+}
 
 std::string hex(uint64_t value) {
   std::ostringstream out;
@@ -38,236 +49,6 @@ uint64_t pushedSlot(const IrInstruction &instruction) {
 std::string opcodeName(IrOpcode op) {
   const IrOpcodeInfo *info = irOpcodeInfo(op);
   return info != nullptr ? info->name : "Unknown";
-}
-
-// Expression for a pure opcode over operand expressions `a` (and `b`). Mirrors
-// evalPureOpcode in IrPureSemantics.h; the emitter's tests compare the two.
-bool pureExpression(IrOpcode op, const std::string &a, const std::string &b, std::string &expr) {
-  const auto cmp = [&](const char *oper, bool isSigned) {
-    expr = isSigned ? "static_cast<uint64_t>(ps_s64(" + a + ") " + oper + " ps_s64(" + b + "))"
-                    : "static_cast<uint64_t>(" + a + " " + oper + " " + b + ")";
-  };
-  const auto f32cmp = [&](const char *oper) {
-    expr = "static_cast<uint64_t>(ps_f32(" + a + ") " + oper + " ps_f32(" + b + "))";
-  };
-  const auto f64cmp = [&](const char *oper) {
-    expr = "static_cast<uint64_t>(ps_f64(" + a + ") " + oper + " ps_f64(" + b + "))";
-  };
-  const auto f32bin = [&](const char *oper) {
-    expr = "ps_slot_f32(ps_f32(" + a + ") " + oper + " ps_f32(" + b + "))";
-  };
-  const auto f64bin = [&](const char *oper) {
-    expr = "ps_slot_f64(ps_f64(" + a + ") " + oper + " ps_f64(" + b + "))";
-  };
-  switch (op) {
-  case IrOpcode::AddI32:
-  case IrOpcode::AddI64:
-    expr = "(" + a + " + " + b + ")";
-    return true;
-  case IrOpcode::SubI32:
-  case IrOpcode::SubI64:
-    expr = "(" + a + " - " + b + ")";
-    return true;
-  case IrOpcode::MulI32:
-  case IrOpcode::MulI64:
-    expr = "(" + a + " * " + b + ")";
-    return true;
-  case IrOpcode::DivI32:
-  case IrOpcode::DivI64:
-    expr = "ps_div_s64(" + a + ", " + b + ")";
-    return true;
-  case IrOpcode::DivU64:
-    expr = "ps_div_u64(" + a + ", " + b + ")";
-    return true;
-  case IrOpcode::NegI32:
-  case IrOpcode::NegI64:
-    expr = "(uint64_t{0} - " + a + ")";
-    return true;
-  case IrOpcode::SextI32:
-    expr = "static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(" + a + ")))";
-    return true;
-  case IrOpcode::ZextU8:
-    expr = "(" + a + " & UINT64_C(0xff))";
-    return true;
-  case IrOpcode::AndI32:
-  case IrOpcode::AndI64:
-    expr = "(" + a + " & " + b + ")";
-    return true;
-  case IrOpcode::OrI32:
-  case IrOpcode::OrI64:
-    expr = "(" + a + " | " + b + ")";
-    return true;
-  case IrOpcode::XorI32:
-  case IrOpcode::XorI64:
-    expr = "(" + a + " ^ " + b + ")";
-    return true;
-  case IrOpcode::ShlI32:
-    expr =
-        "static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(static_cast<uint32_t>(" +
-        a + ") << (" + b + " & 31u))))";
-    return true;
-  case IrOpcode::ShrI32:
-    expr = "static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(" + a + ") >> (" + b +
-           " & 31u)))";
-    return true;
-  case IrOpcode::ShlI64:
-    expr = "(" + a + " << (" + b + " & 63u))";
-    return true;
-  case IrOpcode::ShrI64:
-    expr = "static_cast<uint64_t>(static_cast<int64_t>(" + a + ") >> (" + b + " & 63u))";
-    return true;
-  case IrOpcode::ShrU64:
-    expr = "(" + a + " >> (" + b + " & 63u))";
-    return true;
-  case IrOpcode::AddF32:
-    f32bin("+");
-    return true;
-  case IrOpcode::SubF32:
-    f32bin("-");
-    return true;
-  case IrOpcode::MulF32:
-    f32bin("*");
-    return true;
-  case IrOpcode::DivF32:
-    f32bin("/");
-    return true;
-  case IrOpcode::NegF32:
-    expr = "ps_slot_f32(-ps_f32(" + a + "))";
-    return true;
-  case IrOpcode::AddF64:
-    f64bin("+");
-    return true;
-  case IrOpcode::SubF64:
-    f64bin("-");
-    return true;
-  case IrOpcode::MulF64:
-    f64bin("*");
-    return true;
-  case IrOpcode::DivF64:
-    f64bin("/");
-    return true;
-  case IrOpcode::NegF64:
-    expr = "ps_slot_f64(-ps_f64(" + a + "))";
-    return true;
-  case IrOpcode::CmpEqI32:
-  case IrOpcode::CmpEqI64:
-    cmp("==", false);
-    return true;
-  case IrOpcode::CmpNeI32:
-  case IrOpcode::CmpNeI64:
-    cmp("!=", false);
-    return true;
-  case IrOpcode::CmpLtI32:
-  case IrOpcode::CmpLtI64:
-    cmp("<", true);
-    return true;
-  case IrOpcode::CmpLeI32:
-  case IrOpcode::CmpLeI64:
-    cmp("<=", true);
-    return true;
-  case IrOpcode::CmpGtI32:
-  case IrOpcode::CmpGtI64:
-    cmp(">", true);
-    return true;
-  case IrOpcode::CmpGeI32:
-  case IrOpcode::CmpGeI64:
-    cmp(">=", true);
-    return true;
-  case IrOpcode::CmpLtU64:
-    cmp("<", false);
-    return true;
-  case IrOpcode::CmpLeU64:
-    cmp("<=", false);
-    return true;
-  case IrOpcode::CmpGtU64:
-    cmp(">", false);
-    return true;
-  case IrOpcode::CmpGeU64:
-    cmp(">=", false);
-    return true;
-  case IrOpcode::CmpEqF32:
-    f32cmp("==");
-    return true;
-  case IrOpcode::CmpNeF32:
-    f32cmp("!=");
-    return true;
-  case IrOpcode::CmpLtF32:
-    f32cmp("<");
-    return true;
-  case IrOpcode::CmpLeF32:
-    f32cmp("<=");
-    return true;
-  case IrOpcode::CmpGtF32:
-    f32cmp(">");
-    return true;
-  case IrOpcode::CmpGeF32:
-    f32cmp(">=");
-    return true;
-  case IrOpcode::CmpEqF64:
-    f64cmp("==");
-    return true;
-  case IrOpcode::CmpNeF64:
-    f64cmp("!=");
-    return true;
-  case IrOpcode::CmpLtF64:
-    f64cmp("<");
-    return true;
-  case IrOpcode::CmpLeF64:
-    f64cmp("<=");
-    return true;
-  case IrOpcode::CmpGtF64:
-    f64cmp(">");
-    return true;
-  case IrOpcode::CmpGeF64:
-    f64cmp(">=");
-    return true;
-  case IrOpcode::ConvertI32ToF32:
-    expr = "ps_slot_f32(static_cast<float>(static_cast<int32_t>(" + a + ")))";
-    return true;
-  case IrOpcode::ConvertI64ToF32:
-    expr = "ps_slot_f32(static_cast<float>(ps_s64(" + a + ")))";
-    return true;
-  case IrOpcode::ConvertU64ToF32:
-    expr = "ps_slot_f32(static_cast<float>(" + a + "))";
-    return true;
-  case IrOpcode::ConvertI32ToF64:
-    expr = "ps_slot_f64(static_cast<double>(static_cast<int32_t>(" + a + ")))";
-    return true;
-  case IrOpcode::ConvertI64ToF64:
-    expr = "ps_slot_f64(static_cast<double>(ps_s64(" + a + ")))";
-    return true;
-  case IrOpcode::ConvertU64ToF64:
-    expr = "ps_slot_f64(static_cast<double>(" + a + "))";
-    return true;
-  case IrOpcode::ConvertF32ToI32:
-    expr =
-        "static_cast<uint64_t>(static_cast<int64_t>(ps_float_to_int<int32_t>(ps_f32(" + a + "))))";
-    return true;
-  case IrOpcode::ConvertF32ToI64:
-    expr = "static_cast<uint64_t>(ps_float_to_int<int64_t>(ps_f32(" + a + ")))";
-    return true;
-  case IrOpcode::ConvertF32ToU64:
-    expr = "ps_float_to_int<uint64_t>(ps_f32(" + a + "))";
-    return true;
-  case IrOpcode::ConvertF64ToI32:
-    expr =
-        "static_cast<uint64_t>(static_cast<int64_t>(ps_float_to_int<int32_t>(ps_f64(" + a + "))))";
-    return true;
-  case IrOpcode::ConvertF64ToI64:
-    expr = "static_cast<uint64_t>(ps_float_to_int<int64_t>(ps_f64(" + a + ")))";
-    return true;
-  case IrOpcode::ConvertF64ToU64:
-    expr = "ps_float_to_int<uint64_t>(ps_f64(" + a + "))";
-    return true;
-  case IrOpcode::ConvertF32ToF64:
-    expr = "ps_slot_f64(static_cast<double>(ps_f32(" + a + ")))";
-    return true;
-  case IrOpcode::ConvertF64ToF32:
-    expr = "ps_slot_f32(static_cast<float>(ps_f64(" + a + ")))";
-    return true;
-  default:
-    return false;
-  }
 }
 
 const char *fileOpenMode(IrOpcode op) {
@@ -480,6 +261,8 @@ public:
     }
     if (frameMode_) {
       out_ << "  uint64_t frame[" << std::max<uint32_t>(localCount_, 1) << "] = {};\n";
+      // The slot an address names, for the loads and stores of the folded statements.
+      out_ << "#define PS_R(address) ps_resolve(rt, " << frameArgs() << ", (address))\n";
     } else if (localCount_ > 0) {
       out_ << "  uint64_t ";
       for (uint32_t local = 0; local < localCount_; ++local) {
@@ -499,6 +282,7 @@ public:
       out_ << "  rt.frames[rt.frameCount++] = PsFrameRef{psBase, " << localCount_ << ", frame};\n";
     }
 
+    stack_ = std::make_unique<optcpp::ExpressionStack>(out_, static_cast<size_t>(slotCount));
     for (const IrCfgBlock &block : cfg.blocks) {
       if (!block.reachable) {
         continue;
@@ -506,17 +290,25 @@ public:
       out_ << "L" << block.start << ":;\n";
       int64_t depth = block.entryDepth;
       for (size_t i = block.start; i < block.end; ++i) {
-        if (!emitInstruction(function_.instructions[i], depth, error)) {
+        const bool nextIsPop =
+            i + 1 < block.end && function_.instructions[i + 1].op == IrOpcode::Pop;
+        if (!emitFoldedInstruction(function_.instructions[i], depth, nextIsPop) &&
+            !emitInstruction(function_.instructions[i], depth, error)) {
           return false;
         }
         IrStackEffect effect;
         computeIrStackEffect(function_.instructions[i], module_, effect);
         depth += static_cast<int64_t>(effect.pushes) - static_cast<int64_t>(effect.pops);
       }
+      // The next block starts from the slot variables.
+      stack_->materializeBelow(depth);
     }
     // Falling off the end, or jumping to it, is a fault in the VM too.
     out_ << "L" << function_.instructions.size() << ":;\n";
     out_ << "  ps_fault(\"missing return in IR function " << function_.name << "\");\n";
+    if (frameMode_) {
+      out_ << "#undef PS_R\n";
+    }
     out_ << "}\n\n";
     return true;
   }
@@ -559,8 +351,129 @@ private:
     return "L" + std::to_string(target);
   }
 
+  // The operations whose operands and result stay expressions (ExpressionStack). Returns false for any other
+  // operation, which the generic path below writes over slot variables.
+  bool emitFoldedInstruction(const IrInstruction &instruction, int64_t depth, bool nextIsPop) {
+    const IrOpcode op = instruction.op;
+    optcpp::ExpressionStack &stack = *stack_;
+    if (isIrPureOpcode(op)) {
+      const int64_t arity = irPureOpcodeArity(op) == 2 ? 2 : 1;
+      const int64_t base = depth - arity;
+      uint64_t lhs = 0;
+      uint64_t rhs = 0;
+      uint64_t folded = 0;
+      // An integer operation of constants is a constant (floats are left to the host, as the VM leaves them).
+      if (stack.literal(base, lhs) && (arity == 1 || stack.literal(base + 1, rhs)) &&
+          !isFloatPureOpcode(op) && irPureEvalIsPortable(op, lhs, rhs) &&
+          evalPureOpcode(op, lhs, rhs, folded) == IrPureEval::Ok) {
+        stack.consume(base);
+        stack.consume(depth - 1);
+        stack.pushLiteral(base, folded);
+        return true;
+      }
+      stack.prepareOperands(base, arity);
+      // A shift takes the type of its left operand, so a constant there is a 64-bit literal.
+      const bool shift = op == IrOpcode::ShlI64 || op == IrOpcode::ShrI64 || op == IrOpcode::ShrU64;
+      std::string expr;
+      pureExpression(op,
+                     shift ? stack.wideOperand(base) : stack.operand(base),
+                     arity == 2 ? stack.operand(base + 1) : std::string(),
+                     expr);
+      stack.combine(base, arity, std::move(expr), false, optcpp::pureOpcodeMayFault(op));
+      return true;
+    }
+    switch (op) {
+    case IrOpcode::PushI32:
+    case IrOpcode::PushI64:
+    case IrOpcode::PushF32:
+    case IrOpcode::PushF64:
+      stack.pushLiteral(depth, pushedSlot(instruction));
+      return true;
+    case IrOpcode::AddressOfLocal:
+      stack.push(depth, "PS_L(" + std::to_string(instruction.imm + 1) + ")", false, false);
+      return true;
+    case IrOpcode::LoadLocal:
+      stack.push(depth, local(instruction.imm), true, false);
+      return true;
+    case IrOpcode::Dup: {
+      uint64_t value = 0;
+      if (stack.literal(depth - 1, value)) {
+        stack.pushLiteral(depth, value);
+      } else if (stack.isConstant(depth - 1)) {
+        stack.push(depth, stack.operand(depth - 1), false, false);
+      } else {
+        stack.materialize(depth - 1);
+        stack.push(depth, slot(depth - 1), false, false, depth - 1);
+      }
+      return true;
+    }
+    case IrOpcode::Pop:
+      stack.drop(depth - 1);
+      return true;
+    case IrOpcode::LoadIndirect:
+      stack.combine(depth - 1, 1, "*PS_R(" + stack.operand(depth - 1) + ")", true, true);
+      return true;
+    case IrOpcode::StoreLocal:
+      stack.materializeMemoryReadersBelow(depth - 1);
+      line(local(instruction.imm) + " = " + stack.operand(depth - 1) + ";");
+      stack.consume(depth - 1);
+      return true;
+    case IrOpcode::StoreIndirect: {
+      // The stored value stays on the stack; a Pop usually follows and drops it.
+      const int64_t address = depth - 2;
+      const int64_t value = depth - 1;
+      stack.prepareOperands(address, 2);
+      stack.materializeMemoryReadersBelow(address);
+      if (!nextIsPop && !stack.isConstant(value)) {
+        stack.materialize(value);
+      }
+      const std::string valueText = stack.operand(value);
+      line("*PS_R(" + stack.operand(address) + ") = " + valueText + ";");
+      uint64_t literalValue = 0;
+      const bool isLiteral = stack.literal(value, literalValue);
+      const bool constantValue = stack.isConstant(value);
+      stack.consume(address);
+      stack.consume(value);
+      if (isLiteral && !nextIsPop) {
+        stack.pushLiteral(address, literalValue);
+      } else if (!nextIsPop) {
+        stack.push(address, valueText, false, false, constantValue ? -1 : value);
+      }
+      return true;
+    }
+    case IrOpcode::JumpIfZero:
+      stack.materializeBelow(depth - 1);
+      line("if (" + stack.operand(depth - 1) + " == 0) goto " + label(instruction.imm) + ";");
+      stack.consume(depth - 1);
+      return true;
+    case IrOpcode::Call:
+    case IrOpcode::CallVoid: {
+      if (instruction.imm >= module_.functions.size()) {
+        return false;
+      }
+      // The arguments are expressions; the values below them are written out, since the callee may write memory.
+      const IrFunction &callee = module_.functions[static_cast<size_t>(instruction.imm)];
+      const int64_t base = depth - static_cast<int64_t>(callee.parameterCount);
+      stack.materializeBelow(base);
+      stack.prepareOperands(base, static_cast<int64_t>(callee.parameterCount));
+      std::string call = functionSymbol(static_cast<size_t>(instruction.imm)) + "(rt";
+      for (int64_t at = base; at < depth; ++at) {
+        call += ", " + stack.operand(at);
+        stack.consume(at);
+      }
+      call += ")";
+      line(op == IrOpcode::Call ? slot(base) + " = " + call + ";" : call + ";");
+      return true;
+    }
+    default:
+      return false;
+    }
+  }
+
   bool emitInstruction(const IrInstruction &instruction, int64_t depth, std::string &error) {
     const IrOpcode op = instruction.op;
+    // Every other operation reads its operands from the slot variables.
+    stack_->materializeBelow(depth);
     if (isIrFmaOpcode(op)) {
       // One fused multiply-add: std::fma is the host's fused instruction and equals evalFmaOpcode (IrPureSemantics.h).
       const bool isF32 = op == IrOpcode::FmaF32;
@@ -570,44 +483,13 @@ private:
            conversion + slot(depth - 1) + ")));");
       return true;
     }
-    if (isIrPureOpcode(op)) {
-      std::string expr;
-      if (irPureOpcodeArity(op) == 2) {
-        pureExpression(op, slot(depth - 2), slot(depth - 1), expr);
-        line(slot(depth - 2) + " = " + expr + ";");
-      } else {
-        pureExpression(op, slot(depth - 1), "", expr);
-        line(slot(depth - 1) + " = " + expr + ";");
-      }
-      return true;
-    }
     switch (op) {
-    case IrOpcode::PushI32:
-    case IrOpcode::PushI64:
-    case IrOpcode::PushF32:
-    case IrOpcode::PushF64:
-      line(slot(depth) + " = " + hex(pushedSlot(instruction)) + ";");
-      return true;
     case IrOpcode::PushArgc:
       line(slot(depth) +
            " = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(rt.argc)));");
       return true;
-    case IrOpcode::LoadLocal:
-      line(slot(depth) + " = " + local(instruction.imm) + ";");
-      return true;
-    case IrOpcode::StoreLocal:
-      line(local(instruction.imm) + " = " + slot(depth - 1) + ";");
-      return true;
-    case IrOpcode::Dup:
-      line(slot(depth) + " = " + slot(depth - 1) + ";");
-      return true;
-    case IrOpcode::Pop:
-      return true;
     case IrOpcode::Jump:
       line("goto " + label(instruction.imm) + ";");
-      return true;
-    case IrOpcode::JumpIfZero:
-      line("if (" + slot(depth - 1) + " == 0) goto " + label(instruction.imm) + ";");
       return true;
     case IrOpcode::Trap:
       // With tasks the program leaves without running static destructors and atexit handlers, which would run
@@ -706,18 +588,7 @@ private:
         error = "optexe found an invalid call target in " + function_.name;
         return false;
       }
-      const IrFunction &callee = module_.functions[static_cast<size_t>(instruction.imm)];
-      std::string call = functionSymbol(static_cast<size_t>(instruction.imm)) + "(rt";
-      for (uint32_t i = 0; i < callee.parameterCount; ++i) {
-        call += ", " + slot(depth - static_cast<int64_t>(callee.parameterCount) + i);
-      }
-      call += ")";
-      if (op == IrOpcode::Call) {
-        line(slot(depth - static_cast<int64_t>(callee.parameterCount)) + " = " + call + ";");
-      } else {
-        line(call + ";");
-      }
-      return true;
+      return true; // a valid target is a folded call
     }
     case IrOpcode::FunctionAddress:
       if (instruction.imm >= module_.functions.size()) {
@@ -912,18 +783,6 @@ private:
            std::to_string(flags & ~static_cast<uint64_t>(PrintFlagNewline)) + ");");
       return true;
     }
-    case IrOpcode::AddressOfLocal:
-      line(slot(depth) + " = (psBase + UINT64_C(" + std::to_string(instruction.imm + 1) +
-           ")) * PsSlotBytes;");
-      return true;
-    case IrOpcode::LoadIndirect:
-      line(slot(depth - 1) + " = *ps_resolve(rt, " + frameArgs() + ", " + slot(depth - 1) + ");");
-      return true;
-    case IrOpcode::StoreIndirect:
-      line("*ps_resolve(rt, " + frameArgs() + ", " + slot(depth - 2) + ") = " + slot(depth - 1) +
-           ";");
-      line(slot(depth - 2) + " = " + slot(depth - 1) + ";");
-      return true;
     case IrOpcode::HeapAlloc:
       line(slot(depth - 1) + " = ps_heap_alloc(rt, " + slot(depth - 1) + ");");
       return true;
@@ -1048,6 +907,7 @@ private:
   const IrFunction &function_;
   bool usesTasks_ = false;
   std::ostringstream &out_;
+  std::unique_ptr<optcpp::ExpressionStack> stack_;
   uint32_t localCount_ = 0;
   bool frameMode_ = false;
   bool addressable_ = false;
@@ -1139,6 +999,8 @@ bool IrToOptCppEmitter::emitSource(const IrModule &module,
     source << "\n";
   }
   emitIndirectCallRuntime(source, module);
+  // The address of local `index` of this frame (its first local follows the caller's last).
+  source << "#define PS_L(index) ((psBase + UINT64_C(index)) * PsSlotBytes)\n\n";
   for (size_t i = 0; i < module.functions.size(); ++i) {
     FunctionEmitter emitter(module, i, usesTasks, source);
     if (!emitter.emit(error)) {

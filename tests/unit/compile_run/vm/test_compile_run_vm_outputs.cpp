@@ -1448,7 +1448,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("*ps_resolve(rt, frame, psBase,") != std::string::npos);
+  CHECK(output.find("#define PS_R(address) ps_resolve(rt, frame, psBase,") != std::string::npos);
+  CHECK(output.find("*PS_R(") != std::string::npos);
   CHECK(output.find("ps_resolve(") != std::string::npos);
 }
 

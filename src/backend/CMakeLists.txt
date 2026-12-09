@@ -2,6 +2,7 @@ set(PRIMESTRUCT_CODEGEN_SOURCES
   ${CMAKE_SOURCE_DIR}/src/support/ExternalTooling.cpp
   ${CMAKE_SOURCE_DIR}/src/support/CppPrecompiledHeader.cpp
   ${CMAKE_SOURCE_DIR}/src/backend/IrToOptCppEmitter.cpp
+  ${CMAKE_SOURCE_DIR}/src/backend/IrToOptCppExpressionStack.cpp
   ${CMAKE_SOURCE_DIR}/src/backend/IrToCppHostImports.cpp
   ${CMAKE_SOURCE_DIR}/src/backend/IrToGlslEmitter.cpp
   ${CMAKE_SOURCE_DIR}/src/backend/IrToGlslEmitterFunctionEmitter.cpp

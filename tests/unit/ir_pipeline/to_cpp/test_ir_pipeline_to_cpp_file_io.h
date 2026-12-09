@@ -73,9 +73,11 @@ TEST_CASE("ir to cpp emitter writes indirect local pointer opcodes") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("s0 = (psBase + UINT64_C(1)) * PsSlotBytes;") != std::string::npos);
-  CHECK(cpp.find("*ps_resolve(rt, frame, psBase, 1, s0) = s1;") != std::string::npos);
-  CHECK(cpp.find("s1 = *ps_resolve(rt, frame, psBase, 1, s1);") != std::string::npos);
+  // The address and the stored constant stay expressions of the statement that uses them.
+  CHECK(cpp.find("#define PS_R(address) ps_resolve(rt, frame, psBase, 1, (address))") !=
+        std::string::npos);
+  CHECK(cpp.find("*PS_R(PS_L(1)) = 8u;") != std::string::npos);
+  CHECK(cpp.find("s1 = *PS_R(PS_L(1));") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file io opcodes") {

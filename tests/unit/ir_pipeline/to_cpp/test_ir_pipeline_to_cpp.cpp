@@ -34,9 +34,8 @@ TEST_CASE("ir to cpp emitter writes numeric stack program") {
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
   CHECK(cpp.find("uint64_t ps_f0(Rt &rt) {") != std::string::npos);
-  CHECK(cpp.find("s0 = UINT64_C(0x2);") != std::string::npos);
-  CHECK(cpp.find("s1 = UINT64_C(0x3);") != std::string::npos);
-  CHECK(cpp.find("s0 = (s0 + s1);") != std::string::npos);
+  // The emitter evaluates an integer operation of two constants itself.
+  CHECK(cpp.find("s0 = 5u;") != std::string::npos);
   CHECK(cpp.find("return static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(s0)));") !=
         std::string::npos);
   CHECK(cpp.find("int main(int argc, char **argv)") != std::string::npos);
@@ -50,6 +49,8 @@ TEST_CASE("ir to cpp emitter writes i64 arithmetic and comparisons") {
   primec::IrFunction fn;
   fn.name = "/main";
   fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(11)});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
+  fn.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
   fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(5)});
   fn.instructions.push_back({primec::IrOpcode::SubI64, 0});
   fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(6)});
@@ -61,8 +62,8 @@ TEST_CASE("ir to cpp emitter writes i64 arithmetic and comparisons") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("s0 = (s0 - s1);") != std::string::npos);
-  CHECK(cpp.find("s0 = static_cast<uint64_t>(s0 == s1);") != std::string::npos);
+  // The operations of a straight-line run are one expression.
+  CHECK(cpp.find("s0 = static_cast<uint64_t>((l0 - 5u) == 6u);") != std::string::npos);
   CHECK(cpp.find("return s0;") != std::string::npos);
 }
 
@@ -72,20 +73,27 @@ TEST_CASE("ir to cpp emitter writes u64 comparisons with canonical bool literals
   module.entryIndex = 0;
   primec::IrFunction fn;
   fn.name = "/main";
+  // The operands come from locals: the emitter would evaluate a comparison of constants itself.
   fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(5)});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
   fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(7)});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 1});
+  fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(9)});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 3});
+  fn.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
+  fn.instructions.push_back({primec::IrOpcode::LoadLocal, 1});
   fn.instructions.push_back({primec::IrOpcode::CmpLtU64, 0});
-  fn.instructions.push_back({primec::IrOpcode::Pop, 0});
-  fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(5)});
-  fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(7)});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 2});
+  fn.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
+  fn.instructions.push_back({primec::IrOpcode::LoadLocal, 1});
   fn.instructions.push_back({primec::IrOpcode::CmpLeU64, 0});
-  fn.instructions.push_back({primec::IrOpcode::Pop, 0});
-  fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(9)});
-  fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(7)});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 2});
+  fn.instructions.push_back({primec::IrOpcode::LoadLocal, 3});
+  fn.instructions.push_back({primec::IrOpcode::LoadLocal, 1});
   fn.instructions.push_back({primec::IrOpcode::CmpGtU64, 0});
-  fn.instructions.push_back({primec::IrOpcode::Pop, 0});
-  fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(9)});
-  fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(7)});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 2});
+  fn.instructions.push_back({primec::IrOpcode::LoadLocal, 3});
+  fn.instructions.push_back({primec::IrOpcode::LoadLocal, 1});
   fn.instructions.push_back({primec::IrOpcode::CmpGeU64, 0});
   fn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(fn);
@@ -94,10 +102,10 @@ TEST_CASE("ir to cpp emitter writes u64 comparisons with canonical bool literals
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("s0 = static_cast<uint64_t>(s0 < s1);") != std::string::npos);
-  CHECK(cpp.find("s0 = static_cast<uint64_t>(s0 <= s1);") != std::string::npos);
-  CHECK(cpp.find("s0 = static_cast<uint64_t>(s0 > s1);") != std::string::npos);
-  CHECK(cpp.find("s0 = static_cast<uint64_t>(s0 >= s1);") != std::string::npos);
+  CHECK(cpp.find("l2 = static_cast<uint64_t>(l0 < l1);") != std::string::npos);
+  CHECK(cpp.find("l2 = static_cast<uint64_t>(l0 <= l1);") != std::string::npos);
+  CHECK(cpp.find("l2 = static_cast<uint64_t>(l3 > l1);") != std::string::npos);
+  CHECK(cpp.find("s0 = static_cast<uint64_t>(l3 >= l1);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes f64 to i32 conversion") {
@@ -122,7 +130,7 @@ TEST_CASE("ir to cpp emitter writes f64 to i32 conversion") {
         std::string::npos);
   CHECK(cpp.find(
             "s0 = "
-            "static_cast<uint64_t>(static_cast<int64_t>(ps_float_to_int<int32_t>(ps_f64(s0))));") !=
+            "static_cast<uint64_t>(static_cast<int64_t>(ps_float_to_int<int32_t>(ps_f64(0u))));") !=
         std::string::npos);
 }
 
@@ -141,7 +149,7 @@ TEST_CASE("ir to cpp emitter writes f32 to i32 conversion clamp helper") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("ps_float_to_int<int32_t>(ps_f32(s0))") != std::string::npos);
+  CHECK(cpp.find("ps_float_to_int<int32_t>(ps_f32(0u))") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter omits i32 float conversion clamp helpers when unused") {
@@ -171,7 +179,7 @@ TEST_CASE("ir to cpp emitter writes i64 float conversion clamp helpers") {
   fn.name = "/main";
   fn.instructions.push_back({primec::IrOpcode::PushF32, 0});
   fn.instructions.push_back({primec::IrOpcode::ConvertF32ToI64, 0});
-  fn.instructions.push_back({primec::IrOpcode::Pop, 0});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
   fn.instructions.push_back({primec::IrOpcode::PushF64, 0});
   fn.instructions.push_back({primec::IrOpcode::ConvertF64ToI64, 0});
   fn.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
@@ -181,9 +189,9 @@ TEST_CASE("ir to cpp emitter writes i64 float conversion clamp helpers") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("s0 = static_cast<uint64_t>(ps_float_to_int<int64_t>(ps_f32(s0)));") !=
+  CHECK(cpp.find("l0 = static_cast<uint64_t>(ps_float_to_int<int64_t>(ps_f32(0u)));") !=
         std::string::npos);
-  CHECK(cpp.find("s0 = static_cast<uint64_t>(ps_float_to_int<int64_t>(ps_f64(s0)));") !=
+  CHECK(cpp.find("s0 = static_cast<uint64_t>(ps_float_to_int<int64_t>(ps_f64(0u)));") !=
         std::string::npos);
 }
 
@@ -214,7 +222,7 @@ TEST_CASE("ir to cpp emitter writes u64 float conversion clamp helpers") {
   fn.name = "/main";
   fn.instructions.push_back({primec::IrOpcode::PushF32, 0});
   fn.instructions.push_back({primec::IrOpcode::ConvertF32ToU64, 0});
-  fn.instructions.push_back({primec::IrOpcode::Pop, 0});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
   fn.instructions.push_back({primec::IrOpcode::PushF64, 0});
   fn.instructions.push_back({primec::IrOpcode::ConvertF64ToU64, 0});
   fn.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
@@ -224,8 +232,8 @@ TEST_CASE("ir to cpp emitter writes u64 float conversion clamp helpers") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("s0 = ps_float_to_int<uint64_t>(ps_f32(s0));") != std::string::npos);
-  CHECK(cpp.find("s0 = ps_float_to_int<uint64_t>(ps_f64(s0));") != std::string::npos);
+  CHECK(cpp.find("l0 = ps_float_to_int<uint64_t>(ps_f32(0u));") != std::string::npos);
+  CHECK(cpp.find("s0 = ps_float_to_int<uint64_t>(ps_f64(0u));") != std::string::npos);
 }
 
 #include "test_ir_pipeline_to_cpp_file_io.h"
@@ -248,7 +256,7 @@ TEST_CASE("ir to cpp emitter writes jump and conditional jump control flow") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("if (s0 == 0) goto L4;") != std::string::npos);
+  CHECK(cpp.find("if (0u == 0) goto L4;") != std::string::npos);
   CHECK(cpp.find("goto L5;") != std::string::npos);
 }
 
@@ -353,7 +361,7 @@ TEST_CASE("ir to cpp emitter supports large local indices") {
   CHECK(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
   CHECK(cpp.find("l2048 = 0") != std::string::npos);
-  CHECK(cpp.find("l2048 = s0;") != std::string::npos);
+  CHECK(cpp.find("l2048 = 1u;") != std::string::npos);
   CHECK(cpp.find("s0 = l2048;") != std::string::npos);
 }
 
@@ -372,7 +380,7 @@ TEST_CASE("ir to cpp emitter supports large address-of-local index") {
   CHECK(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
   CHECK(cpp.find("uint64_t frame[4097] = {};") != std::string::npos);
-  CHECK(cpp.find("s0 = (psBase + UINT64_C(4097)) * PsSlotBytes;") != std::string::npos);
+  CHECK(cpp.find("s0 = PS_L(4097);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter supports large file-read local index") {
@@ -505,13 +513,18 @@ TEST_CASE("ir to cpp emitter uses safe INT_MIN negation and wrapping ops") {
   module.entryIndex = 0;
   primec::IrFunction fn;
   fn.name = "/main";
+  // The operands come from locals: the emitter would evaluate an operation of constants itself.
   fn.instructions.push_back(
       {primec::IrOpcode::PushI32, static_cast<uint64_t>(std::numeric_limits<int32_t>::min())});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
+  fn.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
   fn.instructions.push_back({primec::IrOpcode::NegI32, 0});
   fn.instructions.push_back({primec::IrOpcode::SextI32, 0});
-  fn.instructions.push_back({primec::IrOpcode::Pop, 0});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 2});
   fn.instructions.push_back(
       {primec::IrOpcode::PushI64, static_cast<uint64_t>(std::numeric_limits<int64_t>::min())});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 1});
+  fn.instructions.push_back({primec::IrOpcode::LoadLocal, 1});
   fn.instructions.push_back({primec::IrOpcode::NegI64, 0});
   fn.instructions.push_back({primec::IrOpcode::PushI32, 1});
   fn.instructions.push_back({primec::IrOpcode::AddI32, 0});
@@ -524,10 +537,11 @@ TEST_CASE("ir to cpp emitter uses safe INT_MIN negation and wrapping ops") {
   CHECK(error.empty());
   const size_t bodyPos = cpp.find("uint64_t ps_f0(Rt &rt)");
   REQUIRE(bodyPos != std::string::npos);
-  CHECK(cpp.find("s0 = (uint64_t{0} - s0);", bodyPos) != std::string::npos);
-  CHECK(cpp.find("s0 = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(s0)));",
-                 bodyPos) != std::string::npos);
-  CHECK(cpp.find("s0 = (s0 + s1);", bodyPos) != std::string::npos);
+  CHECK(cpp.find(
+            "l2 = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>((uint64_t{0} - "
+            "l0))));",
+            bodyPos) != std::string::npos);
+  CHECK(cpp.find("s0 = ((uint64_t{0} - l1) + 1u);", bodyPos) != std::string::npos);
   CHECK(cpp.find("-static_cast<int32_t>", bodyPos) == std::string::npos);
   CHECK(cpp.find("-static_cast<int64_t>", bodyPos) == std::string::npos);
 }

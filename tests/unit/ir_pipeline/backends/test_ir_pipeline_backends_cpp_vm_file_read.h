@@ -186,7 +186,9 @@ TEST_CASE("cpp-ir backend writes f64 compare helpers") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("ps_f64(s0) > ps_f64(s1)") != std::string::npos);
+  CHECK(
+      source.find("ps_f64(UINT64_C(0x4004000000000000)) > ps_f64(UINT64_C(0x3ff0000000000000))") !=
+      std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes f64 arithmetic helpers") {
@@ -221,7 +223,8 @@ TEST_CASE("cpp-ir backend writes f64 arithmetic helpers") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("ps_slot_f64(ps_f64(s0) + ps_f64(s1))") != std::string::npos);
+  CHECK(source.find("ps_slot_f64(ps_f64(UINT64_C(0x4008000000000000)) + "
+                    "ps_f64(UINT64_C(0x3fe0000000000000)))") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes f64 conversion helpers") {
@@ -260,10 +263,10 @@ TEST_CASE("cpp-ir backend writes f64 conversion helpers") {
   const std::string source = readTextFile(outputPath);
   CHECK(source.find("#include <cmath>") != std::string::npos);
   CHECK(source.find("#include <limits>") != std::string::npos);
-  CHECK(source.find("ps_slot_f64(static_cast<double>(static_cast<int32_t>(s0)))") !=
+  CHECK(source.find("ps_slot_f64(static_cast<double>(static_cast<int32_t>(7u)))") !=
         std::string::npos);
-  CHECK(source.find("ps_slot_f32(static_cast<float>(ps_f64(s0)))") != std::string::npos);
-  CHECK(source.find("ps_float_to_int<int32_t>(ps_f64(s0))") != std::string::npos);
+  CHECK(source.find("ps_slot_f32(static_cast<float>(ps_f64(") != std::string::npos);
+  CHECK(source.find("ps_float_to_int<int32_t>(ps_f64(") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend omits i32 float conversion clamp helpers when unused") {
@@ -312,7 +315,7 @@ TEST_CASE("cpp-ir backend writes u64 float conversion clamp helpers") {
   function.name = "/main";
   function.instructions.push_back({primec::IrOpcode::PushF32, f32ToBits(1.5f)});
   function.instructions.push_back({primec::IrOpcode::ConvertF32ToU64, 0});
-  function.instructions.push_back({primec::IrOpcode::Pop, 0});
+  function.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
   function.instructions.push_back({primec::IrOpcode::PushF64, f64ToBits(2.5)});
   function.instructions.push_back({primec::IrOpcode::ConvertF64ToU64, 0});
   function.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
@@ -335,8 +338,10 @@ TEST_CASE("cpp-ir backend writes u64 float conversion clamp helpers") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("ps_float_to_int<uint64_t>(ps_f32(s0))") != std::string::npos);
-  CHECK(source.find("ps_float_to_int<uint64_t>(ps_f64(s0))") != std::string::npos);
+  CHECK(source.find("l0 = ps_float_to_int<uint64_t>(ps_f32(UINT64_C(0x3fc00000)));") !=
+        std::string::npos);
+  CHECK(source.find("ps_float_to_int<uint64_t>(ps_f64(UINT64_C(0x4004000000000000)))") !=
+        std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend omits u64 float conversion clamp helpers when unused") {
@@ -385,7 +390,7 @@ TEST_CASE("cpp-ir backend writes i64 float conversion clamp helpers") {
   function.name = "/main";
   function.instructions.push_back({primec::IrOpcode::PushF32, f32ToBits(1.5f)});
   function.instructions.push_back({primec::IrOpcode::ConvertF32ToI64, 0});
-  function.instructions.push_back({primec::IrOpcode::Pop, 0});
+  function.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
   function.instructions.push_back({primec::IrOpcode::PushF64, f64ToBits(2.5)});
   function.instructions.push_back({primec::IrOpcode::ConvertF64ToI64, 0});
   function.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
@@ -408,8 +413,9 @@ TEST_CASE("cpp-ir backend writes i64 float conversion clamp helpers") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("ps_float_to_int<int64_t>(ps_f32(s0))") != std::string::npos);
-  CHECK(source.find("ps_float_to_int<int64_t>(ps_f64(s0))") != std::string::npos);
+  CHECK(source.find("ps_float_to_int<int64_t>(ps_f32(UINT64_C(0x3fc00000)))") != std::string::npos);
+  CHECK(source.find("ps_float_to_int<int64_t>(ps_f64(UINT64_C(0x4004000000000000)))") !=
+        std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend omits i64 float conversion clamp helpers when unused") {
