@@ -296,9 +296,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: these two suites; no change to the watchdog or to timeouts.
   - repro: full `./scripts/compile.sh --release` on a machine at load 100 or more: both entries end with `test_watchdog: killed ... hard cap`.
 
-- [ ] TODO-7186: The raise lint proves binding types and template arguments that inference gives anyway
+- [~] TODO-7186: The raise lint proves binding types and template arguments that inference gives anyway
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a4e8858b63d75dd31), 2026-12-10
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
   - parallel_track: dev-ide-9
