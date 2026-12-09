@@ -365,9 +365,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the queue; no instructing the AI from a box (slice 13).
 
-- [ ] TODO-7141: The formatter reports through diagnostics and the editor can format a document
+- [~] TODO-7141: The formatter reports through diagnostics and the editor can format a document
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a4e8858b63d75dd31), 2026-12-10
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 12)
   - parallel_track: dev-ide-12
