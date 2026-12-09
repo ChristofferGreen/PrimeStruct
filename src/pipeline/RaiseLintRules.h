@@ -1,0 +1,29 @@
+#pragma once
+
+// The rules of the raise lint (RaiseLint.h): one small named function per construct that is lower-level than it needs
+// to be. A rule reads the tokens of one file and proposes rewrites; it does not decide whether a rewrite is safe, the
+// lint does that by compiling the file with the rewrite applied.
+
+#include "RaiseLintScan.h"
+
+#include <vector>
+
+namespace primec {
+
+struct RaiseRule {
+  // The stable code of a finding (`PSL0001`) and the name of the rule (`literal-suffix`).
+  const char *code;
+  const char *name;
+  std::vector<RaiseCandidate> (*scan)(const RaiseScan &);
+};
+
+// The rules in the order their findings are listed for the same position.
+const std::vector<RaiseRule> &raiseRules();
+
+// A number written with a suffix (`0i32`, `1.5f32`) that the compiler adds when it is left out.
+std::vector<RaiseCandidate> scanLiteralSuffixes(const RaiseScan &scan);
+
+// A call of an operator helper (`plus(a, b)`, `not(flag)`) that has an operator spelling.
+std::vector<RaiseCandidate> scanOperatorCalls(const RaiseScan &scan);
+
+} // namespace primec

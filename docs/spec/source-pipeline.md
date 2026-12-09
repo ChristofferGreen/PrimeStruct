@@ -121,6 +121,9 @@ Pipeline operating rules:
   docs/spec/vm-design.md (Real calls).
 - `--dump-definition <path>` (with `--dump-instance <n>` for a template) limits the `ast-semantic` and `ir-lowered` listings to
   one definition; see docs/spec/integration-and-tooling.md (Dump one definition).
+- `--lint=raise` replaces the emit with a report of the constructs that a plainer spelling lowers identically (an implied
+  literal suffix, an operator written as a call), each with its replacement; see docs/spec/integration-and-tooling.md
+  (Raise lint).
 - Release validation failures are tracked in `docs/failing_tests.md`. Every
   release test run must record newly failing doctest cases there before new
   implementation work starts, and the TODO queue must prioritize fixing those

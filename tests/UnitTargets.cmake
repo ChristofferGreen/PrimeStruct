@@ -67,6 +67,7 @@ add_executable(PrimeStruct_ir_optimizer_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_optimizer_cli.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_inline_report_cli.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_dump_definition_cli.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_raise_lint_cli.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_optexe.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_optexe_tasks.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_wasm_heap.cpp

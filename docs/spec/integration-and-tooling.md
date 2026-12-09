@@ -721,6 +721,48 @@ definition with no function of its own (not reached from the entry point, or inl
 primec --emit=vm --dump-stage ir-lowered --dump-definition /shop/double_it app.prime
 ```
 
+### Raise lint
+
+`primec --lint=raise <file>` reports the constructs of the program's own source files that are lower-level than they
+need to be: a plainer spelling of the same construct compiles to the identical program (docs/AiWorkflowPlan.md,
+section 8). It is never on by default and writes nothing; the exit status is 0 whenever the program compiles. A program
+that does not compile reports its error as any compile does.
+
+Every finding is a warning with a stable code, the span of the text to replace and the replacement, so an AI or a
+person fixes it without judgement. The lint rewrites each candidate in the file text and compiles the program with the
+rewrite applied (the file is read from memory; nothing on disk changes). A candidate is reported only when the
+canonical form of the whole program is the same with and without it: the validated AST and the generic definitions as
+written, printed by `src/ast/AstPrinter.cpp`, which is the text the definition hashes of the program outline are taken
+from. A rewrite that would pick another type, resolve another call or change a template instance is not reported. The
+candidates of one rule are compiled together and the set is halved when they differ, so a program whose findings all
+hold costs two compiles per rule and each rejected candidate adds about two more.
+
+| Code | Rule | Finding |
+| --- | --- | --- |
+| `PSL0001` | `literal-suffix` | a number written with a type suffix (`0i32`, `1.5f32`, `7u64`) that the plain literal gives anyway |
+| `PSL0002` | `operator-call` | a call of an operator helper (`plus(a, b)`, `less_than`, `and`, `not`, `negate`, ...) that reads as the operator; the replacement is parenthesized where its neighbors would bind into it |
+
+The files linted are the primary file and the user files it imports (the standard library is not). Files that
+docs/CodeExamples.md (Stdlib Style Boundary) classes as bridge or substrate code are exempt wherever they are; the list
+is `ExemptPatterns` in `src/pipeline/RaiseLintExemptions.cpp` and `scripts/check_raise_lint_exemptions.py` keeps it equal
+to the document. Findings are sorted by file, line, column and code, so the output is a function of the files.
+
+With `--emit-diagnostics` the findings are the usual diagnostics JSON on stderr; each has `"severity":"warning"`, the
+rule's code, `primary_span` (the text to replace, 1-based, the end column one past the last byte) and a `fixes` array:
+
+```
+{"code":"PSL0002","severity":"warning","message":"`plus(...)` reads as an operator: write `a + b`",
+ "primary_span":{"file":"/work/app.prime","line":4,"column":15,"end_line":4,"end_column":25},
+ "related_spans":[],"notes":["rule: operator-call","replace `plus(a, b)` with `a + b`"],
+ "fixes":[{"span":{"file":"/work/app.prime","line":4,"column":15,"end_line":4,"end_column":25},"replacement":"a + b"}]}
+```
+
+Without it each finding prints as `file:line:column: warning: message [code]`.
+
+```
+primec --lint=raise --emit-diagnostics app.prime
+```
+
 ### Lowering diagnostics
 
 A lowering error names the target that lowers, in the words of the emit kind: `vm backend`, `native backend`,

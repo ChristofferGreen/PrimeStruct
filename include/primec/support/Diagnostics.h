@@ -90,6 +90,12 @@ private:
   DiagnosticSinkReport *report_ = nullptr;
 };
 
+// A text change that resolves a diagnostic: the span to replace and the text that replaces it.
+struct DiagnosticFix {
+  DiagnosticSpan span;
+  std::string replacement;
+};
+
 struct DiagnosticRecord {
   std::string code;
   std::string message;
@@ -97,6 +103,8 @@ struct DiagnosticRecord {
   DiagnosticSpan primarySpan;
   std::vector<DiagnosticRelatedSpan> relatedSpans;
   std::vector<std::string> notes;
+  // Written as `fixes` after `notes`, and only when there is one, so a diagnostic without a fix keeps its JSON.
+  std::vector<DiagnosticFix> fixes;
 };
 
 inline constexpr std::string_view VariadicArgsReferenceForwardingDiagnosticMessage =

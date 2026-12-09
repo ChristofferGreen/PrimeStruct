@@ -184,8 +184,7 @@ of sync with them.
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
 | TODO-7175 | The lowered pane follows the text cursor (a cursor line in `TextView`) | ready | dev-ide-8 |
-| TODO-7131 | The raise lint reports literal suffixes and canonical operator calls with a safe fix | ready | dev-ide-9 |
-| TODO-7132 | The raise lint covers indexing, control flow, call spelling, binding types and template arguments | blocked | dev-ide-9 |
+| TODO-7132 | The raise lint covers indexing, control flow, call spelling, binding types and template arguments | ready | dev-ide-9 |
 | TODO-7133 | The outline counts raisable constructs and the level lens colors boxes by them | blocked | dev-ide-9 |
 | TODO-7134 | `[test]` marks a definition as a test and `primec --test` runs the tests on the VM | blocked | dev-ide-10 |
 | TODO-7135 | A test run counts instruction hits per definition | blocked | dev-ide-10 |
@@ -274,25 +273,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the workaround comment in base_outline.prime is removed
   - stop_rule: the empty text of host calls that take text; no other host-call type.
 
-- [~] TODO-7131: The raise lint reports literal suffixes and canonical operator calls with a safe fix
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a0c57d2163f9d6e51), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
-  - parallel_track: dev-ide-9
-  - scope: Section 8: a construct is unnecessarily low-level when its surface spelling lowers to the identical canonical form. Add a lint pass (its own `.h/.cpp` unit, one small named rule per construct, run by one short function; see the file-size rule in AGENTS.md) that rewrites each candidate in the AST, canonicalizes both and compares through the hashes of TODO-7120, so every finding has an automatic fix by construction. First rules: `0i32`-style literal suffixes where the plain literal infers the same type, and canonical operator calls (`plus(a, b)` and the rest of the operator table in docs/CodeExamples.md) where the operator form lowers identically. Findings are warnings with a code, position and replacement text, delivered through `--emit-diagnostics`; `--lint=raise` switches them on (never on by default). Exemptions: explicit types on public signatures and fields (section 6.4) and files classed as bridge or substrate code in docs/CodeExamples.md, read from a checked list.
-  - acceptance:
-    - tests: each rule has a positive finding with the replacement and a negative case where the rewrite would change the lowering (a suffix that picks a different type is not reported); a bridge or substrate file is exempt; findings are sorted and deterministic
-    - `--emit-diagnostics` JSON shows the code, position and replacement
-    - stdlib and examples are not rewritten by this leaf
-    - full release gate green
-  - stop_rule: two rules and the delivery; no further rules, no fix-all, no lens.
-
 - [~] TODO-7132: The raise lint covers indexing, control flow, call spelling, binding types and template arguments
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7131
+  - status: ready
   - claimed_by: lang-a (worktree-agent-a0c57d2163f9d6e51), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)

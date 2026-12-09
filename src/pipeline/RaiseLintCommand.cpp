@@ -1,0 +1,145 @@
+#include "primec/pipeline/RaiseLintCommand.h"
+
+#include "primec/ast/AstPrinter.h"
+#include "primec/frontend/ExpandedSource.h"
+#include "primec/frontend/SourceOverrides.h"
+#include "primec/pipeline/CliDriver.h"
+#include "primec/pipeline/CompilePipeline.h"
+#include "primec/support/Sha256.h"
+
+#include <filesystem>
+#include <fstream>
+#include <set>
+#include <sstream>
+#include <variant>
+
+namespace primec {
+namespace {
+
+// The canonical form of a compiled program: the validated AST and the generic definitions as parsed.
+std::string canonicalProgramText(const CompilePipelineOutput &output) {
+  const AstPrinter printer;
+  Program generics;
+  generics.definitions = output.parsedDefinitions;
+  return printer.print(output.program) + std::string(1, '\0') + printer.print(generics);
+}
+
+bool underStdlibRoot(const std::string &file, const std::vector<std::string> &importPaths) {
+  for (const std::string &importPath : importPaths) {
+    const std::filesystem::path root = std::filesystem::absolute(importPath).lexically_normal();
+    if (root.filename() == "stdlib" || root.parent_path().filename() == "stdlib") {
+      const std::string prefix = root.generic_string();
+      if (file.compare(0, prefix.size(), prefix) == 0) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool readTextFile(const std::string &path, std::string &out) {
+  std::ifstream file(path, std::ios::binary);
+  if (!file) {
+    return false;
+  }
+  std::ostringstream buffer;
+  buffer << file.rdbuf();
+  out = buffer.str();
+  return true;
+}
+
+// The user's own files of a compiled program: the primary file and the files it imports, not the stdlib's.
+std::vector<RaiseLintFile> userFiles(const CompilePipelineOutput &output, const Options &options) {
+  std::vector<RaiseLintFile> files;
+  std::set<std::string> seen;
+  for (const SourceUnit &unit : output.expandedSource.units) {
+    if (unit.kind != SourceUnitKind::Primary && unit.kind != SourceUnitKind::Import) {
+      continue;
+    }
+    const std::string path =
+        std::filesystem::absolute(unit.displayPath).lexically_normal().generic_string();
+    if (unit.kind == SourceUnitKind::Import && underStdlibRoot(path, options.importPaths)) {
+      continue;
+    }
+    RaiseLintFile file;
+    file.path = path;
+    if (seen.insert(path).second && readTextFile(path, file.text)) {
+      files.push_back(std::move(file));
+    }
+  }
+  return files;
+}
+
+} // namespace
+
+DiagnosticRecord raiseFindingDiagnostic(const RaiseFinding &finding) {
+  DiagnosticRecord record;
+  record.code = finding.code;
+  record.severity = "warning";
+  record.message = finding.message;
+  record.primarySpan.file = finding.file;
+  record.primarySpan.line = finding.line;
+  record.primarySpan.column = finding.column;
+  record.primarySpan.endLine = finding.endLine;
+  record.primarySpan.endColumn = finding.endColumn;
+  record.notes = {"rule: " + finding.rule,
+                  "replace `" + finding.original + "` with `" + finding.replacement + "`"};
+  DiagnosticFix fix;
+  fix.span = record.primarySpan;
+  fix.replacement = finding.replacement;
+  record.fixes.push_back(std::move(fix));
+  return record;
+}
+
+int runRaiseLintCommand(const Options &options, std::ostream &err) {
+  Options compileOptions = options;
+  // A module compile: no entry point is needed, and the generic definitions as written are kept for the comparison.
+  compileOptions.emitKind = "outline";
+  compileOptions.dumpStage.clear();
+  compileOptions.dumpDefinition.clear();
+  compileOptions.skipSemanticProductForNonConsumingPath = false;
+
+  CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;
+  std::string error;
+  CompilePipelineResult base = runCompilePipelineResult(compileOptions, stage, error);
+  if (const auto *failure = std::get_if<CompilePipelineFailureResult>(&base)) {
+    return emitCliFailure(err, options, describeCompilePipelineFailure(*failure));
+  }
+  const CompilePipelineOutput &baseOutput = std::get<CompilePipelineSuccessResult>(base).output;
+  const std::vector<RaiseLintFile> files = userFiles(baseOutput, options);
+
+  const RaiseCanonicalizer canonicalize = [&](const std::map<std::string, std::string> &overrides,
+                                              std::string &digest) {
+    const ScopedSourceOverrides scope(overrides);
+    CompilePipelineErrorStage variantStage = CompilePipelineErrorStage::None;
+    std::string variantError;
+    CompilePipelineResult variant =
+        runCompilePipelineResult(compileOptions, variantStage, variantError);
+    if (const auto *success = std::get_if<CompilePipelineSuccessResult>(&variant)) {
+      digest = sha256Hex(canonicalProgramText(success->output));
+      return true;
+    }
+    return false;
+  };
+  const RaiseLintResult result = runRaiseLint(files, canonicalize);
+  if (!result.error.empty()) {
+    CliFailure failure;
+    failure.code = DiagnosticCode::EmitError;
+    failure.plainPrefix = "Lint error: ";
+    failure.message = result.error;
+    return emitCliFailure(err, options, failure);
+  }
+  std::vector<DiagnosticRecord> diagnostics;
+  diagnostics.reserve(result.findings.size());
+  for (const RaiseFinding &finding : result.findings) {
+    diagnostics.push_back(raiseFindingDiagnostic(finding));
+  }
+  if (options.emitDiagnostics) {
+    err << encodeDiagnosticsJson(diagnostics) << "\n";
+  } else {
+    err << formatDiagnosticsText(diagnostics);
+  }
+  return 0;
+}
+
+} // namespace primec

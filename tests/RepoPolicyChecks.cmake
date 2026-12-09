@@ -597,6 +597,14 @@ add_test(
 )
 set_tests_properties(PrimeStruct_collection_family_compares_self_test PROPERTIES TIMEOUT 60)
 
+# The raise lint skips the files docs/CodeExamples.md classes as bridge or substrate code: the list in the lint equals the document's.
+add_test(
+  NAME PrimeStruct_raise_lint_exemptions
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_raise_lint_exemptions.py
+          --root ${CMAKE_SOURCE_DIR}
+)
+set_tests_properties(PrimeStruct_raise_lint_exemptions PROPERTIES TIMEOUT 60)
+
 # TODO-5396: TODO-id citations in production comments must resolve.
 add_test(
   NAME PrimeStruct_todo_references

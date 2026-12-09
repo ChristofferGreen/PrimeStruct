@@ -9,6 +9,7 @@ set(PRIMESTRUCT_FRONTEND_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/ImportResolver.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ImportResolverHelpers.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/Lexer.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/SourceOverrides.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/TokenTree.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/SemanticProduct.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/SemanticProductLookups.cpp

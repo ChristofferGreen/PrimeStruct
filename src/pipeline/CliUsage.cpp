@@ -45,6 +45,9 @@ void printDiagnosticsSection(std::ostream &err) {
   err << "Diagnostics:\n";
   flagLine(err, "--emit-diagnostics", "Emit machine-readable JSON diagnostics on stderr");
   flagLine(err, "--collect-diagnostics", "Collect diagnostics instead of stopping at the first error");
+  flagLine(err,
+           "--lint=raise",
+           "Warn, with a replacement, about constructs a plainer spelling lowers identically");
   blankLine(err);
 }
 

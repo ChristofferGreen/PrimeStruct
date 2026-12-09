@@ -404,7 +404,20 @@ std::string encodeDiagnosticsJson(const std::vector<DiagnosticRecord> &diagnosti
       }
       out << "\"" << jsonEscape(diag.notes[noteIndex]) << "\"";
     }
-    out << "]}";
+    out << "]";
+    if (!diag.fixes.empty()) {
+      out << ",\"fixes\":[";
+      for (size_t fixIndex = 0; fixIndex < diag.fixes.size(); ++fixIndex) {
+        if (fixIndex != 0) {
+          out << ",";
+        }
+        out << "{\"span\":";
+        appendSpanJson(out, diag.fixes[fixIndex].span);
+        out << ",\"replacement\":\"" << jsonEscape(diag.fixes[fixIndex].replacement) << "\"}";
+      }
+      out << "]";
+    }
+    out << "}";
   }
   out << "]}";
   return out.str();

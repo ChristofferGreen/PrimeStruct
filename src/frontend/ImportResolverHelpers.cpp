@@ -1,4 +1,5 @@
 #include "ImportResolverInternal.h"
+#include "primec/frontend/SourceOverrides.h"
 #include "primec/support/Ascii.h"
 
 #include "primec/support/TempPaths.h"
@@ -93,6 +94,9 @@ bool validateSlashPath(const std::string &text, std::string &error) {
 }
 
 bool readFile(const std::string &path, std::string &out) {
+  if (lookupSourceOverride(path, out)) {
+    return true;
+  }
   std::ifstream file(path);
   if (!file) {
     return false;

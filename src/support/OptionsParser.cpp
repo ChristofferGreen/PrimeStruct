@@ -698,6 +698,13 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.emitKind = emitKind;
     } else if (arg == "--emit-diagnostics") {
       out.emitDiagnostics = true;
+    } else if (isPrimecMode && arg.rfind("--lint=", 0) == 0) {
+      if (arg != "--lint=raise") {
+        error = "unknown --lint value: " + arg.substr(std::string("--lint=").size()) +
+                " (expected raise)";
+        return false;
+      }
+      out.lintRaise = true;
     } else if (!isPrimecMode && arg == "--debug-json") {
       out.debugJson = true;
     } else if (!isPrimecMode && arg == "--debug-trace" && i + 1 < argc) {

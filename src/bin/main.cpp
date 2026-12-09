@@ -8,6 +8,7 @@
 #include "primec/support/CompilerSourceId.h"
 #include "primec/pipeline/CompilePipeline.h"
 #include "primec/pipeline/LibraryBuild.h"
+#include "primec/pipeline/RaiseLintCommand.h"
 #include "primec/support/Diagnostics.h"
 #include "primec/support/EmitKind.h"
 #include "primec/backend/IrBackends.h"
@@ -572,6 +573,9 @@ int main(int argc, char **argv) {
     options.skipSemanticProductForNonConsumingPath = true;
   }
   primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
+  if (options.lintRaise) {
+    return primec::runRaiseLintCommand(options, std::cerr);
+  }
 
   // The compiled script of `primec build --dry-run` is cached in the project (include/primec/pipeline/BuildScriptCache.h):
   // a current entry runs on the VM without compiling. A script that fails to run falls through to the compile, so its

@@ -39,6 +39,9 @@ struct Options {
   bool listTransforms = false;
   bool listOptimizationPasses = false;
   bool emitDiagnostics = false;
+  // `--lint=raise`: report the constructs a plainer spelling lowers identically (docs/spec/integration-and-tooling.md,
+  // Raise lint) instead of emitting code.
+  bool lintRaise = false;
   bool debugJson = false;
   bool debugDap = false;
   // --debug-json-state: a `state` member on each stop event, the typed state snapshot of VmStateSnapshot.h.
