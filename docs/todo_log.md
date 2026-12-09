@@ -618,3 +618,15 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   `lowered` in the first row. The area shows `function <n> <path> ...` and one muted line per instruction; choosing
   `lowered` again goes back to the boxes. A function that is inlined everywhere shows the note that it has no lowered
   form; a template lists `instance 0`, `instance 1` and the text follows the choice.
+- 2026-12-09 (lang-b, TODO-6340 VM inspector v1): hand check pending (a person, in a real window): open a PrimeStruct project
+  in PrimeScroll (a folder with a main.prime), then Run > Inspect Program (cmd+shift+d). The development area becomes the
+  inspector: Continue, Step, Stop and Boxes at the top, "Stopped at the start of the program", the call stack, and the objects
+  by namespace and struct; click an object or a frame to see its values on the right, Step to see them change line by line,
+  Continue to run to the end ("The program ended with code N", Run starts it again), Boxes to return to the box view. Check
+  that the program's own output does not appear in the area, that the editor stays responsive during a long Step, and that
+  quitting with a session open leaves no `primevm` running. The layout constants are in stdlib/std/inspector/state.prime
+  (`Layout`); the colors are the tokens of the outline display.
+- 2026-12-09 (lang-b, TODO-6340): the recorded adapter transcripts in tests/fixtures/inspector/seg_*.frames come from
+  `primevm <program> --debug-dap` for a small program of three struct locals (line 21 to 25 stepped, then `continue` to exit
+  code 11), captured by sending `initialize`, `launch`, `setBreakpoints`, `configurationDone`, `next` until the line changes
+  (as the client does), `primestruct/snapshot` and `continue`; the source path was rewritten to /project/main.prime.

@@ -120,7 +120,11 @@ of sync with them.
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
-| TODO-6340 | The VM inspector v1 is part of development mode | ready | dev-vm-inspector |
+| TODO-7170 | Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project | ready | dev-vm-inspector |
+| TODO-7175 | A click in the editor's gutter toggles a breakpoint of the inspected project | ready | dev-vm-inspector |
+| TODO-7176 | After a stop at a line breakpoint, `continue` of the debug adapter stops again at the next instruction of the same line | ready | dev-vm-inspector |
+| TODO-7177 | `setBreakpoints` for a second source clears the line breakpoints of the first | ready | dev-vm-inspector |
+| TODO-7178 | A method named `write` on a struct (`Process.write(text)`) fails with `binding initializer type mismatch` | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -207,7 +211,7 @@ of sync with them.
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is split: the user-side diagnostic is pinned, TODO-6938 (a stdlib module's `Writer` means its own import) and TODO-6939 (drop the full-path workaround) landed; TODO-6368 (bad-nonce test) landed; TODO-6367 (a person checks one real staging certificate) is ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1: debug session, State tree, run controls, headless tests) landed, TODO-7170 (breakpoint at the caret line), TODO-7175 (gutter breakpoints), TODO-7176, TODO-7177 (adapter bugs) and TODO-7178 (`Process.write`) are ready outside Ready Now
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; TODO-6387 (fixed cost of a markdown window) landed with the cost recorded as AppKit's own; TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -518,21 +522,73 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
 
-- [~] TODO-6340: The VM inspector v1 is part of development mode
+- [ ] TODO-7170: Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-a12176d76b69683b0), 2026-12-09
-  - created_at: 2026-12-01
-  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12, slice 3)
+  - created_at: 2026-12-09
+  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12; split from TODO-6340)
   - parallel_track: dev-vm-inspector
-  - depends_on: TODO-6338, TODO-6339
-  - scope: Decided 2026-12-01: the inspector is part of the editor's development mode, shown only for an open PrimeStruct project, drawn with native UI components. Run the project's program under `primevm --debug-dap` in its own process; show the tree in "State" (namespace > struct > object, values first, struct tables, "No owner"), the selected item on the right, run controls with the reason for the stop, line breakpoints from the editor gutter and single steps. Read-only. Functions in the tree, memory mode, watches and the timeline are later slices of the plan.
+  - depends_on: TODO-6340
+  - scope: The inspector (`/std/inspector`, `DebugClient.setBreakpoints`) can already send line breakpoints but the editor has no way to name a line: the text view ABI has `ps_ui_text_view_goto_line` and `first_line` but no caret-line getter. Add `ps_ui_text_view_selected_line(view) -> i32` (1-based, the line of the selection's start) to include/primec/ui/NativeUi.h, the bindings, the headless and AppKit backends and `/std/ui/native`; add Run > Toggle Breakpoint (cmd+shift+b) that toggles the caret line of the active tab in a per-file set the editor keeps, sends the set with `setBreakpoints` for the file's absolute path, and a "Breakpoints" group in the inspector tree (`file:line` rows that remove the breakpoint on click). Handle the adapter's replies: a line with several columns answers "ambiguous source breakpoint ... specify column (matches: a,b)", so the client retries with the first column; and TODO-7176/TODO-7177 (the adapter's `continue` re-stop and one-source limit) shape how a stop at a breakpoint is shown.
   - acceptance:
-    - headless tests against a scripted debug session: the tree of a stopped program shows its objects with field values, a breakpoint set in the gutter stops the program there, a step updates the values
-    - a crash of the inspected program does not stop the editor
-    - a person checks it on a real project; no test opens a window
+    - headless test: with the caret on line 24 of main.prime, Run > Toggle Breakpoint writes a `setBreakpoints` request for that line, the stop at it shows reason "Stopped at a breakpoint", a second toggle removes it
+    - a line with several columns is retried with the first column named in the error
+    - a negative test: the command on a tab with no file, or outside development mode, sends nothing
     - full release gate green
-  - stop_rule: inspector v1 as listed; no editing of state.
+  - stop_rule: breakpoints set from a command at the caret line; the gutter click is TODO-7175.
+
+- [ ] TODO-7175: A click in the editor's gutter toggles a breakpoint of the inspected project
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12; split from TODO-6340)
+  - parallel_track: dev-vm-inspector
+  - depends_on: TODO-7170
+  - scope: A line-number gutter beside the text of a PrimeStruct file with a clickable red dot per breakpoint (AppKit ruler view; the headless backend takes a scripted gutter click as `ps_ui_event_gutter_line`), calling the same toggle as TODO-7170. Needs a window to judge the look, so the acceptance has a hand check (docs/todo_log.md).
+  - acceptance:
+    - headless test: a scripted gutter click on line 24 toggles the breakpoint as Run > Toggle Breakpoint does
+    - a person checks the gutter on a real project; no test opens a window
+    - full release gate green
+  - stop_rule: gutter and click event; no conditional breakpoints.
+
+- [ ] TODO-7176: After a stop at a line breakpoint, `continue` of the debug adapter stops again at the next instruction of the same line
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: VM debug adapter (found by TODO-6340)
+  - parallel_track: dev-vm-inspector
+  - scope: A line breakpoint resolves to every instruction of its line, so `continue` from a stop at one of them stops again at the next, still on the same line, and a debugger user sees the line "twice". Repro: a program with `[Segment] seg{...}` on line 24 of main.prime; `primevm main.prime --debug-dap` with `setBreakpoints` for line 24 (column named), `configurationDone`, `continue`: it stops at ip 51 and, after another `continue`, at ip 52 (both line 24). Fix: a breakpoint stops once per arrival at its line (not at a following instruction of the same line within the same frame), or `continue` skips the rest of the line it left.
+  - acceptance:
+    - an adapter test: `continue` from a breakpoint stop on line N does not stop at another instruction of line N in the same frame, and still stops when the line is reached again by a loop
+    - a negative test: a breakpoint on another line still stops
+    - full release gate green
+  - stop_rule: the adapter's continue semantics; no new DAP requests.
+
+- [ ] TODO-7177: `setBreakpoints` for a second source clears the line breakpoints of the first
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: VM debug adapter (found by TODO-6340)
+  - parallel_track: dev-vm-inspector
+  - scope: In `primevm --debug-dap` every `setBreakpoints` request replaces all breakpoints of the session, not only those of the `source` it names (the DAP says the request replaces the breakpoints of that source). Repro: `setBreakpoints` for /p/a.prime line 5, then for /p/b.prime line 9, then `continue`: the program does not stop in a.prime. The inspector works around it by keeping one set per session, which a project with breakpoints in two files cannot use.
+  - acceptance:
+    - an adapter test with breakpoints in two imported files: both stop, and `setBreakpoints` with no lines for one file removes only its breakpoints
+    - full release gate green
+  - stop_rule: per-source replacement in the adapter.
+
+- [ ] TODO-7178: A method named `write` on a struct (`Process.write(text)`) fails with `binding initializer type mismatch` where the same call as `ps_ui_process_write(p.handle, text)` works
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Semantics, method calls (found by TODO-6340)
+  - parallel_track: dev-vm-inspector
+  - scope: `[bool] written{p.write(farewell)}` with `[Process mut] p{Process{}}` and `[String] farewell{...}` (stdlib/std/ui/native/native.prime declares `[public return<bool> effects(none)] write([/std/text/String] text)` on `Process`) is rejected with `Semantic error: binding initializer type mismatch` at the binding, with no hint of which call was chosen; `closeInput()` and `stop()` on the same struct work. Probable cause: the method call resolves to another `write` (a builtin or an imported function), not to the struct's method. Repro: `import /std/text/*`, `import /std/ui/native/*`, `main() { [Process mut] p{Process{}}  [String] t{stringFrom("x")}  [bool] w{p.write(t)}  return(0) }` run with `primec --emit=vm file --dump-stage ir_lowered`. The editor's inspector calls the host function directly until this is fixed.
+  - acceptance:
+    - the repro compiles and the call reaches `Process.write`
+    - a negative test: the diagnostic for a real mismatch names the method it resolved
+    - the editor's three `ps_ui_process_write(this.debugProcess.handle, ...)` calls go back to `this.debugProcess.write(...)`
+    - full release gate green
+  - stop_rule: method resolution of `write` on a struct; no other method names.
 
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai

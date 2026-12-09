@@ -49,30 +49,49 @@ Action processAction(Action::Kind kind,
   return action;
 }
 
-// Places the events of `answer` for `process` among the queued actions, `answer.after` actions from the front.
+// Places the events of `answer` for `process` among the queued actions, `answer.after` actions from the front; the pieces
+// of `answer.later` each at the position they name, counted in the actions that were queued before this call. Events
+// with one position keep their order (the answer's own first), and the exit comes after every piece.
 void scheduleAnswer(uint64_t process, const ProcessAnswer &answer) {
   State &s = state();
-  std::vector<Action> events;
+  std::vector<std::pair<int32_t, Action>> events;
+  const int32_t first = std::max(answer.after, 0);
   if (!answer.output.empty()) {
-    events.push_back(
+    events.emplace_back(
+        first,
         processAction(Action::Kind::ProcessOutput, process, PS_UI_PROCESS_STDOUT, answer.output));
   }
   if (!answer.errors.empty()) {
-    events.push_back(
+    events.emplace_back(
+        first,
         processAction(Action::Kind::ProcessOutput, process, PS_UI_PROCESS_STDERR, answer.errors));
   }
-  if (!answer.hangs) {
-    events.push_back(processAction(Action::Kind::ProcessExit,
-                                   process,
-                                   answer.status,
-                                   std::string(),
-                                   answer.timedOut ? "t" : ""));
+  int32_t last = first;
+  for (const auto &piece : answer.later) {
+    const int32_t position = std::max(piece.first, 0);
+    events.emplace_back(
+        position,
+        processAction(Action::Kind::ProcessOutput, process, PS_UI_PROCESS_STDOUT, piece.second));
+    last = std::max(last, position);
   }
+  if (!answer.hangs) {
+    events.emplace_back(last,
+                        processAction(Action::Kind::ProcessExit,
+                                      process,
+                                      answer.status,
+                                      std::string(),
+                                      answer.timedOut ? "t" : ""));
+  }
+  std::stable_sort(
+      events.begin(), events.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
   std::lock_guard<std::mutex> lock(progressBridge().mutex);
-  size_t position = std::min(static_cast<size_t>(std::max(answer.after, 0)), s.actions.size());
-  for (Action &event : events) {
-    s.actions.insert(s.actions.begin() + static_cast<std::ptrdiff_t>(position), std::move(event));
-    ++position;
+  const size_t queued = s.actions.size();
+  size_t inserted = 0;
+  for (auto &event : events) {
+    const size_t position = std::min(static_cast<size_t>(event.first), queued) + inserted;
+    s.actions.insert(s.actions.begin() + static_cast<std::ptrdiff_t>(position),
+                     std::move(event.second));
+    ++inserted;
   }
 }
 
@@ -80,9 +99,13 @@ void scheduleAnswer(uint64_t process, const ProcessAnswer &answer) {
 
 void pushProcessAnswer(ProcessAnswer answer) {
   const int32_t flags = (answer.timedOut ? 1 : 0) | (answer.hangs ? 2 : 0);
-  recordScenario("procanswer:" + std::to_string(answer.after) + ":" +
-                 std::to_string(answer.status) + ":" + std::to_string(flags) + ":" +
-                 encodeAnswerText(answer.output) + ":" + encodeAnswerText(answer.errors));
+  std::string record = "procanswer:" + std::to_string(answer.after) + ":" +
+                       std::to_string(answer.status) + ":" + std::to_string(flags) + ":" +
+                       encodeAnswerText(answer.output) + ":" + encodeAnswerText(answer.errors);
+  for (const auto &piece : answer.later) {
+    record += ":" + std::to_string(piece.first) + ":" + encodeAnswerText(piece.second);
+  }
+  recordScenario(record);
   state().processAnswers.push_back(std::move(answer));
 }
 

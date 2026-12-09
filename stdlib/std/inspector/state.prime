@@ -1,0 +1,258 @@
+// /std/inspector, the state of a stopped program (docs/VmInspectorPlan.md sections 4 to 6, docs/spec/vm-design.md "State
+// snapshot"): `StateReader` reads the JSON of a `primestruct/snapshot` answer, and `describe_inspector` writes the
+// inspector window as a display description of the same vocabulary as `/std/outline` `describe` (boxes, texts and
+// badges in layout units, a clickable box has an id), so the editor draws it with the box view's painter. The tree on
+// the left is Call stack > frames, Objects > namespace > struct > object and "No owner"; the selected item is on the
+// right: the fields of an object, a table of the objects of a struct, the locals of a frame. Nothing here draws or
+// starts a program.
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace inspector {
+
+  // The layout units (the same as `/std/outline`: a character is 8 wide, a line of text 16 tall).
+  [public struct]
+  Layout() {
+    [public static i32] charWidth{8}
+    [public static i32] lineHeight{16}
+    [public static i32] rowPitch{20}
+    [public static i32] padding{8}
+    [public static i32] indent{16}
+    [public static i32] treeWidth{300}
+    [public static i32] valueColumn{208}
+    [public static i32] minWidth{640}
+    // A struct with more objects than this shows only the first few in the tree; its table lists them all (up to
+    // `tableRows`).
+    [public static i32] groupLimit{20}
+    [public static i32] groupShown{5}
+    [public static i32] tableRows{200}
+    [public static i32] tableColumns{6}
+    [public static i32] maxDepth{16}
+  }
+
+  [i32 effects(none)]
+  text_width([StringView] text) {
+    return(text.codePointCount() * Layout.charWidth)
+  }
+
+  // Reads the snapshot of a stop. The members it needs are the stopped task and its frames; everything else is read
+  // where it is drawn.
+  [public struct]
+  StateReader() {
+    [public Document mut] doc{Document{}}
+
+    [mut effects(heap_alloc)]
+    load([StringView] text) {
+      this.doc = parse(text)
+    }
+
+    // Short forms of the document's calls, one member deep: a node's member, its text, its numbers, its children.
+    [i32 effects(none)]
+    get([i32] node, [StringView] key) {
+      return(this.doc.get(node, key))
+    }
+
+    [StringView effects(none)]
+    str([i32] node, [StringView] key) {
+      return(this.doc.text(this.doc.get(node, key)))
+    }
+
+    [StringView effects(none)]
+    words([i32] node) {
+      return(this.doc.text(node))
+    }
+
+    [i32 effects(none)]
+    i32Of([i32] node, [StringView] key, [i32] fallback) {
+      return(this.doc.asI32Or(this.doc.get(node, key), fallback))
+    }
+
+    [i64 effects(none)]
+    i64Of([i32] node, [StringView] key, [i64] fallback) {
+      return(this.doc.asI64Or(this.doc.get(node, key), fallback))
+    }
+
+    [i32 effects(none)]
+    i32Or([i32] node, [i32] fallback) {
+      return(this.doc.asI32Or(node, fallback))
+    }
+
+    [i64 effects(none)]
+    i64Or([i32] node, [i64] fallback) {
+      return(this.doc.asI64Or(node, fallback))
+    }
+
+    [i32 effects(none)]
+    first([i32] node) {
+      return(this.doc.firstChild(node))
+    }
+
+    [i32 effects(none)]
+    next([i32] node) {
+      return(this.doc.nextSibling(node))
+    }
+
+    [bool effects(none)]
+    isList([i32] node) {
+      return(this.doc.isArray(node))
+    }
+
+    [bool effects(none)]
+    isMap([i32] node) {
+      return(this.doc.isObject(node))
+    }
+
+    // Whether the text parsed as a snapshot of version 1.
+    [bool effects(none)]
+    valid() {
+      if(!this.doc.parsed()) {
+        return(false)
+      }
+      [i32] root{this.doc.root()}
+      return(this.i64Of(root, "version", 0) == 1 && this.isList(this.get(root, "tasks")))
+    }
+
+    // The node of the task the stop is in (the first task when the snapshot names none that exists); -1 for none.
+    [i32 effects(none)]
+    stoppedTask() {
+      [i32] root{this.doc.root()}
+      [i64] wanted{this.doc.asI64Or(this.doc.get(root, "stopped_task"), 1)}
+      [i32 mut] task{this.doc.firstChild(this.doc.get(root, "tasks"))}
+      while(task >= 0) {
+        if(this.doc.asI64Or(this.doc.get(task, "id"), 0) == wanted) {
+          return(task)
+        }
+        task = this.doc.nextSibling(task)
+      }
+      return(this.doc.firstChild(this.doc.get(root, "tasks")))
+    }
+
+    [i32 effects(none)]
+    frames() {
+      return(this.doc.get(this.stoppedTask(), "frames"))
+    }
+
+    // The innermost frame of the stopped task; -1 when there is none.
+    [i32 effects(none)]
+    topFrame() {
+      return(this.doc.firstChild(this.frames()))
+    }
+
+    // The frame `index` of the stopped task (0 is the innermost); -1 past the last.
+    [i32 effects(none)]
+    frameAt([i32] index) {
+      [i32 mut] frame{this.doc.firstChild(this.frames())}
+      [i32 mut] counted{0}
+      while(frame >= 0 && counted < index) {
+        frame = this.doc.nextSibling(frame)
+        counted = counted + 1
+      }
+      return(frame)
+    }
+
+    [i32 effects(none)]
+    frameCount() {
+      return(this.doc.count(this.frames()))
+    }
+
+    [i32 effects(none)]
+    heapBlocks() {
+      return(this.doc.get(this.doc.get(this.doc.root(), "heap"), "blocks"))
+    }
+
+    [i32 effects(none)]
+    noOwner() {
+      return(this.doc.get(this.doc.get(this.doc.root(), "heap"), "no_owner"))
+    }
+
+    // The function index of the innermost frame, -1 when there is none.
+    [i32 effects(none)]
+    topFunction() {
+      [i32] frame{this.topFrame()}
+      if(frame < 0) {
+        return(-1)
+      }
+      return(this.i32Of(frame, "function_index", -1))
+    }
+
+    // The source line of the innermost frame, 0 for none.
+    [i32 effects(none)]
+    topLine() {
+      [i32] frame{this.topFrame()}
+      if(frame < 0) {
+        return(0)
+      }
+      return(this.i32Of(frame, "line", 0))
+    }
+  }
+
+  // The part of a struct's type path before the last `/` ("/" for a top-level struct or a type with no path) and after.
+  [StringView effects(none)]
+  type_namespace([StringView] type) {
+    [i32] cut{type.lastIndexOf(textOf("/"))}
+    if(cut <= 0) {
+      return(textOf("/"))
+    }
+    return(type.slice(0, cut))
+  }
+
+  [StringView effects(none)]
+  type_name([StringView] type) {
+    [i32] cut{type.lastIndexOf(textOf("/"))}
+    if(cut < 0) {
+      return(type)
+    }
+    return(type.slice(cut + 1, type.count()))
+  }
+
+  // Whether a heap block's element type is a struct of the program: a path or a capitalized name, no pointer, reference
+  // or template.
+  [bool effects(none)]
+  is_struct_type([StringView] type) {
+    if(type.empty() || type.indexOfByte(60u8) >= 0) {
+      return(false)
+    }
+    [u8] first{type.byteAt(0)}
+    return(first == 47u8 || (first >= 65u8 && first <= 90u8))
+  }
+
+  // Whether a struct is part of the library the program imports (`/std/...`), or a template instance (`vector<i32>`): the
+  // inspector's tree leaves these out ("Library" is off by default); the frame still lists them with their fields.
+  [bool effects(none)]
+  is_library_type([StringView] type) {
+    return(type.indexOfByte(60u8) >= 0 || type.startsWith(textOf("/std/")))
+  }
+
+  // Whether a local is a temporary the lowerer did not name (`slot5`, or no name at all).
+  [bool effects(none)]
+  is_temporary([StringView] name) {
+    if(name.empty()) {
+      return(true)
+    }
+    if(!name.startsWith(textOf("slot")) || name.count() == 4) {
+      return(false)
+    }
+    for([i32 mut] at{4}; at < name.count(); ++at) {
+      [u8] digit{name.byteAt(at)}
+      if(digit < 48u8 || digit > 57u8) {
+        return(false)
+      }
+    }
+    return(true)
+  }
+
+  // One struct instance of the program: a struct local of the stopped task's frames, or a heap block typed as a struct.
+  [public struct]
+  ObjectRow() {
+    [public String mut] key{String{}}
+    [public String mut] label{String{}}
+    [public String mut] type{String{}}
+    // The node of the local or of the heap block in the snapshot.
+    [public i32 mut] node{-1}
+    [public bool mut] onHeap{false}
+  }
+}
+}

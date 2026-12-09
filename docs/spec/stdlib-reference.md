@@ -2491,6 +2491,55 @@ came in, a round trip is byte-identical, and two people's edits to different def
 merge as plain text. `formatVersion` is 1; a reader of another version reports it and does not write. The file is
 committed with the project; `.ps/cache` is not.
 
+### VM inspector (`/std/inspector`)
+
+`import /std/inspector/*` is the part of the VM inspector (docs/VmInspectorPlan.md) that does not draw: a client of the
+debug session of `primevm --debug-dap` and the description of a stopped program's state. It needs `heap_alloc`, starts no
+process and draws nothing; the editor's development mode (`examples/apps/text_editor/main.prime`) starts the process with
+`App.startProcess`, gives the module what the process writes and draws the description with the box view's painter.
+
+- `DebugClient` is a state machine over the Debug Adapter Protocol (docs/spec/integration-and-tooling.md, `Content-Length`
+  framing). `begin()` queues `initialize` and `launch`; `takeOutput() -> String` hands out the requests queued since the
+  last call, the bytes to write to the process's standard input; `feed(piece)` takes a piece of its standard output (a frame
+  can arrive in parts, and several in one piece; bytes before a frame are skipped) and `feedErrors(piece)` a piece of its
+  standard error. The client answers `initialized` with the breakpoints and `configurationDone`, and each `stopped` event
+  with a `primestruct/snapshot` request; `snapshot` is the answer of the last settled stop (docs/spec/vm-design.md "State
+  snapshot") and `stops` counts them, so a window knows when to draw again. `resume()` sends `continue`; `stepLine()` steps to
+  the next source line, into calls (a VM step is one instruction, so the client sends `next` again while the position, the
+  function and the line, has not left the line it started on, at most 400 times, and publishes only the settled stop);
+  `setBreakpoints(file, lines)` replaces the line breakpoints of one file (sent at once to a session that has started);
+  `finish()` sends `disconnect` and ends the session; `processEnded(status, timedOut)` says the process ended: a program that
+  already ended (`exited`) leaves the session as it was, any other end is `DebugPhase.failed` with the first line the process
+  wrote to its standard error, else "The program ended unexpectedly (status N)" or "The program ran out of time". `phase`
+  is one of `DebugPhase.idle`, `starting`, `paused`, `running`, `exited` and `failed`; `reason` is the state in words
+  ("Stopped at the start of the program", "Stopped at a breakpoint", "Stopped after a step", "The program ended with code
+  11"); `exitCode` is the program's.
+- `StateReader` reads a snapshot (`load(text)`, `valid()`, `stoppedTask()`, `frames()`, `topFrame()`, `topLine()`,
+  `topFunction()`, `heapBlocks()`, `noOwner()` and short forms of the document's calls).
+- `describe_inspector(snapshot, status, failed, controls, selected, areaWidth) -> String` writes the inspector as a display
+  description of the vocabulary of `describe` above (one JSON object with `displayVersion`, `entered` `""`, `width`, `height`
+  and `root`; every node has `type`, `id`, `x`, `y`, `width`, `height`, `color`, `text` and `children` in this order; the
+  colors are the tokens of the outline display, never a color value), so the editor draws it with the same painter. At the top
+  are the controls (`controls` is a `ControlState` of four bools: `run` shows Run alone, else `continueRun`, `step` and
+  `stop` enable Continue, Step and Stop, and the ones that cannot be used are muted with no id; Boxes goes back to the box
+  view) and the `status` line (`failed` draws it as an error). Below are the tree on the left (300 units wide) and the
+  selected item on the right. The tree is **Call stack** (a row per frame of the stopped task, innermost first, `/main
+  line 21`), **Objects** (namespace, then struct with its count, then its objects: the struct locals of the stopped
+  task's frames, and heap blocks the typed walk reached that are typed as a struct; library structs (`/std/...`) and
+  template instances are left out; a struct with more than 20 objects shows 5 and "N more") and **No owner** (the size of
+  the live blocks no one owns, when there are some). A clickable row is a box with the id `dbg-sel:<key>`: `f:<n>` (frame
+  `n`), `o:<n>:<local>` (a struct local of frame `n`), `h:<address>` (a heap block), `s:<type>` (a struct) and `n` (No
+  owner); the controls have the ids `dbg-run`, `dbg-continue`, `dbg-step`, `dbg-stop` and `dbg-close`. The selected row is
+  drawn with the `header` color. The right side shows, for a frame, its named locals (the temporaries `slotN` are left out),
+  for an object its type and its fields value first (a nested struct is a heading with its fields indented), for a heap
+  object its size, its retained bytes and where it was made (its fields are not read yet), for a struct a table with a row
+  per object (the first 200) and a column per leaf field of the first struct local (the first 6), and for No owner the
+  blocks with their sizes and allocation sites. The same snapshot, selection and width always give the same bytes.
+
+The editor adds Run > Inspect Program (the project's entry under `primevm --debug-dap`, in a process of its own; only for
+an opened project), Continue, Step and Stop Debugging, with the controls of the description as the same actions. A crash
+or a hang of the program ends or holds only the session; the editor goes on.
+
 ### Paths (`/std/path`)
 
 `import /std/path/*` provides textual path functions for POSIX paths: the separator is `/`, and a path that starts with

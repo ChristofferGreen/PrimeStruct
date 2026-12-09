@@ -11,6 +11,7 @@ add_executable(PrimeStruct_native_ui_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_folder.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_outline.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_boxview.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_inspector.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_display.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_process.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_widgets.cpp
@@ -177,6 +178,17 @@ add_test(
   NAME PrimeStruct_native_ui_editor_boxview
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_editor_boxview
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# The VM inspector of development mode (TODO-6340): Run > Inspect Program runs the project under `primevm --debug-dap`, the
+# stopped program's state is drawn in the development area, Step and Continue go on, a crash ends only the session; the
+# scripted process answers are real transcripts, each case also run by the compiled editors.
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.editor_inspector"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_editor_inspector
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_editor_inspector
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
 # The display calls of the UI ABI (boxes, labels, badges, the click event, go to line) on the headless backend.
 primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>

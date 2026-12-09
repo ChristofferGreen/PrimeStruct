@@ -14,6 +14,7 @@ add_executable(PrimeStruct_cpp_host_call_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_outline_display.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_outline_changes.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_outline_metadata.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_inspector.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_path.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_file_listing.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_embed_file.cpp
@@ -370,6 +371,17 @@ add_test(
   NAME PrimeStruct_outline_metadata_vm
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_outline_metadata_vm
+                     PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
+
+# /std/inspector: the debug-session client and the description of a stopped program (tests/unit/backend_host/test_inspector.cpp).
+# The cases run a program on primevm over the recorded frames and snapshots of tests/fixtures/; no window is opened.
+primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+          "--test-suite=primestruct.backend.inspector"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_inspector_vm
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_inspector_vm
                      PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
 
 # /std/file/listing: listDirectory over a fixture directory (tests/unit/backend_host/test_file_listing.cpp). The VM

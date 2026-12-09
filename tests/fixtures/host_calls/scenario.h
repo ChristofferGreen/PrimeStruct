@@ -11,7 +11,7 @@
 // `down:H:B:X:Y:M:C`, `up:H:B:X:Y:M:C`, `keydown:H:K:M:R` and `keyup:H:K:M`. `frame` places the first frame
 // (headless::pushFirstFrame). Folder trees: `treefile:H:path` (the user chooses a file in tree H), `treeopen:H:path` and
 // `treeclose:H:path`, and the disk changing while the scenario runs: `diskwrite:path:text`, `diskremove:path` and
-// `diskfolder:path` (paths without ':'). Processes: `procanswer:A:S:F:OUT:ERR` scripts the next process start (headless::pushProcessAnswer).
+// `diskfolder:path` (paths without ':'). Processes: `procanswer:A:S:F:OUT:ERR[:P:OUT]...` scripts the next process start (headless::pushProcessAnswer; each `P:OUT` is a later piece).
 #pragma once
 
 #include "primec/ui/NativeUiHeadless.h"
@@ -115,7 +115,9 @@ inline void applyHeadlessScenario(std::string_view scenario) {
         }
         from = colon + 1;
       }
-      fields.resize(5);
+      if (fields.size() < 5) {
+        fields.resize(5);
+      }
       headless::ProcessAnswer answer;
       answer.after = std::atoi(fields[0].c_str());
       answer.status = std::atoi(fields[1].c_str());
@@ -123,6 +125,11 @@ inline void applyHeadlessScenario(std::string_view scenario) {
       answer.hangs = (std::atoi(fields[2].c_str()) & 2) != 0;
       answer.output = decodeScenarioText(fields[3]);
       answer.errors = decodeScenarioText(fields[4]);
+      // More stdout pieces: `:POSITION:TEXT` pairs after the errors.
+      for (size_t at = 5; at + 1 < fields.size(); at += 2) {
+        answer.later.emplace_back(std::atoi(fields[at].c_str()),
+                                  decodeScenarioText(fields[at + 1]));
+      }
       headless::pushProcessAnswer(std::move(answer));
     } else if (key == "treefile" || key == "treeopen" || key == "treeclose") {
       const size_t second = rest.find(':');

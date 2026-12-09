@@ -1,0 +1,4 @@
+{"seq":208,"type":"response","request_seq":139,"success":true,"command":"continue","body":{"allThreadsContinued":true}}
+{"seq":209,"type":"event","event":"exited","body":{"exitCode":11}}
+{"seq":210,"type":"event","event":"terminated","body":{}}
+{"seq":211,"type":"response","request_seq":140,"success":true,"command":"primestruct/snapshot","body":{"version":1,"state":"Exited","stopped_task":1,"tasks":[{"id":1,"name":"main","frames":[]}],"heap":{"blocks":[],"free_runs":[],"no_owner":{"count":0,"size_bytes":0,"blocks":[]}}}}

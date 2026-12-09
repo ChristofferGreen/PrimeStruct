@@ -1,0 +1,378 @@
+// /std/inspector, the client of a debug session (docs/VmInspectorPlan.md section 4; the Debug Adapter Protocol that
+// `primevm --debug-dap` speaks on stdio, docs/spec/integration-and-tooling.md). `DebugClient` is a state machine that
+// does no I/O: the editor starts the program with `App.startProcess`, writes `takeOutput()` to the process, and gives
+// every piece of its standard output to `feed`. The client asks for the typed state (`primestruct/snapshot`) at each
+// stop and keeps the last one, steps to the next source line, and reports the end of the program in words. Nothing in
+// it blocks, and a program that crashes only changes its `phase`.
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace inspector {
+
+  // Where a session is.
+  [public struct]
+  DebugPhase() {
+    // No session.
+    [public static i32] idle{0}
+    // The adapter was asked to launch the program; no stop has arrived yet.
+    [public static i32] starting{1}
+    // Stopped: `DebugClient.snapshot` is the state, once it has arrived.
+    [public static i32] paused{2}
+    // Running to the next stop.
+    [public static i32] running{3}
+    // The program ended; its state is the last snapshot.
+    [public static i32] exited{4}
+    // The adapter or the program could not be started, or went away without ending the program.
+    [public static i32] failed{5}
+  }
+
+  [public struct]
+  DebugClient() {
+    [public i32 mut] phase{0}
+    // The state of the session in words: why the program stopped, that it ended and with what code, or what went wrong.
+    [public String mut] reason{String{}}
+    // The typed state at the last stop that is settled (a step to the next line does not publish the stops between), and
+    // how many such stops there were, so a window knows when to draw again.
+    [public String mut] snapshot{String{}}
+    [public i32 mut] stops{0}
+    [public i32 mut] exitCode{0}
+    // The line breakpoints of one source file, as the adapter takes them (a file name or path, and lines from 1).
+    [public String mut] source{String{}}
+    [public vector<i32> mut] lines{vector<i32>{}}
+    // What the adapter wrote to its standard error, for the words of a failure.
+    [public String mut] errors{String{}}
+    [String mut] pending{String{}}
+    [String mut] outbox{String{}}
+    [i32 mut] nextSeq{1}
+    // Whether a source-line step is in progress: the function and line it started at and how many VM steps it may still
+    // take.
+    [bool mut] stepping{false}
+    [i32 mut] stepFunction{-1}
+    [i32 mut] stepLine{0}
+    [i32 mut] stepBudget{0}
+
+    // ---- requests ----
+
+    // Queues a request with the JSON object `arguments`.
+    [mut effects(heap_alloc)]
+    request([StringView] command, [StringView] arguments) {
+      [Writer mut] body{Writer{}}
+      body.beginObject()
+      body.key("seq")
+      body.i64Value(convert<i64>(this.nextSeq))
+      body.key("type")
+      body.stringValue("request")
+      body.key("command")
+      body.stringValue(command)
+      body.key("arguments")
+      body.rawValue(arguments)
+      body.endObject()
+      this.nextSeq = this.nextSeq + 1
+      this.outbox.append("Content-Length: ")
+      this.outbox.appendI64(convert<i64>(body.out.count()))
+      this.outbox.append("\r\n\r\n")
+      this.outbox.appendString(body.out)
+    }
+
+    // Starts the session: the adapter is asked to launch the program and stops at its entry.
+    [mut effects(heap_alloc)]
+    begin() {
+      this.phase = DebugPhase.starting
+      this.reason = stringFrom("Starting the program")
+      this.snapshot = String{}
+      this.stops = this.stops + 1
+      this.pending = String{}
+      this.errors = String{}
+      this.request("initialize", "{\"adapterID\":\"primestruct\",\"linesStartAt1\":true}")
+      this.request("launch", "{}")
+    }
+
+    // The requests queued since the last call, as the bytes to write to the adapter's standard input.
+    [mut effects(heap_alloc), String]
+    takeOutput() {
+      [String] text{this.outbox}
+      this.outbox = String{}
+      return(text)
+    }
+
+    // The breakpoint arguments of `setBreakpoints`.
+    [String effects(heap_alloc)]
+    breakpointArguments() {
+      [Writer mut] arguments{Writer{}}
+      arguments.beginObject()
+      arguments.key("source")
+      arguments.beginObject()
+      arguments.key("path")
+      arguments.stringValue(this.source.view())
+      arguments.endObject()
+      arguments.key("breakpoints")
+      arguments.beginArray()
+      for([i32 mut] at{0}; at < this.lines.count(); ++at) {
+        arguments.beginObject()
+        arguments.key("line")
+        arguments.i64Value(convert<i64>(this.lines[at]))
+        arguments.endObject()
+      }
+      arguments.endArray()
+      arguments.endObject()
+      return(arguments.out)
+    }
+
+    // Replaces the line breakpoints with `lines` of `file`; a running session takes them at once.
+    [mut effects(heap_alloc)]
+    setBreakpoints([StringView] file, [vector<i32> copy] wanted) {
+      this.source = String{}
+      appendView(this.source, file)
+      this.lines = wanted
+      if(this.phase == DebugPhase.paused || this.phase == DebugPhase.starting) {
+        this.request("setBreakpoints", this.breakpointArguments().view())
+      }
+    }
+
+    // Resumes to the next breakpoint or the end of the program.
+    [mut effects(heap_alloc)]
+    resume() {
+      if(this.phase != DebugPhase.paused) {
+        return()
+      }
+      this.stepping = false
+      this.phase = DebugPhase.running
+      this.reason = stringFrom("Running")
+      this.request("continue", "{\"threadId\":1}")
+    }
+
+    // Steps to the next source line (into a call): VM steps, until the line or the function changes or `limit` steps went.
+    [mut effects(heap_alloc)]
+    stepLine() {
+      if(this.phase != DebugPhase.paused) {
+        return()
+      }
+      [StateReader mut] reader{StateReader{}}
+      reader.load(this.snapshot.view())
+      this.stepFunction = -1
+      this.stepLine = 0
+      if(reader.valid()) {
+        this.stepFunction = reader.topFunction()
+        this.stepLine = reader.topLine()
+      }
+      this.stepping = true
+      this.stepBudget = 400
+      this.phase = DebugPhase.running
+      this.reason = stringFrom("Stepping")
+      this.request("next", "{\"threadId\":1}")
+    }
+
+    // Ends the session: the adapter is asked to disconnect. The process is the caller's to stop.
+    [mut effects(heap_alloc)]
+    finish() {
+      if(this.phase == DebugPhase.paused || this.phase == DebugPhase.running || this.phase == DebugPhase.starting) {
+        this.request("disconnect", "{}")
+      }
+      this.phase = DebugPhase.idle
+      this.stepping = false
+      this.reason = String{}
+    }
+
+    // ---- what the adapter writes ----
+
+    // Takes a piece of the adapter's standard output (a frame can arrive in parts, and several in one piece).
+    [mut effects(heap_alloc)]
+    feed([StringView] piece) {
+      appendView(this.pending, piece)
+      [bool mut] more{true}
+      while(more) {
+        more = this.takeFrame()
+      }
+    }
+
+    // Takes a piece of the adapter's standard error: the words of a failure when it never speaks.
+    [mut effects(heap_alloc)]
+    feedErrors([StringView] piece) {
+      if(this.errors.count() < 4000) {
+        appendView(this.errors, piece)
+      }
+    }
+
+    // Handles one whole frame at the start of `pending` and drops it; false when there is none yet. Bytes before a frame
+    // (a program that printed to the same stream) are skipped.
+    [mut effects(heap_alloc), bool]
+    takeFrame() {
+      [String] held{this.pending}
+      [StringView] text{held.view()}
+      [i32] marker{text.indexOf(textOf("Content-Length:"))}
+      if(marker < 0) {
+        if(text.count() > 15) {
+          this.pending = text.slice(text.count() - 15, text.count()).toOwned()
+        }
+        return(false)
+      }
+      [i32] headerEnd{text.indexOfFrom(textOf("\r\n\r\n"), marker)}
+      if(headerEnd < 0) {
+        return(false)
+      }
+      [i32 mut] length{0}
+      if(!text.slice(marker + 15, headerEnd).trim().parseI32Into(length) || length < 0) {
+        this.pending = text.slice(marker + 15, text.count()).toOwned()
+        return(true)
+      }
+      [i32] start{headerEnd + 4}
+      if(text.count() < start + length) {
+        return(false)
+      }
+      this.handle(text.slice(start, start + length))
+      this.pending = text.slice(start + length, text.count()).toOwned()
+      return(true)
+    }
+
+    [mut effects(heap_alloc)]
+    handle([StringView] body) {
+      [Document] message{parse(body)}
+      if(!message.parsed()) {
+        return()
+      }
+      [i32] root{message.root()}
+      [StringView] type{message.text(message.get(root, "type"))}
+      if(type.equalsText("event")) {
+        this.onEvent(message, root)
+      }
+      if(type.equalsText("response")) {
+        this.onResponse(message, root, body)
+      }
+    }
+
+    [mut effects(heap_alloc)]
+    onEvent([Document] message, [i32] root) {
+      [StringView] name{message.text(message.get(root, "event"))}
+      [i32] detail{message.get(root, "body")}
+      if(name.equalsText("initialized")) {
+        if(this.lines.count() > 0) {
+          this.request("setBreakpoints", this.breakpointArguments().view())
+        }
+        this.request("configurationDone", "{}")
+        return()
+      }
+      if(name.equalsText("stopped")) {
+        this.phase = DebugPhase.paused
+        if(!message.text(message.get(detail, "reason")).equalsText("step")) {
+          this.stepping = false
+        }
+        this.reason = stop_words(message.text(message.get(detail, "reason")), message.text(message.get(detail, "text")))
+        this.request("primestruct/snapshot", "{}")
+        return()
+      }
+      if(name.equalsText("exited")) {
+        this.exitCode = message.asI32Or(message.get(detail, "exitCode"), 0)
+        this.stepping = false
+        this.phase = DebugPhase.exited
+        this.reason = String{}
+        this.reason.append("The program ended with code ")
+        this.reason.appendI64(convert<i64>(this.exitCode))
+      }
+    }
+
+    [mut effects(heap_alloc)]
+    onResponse([Document] message, [i32] root, [StringView] body) {
+      [StringView] command{message.text(message.get(root, "command"))}
+      if(!message.boolValue(message.get(root, "success"))) {
+        if(command.equalsText("launch") || command.equalsText("initialize")) {
+          this.phase = DebugPhase.failed
+          this.reason = String{}
+          appendView(this.reason, message.text(message.get(root, "message")))
+        }
+        return()
+      }
+      if(!command.equalsText("primestruct/snapshot") || this.phase == DebugPhase.exited) {
+        return()
+      }
+      [i32] at{body.indexOf(textOf(",\"body\":"))}
+      if(at < 0) {
+        return()
+      }
+      [StringView] state{body.slice(at + 8, body.count() - 1)}
+      if(this.stepping && this.phase == DebugPhase.paused && this.keepStepping(state)) {
+        return()
+      }
+      this.stepping = false
+      this.snapshot = state.toOwned()
+      this.stops = this.stops + 1
+    }
+
+    // Whether the step that has just stopped should go on: the position has not left the line it started at. When it
+    // should, the next step is queued.
+    [mut effects(heap_alloc), bool]
+    keepStepping([StringView] state) {
+      [StateReader mut] reader{StateReader{}}
+      reader.load(state)
+      if(!reader.valid() || this.stepLine <= 0 || this.stepBudget <= 0 || reader.topLine() != this.stepLine ||
+         reader.topFunction() != this.stepFunction) {
+        return(false)
+      }
+      this.stepBudget = this.stepBudget - 1
+      this.phase = DebugPhase.running
+      this.request("next", "{\"threadId\":1}")
+      return(true)
+    }
+
+    // The adapter's process ended (`exit` event of the process): a program that already ended ends the session quietly, any
+    // other end is a failure, in the words the adapter left on its standard error.
+    [mut effects(heap_alloc)]
+    processEnded([i32] status, [bool] timedOut) {
+      if(this.phase == DebugPhase.idle || this.phase == DebugPhase.exited) {
+        return()
+      }
+      this.phase = DebugPhase.failed
+      this.stepping = false
+      this.reason = String{}
+      [StringView mut] words{this.errors.view().trim()}
+      [i32] lineEnd{words.indexOfByte(10u8)}
+      if(timedOut) {
+        this.reason.append("The program ran out of time")
+      } else {
+        if(words.empty()) {
+          this.reason.append("The program ended unexpectedly (status ")
+          this.reason.appendI64(convert<i64>(status))
+          this.reason.append(")")
+        } else {
+          if(lineEnd >= 0) {
+            words = words.slice(0, lineEnd)
+          }
+          appendView(this.reason, words)
+        }
+      }
+    }
+  }
+
+  // The words for a `stopped` event: its reason, and for an exception the adapter's text.
+  [String effects(heap_alloc)]
+  stop_words([StringView] reason, [StringView] text) {
+    [String mut] words{String{}}
+    if(reason.equalsText("entry")) {
+      words.append("Stopped at the start of the program")
+      return(words)
+    }
+    if(reason.equalsText("breakpoint")) {
+      words.append("Stopped at a breakpoint")
+      return(words)
+    }
+    if(reason.equalsText("step")) {
+      words.append("Stopped after a step")
+      return(words)
+    }
+    if(reason.equalsText("exception")) {
+      words.append("The program failed")
+      if(!text.empty()) {
+        words.append(": ")
+        appendView(words, text)
+      }
+      return(words)
+    }
+    words.append("Stopped (")
+    appendView(words, reason)
+    words.append(")")
+    return(words)
+  }
+}
+}

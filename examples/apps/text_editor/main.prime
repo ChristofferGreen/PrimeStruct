@@ -1,4 +1,5 @@
 import /std/collections/*
+import /std/inspector/*
 import /std/json/*
 import /std/outline/*
 import /std/outline_metadata/*
@@ -34,7 +35,8 @@ import /std/ui/native/*
 // New 1000000, Open 1000001, Save 1000002, Save As 1000003, Close 1000004, Show Line Numbers 1000005, Settings
 // 1000006, Wrap Lines 1000007, Show Markdown Preview 1000008, `scroll` 1000009, `mode` 1000013, `format` 1000016,
 // `heading` 1000038, `table` 1000042, `align` 1000046, `tab` 1000049, Run 1000058, Stop 1000059, Show Output 1000060,
-// `scriptDone` 1000061, `recent` 1000062, Clear Menu 1000072, Open Folder 1000073, Reload 1000074.
+// `scriptDone` 1000061, `recent` 1000062, Clear Menu 1000072, Open Folder 1000073, Reload 1000074, Inspect Program 1000075,
+// Continue 1000076, Step 1000077, Stop Debugging 1000078.
 // Reload: File > Reload reads the file of the current tab again from disk and shows it (text, colours, preview, and no
 // "changed on disk" mark). A tab with unsaved edits first asks whether to discard them (Reload or Cancel); the item is
 // greyed for a tab with no file, and a file that cannot be read leaves the tab as it was.
@@ -80,6 +82,10 @@ EditorCommands() {
   [public Command] recentClear{Command{}}
   [public Command] openFolder{Command{}}
   [public Command] reload{Command{}}
+  [public Command] inspect{Command{}}
+  [public Command] debugContinue{Command{}}
+  [public Command] debugStep{Command{}}
+  [public Command] debugStop{Command{}}
 }
 
 // 0 = Save, 1 = Don't Save, 2 = Cancel.
@@ -1169,6 +1175,14 @@ Editor() {
   // The width of its area that `boxWindows[i]` drew for: the window draws again when the user changes the area's width
   // (a drag of the sidebar divider), the display reports it once per run-loop turn at most.
   [public vector<i32> mut] boxWidths{vector<i32>()}
+  // The VM inspector (docs/VmInspectorPlan.md), part of development mode: Run > Inspect Program runs the project's entry under
+  // `primevm --debug-dap` in a process of its own (`debugProcess`), `debug` is the client that speaks the protocol, and
+  // while `inspecting` the development area shows the stopped program's state in place of the box view. A crash of the
+  // program ends only the session. `inspectorSelected` is the key of the item chosen in the tree.
+  [public DebugClient mut] debug{DebugClient{}}
+  [public Process mut] debugProcess{Process{}}
+  [public bool mut] inspecting{false}
+  [public String mut] inspectorSelected{String{}}
 
   // The state of the outline run as the view shows it: the results so far, whether a run goes, whether the last failed.
   [i32 effects(none)]
@@ -1451,7 +1465,11 @@ Editor() {
         if(shown.started()) {
           [i32] areaWidth{shown.areaWidth()}
           if(slot < 0 || this.boxVersions[slot] != this.boxVersion || this.boxWidths[slot] != areaWidth) {
-            this.drawBoxView(shown)
+            if(this.inspecting) {
+              this.drawInspector(shown)
+            } else {
+              this.drawBoxView(shown)
+            }
             if(slot < 0) {
               this.boxWindows.push(each.handle)
               this.boxVersions.push(this.boxVersion)
@@ -1467,11 +1485,178 @@ Editor() {
     }
   }
 
+  // The state of the debug session in words, for the line under the controls.
+  [String effects(heap_alloc)]
+  inspectorStatus() {
+    [String mut] status{String{}}
+    if(this.debug.phase == DebugPhase.idle) {
+      status.append("No program is running. Run starts the project under the VM; it stops at the start.")
+      return(status)
+    }
+    status.appendString(this.debug.reason)
+    return(status)
+  }
+
+  // Draws the inspector in `shown`: the controls the session allows, the reason it is stopped, and the state of the
+  // stopped program (`describe_inspector`), painted with the box view's painter.
+  [mut effects(heap_alloc)]
+  drawInspector([Display] shown) {
+    [bool] cleared{shown.clear()}
+    [i32] phase{this.debug.phase}
+    [ControlState mut] controls{ControlState{}}
+    controls.run = phase == DebugPhase.idle || phase == DebugPhase.exited || phase == DebugPhase.failed
+    controls.continueRun = phase == DebugPhase.paused
+    controls.step = phase == DebugPhase.paused
+    controls.stop = phase == DebugPhase.starting || phase == DebugPhase.paused || phase == DebugPhase.running
+    [String] status{this.inspectorStatus()}
+    [String] description{describe_inspector(this.debug.snapshot.view(), status.view(), phase == DebugPhase.failed, controls,
+                                            this.inspectorSelected.view(), box_view_width(shown.areaWidth()))}
+    [BoxPainter mut] painter{BoxPainter{}}
+    painter.display = shown
+    painter.offsetY = 0
+    painter.description = parse(description.view())
+    [i32] root{painter.top()}
+    painter.paint(root, 0u64, 0)
+    [bool] sized{shown.setSize(painter.number(root, "width"), painter.number(root, "height"))}
+  }
+
+  // Ends the session: the adapter is asked to disconnect, then its process is stopped.
+  [mut effects(heap_alloc)]
+  stopDebug() {
+    if(this.debugProcess.started()) {
+      this.debug.finish()
+      [String] farewell{this.debug.takeOutput()}
+      if(farewell.count() > 0) {
+        [bool] written{ps_ui_process_write(this.debugProcess.handle, farewell)}
+      }
+      [bool] stopped{this.debugProcess.stop()}
+      this.debugProcess = Process{}
+    }
+    this.debug = DebugClient{}
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  // Run > Inspect Program: runs the project's entry under `primevm --debug-dap` (the program stops at its start) and
+  // shows the inspector. Only a PrimeStruct project (development mode) with an entry file has a program to inspect;
+  // while a session goes the command only brings the inspector back.
+  [mut effects(heap_alloc)]
+  startDebug() {
+    this.commanded = true
+    if(!this.developmentMode) {
+      return()
+    }
+    if(this.debugProcess.started() && !this.inspecting) {
+      this.inspecting = true
+      this.boxVersion = this.boxVersion + 1
+      return()
+    }
+    [String] chosen{this.app.projectEntry(this.projectFolder)}
+    if(chosen.count() == 0) {
+      return()
+    }
+    this.stopDebug()
+    [String mut] arguments{String{}}
+    arguments.appendString(this.projectFolder)
+    arguments.append("/")
+    arguments.appendString(chosen)
+    arguments.append("\n--import-path\n")
+    arguments.appendString(this.projectFolder)
+    arguments.append("\n--debug-dap")
+    this.debugProcess = this.app.startProcess(stringFrom("primevm"), arguments, this.projectFolder, 0)
+    this.inspecting = true
+    this.inspectorSelected = String{}
+    if(this.debugProcess.started()) {
+      this.debug.begin()
+      [bool] sent{ps_ui_process_write(this.debugProcess.handle, this.debug.takeOutput())}
+    } else {
+      this.debug.phase = DebugPhase.failed
+      this.debug.reason = stringFrom("The VM (primevm) could not be started.")
+    }
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  // Writes what the client queued to the adapter.
+  [mut effects(heap_alloc)]
+  sendDebugRequests() {
+    [String] queued{this.debug.takeOutput()}
+    if(queued.count() > 0 && this.debugProcess.started()) {
+      [bool] sent{ps_ui_process_write(this.debugProcess.handle, queued)}
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  debugContinue() {
+    this.commanded = true
+    this.debug.resume()
+    this.sendDebugRequests()
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  [mut effects(heap_alloc)]
+  debugStep() {
+    this.commanded = true
+    this.debug.stepLine()
+    this.sendDebugRequests()
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  // The output or end of the adapter's process: the client reads it, answers what it needs (the state at each stop),
+  // and the inspector draws again. The end of the process, a crash included, only ends the session.
+  [mut effects(heap_alloc)]
+  debugEvent([ProcessEvent] event) {
+    if(event.kind == ProcessEventKind.output) {
+      if(event.stream == ProcessStream.standardOutput) {
+        this.debug.feed(event.text.view())
+      } else {
+        this.debug.feedErrors(event.text.view())
+      }
+      this.sendDebugRequests()
+    } else {
+      this.debug.processEnded(event.status, event.timedOut)
+      this.debugProcess = Process{}
+    }
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  // A click on a control or an item of the inspector (the ids `describe_inspector` gives).
+  [mut effects(heap_alloc)]
+  inspectorClicked([String] id) {
+    if(id.equalsText("dbg-run")) {
+      this.startDebug()
+      return()
+    }
+    if(id.equalsText("dbg-continue")) {
+      this.debugContinue()
+      return()
+    }
+    if(id.equalsText("dbg-step")) {
+      this.debugStep()
+      return()
+    }
+    if(id.equalsText("dbg-stop")) {
+      this.stopDebug()
+      return()
+    }
+    if(id.equalsText("dbg-close")) {
+      this.inspecting = false
+      this.boxVersion = this.boxVersion + 1
+      return()
+    }
+    if(id.view().startsWith(textOf("dbg-sel:"))) {
+      this.inspectorSelected = id.substr(8, id.count())
+      this.boxVersion = this.boxVersion + 1
+    }
+  }
+
   // The user clicked the box `id` of the box view: the row at the top goes up one box, a box that holds others is entered,
   // a leaf opens its source file at its line.
   [mut effects(heap_alloc)]
   boxClicked([String] id) {
     if(!this.developmentMode) {
+      return()
+    }
+    if(id.view().startsWith(textOf("dbg-"))) {
+      this.inspectorClicked(id)
       return()
     }
     if(id.equalsText("..")) {
@@ -1630,6 +1815,7 @@ Editor() {
       [bool] remembered{save_session(this.app, document_window(this.app, this.settings.window))}
     }
     if(this.quitRequested) {
+      this.stopDebug()
       this.closeAll()
     }
     this.commanded = false
@@ -1680,6 +1866,8 @@ Editor() {
       this.folderWatch = this.app.watchFolder(path)
       this.folderShown = true
       this.developmentMode = is_project_folder(this.app, path)
+      this.stopDebug()
+      this.inspecting = false
       if(this.developmentMode) {
         if(!same_text(this.projectFolder, path)) {
           this.outline.forget()
@@ -1724,9 +1912,13 @@ Editor() {
     }
   }
 
-  // The output or end of a process: the outline run is the only one the editor starts.
+  // The output or end of a process the editor started: the debug session, then the runs that rebuild the outline.
   [mut effects(heap_alloc)]
   processEvent([ProcessEvent] event) {
+    if(this.debugProcess.started() && event.process == this.debugProcess.handle) {
+      this.debugEvent(event)
+      return()
+    }
     [i32] before{this.outline.runs}
     [bool mut] mine{this.outline.take(event)}
     if(mine) {
@@ -2129,6 +2321,15 @@ main([array<string>] args) {
   commands.reload = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
     [bool] reloaded{editor.reloadDocument()}
   })
+  commands.inspect = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.startDebug() })
+  commands.debugContinue = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.debugContinue()
+  })
+  commands.debugStep = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.debugStep() })
+  commands.debugStop = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.commanded = true
+    editor.stopDebug()
+  })
 
   // The settings window is built when it is first opened, so its controls are found in the editor.
   handlers.onCheckBoxChangeOf([]([Reference<Editor>] editor) { return(editor.settings.restore) },
@@ -2256,6 +2457,12 @@ main([array<string>] args) {
   runMenu.commandItem("Stop", "cmd+.", commands.stop)
   runMenu.separator()
   runMenu.commandItem("Show Output", "cmd+alt+o", commands.output)
+  // The VM inspector shares the Run menu: a menu of its own would take a handle before the first window.
+  runMenu.separator()
+  runMenu.commandItem("Inspect Program", "cmd+shift+d", commands.inspect)
+  runMenu.commandItem("Continue", "cmd+shift+g", commands.debugContinue)
+  runMenu.commandItem("Step", "cmd+shift+j", commands.debugStep)
+  runMenu.commandItem("Stop Debugging", "cmd+shift+k", commands.debugStop)
   runMenu.addToBar()
 
   [Menu] viewMenu{app.menu("View")}

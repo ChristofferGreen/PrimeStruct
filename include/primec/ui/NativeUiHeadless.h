@@ -78,6 +78,10 @@ struct ProcessAnswer {
   bool timedOut = false;
   bool hangs = false;
   int32_t after = 0;
+  // More pieces of standard output, each placed `first` actions from the front of the queue as it is when the process
+  // starts (like `after`; the exit event follows the last piece): the replies of a dialogue that answer what the program
+  // does in between, such as a debug session that stops again after a click (`:P:OUT` pairs after the errors of `procanswer` in pushedScenario).
+  std::vector<std::pair<int32_t, std::string>> later;
 };
 void pushProcessAnswer(ProcessAnswer answer);
 // The text the program wrote to a process's input so far, and whether it closed the input.

@@ -2753,6 +2753,7 @@ are left unarchived.
 | TODO-6337 | Box view v1 is drawn with native UI components in development mode | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6339 | The snapshot gives each heap block its owner and type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
+| TODO-6340 | The VM inspector v1 is part of development mode | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-6341 | File > Open Folder… shows the folder as a file tree beside the tabs | [undated.md](todo_archive/undated.md) | - |
 | TODO-6342 | The first launch of PrimeScroll after a long idle took about a minute | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6343 | `/std/net` accepts TLS connections through OpenSSL 3 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |

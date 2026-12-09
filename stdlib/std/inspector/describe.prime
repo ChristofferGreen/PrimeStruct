@@ -1,0 +1,722 @@
+// /std/inspector, the description of the inspector window (see state.prime): `describe_inspector` writes it as JSON of
+// the display vocabulary of `/std/outline` `describe`. Every node has the keys type, id, x, y, width, height, color,
+// text and children, in this order; the same snapshot, selection and width always give the same bytes. A clickable box
+// has an id: `dbg-run`, `dbg-continue`, `dbg-step`, `dbg-stop`, `dbg-close` for the controls and `dbg-sel:<key>` for an
+// item of the tree. The keys are `f:<n>` (frame n of the stopped task, 0 innermost), `o:<n>:<local>` (a struct local of
+// frame n), `h:<address>` (a heap block typed as a struct), `s:<type>` (a struct) and `n` (the blocks no one owns).
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace inspector {
+
+  // The controls that can be used now (`describe_inspector`): Run when no session goes, else Continue, Step and Stop.
+  [public struct]
+  ControlState() {
+    [public bool mut] run{false}
+    [public bool mut] continueRun{false}
+    [public bool mut] step{false}
+    [public bool mut] stop{false}
+  }
+
+  [i32 effects(none)]
+  larger([i32] a, [i32] b) {
+    if(a > b) {
+      return(a)
+    }
+    return(b)
+  }
+
+  // Writes one window. One value serves one description (`describe_inspector` makes it).
+  [public struct]
+  InspectorView() {
+    [public StateReader mut] state{StateReader{}}
+    [public Writer mut] out{Writer{}}
+    [public vector<ObjectRow> mut] objects{vector<ObjectRow>{}}
+    [public String mut] selected{String{}}
+    // The y of the next row of the tree and of the selected item's pane, and the x the pane starts at.
+    [public i32 mut] leftY{0}
+    [public i32 mut] rightY{0}
+    [public i32 mut] rightX{0}
+    [public i32 mut] width{640}
+
+    // ---- writing nodes ----
+
+    [mut effects(heap_alloc)]
+    openNode([StringView] type, [StringView] id, [i32] x, [i32] y, [i32] w, [i32] h, [StringView] color) {
+      this.out.beginObject()
+      this.out.key("type")
+      this.out.stringValue(type)
+      this.out.key("id")
+      if(id.empty()) {
+        this.out.nullValue()
+      } else {
+        this.out.stringValue(id)
+      }
+      this.out.key("x")
+      this.out.i64Value(convert<i64>(x))
+      this.out.key("y")
+      this.out.i64Value(convert<i64>(y))
+      this.out.key("width")
+      this.out.i64Value(convert<i64>(w))
+      this.out.key("height")
+      this.out.i64Value(convert<i64>(h))
+      this.out.key("color")
+      this.out.stringValue(color)
+    }
+
+    [mut effects(heap_alloc)]
+    openBox([StringView] id, [i32] x, [i32] y, [i32] w, [i32] h, [StringView] color) {
+      this.openNode("box", id, x, y, w, h, color)
+      this.out.key("text")
+      this.out.nullValue()
+      this.out.key("children")
+      this.out.beginArray()
+    }
+
+    [mut effects(heap_alloc)]
+    closeBox() {
+      this.out.endArray()
+      this.out.endObject()
+    }
+
+    // A text with no children; gives its width.
+    [mut effects(heap_alloc), i32]
+    text([i32] x, [i32] y, [StringView] color, [StringView] words) {
+      [i32] w{text_width(words)}
+      this.openNode("text", "", x, y, w, Layout.lineHeight, color)
+      this.out.key("text")
+      this.out.stringValue(words)
+      this.out.key("children")
+      this.out.beginArray()
+      this.out.endArray()
+      this.out.endObject()
+      return(w)
+    }
+
+    // ---- the controls and the status ----
+
+    // One button of the row at the top: a box with the id of its action when it is `enabled`, else a muted text. Gives
+    // the x of the next one.
+    [mut effects(heap_alloc), i32]
+    button([StringView] id, [StringView] label, [bool] enabled, [i32] x) {
+      [i32] w{text_width(label) + Layout.padding * 2}
+      if(enabled) {
+        this.openBox(id, x, Layout.padding, w, Layout.rowPitch + 4, "header")
+        [i32] drawn{this.text(x + Layout.padding, Layout.padding + 4, "link", label)}
+      } else {
+        this.openBox("", x, Layout.padding, w, Layout.rowPitch + 4, "background")
+        [i32] drawn{this.text(x + Layout.padding, Layout.padding + 4, "muted", label)}
+      }
+      this.closeBox()
+      return(x + w + Layout.padding)
+    }
+
+    [mut effects(heap_alloc)]
+    drawControls([ControlState] controls, [StringView] status, [bool] failed) {
+      [i32 mut] x{Layout.padding}
+      if(controls.run) {
+        x = this.button("dbg-run", "Run", true, x)
+      } else {
+        x = this.button("dbg-continue", "Continue", controls.continueRun, x)
+        x = this.button("dbg-step", "Step", controls.step, x)
+        x = this.button("dbg-stop", "Stop", controls.stop, x)
+      }
+      x = this.button("dbg-close", "Boxes", true, x + Layout.padding)
+      [StringView mut] tone{"text"}
+      if(failed) {
+        tone = "error"
+      }
+      [i32] wrote{this.text(Layout.padding, Layout.padding + Layout.rowPitch + 12, tone, status)}
+      this.leftY = Layout.padding + Layout.rowPitch + 12 + Layout.rowPitch + Layout.padding
+      this.rightY = this.leftY
+    }
+
+    // ---- the tree ----
+
+    // A row of the tree: a box that selects `key` (none for an empty key) holding the label, indented `level` steps, and
+    // `trailing` muted at the right end.
+    [mut effects(heap_alloc)]
+    treeRow([StringView] key, [i32] level, [StringView] label, [StringView] trailing, [StringView] tone) {
+      [String mut] id{String{}}
+      if(!key.empty()) {
+        id.append("dbg-sel:")
+        appendView(id, key)
+      }
+      [bool] chosen{!key.empty() && key.equals(this.selected.view())}
+      [StringView mut] fill{"background"}
+      if(chosen) {
+        fill = "header"
+      }
+      [i32] x{Layout.padding}
+      this.openBox(id.view(), x, this.leftY, Layout.treeWidth - x, Layout.rowPitch, fill)
+      [i32] inset{x + Layout.padding + level * Layout.indent}
+      [i32] drawn{this.text(inset, this.leftY + 2, tone, label)}
+      if(!trailing.empty()) {
+        [i32] edge{Layout.treeWidth - Layout.padding - text_width(trailing)}
+        [i32] shown{this.text(larger(edge, inset + drawn + Layout.padding), this.leftY + 2, "muted", trailing)}
+      }
+      this.closeBox()
+      this.leftY = this.leftY + Layout.rowPitch
+    }
+
+    // The objects of the program that are alive: the struct locals of the stopped task's frames, then the heap blocks the
+    // typed walk reached that are typed as a struct.
+    [mut effects(heap_alloc)]
+    collectObjects() {
+      [i32 mut] frameIndex{0}
+      [i32 mut] frame{this.state.first(this.state.frames())}
+      while(frame >= 0) {
+        [i32 mut] local{this.state.first(this.state.get(frame, "locals"))}
+        while(local >= 0) {
+          if(this.state.isList(this.state.get(local, "fields")) && !is_library_type(this.state.str(local, "type"))) {
+            [ObjectRow mut] row{ObjectRow{}}
+            row.key.append("o:")
+            row.key.appendI64(convert<i64>(frameIndex))
+            row.key.append(":")
+            appendView(row.key, this.state.str(local, "name"))
+            appendView(row.label, this.state.str(local, "name"))
+            appendView(row.type, this.state.str(local, "type"))
+            row.node = local
+            this.objects.push(row)
+          }
+          local = this.state.next(local)
+        }
+        frame = this.state.next(frame)
+        frameIndex = frameIndex + 1
+      }
+      [i32 mut] block{this.state.first(this.state.heapBlocks())}
+      while(block >= 0 && this.objects.count() < 4000) {
+        [StringView] type{this.state.str(block, "type")}
+        [i32] owner{this.state.get(block, "owner")}
+        if(this.state.isMap(owner) && is_struct_type(type) && !is_library_type(type)) {
+          [ObjectRow mut] row{ObjectRow{}}
+          row.key.append("h:")
+          appendView(row.key, this.state.str(block, "address"))
+          appendView(row.label, this.state.str(owner, "path"))
+          appendView(row.type, type)
+          row.node = block
+          row.onHeap = true
+          this.objects.push(row)
+        }
+        block = this.state.next(block)
+      }
+    }
+
+    // The words of a frame's row: its function and line.
+    [String effects(heap_alloc)]
+    frameLabel([i32] frame) {
+      [String mut] label{String{}}
+      appendView(label, this.state.str(frame, "function"))
+      [i32] line{this.state.i32Of(frame, "line", 0)}
+      if(line > 0) {
+        label.append(" line ")
+        label.appendI64(convert<i64>(line))
+      }
+      return(label)
+    }
+
+    [mut effects(heap_alloc)]
+    drawFrames() {
+      this.treeRow("", 0, "Call stack", "", "title")
+      [i32 mut] index{0}
+      [i32 mut] frame{this.state.first(this.state.frames())}
+      while(frame >= 0) {
+        [String mut] key{String{}}
+        key.append("f:")
+        key.appendI64(convert<i64>(index))
+        this.treeRow(key.view(), 1, this.frameLabel(frame).view(), "", "text")
+        frame = this.state.next(frame)
+        index = index + 1
+      }
+    }
+
+    // Whether `names` holds `name`.
+    [bool effects(none)]
+    seen([vector<String>] names, [StringView] name) {
+      for([i32 mut] at{0}; at < names.count(); ++at) {
+        if(names[at].view().equals(name)) {
+          return(true)
+        }
+      }
+      return(false)
+    }
+
+    [i32 effects(none)]
+    countOfType([StringView] type) {
+      [i32 mut] counted{0}
+      for([i32 mut] at{0}; at < this.objects.count(); ++at) {
+        if(this.objects[at].type.view().equals(type)) {
+          counted = counted + 1
+        }
+      }
+      return(counted)
+    }
+
+    // One struct: its row with the count, then its objects (the first few of a large group).
+    [mut effects(heap_alloc)]
+    drawStruct([StringView] type) {
+      [i32] total{this.countOfType(type)}
+      [String mut] key{String{}}
+      key.append("s:")
+      appendView(key, type)
+      [String mut] counted{String{}}
+      counted.appendI64(convert<i64>(total))
+      this.treeRow(key.view(), 2, type_name(type), counted.view(), "title")
+      [i32 mut] shown{0}
+      for([i32 mut] at{0}; at < this.objects.count(); ++at) {
+        if(this.objects[at].type.view().equals(type) && (total <= Layout.groupLimit || shown < Layout.groupShown)) {
+          this.treeRow(this.objects[at].key.view(), 3, this.objects[at].label.view(), "", "text")
+          shown = shown + 1
+        }
+      }
+      if(shown < total) {
+        [String mut] more{String{}}
+        more.appendI64(convert<i64>(total - shown))
+        more.append(" more")
+        this.treeRow("", 3, more.view(), "", "muted")
+      }
+    }
+
+    [mut effects(heap_alloc)]
+    drawObjects() {
+      if(this.objects.count() == 0) {
+        return()
+      }
+      [String mut] total{String{}}
+      total.appendI64(convert<i64>(this.objects.count()))
+      this.treeRow("", 0, "Objects", total.view(), "title")
+      [vector<String> mut] spaces{vector<String>{}}
+      for([i32 mut] at{0}; at < this.objects.count(); ++at) {
+        [StringView] space{type_namespace(this.objects[at].type.view())}
+        if(!this.seen(spaces, space)) {
+          spaces.push(owned_view(space))
+        }
+      }
+      for([i32 mut] each{0}; each < spaces.count(); ++each) {
+        this.treeRow("", 1, spaces[each].view(), "", "muted")
+        [vector<String> mut] types{vector<String>{}}
+        for([i32 mut] at{0}; at < this.objects.count(); ++at) {
+          [StringView] type{this.objects[at].type.view()}
+          if(type_namespace(type).equals(spaces[each].view()) && !this.seen(types, type)) {
+            types.push(owned_view(type))
+          }
+        }
+        for([i32 mut] typed{0}; typed < types.count(); ++typed) {
+          this.drawStruct(types[typed].view())
+        }
+      }
+    }
+
+    [mut effects(heap_alloc)]
+    drawNoOwner() {
+      [i32] group{this.state.noOwner()}
+      [i32] count{this.state.i32Of(group, "count", 0)}
+      if(count <= 0) {
+        return()
+      }
+      [String mut] label{String{}}
+      label.appendI64(convert<i64>(this.state.i64Of(group, "size_bytes", 0)))
+      label.append(" bytes")
+      this.treeRow("n", 0, "No owner", label.view(), "error")
+    }
+
+    // ---- the selected item ----
+
+    [mut effects(heap_alloc)]
+    paneText([i32] depth, [StringView] color, [StringView] words) {
+      [i32] drawn{this.text(this.rightX + depth * Layout.indent, this.rightY, color, words)}
+      this.rightY = this.rightY + Layout.rowPitch
+    }
+
+    // A row of a pane: the name, and its value in the second column.
+    [mut effects(heap_alloc)]
+    paneRow([i32] depth, [StringView] name, [StringView] value) {
+      [i32] drawn{this.text(this.rightX + depth * Layout.indent, this.rightY, "muted", name)}
+      [i32] valued{this.text(this.rightX + Layout.valueColumn, this.rightY, "text", value)}
+      this.rightY = this.rightY + Layout.rowPitch
+    }
+
+    // The fields of `node` (a local or a field that has `fields`), values first: a nested struct is a heading and its
+    // fields indented.
+    [mut effects(heap_alloc)]
+    drawFields([i32] node, [i32] depth) {
+      if(depth >= Layout.maxDepth) {
+        return()
+      }
+      [i32 mut] field{this.state.first(this.state.get(node, "fields"))}
+      while(field >= 0) {
+        [StringView] name{this.state.str(field, "name")}
+        if(this.state.isList(this.state.get(field, "fields"))) {
+          [i32] titled{this.text(this.rightX + depth * Layout.indent, this.rightY, "title", name)}
+          [i32] typed{this.text(this.rightX + depth * Layout.indent + titled + Layout.padding, this.rightY, "muted",
+                                this.state.str(field, "type"))}
+          this.rightY = this.rightY + Layout.rowPitch
+          this.drawFields(field, depth + 1)
+        } else {
+          this.paneRow(depth, name, this.state.str(field, "value"))
+        }
+        field = this.state.next(field)
+      }
+    }
+
+    // The place a heap block was made: `created by /main line 7`, or empty.
+    [String effects(heap_alloc)]
+    createdBy([i32] block) {
+      [String mut] words{String{}}
+      [i32] made{this.state.get(block, "created_by")}
+      if(!this.state.isMap(made)) {
+        return(words)
+      }
+      words.append("created by ")
+      appendView(words, this.state.str(made, "function"))
+      [i32] line{this.state.i32Of(made, "line", 0)}
+      if(line > 0) {
+        words.append(" line ")
+        words.appendI64(convert<i64>(line))
+      }
+      return(words)
+    }
+
+    [mut effects(heap_alloc)]
+    drawFrameDetail([i32] frame) {
+      this.paneText(0, "title", this.frameLabel(frame).view())
+      [i32 mut] local{this.state.first(this.state.get(frame, "locals"))}
+      [i32 mut] listed{0}
+      while(local >= 0) {
+        [StringView] name{this.state.str(local, "name")}
+        if(!is_temporary(name)) {
+          if(this.state.isList(this.state.get(local, "fields"))) {
+            [i32] titled{this.text(this.rightX, this.rightY, "title", name)}
+            [i32] typed{this.text(this.rightX + titled + Layout.padding, this.rightY, "muted",
+                                  this.state.str(local, "type"))}
+            this.rightY = this.rightY + Layout.rowPitch
+            this.drawFields(local, 1)
+          } else {
+            this.paneRow(0, name, this.state.str(local, "value"))
+          }
+          listed = listed + 1
+        }
+        local = this.state.next(local)
+      }
+      if(listed == 0) {
+        this.paneText(0, "muted", "This frame has no named locals.")
+      }
+    }
+
+    [mut effects(heap_alloc)]
+    drawObjectDetail([ObjectRow] row) {
+      this.paneText(0, "title", row.label.view())
+      [String mut] kind{String{}}
+      appendView(kind, row.type.view())
+      if(row.onHeap) {
+        kind.append(" on the heap")
+        this.paneText(0, "muted", kind.view())
+        [i32] block{row.node}
+        [String mut] size{String{}}
+        size.appendI64(this.state.i64Of(block, "elements", 0))
+        size.append(" elements, ")
+        size.appendI64(this.state.i64Of(block, "size_bytes", 0))
+        size.append(" bytes, ")
+        size.appendI64(this.state.i64Of(block, "retained_bytes", 0))
+        size.append(" bytes with what it owns")
+        this.paneText(0, "text", size.view())
+        [String] made{this.createdBy(block)}
+        if(!made.empty()) {
+          this.paneText(0, "muted", made.view())
+        }
+        this.paneText(0, "muted", "The fields of a heap object are not read yet.")
+        return()
+      }
+      this.paneText(0, "muted", kind.view())
+      this.drawFields(row.node, 0)
+    }
+
+    // The leaves of an object's fields, in order: `names` as `start.x` and the `values`.
+    [mut effects(heap_alloc)]
+    leaves([i32] node, [StringView] prefix, [i32] depth, [vector<String> mut] names, [vector<String> mut] values) {
+      if(depth >= Layout.maxDepth) {
+        return()
+      }
+      [i32 mut] field{this.state.first(this.state.get(node, "fields"))}
+      while(field >= 0) {
+        [String mut] name{String{}}
+        appendView(name, prefix)
+        appendView(name, this.state.str(field, "name"))
+        if(this.state.isList(this.state.get(field, "fields"))) {
+          name.append(".")
+          this.leaves(field, name.view(), depth + 1, names, values)
+        } else {
+          names.push(name)
+          values.push(owned_view(this.state.str(field, "value")))
+        }
+        field = this.state.next(field)
+      }
+    }
+
+    // The table of a struct: a row per object (the first `Layout.tableRows`), a column per leaf field of the first
+    // struct local (at most `Layout.tableColumns`); with only heap objects, their element count and size.
+    [mut effects(heap_alloc)]
+    drawStructTable([StringView] type) {
+      this.paneText(0, "title", type_name(type))
+      [String mut] where{String{}}
+      appendView(where, type)
+      where.append(" ")
+      where.appendI64(convert<i64>(this.countOfType(type)))
+      where.append(" objects")
+      this.paneText(0, "muted", where.view())
+      [vector<String> mut] names{vector<String>{}}
+      [vector<String> mut] cells{vector<String>{}}
+      [vector<i32> mut] rows{vector<i32>{}}
+      for([i32 mut] at{0}; at < this.objects.count() && rows.count() < Layout.tableRows; ++at) {
+        if(this.objects[at].type.view().equals(type)) {
+          rows.push(at)
+        }
+      }
+      [i32 mut] columns{0}
+      for([i32 mut] first{0}; first < rows.count() && columns == 0; ++first) {
+        if(!this.objects[rows[first]].onHeap) {
+          [vector<String> mut] ignored{vector<String>{}}
+          this.leaves(this.objects[rows[first]].node, "", 0, names, ignored)
+          columns = names.count()
+        }
+      }
+      [bool] heapOnly{columns == 0}
+      if(heapOnly) {
+        names.push(owned_view("elements"))
+        names.push(owned_view("bytes"))
+        columns = 2
+      }
+      if(columns > Layout.tableColumns) {
+        columns = Layout.tableColumns
+      }
+      for([i32 mut] row{0}; row < rows.count(); ++row) {
+        [vector<String> mut] rowNames{vector<String>{}}
+        [vector<String> mut] rowValues{vector<String>{}}
+        [ObjectRow] object{this.objects[rows[row]]}
+        if(object.onHeap) {
+          rowValues.push(this.numberText(object.node, "elements"))
+          rowValues.push(this.numberText(object.node, "size_bytes"))
+        } else {
+          this.leaves(object.node, "", 0, rowNames, rowValues)
+        }
+        for([i32 mut] column{0}; column < columns; ++column) {
+          if(column < rowValues.count() && (heapOnly == object.onHeap)) {
+            cells.push(rowValues[column])
+          } else {
+            cells.push(String{})
+          }
+        }
+      }
+      [vector<i32> mut] widths{vector<i32>{}}
+      [i32 mut] xAt{this.rightX}
+      widths.push(0)
+      for([i32 mut] row{0}; row < rows.count(); ++row) {
+        if(text_width(this.objects[rows[row]].label.view()) > widths[0]) {
+          widths[0] = text_width(this.objects[rows[row]].label.view())
+        }
+      }
+      for([i32 mut] column{0}; column < columns; ++column) {
+        [i32 mut] wide{text_width(names[column].view())}
+        for([i32 mut] row{0}; row < rows.count(); ++row) {
+          if(text_width(cells[row * columns + column].view()) > wide) {
+            wide = text_width(cells[row * columns + column].view())
+          }
+        }
+        widths.push(wide)
+      }
+      [i32 mut] across{this.rightX}
+      [i32] headerY{this.rightY}
+      for([i32 mut] column{-1}; column < columns; ++column) {
+        if(column >= 0) {
+          [i32] titled{this.text(across, headerY, "title", names[column].view())}
+        } else {
+          [i32] titled{this.text(across, headerY, "title", "object")}
+        }
+        across = across + widths[column + 1] + Layout.indent
+      }
+      this.rightY = this.rightY + Layout.rowPitch
+      for([i32 mut] row{0}; row < rows.count(); ++row) {
+        [String mut] id{String{}}
+        id.append("dbg-sel:")
+        appendView(id, this.objects[rows[row]].key.view())
+        [i32 mut] cellX{this.rightX}
+        [i32] rowWidth{across - this.rightX}
+        this.openBox(id.view(), this.rightX - 4, this.rightY - 2, rowWidth + 4, Layout.rowPitch, "background")
+        for([i32 mut] column{-1}; column < columns; ++column) {
+          if(column >= 0) {
+            [i32] cell{this.text(cellX, this.rightY, "text", cells[row * columns + column].view())}
+          } else {
+            [i32] cell{this.text(cellX, this.rightY, "link", this.objects[rows[row]].label.view())}
+          }
+          cellX = cellX + widths[column + 1] + Layout.indent
+        }
+        this.closeBox()
+        this.rightY = this.rightY + Layout.rowPitch
+      }
+    }
+
+    [String effects(heap_alloc)]
+    numberText([i32] node, [StringView] key) {
+      [String mut] words{String{}}
+      words.appendI64(this.state.i64Of(node, key, 0))
+      return(words)
+    }
+
+    [mut effects(heap_alloc)]
+    drawNoOwnerDetail() {
+      [i32] group{this.state.noOwner()}
+      this.paneText(0, "title", "No owner")
+      this.paneText(0, "muted", "Live heap blocks that no local or field of the program reaches: a leak, or memory held through a raw address.")
+      [i32 mut] address{this.state.first(this.state.get(group, "blocks"))}
+      while(address >= 0) {
+        [i32 mut] block{this.state.first(this.state.heapBlocks())}
+        [String mut] words{String{}}
+        appendView(words, this.state.words(address))
+        while(block >= 0) {
+          if(this.state.str(block, "address").equals(this.state.words(address))) {
+            words.append(", ")
+            words.appendI64(this.state.i64Of(block, "size_bytes", 0))
+            words.append(" bytes")
+            [String] made{this.createdBy(block)}
+            if(!made.empty()) {
+              words.append(", ")
+              words.appendString(made)
+            }
+          }
+          block = this.state.next(block)
+        }
+        this.paneText(0, "text", words.view())
+        address = this.state.next(address)
+      }
+    }
+
+    // The index after `prefix` in the key, as a number (-1 when it is not one).
+    [i32 effects(none)]
+    frameIndexOf([StringView] key) {
+      [i32 mut] index{-1}
+      if(key.slice(2, key.count()).parseI32Into(index)) {
+        return(index)
+      }
+      return(-1)
+    }
+
+    [i32 effects(none)]
+    objectIndex([StringView] key) {
+      for([i32 mut] at{0}; at < this.objects.count(); ++at) {
+        if(this.objects[at].key.view().equals(key)) {
+          return(at)
+        }
+      }
+      return(-1)
+    }
+
+    [mut effects(heap_alloc)]
+    drawPane() {
+      [String] selection{this.selected}
+      [StringView] key{selection.view()}
+      if(key.startsWith(textOf("f:"))) {
+        [i32] frame{this.state.frameAt(this.frameIndexOf(key))}
+        if(frame >= 0) {
+          this.drawFrameDetail(frame)
+          return()
+        }
+      }
+      if(key.startsWith(textOf("o:")) || key.startsWith(textOf("h:"))) {
+        [i32] at{this.objectIndex(key)}
+        if(at >= 0) {
+          this.drawObjectDetail(this.objects[at])
+          return()
+        }
+      }
+      if(key.startsWith(textOf("s:")) && this.countOfType(key.slice(2, key.count())) > 0) {
+        this.drawStructTable(key.slice(2, key.count()))
+        return()
+      }
+      if(key.equalsText("n") && this.state.i32Of(this.state.noOwner(), "count", 0) > 0) {
+        this.drawNoOwnerDetail()
+        return()
+      }
+      this.paneText(0, "muted", "Select an item of the tree to see its values.")
+    }
+
+    // The tree and the pane of a stopped program.
+    [mut effects(heap_alloc)]
+    drawState() {
+      [i32] top{this.leftY}
+      this.collectObjects()
+      this.drawFrames()
+      this.drawObjects()
+      this.drawNoOwner()
+      this.rightX = Layout.treeWidth + Layout.padding * 2
+      this.rightY = top
+      this.drawPane()
+    }
+  }
+
+  // `view` as an owned `String`.
+  [String effects(heap_alloc)]
+  owned_view([StringView] view) {
+    [String mut] copy{String{}}
+    appendView(copy, view)
+    return(copy)
+  }
+
+  // The description of the inspector: the controls (`controls`), the `status` line (`failed`
+  // draws it as an error), and, for a stopped program, its state from `snapshot` (the answer of `primestruct/snapshot`,
+  // empty for none) with `selected` (a key of the tree, or empty) selected, for an area `areaWidth` wide.
+  [public String effects(heap_alloc)]
+  describe_inspector([StringView] snapshot, [StringView] status, [bool] failed, [ControlState] controls, [StringView] selected,
+                     [i32] areaWidth) {
+    [InspectorView mut] view{InspectorView{}}
+    view.width = larger(areaWidth, Layout.minWidth)
+    appendView(view.selected, selected)
+    view.out.beginArray()
+    view.drawControls(controls, status, failed)
+    [i32] bottom{view.leftY}
+    if(!snapshot.empty()) {
+      view.state.load(snapshot)
+      if(view.state.valid()) {
+        view.drawState()
+      }
+    }
+    view.out.endArray()
+    [i32] height{larger(view.leftY, view.rightY) + Layout.padding}
+    [Writer mut] whole{Writer{}}
+    whole.beginObject()
+    whole.key("displayVersion")
+    whole.i64Value(1)
+    whole.key("entered")
+    whole.stringValue("")
+    whole.key("width")
+    whole.i64Value(convert<i64>(view.width))
+    whole.key("height")
+    whole.i64Value(convert<i64>(height))
+    whole.key("root")
+    whole.beginObject()
+    whole.key("type")
+    whole.stringValue("box")
+    whole.key("id")
+    whole.nullValue()
+    whole.key("x")
+    whole.i64Value(0)
+    whole.key("y")
+    whole.i64Value(0)
+    whole.key("width")
+    whole.i64Value(convert<i64>(view.width))
+    whole.key("height")
+    whole.i64Value(convert<i64>(height))
+    whole.key("color")
+    whole.stringValue("background")
+    whole.key("text")
+    whole.nullValue()
+    whole.key("children")
+    whole.rawValue(view.out.out.view())
+    whole.endObject()
+    whole.endObject()
+    return(whole.out)
+  }
+}
+}
