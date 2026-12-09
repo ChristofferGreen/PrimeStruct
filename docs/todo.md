@@ -566,7 +566,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the adapter's continue semantics; no new DAP requests.
 
-- [ ] TODO-7177: `setBreakpoints` for a second source clears the line breakpoints of the first
+- [~] TODO-7177: `setBreakpoints` for a second source clears the line breakpoints of the first
+  - claimed_by: lang-b (worktree-agent-a42383e7f31733a1f), 2026-12-09
   - owner: ai
   - status: ready
   - created_at: 2026-12-09
