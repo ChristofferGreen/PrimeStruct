@@ -132,7 +132,7 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
-| TODO-7017 | StepByStep answers HEAD requests with 405 | blocked | hsk1-tutor |
+| TODO-7017 | StepByStep answers HEAD requests with 405 | ready | hsk1-tutor |
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | ready | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-7102 | The HSK 1 tutor's PrimeStruct code uses the surface style | ready | example-style-hsk1 |
@@ -456,10 +456,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: run `./scripts/compile.sh --release` and read the times of `PrimeStruct_hsk1_native_build` and `PrimeStruct_hsk1_routes` in `build-release/Testing/Temporary/LastTest.log`.
   - notes: 2026-12-08 (sbs-c, 9118f6921 and 15a121fb9): the cost is the compiler, not the test layout. Measured alone: `primec --emit=optcpp` of main.prime 104 s (semantic validation about 74 s, IR passes about 1 s, `-O0`/`-O1`/`-O2` the same) and `clang++ -O0` of its 120 MB of C++ 76 s; engine_check_native 48 s plus 12 s; course_check_native 11 s plus 7 s. Nothing was built twice. Landed: course_check_native.prime is gone (engine_check_native runs the same `load_valid_course` and exits 101 with every problem, so the course entry runs it on the broken copies); `hsk1_watched.build_program` stamps primec by content and skips clang++ while the emitted C++ and shims are unchanged (alone, warm: build 62 s instead of 87 s, routes 127 s instead of 203 s); the beat counts the CPU time of clang's `-cc1` child (TODO-7026). clang++ flags gave nothing (front end about half; no unwind tables slower). Full gates with cold builds at load 40 to 120: native_build 252 s and 386 s, routes 590 s (killed, TODO-7026) and 975 s. The 200 s target needs TODO-7025 (semantic validation time) and TODO-6427 (C++ size); left open for them.
 
-- [ ] TODO-7017: StepByStep answers HEAD requests with 405
+- [~] TODO-7017: StepByStep answers HEAD requests with 405
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7020
+  - status: ready
+  - claimed_by: lang-b (worktree-agent-a29459f94d27e0b11), 2026-12-09
   - created_at: 2026-12-08
   - phase: HSK 1 tutor deployment (found in the live check)
   - parallel_track: hsk1-tutor
