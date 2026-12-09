@@ -488,6 +488,28 @@ TEST_CASE("the lens choice redraws the view once with the chosen lens and a new 
   CHECK(lineWith(headless::displayNodes(display), "function id=/app/open_port") > 0);
 }
 
+TEST_CASE("the structure lens gives each box its tooltip and the effects lens gives none") {
+  const std::string root = makeProject("tooltips");
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  CHECK(countCalls("ps_ui_display_set_tooltip(") == 0);
+  CHECK(lineWith(headless::displayNodes(display), "tooltip=") < 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-structure");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  // The box of a definition names the definition and why; the texts inside it have none.
+  CHECK(lineWith(nodes, "ok id=/app/open_port tooltip=\"/app/open_port: ") > 0);
+  CHECK(lineWith(nodes, "ok id=/app tooltip=\"/app: ") > 0);
+  CHECK(lineWith(nodes, "title \"open_port\" tooltip=") < 0);
+  CHECK(countCalls("ps_ui_display_set_tooltip(") > 0);
+}
+
 TEST_CASE("a new outline is drawn in the lens that was chosen") {
   const std::string root = makeProject("lens_new_outline");
   headless::reset();

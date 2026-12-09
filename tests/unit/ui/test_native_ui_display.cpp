@@ -85,6 +85,27 @@ TEST_CASE("a display holds boxes, labels and badges with their text, colors and 
   CHECK(headless::displaySize(area.display) == std::make_pair(0, 0));
 }
 
+TEST_CASE("a node of a display has a hover text that can be set and removed") {
+  const Area area = startArea();
+  const uint64_t box = ps_ui_display_add_box(area.display, 0, 0, 0, 100, 40, "dead", "/app/open");
+  const uint64_t label = ps_ui_display_add_label(area.display, box, 4, 4, 40, 16, "title", "open");
+  REQUIRE(box != 0);
+  REQUIRE(label != 0);
+  CHECK(ps_ui_display_set_tooltip(area.display, box, "/app/open: dead, not reached"));
+  CHECK(ps_ui_display_set_tooltip(area.display, label, "the name"));
+  const std::vector<std::string> shown{
+      "box 0,0 100x40 dead id=/app/open tooltip=\"/app/open: dead, not reached\"",
+      "  label 4,4 40x16 title \"open\" tooltip=\"the name\"",
+  };
+  CHECK(headless::displayNodes(area.display) == shown);
+  CHECK(ps_ui_display_set_tooltip(area.display, label, ""));
+  CHECK(headless::displayNodes(area.display)[1] == "  label 4,4 40x16 title \"open\"");
+  // A node the display does not hold, or a display that is not one, refuses.
+  CHECK_FALSE(ps_ui_display_set_tooltip(area.display, label + 1000, "x"));
+  CHECK_FALSE(ps_ui_display_set_tooltip(area.display + 1000, box, "x"));
+  CHECK_FALSE(ps_ui_display_set_tooltip(area.display, box, nullptr));
+}
+
 TEST_CASE("a scripted click on a clickable box is an event with its id, others are dropped") {
   const Area area = startArea();
   const uint64_t box =

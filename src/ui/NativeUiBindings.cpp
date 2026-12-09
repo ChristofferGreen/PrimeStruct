@@ -342,6 +342,10 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
             return ps_ui_display_add_label(
                 display, parent, x, y, width, height, text(color).c_str(), text(label).c_str());
           });
+  bindOne("ps_ui_display_set_tooltip",
+          [](uint64_t display, uint64_t node, embed::HostTextView tip) {
+            return ps_ui_display_set_tooltip(display, node, text(tip).c_str());
+          });
   bindOne("ps_ui_display_add_badge",
           [](uint64_t display,
              uint64_t parent,

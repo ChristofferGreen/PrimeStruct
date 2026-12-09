@@ -1060,6 +1060,7 @@ BoxPainter() {
       [String] id{owned_text(this.description.text(this.description.get(node, "id")))}
       [u64] box{this.display.addBox(parent, x, y, width, height, color, id)}
       this.nodes = this.nodes + 1
+      this.tooltip(node, box)
       [i32 mut] child{this.description.firstChild(this.description.get(node, "children"))}
       while(box != 0u64 && child >= 0) {
         this.paint(child, box, depth + 1)
@@ -1071,8 +1072,20 @@ BoxPainter() {
     this.nodes = this.nodes + 1
     if(isBadge) {
       [u64] badge{this.display.addBadge(parent, x, y, width, height, color, text)}
+      this.tooltip(node, badge)
     } else {
       [u64] label{this.display.addLabel(parent, x, y, width, height, color, text)}
+      this.tooltip(node, label)
+    }
+  }
+
+  // The hover text of the description's `node` (the structure lens gives every box one), set on the drawn `shown`.
+  [mut effects(heap_alloc)]
+  tooltip([i32] node, [u64] shown) {
+    [i32] tip{this.description.get(node, "tooltip")}
+    if(shown != 0u64 && this.description.isString(tip)) {
+      [String] text{owned_text(this.description.text(tip))}
+      [bool] set{this.display.setTooltip(shown, text)}
     }
   }
 }

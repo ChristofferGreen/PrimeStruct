@@ -594,3 +594,8 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   plates for `reviewed` and `changed`, an orange text for `stale` and a faint one for `missing`, in
   src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge) and the report lists `stale summaries` and `missing summaries`. The date is local
   time (`ps_ui_today`).
+- 2026-12-09 (lang-a, TODO-7152 tooltip): hand check pending (a person, in a real window): open a PrimeStruct project in
+  PrimeScroll, choose `structure` in the first row of the development area and hold the pointer over a box: a tooltip
+  `<path>: <why>` appears (for a dead function `<path>: dead, not reached from the entry point or a public definition`); in
+  the effects lens no box has a tooltip. The call is `ps_ui_display_set_tooltip` (`NSView.toolTip` in
+  src/ui/appkit/NativeUiAppKitDisplay.mm).

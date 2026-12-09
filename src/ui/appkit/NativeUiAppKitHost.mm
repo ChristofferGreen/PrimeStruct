@@ -577,6 +577,11 @@ uint64_t ps_ui_display_add_label(uint64_t display,
       display, parent, primec::ui::appkit::DisplayNodeKind::Label, x, y, width, height, color, text);
 }
 
+bool ps_ui_display_set_tooltip(uint64_t display, uint64_t node, const char *text) {
+  requireOwnerThread("ps_ui_display_set_tooltip");
+  return usable() && text != nullptr && primec::ui::appkit::setDisplayTooltip(display, node, text);
+}
+
 uint64_t ps_ui_display_add_badge(uint64_t display,
                                  uint64_t parent,
                                  int32_t x,

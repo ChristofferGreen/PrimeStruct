@@ -461,6 +461,19 @@ bool addDisplayNode(uint64_t display,
   return true;
 }
 
+bool setDisplayTooltip(uint64_t display, uint64_t node, const std::string &text) {
+  DisplayView *view = viewOf(display);
+  if (view == nullptr) {
+    return false;
+  }
+  const auto found = view->nodes.find(node);
+  if (found == view->nodes.end()) {
+    return false;
+  }
+  found->second.view.toolTip = text.empty() ? nil : stringOf(text);
+  return true;
+}
+
 std::vector<std::string> displayViews(uint64_t window) {
   std::vector<std::string> lines;
   DisplayView *view = viewOf(windowDisplay(window));

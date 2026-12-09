@@ -73,6 +73,9 @@ void appendNode(const Display &shown, uint64_t handle, int depth, std::vector<st
   } else {
     line += " \"" + node.text + "\"";
   }
+  if (!node.tooltip.empty()) {
+    line += " tooltip=\"" + node.tooltip + "\"";
+  }
   lines.push_back(line);
   for (const uint64_t child : shown.order) {
     if (shown.nodes.at(child).parent == handle) {
@@ -271,6 +274,17 @@ uint64_t ps_ui_display_add_label(uint64_t displayHandle,
       height,
       color,
       text);
+}
+
+bool ps_ui_display_set_tooltip(uint64_t displayHandle, uint64_t node, const char *text) {
+  const std::string call = "ps_ui_display_set_tooltip(" + std::to_string(displayHandle) + ", " +
+                           std::to_string(node) + ", " + quote(text) + ")";
+  Display *shown = usable() ? display(displayHandle) : nullptr;
+  const bool ok = shown != nullptr && shown->nodes.count(node) != 0 && text != nullptr;
+  if (ok) {
+    shown->nodes.at(node).tooltip = text;
+  }
+  return loggedFlag(call, ok);
 }
 
 uint64_t ps_ui_display_add_badge(uint64_t displayHandle,

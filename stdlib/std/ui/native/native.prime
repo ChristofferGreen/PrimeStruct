@@ -641,6 +641,10 @@ ps_ui_display_add_box([u64] display, [u64] parent, [i32] x, [i32] y, [i32] width
 ps_ui_display_add_label([u64] display, [u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] text) {
 }
 
+[host return<bool>]
+ps_ui_display_set_tooltip([u64] display, [u64] node, [/std/text/String] text) {
+}
+
 [host return<u64>]
 ps_ui_display_add_badge([u64] display, [u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] text) {
 }
@@ -2203,6 +2207,12 @@ Display() {
   [public return<u64> effects(none)]
   addLabel([u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] text) {
     return(ps_ui_display_add_label(this.handle, parent, x, y, width, height, color, text))
+  }
+
+  // The hover text of a node of this display (a box, label or badge); empty removes it. False for a node it does not hold.
+  [public return<bool> effects(none)]
+  setTooltip([u64] node, [/std/text/String] text) {
+    return(ps_ui_display_set_tooltip(this.handle, node, text))
   }
 
   // A short text on a plate of the token's color.

@@ -184,6 +184,7 @@ struct DisplayNode {
   std::string color;
   std::string id;   // a box: what a click reports ("" for a box that is not clickable)
   std::string text; // a label or badge
+  std::string tooltip; // the hover text (ps_ui_display_set_tooltip), "" for none
 };
 
 // The display in a window's development area (ps_ui_display_create), NativeUiHeadlessDisplay.cpp.

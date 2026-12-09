@@ -208,6 +208,7 @@ TEST_CASE("contract: the display calls and go-to-line fail like a bad handle") {
   CHECK(ps_ui_display_add_box(123456, 0, 0, 0, 10, 10, "namespace", "/a") == 0);
   CHECK(ps_ui_display_add_label(123456, 0, 0, 0, 10, 10, "text", "a") == 0);
   CHECK(ps_ui_display_add_badge(123456, 0, 0, 0, 10, 10, "public", "a") == 0);
+  CHECK_FALSE(ps_ui_display_set_tooltip(123456, 1, "tip"));
   CHECK_FALSE(ps_ui_text_view_goto_line(123456, 1));
   CHECK(ps_ui_text_view_first_line(123456) == 0);
   CHECK_FALSE(ps_ui_text_view_set_first_line(123456, 1));

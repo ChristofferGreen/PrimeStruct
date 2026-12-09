@@ -447,6 +447,9 @@ uint64_t ps_ui_display_add_label(uint64_t display,
                                  int32_t height,
                                  const char *color,
                                  const char *text);
+/* Sets the hover text of the node (a box, label or badge) the display holds; "" removes it. False for a bad display or
+ * node. */
+bool ps_ui_display_set_tooltip(uint64_t display, uint64_t node, const char *text);
 /* Adds a short text on a plate of `color`. Returns the node, or 0. */
 uint64_t ps_ui_display_add_badge(uint64_t display,
                                  uint64_t parent,

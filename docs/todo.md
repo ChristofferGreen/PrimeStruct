@@ -135,7 +135,6 @@ of sync with them.
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
-| TODO-7152 | The native display cannot show the tooltip of a box | ready | dev-ide-5 |
 | TODO-7160 | `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe | ready | emit-size |
 | TODO-7153 | `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind | ready | numeric-literals |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -206,7 +205,6 @@ of sync with them.
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
 - TODO-7151 (emit-size): The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
-- TODO-7152 (dev-ide-5): The native display cannot show the tooltip of a box
 - TODO-7124 (dev-ide-6): The outline carries a purity level per definition
 
 ### Immediate Next 10
@@ -214,8 +212,7 @@ of sync with them.
 1. TODO-5603
 2. TODO-6871
 3. TODO-7151
-4. TODO-7152
-5. TODO-7124
+4. TODO-7124
 
 ### Priority Lanes
 
@@ -1126,21 +1123,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=optexe` of the tutor is measured before and after, and the optexe tests and benchmarks (`./scripts/benchmark.sh`) show no slower run time
     - TODO-6427 is closed or its remaining gap named
   - stop_rule: the optcpp emitter's function shape; no IR or lowerer changes.
-
-- [~] TODO-7152: The native display cannot show the tooltip of a box
-  - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5; found by TODO-7121)
-  - parallel_track: dev-ide-5
-  - scope: A description made with the structure lens (`/std/outline` `describe(..., "structure")`) gives every definition box a `tooltip` (`/tools/dead_helper: dead, not reached ...`), but `BoxPainter` in `examples/apps/text_editor/main.prime` does not pass it on because the display ABI has no call for it. Add `ps_ui_display_set_tooltip(display, node, text) -> bool` (a hover text for a box or label of a display) to the UI ABI (`include/primec/ui/NativeUi.h`, the bindings, `/std/ui/native` `Display.setTooltip`), the headless backend (listed by `displayNodes`, so a test sees it), and the AppKit display (`NSView.toolTip` of the box view in `src/ui/appkit/NativeUiAppKitDisplay.mm`); then `BoxPainter.paint` calls it for a box whose `tooltip` is not null. Document the call in docs/NativeUiPlan.md (the Displays row).
-  - repro: choose `structure` in the first row of the development area of a project with an unreached function; the box is red and hovering over it shows nothing (`Display` has no tooltip call).
-  - acceptance:
-    - a headless test: a box of the structure lens carries its tooltip in `headless::displayNodes`
-    - the AppKit display sets the tooltip of the box view (checked by a person; hand check in docs/todo_log.md)
-    - the VM and the compiled editor agree (the editor mirror)
-  - stop_rule: the tooltip call and its use in `BoxPainter`; no new lens.
 
 - [~] TODO-7153: `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind
   - owner: ai

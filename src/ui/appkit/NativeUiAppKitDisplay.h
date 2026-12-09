@@ -53,6 +53,8 @@ bool addDisplayNode(uint64_t display,
 // display of `window`, depth first, each as "<depth>|<kind>|<x>,<y> <w>x<h>|<text or id>" with the frame in the parent's
 // coordinates; empty when it has no display. A click on the box `id` as the mouse does (false when no clickable box has it).
 std::vector<std::string> displayViews(uint64_t window);
+// Sets the hover text of the view of `node` ("" removes it); false for a bad display or node.
+bool setDisplayTooltip(uint64_t display, uint64_t node, const std::string &text);
 bool clickDisplayBox(uint64_t window, const std::string &id);
 // Gives the area of the window's display `width` points, as dragging the divider does (the views change as they would then);
 // false when the window has no display.
