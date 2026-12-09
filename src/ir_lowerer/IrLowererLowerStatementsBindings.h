@@ -1177,8 +1177,3 @@
         if (init.kind() == Expr::Kind::Call) {
           initCallee = resolveDefinitionCall(init);
         }
-        auto adoptStructInitializerCallee = [&](const Definition &callee) {
-          initStruct = callee.fullPath;
-          info.structTypeName =
-              ir_lowerer::structTypeNameAfterInitializer(info.structTypeName, callee.fullPath);
-        };

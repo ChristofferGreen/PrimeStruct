@@ -1,43 +1,14 @@
-        if (initCallee != nullptr) {
-          if (init.isBraceConstructor &&
-              ir_lowerer::isStructDefinition(*initCallee)) {
-            adoptStructInitializerCallee(*initCallee);
-          } else if (initStruct.empty()) {
-            initStruct = ir_lowerer::inferStructReturnPathFromDefinition(
-                initCallee->fullPath,
-                structNames,
-                [&](const std::string &typeName, const std::string &namespacePrefix) {
-                  std::string structPathOut;
-                  return resolveStructTypeName(typeName, namespacePrefix, structPathOut) ? structPathOut
-                                                                                        : std::string{};
-                },
-                [&](const Expr &exprIn) { return resolveExprPath(exprIn); },
-                defMap);
-          }
-        }
-        if (initCallee == nullptr && init.kind() == Expr::Kind::Call && !init.isFieldAccess &&
-            init.isBraceConstructor && !initStruct.empty()) {
-          const auto initDefIt = defMap.find(initStruct);
-          if (initDefIt != defMap.end() && initDefIt->second != nullptr &&
-              ir_lowerer::isStructDefinition(*initDefIt->second)) {
-            initCallee = initDefIt->second;
-            adoptStructInitializerCallee(*initCallee);
-          }
-        }
-        if (!info.structTypeName.empty() &&
-            (info.structTypeName == vectorBackingTypePath() ||
-             ir_lowerer::matchesGeneratedSpecializedCollectionType(
-                 info.structTypeName, "vector", "Vector")) &&
-            (ir_lowerer::isCollectionVectorConstructorCallee(initCallee) || [&]() {
-              std::string collectionName;
-              return getBuiltinCollectionName(init, collectionName) && collectionName == "vector";
-            }())) {
-          initStruct = info.structTypeName;
-        }
-        if (!initStruct.empty() && initStruct != info.structTypeName) {
-          error = "struct binding initializer type mismatch on " + stmt.name();
-          return false;
-        }
+if (!ir_lowerer::resolveStructInitializerSurface(
+        stmt,
+        init,
+        std::move(initStruct),
+        ir_lowerer::StructInitializerServices{
+            structNames, defMap, resolveStructTypeName, resolveExprPath},
+        initCallee,
+        info,
+        error)) {
+  return false;
+}
         // An owning struct local is destroyed when its scope ends unless it was moved out
         // (docs/spec/value-lifecycle.md): set its drop flag and register it with the scope.
         const auto registerOwnedStructLocal = [&](LocalInfo &ownedInfo) {

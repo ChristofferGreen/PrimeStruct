@@ -4,6 +4,8 @@
 #include <string>
 
 #include "primec/ir_lowerer/IrLowererFlowHelpers.h"
+#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "primec/ir_lowerer/IrLowererStructReturnPathHelpers.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/TypeText.h"
 
@@ -56,6 +58,59 @@ std::string structTypeNameAfterInitializer(const std::string &declaredTypeName,
       leafOffset == std::string::npos ? calleeFullPath : calleeFullPath.substr(leafOffset + 1);
   return trimTemplateTypeText(declaredTypeName) == calleeSurface ? calleeFullPath
                                                                  : declaredTypeName;
+}
+
+bool resolveStructInitializerSurface(const Expr &stmt,
+                                     const Expr &init,
+                                     std::string initStruct,
+                                     const StructInitializerServices &services,
+                                     const Definition *&initCallee,
+                                     LocalInfo &info,
+                                     std::string &error) {
+  const auto adoptCallee = [&](const Definition &callee) {
+    initStruct = callee.fullPath;
+    info.structTypeName = structTypeNameAfterInitializer(info.structTypeName, callee.fullPath);
+  };
+  if (initCallee != nullptr) {
+    if (init.isBraceConstructor && isStructDefinition(*initCallee)) {
+      adoptCallee(*initCallee);
+    } else if (initStruct.empty()) {
+      initStruct = inferStructReturnPathFromDefinition(
+          initCallee->fullPath,
+          services.structNames,
+          [&](const std::string &typeName, const std::string &namespacePrefix) {
+            std::string structPathOut;
+            return services.resolveStructTypeName(typeName, namespacePrefix, structPathOut)
+                       ? structPathOut
+                       : std::string{};
+          },
+          services.resolveExprPath,
+          services.defMap);
+    }
+  }
+  if (initCallee == nullptr && init.kind() == Expr::Kind::Call && !init.isFieldAccess &&
+      init.isBraceConstructor && !initStruct.empty()) {
+    const auto initDefIt = services.defMap.find(initStruct);
+    if (initDefIt != services.defMap.end() && initDefIt->second != nullptr &&
+        isStructDefinition(*initDefIt->second)) {
+      initCallee = initDefIt->second;
+      adoptCallee(*initCallee);
+    }
+  }
+  if (!info.structTypeName.empty() &&
+      (info.structTypeName == vectorBackingTypePath() ||
+       matchesGeneratedSpecializedCollectionType(info.structTypeName, "vector", "Vector")) &&
+      (isCollectionVectorConstructorCallee(initCallee) || [&]() {
+        std::string collectionName;
+        return getBuiltinCollectionName(init, collectionName) && collectionName == "vector";
+      }())) {
+    initStruct = info.structTypeName;
+  }
+  if (!initStruct.empty() && initStruct != info.structTypeName) {
+    error = "struct binding initializer type mismatch on " + stmt.name();
+    return false;
+  }
+  return true;
 }
 
 void registerOwnedStructLocal(
