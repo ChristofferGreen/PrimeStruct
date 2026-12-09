@@ -1140,7 +1140,7 @@ Editor() {
   // opened); `boxWindows[i]` drew version `boxVersions[i]`, so a window that opens later draws too, and `boxSeenKey`
   // is the state of the outline run the view last saw. All of it stays idle outside development mode.
   [public String mut] boxEntered{String{}}
-  // The lens the boxes are colored by (`effects`, the default while this is empty, or `structure`); a click on its choice at
+  // The lens the boxes are colored by (`effects`, the default while this is empty, `structure` or `purity`); a click on its choice at
   // the top of the view sets it, and a new outline keeps it.
   [public String mut] boxLens{String{}}
   // The project metadata (`.ps/metadata.json`, docs/AiWorkflowPlan.md section 4.3): read when the first outline of a project
@@ -1348,6 +1348,7 @@ Editor() {
     [i32 mut] choiceX{8}
     choiceX = this.drawLensChoice(shown, "effects", lens.equalsText("effects"), choiceX)
     choiceX = this.drawLensChoice(shown, "structure", lens.equalsText("structure"), choiceX)
+    choiceX = this.drawLensChoice(shown, "purity", lens.equalsText("purity"), choiceX)
     [bool] sized{shown.setSize(width, height + offset)}
   }
 
@@ -1418,7 +1419,7 @@ Editor() {
     }
     if(id.view().startsWith(textOf("lens-"))) {
       [String] chosen{id.substr(5, id.count())}
-      if(chosen.equalsText("effects") || chosen.equalsText("structure")) {
+      if(chosen.equalsText("effects") || chosen.equalsText("structure") || chosen.equalsText("purity")) {
         this.boxLens = chosen
         this.boxVersion = this.boxVersion + 1
       }

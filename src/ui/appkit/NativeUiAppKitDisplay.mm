@@ -55,6 +55,17 @@ NSColor *plateColor(const std::string &token) {
     return NSColor.systemYellowColor;
   if (token == "dead")
     return NSColor.systemRedColor;
+  // The levels of the purity lens, from pure to a definition that touches the world.
+  if (token == "pure")
+    return NSColor.systemGreenColor;
+  if (token == "allocates")
+    return NSColor.systemYellowColor;
+  if (token == "mutates_arguments")
+    return NSColor.systemOrangeColor;
+  if (token == "mutates_global")
+    return NSColor.systemBrownColor;
+  if (token == "touches_world")
+    return NSColor.systemRedColor;
   // The review marks of a box (a reviewed definition, one changed since its review).
   if (token == "reviewed")
     return NSColor.systemGreenColor;

@@ -599,3 +599,9 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   `<path>: <why>` appears (for a dead function `<path>: dead, not reached from the entry point or a public definition`); in
   the effects lens no box has a tooltip. The call is `ps_ui_display_set_tooltip` (`NSView.toolTip` in
   src/ui/appkit/NativeUiAppKitDisplay.mm).
+- 2026-12-09 (lang-a, TODO-7125 purity lens): hand check pending (a person, in a real window): open a PrimeStruct project in
+  PrimeScroll, choose `purity` in the first row of the development area: boxes are green (pure), yellow (allocates), orange
+  (mutates arguments), brown (mutates global state) or red (touches the world); a namespace is as red as the worst
+  definition beneath it, and hovering it shows `touches_world, made by <path>` with the function that makes it red. Enter a
+  box: the report shows `purity <level>` and a link to the responsible definition. The colors are in
+  src/ui/appkit/NativeUiAppKitDisplay.mm.

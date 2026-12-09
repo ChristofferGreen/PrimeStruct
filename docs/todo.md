@@ -181,8 +181,7 @@ of sync with them.
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7156 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | ready | sync-templates |
 | TODO-7157 | The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals | ready | numeric-literals |
-| TODO-7125 | The purity lens colors boxes and names the definition responsible | ready | dev-ide-6 |
-| TODO-7126 | `[pure]` asserts the first purity level and the compiler checks it | blocked | dev-ide-6 |
+| TODO-7126 | `[pure]` asserts the first purity level and the compiler checks it | ready | dev-ide-6 |
 | TODO-7127 | Outlines are compared into change classes | blocked | dev-ide-7 |
 | TODO-7128 | The change lens compares against a base outline | blocked | dev-ide-7 |
 | TODO-7129 | `--dump-stage` can be limited to one definition path | blocked | dev-ide-8 |
@@ -249,26 +248,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [~] TODO-7125: The purity lens colors boxes and names the definition responsible
-  - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 6)
-  - parallel_track: dev-ide-6
-  - scope: Add the purity lens to `describe` in `stdlib/std/outline/outline.prime` on the lens selector of TODO-7121: one color token per level, a tooltip with `purity_cause`, and the level with its responsible definition in the header report of an entered box. Add the tokens to docs/spec/stdlib-reference.md, Outline display description. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
-  - acceptance:
-    - display snapshots in tests/fixtures/display/ for the purity lens, with a red namespace whose tooltip leads to the one function that makes it red
-    - headless editor test: choosing the lens redraws and the header report shows the level
-    - colors in a real window are checked by a person
-    - full release gate green
-  - stop_rule: the purity lens; no `[pure]`.
-
 - [~] TODO-7126: `[pure]` asserts the first purity level and the compiler checks it
   - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7124
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 6)
   - parallel_track: dev-ide-6

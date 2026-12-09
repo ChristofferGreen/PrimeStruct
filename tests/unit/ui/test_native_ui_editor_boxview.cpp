@@ -510,6 +510,26 @@ TEST_CASE("the structure lens gives each box its tooltip and the effects lens gi
   CHECK(countCalls("ps_ui_display_set_tooltip(") > 0);
 }
 
+TEST_CASE("the purity lens is a choice of the lens row and colors the boxes by level") {
+  const std::string root = makeProject("purity_lens");
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  CHECK(lineWith(headless::displayNodes(display), "link id=lens-purity") > 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-purity");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  // The lens in use is the title of the row, and a definition is drawn by its level with the level as its tooltip.
+  CHECK(lineWith(nodes, "title \"purity\"") > 0);
+  CHECK(lineWith(nodes, "pure id=/app/open_port tooltip=\"pure\"") > 0);
+  CHECK(lineWith(nodes, "ok id=/app/open_port") < 0);
+}
+
 TEST_CASE("a new outline is drawn in the lens that was chosen") {
   const std::string root = makeProject("lens_new_outline");
   headless::reset();

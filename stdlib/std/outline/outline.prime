@@ -134,6 +134,8 @@ namespace outline {
     // stale summary, the missing summaries and the `mark reviewed` action. Empty notes draw nothing of it.
     [Document mut] notes{Document{}}
     [bool mut] reviewing{false}
+    // Whether the purity lens is on: then every node has a `tooltip` and a definition's box is colored by its purity level.
+    [bool mut] purity{false}
 
     // ---- reading the outline ----
 
@@ -421,7 +423,7 @@ namespace outline {
       this.out.i64Value(convert<i64>(height))
       this.out.key("color")
       this.out.stringValue(color)
-      if(this.structure) {
+      if(this.structure || this.purity) {
         this.out.key("tooltip")
         if(this.tip.empty()) {
           this.out.nullValue()
@@ -522,6 +524,38 @@ namespace outline {
       }
     }
 
+    // ---- the purity lens ----
+
+    // The purity level of definition `i` (`pure`, `allocates`, `mutates_arguments`, `mutates_global`, `touches_world`);
+    // `pure` for an outline that has none.
+    [return<StringView> effects(none)]
+    purityAt([i32] i) {
+      [StringView] level{this.outline.text(this.outline.get(this.nodes[i], "purity"))}
+      if(level.empty()) {
+        return("pure")
+      }
+      return(level)
+    }
+
+    // The definition responsible for the level of definition `i`; empty when it is pure.
+    [return<StringView> effects(none)]
+    purityCauseAt([i32] i) {
+      return(this.outline.text(this.outline.get(this.nodes[i], "purityCause")))
+    }
+
+    // The tooltip of a box in the purity lens: the level, and the definition that makes it when that is another one.
+    [String effects(heap_alloc)]
+    purityTip([i32] i) {
+      [String mut] line{String{}}
+      appendView(line, this.purityAt(i))
+      [StringView] cause{this.purityCauseAt(i)}
+      if(!cause.empty() && !cause.equals(this.pathAt(i))) {
+        line.append(", made by ")
+        appendView(line, cause)
+      }
+      return(line)
+    }
+
     // The effects that have a badge, in the order the badges are drawn.
     [return<StringView> effects(none)]
     badgeEffect([i32] item) {
@@ -537,11 +571,16 @@ namespace outline {
     // The box of definition `i` at `x`, `y`, `width` wide, with the boxes of its children inside.
     [mut effects(heap_alloc)]
     definitionBox([i32] i, [StringView] parent, [i32] x, [i32] y, [i32] width, [i32] depth) {
-      if(this.structure) {
-        this.tip = this.tooltipAt(i)
-        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.stateColor(this.state[i]))
+      if(this.purity) {
+        this.tip = this.purityTip(i)
+        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.purityAt(i))
       } else {
-        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.kindAt(i))
+        if(this.structure) {
+          this.tip = this.tooltipAt(i)
+          this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.stateColor(this.state[i]))
+        } else {
+          this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.kindAt(i))
+        }
       }
       [i32 mut] rowY{y + Metrics.padding}
       [i32] left{x + Metrics.padding}
@@ -747,10 +786,27 @@ namespace outline {
         line.appendI64(this.outline.asI64Or(this.outline.get(source, "line"), 0i64))
         this.reportRow("", 0i32, x, "muted", line.view())
       }
+      this.purityRows(x)
       this.effectRows(x)
       this.summaryListRows(x)
       this.pathRows("calls", this.calleesAt(this.entered), x)
       this.pathRows("called by", this.callersAt(this.entered), x)
+    }
+
+    // In the purity lens: the level of the entered box and, below it, the definition that makes it (a link to enter it).
+    [mut effects(heap_alloc)]
+    purityRows([i32] x) {
+      if(!this.purity) {
+        return()
+      }
+      [String mut] line{String{}}
+      line.append("purity ")
+      appendView(line, this.purityAt(this.entered))
+      this.reportRow("", 0i32, x, "text", line.view())
+      [StringView] cause{this.purityCauseAt(this.entered)}
+      if(!cause.empty() && !cause.equals(this.pathAt(this.entered))) {
+        this.reportRow(cause, 1i32, x, "link", cause)
+      }
     }
 
     // The rows that list, under a heading each, the definitions inside the box whose summary the notes call stale and
@@ -1193,9 +1249,10 @@ namespace outline {
     return(describe(outlineText, entered, width, "effects"))
   }
 
-  // The same with a lens: `effects` (the default, boxes colored by kind) or `structure` (boxes colored by state: dead
-  // code, duplicates, large definitions, as tall as their code; every node has a `tooltip`). Another name gives a
-  // description with one `error` text.
+  // The same with a lens: `effects` (the default, boxes colored by kind), `structure` (boxes colored by state: dead
+  // code, duplicates, large definitions, as tall as their code; every node has a `tooltip`) or `purity` (boxes colored
+  // by purity level; the tooltip names the definition that makes it, and the report of an entered box gives the level).
+  // Another name gives a description with one `error` text.
   [public return<String> effects(heap_alloc)]
   describe([StringView] outlineText, [StringView] entered, [i32] width, [StringView] lens) {
     return(describe(outlineText, entered, width, lens, ""))
@@ -1218,7 +1275,7 @@ namespace outline {
       if(!entered.empty()) {
         describer.entered = describer.indexOf(entered)
       }
-      if(!lens.equalsText("effects") && !lens.equalsText("structure")) {
+      if(!lens.equalsText("effects") && !lens.equalsText("structure") && !lens.equalsText("purity")) {
         describer.describeProblem("no such lens")
       } else {
         if(!entered.empty() && describer.entered < 0i32) {
@@ -1226,6 +1283,9 @@ namespace outline {
         } else {
           if(lens.equalsText("structure")) {
             describer.analyzeStructure()
+          }
+          if(lens.equalsText("purity")) {
+            describer.purity = true
           }
           describer.describeAll()
         }

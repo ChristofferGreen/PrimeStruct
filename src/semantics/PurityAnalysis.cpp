@@ -11,13 +11,14 @@ namespace primec::semantics {
 namespace {
 
 bool hasTransform(const std::vector<Transform> &transforms, std::string_view name) {
-  return std::any_of(
-      transforms.begin(), transforms.end(), [&](const Transform &transform) { return transform.name == name; });
+  return std::any_of(transforms.begin(), transforms.end(), [&](const Transform &transform) {
+    return transform.name == name;
+  });
 }
 
 bool isCollectionMutator(const std::string &name) {
-  return name == "push" || name == "pop" || name == "reserve" || name == "clear" || name == "remove_at" ||
-         name == "remove_swap" || name == "insert" || name == "take";
+  return name == "push" || name == "pop" || name == "reserve" || name == "clear" ||
+         name == "remove_at" || name == "remove_swap" || name == "insert" || name == "take";
 }
 
 // The name a place is rooted at: `n`, `n.field`, `n[i]` (`at`), `dereference(n)`; empty for anything else.
@@ -28,7 +29,8 @@ std::string rootOf(const Expr &place) {
   if (!place.isCall() || place.args().empty()) {
     return std::string();
   }
-  if (place.isFieldAccess || place.name() == "at" || place.name() == "at_unsafe" || place.name() == "dereference") {
+  if (place.isFieldAccess || place.name() == "at" || place.name() == "at_unsafe" ||
+      place.name() == "dereference") {
     return rootOf(place.args().front());
   }
   return std::string();
@@ -42,7 +44,8 @@ std::set<std::string> writableRoots(const Definition &definition) {
     const std::vector<Transform> &transforms = parameter.transforms();
     const bool borrowedMut = hasTransform(transforms, "mut") && !hasTransform(transforms, "copy") &&
                              !hasTransform(transforms, "move");
-    if (borrowedMut || hasTransform(transforms, "Reference") || hasTransform(transforms, "Pointer")) {
+    if (borrowedMut || hasTransform(transforms, "Reference") ||
+        hasTransform(transforms, "Pointer")) {
       roots.insert(parameter.name());
     }
   }
@@ -120,14 +123,16 @@ private:
     if (expr.isLambda) {
       return;
     }
-    const bool writes = expr.name() == "assign" || expr.name() == "increment" || expr.name() == "decrement";
+    const bool writes =
+        expr.name() == "assign" || expr.name() == "increment" || expr.name() == "decrement";
     if (writes && !expr.args().empty()) {
       const std::string root = rootOf(expr.args().front());
       if (node.writable.count(root) != 0) {
         node.written.insert(root);
       }
     }
-    if (!writes && isCollectionMutator(expr.name()) && !expr.args().empty() && !hasUserCallee(node, expr)) {
+    if (!writes && isCollectionMutator(expr.name()) && !expr.args().empty() &&
+        !hasUserCallee(node, expr)) {
       const std::string root = rootOf(expr.args().front());
       if (node.writable.count(root) != 0) {
         node.written.insert(root);
@@ -161,11 +166,12 @@ private:
       if (call.isMethodCall) {
         matches = callee.name == call.name();
       } else if (!call.name().empty() && call.name().front() == '/') {
-        matches = callee.fullPath == call.name() || callee.fullPath.rfind(call.name() + "__", 0) == 0;
+        matches =
+            callee.fullPath == call.name() || callee.fullPath.rfind(call.name() + "__", 0) == 0;
       } else {
         const std::string &tail = call.name();
-        matches = callee.fullPath == call.namespacePrefix() + "/" + tail || callee.fullPath == "/" + tail ||
-                  callee.name == tail;
+        matches = callee.fullPath == call.namespacePrefix() + "/" + tail ||
+                  callee.fullPath == "/" + tail || callee.name == tail;
       }
       if (matches) {
         targets.push_back(&found->second);
@@ -210,7 +216,8 @@ private:
     const std::vector<const Node *> targets = targetsOf(caller, expr);
     for (const Node *target : targets) {
       // A bare call of a method of the same struct hands over `this`.
-      if (!expr.isMethodCall && caller.writable.count("this") != 0 && target->written.count("this") != 0 &&
+      if (!expr.isMethodCall && caller.writable.count("this") != 0 &&
+          target->written.count("this") != 0 &&
           parentPath(target->definition->fullPath) == parentPath(caller.definition->fullPath) &&
           caller.written.insert("this").second) {
         grew = true;
@@ -221,7 +228,8 @@ private:
           continue;
         }
         const std::string parameter = parameterFor(*target->definition, expr, index);
-        if (!parameter.empty() && target->written.count(parameter) != 0 && caller.written.insert(root).second) {
+        if (!parameter.empty() && target->written.count(parameter) != 0 &&
+            caller.written.insert(root).second) {
           grew = true;
         }
       }
@@ -274,7 +282,8 @@ private:
     visited.insert(path);
     for (const std::string *callee : node.callees) {
       const auto found = nodes_.find(*callee);
-      if (found == nodes_.end() || found->second.level != node.level || visited.count(*callee) != 0) {
+      if (found == nodes_.end() || found->second.level != node.level ||
+          visited.count(*callee) != 0) {
         continue;
       }
       std::string cause = causeOf(*callee, visited);
@@ -314,7 +323,8 @@ PurityLevel purityOfEffect(const std::string &effect) {
   return PurityLevel::TouchesWorld;
 }
 
-std::map<std::string, DefinitionPurity> analyzePurity(const Program &program, const EffectDemandGraph &graph) {
+std::map<std::string, DefinitionPurity> analyzePurity(const Program &program,
+                                                      const EffectDemandGraph &graph) {
   return Analysis(program, graph).run();
 }
 

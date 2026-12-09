@@ -237,6 +237,42 @@ TEST_CASE("the structure lens colors dead code, duplicates and large definitions
   CHECK(heightOfBox(described, "/tools/big") > heightOfBox(described, "/tools/copy_a") + 40);
 }
 
+TEST_CASE(
+    "the purity lens colors boxes by level, and the tooltip and the report name who makes it") {
+  const std::string outline = Fixtures + "outline/purity.outline.json";
+  const auto descriptions =
+      describeOnVm({{outline, "", "purity"}, {outline, "/chain_world", "purity"}});
+  checkGolden(descriptions[0], "purity_purity.display.json");
+  CHECK(boxLine(descriptions[0], "/double_it").find("\"color\":\"pure\"") != std::string::npos);
+  CHECK(boxLine(descriptions[0], "/double_it").find("\"tooltip\":\"pure\"") != std::string::npos);
+  // The boxes of /count_items and /report that matter are the definitions' own, not the links of the report above them.
+  CHECK(descriptions[0].find("\"color\":\"allocates\",\"tooltip\":\"allocates\"") !=
+        std::string::npos);
+  CHECK(boxLine(descriptions[0], "/add_one").find("\"color\":\"mutates_arguments\"") !=
+        std::string::npos);
+  // A definition that is not the one responsible says which one is.
+  CHECK(boxLine(descriptions[0], "/chain_world").find("\"color\":\"touches_world\"") !=
+        std::string::npos);
+  CHECK(boxLine(descriptions[0], "/chain_world")
+            .find("\"tooltip\":\"touches_world, made by /report\"") != std::string::npos);
+  CHECK(descriptions[0].find("\"color\":\"touches_world\",\"tooltip\":\"touches_world\",") !=
+        std::string::npos);
+  // The report of an entered box gives the level and a link to the definition that makes it.
+  CHECK(descriptions[1].find("\"text\":\"purity touches_world\"") != std::string::npos);
+  CHECK(descriptions[1].find("\"id\":\"/report\"") != std::string::npos);
+}
+
+TEST_CASE(
+    "the purity lens of a pure definition has no cause row, and the effects lens has no purity") {
+  const std::string outline = Fixtures + "outline/purity.outline.json";
+  const auto descriptions =
+      describeOnVm({{outline, "/chain_pure", "purity"}, {outline, "/chain_pure", ""}});
+  CHECK(descriptions[0].find("\"text\":\"purity pure\"") != std::string::npos);
+  CHECK(descriptions[0].find("made by") == std::string::npos);
+  CHECK(descriptions[1].find("\"text\":\"purity ") == std::string::npos);
+  CHECK(descriptions[1].find("tooltip") == std::string::npos);
+}
+
 TEST_CASE("the effects lens is the default and the structure lens is only for a description that "
           "asks for it") {
   const std::string outline = Fixtures + "outline/structure.outline.json";
@@ -256,7 +292,8 @@ TEST_CASE("the structure lens of an outline without hashes finds no duplicates, 
   std::string text = readFile(Fixtures + "outline/shapes.outline.json");
   for (size_t at = text.find(",\n      \"hash\": "); at != std::string::npos;
        at = text.find(",\n      \"hash\": ")) {
-    text.erase(at, text.find('\n', at + 3) - at);
+    // Keep the comma that ends the line before: the keys that follow the hash stay valid JSON.
+    text.erase(at + 1, text.find('\n', at + 3) - at - 1);
   }
   REQUIRE(text.find("\"hash\"") == std::string::npos);
   const std::string unhashed = scratch("shapes_without_hashes.json");

@@ -1,0 +1,51 @@
+{"displayVersion":1,"entered":"","width":960,"height":648,"root":
+{"type":"box","id":null,"x":0,"y":0,"width":960,"height":648,"color":"background","tooltip":null,"text":null,"children":[
+{"type":"box","id":null,"x":8,"y":8,"width":944,"height":136,"color":"header","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":16,"y":16,"width":56,"height":16,"color":"title","tooltip":null,"text":"program","children":[]},
+{"type":"text","id":null,"x":16,"y":36,"width":88,"height":16,"color":"muted","tooltip":null,"text":"entry /main","children":[]},
+{"type":"text","id":null,"x":16,"y":56,"width":80,"height":16,"color":"text","tooltip":null,"text":"heap_alloc","children":[]},
+{"type":"box","id":"/count_items","x":32,"y":76,"width":96,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":32,"y":76,"width":96,"height":16,"color":"link","tooltip":null,"text":"/count_items","children":[]}]},
+{"type":"text","id":null,"x":16,"y":96,"width":48,"height":16,"color":"text","tooltip":null,"text":"io_out","children":[]},
+{"type":"box","id":"/report","x":32,"y":116,"width":56,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":32,"y":116,"width":56,"height":16,"color":"link","tooltip":null,"text":"/report","children":[]}]}]},
+{"type":"box","id":"/add_one","x":8,"y":150,"width":944,"height":56,"color":"mutates_arguments","tooltip":"mutates_arguments","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":158,"width":56,"height":16,"color":"title","tooltip":null,"text":"add_one","children":[]},
+{"type":"text","id":null,"x":78,"y":158,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":148,"y":158,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":178,"width":264,"height":16,"color":"text","tooltip":null,"text":"add_one([i32, mut] value) -> void","children":[]}]},
+{"type":"box","id":"/chain_alloc","x":8,"y":212,"width":944,"height":56,"color":"allocates","tooltip":"allocates, made by /count_items","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":220,"width":88,"height":16,"color":"title","tooltip":null,"text":"chain_alloc","children":[]},
+{"type":"text","id":null,"x":110,"y":220,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":180,"y":220,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":240,"width":248,"height":16,"color":"text","tooltip":null,"text":"chain_alloc([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/chain_pure","x":8,"y":274,"width":944,"height":56,"color":"pure","tooltip":"pure","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":282,"width":80,"height":16,"color":"title","tooltip":null,"text":"chain_pure","children":[]},
+{"type":"text","id":null,"x":102,"y":282,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":172,"y":282,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":302,"width":240,"height":16,"color":"text","tooltip":null,"text":"chain_pure([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/chain_world","x":8,"y":336,"width":944,"height":56,"color":"touches_world","tooltip":"touches_world, made by /report","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":344,"width":88,"height":16,"color":"title","tooltip":null,"text":"chain_world","children":[]},
+{"type":"text","id":null,"x":110,"y":344,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":180,"y":344,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":364,"width":248,"height":16,"color":"text","tooltip":null,"text":"chain_world([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/count_items","x":8,"y":398,"width":944,"height":56,"color":"allocates","tooltip":"allocates","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":406,"width":88,"height":16,"color":"title","tooltip":null,"text":"count_items","children":[]},
+{"type":"text","id":null,"x":110,"y":406,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":180,"y":406,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":426,"width":160,"height":16,"color":"text","tooltip":null,"text":"count_items() -> i32","children":[]}]},
+{"type":"box","id":"/double_it","x":8,"y":460,"width":944,"height":56,"color":"pure","tooltip":"pure","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":468,"width":72,"height":16,"color":"title","tooltip":null,"text":"double_it","children":[]},
+{"type":"text","id":null,"x":94,"y":468,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":164,"y":468,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":488,"width":232,"height":16,"color":"text","tooltip":null,"text":"double_it([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/main","x":8,"y":522,"width":944,"height":56,"color":"touches_world","tooltip":"touches_world, made by /report","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":530,"width":32,"height":16,"color":"title","tooltip":null,"text":"main","children":[]},
+{"type":"text","id":null,"x":54,"y":530,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":124,"y":530,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":550,"width":104,"height":16,"color":"text","tooltip":null,"text":"main() -> i32","children":[]}]},
+{"type":"box","id":"/report","x":8,"y":584,"width":944,"height":56,"color":"touches_world","tooltip":"touches_world","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":592,"width":48,"height":16,"color":"title","tooltip":null,"text":"report","children":[]},
+{"type":"text","id":null,"x":70,"y":592,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":140,"y":592,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":612,"width":208,"height":16,"color":"text","tooltip":null,"text":"report([i32] value) -> i32","children":[]}]}]}}

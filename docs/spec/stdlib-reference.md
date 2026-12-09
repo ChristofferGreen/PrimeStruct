@@ -2301,7 +2301,8 @@ has 8 of padding and its children are 6 apart, a child box is indented by the pa
 The color tokens: `background` (the view), `header` (the report), `namespace`, `struct`, `enum`, `sum`, `function`
 and `method` (a definition's box, by its kind), `title`, `text` and `muted` (texts), `link` (a clickable row),
 `public`, `private` (the visibility mark), `network`, `files`, `state` (effect badges) and `error`. The structure lens adds
-the state tokens `ok`, `large`, `duplicate` and `dead`. The review notes (below) add `reviewed` and `changed` (badges), `stale` and
+the state tokens `ok`, `large`, `duplicate` and `dead`, and the purity lens the level tokens `pure`, `allocates`,
+`mutates_arguments`, `mutates_global` and `touches_world`. The review notes (below) add `reviewed` and `changed` (badges), `stale` and
 `missing` (summary texts).
 
 Lenses (docs/AiWorkflowPlan.md section 5): one lens is active at a time, and it decides what colors the boxes of the
@@ -2319,7 +2320,13 @@ instruction counts. A namespace, struct, enum or sum takes the worst state of wh
 the first definition in path order that has that state is the one its tooltip names. The tooltip of a definition's box is
 `<path>: <why>` with the path of the responsible definition: `dead, not reached from the entry point or a public
 definition`, `duplicate of <path>`, `<n> lines, large`, `<n> lines`, or `ok` for a definition that has no span. Every
-box of a definition gets a tooltip; texts and badges have `null`. A lens name that is not `effects` or `structure` gives
+box of a definition gets a tooltip; texts and badges have `null`. `purity` colors each definition's box by the `purity` of
+the outline (docs/spec/integration-and-tooling.md, Program Outline; an outline without it reads as `pure`) with the level
+as the color token, and a namespace by its own level, which is the worst beneath it. The tooltip is the level, followed by
+`, made by <path>` with the `purityCause` when that is another definition (the level alone when the box is the one
+responsible or is pure), so a red namespace leads to the function that makes it red. The report of an entered box has a
+`purity <level>` row and, when another definition is responsible, a link row to it. The sizes are those of the `effects`
+lens. A lens name that is not `effects`, `structure` or `purity` gives
 a description with one `error` text (`no such lens`). The editor chooses the lens in the development area (below).
 
 Review notes: `describe(outline, entered, width, lens, notes)` takes the text `review_notes` of `/std/outline_metadata` makes

@@ -34,6 +34,7 @@ PurityLevel purityOfEffect(const std::string &effect);
 // Writes through parameters are found in the AST: an assignment, increment, decrement or collection mutator whose
 // target is rooted at a `mut` or `Reference`/`Pointer` parameter or at the `this` of a `[mut]` method, or a call that
 // hands such a root to a parameter the callee writes through. A `[host]` function touches the world.
-std::map<std::string, DefinitionPurity> analyzePurity(const Program &program, const EffectDemandGraph &graph);
+std::map<std::string, DefinitionPurity> analyzePurity(const Program &program,
+                                                      const EffectDemandGraph &graph);
 
 } // namespace primec::semantics
