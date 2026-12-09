@@ -1447,8 +1447,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: `locked<Body>` (and the same closure-template call shape of `RwLock`) on a field receiver.
   - repro: `[struct] Tally() { [i64 mut] total{0} }` `[struct] Counter() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} [effects(lock)] add([i64] amount) { this.tally.locked([amount]([Reference<Tally>] state) { state.total = state.total + amount }) } }`, a free `add_two([Mutex<Tally>] tally, [i64] amount, [bool] twice)` that calls `tally.locked([amount, twice](...) {...})`, and `main` that calls `counter.add(3)`, `add_two(counter.tally, 4, true)` and reads `counter.tally.locked([]([Reference<Tally>] state) { return(state.total) })`; `primec --emit=vm`.
 
-- [ ] TODO-7114: A struct in a namespace cannot have a `Mutex` field
+- [~] TODO-7114: A struct in a namespace cannot have a `Mutex` field
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-a0c33b914e0694284), 2026-12-09
   - status: ready
   - created_at: 2026-12-09
   - phase: Shared state (found by lang-b, 2026-12-09)
