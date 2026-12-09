@@ -1172,9 +1172,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - notes: 2026-12-09 (lang-a): split. TODO-7095 (done) makes the copy and destroy helpers of a struct real calls on the address ABI: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` went from 120,150,837 bytes and 5,169,480 lines to 70,502,423 bytes and 2,964,781 lines (user 59 s); the inline report puts `String.Destroy` at 95,404 added instructions instead of 1,114,304 and `String.Copy` at 63,609 instead of 899,613. Left: TODO-7096 (a `Reference<T>` result, 445,745 instructions from `Sessions.openAt`) and TODO-7097 (one C++ statement per stack operation in the optcpp emitter). TODO-7096 (done) took it to 57.2 MB and 2.36 million lines; TODO-7097 (done, 2026-12-09) folds the stack temporaries into expressions: 25.4 MB and 764,592 lines. `--emit=optexe` of the tutor (with the net and os shims linked) takes 140.7 s before and 134.7 s after TODO-7097, so the C++ compiler's time is no longer the size of the file; the next measurement says where it goes.
   - notes: 2026-12-09 (lang-a): measured after TODO-7096 and TODO-7097: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 25,386,646 bytes and 764,592 lines (120,150,837 and 5,169,480 at the start of the split, so 4.7 times smaller in bytes, just short of the factor five); `primec --emit=optexe` with `--link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp` takes 134.7 s (140.7 s before TODO-7097), 3.2 GB peak. Line shapes now: `frame[N] = frame[N];` 109,990; labels 90,017; `*PS_R(..) = *PS_R(..)` field copies 89,342; constant stores 78,864; `frame[N] = PS_L(N)` 53,604. The largest function is 34,069 lines. Left: TODO-7107.
 
-- [ ] TODO-7107: The optcpp output of the tutor still writes 90,017 labels for 13,476 jumps
+- [~] TODO-7107: The optcpp output of the tutor still writes 90,017 labels for 13,476 jumps
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-aaff8680d029a82a7), 2026-12-09
   - created_at: 2026-12-09
   - phase: emit size (split from TODO-6427)
   - parallel_track: emit-size
