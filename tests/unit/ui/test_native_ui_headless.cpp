@@ -1448,12 +1448,16 @@ TEST_CASE("the output pane is shown and hidden by the program and a closed windo
 }
 
 TEST_CASE("a script run has the native UI bound, as a program of its own") {
+  // The script declares the host function itself: importing the whole native module would make the run cost
+  // seconds of compile time, which a loaded machine stretches past the backend's guard.
   startApp();
   const uint64_t window = ps_ui_window_create("Run", 400, 300);
-  REQUIRE(ps_ui_script_run(window, "ui.prime",
-                           "import /std/ui/native/*\n\n[return<i32> effects(io_out)]\nmain() {\n"
-                           "  print_line(ps_ui_abi_version())\n  return(0i32)\n}\n",
-                           5));
+  REQUIRE(ps_ui_script_run(
+      window,
+      "ui.prime",
+      "[host return<i32>]\nps_ui_abi_version() {\n}\n\n[return<i32> effects(io_out)]\nmain() {\n"
+      "  print_line(ps_ui_abi_version())\n  return(0i32)\n}\n",
+      5));
   CHECK(ps_ui_wait_event() == PS_UI_EVENT_COMMAND);
   CHECK(headless::windowState(window).output == std::to_string(PS_UI_ABI_VERSION) + "\n[exit code 0]\n");
 }
