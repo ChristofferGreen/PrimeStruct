@@ -266,9 +266,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the event and the editor use of it; no change to how the definition is found.
   - repro: open a project, show the lowered pane, move the cursor into another function with the arrow keys: the pane stays until a character is typed or a command runs (`tests/unit/ui/test_native_ui_editor_boxview.cpp` needs a `CommandAfterMove` command after each `pushSelectText` for this reason).
 
-- [ ] TODO-7199: The coverage document has no size for a definition no test reaches
+- [~] TODO-7199: The coverage document has no size for a definition no test reaches
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a6837dfd919314980), 2026-12-10
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10; left open by TODO-7135)
   - parallel_track: dev-ide-10
