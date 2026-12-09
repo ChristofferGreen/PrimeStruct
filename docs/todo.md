@@ -262,7 +262,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the comparison function and its spec; no base source, no lens.
 
-- [ ] TODO-7128: The change lens compares against a base outline
+- [~] TODO-7128: The change lens compares against a base outline
+  - claimed_by: lang-a (worktree-agent-a2e8d122b10645e49), 2026-12-09
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7127
