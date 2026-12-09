@@ -146,7 +146,6 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-7076 | StepByStep saves learners through a `FileWriter` | ready | stepbystep-saves |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
@@ -181,6 +180,11 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
+| TODO-7110 | `pow` of an `f64` and a plain float literal is accepted by semantics and refused by the VM lowerer | ready | numeric-literals |
+| TODO-7111 | StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now | ready | hsk1-tutor |
+| TODO-7112 | A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace | ready | sync-templates |
+| TODO-7113 | Closures passed to `locked` on a `Mutex` field are mistaken for each other | ready | sync-templates |
+| TODO-7114 | A struct in a namespace cannot have a `Mutex` field | ready | sync-templates |
 
 ### Ready Now
 
@@ -606,20 +610,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - or twenty consecutive release gates pass with no kill, then this leaf is closed as not reproducible
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
-
-- [~] TODO-7076: StepByStep saves learners through a `FileWriter`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a29459f94d27e0b11), 2026-12-09
-  - created_at: 2026-12-08
-  - phase: /std/http (split from TODO-6982)
-  - parallel_track: stepbystep-saves
-  - scope: `/std/http/writes` (`FileWriter`, `runFileWriter`) lets a handler queue a file write under the `serveWorkers` write lock and have it written, in queue order, by a task of its own. StepByStep's `save_learner` (examples/apps/hsk1_tutor/main.prime) still calls `writeFileAtomic` under the lock, so every answer holds the global write lock through an `fsync`. Move the write to a `FileWriter` in `HskApp` (serialize under the lock, queue the text, spawn `runFileWriter` before `serveWorkers`, close and wait after). The revision bump and the "could not be saved" notice depend on the write's result today: decide how a queued write reports a failure to the learner (the writer logs it; a failure count or a per-path status the next page reads).
-  - repro: start the app (`PORT=18876 DATA_DIR=... ./hsk1_tutor`), run two clients that POST `/save` in a loop; each request holds the write lock for the `fsync` of `writeFileAtomic`, so GETs of other learners' session pages queue behind it.
-  - acceptance:
-    - no `fsync` runs while the write lock is held; two saves of one learner never land out of order
-    - a failed save is still reported to the learner on a later page
-  - stop_rule: save_learner's write path and the writer's lifetime in main; no change to what is saved.
 
 - [ ] TODO-6082: `borrowed binding: v (root: v, sink: v)` names the sink
   - owner: ai
@@ -1094,3 +1084,64 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
+
+- [ ] TODO-7110: `pow` of an `f64` and a plain float literal is accepted by semantics and refused by the VM lowerer
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Numeric literals (found by lang-b, 2026-12-09)
+  - parallel_track: numeric-literals
+  - scope: `pow(x, 0.5)` with `[f64] x` passes semantic validation but `primec --emit=vm` fails with `VM lowering error: pow requires numeric arguments of the same type [PSC2001]`: the plain literal does not take the `f64` of the other argument, though docs/CodeExamples.md says a plain number takes the type its context asks for. The same holds for `pow(x, -0.5)` and inside an expression (`pow(x, -0.5) * 1000.0`). Type the literal from the other operand of the generic math builtin (as `[f64] e{-0.5}` then `pow(x, e)` already works), or reject the call in semantics with a diagnostic that names the argument.
+  - acceptance:
+    - `import /std/math/*`, `[f64] x{16.0}`, `[f64] a{pow(x, 0.5)}` compiles and gives 4 on the VM and optcpp
+    - a positive IR test and a negative test (an `i32` with an `f64` argument) with its diagnostic
+  - stop_rule: plain float literals as arguments of the `/std/math` builtins with two same-typed parameters.
+  - repro: `[int effects(io_out)] main() { [f64] x{16.0} [f64] a{pow(x, 0.5)} print_line(convert<i32>(a * 1000.0)) return(0) }` with `import /std/math/*`, `primec --emit=vm`.
+
+- [ ] TODO-7111: StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: HSK 1 tutor engine (found by lang-b, 2026-12-09)
+  - parallel_track: hsk1-tutor
+  - scope: examples/apps/hsk1_tutor/engine_fsrs.prime computes e^x, ln x and x^y with `fsrs_exp`, `fsrs_log` and `fsrs_pow` (a Taylor series and atanh series) because the VM's `pow`/`exp` were approximations; since 2026-12-08 the builtins are within 4 ulp of the C library on every backend (docs/spec/host-and-core-library.md, Accuracy of pow/exp/log). They are not bit-identical to the app's functions: over 99 arguments from 0.05 to 40 (exp at 0.37x - 3, log x, pow(x, -0.1542)) 157 of 297 results differ in the last bits on the VM. Swapping them changes the stability and difficulty values stored in learners' state files and may move a review by a day at a rounding edge, and the builtins are not bit-identical across backends either. Decide whether to keep the series (deterministic across backends, only + - * /) or take the builtins and accept the change, and record the choice in the file's comment.
+  - acceptance:
+    - the decision is recorded in engine_fsrs.prime; if the builtins are taken, engine_check_native passes and a state file saved before the change still imports
+  - stop_rule: the three FSRS helpers only.
+  - repro: compare `fsrs_exp`/`fsrs_log`/`fsrs_pow` with `exp`/`log`/`pow` of `/std/math` on the VM for x = 0.05 * 1.07^n, n < 99.
+
+- [ ] TODO-7112: A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Shared state (found by lang-b, 2026-12-09)
+  - parallel_track: sync-templates
+  - scope: inside `namespace zed`, `[struct] Tally() { [i64 mut] total{0} }` and a public function that makes `Mutex<Tally>{Tally{}}` and calls `locked` fail with `unknown return type: Tally on /std/sync/mutexValueAlloc__t...`; with `[public struct]` the same program prints 0. `Channel<T>` has the same fault (`channelItemsAlloc`), which is why `/std/http/writes` makes `WriteRecord` public. A module's private struct must be usable as the element of a stdlib template instantiated from that module.
+  - acceptance:
+    - the repro prints 0 with `Tally` not public, on the VM and optexe; a semantics test pins it
+  - stop_rule: type lookup of a template argument that names a private struct of the instantiating module.
+  - repro: `import /std/sync/*` `namespace zed { [struct] Tally() { [i64 mut] total{0} } [public i64 effects(lock, heap_alloc)] count_once() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} return(tally.locked([]([Reference<Tally>] state) { return(state.total) })) } }` `import /zed/*` and a `main` that prints `count_once()`; `primec --emit=vm`.
+
+- [ ] TODO-7113: Closures passed to `locked` on a `Mutex` field are mistaken for each other
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Shared state (found by lang-b, 2026-12-09)
+  - parallel_track: sync-templates
+  - scope: a struct method that calls `this.tally.locked([amount]([Reference<Tally>] state) { ... })` on a `Mutex<Tally>` field, in a program that also calls `tally.locked([amount, twice](...) { ... })` on a `Mutex<Tally>` parameter elsewhere, fails with `argument type mismatch for /std/sync/Mutex__t.../locked parameter body: expected /add_two__lambda1__t... got /add__lambda0__t...`: one instance of the closure template `locked<Body>` is shared by two closure types. Binding the closure to a local first does not help; passing the field to a free function that calls `locked` on its parameter works. Separately, `counter.tally.locked([](...) { ... })` in `main` (a `Mutex` field of a local struct as the receiver) fails with `unknown identifier: this` inside `/std/sync/Mutex/locked__t...`.
+  - acceptance:
+    - both repros print 11 on the VM and optexe, with tests that pin them
+  - stop_rule: `locked<Body>` (and the same closure-template call shape of `RwLock`) on a field receiver.
+  - repro: `[struct] Tally() { [i64 mut] total{0} }` `[struct] Counter() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} [effects(lock)] add([i64] amount) { this.tally.locked([amount]([Reference<Tally>] state) { state.total = state.total + amount }) } }`, a free `add_two([Mutex<Tally>] tally, [i64] amount, [bool] twice)` that calls `tally.locked([amount, twice](...) {...})`, and `main` that calls `counter.add(3)`, `add_two(counter.tally, 4, true)` and reads `counter.tally.locked([]([Reference<Tally>] state) { return(state.total) })`; `primec --emit=vm`.
+
+- [ ] TODO-7114: A struct in a namespace cannot have a `Mutex` field
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Shared state (found by lang-b, 2026-12-09)
+  - parallel_track: sync-templates
+  - scope: `namespace zed { [public struct] Counter() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} ... } }` with `Tally` public in the same namespace fails at lowering with `internal error: no struct layout for the construction-only field Mutex<Tally>::initial [PSC2001]` on the VM and on optexe, also when the field's initializer calls a function that returns the `Mutex`; the same struct at the top level works. `/std/http/writes` (`FileWriter`) therefore guards its shared record with a one-slot `Channel` instead of a `Mutex`; switch it back once this is fixed.
+  - acceptance:
+    - the repro compiles and runs on the VM and optexe, with a test; `FileWriter` holds a `Mutex<WriteRecord>` and tests/fixtures/http/file_writes.prime still passes
+  - stop_rule: struct layouts of `Mutex` (and `RwLock`, `Atomic`) fields of namespaced structs, and the `FileWriter` record.
+  - repro: `import /std/sync/*` `import /std/collections/*` `namespace zed { [public struct] Tally() { [vector<i64> mut] seen{vector<i64>{}} } [public struct] Counter() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} } }` `import /zed/*` `[int effects(lock, heap_alloc, io_out)] main() { [Counter] counter{Counter{}} return(0) }`; `primec --emit=vm`.

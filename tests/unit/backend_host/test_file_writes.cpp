@@ -58,9 +58,16 @@ TEST_CASE("queued file writes land after the lock in queue order through optexe"
   const int status =
       run("cd " + shellQuote(dir.string()) + " && ./file_writes > out.txt 2> err.txt");
   CHECK_MESSAGE(status == 0, readFile(err));
-  // The last of the 80 queued writes is the file's contents, and the one write into a missing folder is counted.
-  CHECK(readFile(out) == "turn 80\n1\n");
+  // The last of the 80 queued writes is the file's contents, and the one write into a missing folder is counted and
+  // reported by `failed` for its path only; the secret writer's one write succeeds; `unwritten` reads the newest
+  // queued contents back until the writer has written them.
+  CHECK(readFile(out) == "turn 80\n1\n1\n0\n0\n1\nsecond\n0\n0\n");
+  CHECK(readFile(dir / "writes_out" / "later.txt") == "second");
   CHECK(readFile(dir / "writes_out" / "state.txt") == "turn 80");
+  // A `secret` writer's file is readable by the owner only.
+  const auto secretPerms = std::filesystem::status(dir / "writes_out" / "secret.txt").permissions();
+  CHECK((secretPerms & (std::filesystem::perms::group_all | std::filesystem::perms::others_all)) ==
+        std::filesystem::perms::none);
   // The failure is logged with the path and the -100 - errno code (ENOENT).
   CHECK_MESSAGE(readFile(err).find("cannot write writes_out/missing/state.txt: error -102") !=
                     std::string::npos,

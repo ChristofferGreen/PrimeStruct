@@ -1,5 +1,6 @@
 // /std/http/writes: writes queued under a write lock land after it, in the order they were queued, and a failed write
-// is counted and logged. Run from a scratch folder: it writes `writes_out/` there.
+// is counted, logged and reported by `failed`; a `secret` writer's file is readable by the owner only. Run from a
+// scratch folder: it writes `writes_out/` there.
 import /std/http/writes/*
 import /std/os/*
 import /std/sync/*
@@ -49,5 +50,26 @@ main() {
   [i32] read{readFile(stringFrom("writes_out/state.txt"), saved, 1024)}
   print_line(saved.view())
   print_line(failures)
+  // The failed path is reported until a write of it succeeds; the written one is not.
+  print_line(writer.failed(stringFrom("writes_out/missing/state.txt")))
+  print_line(writer.failed(stringFrom("writes_out/state.txt")))
+  // A secret writer writes files only the owner can read.
+  [FileWriter] secrets{FileWriter{[secret] true}}
+  [Task<i32>] hiding{[spawn] runFileWriter(secrets)}
+  secrets.write(stringFrom("writes_out/secret.txt"), stringFrom("key"))
+  secrets.close()
+  print_line(wait(hiding))
+  // A write that is queued and not yet written is read back by `unwritten`, the newest one first, until it is written.
+  [FileWriter] later{FileWriter{}}
+  later.write(stringFrom("writes_out/later.txt"), stringFrom("first"))
+  later.write(stringFrom("writes_out/later.txt"), stringFrom("second"))
+  [String mut] waiting{String{}}
+  print_line(later.unwritten(stringFrom("writes_out/later.txt"), waiting))
+  print_line(waiting.view())
+  [Task<i32>] late{[spawn] runFileWriter(later)}
+  later.close()
+  print_line(wait(late))
+  [String mut] gone{String{}}
+  print_line(later.unwritten(stringFrom("writes_out/later.txt"), gone))
   return(if(read >= 0, then() { 0 }, else() { 3 }))
 }

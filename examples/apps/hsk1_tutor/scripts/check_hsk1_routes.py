@@ -10,7 +10,8 @@ PORT=0, BIND=loopback, a scratch DATA_DIR and the shipped course, reads the port
 the pages answer 200 with HTML, /healthz says ok, an unknown path is 404, the exported state is JSON that /import takes
 back and exports unchanged, a pasted state that is not one and a POST without the form field are refused with 400,
 and a picture name outside the course is 404; a HEAD on /, /words and /static/app.js is the GET's status and headers
-with no body, and a HEAD on /, /progress and /tutor leaves the exported state as it was. Whatever the outcome, it stops the process it started, by its PID. A line
+with no body, and a HEAD on /, /progress and /tutor leaves the exported state as it was. After SIGTERM the app exits
+0 and the learner's state file holds the last save, readable by the owner only. Whatever the outcome, it stops the process it started, by its PID. A line
 goes to the descriptor in PRIMESTRUCT_BEAT_FD (docs/TestWatchdog.md) before each request and before and during each
 build command (hsk1_watched.py). `--binary PATH` checks a built app instead (for example the one check_hsk1_startup.py --build-dir DIR
 keeps).
@@ -202,6 +203,14 @@ def main():
                         used = now
                         beat("the app is starting")
         failures = check_routes(Client(port))
+        # The saves are written by the app's writer task, which writes what is queued before the app exits.
+        stop(process)
+        if process.returncode != 0:
+            failures.append(f"the app exits 0 on SIGTERM (exit code {process.returncode})")
+        saved = sorted((scratch / "data").glob("*.json"))
+        state = json.loads(saved[0].read_text(encoding="utf-8")) if len(saved) == 1 else {}
+        if state.get("minutes") != 10 or (saved[0].stat().st_mode & 0o077) != 0:
+            failures.append(f"the learner's state file is written on exit, readable by the owner only, with the last save ({saved})")
         for failure in failures:
             print("FAIL", failure)
         if failures:

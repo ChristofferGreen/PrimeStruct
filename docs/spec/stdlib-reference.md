@@ -1680,11 +1680,17 @@ the handler holds the app's lock. A `serveWorkers` handler that is not a view ru
 `/std/os` `writeFileAtomic` flushes the file to disk, so a handler that calls it makes every other request wait for the
 disk. It needs the `/std/os` shim (an `optexe` program links stdlib/std/os/os_posix.cpp).
 
-- `FileWriter{}` (`FileWriter{[capacity] n}`, default 64): a queue of writes. A copy shares the queue, so the app's
-  state holds one and the writer's task another.
+- `FileWriter{}` (`FileWriter{[capacity] n}`, default 64; `[secret] true` writes every file readable by the owner
+  only, as `writeFileAtomic`'s `secret`): a queue of writes. A copy shares the queue, so the app's state holds one and
+  the writer's task another.
   - `write(path, data)` (`heap_alloc`, `channel`): queues `data` as the whole new contents of the file at `path`. No disk
     I/O happens; it waits only while `capacity` writes are queued and not yet written.
   - `close()` (`channel`): ends the queue; what is queued is still written, and a later `write` faults.
+  - `unwritten(path, data) -> bool` (`heap_alloc`, `channel`): the newest contents queued for `path` that the task has
+    not written yet, in the `String mut` `data`; false, with `data` unchanged, when none is waiting. A handler that
+    reads a file back reads this first, so it never acts on a file older than a write it queued.
+  - `failed(path) -> bool` (`heap_alloc`, `channel`): whether the last finished write of `path` failed; a later write of
+    it that succeeds clears it. A handler reads it on a later request to tell the user.
 - `FileWrite`: a queued write, `path` and `data` (`String`).
 - `runFileWriter(writer) -> i32` (`heap_alloc`, `channel`, `file_write`): writes the queued files with `writeFileAtomic`,
   one at a time and in the order they were queued, until the writer is closed and empty, and returns how many writes
@@ -1730,7 +1736,8 @@ main() {
 In a server the `FileWriter` lives in the handler's state, `runFileWriter` is spawned before `serveWorkers` and the
 writer is closed and its task waited for when `serveWorkers` returns (tests/fixtures/http/file_writes.prime queues 80
 writes from two tasks under an `RwLock` write). Queueing needs the `channel` effect in the handler, which
-`serveWorkers` already requires of its caller.
+`serveWorkers` already requires of its caller. examples/apps/hsk1_tutor/main.prime saves its learners this way: a
+`secret` writer, `unwritten` before every read of a state file and `failed` for the warning on the next page.
 
 ### Shared state (`/std/sync`)
 

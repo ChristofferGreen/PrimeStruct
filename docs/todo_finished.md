@@ -3165,6 +3165,7 @@ are left unarchived.
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7070 | Assigning to a `soa<T>` local is an unknown method | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7075 | A struct method with an omitted return type that calls a Channel method is an internal compiler error | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7076 | StepByStep saves learners through a `FileWriter` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7081 | Indexing a vector goes to a program's own root `at` taking a map | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7086 | `numbers.at(i)` on a vector is an unknown call target beside a program's own root `at` taking a map | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7087 | A vector argument to an `array<T>` parameter is not reported as a type mismatch | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

@@ -4,6 +4,7 @@
 // a `FileWriter` instead, and the writer's task writes each file with /std/os `writeFileAtomic`, one at a time, in the
 // order the writes were queued. Handlers queue under the write lock, one at a time, so two writes of one path land in
 // the order the handlers ran. Linking is that of /std/os.
+import /std/collections/*
 import /std/os/*
 import /std/sync/*
 import /std/text/*
@@ -20,16 +21,30 @@ namespace writes {
     [public String] data{String{}}
   }
 
+  // What a writer's copies share besides the queue: the writes queued and not yet written, oldest first, and the
+  // paths whose last finished write failed. Public only because a channel's element must be (TODO-7112).
+  [public struct]
+  WriteRecord() {
+    [vector<FileWrite> mut] unwritten{vector<FileWrite>{}}
+    [vector<String> mut] failed{vector<String>{}}
+  }
+
   // The queue a handler hands its writes to. A copy shares the queue, so the app's state holds one and the task that
-  // runs `runFileWriter` another. `write` waits only while `capacity` writes are queued and not yet written.
+  // runs `runFileWriter` another. `write` waits only while `capacity` writes are queued and not yet written. With
+  // `secret` the files are written readable by the owner only (`writeFileAtomic`).
   [public struct]
   FileWriter() {
     [public i32] capacity{64}
+    [public bool] secret{false}
     [Channel<FileWrite>] jobs{Channel<FileWrite>{[capacity] capacity}}
+    [Channel<WriteRecord>] record{new_write_record()}
 
     // Queues `data` as the new contents of `path`. No disk I/O happens here.
     [void effects(heap_alloc, channel)]
     write([String] path, [String] data) {
+      [WriteRecord mut] state{take_record(this.record)}
+      state.unwritten.push(FileWrite{[path] path, [data] data})
+      this.record.send(state)
       this.jobs.send(FileWrite{[path] path, [data] data})
     }
 
@@ -38,6 +53,87 @@ namespace writes {
     close() {
       this.jobs.close()
     }
+
+    // The newest contents queued for `path` and not yet written, in `data`: returns false, and leaves `data` alone,
+    // when no write of `path` is waiting. A handler that reads the file back reads this first, so it never sees a
+    // file older than what it queued.
+    [bool effects(heap_alloc, channel)]
+    unwritten([String] path, [String mut] data) {
+      [WriteRecord] state{take_record(this.record)}
+      [i32 mut] newest{-1}
+      for([i32 mut] index{0}; index < state.unwritten.count(); ++index) {
+        if(state.unwritten[index].path.view().equals(path.view())) {
+          newest = index
+        }
+      }
+      if(newest >= 0) {
+        data = state.unwritten[newest].data
+      }
+      this.record.send(state)
+      return(newest >= 0)
+    }
+
+    // Whether the last write of `path` that the writer's task has finished failed: a handler reads it on a later
+    // request to tell the user. A later write of `path` that succeeds clears it.
+    [bool effects(heap_alloc, channel)]
+    failed([String] path) {
+      [WriteRecord] state{take_record(this.record)}
+      [bool] found{failed_index(state.failed, path) >= 0}
+      this.record.send(state)
+      return(found)
+    }
+  }
+
+  // The channel that holds a writer's one `WriteRecord`. A task takes the record out (`take_record`), so another one
+  // waits, and sends it back when done: a lock made of the channel, as a `Mutex` field cannot be a field of a struct
+  // in a namespace yet (TODO-7114).
+  [Channel<WriteRecord> effects(heap_alloc, channel)]
+  new_write_record() {
+    [Channel<WriteRecord>] slot{Channel<WriteRecord>{[capacity] 1}}
+    slot.send(WriteRecord{})
+    return(slot)
+  }
+
+  // Takes the record out of its channel, waiting while another task holds it.
+  [WriteRecord effects(heap_alloc, channel)]
+  take_record([Channel<WriteRecord>] record) {
+    [WriteRecord mut] held{WriteRecord{}}
+    pick(record.receive()) {
+      none {
+      }
+      some(state) {
+        held = state
+      }
+    }
+    return(held)
+  }
+
+  // The index of `path` in `paths`, or -1.
+  [i32 effects(none)]
+  failed_index([vector<String>] paths, [String] path) {
+    for([i32 mut] index{0}; index < paths.count(); ++index) {
+      if(paths[index].view().equals(path.view())) {
+        return(index)
+      }
+    }
+    return(-1)
+  }
+
+  // Records that the oldest unwritten write, of `path`, was written (`ok`) or failed.
+  [effects(heap_alloc, channel)]
+  note_write([Channel<WriteRecord>] record, [String] path, [bool] ok) {
+    [WriteRecord mut] state{take_record(record)}
+    if(state.unwritten.count() > 0) {
+      state.unwritten.remove_at(0)
+    }
+    [i32] at{failed_index(state.failed, path)}
+    if(ok && at >= 0) {
+      state.failed.remove_swap(at)
+    }
+    if(!ok && at < 0) {
+      state.failed.push(path)
+    }
+    record.send(state)
   }
 
   // Writes the queued files in order until the writer is closed and its queue is empty; returns how many writes
@@ -54,7 +150,8 @@ namespace writes {
           open = false
         }
         some(job) {
-          [i32] code{writeFileAtomic(job.path, job.data.view().bytes(), false)}
+          [i32] code{writeFileAtomic(job.path, job.data.view().bytes(), writer.secret)}
+          note_write(writer.record, job.path, code == 0)
           if(code != 0) {
             failures = failures + 1
             [String mut] line{stringFrom("cannot write ")}
