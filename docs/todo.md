@@ -1085,6 +1085,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: x86_64 native and JIT code generation of the opcodes.
   - repro: `--emit=native` on x86_64 of a program with `Function` values: its IR holds a compare chain instead of `CallIndirect`.
+  - note: checked 2026-12-09 (lang-b) on an arm64 macOS machine and left unstarted. Every x86_64 test (the ELF programs of the native backend, tests/unit/ir_pipeline/optimizer/test_ir_native_jit.cpp) is built only for Linux/x86_64 (tests/SuiteRegistrations.cmake), and no x86_64 emulator or Linux VM is installed, so the acceptance (closure programs run without the expansion) cannot be met or checked there; bytes written without running them would not show a wrong dispatch routine or a broken register-allocated value stack. Needs a worker on Linux/x86_64; the arm64 design is src/native_emitter/NativeEmitterInternalsArm64Indirect.h.
 
 - [ ] TODO-6315: The expansion of indirect calls is deleted
   - owner: ai
