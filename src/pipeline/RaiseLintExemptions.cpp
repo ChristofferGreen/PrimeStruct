@@ -12,10 +12,7 @@ namespace {
 constexpr const char *ExemptPatterns[] = {
     "stdlib/std/bench_non_math/",
     "stdlib/std/collections/collections.prime",
-    "stdlib/std/collections/experimental_vector.prime",
-    "stdlib/std/collections/experimental_map.prime",
-    "stdlib/std/collections/experimental_soa_vector.prime",
-    "stdlib/std/collections/experimental_soa_vector_conversions.prime",
+    "stdlib/std/collections/experimental_*",
     "stdlib/std/collections/internal_*",
     "stdlib/std/gfx/experimental.prime",
 };

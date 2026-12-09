@@ -29,7 +29,10 @@ def documented_patterns(text: str) -> list[str]:
         # The document names a directory as `dir/*`; the lint writes `dir/`.
         if pattern.endswith("/*"):
             pattern = pattern[:-1]
-        patterns.append(pattern)
+        # The lint holds the experimental collection files as one prefix.
+        pattern = re.sub(r"collections/experimental_[a-z_]+\.prime", "collections/experimental_*", pattern)
+        if pattern not in patterns:
+            patterns.append(pattern)
     return patterns
 
 

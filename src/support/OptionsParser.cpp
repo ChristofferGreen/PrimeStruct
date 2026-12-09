@@ -1,6 +1,5 @@
 #include "primec/support/OptionsParser.h"
 #include "primec/support/Ascii.h"
-
 #include "primec/support/EmitKind.h"
 #include "primec/support/Options.h"
 #include "primec/support/OptionsDumpFlags.h"
@@ -698,12 +697,7 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.emitKind = emitKind;
     } else if (arg == "--emit-diagnostics") {
       out.emitDiagnostics = true;
-    } else if (isPrimecMode && arg.rfind("--lint=", 0) == 0) {
-      if (arg != "--lint=raise") {
-        error = "unknown --lint value: " + arg.substr(std::string("--lint=").size()) +
-                " (expected raise)";
-        return false;
-      }
+    } else if (isPrimecMode && arg == "--lint=raise") {
       out.lintRaise = true;
     } else if (!isPrimecMode && arg == "--debug-json") {
       out.debugJson = true;
