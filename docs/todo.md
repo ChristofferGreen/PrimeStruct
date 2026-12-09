@@ -552,7 +552,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: gutter and click event; no conditional breakpoints.
 
-- [ ] TODO-7176: After a stop at a line breakpoint, `continue` of the debug adapter stops again at the next instruction of the same line
+- [~] TODO-7176: After a stop at a line breakpoint, `continue` of the debug adapter stops again at the next instruction of the same line
+  - claimed_by: lang-b (worktree-agent-a42383e7f31733a1f), 2026-12-09
   - owner: ai
   - status: ready
   - created_at: 2026-12-09
