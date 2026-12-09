@@ -145,140 +145,38 @@
           return ir_lowerer::lowerBraceConstructorBindingInit(
               bindingInit, braceServices, baseLocal, error);
         }
-        int32_t srcPtrLocal = allocTempLocal();
-        bool emittedStructArgsPackAccessInit = false;
-        std::string accessName;
-        if (init.kind() == Expr::Kind::Call && getBuiltinArrayAccessName(init, accessName) &&
-            init.args().size() == 2) {
-          const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
-              init.args().front(),
-              localsIn,
-              {},
-              callResolutionAdapters.semanticProgram,
-              &callResolutionAdapters.semanticProductTargets.semanticIndex);
-          const bool isVectorArgsPackAccess =
-              targetInfo.isArgsPackTarget &&
-              targetInfo.argsPackElementKind == LocalInfo::Kind::Vector;
-          const bool isStructArgsPackAccess =
-              targetInfo.isArgsPackTarget &&
-              !targetInfo.isVectorTarget &&
-              !isVectorArgsPackAccess &&
-              !targetInfo.structTypeName.empty() &&
-              targetInfo.elemSlotCount > 0;
-          if (isStructArgsPackAccess) {
-            if (!ir_lowerer::emitArrayVectorIndexedAccess(
-                    accessName,
-                    init.args().front(),
-                    init.args()[1],
-                    localsIn,
-                    [&](const Expr &valueExpr, const LocalMap &valueLocals) {
-                      return inferExprKind(valueExpr, valueLocals);
-                    },
-                    [&]() { return allocTempLocal(); },
-                    [&](const Expr &valueExpr, const LocalMap &valueLocals) {
-                      return emitExpr(valueExpr, valueLocals);
-                    },
-                    [&]() { emitArrayIndexOutOfBounds(); },
-                    [&]() { return function.instructions.size(); },
-                    [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
-                    [&](size_t indexToPatch, uint64_t target) {
-                      function.instructions[indexToPatch].imm = target;
-                    },
-                    error)) {
-              return false;
-            }
-            emittedStructArgsPackAccessInit = true;
-          }
+        const ir_lowerer::StructCopyServices copyServices{
+            [&](const std::string &structPath, StructSlotLayoutInfo &layoutOut) {
+              return resolveStructSlotLayout(structPath, layoutOut);
+            },
+            [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+              return inferExprKind(valueExpr, valueLocals);
+            },
+            [&]() { return allocTempLocal(); },
+            [&](int32_t destBase, int32_t srcPtrLocal, int32_t slotCount) {
+              return emitStructCopySlots(destBase, srcPtrLocal, slotCount);
+            },
+            [&]() { emitArrayIndexOutOfBounds(); },
+            [&](const std::string &path) -> const Definition * {
+              auto copyIt = defMap.find(path + "/Copy");
+              return copyIt == defMap.end() ? nullptr : copyIt->second;
+            },
+            emitInlineDefinitionCall,
+            [&](const Expr &argExpr, const LocalMap &argLocals) {
+              return isTemporaryStructCopySource(argExpr, argLocals);
+            },
+            [&](const Expr &callExpr, const LocalMap &callLocals) {
+              return resolveMethodCallDefinition(callExpr, callLocals);
+            },
+            [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
+            [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
+              return getReturnInfo(definitionPath, returnInfo);
+            },
+            callResolutionAdapters.semanticProgram,
+            &callResolutionAdapters.semanticProductTargets.semanticIndex};
+        return ir_lowerer::lowerStructCopyBindingInit(
+            bindingInit, copyServices, layout.totalSlots, baseLocal, error);
         }
-        if (!emittedStructArgsPackAccessInit && !emitExpr(init, localsIn)) {
-          return false;
-        }
-        bool shouldMaterializePackedTryScalar = false;
-        if (!emittedStructArgsPackAccessInit && init.kind() == Expr::Kind::Call &&
-            !init.isMethodCall && isSimpleCallName(init, "try") && init.args().size() == 1) {
-          if (init.args().front().kind() == Expr::Kind::Call &&
-              (init.args().front().name() == "map" || init.args().front().name() == "and_then" ||
-               init.args().front().name() == "map2")) {
-            shouldMaterializePackedTryScalar = true;
-          } else {
-            ResultExprInfo tryResultInfo;
-            if (ir_lowerer::resolveResultExprInfoFromLocals(
-                    init.args().front(),
-                    localsIn,
-                    [&](const Expr &callExpr, const LocalMap &callLocals) {
-                      return resolveMethodCallDefinition(callExpr, callLocals);
-                    },
-                    [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
-                    [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
-                      return getReturnInfo(definitionPath, returnInfo);
-                    },
-                    [&](const Expr &valueExpr, const LocalMap &valueLocals) {
-                      return inferExprKind(valueExpr, valueLocals);
-                    },
-                    tryResultInfo,
-                    callResolutionAdapters.semanticProgram,
-                    &callResolutionAdapters.semanticProductTargets.semanticIndex,
-                    &error) &&
-                tryResultInfo.isResult && tryResultInfo.hasValue &&
-                tryResultInfo.valueStructType.empty()) {
-              shouldMaterializePackedTryScalar = true;
-            }
-          }
-        }
-        if (shouldMaterializePackedTryScalar) {
-          ir_lowerer::materializePackedSingleSlotPayload(function.instructions,
-                                                         info.structTypeName,
-                                                         resolveStructSlotLayout,
-                                                         nextLocal,
-                                                         allocTempLocal);
-        }
-        function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
-        if (!emitStructCopySlots(baseLocal, srcPtrLocal, layout.totalSlots)) {
-          return false;
-        }
-        if (isTemporaryStructCopySource(init, localsIn)) {
-          ir_lowerer::emitDisarmTemporaryStructAfterCopy(
-              [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
-              srcPtrLocal,
-              info.structTypeName);
-        } else if (!info.isMutable && ir_lowerer::emitDisarmTemporaryStructAfterCopy(
-                                          [&](IrOpcode op, uint64_t imm) {
-                                            function.instructions.push_back({op, imm});
-                                          },
-                                          info.index,
-                                          info.structTypeName)) {
-          // A read-only collection binding is a view of the place: it shares the storage
-          // without owning it, so its scope has nothing to destroy.
-          localsIn.emplace(stmt.name(), info);
-          return true;
-        } else {
-          // Any other binding initialized from an existing place owns a copy of it
-          // (docs/spec/value-lifecycle.md, Copies): containers copy their elements.
-          bool ranCopyHelper = false;
-          if (!ir_lowerer::emitStructCopyHelpersFromPtrs(
-                  info.index,
-                  srcPtrLocal,
-                  info.structTypeName,
-                  [&](const std::string &path) -> const Definition * {
-                    auto copyIt = defMap.find(path + "/Copy");
-                    return copyIt == defMap.end() ? nullptr : copyIt->second;
-                  },
-                  [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
-                    return resolveStructSlotLayout(path, layoutOut);
-                  },
-                  [&]() { return allocTempLocal(); },
-                  function.instructions,
-                  localsIn,
-                  emitInlineDefinitionCall,
-                  ranCopyHelper,
-                  error)) {
-            return false;
-          }
-        }
-        registerOwnedStructLocal(info);
-        localsIn.emplace(stmt.name(), info);
-        return true;
-      }
 
       if (valueKind == LocalInfo::ValueKind::String && kind == LocalInfo::Kind::Value) {
         if (!ir_lowerer::emitStringStatementBindingInitializer(
