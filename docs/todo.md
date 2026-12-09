@@ -472,9 +472,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - notes: 2026-12-08 (sbs-a): nothing to do in the app. `/std/http` matches views for GET only (`viewIndex`), so HEAD falls through to the routes and gets 405, and `Response.serializeConnection` always writes the body, so an app-side wrapper could answer HEAD only with `Content-Length: 0` (not the GET headers) or by sending the body, and a wrapper around the `WebApp` would also lose the read lock of `serveWorkers` for every view. TODO-7020 adds HEAD to `/std/http`; once it lands, recheck this leaf's acceptance on a local build (GET / sets the `sid` and `learner` cookies but writes no state file, so a HEAD that runs the view changes no learner state).
   - repro: `curl -sI https://stepbystep.heuristics.art/ | head -1` prints `HTTP/2 405`.
 
-- [ ] TODO-6985: Show the StepByStep sync link as a QR code drawn by the app
+- [~] TODO-6985: Show the StepByStep sync link as a QR code drawn by the app
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a29459f94d27e0b11), 2026-12-09
   - created_at: 2026-12-08
   - phase: HSK 1 tutor text-first UX (non-audio; follow-up of TODO-6967)
   - parallel_track: hsk1-tutor
