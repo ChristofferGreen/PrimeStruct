@@ -1420,8 +1420,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: literal suffixes in examples/apps/hsk1_tutor only.
   - repro: `rg -c "[0-9]i64|[0-9]f64" examples/apps/hsk1_tutor`.
 
-- [ ] TODO-7112: A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace
+- [~] TODO-7112: A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-a0c33b914e0694284), 2026-12-09
   - status: ready
   - created_at: 2026-12-09
   - phase: Shared state (found by lang-b, 2026-12-09)
