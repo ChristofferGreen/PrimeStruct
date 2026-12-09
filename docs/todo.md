@@ -1093,6 +1093,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=optexe` of the tutor is measured before and after, and the optexe tests and benchmarks (`./scripts/benchmark.sh`) show no slower run time
     - TODO-6427 is closed or its remaining gap named
   - stop_rule: the optcpp emitter's function shape; no IR or lowerer changes.
+  - progress: 2026-12-09 (lang-b), first acceptance line: the `-ftime-trace` result is in docs/todo_log.md (## TODO-7151): 52.7 s of optimizer (InstCombine 18.1 s, module inliner 19.5 s) and about 45 s of code generation, spread over many functions; the largest single function costs 6.2 s of optimizer time and the ten largest about 20 s. Left: an emitter change (for example `noinline` on emitted functions above a size, measured for compile time and run time) and the before/after measurement with the optexe tests and benchmarks.
 
 - [ ] TODO-7160: `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe
   - owner: ai
