@@ -22,7 +22,8 @@ primec::IrModule sourceBreakpointLoopModule() {
   module.functions.push_back(std::move(mainFn));
   module.entryIndex = 0;
   const auto add = [&](uint32_t debugId, uint32_t line) {
-    module.instructionSourceMap.push_back({debugId, line, 3u, primec::IrSourceMapProvenance::CanonicalAst, ""});
+    module.instructionSourceMap.push_back(
+        {debugId, line, 3u, primec::IrSourceMapProvenance::CanonicalAst, ""});
   };
   add(301u, 20u);
   add(302u, 20u);
@@ -80,9 +81,9 @@ TEST_CASE("vm debug adapter still stops at other lines after a line breakpoint s
   std::string error;
   REQUIRE(adapter.launch(module, error));
   std::vector<primec::VmDebugAdapterBreakpointResult> results;
-  REQUIRE(adapter.setSourceBreakpoints({{24u, 3u, ""}, {25u, 3u, ""}, {26u, 3u, ""}}, results, error));
-  CHECK(sourceBreakpointStops(adapter, error) ==
-        std::vector<size_t>{24u, 25u, 24u, 25u, 26u});
+  REQUIRE(
+      adapter.setSourceBreakpoints({{24u, 3u, ""}, {25u, 3u, ""}, {26u, 3u, ""}}, results, error));
+  CHECK(sourceBreakpointStops(adapter, error) == std::vector<size_t>{24u, 25u, 24u, 25u, 26u});
 }
 
 TEST_CASE("vm debug adapter keeps the line breakpoints of each source") {
@@ -95,10 +96,14 @@ TEST_CASE("vm debug adapter keeps the line breakpoints of each source") {
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI32, 0, 404});
   module.functions.push_back(std::move(mainFn));
   module.entryIndex = 0;
-  module.instructionSourceMap.push_back({401u, 5u, 1u, primec::IrSourceMapProvenance::CanonicalAst, "/p/a.prime"});
-  module.instructionSourceMap.push_back({402u, 9u, 1u, primec::IrSourceMapProvenance::CanonicalAst, "/p/b.prime"});
-  module.instructionSourceMap.push_back({403u, 10u, 1u, primec::IrSourceMapProvenance::CanonicalAst, "/p/a.prime"});
-  module.instructionSourceMap.push_back({404u, 11u, 1u, primec::IrSourceMapProvenance::CanonicalAst, "/p/a.prime"});
+  module.instructionSourceMap.push_back(
+      {401u, 5u, 1u, primec::IrSourceMapProvenance::CanonicalAst, "/p/a.prime"});
+  module.instructionSourceMap.push_back(
+      {402u, 9u, 1u, primec::IrSourceMapProvenance::CanonicalAst, "/p/b.prime"});
+  module.instructionSourceMap.push_back(
+      {403u, 10u, 1u, primec::IrSourceMapProvenance::CanonicalAst, "/p/a.prime"});
+  module.instructionSourceMap.push_back(
+      {404u, 11u, 1u, primec::IrSourceMapProvenance::CanonicalAst, "/p/a.prime"});
 
   std::string error;
   std::vector<primec::VmDebugAdapterBreakpointResult> results;
@@ -121,7 +126,8 @@ TEST_CASE("vm debug adapter keeps the line breakpoints of each source") {
   }
 }
 
-TEST_CASE("vm debug adapter replaces the breakpoints of one source and keeps instruction breakpoints") {
+TEST_CASE(
+    "vm debug adapter replaces the breakpoints of one source and keeps instruction breakpoints") {
   primec::IrModule module = sourceBreakpointLoopModule();
   primec::VmDebugAdapter adapter;
   std::string error;

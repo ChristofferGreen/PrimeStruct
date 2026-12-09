@@ -2,10 +2,12 @@
 
 #include <functional>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
+#include "primec/ir_lowerer/IrLowererInlineStructArgHelpers.h"
 #include "primec/ir_lowerer/IrLowererSharedTypes.h"
 
 namespace primec::ir_lowerer {
@@ -46,5 +48,36 @@ enum class BindingInitOutcome {
 // it is stored in one slot instead of struct-copying the map backing layout, which would read past the smaller
 // region. A map a definition returns by value is registered as owned: its two buffers are freed when the scope ends.
 BindingInitOutcome lowerMapLikeBindingInit(const BindingInitContext &context);
+
+// What lowering `Type{...}` into a struct binding needs besides the context: the struct names, the layout and
+// type queries, and the copy and call emitters of the function being lowered.
+struct BraceConstructorServices {
+  const std::unordered_set<std::string> &structNames;
+  ResolveInlineStructSlotLayoutFn resolveStructSlotLayout;
+  ExprLocalsValueKindFn inferExprKind;
+  InferInlineStructExprPathFn inferStructExprPath;
+  // The local info of a constructor field from its parameter expression.
+  InferInlineStructFieldLocalInfoFn inferFieldLocalInfo;
+  EmitInlineStructCopySlotsFn emitStructCopySlots;
+  Int32ProviderFn allocTempLocal;
+  // The `Copy` helper definition of a struct path, or null.
+  std::function<const Definition *(const std::string &)> findCopyHelper;
+  std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+      emitInlineDefinitionCall;
+  std::function<bool(const Expr &, const LocalMap &)> isTemporaryCopySource;
+  ReturnedArrayFieldInitFn emitReturnedArrayFieldInit;
+};
+
+// Whether the initializer is a brace constructor of the binding's own struct type.
+bool isOwnStructBraceConstructorInit(const BindingInitContext &context);
+
+// Lowers `Type{...}` into the binding's storage at `baseLocal`: each field is initialized in place from its argument
+// (a temporary is taken over, a place is copied with its `Copy` helpers), then the binding is registered as owned and
+// added to the locals. Returns false with `error` set on failure. Call only when
+// `isOwnStructBraceConstructorInit(context)`.
+bool lowerBraceConstructorBindingInit(const BindingInitContext &context,
+                                      const BraceConstructorServices &services,
+                                      int32_t baseLocal,
+                                      std::string &error);
 
 } // namespace primec::ir_lowerer

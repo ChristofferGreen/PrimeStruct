@@ -80,36 +80,10 @@
         function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
         function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
         function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
-        if (init.kind() == Expr::Kind::Call && !init.isFieldAccess && init.isBraceConstructor &&
-            initCallee != nullptr && ir_lowerer::isStructDefinition(*initCallee) &&
-            initCallee->fullPath == info.structTypeName) {
-          std::vector<Expr> callParams;
-          std::vector<const Expr *> orderedArgs;
-          std::vector<const Expr *> packedArgs;
-          size_t packedParamIndex = 0;
-          if (!ir_lowerer::buildInlineCallOrderedArguments(
-                  init,
-                  *initCallee,
+        if (ir_lowerer::isOwnStructBraceConstructorInit(bindingInit)) {
+          const ir_lowerer::BraceConstructorServices
+              braceServices{
                   structNames,
-                  localsIn,
-                  callParams,
-                  orderedArgs,
-                  packedArgs,
-                  packedParamIndex,
-                  error)) {
-            return false;
-          }
-          if (!packedArgs.empty()) {
-            error = "struct constructors do not support variadic field packs";
-            return false;
-          }
-          if (!ir_lowerer::emitInlineStructDefinitionArguments(
-                  initCallee->fullPath,
-                  callParams,
-                  orderedArgs,
-                  localsIn,
-                  false,
-                  nextLocal,
                   [&](const std::string &structPath, StructSlotLayoutInfo &layoutOut) {
                     return resolveStructSlotLayout(structPath, layoutOut);
                   },
@@ -118,9 +92,6 @@
                   },
                   [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
                     return inferStructExprPath(candidateExpr, candidateLocals);
-                  },
-                  [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
-                    return emitExpr(candidateExpr, candidateLocals);
                   },
                   [&](const Expr &fieldParam,
                       const LocalMap &fieldLocals,
@@ -159,41 +130,20 @@
                     return emitStructCopySlots(destBase, srcPtrLocal, slotCount);
                   },
                   [&]() { return allocTempLocal(); },
-                  [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
-                  error,
-                  baseLocal,
-                  [&](int32_t destPtrLocal, int32_t srcPtrLocal, const StructSlotFieldInfo &field) {
-                    bool ranCopyHelper = false;
-                    return ir_lowerer::emitStructFieldCopyHelpersFromPtrs(
-                        destPtrLocal,
-                        srcPtrLocal,
-                        field,
-                        [&](const std::string &path) -> const Definition * {
-                          auto copyIt = defMap.find(path + "/Copy");
-                          return copyIt == defMap.end() ? nullptr : copyIt->second;
-                        },
-                        [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
-                          return resolveStructSlotLayout(path, layoutOut);
-                        },
-                        [&]() { return allocTempLocal(); },
-                        function.instructions,
-                        localsIn,
-                        emitInlineDefinitionCall,
-                        ranCopyHelper,
-                        error);
+                  [&](const std::string &path) -> const Definition * {
+                    auto copyIt = defMap.find(path + "/Copy");
+                    return copyIt == defMap.end() ? nullptr : copyIt->second;
                   },
+                  emitInlineDefinitionCall,
                   [&](const Expr &argExpr, const LocalMap &argLocals) {
                     return isTemporaryStructCopySource(argExpr, argLocals);
                   },
                   ir_lowerer::makeReturnedArrayFieldInit(function.instructions,
                                                          allocTempLocal,
                                                          setupStage.returnedArrayResult,
-                                                         resolveDefinitionCall))) {
-            return false;
-          }
-          registerOwnedStructLocal(info);
-          localsIn.emplace(stmt.name(), info);
-          return true;
+                                                         resolveDefinitionCall)};
+          return ir_lowerer::lowerBraceConstructorBindingInit(
+              bindingInit, braceServices, baseLocal, error);
         }
         int32_t srcPtrLocal = allocTempLocal();
         bool emittedStructArgsPackAccessInit = false;
