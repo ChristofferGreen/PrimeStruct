@@ -1182,11 +1182,6 @@
         }
         auto adoptStructInitializerCallee = [&](const Definition &callee) {
           initStruct = callee.fullPath;
-          if (!info.structTypeName.empty() && info.structTypeName.front() != '/') {
-            const std::string declaredStructSurface =
-                trimTemplateTypeText(info.structTypeName);
-            const size_t calleeLeafOffset = callee.fullPath.find_last_of('/');
-            const std::string calleeStructSurface =
-                calleeLeafOffset == std::string::npos
-                    ? callee.fullPath
-                    : callee.fullPath.substr(calleeLeafOffset + 1);
+          info.structTypeName =
+              ir_lowerer::structTypeNameAfterInitializer(info.structTypeName, callee.fullPath);
+        };

@@ -3,7 +3,9 @@
 #include <array>
 #include <string>
 
+#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "primec/support/TypeText.h"
 
 namespace primec::ir_lowerer {
 
@@ -42,6 +44,36 @@ bool isCollectionVectorConstructorPath(std::string path) {
 
 bool isCollectionVectorConstructorCallee(const Definition *callee) {
   return callee != nullptr && isCollectionVectorConstructorPath(callee->fullPath);
+}
+
+std::string structTypeNameAfterInitializer(const std::string &declaredTypeName,
+                                           const std::string &calleeFullPath) {
+  if (declaredTypeName.empty() || declaredTypeName.front() == '/') {
+    return declaredTypeName;
+  }
+  const size_t leafOffset = calleeFullPath.find_last_of('/');
+  const std::string calleeSurface =
+      leafOffset == std::string::npos ? calleeFullPath : calleeFullPath.substr(leafOffset + 1);
+  return trimTemplateTypeText(declaredTypeName) == calleeSurface ? calleeFullPath
+                                                                 : declaredTypeName;
+}
+
+void registerOwnedStructLocal(
+    LowerSetupStageState &setupStage,
+    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
+    const std::function<int32_t()> &allocTempLocal,
+    LocalInfo &ownedInfo) {
+  if (setupStage.fileScopeStack.empty() ||
+      !structNeedsDestroyHelpers(
+          ownedInfo.structTypeName,
+          [&](const std::string &path) { return findStackDestroyHelper(defMap, path); },
+          resolveStructSlotLayout)) {
+    return;
+  }
+  ownedInfo.dropFlagLocal = allocTempLocal();
+  emitSetI32Local(setupStage.function.instructions, ownedInfo.dropFlagLocal, 1);
+  setupStage.addScopeDrop({ownedInfo.index, ownedInfo.dropFlagLocal, ownedInfo.structTypeName});
 }
 
 } // namespace primec::ir_lowerer

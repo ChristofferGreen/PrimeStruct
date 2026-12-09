@@ -1,8 +1,3 @@
-            if (declaredStructSurface == calleeStructSurface) {
-              info.structTypeName = callee.fullPath;
-            }
-          }
-        };
         if (initCallee != nullptr) {
           if (init.isBraceConstructor &&
               ir_lowerer::isStructDefinition(*initCallee)) {
@@ -46,22 +41,14 @@
         // An owning struct local is destroyed when its scope ends unless it was moved out
         // (docs/spec/value-lifecycle.md): set its drop flag and register it with the scope.
         const auto registerOwnedStructLocal = [&](LocalInfo &ownedInfo) {
-          if (fileScopeStack.empty() ||
-              !ir_lowerer::structNeedsDestroyHelpers(
-                  ownedInfo.structTypeName,
-                  [&](const std::string &path) {
-                    return ir_lowerer::findStackDestroyHelper(defMap, path);
-                  },
-                  [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
-                    return resolveStructSlotLayout(path, layoutOut);
-                  })) {
-            return;
-          }
-          ownedInfo.dropFlagLocal = allocTempLocal();
-          ir_lowerer::emitSetI32Local(function.instructions, ownedInfo.dropFlagLocal, 1);
-          setupStage.dropEntries.push_back(
-              {ownedInfo.index, ownedInfo.dropFlagLocal, ownedInfo.structTypeName});
-          fileScopeStack.back().push_back(-static_cast<int32_t>(setupStage.dropEntries.size()));
+          ir_lowerer::registerOwnedStructLocal(
+              setupStage,
+              defMap,
+              [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
+                return resolveStructSlotLayout(path, layoutOut);
+              },
+              [&]() { return allocTempLocal(); },
+              ownedInfo);
         };
         // Builtin-storage key/value maps (constructed via `map<K, V>(...)` sugar
         // without a stdlib constructor definition in scope) are materialized by
