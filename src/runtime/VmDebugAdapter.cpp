@@ -169,7 +169,7 @@ bool VmDebugAdapter::setInstructionBreakpoints(const std::vector<std::pair<size_
     return false;
   }
 
-  session_.clearBreakpoints();
+  session_.clearInstructionBreakpoints();
   size_t verifiedCount = 0;
   for (const auto &breakpoint : breakpoints) {
     std::string localError;
@@ -188,9 +188,11 @@ bool VmDebugAdapter::setInstructionBreakpoints(const std::vector<std::pair<size_
   return true;
 }
 
-bool VmDebugAdapter::setSourceBreakpoints(const std::vector<VmDebugAdapterSourceBreakpoint> &breakpoints,
-                                          std::vector<VmDebugAdapterBreakpointResult> &results,
-                                          std::string &error) {
+bool VmDebugAdapter::setSourceBreakpoints(
+    const std::vector<VmDebugAdapterSourceBreakpoint> &breakpoints,
+    std::vector<VmDebugAdapterBreakpointResult> &results,
+    std::string &error,
+    std::string_view sourceUnit) {
   appendRequest("setBreakpoints", std::string("\"count\":") + std::to_string(breakpoints.size()));
   if (!isLaunched(error)) {
     appendResponse("setBreakpoints", false, {}, error);
@@ -199,7 +201,11 @@ bool VmDebugAdapter::setSourceBreakpoints(const std::vector<VmDebugAdapterSource
 
   results.clear();
   results.reserve(breakpoints.size());
-  session_.clearBreakpoints();
+  // The request replaces the breakpoints of its source only.
+  if (sourceUnit.empty() && !breakpoints.empty()) {
+    sourceUnit = breakpoints.front().sourceUnit;
+  }
+  session_.clearSourceBreakpoints(sourceUnit);
 
   size_t verifiedCount = 0;
   for (const VmDebugAdapterSourceBreakpoint &breakpoint : breakpoints) {

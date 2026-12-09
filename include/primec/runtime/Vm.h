@@ -2,12 +2,14 @@
 
 #include <array>
 #include <atomic>
+#include <map>
 #include <memory>
 #include <cstdint>
 #include <optional>
 #include <set>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 #include "primec/ir/Ir.h"
@@ -300,6 +302,8 @@ public:
   bool continueExecution(VmDebugStopReason &stopReason, std::string &error);
   bool pause(std::string &error);
   bool addBreakpoint(size_t functionIndex, size_t instructionPointer, std::string &error);
+  // A source breakpoint belongs to the source named by `sourceUnit`; a stop at it is not repeated at the other
+  // instructions of its line that the same frame runs next.
   bool addSourceBreakpoint(uint32_t line,
                            std::optional<uint32_t> column,
                            size_t &resolvedCount,
@@ -307,6 +311,10 @@ public:
                            std::optional<std::string_view> sourceUnit = std::nullopt);
   bool removeBreakpoint(size_t functionIndex, size_t instructionPointer, std::string &error);
   void clearBreakpoints();
+  // Removes the breakpoints set at instructions (addBreakpoint) and keeps the source breakpoints.
+  void clearInstructionBreakpoints();
+  // Removes the source breakpoints added for `sourceUnit` (empty: those added with no source) and keeps the rest.
+  void clearSourceBreakpoints(std::string_view sourceUnit);
   void setHooks(const VmDebugHooks &hooks);
   void clearHooks();
   VmDebugSnapshot snapshot() const;
@@ -364,7 +372,28 @@ private:
   uint64_t result_ = 0;
   bool pauseRequested_ = false;
   bool lastStopWasBreakpoint_ = false;
-  std::set<std::pair<size_t, size_t>> breakpoints_;
+  // A breakpoint is set at an instruction, or for a source line (then it knows its source and line).
+  struct BreakpointOrigin {
+    bool atInstruction = true;
+    std::string requestedSource;
+    std::string lineSource;
+    uint32_t line = 0;
+  };
+  // After a stop at a source breakpoint: the frame that stopped and the line to run through without stopping again.
+  struct LineSkip {
+    uint64_t threadId = 1;
+    size_t functionIndex = 0;
+    size_t depth = 0;
+    std::string lineSource;
+    uint32_t line = 0;
+  };
+  bool
+  instructionOnSkippedLine(const LineSkip &skip, size_t functionIndex, size_t instructionPointer);
+  std::map<std::pair<size_t, size_t>, BreakpointOrigin> breakpoints_;
+  std::optional<LineSkip> lineSkip_;
+  // The line of each source-map debug id, built at the first stop at a source breakpoint.
+  std::unordered_map<uint32_t, std::pair<std::string, uint32_t>> lineByDebugId_;
+  bool lineByDebugIdBuilt_ = false;
   uint64_t nextHookSequence_ = 0;
   VmDebugHooks hooks_;
   // A program that spawns tasks steps through the task scheduler, made at the first step.

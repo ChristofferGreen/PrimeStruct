@@ -870,6 +870,10 @@ preparation (`IrPreparation.cpp`) mark theirs where they build it.
   `pause`, `disconnect`, and the custom request `primestruct/snapshot` (the typed state snapshot at a stop; see
   "State snapshot" in `docs/spec/vm-design.md`). `--debug-json-state` adds the same snapshot to each `stop` event of
   `--debug-json`.
+- Breakpoints: `setBreakpoints` replaces the line breakpoints of the `source` it names only (an empty list removes just
+  that source's), and `setInstructionBreakpoints` replaces only the instruction breakpoints. A line breakpoint stops once
+  per arrival at its line: `continue` from a stop does not stop again at the other instructions of that line in the
+  same frame, and a later arrival (the next loop iteration, another call) stops again.
 
 ### Semantics Parallelism (Investigation)
 We plan to parallelize semantic validation across root functions using a

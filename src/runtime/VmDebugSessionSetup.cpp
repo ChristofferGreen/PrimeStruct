@@ -42,6 +42,9 @@ bool VmDebugSession::initFromModule(const IrModule &module,
   pauseRequested_ = false;
   lastStopWasBreakpoint_ = false;
   breakpoints_.clear();
+  lineSkip_.reset();
+  lineByDebugId_.clear();
+  lineByDebugIdBuilt_ = false;
   nextHookSequence_ = 0;
   for (size_t i = 0; i < module.functions.size(); ++i) {
     localCounts_[i] = vm_detail::computeVmKernelLocalCount(module.functions[i]);

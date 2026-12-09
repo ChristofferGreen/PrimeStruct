@@ -74,6 +74,7 @@ bool VmDebugSession::continueExecution(VmDebugStopReason &stopReason, std::strin
     }
     state_ = stopTransition.state;
     lastStopWasBreakpoint_ = false;
+    lineSkip_.reset();
     return true;
   }
   bool skipCurrentBreakpoint = lastStopWasBreakpoint_;
@@ -82,7 +83,19 @@ bool VmDebugSession::continueExecution(VmDebugStopReason &stopReason, std::strin
     if (!currentFrames().empty()) {
       const Frame &frame = currentFrames().back();
       const std::pair<size_t, size_t> key{frame.functionIndex, frame.ip};
-      if (!skipCurrentBreakpoint && breakpoints_.contains(key)) {
+      const bool onSkippedLine =
+          lineSkip_.has_value() &&
+          instructionOnSkippedLine(*lineSkip_, frame.functionIndex, frame.ip);
+      const auto breakpointIt = skipCurrentBreakpoint ? breakpoints_.end() : breakpoints_.find(key);
+      if (breakpointIt != breakpoints_.end() && !onSkippedLine) {
+        lineSkip_.reset();
+        if (breakpointIt->second.line != 0) {
+          lineSkip_ = LineSkip{currentThreadId(),
+                               frame.functionIndex,
+                               currentFrames().size(),
+                               breakpointIt->second.lineSource,
+                               breakpointIt->second.line};
+        }
         stopReason = VmDebugStopReason::Breakpoint;
         const VmDebugTransitionResult stopTransition = vmDebugApplyStopReason(state_, stopReason);
         if (!stopTransition.valid) {
@@ -145,7 +158,7 @@ bool VmDebugSession::addBreakpoint(size_t functionIndex, size_t instructionPoint
     error = "invalid breakpoint instruction pointer";
     return false;
   }
-  breakpoints_.insert({functionIndex, instructionPointer});
+  breakpoints_[{functionIndex, instructionPointer}] = BreakpointOrigin{};
   return true;
 }
 
@@ -162,8 +175,11 @@ bool VmDebugSession::addSourceBreakpoint(uint32_t line,
   if (!resolveSourceBreakpoints(*module_, line, column, resolved, error, sourceUnit)) {
     return false;
   }
+  const std::string requestedSource =
+      sourceUnit.has_value() ? std::string(*sourceUnit) : std::string();
   for (const auto &breakpoint : resolved) {
-    breakpoints_.insert({breakpoint.functionIndex, breakpoint.instructionPointer});
+    breakpoints_[{breakpoint.functionIndex, breakpoint.instructionPointer}] =
+        BreakpointOrigin{false, requestedSource, breakpoint.sourceUnit, breakpoint.line};
   }
   resolvedCount = resolved.size();
   return true;
@@ -184,7 +200,54 @@ bool VmDebugSession::removeBreakpoint(size_t functionIndex, size_t instructionPo
 
 void VmDebugSession::clearBreakpoints() {
   breakpoints_.clear();
+  lineSkip_.reset();
   lastStopWasBreakpoint_ = false;
+}
+
+void VmDebugSession::clearInstructionBreakpoints() {
+  std::erase_if(breakpoints_, [](const auto &entry) { return entry.second.atInstruction; });
+}
+
+void VmDebugSession::clearSourceBreakpoints(std::string_view sourceUnit) {
+  std::erase_if(breakpoints_, [&](const auto &entry) {
+    return !entry.second.atInstruction && entry.second.requestedSource == sourceUnit;
+  });
+}
+
+bool VmDebugSession::instructionOnSkippedLine(const LineSkip &skip,
+                                              size_t functionIndex,
+                                              size_t instructionPointer) {
+  if (currentThreadId() != skip.threadId) {
+    return false;
+  }
+  const size_t depth = currentFrames().size();
+  if (depth > skip.depth) {
+    return false;
+  }
+  if (depth == skip.depth && functionIndex == skip.functionIndex) {
+    const IrFunction &function = module_->functions[functionIndex];
+    const uint32_t debugId = instructionPointer < function.instructions.size()
+                                 ? function.instructions[instructionPointer].debugId
+                                 : 0;
+    if (debugId == 0) {
+      return true;
+    }
+    if (!lineByDebugIdBuilt_) {
+      for (const auto &entry : module_->instructionSourceMap) {
+        if (entry.provenance == IrSourceMapProvenance::CanonicalAst) {
+          lineByDebugId_.emplace(entry.debugId, std::make_pair(entry.sourceUnit, entry.line));
+        }
+      }
+      lineByDebugIdBuilt_ = true;
+    }
+    const auto lineIt = lineByDebugId_.find(debugId);
+    if (lineIt == lineByDebugId_.end() ||
+        (lineIt->second.first == skip.lineSource && lineIt->second.second == skip.line)) {
+      return true;
+    }
+  }
+  lineSkip_.reset();
+  return false;
 }
 
 void VmDebugSession::setHooks(const VmDebugHooks &hooks) {

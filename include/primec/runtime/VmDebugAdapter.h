@@ -76,9 +76,12 @@ public:
   bool pause(std::string &error);
 
   bool setInstructionBreakpoints(const std::vector<std::pair<size_t, size_t>> &breakpoints, std::string &error);
+  // Replaces the line breakpoints of one source; those of other sources stay. The source is `sourceUnit`, or the one
+  // the first breakpoint names, so an empty `breakpoints` with a `sourceUnit` removes that source's breakpoints.
   bool setSourceBreakpoints(const std::vector<VmDebugAdapterSourceBreakpoint> &breakpoints,
                             std::vector<VmDebugAdapterBreakpointResult> &results,
-                            std::string &error);
+                            std::string &error,
+                            std::string_view sourceUnit = {});
 
   bool threads(std::vector<VmDebugAdapterThread> &outThreads, std::string &error);
   bool stackTrace(int64_t threadId, std::vector<VmDebugAdapterStackFrame> &outFrames, std::string &error);

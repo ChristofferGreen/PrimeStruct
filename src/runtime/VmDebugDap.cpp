@@ -71,10 +71,18 @@ std::string stoppedBody(std::string_view reason, std::string_view text = {}, int
 
 bool parseSourceBreakpoints(const JsonValue *arguments,
                             std::vector<VmDebugAdapterSourceBreakpoint> &breakpoints,
+                            std::string &sourceUnit,
                             std::string &error) {
   breakpoints.clear();
+  sourceUnit.clear();
   if (arguments == nullptr) {
     return true;
+  }
+  const JsonValue *source = jsonObjectField(arguments, "source");
+  if (source != nullptr && source->kind == JsonValue::Kind::Object) {
+    if (!jsonStringField(*source, "path", sourceUnit)) {
+      (void)jsonStringField(*source, "name", sourceUnit);
+    }
   }
   const JsonValue *list = jsonObjectField(arguments, "breakpoints");
   if (list == nullptr) {
@@ -83,13 +91,6 @@ bool parseSourceBreakpoints(const JsonValue *arguments,
   if (list->kind != JsonValue::Kind::Array) {
     error = "setBreakpoints arguments.breakpoints must be an array";
     return false;
-  }
-  std::string sourceUnit;
-  const JsonValue *source = jsonObjectField(arguments, "source");
-  if (source != nullptr && source->kind == JsonValue::Kind::Object) {
-    if (!jsonStringField(*source, "path", sourceUnit)) {
-      (void)jsonStringField(*source, "name", sourceUnit);
-    }
   }
   for (const auto &entryPtr : list->arrayValue) {
     if (entryPtr == nullptr || entryPtr->kind != JsonValue::Kind::Object) {
@@ -370,12 +371,13 @@ bool handleRequest(const JsonValue &request,
       return true;
     }
     std::vector<VmDebugAdapterSourceBreakpoint> breakpoints;
-    if (!parseSourceBreakpoints(arguments, breakpoints, error)) {
+    std::string sourceUnit;
+    if (!parseSourceBreakpoints(arguments, breakpoints, sourceUnit, error)) {
       appendFailure(messages, runtime, requestSeq, command, error);
       return true;
     }
     std::vector<VmDebugAdapterBreakpointResult> results;
-    if (!runtime.adapter.setSourceBreakpoints(breakpoints, results, error)) {
+    if (!runtime.adapter.setSourceBreakpoints(breakpoints, results, error, sourceUnit)) {
       appendFailure(messages, runtime, requestSeq, command, error);
       return true;
     }

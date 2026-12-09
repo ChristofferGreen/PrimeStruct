@@ -122,8 +122,6 @@ of sync with them.
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-7180 | Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project | ready | dev-vm-inspector |
 | TODO-7181 | A click in the editor's gutter toggles a breakpoint of the inspected project | ready | dev-vm-inspector |
-| TODO-7176 | After a stop at a line breakpoint, `continue` of the debug adapter stops again at the next instruction of the same line | ready | dev-vm-inspector |
-| TODO-7177 | `setBreakpoints` for a second source clears the line breakpoints of the first | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -210,7 +208,7 @@ of sync with them.
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is split: the user-side diagnostic is pinned, TODO-6938 (a stdlib module's `Writer` means its own import) and TODO-6939 (drop the full-path workaround) landed; TODO-6368 (bad-nonce test) landed; TODO-6367 (a person checks one real staging certificate) is ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1: debug session, State tree, run controls, headless tests) landed, TODO-7180 (breakpoint at the caret line), TODO-7181 (gutter breakpoints), TODO-7176, TODO-7177 (adapter bugs) are ready outside Ready Now; TODO-7178 (`Process.write`) landed
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1: debug session, State tree, run controls, headless tests) landed, TODO-7180 (breakpoint at the caret line), TODO-7181 (gutter breakpoints), TODO-7176, TODO-7177 (adapter bugs) and TODO-7178 (`Process.write`) landed
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; TODO-6387 (fixed cost of a markdown window) landed with the cost recorded as AppKit's own; TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -547,33 +545,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a person checks the gutter on a real project; no test opens a window
     - full release gate green
   - stop_rule: gutter and click event; no conditional breakpoints.
-
-- [~] TODO-7176: After a stop at a line breakpoint, `continue` of the debug adapter stops again at the next instruction of the same line
-  - claimed_by: lang-b (worktree-agent-a42383e7f31733a1f), 2026-12-09
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: VM debug adapter (found by TODO-6340)
-  - parallel_track: dev-vm-inspector
-  - scope: A line breakpoint resolves to every instruction of its line, so `continue` from a stop at one of them stops again at the next, still on the same line, and a debugger user sees the line "twice". Repro: a program with `[Segment] seg{...}` on line 24 of main.prime; `primevm main.prime --debug-dap` with `setBreakpoints` for line 24 (column named), `configurationDone`, `continue`: it stops at ip 51 and, after another `continue`, at ip 52 (both line 24). Fix: a breakpoint stops once per arrival at its line (not at a following instruction of the same line within the same frame), or `continue` skips the rest of the line it left.
-  - acceptance:
-    - an adapter test: `continue` from a breakpoint stop on line N does not stop at another instruction of line N in the same frame, and still stops when the line is reached again by a loop
-    - a negative test: a breakpoint on another line still stops
-    - full release gate green
-  - stop_rule: the adapter's continue semantics; no new DAP requests.
-
-- [~] TODO-7177: `setBreakpoints` for a second source clears the line breakpoints of the first
-  - claimed_by: lang-b (worktree-agent-a42383e7f31733a1f), 2026-12-09
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: VM debug adapter (found by TODO-6340)
-  - parallel_track: dev-vm-inspector
-  - scope: In `primevm --debug-dap` every `setBreakpoints` request replaces all breakpoints of the session, not only those of the `source` it names (the DAP says the request replaces the breakpoints of that source). Repro: `setBreakpoints` for /p/a.prime line 5, then for /p/b.prime line 9, then `continue`: the program does not stop in a.prime. The inspector works around it by keeping one set per session, which a project with breakpoints in two files cannot use.
-  - acceptance:
-    - an adapter test with breakpoints in two imported files: both stop, and `setBreakpoints` with no lines for one file removes only its breakpoints
-    - full release gate green
-  - stop_rule: per-source replacement in the adapter.
 
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai
