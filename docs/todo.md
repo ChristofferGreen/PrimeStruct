@@ -120,8 +120,8 @@ of sync with them.
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
-| TODO-7170 | Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project | ready | dev-vm-inspector |
-| TODO-7175 | A click in the editor's gutter toggles a breakpoint of the inspected project | ready | dev-vm-inspector |
+| TODO-7180 | Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project | ready | dev-vm-inspector |
+| TODO-7181 | A click in the editor's gutter toggles a breakpoint of the inspected project | ready | dev-vm-inspector |
 | TODO-7176 | After a stop at a line breakpoint, `continue` of the debug adapter stops again at the next instruction of the same line | ready | dev-vm-inspector |
 | TODO-7177 | `setBreakpoints` for a second source clears the line breakpoints of the first | ready | dev-vm-inspector |
 | TODO-7178 | A method named `write` on a struct (`Process.write(text)`) fails with `binding initializer type mismatch` | ready | dev-vm-inspector |
@@ -211,7 +211,7 @@ of sync with them.
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is split: the user-side diagnostic is pinned, TODO-6938 (a stdlib module's `Writer` means its own import) and TODO-6939 (drop the full-path workaround) landed; TODO-6368 (bad-nonce test) landed; TODO-6367 (a person checks one real staging certificate) is ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1: debug session, State tree, run controls, headless tests) landed, TODO-7170 (breakpoint at the caret line), TODO-7175 (gutter breakpoints), TODO-7176, TODO-7177 (adapter bugs) and TODO-7178 (`Process.write`) are ready outside Ready Now
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1: debug session, State tree, run controls, headless tests) landed, TODO-7180 (breakpoint at the caret line), TODO-7181 (gutter breakpoints), TODO-7176, TODO-7177 (adapter bugs) and TODO-7178 (`Process.write`) are ready outside Ready Now
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; TODO-6387 (fixed cost of a markdown window) landed with the cost recorded as AppKit's own; TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -522,7 +522,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
 
-- [ ] TODO-7170: Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project
+- [ ] TODO-7180: Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project
   - owner: ai
   - status: ready
   - created_at: 2026-12-09
@@ -535,16 +535,16 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a line with several columns is retried with the first column named in the error
     - a negative test: the command on a tab with no file, or outside development mode, sends nothing
     - full release gate green
-  - stop_rule: breakpoints set from a command at the caret line; the gutter click is TODO-7175.
+  - stop_rule: breakpoints set from a command at the caret line; the gutter click is TODO-7181.
 
-- [ ] TODO-7175: A click in the editor's gutter toggles a breakpoint of the inspected project
+- [ ] TODO-7181: A click in the editor's gutter toggles a breakpoint of the inspected project
   - owner: ai
   - status: ready
   - created_at: 2026-12-09
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12; split from TODO-6340)
   - parallel_track: dev-vm-inspector
-  - depends_on: TODO-7170
-  - scope: A line-number gutter beside the text of a PrimeStruct file with a clickable red dot per breakpoint (AppKit ruler view; the headless backend takes a scripted gutter click as `ps_ui_event_gutter_line`), calling the same toggle as TODO-7170. Needs a window to judge the look, so the acceptance has a hand check (docs/todo_log.md).
+  - depends_on: TODO-7180
+  - scope: A line-number gutter beside the text of a PrimeStruct file with a clickable red dot per breakpoint (AppKit ruler view; the headless backend takes a scripted gutter click as `ps_ui_event_gutter_line`), calling the same toggle as TODO-7180. Needs a window to judge the look, so the acceptance has a hand check (docs/todo_log.md).
   - acceptance:
     - headless test: a scripted gutter click on line 24 toggles the breakpoint as Run > Toggle Breakpoint does
     - a person checks the gutter on a real project; no test opens a window
