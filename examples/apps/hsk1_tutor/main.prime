@@ -131,7 +131,7 @@ state_path([HskApp] app, [StringView] pid) {
 // answer silently. A copy older than the file (another browser that shares the file saved since this copy was read) is
 // not written: it is read again and the learner is told, so a stale tab or device never overwrites newer turns. A save
 // raises the file's revision when it is queued.
-[effects(heap_alloc, file_read, channel)]
+[effects(heap_alloc, file_read, lock, channel)]
 save_learner([Reference<HskApp>] app, [Reference<Learner> mut] learner) {
   if(learner.pid.count() == 0 || learner.saveBlocked) {
     return()
@@ -149,7 +149,7 @@ save_learner([Reference<HskApp>] app, [Reference<Learner> mut] learner) {
 
 // Warns the learner when the last write of their state file failed (the writer logged it). The warning comes back on
 // every page until a later save of the file succeeds.
-[effects(heap_alloc, channel)]
+[effects(heap_alloc, lock, channel)]
 warn_failed_save([HskApp] app, [Reference<Learner> mut] learner) {
   if(learner.pid.count() > 0 && learner.notice.count() == 0 && app.saves.failed(state_path(app, learner.pid.view()))) {
     learner.notice = stringFrom("Your progress could not be saved on the server just now. Keep a copy from Save and restore until this message stops appearing.")
@@ -158,7 +158,7 @@ warn_failed_save([HskApp] app, [Reference<Learner> mut] learner) {
 
 // Reads a learner's state file at `path` into `text`, or the newest save of it that the writer has not written yet, so
 // a page never reads a file older than a save that was queued. Returns 0 or the error code of `readFile`.
-[i32 effects(heap_alloc, file_read, channel)]
+[i32 effects(heap_alloc, file_read, lock, channel)]
 read_state([HskApp] app, [String] path, [String mut] text) {
   if(app.saves.unwritten(path, text)) {
     return(0)
@@ -168,7 +168,7 @@ read_state([HskApp] app, [String] path, [String mut] text) {
 
 // Reads the learner's state file again into the session's copy (its id kept), at the file's revision `revision`. A file
 // that cannot be read or imported leaves the copy as it is and blocks saving for the session.
-[effects(heap_alloc, file_read, channel)]
+[effects(heap_alloc, file_read, lock, channel)]
 reload_learner([HskApp] app, [Reference<Learner> mut] learner, [i32] revision) {
   [String mut] text{String{}}
   if(read_state(app, state_path(app, learner.pid.view()), text) == 0) {
@@ -209,7 +209,7 @@ quarantine_state([String] path, [String] text) {
 // "learner" cookie) or started fresh with a new cookie. A file that is there but cannot be used is never overwritten: one
 // that reads but does not import is copied aside first (`quarantine_state`), and one that cannot be read at all, or not
 // copied, blocks saving for the session. Either way the learner is told (`notice`), as when the last save failed.
-[effects(heap_alloc, file_read, file_write, channel)]
+[effects(heap_alloc, file_read, file_write, lock, channel)]
 prepare([HskApp] app, [Reference<Learner> mut] learner, [Request] request, [Reference<Response>] response) {
   warn_failed_save(app, learner)
   if(learner.skills.count() > 0) {
@@ -372,7 +372,7 @@ send_page([Request] request, [Reference<Response>] response, [Reference<Learner>
 // the "learner" cookie, else a new learner. It only reads: no session is opened, no cookie is set and nothing is
 // written, so it runs under the read lock beside other readers. A view reads a learner in memory through the
 // `Reference` of `sessions.read` and never copies it: copying it on two workers at once faults (TODO-6983).
-[Learner effects(heap_alloc, file_read, channel)]
+[Learner effects(heap_alloc, file_read, lock, channel)]
 saved_learner([HskApp] app, [Request] request) {
   [StringView] cookie{request.cookie("learner")}
   if(session_id_valid(cookie)) {
@@ -390,7 +390,7 @@ saved_learner([HskApp] app, [Request] request) {
 // The Practice badge for a page that opens no session (/about, /ask, a standalone /word): the number of skill reviews due
 // today for the visitor's session in memory, or else in the saved state (the file is read only when no session holds the
 // learner). A visitor with no cookie, or whose file is missing or unreadable, has no badge.
-[i32 effects(heap_alloc, file_read, channel)]
+[i32 effects(heap_alloc, file_read, lock, channel)]
 saved_due_count([HskApp] app, [Request] request) {
   [i32] slot{app.sessions.find(request)}
   if(slot >= 0) {
@@ -442,7 +442,7 @@ tutor_view_after([Course] course, [Reference<Learner> mut] learner, [TutorTurn] 
   return(tutor_view(course, learner, turn, TutorTurn{}))
 }
 
-[WebApp<HskApp> effects(heap_alloc, io_err, file_read, file_write, channel)]
+[WebApp<HskApp> effects(heap_alloc, io_err, file_read, file_write, lock, channel)]
 hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [bool] secureCookies, [FileWriter] saves) {
   [HskApp mut] state{HskApp{[sessions] Sessions<Learner>{[initial] Learner{}, [config] SessionConfig{[secure] secureCookies}},
                             [secureCookies] secureCookies, [saves] saves}}

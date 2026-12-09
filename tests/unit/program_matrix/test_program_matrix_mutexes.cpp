@@ -583,6 +583,62 @@ main() {
   runMutexProgram(program);
 }
 
+// The cleanup of an early `?` exit destroys a struct of a namespace that holds a `Mutex` of a struct of that namespace.
+TEST_CASE("a Mutex of a namespaced struct is destroyed on a try exit") {
+  program_matrix::ProgramCase program;
+  program.name = "mutex_namespace_try_exit";
+  program.source = R"(
+import /std/sync/*
+import /std/result/*
+import /std/collections/*
+
+namespace zed {
+  [public struct]
+  Tally() {
+    [vector<i64> mut] seen{vector<i64>{}}
+  }
+
+  [public struct]
+  Counter() {
+    [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}}
+  }
+}
+
+import /zed/*
+
+[return<Result<i32, i32>>]
+check([i32] value) {
+  if(value > 2) {
+    return(/std/result/error<i32, i32>(value + 4))
+  }
+  return(Result.ok(value))
+}
+
+[effects(io_out)]
+on_outer([i32] err) {
+  print_line(100 + err)
+}
+
+[return<i32> effects(lock, heap_alloc, io_out) on_error<i32, /on_outer>]
+visit([i32] value) {
+  [Counter] counter{Counter{}}
+  [i32] x{check(value)?}
+  print_line(x)
+  return(0)
+}
+
+[int effects(lock, heap_alloc, io_out)]
+main() {
+  print_line(visit(1))
+  print_line(visit(5))
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "1\n0\n109\n9\n";
+  runMutexProgram(program);
+}
+
 TEST_CASE("the browser Wasm profile rejects a program with a mutex by name") {
   if (program_matrix::corpusOnly()) {
     return; // not a concurrent program run (TODO-5900)

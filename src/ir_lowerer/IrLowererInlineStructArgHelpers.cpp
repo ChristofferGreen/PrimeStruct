@@ -238,6 +238,8 @@ struct UnstoredFieldEmitter {
           !resolveStructSlotLayout(argumentPath, layout) || layout.totalSlots <= 0) {
         layout = StructSlotLayoutInfo{};
       } else {
+        // The first lookup failed and left its message; the lookup that worked is the answer.
+        error.clear();
         structPath = argumentPath;
         fieldInfo.structTypeName = argumentPath;
       }

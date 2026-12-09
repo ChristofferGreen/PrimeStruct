@@ -178,7 +178,6 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
-| TODO-7156 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | ready | sync-templates |
 | TODO-7127 | Outlines are compared into change classes | blocked | dev-ide-7 |
 | TODO-7128 | The change lens compares against a base outline | blocked | dev-ide-7 |
 | TODO-7129 | `--dump-stage` can be limited to one definition path | blocked | dev-ide-8 |
@@ -1291,106 +1290,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [~] TODO-7156: `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel`
-  - owner: ai
-  - claimed_by: lang-b (worktree-agent-ae1fa4ddd0cb011a2), 2026-12-09
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Shared state (split from TODO-7114 by lang-b)
-  - parallel_track: sync-templates
-  - scope: a `Mutex` field of a namespaced struct now works. `FileWriter` in stdlib/std/http/writes.prime can hold `Mutex<WriteRecord>` instead of the one-slot `Channel<WriteRecord>` (`new_write_record`, `take_record`, `note_write`). `locked` has the `lock` effect, so `write`, `unwritten` and `failed` gain `lock` and every caller must declare it: `hsk_app`/`main` in examples/apps/hsk1_tutor (not in the language worker's scope, so the hsk1-tutor worker adds `lock`); tests/fixtures/http/file_writes.prime already declares it.
-  - acceptance:
-    - `FileWriter` holds a `Mutex<WriteRecord>`; tests/fixtures/http/file_writes.prime and the hsk1_tutor build still pass
-  - stop_rule: the `FileWriter` record and the effects of its callers.
-  - repro: `rg -n "Channel<WriteRecord>" stdlib/std/http/writes.prime`.
-
-# PrimeStruct TODO Log
-
-## Purpose
-
-This file is the live open-work queue for PrimeStruct.
-
-- Keep only open work here: `[ ]` queued or `[~]` in progress.
-- Move completed work to `docs/todo_finished.md` (below its marker), then run
-  `python3 scripts/archive_todo_finished.py`: it files the block verbatim under
-  `docs/todo_archive/` and regenerates the index (`grep TODO-NNNN
-  docs/todo_finished.md` finds the archive file).
-- Do not keep completed-task summaries, historical rollout notes, or closed
-  coverage snapshots in this file.
-- When this file has no task blocks, the tracked TODO queue is empty.
-
-## Operating Rules
-
-1. Use one task block per item with a stable `TODO-XXXX` ID.
-2. Every active leaf must be implementable by someone arriving with no session
-   context, including an AI agent.
-3. Every active leaf must include `owner`, `created_at`, `scope`,
-   `acceptance`, and `stop_rule`.
-4. Prefer small, testable leaves over broad epics; split work before starting
-   when acceptance cannot be verified in one bounded change.
-5. Every active leaf must target at least one value outcome:
-   - user-visible behavior change
-   - measurable perf/memory improvement
-   - deletion of a real compatibility subsystem
-6. Avoid standalone micro-cleanups unless bundled into a value outcome.
-7. If a leaf misses its value target after two attempts, archive it as
-   low-value and replace it with a different hotspot.
-8. Keep `Ready Now`, `Immediate Next 10`, `Priority Lanes`, `Execution Queue`,
-   and task blocks synchronized when adding, splitting, completing, or deleting
-   a task.
-9. Keep `Ready Now` capped at eight active leaf tasks.
-10. Keep active work leaf-shaped: queue sections must not contain umbrella,
-    tracker, phase, research-shaped, or "continue with another slice" items.
-11. For parallel work, each `Ready Now` item must name a `parallel_track` and a
-    primary surface. Do not put two same-track successors in `Ready Now` unless
-    their task blocks prove they touch different source/test surfaces.
-12. Treat disabled tests as debt: each retained `doctest::skip(true)` cluster
-    must map to an active TODO leaf with a re-enable-or-delete outcome, or be
-    removed once proven stale.
-13. Treat failing release-test cases as the top priority queue item: before
-    starting new implementation work, update `docs/failing_tests.md`, fix the
-    oldest reproducible failure first, and keep `docs/todo.md` aligned with the
-    active test-fix work.
-14. Every release test run must record any failing cases in
-    `docs/failing_tests.md` before broader work continues.
-15. When completing a task, mark it `[x]`, add `finished_at` plus a short
-    evidence note, move the full block below the marker in `docs/todo_finished.md`,
-    run `scripts/archive_todo_finished.py` (moves it into
-    `docs/todo_archive/<YYYY-MM>.md` and regenerates the index), and remove
-    it from this file.
-16. This file is read fresh by an LLM agent each session, not browsed by a
-    human - optimize for grep-ability over prose. Keep each task block to
-    its current state (scope/acceptance/stop_rule), not a narrative history.
-    Dated investigation/progress notes go in `docs/todo_log.md` instead,
-    under that task's own `## TODO-XXXX` heading - when a task closes, fold
-    whatever's still relevant into its `docs/todo_finished.md` resolution
-    note and delete its `docs/todo_log.md` section.
-17. Every active leaf must set `status` to exactly one of `ready` (its own
-    repro/acceptance gap is confirmed and nothing external blocks starting),
-    `blocked` (a specific, currently-`[ ]` `TODO-XXXX` must close first -
-    name it in `blocked_on`; if that TODO is actually closed, the leaf is
-    not blocked - fix the status instead of leaving it stale), or `deferred`
-    (deprioritized, needs further scoping, or of confirmed-low value, with
-    no single external blocker). Only `ready` leaves belong in `Ready Now`.
-18. Claim a leaf before working on it, because several workers share this
-    queue. Fetch origin/master, pick a `ready` leaf with no `claimed_by`
-    line, change its `- [ ]` to `- [~]`, add
-    `claimed_by: <worker-name> (<branch or worktree>), <YYYY-MM-DD>` under
-    `status`, and commit and push that change alone ("Claim TODO-NNNN")
-    before writing code. If the push is rejected, fetch and rebase; if the
-    leaf now names another worker, drop your claim and pick another leaf.
-    Never start a leaf claimed by another worker. To abandon a leaf, remove
-    the line, set `- [ ]` again and push. Finishing moves the block out as
-    in rule 15.
-
-HSK 1 tutor (hsk1-tutor lane): the VM check programs (`course_check`, `load_check`, `engine_check`, `web_check`,
-`web_tutor_check`, `assessment_check`) were removed on 2026-12-04 by the owner's decision. An acceptance line that names
-one of them is met by `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` for data, `primec --emit=optcpp main.prime` for the code,
-and a check of the behaviour in the browser against the deployed app.
-
-## Task Template
-
-```md
 - [ ] TODO-<id>: Short title
   - owner: ai|human
   - status: ready|blocked|deferred
@@ -1484,7 +1383,6 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
-| TODO-7156 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | ready | sync-templates |
 | TODO-7127 | Outlines are compared into change classes | blocked | dev-ide-7 |
 | TODO-7128 | The change lens compares against a base outline | blocked | dev-ide-7 |
 | TODO-7129 | `--dump-stage` can be limited to one definition path | blocked | dev-ide-8 |
