@@ -741,6 +741,8 @@ hold costs two compiles per rule and each rejected candidate adds about two more
 | --- | --- | --- |
 | `PSL0001` | `literal-suffix` | a number written with a type suffix (`0i32`, `1.5f32`, `7u64`) that the plain literal gives anyway |
 | `PSL0002` | `operator-call` | a call of an operator helper (`plus(a, b)`, `less_than`, `and`, `not`, `negate`, ...) that reads as the operator; the replacement is parenthesized where its neighbors would bind into it |
+| `PSL0003` | `index-call` | `at(values, i)` that reads `values[i]`; a member `x.at(i)` is left alone |
+| `PSL0004` | `control-call` | an `if`, `while` or `loop` call in statement position with closure arguments, which has the block form `if(c) { ... } else { ... }`; an `if` whose value is used stays a call |
 
 The files linted are the primary file and the user files it imports (the standard library is not). Files that
 docs/CodeExamples.md (Stdlib Style Boundary) classes as bridge or substrate code are exempt wherever they are; the list

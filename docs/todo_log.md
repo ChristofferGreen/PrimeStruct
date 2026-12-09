@@ -647,3 +647,10 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   each other. Not done: counting how many of those 34,000-line functions are called once (the inliner's cheapest
   cases) and whether `__attribute__((noinline))` on emitted functions above a line count keeps run time equal; each trial is a
   100 s compile, and the benchmark run for the acceptance needs an idle machine.
+
+## 2026-12-09: raise lint over examples (TODO-7131, TODO-7132)
+
+`primec --lint=raise` on every `.prime` file directly under `examples/*/` (not `examples/apps`, not hsk1_tutor): 71 files
+compiled, 129 `PSL0001` literal-suffix, 30 `PSL0002` operator-call and 2 `PSL0003` index-call findings; no `PSL0004`
+(none of those examples writes a statement-position `if(...)` call). Every finding is one that the lint compiled and
+compared before reporting.

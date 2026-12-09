@@ -60,6 +60,8 @@ const std::vector<RaiseRule> &raiseRules() {
   static const std::vector<RaiseRule> rules = {
       {"PSL0001", "literal-suffix", scanLiteralSuffixes},
       {"PSL0002", "operator-call", scanOperatorCalls},
+      {"PSL0003", "index-call", scanIndexCalls},
+      {"PSL0004", "control-call", scanControlCalls},
   };
   return rules;
 }

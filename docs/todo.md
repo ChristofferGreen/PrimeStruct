@@ -184,8 +184,9 @@ of sync with them.
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
 | TODO-7175 | The lowered pane follows the text cursor (a cursor line in `TextView`) | ready | dev-ide-8 |
-| TODO-7132 | The raise lint covers indexing, control flow, call spelling, binding types and template arguments | ready | dev-ide-9 |
-| TODO-7133 | The outline counts raisable constructs and the level lens colors boxes by them | blocked | dev-ide-9 |
+| TODO-7186 | The raise lint proves binding types and template arguments that inference gives anyway | ready | dev-ide-9 |
+| TODO-7187 | The raise lint reports a free call that reads as a method call | ready | dev-ide-9 |
+| TODO-7133 | The outline counts raisable constructs and the level lens colors boxes by them | ready | dev-ide-9 |
 | TODO-7134 | `[test]` marks a definition as a test and `primec --test` runs the tests on the VM | blocked | dev-ide-10 |
 | TODO-7135 | A test run counts instruction hits per definition | blocked | dev-ide-10 |
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | blocked | dev-ide-10 |
@@ -273,24 +274,36 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the workaround comment in base_outline.prime is removed
   - stop_rule: the empty text of host calls that take text; no other host-call type.
 
-- [~] TODO-7132: The raise lint covers indexing, control flow, call spelling, binding types and template arguments
+- [ ] TODO-7186: The raise lint proves binding types and template arguments that inference gives anyway
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-a0c57d2163f9d6e51), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
   - parallel_track: dev-ide-9
-  - scope: Add the remaining rules of section 8 to the pass of TODO-7131, one named rule each: `at(values, i)` for `values[i]`, the canonical `if(...)` call and loop spellings for their sugar, method versus free call, a binding type that inference gives anyway, and template arguments that are inferred anyway. Each rule keeps the lower-both-and-compare guarantee and its negative case. A rule that cannot meet it without per-expression spans is left out and gets its own TODO leaf with a repro.
+  - scope: The canonical form the lint compares (the printed validated AST plus the generic definitions as written) keeps the written type of a binding and the written template arguments of a call, so `[i32] step{2}` and `step{2}`, and `twice<i32>(4)` and `twice(4)`, never compare equal and the two rules of TODO-7132 cannot be reported safely. Compare a form in which an inferred binding type and call template arguments are normalized (for example the lowered IR of the definition, as `--dump-definition` gives it), and add the rules `inferred-binding-type` and `inferred-template-arguments` (`[T] x{init}` to `x{init}`, `[T mut]` to `[mut]`, `name<T>(...)` to `name(...)`; parameters, fields and `convert<T>` keep their types).
   - acceptance:
-    - a positive and a negative test per rule; the exemptions of TODO-7131 hold
-    - every replacement lowers to the canonical form of the original; a run over the `examples/` corpus checks it and records counts in docs/todo_log.md
+    - the two rules report with a replacement and a negative case each (`[i64] wide{9}` stays; `twice<i64>(5)` stays)
+    - a program whose lowered form differs after a rewrite is not reported
     - full release gate green
-  - stop_rule: the rules; no fix-all and no lens.
+  - stop_rule: the two rules and the comparison they need; no new rule.
+  - repro: `primec --emit=outline` on `[i32] step{2}` against `step{2}` in one function gives different `body` hashes; `twice<i32>(4)` against `twice(4)` likewise.
+
+- [ ] TODO-7187: The raise lint reports a free call that reads as a method call
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
+  - parallel_track: dev-ide-9
+  - scope: `size(values)` for `values.size()` and the like: the rewrite is only equal when the call resolves to the same target, which needs the call target of each expression (the semantic product names it per definition, not per source span). Add the rule once a call can be mapped to its source span, keeping the compare guarantee of TODO-7131.
+  - acceptance:
+    - a positive finding with the replacement and a negative case where the method names another target
+    - full release gate green
+  - stop_rule: this rule only.
+  - repro: `[i32 effects(heap_alloc)] main() { [vector<i32>] v{1, 2} return(count(v)) }` with `import /std/collections/*` is not reported although `v.count()` lowers identically.
 
 - [ ] TODO-7133: The outline counts raisable constructs and the level lens colors boxes by them
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7132
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
   - parallel_track: dev-ide-9

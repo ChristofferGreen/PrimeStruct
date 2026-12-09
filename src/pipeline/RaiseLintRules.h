@@ -26,4 +26,10 @@ std::vector<RaiseCandidate> scanLiteralSuffixes(const RaiseScan &scan);
 // A call of an operator helper (`plus(a, b)`, `not(flag)`) that has an operator spelling.
 std::vector<RaiseCandidate> scanOperatorCalls(const RaiseScan &scan);
 
+// A call of `at(x, i)` that is the index `x[i]`.
+std::vector<RaiseCandidate> scanIndexCalls(const RaiseScan &scan);
+
+// A statement-position `if`, `while` or `loop` call with closure arguments that has a block form.
+std::vector<RaiseCandidate> scanControlCalls(const RaiseScan &scan);
+
 } // namespace primec

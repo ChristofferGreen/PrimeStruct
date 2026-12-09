@@ -38,6 +38,8 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLintCommand.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLintExemptions.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLintOperators.cpp
+  ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLintRender.cpp
+  ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLintSyntax.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLintRules.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLintScan.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/CompilePipelineStages.cpp
