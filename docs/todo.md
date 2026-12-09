@@ -1379,8 +1379,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [ ] TODO-7156: `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel`
+- [~] TODO-7156: `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel`
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-ae1fa4ddd0cb011a2), 2026-12-09
   - status: ready
   - created_at: 2026-12-09
   - phase: Shared state (split from TODO-7114 by lang-b)
