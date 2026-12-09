@@ -134,7 +134,8 @@ of sync with them.
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | blocked | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
-| TODO-7146 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
+| TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
+| TODO-7152 | The native display cannot show the tooltip of a box | ready | dev-ide-5 |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
@@ -182,7 +183,6 @@ of sync with them.
 | TODO-7112 | A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace | ready | sync-templates |
 | TODO-7113 | Closures passed to `locked` on a `Mutex` field are mistaken for each other | ready | sync-templates |
 | TODO-7114 | A struct in a namespace cannot have a `Mutex` field | ready | sync-templates |
-| TODO-7121 | The box view has a lens selector and the structure lens | ready | dev-ide-5 |
 | TODO-7122 | Project metadata is read and written as sorted JSON | ready | dev-ide-5 |
 | TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | blocked | dev-ide-5 |
 | TODO-7124 | The outline carries a purity level per definition | blocked | dev-ide-6 |
@@ -208,13 +208,17 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
-- TODO-7146 (emit-size): The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
+- TODO-7151 (emit-size): The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
+- TODO-7122 (dev-ide-5): Project metadata is read and written as sorted JSON
+- TODO-7152 (dev-ide-5): The native display cannot show the tooltip of a box
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
-3. TODO-7146
+3. TODO-7151
+4. TODO-7122
+5. TODO-7152
 
 ### Priority Lanes
 
@@ -253,24 +257,6 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
-
-- [~] TODO-7121: The box view has a lens selector and the structure lens
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-aaff8680d029a82a7), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
-  - parallel_track: dev-ide-5
-  - scope: Section 5: one lens is active at a time and every color has a tooltip naming the definition responsible. Add a `lens` argument to `describe` in `stdlib/std/outline/outline.prime` (default `effects`, today's colors, so the snapshots under `tests/fixtures/display/*.display.json` do not change) and the structure lens of section 5.7 computed from the outline alone: dead code (not reachable from `entry` or from any public definition, through `callees`), duplicates (equal `hash.body` and `hash.signature` from TODO-7120) and size (box area follows code size from the span in `source`). The description gets a color token per state and a `tooltip` key naming the responsible definition (add both to the vocabulary in docs/spec/stdlib-reference.md, Outline display description). In the editor (`examples/apps/text_editor/main.prime`, development mode) add a lens choice in the development area that redraws with the chosen lens; name the UI ABI call it needs in the leaf if one is missing. A namespace takes the worst state of its children (section 3). UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
-  - note: the size measure (instructions or source lines) is a choice the leaf makes and records in docs/spec/stdlib-reference.md; it is not a section 10 decision.
-  - acceptance:
-    - new display snapshots per lens in tests/fixtures/display/ (dead code, duplicate, size) over a fixture outline with hashes
-    - headless editor test: choosing a lens redraws once and a new outline keeps the chosen lens
-    - a tooltip names the definition that makes a namespace dead or duplicated
-    - the look of the lenses in a real window is checked by a person (hand check in docs/todo_log.md)
-    - a launch that never opens a project loads nothing new (startup numbers in docs/todo_log.md unchanged)
-    - full release gate green
-  - stop_rule: the lens selector and the structure lens; no other lens, no metadata.
 
 - [~] TODO-7122: Project metadata is read and written as sorted JSON
   - owner: ai
@@ -1155,9 +1141,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - notes: measured 2026-12-08 (lang-a, release primec on origin/master of that evening, 11-core machine): `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 120,150,837 bytes and 5,169,480 lines in 165 s (user 119 s), 1,817 functions; the largest are 250,770, 200,310 and 150,693 lines, the first with a 52,746-slot `frame`. Line shapes: `sN = frame[N]` 1,451,885; `frame[N] = sN` 926,325; constant loads 761,063; adds 551,355; `sN = sN` 281,915; resolved stores 281,472 and loads 228,569; labels 188,878. A field copy of a struct is 8 emitted lines (about 350 bytes): address of the target field, address of the source field, a resolved load and a resolved store. Folding the stack temporaries into expressions in the optcpp emitter would cut lines about 8x but bytes only about 3x, so the factor of five needs out-of-line copy/destroy helpers per struct type in the lowerer (or an inlining budget); lang-a released the leaf for that larger change.
   - notes: 2026-12-09 (lang-a): split. TODO-7095 (done) makes the copy and destroy helpers of a struct real calls on the address ABI: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` went from 120,150,837 bytes and 5,169,480 lines to 70,502,423 bytes and 2,964,781 lines (user 59 s); the inline report puts `String.Destroy` at 95,404 added instructions instead of 1,114,304 and `String.Copy` at 63,609 instead of 899,613. Left: TODO-7096 (a `Reference<T>` result, 445,745 instructions from `Sessions.openAt`) and TODO-7097 (one C++ statement per stack operation in the optcpp emitter). TODO-7096 (done) took it to 57.2 MB and 2.36 million lines; TODO-7097 (done, 2026-12-09) folds the stack temporaries into expressions: 25.4 MB and 764,592 lines. `--emit=optexe` of the tutor (with the net and os shims linked) takes 140.7 s before and 134.7 s after TODO-7097, so the C++ compiler's time is no longer the size of the file; the next measurement says where it goes.
   - notes: 2026-12-09 (lang-a): measured after TODO-7096 and TODO-7097: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 25,386,646 bytes and 764,592 lines (120,150,837 and 5,169,480 at the start of the split, so 4.7 times smaller in bytes, just short of the factor five); `primec --emit=optexe` with `--link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp` takes 134.7 s (140.7 s before TODO-7097), 3.2 GB peak. Line shapes now: `frame[N] = frame[N];` 109,990; labels 90,017; `*PS_R(..) = *PS_R(..)` field copies 89,342; constant stores 78,864; `frame[N] = PS_L(N)` 53,604. The largest function is 34,069 lines. Left: TODO-7107.
-  - notes: 2026-12-09 (lang-a): measured after TODO-7107 (labels only for jump targets). `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 25,295,401 bytes and 728,554 lines, 4.75 times smaller in bytes than the 120,150,837 at the start of the split (the factor five and the 24 MB target are not met, 1.3 MB short); `--emit=optexe` takes 137.4 s (138.4 s before TODO-7107). The C++ compile is the optimizing back end on the 34,000-line functions: `clang++ -ftime-report -O2` puts 100 s in machine code generation (instruction selection 33 s, 22 s of it system time) and 51 s in the optimizer, while the same file at `-O0` takes 18 s. Left: TODO-7146.
+  - notes: 2026-12-09 (lang-a): measured after TODO-7107 (labels only for jump targets). `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 25,295,401 bytes and 728,554 lines, 4.75 times smaller in bytes than the 120,150,837 at the start of the split (the factor five and the 24 MB target are not met, 1.3 MB short); `--emit=optexe` takes 137.4 s (138.4 s before TODO-7107). The C++ compile is the optimizing back end on the 34,000-line functions: `clang++ -ftime-report -O2` puts 100 s in machine code generation (instruction selection 33 s, 22 s of it system time) and 51 s in the optimizer, while the same file at `-O0` takes 18 s. Left: TODO-7151.
 
-- [ ] TODO-7146: The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
+- [ ] TODO-7151: The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
   - owner: ai
   - status: ready
   - created_at: 2026-12-09
@@ -1170,6 +1156,20 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=optexe` of the tutor is measured before and after, and the optexe tests and benchmarks (`./scripts/benchmark.sh`) show no slower run time
     - TODO-6427 is closed or its remaining gap named
   - stop_rule: the optcpp emitter's function shape; no IR or lowerer changes.
+
+- [ ] TODO-7152: The native display cannot show the tooltip of a box
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5; found by TODO-7121)
+  - parallel_track: dev-ide-5
+  - scope: A description made with the structure lens (`/std/outline` `describe(..., "structure")`) gives every definition box a `tooltip` (`/tools/dead_helper: dead, not reached ...`), but `BoxPainter` in `examples/apps/text_editor/main.prime` does not pass it on because the display ABI has no call for it. Add `ps_ui_display_set_tooltip(display, node, text) -> bool` (a hover text for a box or label of a display) to the UI ABI (`include/primec/ui/NativeUi.h`, the bindings, `/std/ui/native` `Display.setTooltip`), the headless backend (listed by `displayNodes`, so a test sees it), and the AppKit display (`NSView.toolTip` of the box view in `src/ui/appkit/NativeUiAppKitDisplay.mm`); then `BoxPainter.paint` calls it for a box whose `tooltip` is not null. Document the call in docs/NativeUiPlan.md (the Displays row).
+  - repro: choose `structure` in the first row of the development area of a project with an unreached function; the box is red and hovering over it shows nothing (`Display` has no tooltip call).
+  - acceptance:
+    - a headless test: a box of the structure lens carries its tooltip in `headless::displayNodes`
+    - the AppKit display sets the tooltip of the box view (checked by a person; hand check in docs/todo_log.md)
+    - the VM and the compiled editor agree (the editor mirror)
+  - stop_rule: the tooltip call and its use in `BoxPainter`; no new lens.
 
 - [~] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
   - owner: ai

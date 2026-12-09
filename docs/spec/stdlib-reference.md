@@ -2261,6 +2261,8 @@ box it hit. `outlineText` and `entered` are `StringView`s and `width` is the wid
 result is a `String`. `entered` is the path of the box to enter (its report on top, its definitions below) or `""` for
 the whole program. The module reads the outline with `/std/json` `parse` and writes the description with the `/std/json`
 `Writer`; it needs `heap_alloc`, draws nothing and is loaded only by a program that imports it.
+`describe(outlineText, entered, width, lens)` takes a lens as a fourth argument (below); without one the lens is
+`effects`.
 
 ```prime
 import /std/outline/*
@@ -2288,6 +2290,7 @@ bytes. The vocabulary is a node with these keys, in this order:
 | `id` | The path of the definition a box stands for, which a renderer reports when the box is clicked; `null` for a text or badge, and for the view and report boxes, which are not clickable |
 | `x`, `y`, `width`, `height` | The rectangle in layout units, absolute from the top left of the view; a child lies inside its parent |
 | `color` | A color token, never a color value (below); a renderer maps tokens to its theme |
+| `tooltip` | Only in a description made with a lens other than `effects`, between `color` and `text`: the text to show on hover, `null` for a node that has none |
 | `text` | The text of a `text` or `badge`; `null` for a box |
 | `children` | The nodes inside a box, in drawing order; `[]` for a text or badge |
 
@@ -2297,7 +2300,26 @@ has 8 of padding and its children are 6 apart, a child box is indented by the pa
 
 The color tokens: `background` (the view), `header` (the report), `namespace`, `struct`, `enum`, `sum`, `function`
 and `method` (a definition's box, by its kind), `title`, `text` and `muted` (texts), `link` (a clickable row),
-`public`, `private` (the visibility mark), `network`, `files`, `state` (effect badges) and `error`.
+`public`, `private` (the visibility mark), `network`, `files`, `state` (effect badges) and `error`. The structure lens adds
+the state tokens `ok`, `large`, `duplicate` and `dead`.
+
+Lenses (docs/AiWorkflowPlan.md section 5): one lens is active at a time, and it decides what colors the boxes of the
+definitions. `effects` (the default) colors a box by its kind, as above, and a description made with it has no `tooltip`
+key (the snapshots under `tests/fixtures/display/` are of it). `structure` is computed from the outline alone
+(section 5.7) and gives each definition one state, the worst that applies: `dead` (not reached from the entry point or from
+a public definition through `callees`; a struct, enum or sum that is reached also reaches its `Create`, `Destroy`,
+`Copy`, `Move`, `Equal` and `NotEqual`), `duplicate` (another function or method has the same `hash.signature` and
+`hash.body` of the outline, docs/spec/integration-and-tooling.md Program Outline; an outline without hashes has none),
+`large` (a function or method of 50 source lines or more, counted from the line of its name to the line of its closing
+`}` in `source`) or `ok`. A box with no boxes inside it is also taller the more source lines it has: one layout unit per
+line, at most 400 lines count, so the area of a leaf follows its size and a namespace or struct, whose height is the sum of
+its children's, follows the size of what it holds. The measure is source lines, not instructions: the outline carries no
+instruction counts. A namespace, struct, enum or sum takes the worst state of what is inside it (and its own), and
+the first definition in path order that has that state is the one its tooltip names. The tooltip of a definition's box is
+`<path>: <why>` with the path of the responsible definition: `dead, not reached from the entry point or a public
+definition`, `duplicate of <path>`, `<n> lines, large`, `<n> lines`, or `ok` for a definition that has no span. Every
+box of a definition gets a tooltip; texts and badges have `null`. A lens name that is not `effects` or `structure` gives
+a description with one `error` text (`no such lens`). The editor chooses the lens in the development area (below).
 
 The tree: `root` is the view box, which holds the report box followed by the boxes of the definitions shown (the
 top-level definitions for the program, the children of the entered definition otherwise), each nested by its children

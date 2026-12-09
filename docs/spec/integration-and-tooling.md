@@ -294,10 +294,11 @@ timing, process or machine-dependent text is written. One definition is one entr
 **Hashes.** `signature` and `body` are the first 64 bits (16 lowercase hex digits) of the SHA-256 of the canonical AST
 text of the definition (`src/ast/AstPrinter.cpp`, after semantic validation), and `whole` is the same over both texts
 together. The signature text is the transforms (effects and contracts among them; `summary` is left out, so a changed
-summary does not clear a review), the path, the template parameters and the parameters, followed by the return type the
-compiler resolved (so a body that infers another type changes it). The body text is the statements. The canonical text
-does not depend on how the source was written: `0i32` and `0`, `a + b` and `plus(a, b)` give one hash, while a changed
-statement, effect or inferred type gives another. A hash covers the definition's own text only, not its callees, callers
+summary does not clear a review), the template parameters and the parameters, followed by the return type the
+compiler resolved (so a body that infers another type changes it); the definition's name is not part of it, so two
+functions that differ only in name have equal hashes (the structure lens finds duplicates that way). The body text is
+the statements. The canonical text does not depend on how the source was written: `0i32` and `0`, `a + b` and
+`plus(a, b)` give one hash, while a changed statement, effect or inferred type gives another. A hash covers the definition's own text only, not its callees, callers
 or template instances; a template, and every instance reported under it, has the hashes of the template as written. The
 `scheme` string (`canonical-ast-1`) names the canonical text and the way it is hashed: a change to either gets a new
 scheme, so a stored hash of an older scheme is recognized as such (docs/AiWorkflowPlan.md, section 4.3).

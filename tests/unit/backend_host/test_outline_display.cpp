@@ -37,6 +37,8 @@ struct Job {
   std::string outlinePath;
   // The path of the box to enter, or empty for the whole program.
   std::string entered;
+  // The lens, or empty for `describe` without one.
+  std::string lens;
 };
 
 // Describes each job on the VM, in one small program that reads the outline files and writes the descriptions to files,
@@ -48,12 +50,18 @@ std::vector<std::string> describeOnVm(const std::vector<Job> &jobs, int runs = 1
                        "import /std/text/view/*\n"
                        "\n"
                        "[return<int> effects(file_read, file_write, heap_alloc)]\n"
-                       "describe_to([StringView] outlinePath, [StringView] entered, [StringView] resultPath) {\n"
+                       "describe_to([StringView] outlinePath, [StringView] entered, [StringView] "
+                       "lens, [StringView] resultPath) {\n"
                        "  [String mut] outline{String{}}\n"
                        "  if(readTextInto(outlinePath, outline) != 0i32) {\n"
                        "    return(1i32)\n"
                        "  }\n"
-                       "  [String] text{describe(outline.view(), entered, 960i32)}\n"
+                       "  [String mut] text{String{}}\n"
+                       "  if(lens.empty()) {\n"
+                       "    text = describe(outline.view(), entered, 960i32)\n"
+                       "  } else {\n"
+                       "    text = describe(outline.view(), entered, 960i32, lens)\n"
+                       "  }\n"
                        "  return(writeText(resultPath, text.view()))\n"
                        "}\n"
                        "\n"
@@ -63,8 +71,8 @@ std::vector<std::string> describeOnVm(const std::vector<Job> &jobs, int runs = 1
   std::vector<std::string> resultPaths;
   for (size_t i = 0; i < jobs.size(); ++i) {
     resultPaths.push_back(scratch("description" + std::to_string(i) + ".json"));
-    source += "  failed = failed + describe_to(\"" + jobs[i].outlinePath + "\", \"" + jobs[i].entered + "\", \"" +
-              resultPaths[i] + "\")\n";
+    source += "  failed = failed + describe_to(\"" + jobs[i].outlinePath + "\", \"" +
+              jobs[i].entered + "\", \"" + jobs[i].lens + "\", \"" + resultPaths[i] + "\")\n";
   }
   source += "  return(failed)\n}\n";
   const std::string programPath = scratch("describe.prime");
@@ -101,25 +109,29 @@ void checkGolden(const std::string &actual, const std::string &goldenName) {
 } // namespace
 
 TEST_CASE("the description of the shapes outline matches the golden on the VM") {
-  checkGolden(describeOnVm({{Fixtures + "outline/shapes.outline.json", ""}})[0], "shapes.display.json");
+  checkGolden(describeOnVm({{Fixtures + "outline/shapes.outline.json", "", ""}})[0],
+              "shapes.display.json");
 }
 
 TEST_CASE("the description of the chain outline matches the golden on the VM") {
-  checkGolden(describeOnVm({{Fixtures + "outline/chain.outline.json", ""}})[0], "chain.display.json");
+  checkGolden(describeOnVm({{Fixtures + "outline/chain.outline.json", "", ""}})[0],
+              "chain.display.json");
 }
 
 TEST_CASE("an entered namespace has a report with effects, callers and callees") {
-  checkGolden(describeOnVm({{Fixtures + "outline/chain.outline.json", "/app"}})[0], "chain_app.display.json");
+  checkGolden(describeOnVm({{Fixtures + "outline/chain.outline.json", "/app", ""}})[0],
+              "chain_app.display.json");
 }
 
 TEST_CASE("an entered leaf has a report with its signature and no boxes below") {
-  checkGolden(describeOnVm({{Fixtures + "outline/shapes.outline.json", "/geometry/double_it"}})[0],
-              "shapes_double_it.display.json");
+  checkGolden(
+      describeOnVm({{Fixtures + "outline/shapes.outline.json", "/geometry/double_it", ""}})[0],
+      "shapes_double_it.display.json");
 }
 
 TEST_CASE("a description is identical across runs") {
-  const auto descriptions = describeOnVm({{Fixtures + "outline/chain.outline.json", "/app"},
-                                          {Fixtures + "outline/shapes.outline.json", ""}},
+  const auto descriptions = describeOnVm({{Fixtures + "outline/chain.outline.json", "/app", ""},
+                                          {Fixtures + "outline/shapes.outline.json", "", ""}},
                                          3);
   CHECK(!descriptions[0].empty());
   CHECK(descriptions[0] != descriptions[1]);
@@ -129,11 +141,94 @@ TEST_CASE("text that is not an outline, and a path with no definition, give one 
   const std::string notJson = scratch("not_an_outline.json");
   std::ofstream(notJson, std::ios::binary) << "{\"outlineVersion\": ";
   const auto descriptions =
-      describeOnVm({{notJson, ""}, {Fixtures + "outline/shapes.outline.json", "/nowhere"}});
+      describeOnVm({{notJson, "", ""}, {Fixtures + "outline/shapes.outline.json", "/nowhere", ""}});
   CHECK(descriptions[0].find("\"color\":\"error\"") != std::string::npos);
   CHECK(descriptions[0].find("unexpected end of input") != std::string::npos);
   CHECK(descriptions[1].find("\"color\":\"error\"") != std::string::npos);
   CHECK(descriptions[1].find("no definition at the entered path") != std::string::npos);
+}
+
+// The `height` of the box of `id` in a description (one node per line), or -1.
+int heightOfBox(const std::string &description, const std::string &id) {
+  const size_t at = description.find("\"id\":\"" + id + "\",");
+  if (at == std::string::npos) {
+    return -1;
+  }
+  const size_t height = description.find("\"height\":", at);
+  return std::stoi(description.substr(height + 9));
+}
+
+// The text of the line of the box `id`.
+std::string boxLine(const std::string &description, const std::string &id) {
+  const size_t at = description.find("\"id\":\"" + id + "\",");
+  if (at == std::string::npos) {
+    return {};
+  }
+  const size_t start = description.rfind('\n', at);
+  return description.substr(start == std::string::npos ? 0 : start,
+                            description.find('\n', at) - start);
+}
+
+TEST_CASE("the structure lens colors dead code, duplicates and large definitions and names why") {
+  const std::string outline = Fixtures + "outline/structure.outline.json";
+  const std::string described = describeOnVm({{outline, "", "structure"}})[0];
+  checkGolden(described, "structure_structure.display.json");
+  // By state: not reached, the same twice, long, and plain.
+  CHECK(boxLine(described, "/tools/dead_helper").find("\"color\":\"dead\"") != std::string::npos);
+  CHECK(boxLine(described, "/tools/copy_a").find("\"color\":\"duplicate\"") != std::string::npos);
+  CHECK(boxLine(described, "/tools/copy_b").find("\"color\":\"duplicate\"") != std::string::npos);
+  CHECK(boxLine(described, "/tools/big").find("\"color\":\"large\"") != std::string::npos);
+  CHECK(boxLine(described, "/tools/used").find("\"color\":\"ok\"") != std::string::npos);
+  // Each tooltip names the definition responsible.
+  CHECK(boxLine(described, "/tools/dead_helper")
+            .find("\"tooltip\":\"/tools/dead_helper: dead, not reached") != std::string::npos);
+  CHECK(boxLine(described, "/tools/copy_a")
+            .find("\"tooltip\":\"/tools/copy_a: duplicate of /tools/copy_b\"") !=
+        std::string::npos);
+  CHECK(boxLine(described, "/tools/copy_b")
+            .find("\"tooltip\":\"/tools/copy_b: duplicate of /tools/copy_a\"") !=
+        std::string::npos);
+  CHECK(boxLine(described, "/tools/big").find("\"tooltip\":\"/tools/big: 54 lines, large\"") !=
+        std::string::npos);
+  // The namespace takes the worst state of what is inside it, and its tooltip names the definition that makes it so.
+  CHECK(boxLine(described, "/tools").find("\"color\":\"dead\"") != std::string::npos);
+  CHECK(boxLine(described, "/tools").find("\"tooltip\":\"/tools/dead_helper: dead") !=
+        std::string::npos);
+  // Size: a box with no boxes inside it is as tall as its code asks.
+  CHECK(heightOfBox(described, "/tools/big") > heightOfBox(described, "/tools/used") + 40);
+  CHECK(heightOfBox(described, "/tools/big") > heightOfBox(described, "/tools/copy_a") + 40);
+}
+
+TEST_CASE("the effects lens is the default and the structure lens is only for a description that "
+          "asks for it") {
+  const std::string outline = Fixtures + "outline/structure.outline.json";
+  const auto descriptions =
+      describeOnVm({{outline, "", ""}, {outline, "", "effects"}, {outline, "/tools", "structure"}});
+  CHECK(descriptions[0] == descriptions[1]);
+  CHECK(descriptions[0].find("tooltip") == std::string::npos);
+  CHECK(descriptions[0].find("\"color\":\"dead\"") == std::string::npos);
+  // An entered box is described in the lens too, with the tooltip of its definitions.
+  CHECK(descriptions[2].find("\"entered\":\"/tools\"") != std::string::npos);
+  CHECK(boxLine(descriptions[2], "/tools/big").find("\"color\":\"large\"") != std::string::npos);
+}
+
+TEST_CASE("the structure lens of an outline without hashes finds no duplicates, and an unknown "
+          "lens is an error") {
+  // The shapes golden has hashes: remove them to read an outline from before hashes existed.
+  std::string text = readFile(Fixtures + "outline/shapes.outline.json");
+  for (size_t at = text.find(",\n      \"hash\": "); at != std::string::npos;
+       at = text.find(",\n      \"hash\": ")) {
+    text.erase(at, text.find('\n', at + 3) - at);
+  }
+  REQUIRE(text.find("\"hash\"") == std::string::npos);
+  const std::string unhashed = scratch("shapes_without_hashes.json");
+  std::ofstream(unhashed, std::ios::binary) << text;
+  const auto descriptions = describeOnVm(
+      {{unhashed, "", "structure"}, {Fixtures + "outline/shapes.outline.json", "", "colorful"}});
+  CHECK(descriptions[0].find("\"color\":\"duplicate\"") == std::string::npos);
+  CHECK(descriptions[0].find("\"tooltip\"") != std::string::npos);
+  CHECK(descriptions[1].find("\"color\":\"error\"") != std::string::npos);
+  CHECK(descriptions[1].find("no such lens") != std::string::npos);
 }
 
 TEST_SUITE_END();

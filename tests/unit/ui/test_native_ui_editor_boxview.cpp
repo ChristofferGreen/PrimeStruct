@@ -197,11 +197,11 @@ TEST_CASE("the box view draws the description of the outline with native compone
   CHECK(headless::windowState(EditorWindow).developmentArea);
   const std::vector<std::string> nodes = headless::displayNodes(display);
   // The view box holds the report and the boxes of the definitions; each box with an id can be clicked.
-  CHECK(nodes.front().find("box 0,0 480x") == 0);
+  CHECK(nodes.front().find("box 0,28 480x") == 0);
   CHECK(nodes.front().find("background") != std::string::npos);
   CHECK(lineWith(nodes, "header") > 0);
   CHECK(lineWith(nodes, "label ") > 0);
-  CHECK(lineWith(nodes, "label 16,16 56x16 title \"program\"") > 0);
+  CHECK(lineWith(nodes, "label 16,44 56x16 title \"program\"") > 0);
   CHECK(lineWith(nodes, "id=/app") > 0);
   CHECK(lineWith(nodes, "namespace id=/app") > 0);
   CHECK(lineWith(nodes, "function id=/app/open_port") > 0);
@@ -248,7 +248,7 @@ TEST_CASE("a click on a box that holds others enters it, and the row at the top 
   headless::pushCloseWindow(EditorWindow);
   runEditor();
   nodes = headless::displayNodes(display);
-  CHECK(nodes.front().find("box 0,0 480x") == 0);
+  CHECK(nodes.front().find("box 0,28 480x") == 0);
   CHECK(lineWith(nodes, "id=..") < 0);
   CHECK(lineWith(nodes, "title \"program\"") > 0);
   CHECK(countCalls("ps_ui_display_clear(") == 4);
@@ -270,7 +270,7 @@ TEST_CASE("the view is described for the width of its area and again when the ar
   const uint64_t display = displayHandleOf(root, outline);
   REQUIRE(display != 0);
   // The area starts 480 wide, and the description fills it.
-  CHECK(headless::displayNodes(display).front().find("box 0,0 480x") == 0);
+  CHECK(headless::displayNodes(display).front().find("box 0,28 480x") == 0);
   CHECK(countCalls("ps_ui_display_clear(") == 2);
   // A scripted drag of the divider: the resizes before the editor's next turn make one description, for the last width.
   headless::reset();
@@ -282,7 +282,7 @@ TEST_CASE("the view is described for the width of its area and again when the ar
   headless::pushCloseWindow(EditorWindow);
   runEditor();
   std::vector<std::string> nodes = headless::displayNodes(display);
-  CHECK(nodes.front().find("box 0,0 900x") == 0);
+  CHECK(nodes.front().find("box 0,28 900x") == 0);
   CHECK(headless::displaySize(display).first == 900);
   CHECK(countCalls("ps_ui_display_clear(") == 3);
   CHECK(headless::pushedScenario().find("dresize:" + std::to_string(display) + ":700;dresize:") !=
@@ -296,7 +296,7 @@ TEST_CASE("the view is described for the width of its area and again when the ar
   headless::pushCloseWindow(EditorWindow);
   runEditor();
   nodes = headless::displayNodes(display);
-  CHECK(nodes.front().find("box 0,0 320x") == 0);
+  CHECK(nodes.front().find("box 0,28 320x") == 0);
   CHECK(headless::displaySize(display).first == 320);
   CHECK(countCalls("ps_ui_display_clear(") == 3);
 }
@@ -368,6 +368,71 @@ TEST_CASE("a new outline replaces the view") {
   CHECK(lineWith(nodes, "title \"listen\"") > 0);
   CHECK(lineWith(nodes, "open_port") < 0);
   CHECK(countCalls("ps_ui_display_clear(") == 4); // note, outline, running again, new outline
+}
+
+TEST_CASE("the lens choice redraws the view once with the chosen lens and a new outline keeps it") {
+  const std::string root = makeProject("lens");
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  // The effects lens is the one in use: the boxes are colored by kind, and the choice of lenses is at the top.
+  std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "link id=lens-effects") > 0);
+  CHECK(lineWith(nodes, "link id=lens-structure") > 0);
+  CHECK(lineWith(nodes, "title \"effects\"") > 0);
+  CHECK(lineWith(nodes, "link \"structure\"") > 0);
+  CHECK(lineWith(nodes, "function id=/app/open_port") > 0);
+  // A click on the structure lens draws once more, colored by state; the choice shows the lens in use.
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-structure");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  nodes = headless::displayNodes(display);
+  CHECK(countCalls("ps_ui_display_clear(") == 3); // note, outline, lens
+  CHECK(lineWith(nodes, "ok id=/app/open_port") > 0);
+  CHECK(lineWith(nodes, "function id=/app/open_port") < 0);
+  CHECK(lineWith(nodes, "title \"structure\"") > 0);
+  CHECK(lineWith(nodes, "link \"effects\"") > 0);
+  // And back to the effects lens.
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-structure");
+  headless::pushDisplayClick(display, "lens-effects");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(lineWith(headless::displayNodes(display), "function id=/app/open_port") > 0);
+}
+
+TEST_CASE("a new outline is drawn in the lens that was chosen") {
+  const std::string root = makeProject("lens_new_outline");
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(appOutline("open_port")));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const uint64_t watch = returnedHandle("ps_ui_folder_watch(");
+  const uint64_t display = headless::windowDisplay(EditorWindow);
+  REQUIRE(watch != 0);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(appOutline("open_port")));
+  headless::pushProcessAnswer(succeeds(appOutline("listen")));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-structure");
+  headless::pushFolderChange(watch, PS_UI_FOLDER_CHANGED, root + "/src/lib.prime");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "ok id=/app/listen") > 0);
+  CHECK(lineWith(nodes, "title \"structure\"") > 0);
+  CHECK(lineWith(nodes, "open_port") < 0);
 }
 
 TEST_CASE("until an outline arrives the view says so, and a failing run says that") {

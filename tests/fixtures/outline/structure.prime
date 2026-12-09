@@ -1,0 +1,85 @@
+// A program for the structure lens (tests/unit/backend_host/test_outline_display.cpp): `tools/dead_helper` is not called,
+// `tools/copy_a` and `tools/copy_b` are the same function twice, and `tools/big` is long. Everything else is plain.
+[namespace summary("Helpers of the program.")]
+tools {
+  [i32 effects(none)]
+  used([i32] x) {
+    return(x + 1)
+  }
+
+  [i32 effects(none)]
+  dead_helper([i32] x) {
+    return(x - 7)
+  }
+
+  [i32 effects(none)]
+  copy_a([i32] x) {
+    return(x * 2)
+  }
+
+  [i32 effects(none)]
+  copy_b([i32] x) {
+    return(x * 2)
+  }
+
+  [i32 effects(none)]
+  big([i32] seed) {
+    [i32 mut] total{seed}
+    total = total + 1
+    total = total + 2
+    total = total + 3
+    total = total + 4
+    total = total + 5
+    total = total + 6
+    total = total + 7
+    total = total + 8
+    total = total + 9
+    total = total + 10
+    total = total + 11
+    total = total + 12
+    total = total + 13
+    total = total + 14
+    total = total + 15
+    total = total + 16
+    total = total + 17
+    total = total + 18
+    total = total + 19
+    total = total + 20
+    total = total + 21
+    total = total + 22
+    total = total + 23
+    total = total + 24
+    total = total + 25
+    total = total + 26
+    total = total + 27
+    total = total + 28
+    total = total + 29
+    total = total + 30
+    total = total + 31
+    total = total + 32
+    total = total + 33
+    total = total + 34
+    total = total + 35
+    total = total + 36
+    total = total + 37
+    total = total + 38
+    total = total + 39
+    total = total + 40
+    total = total + 41
+    total = total + 42
+    total = total + 43
+    total = total + 44
+    total = total + 45
+    total = total + 46
+    total = total + 47
+    total = total + 48
+    total = total + 49
+    total = total + 50
+    return(total)
+  }
+}
+
+[int effects(none)]
+main() {
+  return(/tools/used(1) + /tools/copy_a(2) + /tools/copy_b(3) + /tools/big(4))
+}

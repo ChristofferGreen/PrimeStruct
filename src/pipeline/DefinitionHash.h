@@ -16,8 +16,8 @@ namespace primec {
 inline constexpr const char *DefinitionHashScheme = "canonical-ast-1";
 
 struct DefinitionHashes {
-  // The path, template parameters, parameters, transforms (effects and contracts among them, `summary` excluded) and
-  // the return type of the definition.
+  // The transforms (effects and contracts among them, `summary` excluded), template parameters, parameters and the
+  // return type of the definition; not its name, so two definitions that differ only in name agree.
   std::string signature;
   // The statements of the definition.
   std::string body;

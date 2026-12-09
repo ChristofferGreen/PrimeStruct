@@ -197,6 +197,18 @@ TEST_CASE("emit-outline of a program with namespaces, summaries and a struct mat
   CHECK(run.out.find("\"outlineVersion\": 1") != std::string::npos);
 }
 
+// The structure lens finds a duplicate by equal hashes: two functions that differ only in their name have the same
+// signature and body hashes.
+TEST_CASE("emit-outline of the structure fixture matches the golden and hashes two copies alike") {
+  const OutlineRun run =
+      checkOutlineGolden(fixturePath("structure.prime"), "structure", "structure.outline.json");
+  REQUIRE(hashOf(run.out, "/tools/copy_a", "body").size() == 16);
+  CHECK(hashOf(run.out, "/tools/copy_a", "body") == hashOf(run.out, "/tools/copy_b", "body"));
+  CHECK(hashOf(run.out, "/tools/copy_a", "signature") ==
+        hashOf(run.out, "/tools/copy_b", "signature"));
+  CHECK(hashOf(run.out, "/tools/copy_a", "body") != hashOf(run.out, "/tools/used", "body"));
+}
+
 TEST_CASE(
     "emit-outline of a net_io call chain matches the golden and carries the effect up the chain") {
   const OutlineRun run =

@@ -22,6 +22,11 @@ namespace outline {
     [public static i32] indent{16i32}
     [public static i32] defaultWidth{960i32}
     [public static i32] maxDepth{64i32}
+    // The structure lens: a function or method of this many source lines is large, and a box with no boxes inside it
+    // is `sizeUnit` taller per source line (at most `sizeCap` lines count).
+    [public static i32] largeLines{50i32}
+    [public static i32] sizeUnit{1i32}
+    [public static i32] sizeCap{400i32}
   }
 
   [return<i32> effects(none)]
@@ -108,6 +113,23 @@ namespace outline {
     [i32 mut] layoutWidth{960i32}
     // The index of the entered definition, or -1 for the whole program.
     [i32 mut] entered{-1i32}
+    // Whether the structure lens is on (docs/spec/stdlib-reference.md, Outline display description): then every node
+    // has a `tooltip`, and a definition's box is colored by its state and as tall as its size asks.
+    [bool mut] structure{false}
+    // The tooltip of the next node written (empty for none); a node consumes it.
+    [String mut] tip{String{}}
+    // The structure lens, per definition: 1 when it is reached from the entry or from a public definition, the index of
+    // the next definition with the same signature and body hashes (the first of the group points at the second, the
+    // others at the first), or -1; the state (0 ok, 1 large, 2 duplicate, 3 dead) with the definition inside it that
+    // makes it so (-1 for ok); and whether the state is settled.
+    [vector<i32> mut] live{vector<i32>{}}
+    [vector<i32> mut] dupOf{vector<i32>{}}
+    [vector<i32> mut] state{vector<i32>{}}
+    [vector<i32> mut] blame{vector<i32>{}}
+    [vector<i32> mut] settled{vector<i32>{}}
+    // Work lists of the lens: the definitions to visit, and the candidates for a duplicate in sorted order.
+    [vector<i32> mut] queue{vector<i32>{}}
+    [vector<i32> mut] order{vector<i32>{}}
 
     // ---- reading the outline ----
 
@@ -292,6 +314,9 @@ namespace outline {
     [return<i32> effects(none)]
     heightOf([i32] i, [i32] depth) {
       [i32 mut] height{Metrics.padding * 2i32 + this.rowsOf(i) * Metrics.rowPitch}
+      if(this.structure && this.outline.firstChild(this.childrenAt(i)) < 0i32) {
+        height = height + this.sizeExtra(i)
+      }
       if(depth >= Metrics.maxDepth) {
         return(height)
       }
@@ -356,6 +381,15 @@ namespace outline {
       this.out.i64Value(convert<i64>(height))
       this.out.key("color")
       this.out.stringValue(color)
+      if(this.structure) {
+        this.out.key("tooltip")
+        if(this.tip.empty()) {
+          this.out.nullValue()
+        } else {
+          this.out.stringValue(this.tip.view())
+        }
+        this.tip = String{}
+      }
     }
 
     // A box: the children written until `closeBox` are inside it.
@@ -434,7 +468,12 @@ namespace outline {
     // The box of definition `i` at `x`, `y`, `width` wide, with the boxes of its children inside.
     [mut effects(heap_alloc)]
     definitionBox([i32] i, [StringView] parent, [i32] x, [i32] y, [i32] width, [i32] depth) {
-      this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.kindAt(i))
+      if(this.structure) {
+        this.tip = this.tooltipAt(i)
+        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.stateColor(this.state[i]))
+      } else {
+        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.kindAt(i))
+      }
       [i32 mut] rowY{y + Metrics.padding}
       [i32] left{x + Metrics.padding}
       this.titleRow(i, this.relative(i, parent), left, rowY)
@@ -621,6 +660,314 @@ namespace outline {
       this.pathRows("called by", this.callersAt(this.entered), x)
     }
 
+    // ---- the structure lens ----
+    // Dead code, duplicates and size, from the outline alone (docs/AiWorkflowPlan.md section 5.7).
+
+    // A text of the `hash` object of definition `i` (`body`, `signature`); empty when the outline has no hashes.
+    [StringView effects(none)]
+    hashText([i32] i, [StringView] key) {
+      [i32] hash{this.outline.get(this.nodes[i], "hash")}
+      if(!this.outline.isObject(hash)) {
+        return("")
+      }
+      return(this.outline.text(this.outline.get(hash, key)))
+    }
+
+    [bool effects(none)]
+    isCallable([i32] i) {
+      return(this.kindAt(i).equalsText("function") || this.kindAt(i).equalsText("method"))
+    }
+
+    // The source lines of definition `i`, from its span (1 when the outline has no end for it, 0 with no source).
+    [i32 effects(none)]
+    sourceLines([i32] i) {
+      [i32] source{this.outline.get(this.nodes[i], "source")}
+      if(!this.outline.isObject(source)) {
+        return(0i32)
+      }
+      [i64] first{this.outline.asI64Or(this.outline.get(source, "line"), 0i64)}
+      [i64] last{this.outline.asI64Or(this.outline.get(source, "endLine"), 0i64)}
+      if(first <= 0i64 || last < first) {
+        return(1i32)
+      }
+      return(convert<i32>(last - first + 1i64))
+    }
+
+    // The height a box with no boxes inside it gains in the structure lens: `sizeUnit` per source line.
+    [i32 effects(none)]
+    sizeExtra([i32] i) {
+      [i32 mut] lines{this.sourceLines(i)}
+      if(lines > Metrics.sizeCap) {
+        lines = Metrics.sizeCap
+      }
+      return(lines * Metrics.sizeUnit)
+    }
+
+    // The helpers the compiler calls for a value of the box's own type: they are reached with the type.
+    [bool effects(none)]
+    isImplicitHelper([StringView] name) {
+      return(name.equalsText("Create") || name.equalsText("Destroy") || name.equalsText("Copy") ||
+             name.equalsText("Move") || name.equalsText("Equal") || name.equalsText("NotEqual"))
+    }
+
+    [mut effects(heap_alloc)]
+    reach([i32] at) {
+      if(at < 0i32 || this.live[at] == 1i32) {
+        return()
+      }
+      this.live[at] = 1i32
+      this.queue.push(at)
+    }
+
+    // Marks what the entry and the public definitions reach through `callees`; a type reaches its implicit helpers.
+    [mut effects(heap_alloc)]
+    computeLive() {
+      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+        this.live.push(0i32)
+      }
+      this.reach(this.indexOf(this.entry()))
+      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+        if(this.visibilityAt(i).equalsText("public")) {
+          this.reach(i)
+        }
+      }
+      [i32 mut] head{0i32}
+      while(head < this.queue.count()) {
+        [i32] at{this.queue[head]}
+        head = head + 1i32
+        [i32 mut] callee{this.outline.firstChild(this.calleesAt(at))}
+        while(callee >= 0i32) {
+          this.reach(this.indexOf(this.outline.text(callee)))
+          callee = this.outline.nextSibling(callee)
+        }
+        if(!this.isCallable(at) && !this.kindAt(at).equalsText("namespace")) {
+          [i32 mut] child{this.outline.firstChild(this.childrenAt(at))}
+          while(child >= 0i32) {
+            [i32] member{this.indexOf(this.outline.text(child))}
+            if(member >= 0i32 && this.isImplicitHelper(shortName(this.pathAt(member)))) {
+              this.reach(member)
+            }
+            child = this.outline.nextSibling(child)
+          }
+        }
+      }
+    }
+
+    // Whether candidate `a` sorts before `b`: by body hash, then signature hash, then position.
+    [bool effects(none)]
+    before([i32] a, [i32] b) {
+      [i32] byBody{this.hashText(a, "body").compare(this.hashText(b, "body"))}
+      if(byBody != 0i32) {
+        return(byBody < 0i32)
+      }
+      [i32] bySignature{this.hashText(a, "signature").compare(this.hashText(b, "signature"))}
+      if(bySignature != 0i32) {
+        return(bySignature < 0i32)
+      }
+      return(a < b)
+    }
+
+    [bool effects(none)]
+    sameHashes([i32] a, [i32] b) {
+      return(this.hashText(a, "body").equals(this.hashText(b, "body")) &&
+             this.hashText(a, "signature").equals(this.hashText(b, "signature")))
+    }
+
+    // Sorts `order` with a bottom-up merge sort (`before`), so a group of equal hashes is one run.
+    [mut effects(heap_alloc)]
+    sortCandidates() {
+      [i32] total{this.order.count()}
+      [vector<i32> mut] spare{vector<i32>{}}
+      for([i32 mut] i{0i32}, i < total, i++) {
+        spare.push(0i32)
+      }
+      [i32 mut] width{1i32}
+      while(width < total) {
+        [i32 mut] low{0i32}
+        while(low < total) {
+          [i32 mut] middle{low + width}
+          if(middle > total) {
+            middle = total
+          }
+          [i32 mut] high{low + width * 2i32}
+          if(high > total) {
+            high = total
+          }
+          [i32 mut] left{low}
+          [i32 mut] right{middle}
+          [i32 mut] put{low}
+          while(put < high) {
+            [bool mut] takeLeft{false}
+            if(left < middle) {
+              if(right >= high) {
+                takeLeft = true
+              } else {
+                takeLeft = !this.before(this.order[right], this.order[left])
+              }
+            }
+            if(takeLeft) {
+              spare[put] = this.order[left]
+              left = left + 1i32
+            } else {
+              spare[put] = this.order[right]
+              right = right + 1i32
+            }
+            put = put + 1i32
+          }
+          low = low + width * 2i32
+        }
+        for([i32 mut] i{0i32}, i < total, i++) {
+          this.order[i] = spare[i]
+        }
+        width = width * 2i32
+      }
+    }
+
+    // Finds the functions and methods whose signature and body hashes are equal: each points at another of its group.
+    [mut effects(heap_alloc)]
+    computeDuplicates() {
+      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+        this.dupOf.push(-1i32)
+        if(this.isCallable(i) && !this.hashText(i, "body").empty()) {
+          this.order.push(i)
+        }
+      }
+      this.sortCandidates()
+      [i32 mut] start{0i32}
+      while(start < this.order.count()) {
+        [i32 mut] stop{start + 1i32}
+        while(stop < this.order.count() && this.sameHashes(this.order[start], this.order[stop])) {
+          stop = stop + 1i32
+        }
+        if(stop - start > 1i32) {
+          this.dupOf[this.order[start]] = this.order[start + 1i32]
+          for([i32 mut] at{start + 1i32}, at < stop, at++) {
+            this.dupOf[this.order[at]] = this.order[start]
+          }
+        }
+        start = stop
+      }
+    }
+
+    // The state of definition `i` by itself: 3 dead, 2 duplicate, 1 large, 0 ok. A namespace has none of its own.
+    [i32 effects(none)]
+    ownState([i32] i) {
+      if(this.kindAt(i).equalsText("namespace")) {
+        return(0i32)
+      }
+      if(this.live[i] == 0i32) {
+        return(3i32)
+      }
+      if(this.dupOf[i] >= 0i32) {
+        return(2i32)
+      }
+      if(this.isCallable(i) && this.sourceLines(i) >= Metrics.largeLines) {
+        return(1i32)
+      }
+      return(0i32)
+    }
+
+    // The state of definition `i` with what is inside it: the worst of its own and its children's, and the definition
+    // that makes it so (the first one, in path order, on a tie).
+    [mut effects(heap_alloc)]
+    settle([i32] i, [i32] depth) {
+      if(this.settled[i] == 1i32) {
+        return()
+      }
+      this.settled[i] = 1i32
+      [i32] own{this.ownState(i)}
+      this.state[i] = own
+      if(own > 0i32) {
+        this.blame[i] = i
+      }
+      if(depth >= Metrics.maxDepth) {
+        return()
+      }
+      [i32 mut] child{this.outline.firstChild(this.childrenAt(i))}
+      while(child >= 0i32) {
+        [i32] at{this.indexOf(this.outline.text(child))}
+        if(at >= 0i32) {
+          this.settle(at, depth + 1i32)
+          if(this.state[at] > this.state[i]) {
+            this.state[i] = this.state[at]
+            this.blame[i] = this.blame[at]
+          }
+        }
+        child = this.outline.nextSibling(child)
+      }
+    }
+
+    // Reads the outline for the structure lens: what is reached, what is duplicated, the state of every definition.
+    [mut effects(heap_alloc)]
+    analyzeStructure() {
+      this.structure = true
+      this.computeLive()
+      this.computeDuplicates()
+      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+        this.state.push(0i32)
+        this.blame.push(-1i32)
+        this.settled.push(0i32)
+      }
+      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+        this.settle(i, 0i32)
+      }
+    }
+
+    // The color token of a state.
+    [StringView effects(none)]
+    stateColor([i32] code) {
+      if(code == 3i32) {
+        return("dead")
+      }
+      if(code == 2i32) {
+        return("duplicate")
+      }
+      if(code == 1i32) {
+        return("large")
+      }
+      return("ok")
+    }
+
+    // What makes definition `i` as it is by itself.
+    [String effects(heap_alloc)]
+    detailAt([i32] i) {
+      [String mut] line{String{}}
+      [i32] own{this.ownState(i)}
+      if(own == 3i32) {
+        line.append("dead, not reached from the entry point or a public definition")
+        return(line)
+      }
+      if(own == 2i32) {
+        line.append("duplicate of ")
+        appendView(line, this.pathAt(this.dupOf[i]))
+        return(line)
+      }
+      if(!this.isCallable(i)) {
+        line.append("ok")
+        return(line)
+      }
+      line.appendI64(convert<i64>(this.sourceLines(i)))
+      line.append(" lines")
+      if(own == 1i32) {
+        line.append(", large")
+      }
+      return(line)
+    }
+
+    // The tooltip of the box of definition `i`: the definition that makes its state, and why.
+    [String effects(heap_alloc)]
+    tooltipAt([i32] i) {
+      [i32 mut] target{this.blame[i]}
+      if(target < 0i32) {
+        target = i
+      }
+      [String mut] line{String{}}
+      appendView(line, this.pathAt(target))
+      line.append(": ")
+      line.appendString(this.detailAt(target))
+      return(line)
+    }
+
     // ---- the description ----
 
     [mut effects(heap_alloc)]
@@ -725,6 +1072,14 @@ namespace outline {
   // `error` text instead.
   [public return<String> effects(heap_alloc)]
   describe([StringView] outlineText, [StringView] entered, [i32] width) {
+    return(describe(outlineText, entered, width, "effects"))
+  }
+
+  // The same with a lens: `effects` (the default, boxes colored by kind) or `structure` (boxes colored by state: dead
+  // code, duplicates, large definitions, as tall as their code; every node has a `tooltip`). Another name gives a
+  // description with one `error` text.
+  [public return<String> effects(heap_alloc)]
+  describe([StringView] outlineText, [StringView] entered, [i32] width, [StringView] lens) {
     [Describer mut] describer{Describer{}}
     describer.layoutWidth = width
     describer.load(outlineText)
@@ -734,10 +1089,17 @@ namespace outline {
       if(!entered.empty()) {
         describer.entered = describer.indexOf(entered)
       }
-      if(!entered.empty() && describer.entered < 0i32) {
-        describer.describeProblem("no definition at the entered path")
+      if(!lens.equalsText("effects") && !lens.equalsText("structure")) {
+        describer.describeProblem("no such lens")
       } else {
-        describer.describeAll()
+        if(!entered.empty() && describer.entered < 0i32) {
+          describer.describeProblem("no definition at the entered path")
+        } else {
+          if(lens.equalsText("structure")) {
+            describer.analyzeStructure()
+          }
+          describer.describeAll()
+        }
       }
     }
     return(describer.out.out.view().replaceAll(textOf("{\"type\""), textOf("\n{\"type\"")))

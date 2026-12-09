@@ -214,7 +214,11 @@ void printDefinitionHead(std::ostringstream &out,
                          const std::vector<Transform> &transforms,
                          bool resolved) {
   printTransforms(out, transforms);
-  out << def.fullPath;
+  // The hash text leaves the name out: it says what the definition is, and two definitions that differ only in their
+  // name are the same.
+  if (!resolved) {
+    out << def.fullPath;
+  }
   printTemplateArgs(out, def.templateArgs, def.templateArgIsPack);
   out << "(";
   for (size_t i = 0; i < def.parameters.size(); ++i) {

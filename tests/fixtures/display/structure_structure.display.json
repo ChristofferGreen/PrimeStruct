@@ -1,0 +1,39 @@
+{"displayVersion":1,"entered":"","width":960,"height":575,"root":
+{"type":"box","id":null,"x":0,"y":0,"width":960,"height":575,"color":"background","tooltip":null,"text":null,"children":[
+{"type":"box","id":null,"x":8,"y":8,"width":944,"height":56,"color":"header","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":16,"y":16,"width":56,"height":16,"color":"title","tooltip":null,"text":"program","children":[]},
+{"type":"text","id":null,"x":16,"y":36,"width":88,"height":16,"color":"muted","tooltip":null,"text":"entry /main","children":[]}]},
+{"type":"box","id":"/main","x":8,"y":70,"width":944,"height":59,"color":"ok","tooltip":"/main: 3 lines","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":78,"width":32,"height":16,"color":"title","tooltip":null,"text":"main","children":[]},
+{"type":"text","id":null,"x":54,"y":78,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":124,"y":78,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":98,"width":104,"height":16,"color":"text","tooltip":null,"text":"main() -> i32","children":[]}]},
+{"type":"box","id":"/tools","x":8,"y":135,"width":944,"height":432,"color":"dead","tooltip":"/tools/dead_helper: dead, not reached from the entry point or a public definition","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":143,"width":40,"height":16,"color":"title","tooltip":null,"text":"tools","children":[]},
+{"type":"text","id":null,"x":62,"y":143,"width":72,"height":16,"color":"muted","tooltip":null,"text":"namespace","children":[]},
+{"type":"text","id":null,"x":16,"y":163,"width":184,"height":16,"color":"muted","tooltip":null,"text":"Helpers of the program.","children":[]},
+{"type":"box","id":"/tools/big","x":16,"y":189,"width":928,"height":110,"color":"large","tooltip":"/tools/big: 54 lines, large","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":197,"width":24,"height":16,"color":"title","tooltip":null,"text":"big","children":[]},
+{"type":"text","id":null,"x":54,"y":197,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":124,"y":197,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":24,"y":217,"width":176,"height":16,"color":"text","tooltip":null,"text":"big([i32] seed) -> i32","children":[]}]},
+{"type":"box","id":"/tools/copy_a","x":16,"y":305,"width":928,"height":59,"color":"duplicate","tooltip":"/tools/copy_a: duplicate of /tools/copy_b","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":313,"width":48,"height":16,"color":"title","tooltip":null,"text":"copy_a","children":[]},
+{"type":"text","id":null,"x":78,"y":313,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":148,"y":313,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":24,"y":333,"width":176,"height":16,"color":"text","tooltip":null,"text":"copy_a([i32] x) -> i32","children":[]}]},
+{"type":"box","id":"/tools/copy_b","x":16,"y":370,"width":928,"height":59,"color":"duplicate","tooltip":"/tools/copy_b: duplicate of /tools/copy_a","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":378,"width":48,"height":16,"color":"title","tooltip":null,"text":"copy_b","children":[]},
+{"type":"text","id":null,"x":78,"y":378,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":148,"y":378,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":24,"y":398,"width":176,"height":16,"color":"text","tooltip":null,"text":"copy_b([i32] x) -> i32","children":[]}]},
+{"type":"box","id":"/tools/dead_helper","x":16,"y":435,"width":928,"height":59,"color":"dead","tooltip":"/tools/dead_helper: dead, not reached from the entry point or a public definition","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":443,"width":88,"height":16,"color":"title","tooltip":null,"text":"dead_helper","children":[]},
+{"type":"text","id":null,"x":118,"y":443,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":188,"y":443,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":24,"y":463,"width":216,"height":16,"color":"text","tooltip":null,"text":"dead_helper([i32] x) -> i32","children":[]}]},
+{"type":"box","id":"/tools/used","x":16,"y":500,"width":928,"height":59,"color":"ok","tooltip":"/tools/used: 3 lines","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":508,"width":32,"height":16,"color":"title","tooltip":null,"text":"used","children":[]},
+{"type":"text","id":null,"x":62,"y":508,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":132,"y":508,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":24,"y":528,"width":160,"height":16,"color":"text","tooltip":null,"text":"used([i32] x) -> i32","children":[]}]}]}]}}

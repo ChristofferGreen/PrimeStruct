@@ -578,3 +578,11 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   log2/log10 multiply the two-part log by a two-part 1 / ln b; pow: two-part log, Dekker product with y, exp of the
   two-part product (guard |y * logHigh| > 1000 before splitting), with pow(x, 0) = pow(1, y) = 1, NaN for x < 0,
   the zero/infinite base limits, and +inf handled before the log (its reduction loop would not end).
+- 2026-12-09 (lang-a, TODO-7121 structure lens): hand check pending (a person, in a real window): open a PrimeStruct
+  project in PrimeScroll and choose `structure` in the first row of the development area; the boxes should be
+  colored by state (`dead`, `duplicate`, `large`, `ok` tokens, which the theme maps), leaf boxes taller the longer
+  the code, and a hover on a box names the definition behind its color. The plates are green (ok), orange (large), yellow
+  (duplicate) and red (dead) in src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge; the tooltip is in the
+  description but the display cannot show one yet (TODO-7147). Startup: a
+  launch that never opens a project makes no display call (editor_boxview "a launch with no folder and a folder
+  that is no project make no display call" passes), and `/std/outline` was already imported by the editor.

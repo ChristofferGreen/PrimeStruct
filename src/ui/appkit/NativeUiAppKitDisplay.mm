@@ -46,6 +46,15 @@ NSColor *plateColor(const std::string &token) {
     return NSColor.systemIndigoColor;
   if (token == "state")
     return NSColor.systemRedColor;
+  // The states of the structure lens (docs/spec/stdlib-reference.md, Outline display description).
+  if (token == "ok")
+    return NSColor.systemGreenColor;
+  if (token == "large")
+    return NSColor.systemOrangeColor;
+  if (token == "duplicate")
+    return NSColor.systemYellowColor;
+  if (token == "dead")
+    return NSColor.systemRedColor;
   return nil;
 }
 

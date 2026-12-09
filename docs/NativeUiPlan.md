@@ -1011,6 +1011,10 @@ file icons, and watches it (`App.watchFolder`).
   line saying so) and a window that opens later draws too. Nothing of it exists before a project opens: the launch
   makes no display call, and `afterEvent` only tests `developmentMode`. The development area is 480 points wide at
   first and scrolls in both directions. Callers and callees are the link rows of the entered box's report; no edges
-  are drawn and no lens beyond the effect badges exists.
+  are drawn. The first row of the area is the choice of lens: boxes with the ids `lens-effects` (the default) and
+  `lens-structure`, the one in use drawn as a title; a click on one sets the editor's `boxLens` and redraws once, and
+  a new outline is drawn in the lens already chosen (the lenses are described in docs/spec/stdlib-reference.md,
+  Outline display description; the row that goes up moves below the lens row). The ids hold no `:` or `;`, which a
+  headless scenario uses as separators.
 - **Not here.** The outline rebuild (TODO-6382), a Close Folder item, a "reveal in tree" for the active tab, and a
   drawn "changed on disk" bar: the mark is the tab's title.

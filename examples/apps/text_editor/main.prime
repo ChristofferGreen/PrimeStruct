@@ -1126,6 +1126,9 @@ Editor() {
   // opened); `boxWindows[i]` drew version `boxVersions[i]`, so a window that opens later draws too, and `boxSeenKey`
   // is the state of the outline run the view last saw. All of it stays idle outside development mode.
   [public String mut] boxEntered{String{}}
+  // The lens the boxes are colored by (`effects`, the default while this is empty, or `structure`); a click on its choice at
+  // the top of the view sets it, and a new outline keeps it.
+  [public String mut] boxLens{String{}}
   [public i32 mut] boxVersion{0}
   [public i32 mut] boxSeenKey{-1}
   [public vector<u64> mut] boxWindows{vector<u64>()}
@@ -1174,6 +1177,33 @@ Editor() {
     [bool] sized{shown.setSize(note.count() * 8 + 16, 32)}
   }
 
+  // The name of the lens in use.
+  [String effects(heap_alloc)]
+  lensName() {
+    if(this.boxLens.empty()) {
+      return(owned_text("effects"))
+    }
+    return(this.boxLens)
+  }
+
+  // One choice of the lens row at the top of the view: a box with the id `lens-<name>` that holds the name, drawn as the
+  // title when it is the lens in use. Gives the x of the next choice.
+  [mut effects(heap_alloc), i32]
+  drawLensChoice([Display] shown, [StringView] name, [bool] chosen, [i32] x) {
+    [String mut] id{String{}}
+    id.append("lens-")
+    appendView(id, name)
+    [String] label{owned_text(name)}
+    [i32] width{label.count() * 8 + 16}
+    [u64] choice{shown.addBox(0u64, x, 8, width, 20, owned_text("link"), id)}
+    [String mut] tone{owned_text("link")}
+    if(chosen) {
+      tone = owned_text("title")
+    }
+    [u64] text{shown.addLabel(choice, x + 8, 10, label.count() * 8, 16, tone, label)}
+    return(x + width + 8)
+  }
+
   // Draws the box view in `shown`: the outline's description of the box entered, with a row at the top that goes back up
   // when a box is entered (the description has its header report on top); until the first outline arrives, a note.
   [mut effects(heap_alloc)]
@@ -1190,7 +1220,8 @@ Editor() {
         this.boxEntered = String{}
       }
     }
-    [i32 mut] offset{0}
+    // The lens choice is the first row; the row that goes back up, when a box is entered, is the second.
+    [i32 mut] offset{28}
     [i32 mut] rowWidth{0}
     if(!this.boxEntered.empty()) {
       [String mut] label{String{}}
@@ -1202,11 +1233,12 @@ Editor() {
         label.appendString(up)
       }
       rowWidth = label.count() * 8 + 8
-      [u64] row{shown.addBox(0u64, 8, 8, rowWidth, 20, stringFrom("link"), stringFrom(".."))}
-      [u64] rowLabel{shown.addLabel(row, 12, 10, label.count() * 8, 16, stringFrom("link"), label)}
-      offset = 36
+      [u64] row{shown.addBox(0u64, 8, 36, rowWidth, 20, stringFrom("link"), stringFrom(".."))}
+      [u64] rowLabel{shown.addLabel(row, 12, 38, label.count() * 8, 16, stringFrom("link"), label)}
+      offset = 64
     }
-    [String] description{describe(latest.view(), this.boxEntered.view(), box_view_width(shown.areaWidth()))}
+    [String] lens{this.lensName()}
+    [String] description{describe(latest.view(), this.boxEntered.view(), box_view_width(shown.areaWidth()), lens.view())}
     [BoxPainter mut] painter{BoxPainter{}}
     painter.display = shown
     painter.offsetY = offset
@@ -1215,6 +1247,9 @@ Editor() {
     painter.paint(root, 0u64, 0)
     [i32] width{painter.number(root, "width")}
     [i32] height{painter.number(root, "height")}
+    [i32 mut] choiceX{8}
+    choiceX = this.drawLensChoice(shown, "effects", lens.equalsText("effects"), choiceX)
+    choiceX = this.drawLensChoice(shown, "structure", lens.equalsText("structure"), choiceX)
     [bool] sized{shown.setSize(width, height + offset)}
   }
 
@@ -1276,6 +1311,14 @@ Editor() {
     if(id.equalsText("..")) {
       this.boxEntered = parent_path(this.boxEntered)
       this.boxVersion = this.boxVersion + 1
+      return()
+    }
+    if(id.view().startsWith(textOf("lens-"))) {
+      [String] chosen{id.substr(5, id.count())}
+      if(chosen.equalsText("effects") || chosen.equalsText("structure")) {
+        this.boxLens = chosen
+        this.boxVersion = this.boxVersion + 1
+      }
       return()
     }
     [String] latest{this.outline.latest()}
