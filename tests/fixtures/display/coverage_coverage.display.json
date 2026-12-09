@@ -3,13 +3,13 @@
 {"type":"box","id":null,"x":8,"y":8,"width":944,"height":136,"color":"header","tooltip":null,"text":null,"children":[
 {"type":"text","id":null,"x":16,"y":16,"width":56,"height":16,"color":"title","tooltip":null,"text":"program","children":[]},
 {"type":"text","id":null,"x":16,"y":36,"width":88,"height":16,"color":"muted","tooltip":null,"text":"entry /main","children":[]},
-{"type":"text","id":null,"x":16,"y":56,"width":296,"height":16,"color":"text","tooltip":null,"text":"coverage 9 of 16 instructions reached","children":[]},
+{"type":"text","id":null,"x":16,"y":56,"width":296,"height":16,"color":"text","tooltip":null,"text":"coverage 9 of 20 instructions reached","children":[]},
 {"type":"text","id":null,"x":16,"y":76,"width":112,"height":16,"color":"muted","tooltip":null,"text":"not reached in","children":[]},
 {"type":"box","id":"/app/never","x":32,"y":96,"width":80,"height":16,"color":"link","tooltip":null,"text":null,"children":[
 {"type":"text","id":null,"x":32,"y":96,"width":80,"height":16,"color":"link","tooltip":null,"text":"/app/never","children":[]}]},
 {"type":"box","id":"/main","x":32,"y":116,"width":40,"height":16,"color":"link","tooltip":null,"text":null,"children":[
 {"type":"text","id":null,"x":32,"y":116,"width":40,"height":16,"color":"link","tooltip":null,"text":"/main","children":[]}]}]},
-{"type":"box","id":"/app","x":8,"y":150,"width":944,"height":222,"color":"partial","tooltip":"/app: 9 of 16 instructions reached by /reaches_both, /reaches_first","text":null,"children":[
+{"type":"box","id":"/app","x":8,"y":150,"width":944,"height":222,"color":"partial","tooltip":"/app: 9 of 18 instructions reached by /reaches_both, /reaches_first","text":null,"children":[
 {"type":"text","id":null,"x":16,"y":158,"width":24,"height":16,"color":"title","tooltip":null,"text":"app","children":[]},
 {"type":"text","id":null,"x":46,"y":158,"width":72,"height":16,"color":"muted","tooltip":null,"text":"namespace","children":[]},
 {"type":"box","id":"/app/first","x":16,"y":184,"width":928,"height":56,"color":"covered","tooltip":"/app/first: 2 of 2 instructions reached by /reaches_both, /reaches_first","text":null,"children":[
@@ -17,7 +17,7 @@
 {"type":"text","id":null,"x":70,"y":192,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
 {"type":"badge","id":null,"x":140,"y":192,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
 {"type":"text","id":null,"x":24,"y":212,"width":112,"height":16,"color":"text","tooltip":null,"text":"first() -> i32","children":[]}]},
-{"type":"box","id":"/app/never","x":16,"y":246,"width":928,"height":56,"color":"uncovered","tooltip":"/app/never: 0 instructions reached, no test reaches it","text":null,"children":[
+{"type":"box","id":"/app/never","x":16,"y":246,"width":928,"height":56,"color":"uncovered","tooltip":"/app/never: 0 of 2 instructions reached, no test reaches it","text":null,"children":[
 {"type":"text","id":null,"x":24,"y":254,"width":40,"height":16,"color":"title","tooltip":null,"text":"never","children":[]},
 {"type":"text","id":null,"x":70,"y":254,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
 {"type":"badge","id":null,"x":140,"y":254,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
@@ -27,7 +27,7 @@
 {"type":"text","id":null,"x":78,"y":316,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
 {"type":"badge","id":null,"x":148,"y":316,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
 {"type":"text","id":null,"x":24,"y":336,"width":208,"height":16,"color":"text","tooltip":null,"text":"second([i32] value) -> i32","children":[]}]}]},
-{"type":"box","id":"/main","x":8,"y":378,"width":944,"height":56,"color":"uncovered","tooltip":"/main: 0 instructions reached, no test reaches it","text":null,"children":[
+{"type":"box","id":"/main","x":8,"y":378,"width":944,"height":56,"color":"uncovered","tooltip":"/main: 0 of 2 instructions reached, no test reaches it","text":null,"children":[
 {"type":"text","id":null,"x":16,"y":386,"width":32,"height":16,"color":"title","tooltip":null,"text":"main","children":[]},
 {"type":"text","id":null,"x":54,"y":386,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
 {"type":"badge","id":null,"x":124,"y":386,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},

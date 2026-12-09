@@ -185,10 +185,14 @@ main() {
   CHECK(has(document, "{\"path\": \"/app/first\""));
   CHECK(has(document, "\"tests\": [\"/reaches_first\"]}"));
   CHECK(has(document, "\"tests\": [\"/reaches_second\"]}"));
-  // `never` is in no test's module: nothing reached, no total. The namespace has no entry of its own.
-  CHECK(has(
-      document,
-      "{\"path\": \"/app/never\", \"reached\": 0, \"total\": null, \"hits\": 0, \"tests\": []}"));
+  // `never` is in no test's module: nothing reached, but its size is known from a lowering that is not run. The
+  // namespace has no entry of its own.
+  const size_t never = document.find("{\"path\": \"/app/never\"");
+  REQUIRE(never != std::string::npos);
+  const std::string neverLine = document.substr(never, document.find('\n', never) - never);
+  CHECK(has(neverLine, "\"reached\": 0, \"total\": "));
+  CHECK_FALSE(has(neverLine, "\"total\": null"));
+  CHECK(has(neverLine, "\"hits\": 0, \"tests\": []}"));
   CHECK_FALSE(has(document, "{\"path\": \"/app\","));
   // Byte-identical across runs.
   const RunResult second =
@@ -257,6 +261,7 @@ TEST_CASE(
   CHECK(has(second, "\"tests\": [\"/reaches_both\"]"));
   CHECK(numberAfter(second, "\"reached\": ") < numberAfter(second, "\"total\": "));
   CHECK(has(coverageOf(merged.out, "/app/never"), "\"reached\": 0"));
+  CHECK(numberAfter(coverageOf(merged.out, "/app/never"), "\"total\": ") > 0);
   const std::string space = coverageOf(merged.out, "/app");
   CHECK(numberAfter(space, "\"reached\": ") ==
         numberAfter(first, "\"reached\": ") + numberAfter(second, "\"reached\": "));

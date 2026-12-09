@@ -56,9 +56,8 @@ int TestCoverage::definitionAt(const std::string &file, uint32_t line, uint32_t 
   return best;
 }
 
-void TestCoverage::addRun(const std::string &test,
-                          const IrModule &module,
-                          const VmTestRunResult &run) {
+template <typename Visit>
+void TestCoverage::forEachInstruction(const IrModule &module, Visit visit) {
   std::unordered_map<uint32_t, const IrInstructionSourceMapEntry *> byDebugId;
   byDebugId.reserve(module.instructionSourceMap.size());
   for (const IrInstructionSourceMapEntry &entry : module.instructionSourceMap) {
@@ -79,17 +78,48 @@ void TestCoverage::addRun(const std::string &test,
       }
       InstructionKey key{entry->second->sourceUnit, entry->second->line, entry->second->column, 0};
       std::get<3>(key) = ordinals[key]++;
-      DefinitionHits &state = hits_[static_cast<size_t>(definition)];
-      uint64_t &count = state.instructions[key];
-      const uint64_t executed = function < run.hits.size() && index < run.hits[function].size()
-                                    ? run.hits[function][index]
-                                    : 0;
-      count += executed;
-      if (executed != 0) {
-        state.tests.insert(test);
-      }
+      visit(static_cast<size_t>(definition), key, index, function);
     }
   }
+}
+
+void TestCoverage::addRun(const std::string &test,
+                          const IrModule &module,
+                          const VmTestRunResult &run) {
+  forEachInstruction(
+      module, [&](size_t definition, const InstructionKey &key, size_t index, size_t function) {
+        DefinitionHits &state = hits_[definition];
+        uint64_t &count = state.instructions[key];
+        const uint64_t executed = function < run.hits.size() && index < run.hits[function].size()
+                                      ? run.hits[function][index]
+                                      : 0;
+        count += executed;
+        if (executed != 0) {
+          state.tests.insert(test);
+        }
+      });
+}
+
+std::vector<std::string> TestCoverage::unsizedPaths() const {
+  std::vector<std::string> paths;
+  for (size_t index = 0; index < definitions_.size(); ++index) {
+    if (hits_[index].instructions.empty()) {
+      paths.push_back(definitions_[index].path);
+    }
+  }
+  return paths;
+}
+
+void TestCoverage::addUnrunInstructions(const IrModule &module) {
+  std::vector<bool> unsized(hits_.size());
+  for (size_t index = 0; index < hits_.size(); ++index) {
+    unsized[index] = hits_[index].instructions.empty();
+  }
+  forEachInstruction(module, [&](size_t definition, const InstructionKey &key, size_t, size_t) {
+    if (unsized[definition]) {
+      hits_[definition].instructions.emplace(key, 0);
+    }
+  });
 }
 
 std::string TestCoverage::toJson(const std::vector<std::string> &tests) const {

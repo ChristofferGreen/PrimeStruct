@@ -213,7 +213,7 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
     shapeContext.narrowCollectionsRoot = true;
     shapeContext.allowSliceParams = true;
     for (const std::string &root : *input.libraryRoots) {
-      if (stateOut.realCallReservationIndex.count(root) != 0) {
+      if (stateOut.realCallReservationIndex.count(root) != 0 || input.skipUnloweredLibraryRoots) {
         continue;
       }
       std::string reason;

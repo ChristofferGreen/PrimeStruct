@@ -20,7 +20,8 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "coverage": {"reached": 9, "total": 16, "tests": ["/reaches_both", "/reaches_first"]}
+      "contracts": [],
+      "coverage": {"reached": 9, "total": 18, "tests": ["/reaches_both", "/reaches_first"]}
     },
     {
       "path": "/app/first",
@@ -40,6 +41,7 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
+      "contracts": [],
       "coverage": {"reached": 2, "total": 2, "tests": ["/reaches_both", "/reaches_first"]}
     },
     {
@@ -60,7 +62,8 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "coverage": {"reached": 0, "total": null, "tests": []}
+      "contracts": [],
+      "coverage": {"reached": 0, "total": 2, "tests": []}
     },
     {
       "path": "/app/second",
@@ -80,6 +83,7 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
+      "contracts": [],
       "coverage": {"reached": 7, "total": 14, "tests": ["/reaches_both"]}
     },
     {
@@ -100,7 +104,8 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "coverage": {"reached": 0, "total": null, "tests": []}
+      "contracts": [],
+      "coverage": {"reached": 0, "total": 2, "tests": []}
     },
     {
       "path": "/reaches_both",
@@ -120,6 +125,7 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
+      "contracts": [],
       "test": true,
       "coverage": null
     },
@@ -141,6 +147,7 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
+      "contracts": [],
       "test": true,
       "coverage": null
     }

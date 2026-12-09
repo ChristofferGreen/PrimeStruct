@@ -179,7 +179,6 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
 | TODO-7198 | The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key | ready | dev-ide-8 |
-| TODO-7199 | The coverage document has no size for a definition no test reaches | ready | dev-ide-10 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | ready | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
 
@@ -262,21 +261,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the event and the editor use of it; no change to how the definition is found.
   - repro: open a project, show the lowered pane, move the cursor into another function with the arrow keys: the pane stays until a character is typed or a command runs (`tests/unit/ui/test_native_ui_editor_boxview.cpp` needs a `CommandAfterMove` command after each `pushSelectText` for this reason).
-
-- [~] TODO-7199: The coverage document has no size for a definition no test reaches
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a6837dfd919314980), 2026-12-10
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10; left open by TODO-7135)
-  - parallel_track: dev-ide-10
-  - scope: `primec --test --emit-coverage` gives `"total": null` for a definition that is in no test's module (a definition nothing a test calls is not lowered), so the share reached cannot be shown for it. Make the total known: lower every non-generic function of the program's own files once in a separate module (an option of the pipeline that keeps unreached definitions, not run) and take `total` from it, so an unreached definition reports `reached` 0 and a number.
-  - acceptance:
-    - a fixture with an unreached definition reports `"reached": 0` and a non-null `total`
-    - a normal compile's IR is unchanged
-    - full release gate green
-  - stop_rule: the totals; no outline merge, no lens.
-  - repro: `primec --test --emit-coverage <file>` on a program whose definition `never` no test calls: `{"path": "/never", "reached": 0, "total": null, ...}`.
 
 
 - [ ] TODO-7138: The trust lens colors boxes up to Contracted

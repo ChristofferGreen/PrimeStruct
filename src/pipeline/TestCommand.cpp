@@ -3,6 +3,7 @@
 #include "../semantics/SemanticsHelpers.h"
 #include "../semantics/TestTransform.h"
 #include "primec/frontend/ExpandedSource.h"
+#include "primec/ir/IrLowerer.h"
 #include "primec/ir/IrPreparation.h"
 #include "primec/pipeline/CliDriver.h"
 #include "primec/pipeline/CompilePipeline.h"
@@ -189,6 +190,54 @@ TestOutcome runOneTest(const Options &options,
   return outcome;
 }
 
+// A definition no test reaches is not in any test's module. Lowers the program once more, with each such function as a
+// root of a library (lowered whatever calls it, not run), and takes the sizes from that module. A function a real call
+// cannot take (a generic one) stays unsized.
+void sizeUnreachedDefinitions(const Options &options,
+                              const std::string &entryPath,
+                              TestCoverage &coverage) {
+  const std::vector<std::string> roots = coverage.unsizedPaths();
+  if (roots.empty()) {
+    return;
+  }
+  Options censusOptions = options;
+  censusOptions.runTests = false;
+  censusOptions.emitKind = "vm";
+  censusOptions.entryPath = entryPath;
+  censusOptions.dumpStage.clear();
+  censusOptions.dumpDefinition.clear();
+  censusOptions.skipSemanticProductForNonConsumingPath = false;
+  censusOptions.optimization.level = 0;
+  censusOptions.optimization.levelSpecified = true;
+  CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;
+  std::string error;
+  CompilePipelineResult compiled = runCompilePipelineResult(censusOptions, stage, error);
+  const auto *success = std::get_if<CompilePipelineSuccessResult>(&compiled);
+  if (success == nullptr || !success->output.hasSemanticProgram) {
+    return;
+  }
+  const CompilePipelineOutput &output = success->output;
+  IrModule module;
+  const IrLowerer lowerer;
+  if (!lowerer.lower(output.program,
+                     &output.semanticProgram,
+                     censusOptions.entryPath,
+                     censusOptions.defaultEffects,
+                     censusOptions.entryDefaultEffects,
+                     module,
+                     error,
+                     nullptr,
+                     IrValidationTarget::Vm,
+                     &output.expandedSource,
+                     nullptr,
+                     &roots,
+                     false,
+                     true)) {
+    return;
+  }
+  coverage.addUnrunInstructions(module);
+}
+
 } // namespace
 
 int runTestCommand(const Options &options,
@@ -237,6 +286,7 @@ int runTestCommand(const Options &options,
     report << (paths.size() - failed) << " passed, " << failed << " failed\n";
   }
   if (options.emitCoverage) {
+    sizeUnreachedDefinitions(options, paths.empty() ? options.entryPath : paths.front(), coverage);
     const std::string document = coverage.toJson(paths);
     if (options.outputPath.empty()) {
       out << document;

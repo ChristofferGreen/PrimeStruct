@@ -35,7 +35,10 @@ class IrLowerer {
        // The instruction source map and the function provenance carry the columns of the text the user wrote
        // (a debugger matches breakpoints against them), not those of the text the filters rewrote. Moving a
        // position back builds the filters' offset map, so it costs a second run of them.
-       bool userSourceColumns = false) const;
+       bool userSourceColumns = false,
+       // With `libraryRoots`: a root a real call cannot take (a generic function, a shape the address ABI refuses) is
+       // left out instead of failing the lowering. The module is for counting instructions, not for linking.
+       bool skipUnloweredLibraryRoots = false) const;
 };
 
 } // namespace primec

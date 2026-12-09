@@ -40,6 +40,8 @@ struct LowerSetupStageInput {
   const std::vector<std::string> *libraryRoots = nullptr;
   // See `IrLowerer::lower`.
   bool userSourceColumns = false;
+  // See `IrLowerer::lower`.
+  bool skipUnloweredLibraryRoots = false;
 };
 
 // What the last finished inline expansion of a definition handed back (IrLowererReturnedArray.h): the definition and

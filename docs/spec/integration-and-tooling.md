@@ -870,15 +870,13 @@ place among the instructions of the position.
   "tests": ["/reaches_first", "/reaches_second"],
   "definitions": [
     {"path": "/app/first", "reached": 3, "total": 3, "hits": 3, "tests": ["/reaches_first"]},
-    {"path": "/app/never", "reached": 0, "total": null, "hits": 0, "tests": []}
+    {"path": "/app/never", "reached": 0, "total": 2, "hits": 0, "tests": []}
   ]
 }
 ```
 
 `definitions` lists the non-generic functions and methods of the program's own files except the tests, sorted by path;
-`reached` is the instructions that ran at least once, `total` the instructions the tests' modules hold for it (`null`
-when no test reaches code that holds an instruction of it: an unreached definition is not lowered, so its size is not
-known), `hits` the executions and `tests` the tests that ran an instruction of it. The document is byte-identical across
+`reached` is the instructions that ran at least once, `total` the instructions the definition has (the tests' modules hold them; a definition no test calls is not in any test's module, so one more lowering of the program, run by no one, with each such function as a root, gives its size, and a function that lowering cannot take as a library function stays `null`), `hits` the executions and `tests` the tests that ran an instruction of it. The document is byte-identical across
 runs.
 
 A program without tests prints `no tests` and exits 0. The exit status is 1 when a test failed, 2 when the program does

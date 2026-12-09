@@ -35,6 +35,13 @@ public:
   // Adds the hits of `run`, the run of `test` over `module`.
   void addRun(const std::string &test, const IrModule &module, const VmTestRunResult &run);
 
+  // The paths of the definitions no run held an instruction of, so their size is not known yet.
+  std::vector<std::string> unsizedPaths() const;
+
+  // Adds the instructions of `module`, which no test ran, to the definitions that have none yet: they get a size and
+  // no hits. A definition some run already counted keeps what the runs gave it.
+  void addUnrunInstructions(const IrModule &module);
+
   // The JSON document: `coverageVersion`, the tests that ran and, for each definition (sorted by path), `reached`,
   // `total` (null when no test's module holds an instruction of it), `hits` and the `tests` that reached it.
   std::string toJson(const std::vector<std::string> &tests) const;
@@ -45,6 +52,9 @@ private:
     std::map<InstructionKey, uint64_t> instructions;
     std::set<std::string> tests;
   };
+  // Calls `visit(definitionIndex, key, instructionIndex, functionIndex)` for each instruction of `module` that lies in
+  // a definition, in module order.
+  template <typename Visit> void forEachInstruction(const IrModule &module, Visit visit);
   // The index of the innermost definition whose span holds the position, or -1.
   int definitionAt(const std::string &file, uint32_t line, uint32_t column) const;
 

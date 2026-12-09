@@ -516,15 +516,16 @@ TEST_CASE("the coverage lens colors boxes by the share of instructions the tests
   CHECK(
       whole.find("\"color\":\"partial\",\"tooltip\":\"/app/second: 7 of 14 instructions reached by "
                  "/reaches_both\"") != std::string::npos);
-  CHECK(whole.find(
-            "\"color\":\"uncovered\",\"tooltip\":\"/app/never: 0 instructions reached, no test "
-            "reaches it\"") != std::string::npos);
+  CHECK(
+      whole.find(
+          "\"color\":\"uncovered\",\"tooltip\":\"/app/never: 0 of 2 instructions reached, no test "
+          "reaches it\"") != std::string::npos);
   // A namespace sums what is inside it; a definition the document does not list is unknown.
-  CHECK(whole.find("\"color\":\"partial\",\"tooltip\":\"/app: 9 of 16 instructions reached by "
+  CHECK(whole.find("\"color\":\"partial\",\"tooltip\":\"/app: 9 of 18 instructions reached by "
                    "/reaches_both, /reaches_first\"") != std::string::npos);
   CHECK(whole.find("\"color\":\"unknown\",\"tooltip\":\"/reaches_first: no coverage\"") !=
         std::string::npos);
-  CHECK(whole.find("\"text\":\"coverage 9 of 16 instructions reached\"") != std::string::npos);
+  CHECK(whole.find("\"text\":\"coverage 9 of 20 instructions reached\"") != std::string::npos);
   // The report of an entered box names the tests that reach it and the program's lists what nothing reaches.
   CHECK(descriptions[1].find("\"text\":\"reached by\"") != std::string::npos);
   CHECK(descriptions[1].find("\"id\":\"/reaches_both\"") != std::string::npos);
