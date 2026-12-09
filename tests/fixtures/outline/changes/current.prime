@@ -1,0 +1,66 @@
+// The program of base.prime after one edit per definition; the comment above each definition names the class the
+// comparison gives it.
+namespace shop {
+  namespace util {
+    // body_changed
+    [public i32 effects(none)]
+    double_it([i32] value) {
+      return(value * 3)
+    }
+
+    // unchanged: only respelled
+    [public i32 effects(none)]
+    plus_one([i32] value) {
+      return(plus(value, 1))
+    }
+  }
+
+  // signature_changed: the inferred return type flips; the summary changes as well
+  [public effects(none) summary("Converts the value.")]
+  ratio([i32] value) {
+    return(convert<f32>(value))
+  }
+
+  // effects_changed: the body prints
+  [public i32 effects(io_out)]
+  tick([i32] value) {
+    print_line(value)
+    return(value + 1)
+  }
+
+  // reinstantiated: not edited, its callee now prints
+  [public i32 effects(io_out)]
+  run([i32] value) {
+    return(tick(value))
+  }
+
+  // unchanged
+  [public i32 effects(none)]
+  untouched([i32] value) {
+    return(value - 1)
+  }
+
+  // added
+  [public i32 effects(none)]
+  fresh([i32] value) {
+    return(value)
+  }
+
+  // reinstantiated: the same template, one more instance
+  [public T effects(none)]
+  larger<T>([T] first, [T] second) {
+    if(first > second) {
+      return(first)
+    }
+    return(second)
+  }
+}
+
+// body_changed: it makes one more call
+[int effects(io_out)]
+main() {
+  [i32] first{/shop/run(0)}
+  [i32] bigger{/shop/larger(3, 4)}
+  [f32] wide{/shop/larger(1.5, 0.5)}
+  return(first + bigger)
+}

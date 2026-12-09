@@ -3191,6 +3191,7 @@ are left unarchived.
 | TODO-7124 | The outline carries a purity level per definition | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7125 | The purity lens colors boxes and names the definition responsible | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7126 | `[pure]` asserts the first purity level and the compiler checks it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7127 | Outlines are compared into change classes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7146 | The hsk1_tutor `i64` and `f64` literal suffixes are removed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7152 | The native display cannot show the tooltip of a box | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7153 | `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |

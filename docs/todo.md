@@ -178,8 +178,7 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
-| TODO-7127 | Outlines are compared into change classes | blocked | dev-ide-7 |
-| TODO-7128 | The change lens compares against a base outline | blocked | dev-ide-7 |
+| TODO-7128 | The change lens compares against a base outline | ready | dev-ide-7 |
 | TODO-7129 | `--dump-stage` can be limited to one definition path | blocked | dev-ide-8 |
 | TODO-7130 | The editor shows the lowered form of the leaf under the cursor | blocked | dev-ide-8 |
 | TODO-7131 | The raise lint reports literal suffixes and canonical operator calls with a safe fix | blocked | dev-ide-9 |
@@ -244,26 +243,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [~] TODO-7127: Outlines are compared into change classes
-  - claimed_by: lang-a (worktree-agent-a2e8d122b10645e49), 2026-12-09
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7126
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 7)
-  - parallel_track: dev-ide-7
-  - scope: Section 5.5: add to `stdlib/std/outline/` a comparison `changes(base, current)` over two outlines that classifies each definition, loudest to quietest: `contract_changed` (contracts are part of the signature; the class is only produced once TODO-7137 exists, and a fixture says so until then), `effects_changed` (declared or inferred effects), `signature_changed` (`hash.signature`), `body_changed` (`hash.body`), `reinstantiated` (a template instance whose template or argument types changed elsewhere), plus `added`, `removed` and `unchanged`. A respelling is `unchanged` by the hashes of TODO-7120. A namespace takes the loudest class of its children with the child named. Specify the result in docs/spec/stdlib-reference.md. This leaf does not run git and does not touch the editor.
-  - acceptance:
-    - VM tests over fixture outline pairs: a respelling gives `unchanged`; flipping an inferred type gives the class the hashes say; an effect added to a callee gives `effects_changed` for the callee and nothing louder than `reinstantiated` or `unchanged` for callers that did not change; added and removed definitions are listed
-    - a namespace reports its loudest child
-    - full release gate green
-  - stop_rule: the comparison function and its spec; no base source, no lens.
-
 - [~] TODO-7128: The change lens compares against a base outline
   - claimed_by: lang-a (worktree-agent-a2e8d122b10645e49), 2026-12-09
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7127
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 7)
   - parallel_track: dev-ide-7

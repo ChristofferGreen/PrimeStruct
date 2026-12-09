@@ -1,0 +1,55 @@
+// The base of the outline change-class tests (tests/unit/backend_host/test_outline_changes.cpp): current.prime is
+// this program after one edit per definition, named in the comment above each definition there.
+namespace shop {
+  namespace util {
+    [public i32 effects(none)]
+    double_it([i32] value) {
+      return(value * 2)
+    }
+
+    [public i32 effects(none)]
+    plus_one([i32] value) {
+      return(value + 1)
+    }
+  }
+
+  [public i32 effects(none) summary("Passes the value on.")]
+  ratio([i32] value) {
+    return(value)
+  }
+
+  [public i32 effects(none)]
+  tick([i32] value) {
+    return(value + 1)
+  }
+
+  [public i32 effects(io_out)]
+  run([i32] value) {
+    return(tick(value))
+  }
+
+  [public i32 effects(none)]
+  untouched([i32] value) {
+    return(value - 1)
+  }
+
+  [public i32 effects(none)]
+  dropped([i32] value) {
+    return(value)
+  }
+
+  [public T effects(none)]
+  larger<T>([T] first, [T] second) {
+    if(first > second) {
+      return(first)
+    }
+    return(second)
+  }
+}
+
+[int effects(io_out)]
+main() {
+  [i32] first{/shop/run(0)}
+  [i32] bigger{/shop/larger(3, 4)}
+  return(first + bigger)
+}

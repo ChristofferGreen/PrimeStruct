@@ -2368,6 +2368,37 @@ A text that is not an outline of version 1 (its parse error is the text) or an `
 description with the view box and one `error` text, so a renderer has one thing to draw. A cycle in `children` is cut at
 64 levels.
 
+### Outline changes (`/std/outline`)
+
+`changes(baseText, currentText) -> String` (`import /std/outline/*`, stdlib/std/outline/changes.prime) compares two program
+outlines (outline version 1, the base and the current one) and gives one change class per definition as JSON
+(docs/AiWorkflowPlan.md section 5.5). It runs no git and draws nothing; the lens that colors the classes reads its result.
+
+Classes, quietest first (the rank a namespace takes the highest of):
+
+| Class | A definition both outlines have gets it when |
+| --- | --- |
+| `unchanged` | nothing below differs. A respelling is `unchanged`: the comparison reads `hash.signature` and `hash.body`, which do not depend on how the source was written, and a changed summary is not part of either hash |
+| `reinstantiated` | its own hashes are equal, but what it takes from elsewhere differs: its inferred effects, its `callees`, its `purity` or its number of `instances` (a template that one more call site instantiates). The outline names no instance argument types, so a changed argument type shows only through these |
+| `added` | the current outline has it and the base does not |
+| `body_changed` | `hash.body` differs |
+| `signature_changed` | `hash.signature` differs (a changed parameter, transform, template parameter or inferred return type) or its `kind` differs |
+| `effects_changed` | its declared effects differ (a definition that declares none, which takes the default set, differs from one that declares an empty list), or its inferred effects differ and its own text changed too |
+| `contract_changed` | its `contracts` differ. Contracts are part of the signature hash, but the class is louder than `effects_changed`. The key is read only when an outline has it, so no class is `contract_changed` until the outline carries contracts; an absent `contracts` equals an empty one |
+| `removed` | the base outline has it and the current one does not |
+
+Several differences give the loudest class that applies (`contract_changed` is checked first, then `effects_changed`, `signature_changed`, `body_changed`, `reinstantiated`). An inferred effect that
+moved while the definition's own text did not (a caller of a callee that now prints) is `reinstantiated`, not
+`effects_changed`: the caller was not edited. A namespace has no hash; it takes the highest rank among its children,
+the children it lost included, and `child` names the first child that has it. Two outlines whose `hash.scheme` differs for
+a definition both have cannot be compared: the result is a `problem`.
+
+The text is `{"changesVersion":1,"definitions":[{"path","class","child"}...],"counts":{<class>:<number>...}}` with one
+entry for every definition of the current outline in outline order, then one `removed` entry for each definition only the
+base has (in the base's order). `child` is empty except for a namespace whose class comes from a child. `counts` has every
+class, in the order of the table, with the number of definitions of that class. A text that is not an outline of version 1
+(or two outlines of different hash schemes) gives `{"changesVersion":1,"problem":"..."}` and no `definitions`.
+
 ### Project metadata (`/std/outline_metadata`)
 
 `import /std/outline_metadata/*` reads and writes `ProjectRoot/.ps/metadata.json`: the facts about a project that are not
