@@ -118,7 +118,7 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "emit_interface"
                                   SOURCE_FILE "*test_compile_run_text_filters_emit_interface.cpp"
-                                  TOTAL_CASES 14
+                                  TOTAL_CASES 16
                                   CASES_PER_SHARD 4)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
@@ -130,7 +130,7 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "library_consume"
                                   SOURCE_FILE "*test_compile_run_text_filters_library_consume.cpp"
-                                  TOTAL_CASES 11
+                                  TOTAL_CASES 12
                                   CASES_PER_SHARD 2)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300

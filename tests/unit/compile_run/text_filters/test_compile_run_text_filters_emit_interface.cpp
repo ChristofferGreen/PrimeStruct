@@ -298,6 +298,35 @@ TEST_CASE("emit-interface prints a generic in full with the private definitions 
   CHECK(run.out.find("unused") == std::string::npos);
 }
 
+TEST_CASE("emit-interface prints the contracts of a public function in the order written") {
+  const std::string source =
+      "[public i32 require(n > 0) ensure(result > 0)]\nhalf([i32] n) {\n  return(n)\n}\n\n"
+      "[public i32]\nplain([i32] n) {\n  return(n)\n}\n";
+  const InterfaceRun run = runEmit("emit_interface_contracts", source, "interface");
+  REQUIRE(run.exitCode == 0);
+  CHECK(run.out.find("[public, require(greater_than(n, 0i32)), ensure(greater_than(result, 0i32)), "
+                     "return<i32>, imported(emit_interface_contracts)] half([i32] n) {}") !=
+        std::string::npos);
+  // A function without a contract prints none.
+  CHECK(
+      run.out.find("[public, return<i32>, imported(emit_interface_contracts)] plain([i32] n) {}") !=
+      std::string::npos);
+}
+
+TEST_CASE("emit-symbols: a changed contract moves the signature of a public function") {
+  const InterfaceRun with = runEmit("emit_interface_contract_a",
+                                    "[public i32 require(n > 0)]\nf([i32] n) { return(n) }\n",
+                                    "symbols");
+  const InterfaceRun other = runEmit("emit_interface_contract_b",
+                                     "[public i32 require(n > 1)]\nf([i32] n) { return(n) }\n",
+                                     "symbols");
+  const InterfaceRun none =
+      runEmit("emit_interface_contract_c", "[public i32]\nf([i32] n) { return(n) }\n", "symbols");
+  CHECK(tableField(with.out, "/f", "signature").size() == 64);
+  CHECK(tableField(with.out, "/f", "signature") != tableField(other.out, "/f", "signature"));
+  CHECK(tableField(with.out, "/f", "signature") != tableField(none.out, "/f", "signature"));
+}
+
 TEST_CASE("emit-interface reports a semantic error of the module") {
   const InterfaceRun run = runEmit("emit_interface_error",
                                    "[public return<i32>]\nvalue() {\n  return(missing_name)\n}\n",

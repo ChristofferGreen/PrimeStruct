@@ -173,7 +173,10 @@ private-definition diagnostic.
 - a function as a declaration: `[public, effects(io_out), return<i32>, imported(ui), summary("...")] add([i32] a,
   [i32] b{2i32}) {}`. The return type is the one validation resolved, so a function written without `return<...>`
   prints its inferred type. The effects are the ones the definition declares, sorted: a caller needs the effects a callee declares, and a function that declares none needs nothing of its caller, whatever its body does under the default effects. `mut`
-  and `static` are kept, because they decide how a method is called. The body is empty, and `imported(<library>)`
+  and `static` are kept, because they decide how a method is called. The `require(...)` and `ensure(...)` contracts are
+  printed in the order written, as the compiler holds the predicates (`require(greater_than(n, 0i32))`), so the signature
+  hash covers them; a public non-generic function with a contract cannot be compiled into a library (a contract is
+  checked at each inlined call), while a generic keeps its contracts in its full text. The body is empty, and `imported(<library>)`
   marks it a declaration (see Compiling against a library); the library name is the root file's name without its
   extension, with every character that is not a letter, a digit or `_` written as `_`. A method nested in a struct is
   printed inside the struct, so its implicit `this` stays implicit; a lifecycle helper written beside the struct is

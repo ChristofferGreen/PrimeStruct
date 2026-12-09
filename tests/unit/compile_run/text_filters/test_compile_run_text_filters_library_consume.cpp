@@ -140,6 +140,31 @@ TEST_CASE("library: a program validates against the printed interface, methods i
   CHECK(run.err.empty());
 }
 
+TEST_CASE("library: a generic with contracts is checked at the caller's call, a plain public one "
+          "is refused") {
+  const std::filesystem::path dir = testScratchPath("library_consume_contracts");
+  const std::string keep = buildLibrary(dir,
+                                        "keep",
+                                        "[public require(n > 0) ensure(result > 0)]\n"
+                                        "keep<T>([T] n) { return(n) }\n");
+  CHECK(readArchive(keep).interfaceText.find("require(greater_than(n, 0i32))") !=
+        std::string::npos);
+  writeIn(
+      dir, "app.prime", "import</keep>\n\n[return<i32>]\nmain() {\n  return(keep<i32>(0i32))\n}\n");
+  const Run failing = runPrimec(dir,
+                                "--emit=vm " + libraryArgument(keep) + " " +
+                                    quoteShellArg((dir / "app.prime").string()));
+  CHECK(failing.exitCode == 3);
+  CHECK(failing.err.find("requirement contract failed on /keep") != std::string::npos);
+
+  writeIn(dir, "half.prime", "[public i32 require(n > 0)]\nhalf([i32] n) { return(n) }\n");
+  const Run refused = runPrimec(dir,
+                                "--emit=lib " + quoteShellArg((dir / "half.prime").string()) +
+                                    " -o " + quoteShellArg((dir / "half.psa").string()));
+  CHECK(refused.exitCode == 2);
+  CHECK(refused.err.find("it has a `require` contract") != std::string::npos);
+}
+
 TEST_CASE("library: an import of a root no library owns is not found") {
   const std::filesystem::path dir = testScratchPath("library_consume_no_library");
   const Run run = checkConsumer(dir, UsesUi, "");

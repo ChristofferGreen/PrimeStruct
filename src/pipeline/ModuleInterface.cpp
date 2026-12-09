@@ -158,6 +158,13 @@ bool functionHeader(const Definition &definition,
   if (const Transform *capabilities = findTransform(definition.transforms, "capabilities")) {
     words.push_back(declarationTransformText(*capabilities));
   }
+  // The contracts are part of what a caller sees, so they are printed in the order written.
+  for (const Transform &transform : definition.transforms) {
+    if ((transform.name == "require" || transform.name == "ensure") &&
+        transform.templateArgs.empty() && !transform.arguments.empty()) {
+      words.push_back(declarationTransformText(transform));
+    }
+  }
   const auto returnType = facts.returnTypes.find(definition.fullPath);
   if (returnType != facts.returnTypes.end()) {
     words.push_back("return<" + returnType->second + ">");

@@ -3215,6 +3215,7 @@ are left unarchived.
 | TODO-7177 | `setBreakpoints` for a second source clears the line breakpoints of the first | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7178 | A method named `write` on a struct (`Process.write(text)`) fails with `binding initializer type mismatch` w... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7193 | The headless script run guard is a 20 s wall clock, which a loaded machine passes with seconds of compile CPU | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7210 | `--emit=interface` drops the `require(...)` and `ensure(...)` contracts of a public function | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 
 <!-- INDEX-END -->
 
