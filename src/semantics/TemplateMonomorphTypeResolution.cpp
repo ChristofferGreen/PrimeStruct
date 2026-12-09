@@ -205,11 +205,27 @@ std::string qualifyStructArgument(const std::string &text,
   // the same in every namespace and keeps its spelling; only a struct visible from its own namespace is written out.
   const std::string rootPath = resolveNameToPath(
       text, std::string(), scopedImportAliasesForNamespace(std::string(), ctx), ctx.sourceDefs);
+  // A struct of a namespace that its module does not mark `public` is not brought in by an import: the root
+  // resolves its name through the wildcard import, but the instance body (in another namespace) cannot, so
+  // that struct is written with its path as well.
+  const auto isHiddenFromImports = [&](const std::string &path) {
+    const auto defIt = ctx.sourceDefs.find(path);
+    if (defIt == ctx.sourceDefs.end() || path.find('/', 1) == std::string::npos) {
+      return false;
+    }
+    for (const Transform &transform : defIt->second.transforms) {
+      if (transform.name == "public") {
+        return false;
+      }
+    }
+    return true;
+  };
   std::string scope = namespacePrefix;
   while (true) {
     const std::string path =
         resolveNameToPath(text, scope, scopedImportAliasesForNamespace(scope, ctx), ctx.sourceDefs);
-    if (path != rootPath && ctx.sourceDefs.count(path) > 0 && ctx.templateDefs.count(path) == 0) {
+    if ((path != rootPath || isHiddenFromImports(path)) && ctx.sourceDefs.count(path) > 0 &&
+        ctx.templateDefs.count(path) == 0) {
       return path;
     }
     if (scope.empty()) {

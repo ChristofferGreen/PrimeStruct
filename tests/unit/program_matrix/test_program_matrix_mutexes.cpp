@@ -461,6 +461,40 @@ main() {
   runMutexProgram(program);
 }
 
+// A struct its namespace does not mark `public` is not brought in by `import /zed/*`; a `Mutex` of it still builds
+// its cell in `/std/sync`, which has to name it by its path.
+TEST_CASE("a Mutex of a struct that is not public builds inside its own namespace") {
+  program_matrix::ProgramCase program;
+  program.name = "mutex_private_struct";
+  program.source = R"(
+import /std/sync/*
+
+namespace zed {
+  [struct]
+  Tally() {
+    [i64 mut] total{0}
+  }
+
+  [public i64 effects(lock, heap_alloc)]
+  count_once() {
+    [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}}
+    return(tally.locked([]([Reference<Tally>] state) { return(state.total) }))
+  }
+}
+
+import /zed/*
+
+[int effects(lock, heap_alloc, io_out)]
+main() {
+  print_line(count_once())
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "0\n";
+  runMutexProgram(program);
+}
+
 TEST_CASE("the browser Wasm profile rejects a program with a mutex by name") {
   if (program_matrix::corpusOnly()) {
     return; // not a concurrent program run (TODO-5900)

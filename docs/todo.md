@@ -180,7 +180,6 @@ of sync with them.
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7111 | StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now | ready | hsk1-tutor |
 | TODO-7146 | The hsk1_tutor `i64` and `f64` literal suffixes are removed | ready | hsk1-tutor |
-| TODO-7112 | A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace | ready | sync-templates |
 | TODO-7113 | Closures passed to `locked` on a `Mutex` field are mistaken for each other | ready | sync-templates |
 | TODO-7114 | A struct in a namespace cannot have a `Mutex` field | ready | sync-templates |
 | TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | ready | dev-ide-5 |
@@ -1390,19 +1389,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=vm --dump-stage ir_lowered examples/apps/hsk1_tutor/main.prime` is unchanged after the edit (compare before and after)
   - stop_rule: literal suffixes in examples/apps/hsk1_tutor only.
   - repro: `rg -c "[0-9]i64|[0-9]f64" examples/apps/hsk1_tutor`.
-
-- [~] TODO-7112: A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace
-  - owner: ai
-  - claimed_by: lang-b (worktree-agent-a0c33b914e0694284), 2026-12-09
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Shared state (found by lang-b, 2026-12-09)
-  - parallel_track: sync-templates
-  - scope: inside `namespace zed`, `[struct] Tally() { [i64 mut] total{0} }` and a public function that makes `Mutex<Tally>{Tally{}}` and calls `locked` fail with `unknown return type: Tally on /std/sync/mutexValueAlloc__t...`; with `[public struct]` the same program prints 0. `Channel<T>` has the same fault (`channelItemsAlloc`), which is why `/std/http/writes` makes `WriteRecord` public. A module's private struct must be usable as the element of a stdlib template instantiated from that module.
-  - acceptance:
-    - the repro prints 0 with `Tally` not public, on the VM and optexe; a semantics test pins it
-  - stop_rule: type lookup of a template argument that names a private struct of the instantiating module.
-  - repro: `import /std/sync/*` `namespace zed { [struct] Tally() { [i64 mut] total{0} } [public i64 effects(lock, heap_alloc)] count_once() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} return(tally.locked([]([Reference<Tally>] state) { return(state.total) })) } }` `import /zed/*` and a `main` that prints `count_once()`; `primec --emit=vm`.
 
 - [~] TODO-7113: Closures passed to `locked` on a `Mutex` field are mistaken for each other
   - owner: ai
