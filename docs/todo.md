@@ -186,7 +186,7 @@ of sync with them.
 | TODO-7137 | `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time | ready | dev-ide-11 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
-| TODO-7140 | A formatter writes one canonical surface spelling | blocked | dev-ide-12 |
+| TODO-7140 | A formatter writes one canonical surface spelling | ready | dev-ide-12 |
 | TODO-7141 | The formatter reports through diagnostics and the editor can format a document | blocked | dev-ide-12 |
 
 ### Ready Now
@@ -380,10 +380,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the queue; no instructing the AI from a box (slice 13).
 
-- [ ] TODO-7140: A formatter writes one canonical surface spelling
+- [~] TODO-7140: A formatter writes one canonical surface spelling
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7139
+  - status: ready
+  - claimed_by: lang-b (worktree-agent-af80988508a1bdf08), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 12)
   - parallel_track: dev-ide-12
