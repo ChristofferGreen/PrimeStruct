@@ -4,8 +4,12 @@
 
 #include "NativeUiHeadlessState.h"
 
+#include "primec/support/ProgressBeat.h"
+#include "primec/ui/NativeUiHeadless.h"
 #include "primec/ui/ScriptRunner.h"
+#include "primec/ui/ScriptSilenceGuard.h"
 
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -28,6 +32,9 @@ struct ScriptSession {
 };
 
 namespace {
+
+// How long a run may show no sign of life (ps_script_progress) before it is stopped.
+std::atomic<int64_t> scriptSilenceLimitMs{20000};
 
 void onOutput(int, const char *chunk, size_t size, void *user) {
   auto *session = static_cast<ScriptSession *>(user);
@@ -54,12 +61,25 @@ bool deliverScriptEvent() {
     }
     ScriptSession &session = *w.script;
     std::unique_lock<std::mutex> lock(session.mutex);
-    // A script that never ends must not hang a test forever: stop it after a while.
-    if (!session.changed.wait_for(lock, std::chrono::seconds(20), [&] { return session.finished; })) {
-      lock.unlock();
-      ps_script_stop(session.run);
-      lock.lock();
-      session.changed.wait(lock, [&] { return session.finished; });
+    // A script that never ends must not hang a test forever: stop it when it shows no sign of life for a while. A run
+    // that is only slow (a compile on a loaded machine) keeps advancing its progress counter and is left alone.
+    primec::ui::ScriptSilenceGuard guard{std::chrono::milliseconds(scriptSilenceLimitMs.load())};
+    uint64_t lastProgress = ps_script_progress(session.run);
+    guard.silent(lastProgress, primec::ui::ScriptSilenceGuard::Clock::now());
+    while (!session.changed.wait_for(
+        lock, std::chrono::milliseconds(100), [&] { return session.finished; })) {
+      const uint64_t progress = ps_script_progress(session.run);
+      if (progress != lastProgress) {
+        lastProgress = progress;
+        primec::emitProgressBeat("native ui: script run is alive");
+      }
+      if (guard.silent(progress, primec::ui::ScriptSilenceGuard::Clock::now())) {
+        lock.unlock();
+        ps_script_stop(session.run);
+        lock.lock();
+        session.changed.wait(lock, [&] { return session.finished; });
+        break;
+      }
     }
     w.state.output += session.pending;
     session.pending.clear();
@@ -74,6 +94,14 @@ bool deliverScriptEvent() {
 }
 
 } // namespace primec::ui::headless::detail
+
+namespace primec::ui::headless {
+
+void setScriptSilenceLimit(std::chrono::milliseconds limit) {
+  detail::scriptSilenceLimitMs.store(limit.count());
+}
+
+} // namespace primec::ui::headless
 
 using namespace primec::ui::headless::detail;
 

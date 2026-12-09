@@ -12,6 +12,7 @@
 // PNG once laid out and then quits (AppKit backend).
 
 #include "primec/embed/Script.h"
+#include "primec/support/ProgressBeat.h"
 #include "primec/ui/NativeUiBindings.h"
 
 #ifndef PRIMESTRUCT_APP_RUNTIME_ONLY
@@ -89,6 +90,8 @@ int runScriptHost(const std::string &name) {
     return 0;
   }
   primec::ui::bindNativeUi(script);
+  primec::emitProgressBeat(
+      "script: running"); // the compile is over; the run's guard counts only output from here
   const auto result = script.run({});
   if (result.ok) {
     std::fprintf(stderr, "[exit code %d]\n", result.exitCode);

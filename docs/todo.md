@@ -122,7 +122,6 @@ of sync with them.
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-7180 | Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project | ready | dev-vm-inspector |
 | TODO-7181 | A click in the editor's gutter toggles a breakpoint of the inspected project | ready | dev-vm-inspector |
-| TODO-7193 | The headless script run guard is a 20 s wall clock, which a loaded machine passes with seconds of compile CPU | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -548,20 +547,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a person checks the gutter on a real project; no test opens a window
     - full release gate green
   - stop_rule: gutter and click event; no conditional breakpoints.
-
-- [~] TODO-7193: The headless script run guard is a 20 s wall clock, which a loaded machine passes with seconds of compile CPU
-  - owner: ai
-  - claimed_by: lang-b (worktree-agent-abef6188a264caf37), 2026-12-09
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Native UI headless backend (found by the lang-b gate of TODO-5987)
-  - parallel_track: dev-vm-inspector
-  - scope: `deliverScriptEvent` (src/ui/headless/NativeUiHeadlessScript.cpp) waits at most 20 s of wall time for a script run to finish and then stops it, so the test `a script run has the native UI bound, as a program of its own` (tests/unit/ui/test_native_ui_headless.cpp) failed in the gate with output `[stopped]` before `0` and `[exit code 0]`: compiling `import /std/ui/native/*` costs about 4 s of CPU (`primec --emit=vm --dump-stage ir_lowered` of that script, base and new alike) and took 10 to 21 s of wall time on the loaded machine; run alone it passed, and 8 copies of the suite in parallel failed it 16 times in 24. That test now declares the host function itself instead of importing the module (0 failures in 24 runs under the same load). The guard itself stays a wall clock, against the rule that tests report liveness: any other headless script test that compiles something larger meets it again. Repro: run `build-release/PrimeStruct_native_ui_tests --test-suite=primestruct.ui.headless --order-by=file` eight times at once on a busy machine with a script test that imports `/std/ui/native/*`.
-  - acceptance:
-    - the guard counts silence of the runner (no output chunk and no finish for the limit) instead of total wall time, or the runner reports a beat while it compiles, and a script that compiles for 30 s but keeps beating is not stopped
-    - a test with a script that never ends and prints nothing is still stopped by the guard
-    - full release gate green
-  - stop_rule: the headless script guard; no change to the AppKit backend.
 
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai

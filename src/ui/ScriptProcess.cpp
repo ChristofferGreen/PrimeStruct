@@ -2,6 +2,8 @@
 
 #include "primec/ui/ScriptRunner.h"
 
+#include "primec/support/ChildCpuTime.h"
+
 #include <atomic>
 #include <cerrno>
 #include <chrono>
@@ -12,6 +14,7 @@
 #include <fcntl.h>
 #include <filesystem>
 #include <mutex>
+#include <poll.h>
 #include <spawn.h>
 #include <string>
 #include <sys/wait.h>
@@ -30,6 +33,9 @@ struct PsScriptRun {
   PsScriptFinished finished = nullptr;
   void *user = nullptr;
   std::atomic<bool> stopRequested{false};
+  // Grows with every sign of life (ps_script_progress); `started` is set once the runner says the script itself runs.
+  std::atomic<uint64_t> progress{0};
+  std::atomic<bool> started{false};
   // The runner's pid, or 0 once it can no longer be signalled. Every kill holds pidMutex, and the worker clears the pid
   // under it before it reaps the child, so a signal never reaches a pid the system may already have reused.
   std::mutex pidMutex;
@@ -99,6 +105,68 @@ bool writeAll(int fd, const std::string &text) {
   return true;
 }
 
+// The descriptor number the runner finds its beat pipe under.
+constexpr int BeatDescriptor = 3;
+
+// Counts one beat line of the runner; "script: running" says its compile is over.
+void noteBeat(PsScriptRun &run, const std::string &line) {
+  if (line == "script: running") {
+    run.started.store(true);
+  }
+  run.progress.fetch_add(1);
+}
+
+// Reads the runner's output and beats until its output ends. Every output chunk and beat is progress; while the script
+// is being compiled, a stretch in which the runner's CPU time advanced is progress too (a compile of seconds of CPU is
+// slow on a busy machine, not stuck), and once the script runs only output and beats are, so a script that never prints
+// is told from one that is slow to start.
+void watchRunner(PsScriptRun &run, pid_t pid, int outputFd, int beatFd) {
+  char buffer[4096];
+  std::string beatLine;
+  uint64_t cpuSeen = 0;
+  bool beatsOpen = true;
+  for (;;) {
+    pollfd fds[2] = {{outputFd, POLLIN, 0}, {beatsOpen ? beatFd : -1, POLLIN, 0}};
+    const int ready = ::poll(fds, 2, 250);
+    if (ready < 0 && errno != EINTR) {
+      break;
+    }
+    if (ready > 0 && (fds[1].revents & (POLLIN | POLLHUP)) != 0) {
+      const ssize_t got = ::read(beatFd, buffer, sizeof(buffer));
+      if (got > 0) {
+        for (ssize_t i = 0; i < got; ++i) {
+          if (buffer[i] == '\n') {
+            noteBeat(run, beatLine);
+            beatLine.clear();
+          } else {
+            beatLine.push_back(buffer[i]);
+          }
+        }
+      } else if (got == 0) {
+        beatsOpen = false;
+      }
+    }
+    if (ready <= 0 && !run.started.load()) {
+      const uint64_t cpu = primec::childCpuNanoseconds(pid);
+      if (cpu > cpuSeen) {
+        cpuSeen = cpu;
+        run.progress.fetch_add(1);
+      }
+    }
+    if (ready > 0 && (fds[0].revents & (POLLIN | POLLHUP)) != 0) {
+      const ssize_t got = ::read(outputFd, buffer, sizeof(buffer));
+      if (got > 0) {
+        run.progress.fetch_add(1);
+        if (run.output != nullptr) {
+          run.output(1, buffer, static_cast<size_t>(got), run.user);
+        }
+      } else if (got == 0 || errno != EINTR) {
+        break;
+      }
+    }
+  }
+}
+
 void execute(PsScriptRun &run) {
   // A runner that ended before it read its input (stopped at once, or one that failed to start up) closes the pipe
   // this thread writes; the write must then fail with EPIPE and not end the whole program with SIGPIPE. Where the
@@ -110,12 +178,16 @@ void execute(PsScriptRun &run) {
   pthread_sigmask(SIG_BLOCK, &pipeSignal, nullptr);
   int toChild[2] = {-1, -1};
   int fromChild[2] = {-1, -1};
-  if (::pipe(toChild) != 0 || ::pipe(fromChild) != 0) {
+  int beats[2] = {-1, -1};
+  if (::pipe(toChild) != 0 || ::pipe(fromChild) != 0 || ::pipe(beats) != 0) {
     emit(run, "The script could not be started: no pipe.\n");
     finish(run, 1, 0);
     return;
   }
-  for (const int fd : {toChild[0], toChild[1], fromChild[0], fromChild[1]}) {
+  // The runner's progress beats (include/primec/support/ProgressBeat.h) arrive on a pipe of their own, as the descriptor
+  // BeatDescriptor in the runner. Its write end does not block the runner: a beat that finds the pipe full is dropped.
+  ::fcntl(beats[1], F_SETFL, ::fcntl(beats[1], F_GETFL) | O_NONBLOCK);
+  for (const int fd : {toChild[0], toChild[1], fromChild[0], fromChild[1], beats[0], beats[1]}) {
     ::fcntl(fd, F_SETFD, FD_CLOEXEC);
   }
 #ifdef F_SETNOSIGPIPE
@@ -125,8 +197,12 @@ void execute(PsScriptRun &run) {
   // standard stdlib location is passed through the environment.
   std::vector<std::string> environment;
   for (char **entry = environ; entry != nullptr && *entry != nullptr; ++entry) {
-    environment.emplace_back(*entry);
+    if (std::strncmp(*entry, "PRIMESTRUCT_BEAT_FD=", 20) !=
+        0) { // the run's own beat pipe replaces a watchdog's
+      environment.emplace_back(*entry);
+    }
   }
+  environment.push_back("PRIMESTRUCT_BEAT_FD=" + std::to_string(BeatDescriptor));
   if (!run.stdlibDir.empty()) {
     environment.push_back("PRIMESTRUCT_STDLIB=" + run.stdlibDir);
   }
@@ -147,14 +223,17 @@ void execute(PsScriptRun &run) {
   posix_spawn_file_actions_adddup2(&actions, toChild[0], 0);
   posix_spawn_file_actions_adddup2(&actions, fromChild[1], 1);
   posix_spawn_file_actions_adddup2(&actions, fromChild[1], 2);
+  posix_spawn_file_actions_adddup2(&actions, beats[1], BeatDescriptor);
   pid_t pid = 0;
   const int spawned = posix_spawn(&pid, run.runner.c_str(), &actions, nullptr, argv.data(), envp.data());
   posix_spawn_file_actions_destroy(&actions);
   ::close(toChild[0]);
   ::close(fromChild[1]);
+  ::close(beats[1]);
   if (spawned != 0) {
     ::close(toChild[1]);
     ::close(fromChild[0]);
+    ::close(beats[0]);
     emit(run, std::string("The script could not be started: ") + std::strerror(spawned) + ".\n");
     finish(run, 1, 0);
     return;
@@ -171,17 +250,8 @@ void execute(PsScriptRun &run) {
   writeAll(toChild[1], run.text);
   ::close(toChild[1]);
 
-  char buffer[4096];
-  for (;;) {
-    const ssize_t got = ::read(fromChild[0], buffer, sizeof(buffer));
-    if (got > 0) {
-      if (run.output != nullptr) {
-        run.output(1, buffer, static_cast<size_t>(got), run.user);
-      }
-    } else if (got == 0 || errno != EINTR) {
-      break;
-    }
-  }
+  watchRunner(run, pid, fromChild[0], beats[0]);
+  ::close(beats[0]);
   ::close(fromChild[0]);
   // Wait for the child to end without reaping it: it stays a zombie, so its pid is still its own. The pid is cleared
   // under the lock that stop signals under, and only then reaped.
@@ -240,6 +310,10 @@ PsScriptRun *ps_script_start(const char *name, const char *text, const char *std
   run->user = user;
   run->worker = std::thread([run] { execute(*run); });
   return run;
+}
+
+uint64_t ps_script_progress(const PsScriptRun *run) {
+  return run != nullptr ? run->progress.load() : 0;
 }
 
 void ps_script_stop(PsScriptRun *run) {

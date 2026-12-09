@@ -8,6 +8,7 @@
 // worker thread. The functions are plain C so a backend needs nothing else.
 
 #include <cstddef>
+#include <cstdint>
 
 extern "C" {
 
@@ -24,6 +25,11 @@ typedef void (*PsScriptFinished)(int status, int exitCode, void *user);
 // or started; ps_script_last_error() then says why.
 PsScriptRun *ps_script_start(const char *name, const char *text, const char *stdlibDir, PsScriptOutput output,
                              PsScriptFinished finished, void *user);
+// A counter that grows whenever the run showed it is alive: it wrote output, its runner reported progress (a beat on the
+// descriptor PRIMESTRUCT_BEAT_FD names, which the runner writes while it compiles and once more when the script starts),
+// or, while the script is still being compiled, its CPU time advanced. A script that runs and prints nothing leaves it
+// unchanged, so a guard that stops a silent run (ScriptSilenceGuard.h) never mistakes a long compile for one.
+uint64_t ps_script_progress(const PsScriptRun *run);
 // Asks the run to stop (its process is ended; a no-op once finished).
 void ps_script_stop(PsScriptRun *run);
 // Stops the run if it still goes, waits for the worker to end and frees it. No callback runs after it returns.

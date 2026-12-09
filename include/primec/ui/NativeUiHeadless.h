@@ -8,6 +8,7 @@
 // One backend instance exists per process and, like the ABI, belongs to a
 // single thread. Call `reset` before each scenario.
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -24,6 +25,9 @@ void reset();
 // its failure value, and `reset` keeps the hook); without one it prints the message to stderr and exits with code 3,
 // as the program's fault path does. An empty function removes the hook.
 void setFaultHook(std::function<void(const std::string &)> hook);
+// How long a script run may show no sign of life (ps_script_progress: output, runner beats, compile CPU) before the
+// backend stops it; the default is 20 s. A test that needs a silent run stopped soon sets a short one and restores it.
+void setScriptSilenceLimit(std::chrono::milliseconds limit);
 // Every push since the last reset, as the text form `applyHeadlessScenario` replays
 // (tests/fixtures/host_calls/scenario.h): lets a test run the same scenario in a compiled program.
 std::string pushedScenario();

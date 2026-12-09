@@ -3,10 +3,12 @@
 #include "primec/ui/NativeUiHeadless.h"
 #include "primec/ui/PendingScriptCount.h"
 #include "primec/ui/ScriptRunner.h"
+#include "primec/ui/ScriptSilenceGuard.h"
 
 #include "third_party/doctest.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -1431,6 +1433,79 @@ TEST_CASE("a queued stop ends a script that does not end") {
   CHECK(ps_ui_event_command() == 9);
   CHECK(headless::windowState(window).output == "[stopped]\n");
   CHECK_FALSE(ps_ui_script_stop(window)); // nothing runs any more
+}
+
+namespace {
+// Runs `body` with PRIMESTRUCT_SCRIPT_RUNNER naming an executable shell script that has `lines` as its body.
+template <typename Body>
+void withFakeRunner(const std::string &name, const std::string &lines, Body body) {
+  const std::string runner = scratchFile(name, "#!/bin/sh\n" + lines);
+  std::filesystem::permissions(
+      runner, std::filesystem::perms::owner_all, std::filesystem::perm_options::add);
+  const char *previous = std::getenv("PRIMESTRUCT_SCRIPT_RUNNER");
+  const std::string saved = previous != nullptr ? previous : "";
+  REQUIRE(setenv("PRIMESTRUCT_SCRIPT_RUNNER", runner.c_str(), 1) == 0);
+  body();
+  if (previous != nullptr) {
+    setenv("PRIMESTRUCT_SCRIPT_RUNNER", saved.c_str(), 1);
+  } else {
+    unsetenv("PRIMESTRUCT_SCRIPT_RUNNER");
+  }
+}
+} // namespace
+
+TEST_CASE("the script silence guard counts the time the progress counter stood still") {
+  using Guard = primec::ui::ScriptSilenceGuard;
+  const Guard::Clock::time_point start{};
+  Guard guard{std::chrono::seconds(20)};
+  CHECK_FALSE(guard.silent(0, start));
+  CHECK_FALSE(guard.silent(0, start + std::chrono::seconds(19)));
+  // A run that goes on compiling for far longer than the limit, but keeps advancing, is never silent.
+  for (int step = 1; step <= 6; ++step) {
+    CHECK_FALSE(
+        guard.silent(static_cast<uint64_t>(step), start + std::chrono::seconds(10 * (step + 2))));
+  }
+  CHECK_FALSE(guard.silent(6, start + std::chrono::seconds(10 * 8 + 19)));
+  CHECK(guard.silent(6, start + std::chrono::seconds(10 * 8 + 20)));
+  CHECK(guard.silent(6, start + std::chrono::seconds(10 * 8 + 90)));
+  CHECK_FALSE(guard.silent(
+      7, start + std::chrono::seconds(10 * 8 + 91))); // a sign of life starts the count again
+}
+
+TEST_CASE("a script run that is started and then shows nothing is stopped by the silence guard") {
+  startApp();
+  const uint64_t window = ps_ui_window_create("Run", 400, 300);
+  headless::setScriptSilenceLimit(std::chrono::milliseconds(300));
+  // The runner says its script runs (the end of the compile) and then does nothing at all.
+  withFakeRunner(
+      "silent_runner.sh", "echo 'script: running' >&3\nwhile :; do sleep 1; done\n", [&] {
+        REQUIRE(ps_ui_script_run(window, "silent.prime", "", 9));
+        CHECK(ps_ui_wait_event() == PS_UI_EVENT_COMMAND);
+      });
+  headless::setScriptSilenceLimit(std::chrono::seconds(20));
+  CHECK(ps_ui_event_command() == 9);
+  CHECK(headless::windowState(window).output == "[stopped]\n");
+}
+
+TEST_CASE("the beats of a runner are progress of its script run") {
+  std::promise<int> finished;
+  withFakeRunner("beating_runner.sh",
+                 "cat >/dev/null\necho 'compile: one' >&3\necho 'compile: two' >&3\n",
+                 [&] {
+                   PsScriptRun *run = ps_script_start(
+                       "beats.prime",
+                       "",
+                       "",
+                       nullptr,
+                       [](int status, int, void *user) {
+                         static_cast<std::promise<int> *>(user)->set_value(status);
+                       },
+                       &finished);
+                   REQUIRE(run != nullptr);
+                   CHECK(finished.get_future().get() == 0);
+                   CHECK(ps_script_progress(run) >= 2);
+                   ps_script_release(run);
+                 });
 }
 
 TEST_CASE("the output pane is shown and hidden by the program and a closed window ends its run") {
