@@ -1119,7 +1119,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [~] TODO-7115: A plain literal beside an `i64` or `f64` operand does not take its type
   - owner: ai
-  - status: in_progress
+  - status: ready
   - claimed_by: lang-b (worktree-agent-a061a6e90e09746fa), 2026-12-09
   - created_at: 2026-12-09
   - phase: Numeric literals (found by lang-b, 2026-12-09, rewriting the HSK 1 tutor in the surface style)
