@@ -303,7 +303,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the purity lens; no `[pure]`.
 
-- [ ] TODO-7126: `[pure]` asserts the first purity level and the compiler checks it
+- [~] TODO-7126: `[pure]` asserts the first purity level and the compiler checks it
+  - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7124
