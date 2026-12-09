@@ -883,8 +883,44 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
                         elementTypeName);
               }
               return true;
-            }
+        }
 
+        bool StatementsExprContext::tryEmitKeyValueCountFastPath(
+            const Expr &expr,
+            Expr &countAccessExpr,
+            const LocalMap &localsIn,
+            const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+                &emitInline,
+            bool &handledOut) {
+          handledOut = false;
+          std::string helperName;
+          if (!resolveSameFamilyKeyValueHelperMemberName(
+                  expr, expr.args().front(), helperName, localsIn) ||
+              helperName != "count" || !hasSemanticKeyValueHelperDefinition(helperName)) {
+            return true;
+          }
+          const StdlibSurfaceMetadata *metadata = keyValueHelperMetadata();
+          if (metadata == nullptr) {
+            return true;
+          }
+          const std::string canonicalCountPath =
+              stdlibSurfaceCanonicalHelperPath(metadata->id, helperName);
+          if (canonicalCountPath.empty()) {
+            return true;
+          }
+          countAccessExpr.setName(canonicalCountPath);
+          countAccessExpr.mutableNamespacePrefix().clear();
+          countAccessExpr.semanticNodeId = 0;
+          if (expr.args().front().kind() == Expr::Kind::Call) {
+            return true;
+          }
+          const Definition *canonicalCountDef = findDirectHelperDefinition(canonicalCountPath);
+          if (canonicalCountDef == nullptr) {
+            return true;
+          }
+          handledOut = true;
+          return emitInline(countAccessExpr, *canonicalCountDef, localsIn, true);
+        }
 
         bool StatementsExprContext::tryEmitBuiltinKeyValueConstructor(const Expr &callExpr,
                 const std::string &resolvedCallPath,

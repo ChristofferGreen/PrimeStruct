@@ -64,6 +64,17 @@ public:
   const Definition * findDirectStructDefinition(const Expr &callExpr);
   bool resolveBuiltinAccessName(const Expr &callExpr, std::string &accessNameOut);
   bool resolveHelperReturnedArrayVectorAccessTargetInfo(const Expr &targetCallExpr, ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut, const LocalMap &localsIn);
+  // The key-value `count(receiver)` fast path of an expression statement: when `expr` counts a receiver of the same
+  // key-value family and the stdlib surface publishes a canonical `count` helper, `countAccessExpr` (a copy of `expr`
+  // the caller reads afterwards) is renamed to that helper and, for a receiver that is not itself a call, the helper is
+  // inlined through `emitInline`. `handledOut` is set when the call was emitted; false is returned when emitting failed.
+  bool tryEmitKeyValueCountFastPath(
+      const Expr &expr,
+      Expr &countAccessExpr,
+      const LocalMap &localsIn,
+      const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+          &emitInline,
+      bool &handledOut);
   bool tryEmitBuiltinKeyValueConstructor(const Expr &callExpr, const std::string &resolvedCallPath, bool &handledOut, const LocalMap &localsIn);
   std::string experimentalCollectionMemberPath(std::string_view collectionName, std::string_view memberName);
 

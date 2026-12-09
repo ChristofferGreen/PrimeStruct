@@ -1,26 +1,8 @@
-if (statementsExprHelpers.resolveSameFamilyKeyValueHelperMemberName(
-        expr, expr.args().front(), keyValueCountHelperName, localsIn) &&
-    keyValueCountHelperName == "count" &&
-    statementsExprHelpers.hasSemanticKeyValueHelperDefinition(keyValueCountHelperName)) {
-  if (const auto *metadata = statementsExprHelpers.keyValueHelperMetadata(); metadata != nullptr) {
-    const std::string canonicalCountPath =
-        stdlibSurfaceCanonicalHelperPath(metadata->id, keyValueCountHelperName);
-    if (!canonicalCountPath.empty()) {
-      countAccessExpr.setName(canonicalCountPath);
-      countAccessExpr.mutableNamespacePrefix().clear();
-      countAccessExpr.semanticNodeId = 0;
-      if (expr.args().front().kind() != Expr::Kind::Call) {
-        if (const Definition *canonicalCountDef =
-                statementsExprHelpers.findDirectHelperDefinition(canonicalCountPath);
-            canonicalCountDef != nullptr) {
-          if (!emitInlineDefinitionCall(countAccessExpr, *canonicalCountDef, localsIn, true)) {
-            return false;
-          }
-          return true;
-        }
-      }
-    }
-  }
+if (bool keyValueCountHandled = false; !statementsExprHelpers.tryEmitKeyValueCountFastPath(
+        expr, countAccessExpr, localsIn, emitInlineDefinitionCall, keyValueCountHandled)) {
+  return false;
+} else if (keyValueCountHandled) {
+  return true;
 }
         }  // end if (!expr.isMethodCall && expr.args.size() == 1) [key-value count fast path]
 

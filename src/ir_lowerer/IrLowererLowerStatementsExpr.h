@@ -855,4 +855,3 @@
               }
             }
           }
-          std::string keyValueCountHelperName;
