@@ -291,7 +291,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the filter for `ast-semantic` and `ir-lowered`; no editor pane.
 
-- [ ] TODO-7130: The editor shows the lowered form of the leaf under the cursor
+- [~] TODO-7130: The editor shows the lowered form of the leaf under the cursor
+  - claimed_by: lang-a (worktree-agent-a2e8d122b10645e49), 2026-12-09
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7129
