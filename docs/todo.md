@@ -442,9 +442,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-7018: The StepByStep build and route CTest entries add about 700 s to a loaded gate
+- [~] TODO-7018: The StepByStep build and route CTest entries add about 700 s to a loaded gate
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a29459f94d27e0b11), 2026-12-09
   - created_at: 2026-12-08
   - phase: HSK 1 tutor reliability (follow-up of TODO-6995, TODO-6998 and TODO-6999)
   - parallel_track: hsk1-tutor
