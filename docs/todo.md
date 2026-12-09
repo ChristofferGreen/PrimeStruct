@@ -328,10 +328,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the transform and `--test`; no coverage, no outline numbers.
 
-- [ ] TODO-7135: A test run counts instruction hits per definition
+- [~] TODO-7135: A test run counts instruction hits per definition
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7134
+  - claimed_by: lang-a (worktree-agent-a1e95b2255b464cec), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)
   - parallel_track: dev-ide-10
