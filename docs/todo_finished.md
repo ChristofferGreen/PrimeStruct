@@ -3141,6 +3141,7 @@ are left unarchived.
 | TODO-7014 | Story lines on a phone start a new line with punctuation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7015 | Conversation field keeps the last answer; sync code is off screen and its field unstyled | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7016 | The Cosmos proxy replaces the StepByStep Content-Security-Policy with its own | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
+| TODO-7017 | StepByStep answers HEAD requests with 405 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7020 | `/std/http` answers HEAD on a GET route or view with 405 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7021 | The slot grader accepts a name right after 家: 我去家李明 is graded right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7022 | An unsure conversation verdict shows a name as its raw `~name:pinyin` token | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |

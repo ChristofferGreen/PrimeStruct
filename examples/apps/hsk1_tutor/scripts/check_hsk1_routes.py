@@ -9,7 +9,8 @@ changed, and clang++ is skipped when primec changed but the C++ did not), starts
 PORT=0, BIND=loopback, a scratch DATA_DIR and the shipped course, reads the port from "listening on <port>" and checks:
 the pages answer 200 with HTML, /healthz says ok, an unknown path is 404, the exported state is JSON that /import takes
 back and exports unchanged, a pasted state that is not one and a POST without the form field are refused with 400,
-and a picture name outside the course is 404. Whatever the outcome, it stops the process it started, by its PID. A line
+and a picture name outside the course is 404; a HEAD on /, /words and /static/app.js is the GET's status and headers
+with no body, and a HEAD on /, /progress and /tutor leaves the exported state as it was. Whatever the outcome, it stops the process it started, by its PID. A line
 goes to the descriptor in PRIMESTRUCT_BEAT_FD (docs/TestWatchdog.md) before each request and before and during each
 build command (hsk1_watched.py). `--binary PATH` checks a built app instead (for example the one check_hsk1_startup.py --build-dir DIR
 keeps).
@@ -22,6 +23,7 @@ import pathlib
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -55,6 +57,7 @@ def build(primec, build_dir):
 
 class Client:
     def __init__(self, port):
+        self.port = port
         self.base = f"http://127.0.0.1:{port}"
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
                                                   NoRedirect())
@@ -75,6 +78,18 @@ class Client:
                 return response.status, dict(response.headers), response.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as error:
             return error.code, dict(error.headers), error.read().decode("utf-8", "replace")
+
+    def raw_head(self, path):
+        """Every byte the server sends for a HEAD of `path` on a connection it closes afterwards."""
+        beat(f"request: raw HEAD {path}")
+        with socket.create_connection(("127.0.0.1", self.port), timeout=60) as connection:
+            connection.sendall(f"HEAD {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n".encode())
+            received = b""
+            while True:
+                chunk = connection.recv(65536)
+                if not chunk:
+                    return received
+                received += chunk
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -118,6 +133,20 @@ def check_routes(client):
     expect(status in (302, 303), f"POST /session takes 10 minutes (status {status})")
     status, _, body = client.request("GET", "/export.json")
     expect(status == 200 and json.loads(body).get("minutes") == 10, "the session length is in the state")
+    for path in ["/", "/words", "/static/app.js"]:
+        status, got, _ = client.request("GET", path)
+        head_status, head, head_body = client.request("HEAD", path)
+        differ = sorted(name for name in set(got) | set(head) if name != "Date" and got.get(name) != head.get(name))
+        expect(head_status == status == 200 and not differ and head_body == "",
+               f"HEAD {path} is the GET status and headers without a body (status {head_status}, differing {differ})")
+    head_bytes = client.raw_head("/static/app.js")
+    expect(head_bytes.startswith(b"HTTP/1.1 200") and head_bytes.endswith(b"\r\n\r\n") and head_bytes.count(b"\r\n\r\n") == 1,
+           "the answer to HEAD /static/app.js ends with its head")
+    status, _, before = client.request("GET", "/export.json")
+    for path in ["/", "/progress", "/tutor"]:
+        client.request("HEAD", path)
+    status, _, after = client.request("GET", "/export.json")
+    expect(status == 200 and after == before, "a HEAD on /, /progress and /tutor changes no learner state")
     return failures
 
 
