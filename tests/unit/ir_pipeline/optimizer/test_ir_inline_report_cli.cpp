@@ -397,6 +397,199 @@ TEST_CASE("inline-report on the scalar target names the parameter that keeps a d
         primec::testing::stripDumpTimings(report.out));
 }
 
+namespace {
+
+// Functions whose result is a `Reference`: to a scalar parameter's referent and to a struct element of a field.
+std::string referenceResultProgram() {
+  const std::filesystem::path path =
+      primec::testing::testScratchPath("inline_report_cli/reference_result.prime");
+  std::filesystem::create_directories(path.parent_path());
+  std::ofstream(path) << R"(import /std/collections/vector
+
+Score {
+  [i32 mut] points{0}
+  [i32 mut] rounds{0}
+}
+
+Board {
+  [vector<Score> mut] scores{vector<Score>()}
+
+  [unsafe mut Reference<Score>]
+  slot([i32] index) {
+    print_line("slot")
+    return(/std/collections/vector/vectorElementRef<Score>(this.scores, index))
+  }
+}
+
+[Reference<i32>]
+larger([Reference<i32>] a, [Reference<i32>] b) {
+  print_line("larger")
+  if(a > b) {
+    return(a)
+  }
+  return(b)
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [Board mut] board{Board{}}
+  board.scores.push(Score{})
+  board.scores.push(Score{[points] 7})
+  [Reference<Score>] first{board.slot(0)}
+  first.points = first.points + 3
+  first.rounds = 1
+  board.slot(1).rounds = 2
+  [Score] copied{board.slot(1)}
+  [i32 mut] x{5}
+  [i32 mut] y{9}
+  [Reference<i32> mut] big{larger(location(x), location(y))}
+  big = 1
+  [i32] seen{larger(location(x), location(y))}
+  print_line(board.scores[0].points)
+  print_line(board.scores[0].rounds)
+  print_line(board.scores[1].points)
+  print_line(copied.rounds)
+  print_line(y)
+  return(seen)
+}
+)";
+  return path.string();
+}
+
+} // namespace
+
+// A `Reference` result is one slot holding an address, which a real call returns as it returns a scalar.
+TEST_CASE("inline-report shows a function with a Reference result as a real call") {
+  const std::string source = referenceResultProgram();
+  const ReportResult report = runCommand("./primec --emit=vm --dump-stage inline-report " + source);
+  CHECK(report.exitCode == 0);
+  CHECK(report.out.find("call_sites=3 /Board/slot: real call\n") != std::string::npos);
+  CHECK(report.out.find("call_sites=2 /larger: real call\n") != std::string::npos);
+  CHECK(report.out.find("unsupported-result") == std::string::npos);
+  const std::string expected = "slot\nslot\nslot\nlarger\nlarger\n3\n1\n7\n2\n1\n";
+  const ReportResult vm = runCommand("./primevm " + source);
+  CHECK(vm.exitCode == 5);
+  CHECK(vm.out == expected);
+  const std::string dir = std::filesystem::path(source).parent_path().string();
+  const ReportResult built =
+      runCommand("./primec --emit=optexe " + source + " -o " + dir + "/reference_result_optexe");
+  CHECK_MESSAGE(built.exitCode == 0, built.err);
+  const ReportResult optexe = runCommand(dir + "/reference_result_optexe");
+  CHECK(optexe.exitCode == 5);
+  CHECK(optexe.out == expected);
+  const ReportResult nativeBuilt =
+      runCommand("./primec --emit=native " + source + " -o " + dir + "/reference_result_native");
+  CHECK_MESSAGE(nativeBuilt.exitCode == 0, nativeBuilt.err);
+  const ReportResult native = runCommand(dir + "/reference_result_native");
+  CHECK(native.exitCode == 5);
+  CHECK(native.out == expected);
+}
+
+// The referent of a `Reference` result outlives the call: a struct with a `String` and a vector reached through it is
+// written, copied and freed with the heap back at its start.
+TEST_CASE("a Reference result of a real call keeps the heap balanced") {
+  const std::filesystem::path path =
+      primec::testing::testScratchPath("inline_report_cli/reference_result_heap.prime");
+  std::filesystem::create_directories(path.parent_path());
+  std::ofstream(path) << R"(import /std/collections/vector
+import /std/text/*
+
+Entry {
+  [String mut] name{String{}}
+  [vector<i32> mut] marks{vector<i32>()}
+}
+
+Book {
+  [vector<Entry> mut] entries{vector<Entry>()}
+
+  [unsafe mut Reference<Entry>]
+  entry([i32] index) {
+    return(/std/collections/vector/vectorElementRef<Entry>(this.entries, index))
+  }
+}
+
+[Reference<vector<i32>>]
+longer([Reference<vector<i32>>] a, [Reference<vector<i32>>] b) {
+  if(a.count() >= b.count()) {
+    return(a)
+  }
+  return(b)
+}
+
+[effects(heap_alloc, io_out)]
+run() {
+  [Book mut] book{Book{}}
+  book.entries.push(Entry{})
+  book.entries.push(Entry{})
+  book.entry(0).name = stringFrom("the first entry of the book, long enough for the heap")
+  book.entry(1).marks.push(4)
+  book.entry(1).marks.push(6)
+  [Reference<Entry>] second{book.entry(1)}
+  second.name = stringFrom("the second entry of the book, long enough for the heap")
+  [Entry] snapshot{book.entry(0)}
+  [vector<i32> mut] a{vector<i32>(1, 2, 3)}
+  [vector<i32> mut] b{vector<i32>(9)}
+  longer(location(a), location(b)).push(4)
+  [Reference<vector<i32>>] pick{longer(location(a), location(b))}
+  print_line(pick.count())
+  print_line(book.entry(1).marks.count())
+  print_line(book.entries[1].name.count())
+  print_line(snapshot.name.count())
+  print_line(b.count())
+}
+
+[effects(heap_alloc, io_out)]
+main() {
+  [i32] blocks{heapLiveBlocks()}
+  [u64] bytes{stringHeapBytesInUse()}
+  run()
+  print_line(heapLiveBlocks() - blocks)
+  print_line(convert<i64>(stringHeapBytesInUse() - bytes))
+  return(0)
+}
+)";
+  const ReportResult report =
+      runCommand("./primec --emit=vm --dump-stage inline-report " + path.string());
+  CHECK(report.exitCode == 0);
+  CHECK(report.out.find("call_sites=6 /Book/entry: real call\n") != std::string::npos);
+  CHECK(report.out.find("call_sites=2 /longer: real call\n") != std::string::npos);
+  const std::string expected = "4\n2\n54\n53\n1\n0\n0\n";
+  const ReportResult vm = runCommand("./primevm " + path.string());
+  CHECK(vm.exitCode == 0);
+  CHECK(vm.out == expected);
+  const std::filesystem::path exe = path.parent_path() / "reference_result_heap_optexe";
+  const ReportResult built =
+      runCommand("./primec --emit=optexe " + path.string() + " -o " + exe.string());
+  CHECK_MESSAGE(built.exitCode == 0, built.err);
+  const ReportResult optexe = runCommand(exe.string());
+  CHECK(optexe.exitCode == 0);
+  CHECK(optexe.out == expected);
+}
+
+// A real call does not make a dangling result possible: a reference to a local of the callee is still rejected.
+TEST_CASE("a Reference result naming a local of the callee is still rejected") {
+  const std::filesystem::path path =
+      primec::testing::testScratchPath("inline_report_cli/reference_result_local.prime");
+  std::filesystem::create_directories(path.parent_path());
+  std::ofstream(path) << R"([Reference<i32>]
+dangling([i32] seed) {
+  [i32 mut] value{seed + 1}
+  return(location(value))
+}
+
+main() {
+  [i32] first{dangling(1)}
+  [i32] second{dangling(2)}
+  return(first + second)
+}
+)";
+  const ReportResult report =
+      runCommand("./primec --emit=vm --dump-stage inline-report " + path.string());
+  CHECK(report.exitCode != 0);
+  CHECK(report.err.find("pointer escapes via return (root: value)") != std::string::npos);
+  CHECK(report.out.empty());
+}
+
 TEST_CASE("inline-report is listed in the help and accepts the underscore spelling") {
   const std::string source = writeProgram();
   const ReportResult help = runCommand("./primec --help");

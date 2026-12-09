@@ -3174,6 +3174,7 @@ are left unarchived.
 | TODO-7093 | A `soa<T>` local made by a call with an inferred result leaks its column | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7094 | The return fact of a void definition names the type of its last statement | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-7095 | Struct copy and destroy helpers are expanded at every copy and destroy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7096 | A function whose result is a `Reference<T>` is expanded at every call site | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7102 | The HSK 1 tutor's PrimeStruct code uses the surface style | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 
 <!-- INDEX-END -->

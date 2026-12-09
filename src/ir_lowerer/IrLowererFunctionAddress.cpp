@@ -26,6 +26,7 @@ bool lowerFunctionAddressCall(const Definition &getter,
     // A routine may return a one-slot `Pointer<T>`: the clone routine of a `Function` returns the new block.
     RealCallShapeContext context = callSiteRealCallContext(setupStage, target, false);
     context.allowSlotResults = true;
+    context.allowReferenceResults = false;
     if (!isRealCallShapeEligible(target, context)) {
       error = "function_address of " + getter.fullPath + " names " + target.fullPath +
               ", which cannot be a real call on this target: its parameters or result do not fit the call ABI";
@@ -53,6 +54,10 @@ RealCallShapeContext callSiteRealCallContext(const LowerSetupStageState &setupSt
                                false,
                                lifecycleReentry};
   context.allowSlotResults = isIndirectCallDefinition(callee);
+  // A program's own function returns a `Reference<T>` as one slot; a function of a library does not.
+  context.allowReferenceResults = setupStage.realCallAllowStructs &&
+                                  !isIndirectCallDefinition(callee) &&
+                                  !isImportedDefinition(callee);
   context.inferredNonScalarResults = &setupStage.inferredNonScalarResults;
   return context;
 }

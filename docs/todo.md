@@ -134,7 +134,6 @@ of sync with them.
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | blocked | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
-| TODO-7096 | A function whose result is a `Reference<T>` is expanded at every call site | ready | emit-size |
 | TODO-7097 | The optcpp emitter writes one statement per stack operation | ready | emit-size |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -1171,21 +1170,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - measurement (2026-12-03, StepByStep at fa00e143e, `--emit=optcpp`): 27.3 MB, 1,168,632 lines, 601 functions. Most of it is a few inlined bodies: `/parse_course` is 40 source lines (examples/apps/hsk1_tutor/course_load.prime) and emits one 111,793-line C++ function with a 25,912-slot `frame`; `/hsk_app` 79,694 lines (16,339 slots); `/main` 59,411; `serveWorkersUntil` 28,351; each `hsk_app` route lambda 14,000-25,000. Line shapes across the file: `sN = frame[N]` 320,796; `frame[N] = sN` 200,529; constant loads 177,813; address adds 127,342; `*ps_resolve(...) =` 65,004 and `= *ps_resolve(...)` 56,163 (a resolved load or store per field), 43,420 labels. The size comes from inlining field-wise struct copies and destroys (16-field `Item`, `String` fields) at every use instead of calling one copy/destroy helper per type, plus one C++ statement per stack-machine IR op with no copy propagation. Directions to weigh: an inlining budget (do not inline a callee past N IR ops or into a body past M), out-of-line copy/destroy helpers per struct type, and peephole folding of `s = frame[a]; frame[b] = s` pairs in the optcpp emitter. Reproduce: `examples/apps/hsk1_tutor/deploy/prepare.sh`, then measure `deploy/src/app.cpp`.
   - notes: measured 2026-12-08 (lang-a, release primec on origin/master of that evening, 11-core machine): `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 120,150,837 bytes and 5,169,480 lines in 165 s (user 119 s), 1,817 functions; the largest are 250,770, 200,310 and 150,693 lines, the first with a 52,746-slot `frame`. Line shapes: `sN = frame[N]` 1,451,885; `frame[N] = sN` 926,325; constant loads 761,063; adds 551,355; `sN = sN` 281,915; resolved stores 281,472 and loads 228,569; labels 188,878. A field copy of a struct is 8 emitted lines (about 350 bytes): address of the target field, address of the source field, a resolved load and a resolved store. Folding the stack temporaries into expressions in the optcpp emitter would cut lines about 8x but bytes only about 3x, so the factor of five needs out-of-line copy/destroy helpers per struct type in the lowerer (or an inlining budget); lang-a released the leaf for that larger change.
   - notes: 2026-12-09 (lang-a): split. TODO-7095 (done) makes the copy and destroy helpers of a struct real calls on the address ABI: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` went from 120,150,837 bytes and 5,169,480 lines to 70,502,423 bytes and 2,964,781 lines (user 59 s); the inline report puts `String.Destroy` at 95,404 added instructions instead of 1,114,304 and `String.Copy` at 63,609 instead of 899,613. Left: TODO-7096 (a `Reference<T>` result, 445,745 instructions from `Sessions.openAt`) and TODO-7097 (one C++ statement per stack operation in the optcpp emitter). The optexe time is not measured yet.
-
-- [~] TODO-7096: A function whose result is a `Reference<T>` is expanded at every call site
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-adc9921d99a4af938), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: emit size (split from TODO-6427)
-  - parallel_track: emit-size
-  - scope: on the address ABI (VM, optcpp, optexe) a definition whose result is a `Reference<T>` stays inline (`unsupported-result` in the inline report). In examples/apps/hsk1_tutor the 59 calls of `/std/http/sessions/Sessions/openAt` (result `Reference<Learner>`) add 445,745 IR instructions, 590,059 with what they expand (about 13% of the program's IR after the lifecycle helpers became calls). A `Reference` is one slot holding an address, which a real call can return like a scalar.
-  - repro: `primec --emit=optcpp --dump-stage inline-report examples/apps/hsk1_tutor/main.prime | head -3` names `/std/http/sessions/Sessions__t.../openAt: unsupported-result: its result Reference<Learner> ...`.
-  - acceptance:
-    - a function with a `Reference<T>` result and two or more call sites is a real call on the VM and the optimizing C++ emitters, with the same output on the VM, optexe and native (where it applies)
-    - the inline report and the optcpp size of the tutor are measured before and after
-    - a reference to a local of the callee is still rejected (no dangling result)
-  - stop_rule: `Reference<T>` results on the address ABI; no other result shapes.
 
 - [~] TODO-7097: The optcpp emitter writes one statement per stack operation
   - owner: ai

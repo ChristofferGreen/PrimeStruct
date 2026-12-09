@@ -8,6 +8,7 @@
 #include "IrLowererRecursionAnalysis.h"
 #include "primec/ir_lowerer/IrLowererLowerSetupStage.h"
 #include "primec/semantics/FunctionAddressDefinitions.h"
+#include "primec/semantics/ImportedDefinitions.h"
 
 namespace primec::ir_lowerer {
 

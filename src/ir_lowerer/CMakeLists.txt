@@ -103,6 +103,7 @@ set(_primestruct_ir_lowerer_sources
   IrLowererLibraryRoots.cpp
   IrLowererRecursionAnalysis.cpp
   IrLowererPackedErrorTypes.cpp
+  IrLowererSlotResultShapes.cpp
   IrLowererCollectionRecordShapes.cpp
   IrLowererRealCallBlockerText.cpp
   IrLowererRealCallParameterTypes.cpp

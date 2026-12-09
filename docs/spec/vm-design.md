@@ -872,7 +872,14 @@
   caller from then on; a sum result nobody binds is not destroyed, as for an inlined call. A called function therefore never
   returns an address of its own frame, which is gone once it returns: what it returns came in as a parameter. IR
   validation rejects a function that a `Call` reaches and that returns an address derived from its own
-  `AddressOfLocal`. A definition that stays inline at every call site has no function in the module: the module holds
+  `AddressOfLocal`. A `Reference<T>` result of a program's own function is one slot, the address of its referent, which
+  the callee returns as it returns a scalar and the caller reads as it reads the result of an inlined call (the place
+  itself where the reference is kept, its value where the result is read as a value); semantic validation already
+  limits the referent to a place reached through a parameter or the receiver, so the address never names the callee's
+  frame. The functions of a library, a spawned call and a `function_address` target keep refusing it. Measured on
+  examples/apps/hsk1_tutor under `--emit=optcpp`: the 59 calls of `Sessions.openAt` had added 445,745 IR instructions
+  inline and add 708 as calls; the C++ went from 70.5 MB (2.96 million lines) to 57.2 MB (2.36 million lines).
+  A definition that stays inline at every call site has no function in the module: the module holds
   the entry and the bodies of real calls only. A scalar or struct parameter taken by
   `copy` or `move` is bound (copied or moved) by the call site too, but belongs to the callee: a scalar arrives as the
   value of the call site's copy (a `copy mut` scalar is the body's own slot, not an address), a struct as the copy's

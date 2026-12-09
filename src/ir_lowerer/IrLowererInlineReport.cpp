@@ -37,6 +37,7 @@ std::vector<IrInlineReportEntry> buildInlineReport(const InlineReportInput &inpu
                                    false,
                                    false};
       context.inferredNonScalarResults = input.inferredNonScalarResults;
+      context.allowReferenceResults = input.allowStructs;
       const RealCallBlocker blocker = realCallBlocker(*definition, context);
       if (!blocker.code.empty()) {
         entry.blockerCode = blocker.code;

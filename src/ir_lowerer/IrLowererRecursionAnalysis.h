@@ -105,6 +105,10 @@ struct RealCallShapeContext {
   // stays inline. A stdlib error struct (`ContainerError`, `ImageError`, `GfxError`)
   // is returned in a block of the caller like any struct, and every call takes it.
   bool allowSlotResults = false;
+  // A `Reference<T>` result of a program's own function: one slot holding the address of a place the caller can
+  // reach (semantic validation rejects a reference to a local of the callee), returned as a `Pointer<T>` is. Not for
+  // the functions of a library, a spawned task or a function address.
+  bool allowReferenceResults = false;
   // A `string` result of a program's own function (not a library's, which allowSlotResults covers) whose every call
   // site uses it only as a runtime string index (stringResultUsedOnlyAsIndexReads); set per function.
   bool allowStringResult = false;
