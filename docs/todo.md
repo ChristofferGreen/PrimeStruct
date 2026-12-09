@@ -888,9 +888,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a reference to a local of the callee is still rejected (no dangling result)
   - stop_rule: `Reference<T>` results on the address ABI; no other result shapes.
 
-- [ ] TODO-7097: The optcpp emitter writes one statement per stack operation
+- [~] TODO-7097: The optcpp emitter writes one statement per stack operation
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-adc9921d99a4af938), 2026-12-09
   - created_at: 2026-12-09
   - phase: emit size (split from TODO-6427)
   - parallel_track: emit-size
