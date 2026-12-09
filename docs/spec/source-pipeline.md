@@ -119,6 +119,8 @@ Pipeline operating rules:
   call site reached: whether it is a real call or which rule keeps it inline, its call sites and the instructions its
   expansions add. It follows `--emit` like the other lowered-module stages and is described with the real-call rules in
   docs/spec/vm-design.md (Real calls).
+- `--dump-definition <path>` (with `--dump-instance <n>` for a template) limits the `ast-semantic` and `ir-lowered` listings to
+  one definition; see docs/spec/integration-and-tooling.md (Dump one definition).
 - Release validation failures are tracked in `docs/failing_tests.md`. Every
   release test run must record newly failing doctest cases there before new
   implementation work starts, and the TODO queue must prioritize fixing those

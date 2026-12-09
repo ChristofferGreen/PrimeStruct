@@ -179,8 +179,7 @@ of sync with them.
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
-| TODO-7129 | `--dump-stage` can be limited to one definition path | ready | dev-ide-8 |
-| TODO-7130 | The editor shows the lowered form of the leaf under the cursor | blocked | dev-ide-8 |
+| TODO-7130 | The editor shows the lowered form of the leaf under the cursor | ready | dev-ide-8 |
 | TODO-7131 | The raise lint reports literal suffixes and canonical operator calls with a safe fix | blocked | dev-ide-9 |
 | TODO-7132 | The raise lint covers indexing, control flow, call spelling, binding types and template arguments | blocked | dev-ide-9 |
 | TODO-7133 | The outline counts raisable constructs and the level lens colors boxes by them | blocked | dev-ide-9 |
@@ -257,25 +256,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the workaround comment in base_outline.prime is removed
   - stop_rule: the empty text of host calls that take text; no other host-call type.
 
-- [~] TODO-7129: `--dump-stage` can be limited to one definition path
-  - claimed_by: lang-a (worktree-agent-a2e8d122b10645e49), 2026-12-09
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8)
-  - parallel_track: dev-ide-8
-  - scope: Section 7: add `--dump-definition <path>` (check the name against the conventions in `src/pipeline/CliUsage.cpp`) that restricts `--dump-stage ast-semantic` and `ir-lowered` to the definition at that path (for IR, the function it lowers to); other stages refuse the flag with a named diagnostic until they are filtered. For a template, `--dump-instance <n>` selects one of the instances the outline lists (`instances`); without it the first instance is dumped and named. An unknown path is a diagnostic and exit code 2. Document it in docs/spec/integration-and-tooling.md and the usage text. Dump comparisons in tests wrap both sides in `primec::testing::stripDumpTimings`. The leaf uses no code of TODO-7128; it is blocked on it only to keep slice order and may be moved up by the owner.
-  - acceptance:
-    - tests: a one-definition dump of a three-definition fixture holds that definition and no other; a template instance is selectable; an unknown path is exit code 2 with the path named; other stages refuse the flag
-    - help text lists the flag
-    - full release gate green
-  - stop_rule: the filter for `ast-semantic` and `ir-lowered`; no editor pane.
-
 - [~] TODO-7130: The editor shows the lowered form of the leaf under the cursor
   - claimed_by: lang-a (worktree-agent-a2e8d122b10645e49), 2026-12-09
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7129
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8)
   - parallel_track: dev-ide-8

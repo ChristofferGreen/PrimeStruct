@@ -10,6 +10,7 @@
 #include "primec/frontend/ImportResolver.h"
 #include "primec/backend/IrBackendProfiles.h"
 #include "primec/ir/IrPrinter.h"
+#include "primec/pipeline/DefinitionDump.h"
 #include "primec/pipeline/ModuleInterface.h"
 #include "primec/pipeline/ProgramOutline.h"
 #include "primec/support/EmitKind.h"
@@ -631,6 +632,18 @@ static bool runCompilePipelineRound(const Options &options,
   }
 
   if (dumpStage == DumpStage::AstSemantic) {
+    if (!options.dumpDefinition.empty()) {
+      DefinitionSelection selection;
+      if (!selectDumpDefinitions(
+              output.program, options.dumpDefinition, options.dumpInstance, selection, error)) {
+        diagnosticSink.setSummary(error);
+        return failPipeline(
+            CompilePipelineErrorStage::DumpDefinition, error, capturedDiagnosticInfo);
+      }
+      output.dumpOutput = printSelectedDefinitions(output.program, selection);
+      output.hasDumpOutput = true;
+      return true;
+    }
     AstPrinter printer;
     output.dumpOutput = printer.print(output.program);
     output.hasDumpOutput = true;

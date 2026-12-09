@@ -1,6 +1,7 @@
 #include "primec/pipeline/CliDriver.h"
 
 #include "primec/ir/IrModulePrinter.h"
+#include "primec/pipeline/DefinitionDump.h"
 #include "primec/pipeline/DiagnosticSnippets.h"
 #include "primec/support/Diagnostics.h"
 
@@ -164,6 +165,11 @@ CliFailure describeCompilePipelineFailureDetails(const CompilePipelineFailure &p
     failure.code = DiagnosticCode::UnsupportedDumpStage;
     failure.plainPrefix = "Unsupported dump stage: ";
     failure.notes = {"stage: dump-stage"};
+    break;
+  case CompilePipelineErrorStage::DumpDefinition:
+    failure.code = DiagnosticCode::ArgumentError;
+    failure.plainPrefix = "Dump definition error: ";
+    failure.notes = {"stage: dump-definition"};
     break;
   case CompilePipelineErrorStage::Semantic:
     failure.code = DiagnosticCode::SemanticError;
@@ -349,6 +355,23 @@ int runIrModuleDump(std::ostream &out,
   }
   const bool inlineReport =
       options.dumpStage == "inline-report" || options.dumpStage == "inline_report";
+  if (!options.dumpDefinition.empty()) {
+    DefinitionSelection selection;
+    std::string selectError;
+    std::string text;
+    if (!selectDumpDefinitions(
+            program, options.dumpDefinition, options.dumpInstance, selection, selectError) ||
+        !formatSelectedFunctions(ir, selection, options.dumpDefinition, text, selectError)) {
+      CliFailure failure;
+      failure.code = DiagnosticCode::ArgumentError;
+      failure.plainPrefix = "Dump definition error: ";
+      failure.message = selectError;
+      failure.notes = {"stage: dump-definition"};
+      return emitCliFailure(err, options, failure);
+    }
+    out << text;
+    return 0;
+  }
   out << (inlineReport ? formatInlineReport(ir) : formatIrModule(ir));
   return 0;
 }

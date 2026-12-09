@@ -23,6 +23,7 @@ enum class CompilePipelineErrorStage {
   Transform,
   Parse,
   UnsupportedDumpStage,
+  DumpDefinition,
   Semantic,
 };
 

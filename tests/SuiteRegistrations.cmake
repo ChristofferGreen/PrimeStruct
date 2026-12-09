@@ -722,6 +722,7 @@ set(PrimeStructIrOptimizerTestSuites
   primestruct.ir.passes
   primestruct.ir.optimizer_random
   primestruct.ir.optimizer_cli
+  primestruct.ir.dump_definition_cli
   primestruct.ir.optexe
   primestruct.ir.optexe_tasks
   primestruct.ir.wasm_heap

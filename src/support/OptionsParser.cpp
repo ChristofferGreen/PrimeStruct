@@ -3,6 +3,7 @@
 
 #include "primec/support/EmitKind.h"
 #include "primec/support/Options.h"
+#include "primec/support/OptionsDumpFlags.h"
 #include "primec/support/OptionsVmFlags.h"
 #include "primec/support/TransformRegistry.h"
 
@@ -801,6 +802,19 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.dumpStage = argv[++i];
     } else if (arg.rfind("--dump-stage=", 0) == 0) {
       out.dumpStage = arg.substr(std::string("--dump-stage=").size());
+    } else if (arg == "--dump-definition" && i + 1 < argc) {
+      out.dumpDefinition = argv[++i];
+    } else if (arg.rfind("--dump-definition=", 0) == 0) {
+      out.dumpDefinition = arg.substr(std::string("--dump-definition=").size());
+    } else if ((arg == "--dump-instance" && i + 1 < argc) ||
+               arg.rfind("--dump-instance=", 0) == 0) {
+      const std::string value = arg == "--dump-instance"
+                                    ? std::string(argv[++i])
+                                    : arg.substr(std::string("--dump-instance=").size());
+      if (!parseDumpInstance(value, out.dumpInstance)) {
+        error = "--dump-instance expects a number from 0: " + value;
+        return false;
+      }
     } else if (arg == "--import-path" && i + 1 < argc) {
       out.importPaths.push_back(argv[++i]);
     } else if (arg.rfind("--import-path=", 0) == 0) {
@@ -1114,6 +1128,9 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
   }
 
   if (!validateVmFlags(out, error)) {
+    return false;
+  }
+  if (!validateDumpDefinitionFlags(out, error)) {
     return false;
   }
   if (out.vmRepeat != 0 && mode != OptionsParserMode::Primevm) {

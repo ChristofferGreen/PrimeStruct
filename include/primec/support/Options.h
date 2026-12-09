@@ -69,6 +69,10 @@ struct Options {
   std::vector<std::string> libraryPaths;
   OptimizationOptions optimization;
   std::string dumpStage;
+  // `--dump-definition <path>` limits `--dump-stage ast-semantic` and `ir-lowered` to one definition; `--dump-instance <n>`
+  // picks one instance of a template (-1: not given).
+  std::string dumpDefinition;
+  int dumpInstance = -1;
   std::vector<std::string> textFilters = {"collections", "operators", "implicit-utf8", "implicit-i32"};
   std::vector<TextTransformRule> textTransformRules;
   std::vector<TextTransformRule> semanticTransformRules;

@@ -702,6 +702,25 @@ stdlib file are trusted, including both `/std/` definitions and stdlib types tha
 (whereas user definitions declared inside `namespace std` are still checked). That is why the runner can
 write to standard output under a ceiling of `file_read,heap_alloc,build_run` while `make.prime` cannot declare `file_write`.
 
+### Dump one definition
+
+`--dump-definition <path>` limits a `--dump-stage ast-semantic` or `--dump-stage ir-lowered` listing to one
+definition, found by the path the outline reports it under. For `ast-semantic` the output is the usual `ast { ... }`
+holding that definition only; for `ir-lowered` it is the `function <n> <name> ...` listing of the function the
+definition lowers to (the same lines the whole-module dump prints for it, without the module header). A template is
+reported under its own path and has one definition per instance: `--dump-instance <n>` (from 0, in path order)
+selects one, the default is the first, and the output starts with a line that names the choice
+(`instance 0 of 2: /shop/larger__t1a2b3c4d`). A path that is only a namespace dumps every definition beneath it.
+
+Errors are a diagnostic naming the path or flag and exit code 2: a path with no definition, an instance past the last
+one, `--dump-instance` for a definition that is no template or without `--dump-definition`, an `ir-lowered` dump of a
+definition with no function of its own (not reached from the entry point, or inlined at every call), and
+`--dump-definition` with any other stage (or none).
+
+```
+primec --emit=vm --dump-stage ir-lowered --dump-definition /shop/double_it app.prime
+```
+
 ### Lowering diagnostics
 
 A lowering error names the target that lowers, in the words of the emit kind: `vm backend`, `native backend`,

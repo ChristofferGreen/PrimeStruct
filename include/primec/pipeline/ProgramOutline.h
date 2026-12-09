@@ -43,4 +43,9 @@ bool buildProgramOutline(const Program &program,
                          std::string &error,
                          const std::vector<Definition> *parsedDefinitions = nullptr);
 
+// The path the outline reports the definition with the full path `fullPath` of a validated program under: a template
+// instance (`/keep__t1a2b/run`) is reported under its template (`/keep/run`), a closure under the definition it was
+// written in.
+std::string outlineDefinitionPath(const std::string &fullPath);
+
 } // namespace primec

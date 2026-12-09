@@ -11,6 +11,7 @@ set(PRIMESTRUCT_SUPPORT_SOURCES
   EmitKind.cpp
   InternalError.cpp
   MathNames.cpp
+  OptionsDumpFlags.cpp
   OptionsParser.cpp
   OptionsVmFlags.cpp
   ProcessCpuTime.cpp

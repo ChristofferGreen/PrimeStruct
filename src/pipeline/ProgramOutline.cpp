@@ -732,4 +732,8 @@ bool buildProgramOutline(const Program &program,
   return true;
 }
 
+std::string outlineDefinitionPath(const std::string &fullPath) {
+  return outlinePathOf(fullPath);
+}
+
 } // namespace primec

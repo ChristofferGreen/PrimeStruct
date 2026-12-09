@@ -88,6 +88,10 @@ void printEffectsAndIrSection(std::ostream &err) {
   flagLine(err, "", "ir-lowered, ir-optimized, inline-report");
   flagLine(err, "", "(lowering-facing dumps include semantic-product between");
   flagLine(err, "", "ast-semantic and ir)");
+  flagLine(err,
+           "--dump-definition <path>",
+           "With ast-semantic or ir-lowered: only the definition at <path>");
+  flagLine(err, "--dump-instance <n>", "With --dump-definition: instance n (from 0) of a template");
   blankLine(err);
 }
 
