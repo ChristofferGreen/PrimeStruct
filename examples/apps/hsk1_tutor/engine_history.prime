@@ -68,7 +68,7 @@ date_text([i64] day) {
   [i64] mp{(5 * doy + 2) / 153}
   [i64] dayOfMonth{doy - (153 * mp + 2) / 5 + 1}
   [i64] month{if(mp < 10, then() { mp + 3 }, else() { mp - 9 })}
-  [i64] year{yoe + era * 400 + if(month <= 2, then() { 1i64 }, else() { 0i64 })}
+  [i64] year{yoe + era * 400 + if(month <= 2, then() { 1 }, else() { 0 })}
   [String mut] text{String{}}
   text.appendI64(year)
   text.append("-")

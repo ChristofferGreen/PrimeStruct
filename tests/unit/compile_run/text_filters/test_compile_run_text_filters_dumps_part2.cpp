@@ -1565,4 +1565,65 @@ main() {
         stripDumpTimings(dump("suffixed_operand_literals", suffixed)));
 }
 
+TEST_CASE(
+    "plain literals in an if operand and beside a math call lower like their suffixed forms") {
+  const std::string plain = R"(
+import /std/math/*
+
+[f64 effects(none)]
+w() {
+  return(0.3)
+}
+
+[f64 effects(none)]
+d() {
+  return(2.0)
+}
+
+[i32 effects(none)]
+main() {
+  [i64] a{5}
+  [i64] b{a + if(a < 3, then() { 1 }, else() { 0 })}
+  [i64] c{a * if(a < 3, then() { 1 }, else() { 2 })}
+  [f64] x{w() + if(a < 3, then() { 1.5 }, else() { 2.5 })}
+  [f64] y{exp(w()) - 1.0}
+  [f64] z{pow(0.9, 1.0 / d())}
+  return(0)
+}
+)";
+  const std::string suffixed = R"(
+import /std/math/*
+
+[return<f64> effects(none)]
+w() {
+  return(0.3f64)
+}
+
+[return<f64> effects(none)]
+d() {
+  return(2.0f64)
+}
+
+[return<i32> effects(none)]
+main() {
+  [i64] a{5i64}
+  [i64] b{a + if(a < 3i64, then() { 1i64 }, else() { 0i64 })}
+  [i64] c{a * if(a < 3i64, then() { 1i64 }, else() { 2i64 })}
+  [f64] x{w() + if(a < 3i64, then() { 1.5f64 }, else() { 2.5f64 })}
+  [f64] y{exp(w()) - 1.0f64}
+  [f64] z{pow(0.9f64, 1.0f64 / d())}
+  return(0i32)
+}
+)";
+  const auto dump = [&](const std::string &name, const std::string &source) {
+    const std::string srcPath = writeTemp(name + ".prime", source);
+    const std::string outPath = (testScratchPath("") / ("primec_dump_" + name + ".txt")).string();
+    CHECK(runCommand("./primec " + quoteShellArg(srcPath) +
+                     " --emit=vm --dump-stage ir_lowered > " + quoteShellArg(outPath)) == 0);
+    return readFile(outPath);
+  };
+  CHECK(stripDumpTimings(dump("plain_if_operand_literals", plain)) ==
+        stripDumpTimings(dump("suffixed_if_operand_literals", suffixed)));
+}
+
 TEST_SUITE_END();

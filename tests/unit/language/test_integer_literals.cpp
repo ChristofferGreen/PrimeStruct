@@ -369,6 +369,34 @@ n() {
               prelude) == 8);
 }
 
+TEST_CASE("the branches of an if beside an i64 or f64 operand take that type") {
+  const std::string prelude = R"(
+[f64 effects(none)]
+w() {
+  return(0.5)
+}
+)";
+  CHECK(runMain("  [i64] a{5}\n  [i64] b{a + if(a < 3, then() { 1 }, else() { 0 })}\n  "
+                "[i64] c{a * if(a < 3, then() { 1 }, else() { 7 })}\n  return(convert<i32>(b + c))",
+                nullptr,
+                prelude) == 40);
+  CHECK(runMain(
+            "  [i64] a{5}\n  if(a == if(a < 3, then() { 1 }, else() { 5 }), then() { return(9) }, "
+            "else() { return(1) })",
+            nullptr,
+            prelude) == 9);
+  CHECK(runMain("  [i64] a{5}\n  [f64] x{w() + if(a < 3, then() { 1.5 }, else() { 2.5 })}\n  "
+                "return(convert<i32>(x * 10.0))",
+                nullptr,
+                prelude) == 30);
+}
+
+TEST_CASE("an if operand beside an i64 operand rejects a branch that does not fit") {
+  CHECK(diagnosticsFor("  [i64] a{5}\n  [i64] b{a + if(a < 3, then() { 18446744073709551615 }, "
+                       "else() { 0 })}\n  return(0)")
+            .find("does not fit i64") != std::string::npos);
+}
+
 TEST_CASE("a math builtin of a call still rejects an operand that is not a number") {
   const std::string prelude = R"(
 import /std/math/*

@@ -436,12 +436,59 @@ bool rewriteMathCallLiterals(Expr &expr, const ExpectedTypeScope &scope, std::st
   return true;
 }
 
+// The branches of an `if` that is an operand of a builtin operator take the type of the typed operand beside it
+// (`n + if(c, then() { 1 }, else() { 0 })` for an `i64` `n`), as a plain literal in that place does.
+bool retypeIfOperand(Expr &expr,
+                     size_t ifIndex,
+                     const ExpectedTypeScope &scope,
+                     std::string &error) {
+  Expr &operand = expr.mutableArgs()[ifIndex];
+  const Expr &other = expr.args()[1 - ifIndex];
+  if (!isIfCall(operand)) {
+    return true;
+  }
+  if (hasAdaptableValue(operand, isAdaptableFloatLiteral) && isF64Operand(other, scope)) {
+    return adaptValue(
+        operand,
+        scope,
+        isAdaptableFloatLiteral,
+        [](Expr &literal, std::string &) {
+          literal.floatWidth = 64;
+          return true;
+        },
+        error);
+  }
+  if (!hasAdaptableValue(operand, isAdaptableIntegerLiteral)) {
+    return true;
+  }
+  const std::string otherType = integerOperandType(other, scope);
+  if (otherType.empty()) {
+    return true;
+  }
+  return adaptValue(
+      operand,
+      scope,
+      isAdaptableIntegerLiteral,
+      [&otherType](Expr &literal, std::string &message) {
+        return retypeIntegerLiteral(literal, otherType, message);
+      },
+      error);
+}
+
 bool rewriteOperandLiterals(Expr &expr, const ExpectedTypeScope &scope, std::string &error) {
   if (isOneTypeMathCall(expr)) {
     return rewriteMathCallLiterals(expr, scope, error);
   }
   if (!isBuiltinBinaryOperator(expr)) {
     return true;
+  }
+  // A user definition of the operator's name is an ordinary call, handled at its parameters.
+  const bool userOperator =
+      scope.ctx.sourceDefs.count(resolveCalleePath(expr, scope.namespacePrefix, scope.ctx)) > 0;
+  for (size_t ifIndex = 0; ifIndex < 2 && !userOperator; ++ifIndex) {
+    if (!retypeIfOperand(expr, ifIndex, scope, error)) {
+      return false;
+    }
   }
   for (size_t literalIndex = 0; literalIndex < 2; ++literalIndex) {
     Expr &literal = expr.mutableArgs()[literalIndex];
