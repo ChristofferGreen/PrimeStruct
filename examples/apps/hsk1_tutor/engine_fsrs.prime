@@ -18,74 +18,9 @@ FsrsCard() {
   [i64 mut] lastDay{-1}
 }
 
-// exp, log and pow written with plain arithmetic, so the VM and the optcpp deploy build agree to the last bits. The
-// `/std/math` builtins are within 4 ulp of the C library now, but differ from these in the last bits and between
-// backends, which would change the stored stabilities; whether to switch is TODO-7111.
-
-// e^x by range reduction to |r| <= ln(2)/2 and a Taylor series.
-[f64 effects(none)]
-fsrs_exp([f64] x) {
-  [f64] ln2{0.6931471805599453}
-  [i32] k{convert<i32>(round(x / ln2))}
-  [f64] r{x - convert<f64>(k) * ln2}
-  [f64 mut] term{1.0}
-  [f64 mut] sum{1.0}
-  for([i32 mut] n{1}; n < 18; ++n) {
-    term = term * r / convert<f64>(n)
-    sum = sum + term
-  }
-  [i32 mut] left{k}
-  while(left > 0) {
-    sum = sum * 2.0
-    left = left - 1
-  }
-  while(left < 0) {
-    sum = sum / 2.0
-    left = left + 1
-  }
-  return(sum)
-}
-
-// ln x for x > 0 by halving into [1/sqrt 2, sqrt 2] and the series 2 * atanh((m-1)/(m+1)). Zero, a negative number and
-// NaN give -745 (about ln of the smallest double) and infinity 710, finite sentinels: the halving loops below would never
-// end on them (TODO-6961).
-[f64 effects(none)]
-fsrs_log([f64] x) {
-  [f64] lowest{-745.0}
-  [f64] highest{710.0}
-  if(!(x > 0.0)) {
-    return(lowest)
-  }
-  // x - x is NaN only for infinity once x > 0.
-  if(!(x - x == 0.0)) {
-    return(highest)
-  }
-  [f64 mut] m{x}
-  [i32 mut] halvings{0}
-  while(m > 1.4142135623730951) {
-    m = m / 2.0
-    halvings = halvings + 1
-  }
-  while(m < 0.7071067811865476) {
-    m = m * 2.0
-    halvings = halvings - 1
-  }
-  [f64] t{(m - 1.0) / (m + 1.0)}
-  [f64] t2{t * t}
-  [f64 mut] term{t}
-  [f64 mut] sum{0.0}
-  for([i32 mut] n{0}; n < 14; ++n) {
-    sum = sum + term / convert<f64>(2 * n + 1)
-    term = term * t2
-  }
-  return(2.0 * sum + convert<f64>(halvings) * 0.6931471805599453)
-}
-
-// base^exponent for base > 0.
-[f64 effects(none)]
-fsrs_pow([f64] base, [f64] exponent) {
-  return(fsrs_exp(exponent * fsrs_log(base)))
-}
+// The forgetting curve and the update formulas call the `/std/math` builtins `exp` and `pow`. They are within 4 ulp of the
+// C library and may differ from it, and between the VM, optexe and native, in the last bits; a stored stability or
+// difficulty can differ in those bits from one computed on another backend, which the schedule accepts.
 
 // The 21 FSRS-6 default weights, w0..w20.
 [f64 effects(none)]
@@ -122,7 +57,8 @@ fsrs_decay() {
 // 0.9^(1/DECAY) - 1: makes R = 0.9 at t = S.
 [f64 effects(none)]
 fsrs_factor() {
-  return(fsrs_pow(0.9, 1.0 / fsrs_decay()) - 1.0)
+  [f64] ratio{pow(0.9f64, 1.0 / fsrs_decay())}
+  return(ratio - 1.0)
 }
 
 [f64 effects(none)]
@@ -139,13 +75,15 @@ fsrs_clamp_difficulty([f64] value) {
 // The chance of recalling after `days` whole days at stability `stability`.
 [f64 effects(none)]
 fsrs_retrievability([f64] days, [f64] stability) {
-  return(fsrs_pow(1.0 + fsrs_factor() * days / stability, fsrs_decay()))
+  [f64] base{1.0 + fsrs_factor() * days / stability}
+  return(pow(base, fsrs_decay()))
 }
 
 // w4 - e^(w5*(G-1)) + 1, not clamped.
 [f64 effects(none)]
 fsrs_unclamped_difficulty([i32] grade) {
-  return(fsrs_weight(4) - fsrs_exp(fsrs_weight(5) * convert<f64>(grade - 1)) + 1.0)
+  [f64] spread{exp(fsrs_weight(5) * convert<f64>(grade - 1))}
+  return(fsrs_weight(4) - spread + 1.0)
 }
 
 [f64 effects(none)]
@@ -173,7 +111,9 @@ fsrs_next_difficulty([f64] difficulty, [i32] grade) {
 // The stability after a review on the same day as the last one (days < 1).
 [f64 effects(none)]
 fsrs_same_day_stability([f64] stability, [i32] grade) {
-  [f64] gain{fsrs_exp(fsrs_weight(17) * (convert<f64>(grade - 3) + fsrs_weight(18))) * fsrs_pow(stability, 0.0 - fsrs_weight(19))}
+  [f64] boost{exp(fsrs_weight(17) * (convert<f64>(grade - 3) + fsrs_weight(18)))}
+  [f64] decay{pow(stability, 0.0 - fsrs_weight(19))}
+  [f64] gain{boost * decay}
   [f64 mut] inc{gain}
   if(grade >= 3 && inc < 1.0) {
     inc = 1.0
@@ -191,17 +131,22 @@ fsrs_recall_stability([f64] difficulty, [f64] stability, [f64] retrievability, [
   if(grade == 4) {
     bonus = fsrs_weight(16)
   }
-  [f64] growth{fsrs_exp(fsrs_weight(8)) * (11.0 - difficulty) * fsrs_pow(stability, 0.0 - fsrs_weight(9)) *
-               (fsrs_exp((1.0 - retrievability) * fsrs_weight(10)) - 1.0) * bonus}
+  [f64] easy{exp(fsrs_weight(8))}
+  [f64] saturation{pow(stability, 0.0 - fsrs_weight(9))}
+  [f64] forgotten{exp((1.0 - retrievability) * fsrs_weight(10))}
+  [f64] growth{easy * (11.0 - difficulty) * saturation * (forgotten - 1.0) * bonus}
   return(stability * (1.0 + growth))
 }
 
 // The stability after a lapse (Again) on a later day: never above the old stability.
 [f64 effects(none)]
 fsrs_lapse_stability([f64] difficulty, [f64] stability, [f64] retrievability) {
-  [f64] fresh{fsrs_weight(11) * fsrs_pow(difficulty, 0.0 - fsrs_weight(12)) * (fsrs_pow(stability + 1.0, fsrs_weight(13)) - 1.0) *
-              fsrs_exp((1.0 - retrievability) * fsrs_weight(14))}
-  [f64] cap{stability / fsrs_exp(fsrs_weight(17) * fsrs_weight(18))}
+  [f64] hardness{pow(difficulty, 0.0 - fsrs_weight(12))}
+  [f64] gained{pow(stability + 1.0, fsrs_weight(13))}
+  [f64] forgotten{exp((1.0 - retrievability) * fsrs_weight(14))}
+  [f64] fresh{fsrs_weight(11) * hardness * (gained - 1.0) * forgotten}
+  [f64] same_day{exp(fsrs_weight(17) * fsrs_weight(18))}
+  [f64] cap{stability / same_day}
   if(fresh < cap) {
     return(fresh)
   }
@@ -211,7 +156,7 @@ fsrs_lapse_stability([f64] difficulty, [f64] stability, [f64] retrievability) {
 // The days until recall drops to the desired retention of 0.9, rounded, at least 1 and at most 36500.
 [i64 effects(none)]
 fsrs_interval([f64] stability) {
-  [f64] days{round(stability / fsrs_factor() * (fsrs_pow(0.9, 1.0 / fsrs_decay()) - 1.0))}
+  [f64] days{round(stability / fsrs_factor() * fsrs_factor())}
   if(days < 1.0) {
     return(1)
   }

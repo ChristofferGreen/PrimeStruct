@@ -136,6 +136,7 @@ of sync with them.
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
 | TODO-7152 | The native display cannot show the tooltip of a box | ready | dev-ide-5 |
+| TODO-7153 | `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind | ready | numeric-literals |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
@@ -178,7 +179,6 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
-| TODO-7111 | StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now | ready | hsk1-tutor |
 | TODO-7151 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | ready | sync-templates |
 | TODO-7152 | The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals | ready | numeric-literals |
 | TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | ready | dev-ide-5 |
@@ -1155,6 +1155,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the VM and the compiled editor agree (the editor mirror)
   - stop_rule: the tooltip call and its use in `BoxPainter`; no new lens.
 
+- [ ] TODO-7153: `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Numeric literals (found by lang-b, 2026-12-09, moving the HSK 1 tutor FSRS onto the builtins)
+  - parallel_track: numeric-literals
+  - scope: with `[f64 effects(none)] w() { return(0.3) }`, `[f64] f([f64] r) { return(exp(w()) - 1.0) }` and `exp(r * w()) - 1.0` fail with `VM lowering error: unsupported operand types for minus` (and the same on optcpp) where `exp(r) - 1.0` and `exp(r * 2.0) - 1.0` compile; `pow(0.9, 1.0 / d())` with `[f64] d()` fails the same way and `pow(0.9f64, 1.0 / d())` compiles. A math builtin whose argument contains a call of a user function has no result kind in arithmetic. engine_fsrs.prime of examples/apps/hsk1_tutor binds each `exp`/`pow` result to an `f64` local and spells `0.9f64` once because of this.
+  - acceptance:
+    - the spellings above lower on the VM and optcpp with an IR test each, and a negative test for a non-numeric argument; the locals and the suffix in engine_fsrs.prime can be removed with the IR of its functions unchanged
+  - stop_rule: result kind of the unary and binary `/std/math` builtins with a call in an argument.
+  - repro: `import /std/math/*` `[f64 effects(none)] w() { return(0.3) }` `[f64 effects(none)] f() { return(exp(w()) - 1.0) }` and a `main` that prints `f()`; `primec --emit=vm`.
+
 - [~] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
   - owner: ai
   - status: ready
@@ -1361,20 +1373,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
-
-- [~] TODO-7111: StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now
-  - owner: ai
-  - claimed_by: lang-b (worktree-agent-a0c33b914e0694284), 2026-12-09
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: HSK 1 tutor engine (found by lang-b, 2026-12-09)
-  - parallel_track: hsk1-tutor
-  - scope: examples/apps/hsk1_tutor/engine_fsrs.prime computes e^x, ln x and x^y with `fsrs_exp`, `fsrs_log` and `fsrs_pow` (a Taylor series and atanh series) because the VM's `pow`/`exp` were approximations; since 2026-12-08 the builtins are within 4 ulp of the C library on every backend (docs/spec/host-and-core-library.md, Accuracy of pow/exp/log). They are not bit-identical to the app's functions: over 99 arguments from 0.05 to 40 (exp at 0.37x - 3, log x, pow(x, -0.1542)) 157 of 297 results differ in the last bits on the VM. Swapping them changes the stability and difficulty values stored in learners' state files and may move a review by a day at a rounding edge, and the builtins are not bit-identical across backends either; engine_check_native compares the FSRS numbers within 0.001, so it would not see the change. Decide whether to keep the series (deterministic across backends, only + - * /) or take the builtins and accept the change, and record the choice in the file's comment.
-  - acceptance:
-    - the decision is recorded in engine_fsrs.prime; if the builtins are taken, engine_check_native passes and a state file saved before the change still imports
-  - stop_rule: the three FSRS helpers only.
-  - repro: compare `fsrs_exp`/`fsrs_log`/`fsrs_pow` with `exp`/`log`/`pow` of `/std/math` on the VM for x = 0.05 * 1.07^n, n < 99.
-  - options: checked 2026-12-09 (lang-b), left unclaimed because it needs an owner decision. (1) Keep the series and record in engine_fsrs.prime that they stay for determinism: results are identical on the VM, optexe and native (only `+ - * /`), no learner state changes, no migration; costs three small functions and a Taylor loop per call. Recommended. (2) Take the builtins: less code, but 157 of 297 sampled results differ in the last bits (up to 4 ulp), the builtins are within 4 ulp of the C library and not bit-identical across backends, so the web server (optexe) and a VM or native check can store different stability and difficulty values for one review history, and a stored `due` day may move at a rounding edge; it needs a decision whether a state file saved before the change must still give the same schedule, and engine_check_native (0.001 tolerance) would not detect a drift. (3) Take the builtins only for `fsrs_exp`, `fsrs_log` and `fsrs_pow` on one backend: rejected, it makes the schedule depend on the backend. The comment in engine_fsrs.prime is the only edit under option 1, so choosing it closes the leaf at once.
 
 - [ ] TODO-7151: `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel`
   - owner: ai
