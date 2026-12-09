@@ -1362,8 +1362,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [ ] TODO-7111: StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now
+- [~] TODO-7111: StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-a0c33b914e0694284), 2026-12-09
   - status: ready
   - created_at: 2026-12-09
   - phase: HSK 1 tutor engine (found by lang-b, 2026-12-09)
