@@ -7,6 +7,7 @@
 
 #include "IrToCppHostImports.h"
 #include "IrToOptCppExpressionStack.h"
+#include "IrToOptCppFieldCopies.h"
 #include "IrToOptCppRuntime.h"
 #include "primec/runtime/VmHeapArenas.h"
 #include "primec/runtime/VmHeapCore.h"
@@ -1018,11 +1019,21 @@ bool IrToOptCppEmitter::emitSource(const IrModule &module,
   emitIndirectCallRuntime(source, module);
   // The address of local `index` of this frame (its first local follows the caller's last).
   source << "#define PS_L(index) ((psBase + UINT64_C(index)) * PsSlotBytes)\n\n";
+  bool definedFieldCopies = false;
   for (size_t i = 0; i < module.functions.size(); ++i) {
-    FunctionEmitter emitter(module, i, usesTasks, source);
+    std::ostringstream functionText;
+    FunctionEmitter emitter(module, i, usesTasks, functionText);
     if (!emitter.emit(error)) {
       return false;
     }
+    // A struct copy is one statement per field in the function; runs of them become one macro statement.
+    bool usedFieldCopies = false;
+    const std::string compacted = optcpp::compactFieldCopies(functionText.str(), usedFieldCopies);
+    if (usedFieldCopies && !definedFieldCopies) {
+      source << optcpp::FieldCopyMacro << "\n";
+      definedFieldCopies = true;
+    }
+    source << compacted;
   }
   source << "} // namespace\n\n";
   source << "int main(int argc, char **argv) {\n";

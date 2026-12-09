@@ -536,6 +536,63 @@ TEST_CASE("optexe writes a field copy as one statement") {
   expectMatchesVm(module, "folded_field_copy", 1);
 }
 
+namespace {
+
+// Copies fields of local `from` to local `to` through addresses held in locals 0 and 1 (`fromOffsets` and `toOffsets`
+// are byte offsets), then returns the local at slot `returnLocal`.
+std::vector<primec::IrInstruction> fieldCopyProgram(const std::vector<int> &toOffsets,
+                                                    const std::vector<int> &fromOffsets,
+                                                    int returnLocal) {
+  std::vector<std::string> lines = {
+      "AddressOfLocal 6", "StoreLocal 0", "AddressOfLocal 2", "StoreLocal 1"};
+  for (int i = 0; i < 3; ++i) {
+    lines.push_back("PushI32 " + std::to_string(11 + i));
+    lines.push_back("StoreLocal " + std::to_string(3 + i));
+  }
+  for (size_t i = 0; i < toOffsets.size(); ++i) {
+    lines.push_back("LoadLocal 0");
+    lines.push_back("PushI64 " + std::to_string(toOffsets[i]));
+    lines.push_back("AddI64");
+    lines.push_back("LoadLocal 1");
+    lines.push_back("PushI64 " + std::to_string(fromOffsets[i]));
+    lines.push_back("AddI64");
+    lines.push_back("LoadIndirect");
+    lines.push_back("StoreIndirect");
+    lines.push_back("Pop");
+  }
+  lines.push_back("LoadLocal " + std::to_string(returnLocal));
+  lines.push_back("ReturnI32");
+  std::vector<primec::IrInstruction> instructions;
+  for (const std::string &line : lines) {
+    instructions.push_back(optimizer_test::assembleOne(line));
+  }
+  return instructions;
+}
+
+} // namespace
+
+// The field-wise copy of a struct is a run of statements over the same two address variables with one step; it is
+// written as one PS_COPY_FIELDS statement instead of one statement per field.
+TEST_CASE("optexe writes a run of field copies as one statement") {
+  const primec::IrModule module =
+      optimizer_test::moduleOf(fieldCopyProgram({8, 16, 24}, {8, 16, 24}, 9));
+  const std::string source = emitted(module);
+  CHECK(contains(source, "#define PS_COPY_FIELDS(dst, src, dstFirst, srcFirst, step, count)"));
+  CHECK(contains(source, "  PS_COPY_FIELDS(frame[0], frame[1], 8u, 8u, 8u, 3u);\n"));
+  CHECK_FALSE(contains(source, "  *PS_R((frame[0] + 16u))"));
+  expectMatchesVm(module, "field_copy_run", 13);
+}
+
+// A run ends where the two sides stop growing by the same step: the copy that breaks it stays a statement.
+TEST_CASE("optexe keeps a field copy that breaks the step as a statement") {
+  const primec::IrModule module =
+      optimizer_test::moduleOf(fieldCopyProgram({8, 16, 24}, {8, 16, 16}, 9));
+  const std::string source = emitted(module);
+  CHECK(contains(source, "  PS_COPY_FIELDS(frame[0], frame[1], 8u, 8u, 8u, 2u);\n"));
+  CHECK(contains(source, "  *PS_R((frame[0] + 24u)) = *PS_R((frame[1] + 16u));\n"));
+  expectMatchesVm(module, "field_copy_step_break", 12);
+}
+
 // A label is written only for a block that a jump names: the entry block and the block after a branch are reached by
 // falling through, so the C++ compiler has no label to carry for them.
 TEST_CASE("optexe writes only the labels that a jump names") {
