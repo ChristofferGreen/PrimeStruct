@@ -22,7 +22,7 @@ namespace writes {
   }
 
   // What a writer's copies share besides the queue: the writes queued and not yet written, oldest first, and the
-  // paths whose last finished write failed. Public only because a channel's element must be (TODO-7112).
+  // paths whose last finished write failed.
   [public struct]
   WriteRecord() {
     [vector<FileWrite> mut] unwritten{vector<FileWrite>{}}
@@ -85,8 +85,8 @@ namespace writes {
   }
 
   // The channel that holds a writer's one `WriteRecord`. A task takes the record out (`take_record`), so another one
-  // waits, and sends it back when done: a lock made of the channel, as a `Mutex` field cannot be a field of a struct
-  // in a namespace yet (TODO-7114).
+  // waits, and sends it back when done: a lock made of the channel. A `Mutex` would take `lock` into the effects of
+  // `write`, `unwritten` and `failed`, which their callers then have to declare (TODO-7151).
   [Channel<WriteRecord> effects(heap_alloc, channel)]
   new_write_record() {
     [Channel<WriteRecord>] slot{Channel<WriteRecord>{[capacity] 1}}

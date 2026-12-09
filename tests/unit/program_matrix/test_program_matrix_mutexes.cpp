@@ -542,6 +542,47 @@ main() {
   runMutexProgram(program);
 }
 
+// A struct of a namespace can hold a `Mutex` of a struct of that namespace that has a `vector` field.
+TEST_CASE("a struct in a namespace holds a Mutex of a namespaced struct") {
+  program_matrix::ProgramCase program;
+  program.name = "mutex_namespace_field";
+  program.source = R"(
+import /std/sync/*
+import /std/collections/*
+
+namespace zed {
+  [public struct]
+  Tally() {
+    [vector<i64> mut] seen{vector<i64>{}}
+  }
+
+  [public struct]
+  Counter() {
+    [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}}
+
+    [effects(lock, heap_alloc)]
+    add([i64] value) {
+      this.tally.locked([value]([Reference<Tally>] state) { state.seen.push(value) })
+    }
+  }
+}
+
+import /zed/*
+
+[int effects(lock, heap_alloc, io_out)]
+main() {
+  [Counter] counter{Counter{}}
+  counter.add(5)
+  counter.add(6)
+  print_line(counter.tally.locked([]([Reference<Tally>] state) { return(state.seen.count()) }))
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "2\n";
+  runMutexProgram(program);
+}
+
 TEST_CASE("the browser Wasm profile rejects a program with a mutex by name") {
   if (program_matrix::corpusOnly()) {
     return; // not a concurrent program run (TODO-5900)

@@ -180,7 +180,7 @@ of sync with them.
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7111 | StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now | ready | hsk1-tutor |
 | TODO-7146 | The hsk1_tutor `i64` and `f64` literal suffixes are removed | ready | hsk1-tutor |
-| TODO-7114 | A struct in a namespace cannot have a `Mutex` field | ready | sync-templates |
+| TODO-7151 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | ready | sync-templates |
 | TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | ready | dev-ide-5 |
 | TODO-7124 | The outline carries a purity level per definition | blocked | dev-ide-6 |
 | TODO-7125 | The purity lens colors boxes and names the definition responsible | blocked | dev-ide-6 |
@@ -1389,15 +1389,15 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: literal suffixes in examples/apps/hsk1_tutor only.
   - repro: `rg -c "[0-9]i64|[0-9]f64" examples/apps/hsk1_tutor`.
 
-- [~] TODO-7114: A struct in a namespace cannot have a `Mutex` field
+- [ ] TODO-7151: `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel`
   - owner: ai
-  - claimed_by: lang-b (worktree-agent-a0c33b914e0694284), 2026-12-09
   - status: ready
   - created_at: 2026-12-09
-  - phase: Shared state (found by lang-b, 2026-12-09)
+  - phase: Shared state (split from TODO-7114 by lang-b)
   - parallel_track: sync-templates
-  - scope: `namespace zed { [public struct] Counter() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} ... } }` with `Tally` public in the same namespace fails at lowering with `internal error: no struct layout for the construction-only field Mutex<Tally>::initial [PSC2001]` on the VM and on optexe, also when the field's initializer calls a function that returns the `Mutex`; the same struct at the top level works. `/std/http/writes` (`FileWriter`) therefore guards its shared record with a one-slot `Channel` instead of a `Mutex`; switch it back once this is fixed.
+  - scope: a `Mutex` field of a namespaced struct now works. `FileWriter` in stdlib/std/http/writes.prime can hold `Mutex<WriteRecord>` instead of the one-slot `Channel<WriteRecord>` (`new_write_record`, `take_record`, `note_write`). `locked` has the `lock` effect, so `write`, `unwritten` and `failed` gain `lock` and every caller must declare it: `hsk_app`/`main` in examples/apps/hsk1_tutor (not in the language worker's scope, so the hsk1-tutor worker adds `lock`); tests/fixtures/http/file_writes.prime already declares it.
   - acceptance:
-    - the repro compiles and runs on the VM and optexe, with a test; `FileWriter` holds a `Mutex<WriteRecord>` and tests/fixtures/http/file_writes.prime still passes
-  - stop_rule: struct layouts of `Mutex` (and `RwLock`, `Atomic`) fields of namespaced structs, and the `FileWriter` record.
-  - repro: `import /std/sync/*` `import /std/collections/*` `namespace zed { [public struct] Tally() { [vector<i64> mut] seen{vector<i64>{}} } [public struct] Counter() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} } }` `import /zed/*` `[int effects(lock, heap_alloc, io_out)] main() { [Counter] counter{Counter{}} return(0) }`; `primec --emit=vm`.
+    - `FileWriter` holds a `Mutex<WriteRecord>`; tests/fixtures/http/file_writes.prime and the hsk1_tutor build still pass
+  - stop_rule: the `FileWriter` record and the effects of its callers.
+  - repro: `rg -n "Channel<WriteRecord>" stdlib/std/http/writes.prime`.
+

@@ -230,6 +230,19 @@ struct UnstoredFieldEmitter {
     }
     StructSlotLayoutInfo layout;
     if (!resolveStructSlotLayout(structPath, layout) || layout.totalSlots <= 0) {
+      // The field's type is written as the instantiating module spells it (`Tally`, brought in by an import);
+      // from the template's namespace that name resolves to nothing, but the argument knows its struct.
+      const std::string argumentPath = inferStructExprPath(arg, argLocals);
+      layout = StructSlotLayoutInfo{};
+      if (argumentPath.empty() || argumentPath == structPath ||
+          !resolveStructSlotLayout(argumentPath, layout) || layout.totalSlots <= 0) {
+        layout = StructSlotLayoutInfo{};
+      } else {
+        structPath = argumentPath;
+        fieldInfo.structTypeName = argumentPath;
+      }
+    }
+    if (layout.totalSlots <= 0) {
       error = "internal error: no struct layout for the construction-only field " + calleePath +
               "::" + param.name();
       return false;
