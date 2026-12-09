@@ -547,8 +547,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: gutter and click event; no conditional breakpoints.
 
-- [ ] TODO-7193: The headless script run guard is a 20 s wall clock, which a loaded machine passes with seconds of compile CPU
+- [~] TODO-7193: The headless script run guard is a 20 s wall clock, which a loaded machine passes with seconds of compile CPU
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-abef6188a264caf37), 2026-12-09
   - status: ready
   - created_at: 2026-12-09
   - phase: Native UI headless backend (found by the lang-b gate of TODO-5987)
