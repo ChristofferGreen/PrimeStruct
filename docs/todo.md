@@ -119,7 +119,6 @@ of sync with them.
 | TODO-6389 | Each document window draws its own copy of the box view | ready | dev-box-view |
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
-| TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-7180 | Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project | ready | dev-vm-inspector |
 | TODO-7181 | A click in the editor's gutter toggles a breakpoint of the inspected project | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
