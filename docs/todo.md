@@ -1117,9 +1117,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: struct layouts of `Mutex` (and `RwLock`, `Atomic`) fields of namespaced structs, and the `FileWriter` record.
   - repro: `import /std/sync/*` `import /std/collections/*` `namespace zed { [public struct] Tally() { [vector<i64> mut] seen{vector<i64>{}} } [public struct] Counter() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} } }` `import /zed/*` `[int effects(lock, heap_alloc, io_out)] main() { [Counter] counter{Counter{}} return(0) }`; `primec --emit=vm`.
 
-- [ ] TODO-7115: A plain literal beside an `i64` or `f64` operand does not take its type
+- [~] TODO-7115: A plain literal beside an `i64` or `f64` operand does not take its type
   - owner: ai
-  - status: ready
+  - status: in_progress
+  - claimed_by: lang-b (worktree-agent-a061a6e90e09746fa), 2026-12-09
   - created_at: 2026-12-09
   - phase: Numeric literals (found by lang-b, 2026-12-09, rewriting the HSK 1 tutor in the surface style)
   - parallel_track: numeric-literals
