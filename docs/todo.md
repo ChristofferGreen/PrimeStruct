@@ -301,9 +301,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this rule only.
   - repro: `[i32 effects(heap_alloc)] main() { [vector<i32>] v{1, 2} return(count(v)) }` with `import /std/collections/*` is not reported although `v.count()` lowers identically.
 
-- [ ] TODO-7133: The outline counts raisable constructs and the level lens colors boxes by them
+- [~] TODO-7133: The outline counts raisable constructs and the level lens colors boxes by them
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a1e95b2255b464cec), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
   - parallel_track: dev-ide-9
