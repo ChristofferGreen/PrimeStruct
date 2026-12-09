@@ -553,9 +553,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
 
-- [ ] TODO-6340: The VM inspector v1 is part of development mode
+- [~] TODO-6340: The VM inspector v1 is part of development mode
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a12176d76b69683b0), 2026-12-09
   - created_at: 2026-12-01
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12, slice 3)
   - parallel_track: dev-vm-inspector
