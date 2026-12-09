@@ -1095,8 +1095,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: survey first; do not refactor before the table exists.
   - notes: deferred: needs the survey. Do not run alongside TODO-5960.
 
-- [ ] TODO-5987: The lowerer's include-only fragments become components
+- [~] TODO-5987: The lowerer's include-only fragments become components
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-a0c33b914e0694284), 2026-12-09
   - status: ready
   - created_at: 2026-11-13
   - phase: Code reuse (docs/CodeReusePlan.md, section 6; proposed by TODO-5968)
