@@ -1434,8 +1434,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: type lookup of a template argument that names a private struct of the instantiating module.
   - repro: `import /std/sync/*` `namespace zed { [struct] Tally() { [i64 mut] total{0} } [public i64 effects(lock, heap_alloc)] count_once() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} return(tally.locked([]([Reference<Tally>] state) { return(state.total) })) } }` `import /zed/*` and a `main` that prints `count_once()`; `primec --emit=vm`.
 
-- [ ] TODO-7113: Closures passed to `locked` on a `Mutex` field are mistaken for each other
+- [~] TODO-7113: Closures passed to `locked` on a `Mutex` field are mistaken for each other
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-a0c33b914e0694284), 2026-12-09
   - status: ready
   - created_at: 2026-12-09
   - phase: Shared state (found by lang-b, 2026-12-09)
