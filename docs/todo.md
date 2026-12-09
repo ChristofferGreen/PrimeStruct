@@ -276,7 +276,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the change lens against the last commit; no history picker.
 
-- [ ] TODO-7129: `--dump-stage` can be limited to one definition path
+- [~] TODO-7129: `--dump-stage` can be limited to one definition path
+  - claimed_by: lang-a (worktree-agent-a2e8d122b10645e49), 2026-12-09
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7128
