@@ -6,7 +6,7 @@ target_link_libraries(primec_build_function_steps_lib PUBLIC primec_embed_lib pr
 primestructEnableWarnings(primec_build_function_steps_lib)
 
 add_executable(primec main.cpp)
-target_link_libraries(primec PRIVATE primec_backend_registry_lib primec_ir_lib primec_build_function_steps_lib)
+target_link_libraries(primec PRIVATE primec_backend_registry_lib primec_ir_lib primec_runtime_lib primec_build_function_steps_lib)
 if(PRIMESTRUCT_MIMALLOC_LINKED)
   target_link_libraries(primec PRIVATE mimalloc)
 endif()

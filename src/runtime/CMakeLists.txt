@@ -23,6 +23,7 @@ set(PRIMESTRUCT_RUNTIME_SOURCES
   VmHeapOwners.cpp
   VmDebugDap.cpp
   VmDebugDapProtocol.cpp
+  VmTestRunner.cpp
 )
 
 add_library(primec_runtime_lib ${PRIMESTRUCT_RUNTIME_SOURCES})

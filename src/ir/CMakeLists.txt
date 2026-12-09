@@ -38,6 +38,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLint.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLintCommand.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/TestCommand.cpp
+  ${CMAKE_SOURCE_DIR}/src/pipeline/TestCoverage.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLintExemptions.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLintOperators.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/RaiseLintRender.cpp

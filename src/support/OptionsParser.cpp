@@ -621,7 +621,7 @@ bool applyPrimecOutputDefaults(Options &out) {
   if (out.emitKind.empty()) {
     out.emitKind = "native";
   }
-  if (out.outputPath.empty()) {
+  if (out.outputPath.empty() && !out.runTests) {
     std::filesystem::path inputPath(out.inputPath);
     std::string stem = inputPath.stem().string();
     if (stem.empty()) {
@@ -644,7 +644,8 @@ bool applyPrimecOutputDefaults(Options &out) {
       out.outputPath = stem;
     }
   }
-  return !out.emitKind.empty() && !out.outputPath.empty();
+  // `--test` writes nothing unless `-o` names the coverage document.
+  return !out.emitKind.empty() && (!out.outputPath.empty() || out.runTests);
 }
 
 // Plain runs and executables are optimized unless the user chose a level:
@@ -697,6 +698,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.emitKind = emitKind;
     } else if (arg == "--emit-diagnostics") {
       out.emitDiagnostics = true;
+    } else if (isPrimecMode && arg == "--emit-coverage") {
+      out.emitCoverage = true;
     } else if (isPrimecMode && arg == "--test") {
       out.runTests = true;
     } else if (isPrimecMode && arg == "--lint=raise") {

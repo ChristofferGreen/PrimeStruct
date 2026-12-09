@@ -654,3 +654,11 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
 compiled, 129 `PSL0001` literal-suffix, 30 `PSL0002` operator-call and 2 `PSL0003` index-call findings; no `PSL0004`
 (none of those examples writes a statement-position `if(...)` call). Every finding is one that the lint compiled and
 compared before reporting.
+
+## 2026-12-09: instruction hit counts (TODO-7135)
+
+`primec --test --emit-coverage` counts through the debug session's `beforeInstruction` hook (`src/runtime/VmTestRunner.cpp`).
+No code of the plain step path changed: `VmDebugSession` already tested `hooks_.beforeInstruction` before this change and a
+plain `Vm::execute` (what `--test` without coverage and every other run take) does not use the session, so the per-step
+cost of a run that does not ask is the one of TODO-6338 unchanged; no new timing was taken. A test of the cost of the
+hook itself was not measured. Limitation: an unreached definition is not lowered, so `total` is `null` for it.

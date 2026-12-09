@@ -44,6 +44,8 @@ struct Options {
   bool lintRaise = false;
   // `--test`: run the `[test]` definitions of the program on the VM instead of its entry point.
   bool runTests = false;
+  // `--emit-coverage` (with `--test`): write the per-definition instruction hit counts of the test run.
+  bool emitCoverage = false;
   bool debugJson = false;
   bool debugDap = false;
   // --debug-json-state: a `state` member on each stop event, the typed state snapshot of VmStateSnapshot.h.

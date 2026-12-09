@@ -10,6 +10,7 @@
 #include "primec/pipeline/LibraryBuild.h"
 #include "primec/pipeline/RaiseLintCommand.h"
 #include "primec/pipeline/TestCommand.h"
+#include "primec/runtime/VmTestRunner.h"
 #include "primec/support/Diagnostics.h"
 #include "primec/support/EmitKind.h"
 #include "primec/backend/IrBackends.h"
@@ -583,7 +584,14 @@ int main(int argc, char **argv) {
       std::cerr << "primec --test: the VM backend is not available\n";
       return 2;
     }
-    return primec::runTestCommand(options, *vmBackend, std::cout, std::cerr);
+    return primec::runTestCommand(
+        options,
+        *vmBackend,
+        [](const primec::IrModule &module, bool collectCoverage) {
+          return primec::runVmTest(module, collectCoverage);
+        },
+        std::cout,
+        std::cerr);
   }
 
   // The compiled script of `primec build --dry-run` is cached in the project (include/primec/pipeline/BuildScriptCache.h):

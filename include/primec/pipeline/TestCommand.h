@@ -8,14 +8,21 @@
 // without tests says so and exits 0; the exit status is 1 when a test failed and 2 when the program does not compile.
 
 #include "primec/backend/IrBackends.h"
+#include "primec/runtime/VmTestRunner.h"
 #include "primec/support/Options.h"
 
+#include <functional>
 #include <ostream>
 
 namespace primec {
 
+// Runs a compiled test module on the VM (`runVmTest`); the command takes it as a parameter so this unit does not link
+// the runtime.
+using TestExecutor = std::function<VmTestRunResult(const IrModule &, bool collectCoverage)>;
+
 int runTestCommand(const Options &options,
                    const IrBackend &vmBackend,
+                   const TestExecutor &execute,
                    std::ostream &out,
                    std::ostream &err);
 

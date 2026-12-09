@@ -792,8 +792,33 @@ fail /fails_require: requirement contract failed on /checked: greater_than(n, 0i
 2 passed, 1 failed
 ```
 
+**Coverage.** `primec --test --emit-coverage [-o coverage.json] <file>` also counts the instructions each test runs and
+writes one JSON document to the `-o` path (to standard output when there is none, and the pass/fail report then goes to
+standard error). The tests run unoptimized and stepped through the VM's debug session (`runVmTest`, the
+`beforeInstruction` hook), so nothing is instrumented and a run without `--emit-coverage` takes the plain VM path with no
+hook. An instruction belongs to the definition whose source span holds the position the module's source map gives it
+(code a definition had inlined still counts for it); across the tests' modules it is known by that position and its
+place among the instructions of the position.
+
+```
+{
+  "coverageVersion": 1,
+  "tests": ["/reaches_first", "/reaches_second"],
+  "definitions": [
+    {"path": "/app/first", "reached": 3, "total": 3, "hits": 3, "tests": ["/reaches_first"]},
+    {"path": "/app/never", "reached": 0, "total": null, "hits": 0, "tests": []}
+  ]
+}
+```
+
+`definitions` lists the non-generic functions and methods of the program's own files except the tests, sorted by path;
+`reached` is the instructions that ran at least once, `total` the instructions the tests' modules hold for it (`null`
+when no test reaches code that holds an instruction of it: an unreached definition is not lowered, so its size is not
+known), `hits` the executions and `tests` the tests that ran an instruction of it. The document is byte-identical across
+runs.
+
 A program without tests prints `no tests` and exits 0. The exit status is 1 when a test failed, 2 when the program does
-not compile (including a malformed `[test]`) and 0 otherwise. No coverage and no outline numbers come from the run yet.
+not compile (including a malformed `[test]`) and 0 otherwise. The outline does not carry coverage yet.
 
 ### Lowering diagnostics
 

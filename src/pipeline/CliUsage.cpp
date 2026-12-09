@@ -53,6 +53,10 @@ void printDiagnosticsSection(std::ostream &err) {
   flagLine(err,
            "--test",
            "Run every [test] definition of the program on the VM and report pass or fail");
+  flagLine(
+      err,
+      "--emit-coverage",
+      "With --test, write the instruction hit counts per definition as JSON (to -o, else stdout)");
   blankLine(err);
 }
 

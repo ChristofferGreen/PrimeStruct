@@ -141,4 +141,74 @@ main() {
   CHECK(countOf(result.out, "\"test\": true") == 1);
 }
 
+TEST_CASE("--emit-coverage counts the instructions each test reaches per definition") {
+  const std::string path = writeSource("tests_coverage/app.prime", R"(namespace app {
+  [i32 effects(none)]
+  first() {
+    return(1)
+  }
+
+  [i32 effects(none)]
+  second([i32] value) {
+    if(value > 5, then() { return(value + 1) }, else() { return(value) })
+  }
+
+  [i32 effects(none)]
+  never() {
+    return(9)
+  }
+}
+
+[test void effects(none)]
+reaches_first() {
+  [i32] unused{/app/first()}
+}
+
+[test void effects(none)]
+reaches_second() {
+  [i32] unused{/app/second(2)}
+}
+
+[i32 effects(none)]
+main() {
+  return(0)
+}
+)");
+  const std::string output = path + ".coverage.json";
+  const RunResult first =
+      runCommand("./primec --test --emit-coverage -o '" + output + "' '" + path + "'");
+  CHECK(first.exitCode == 0);
+  CHECK(first.out == "pass /reaches_first\npass /reaches_second\n2 passed, 0 failed\n");
+  const std::string document = readFile(output);
+  CHECK(has(document, "\"coverageVersion\": 1"));
+  CHECK(has(document, "\"tests\": [\"/reaches_first\", \"/reaches_second\"]"));
+  CHECK(has(document, "{\"path\": \"/app/first\""));
+  CHECK(has(document, "\"tests\": [\"/reaches_first\"]}"));
+  CHECK(has(document, "\"tests\": [\"/reaches_second\"]}"));
+  // `never` is in no test's module: nothing reached, no total. The namespace has no entry of its own.
+  CHECK(has(
+      document,
+      "{\"path\": \"/app/never\", \"reached\": 0, \"total\": null, \"hits\": 0, \"tests\": []}"));
+  CHECK_FALSE(has(document, "{\"path\": \"/app\","));
+  // Byte-identical across runs.
+  const RunResult second =
+      runCommand("./primec --test --emit-coverage -o '" + output + ".2' '" + path + "'");
+  CHECK(second.exitCode == 0);
+  CHECK(readFile(output + ".2") == document);
+}
+
+TEST_CASE("a run without --emit-coverage writes no coverage") {
+  const std::string path = writeSource("tests_no_coverage/app.prime", R"([test void]
+holds() {
+}
+
+[i32 effects(none)]
+main() {
+  return(0)
+}
+)");
+  const RunResult result = runTests(path);
+  CHECK_FALSE(has(result.out, "coverageVersion"));
+}
+
 TEST_SUITE_END();

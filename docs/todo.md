@@ -180,8 +180,7 @@ of sync with them.
 | TODO-7175 | The lowered pane follows the text cursor (a cursor line in `TextView`) | ready | dev-ide-8 |
 | TODO-7186 | The raise lint proves binding types and template arguments that inference gives anyway | ready | dev-ide-9 |
 | TODO-7187 | The raise lint reports a free call that reads as a method call | ready | dev-ide-9 |
-| TODO-7135 | A test run counts instruction hits per definition | ready | dev-ide-10 |
-| TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | blocked | dev-ide-10 |
+| TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | ready | dev-ide-10 |
 | TODO-7137 | `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time | ready | dev-ide-11 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
@@ -294,24 +293,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this rule only.
   - repro: `[i32 effects(heap_alloc)] main() { [vector<i32>] v{1, 2} return(count(v)) }` with `import /std/collections/*` is not reported although `v.count()` lowers identically.
 
-- [~] TODO-7135: A test run counts instruction hits per definition
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a1e95b2255b464cec), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)
-  - parallel_track: dev-ide-10
-  - scope: Section 5.2: measure instruction hit counts from the VM's per-instruction debug hooks (`VmDebugSession`) while `primec --test` runs, mapped to definitions through the source map, with no instrumentation pass and no cost for a run that does not ask. `primec --test --emit-coverage <file>` writes one deterministic JSON document with a `coverageVersion`: per definition the instructions reached and total, and the tests that reach it (a list, because a test can execute code without asserting anything about it). Specify it in docs/spec/integration-and-tooling.md. Measure the plain step's cost with the hook uninstalled and record it in docs/todo_log.md (it must not slow down; compare the per-step numbers of TODO-6338).
-  - acceptance:
-    - tests: a fixture with two tests that reach different definitions lists them; an unreached definition reports 0; the JSON is byte-identical across runs; a run without `--emit-coverage` installs no hook
-    - the numbers of the plain step before and after are in docs/todo_log.md
-    - full release gate green
-  - stop_rule: the coverage document; no outline merge, no lens.
-
 - [ ] TODO-7136: The outline merges coverage and the coverage lens shows the tests that reach a box
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7135
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)
   - parallel_track: dev-ide-10

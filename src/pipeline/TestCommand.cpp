@@ -1,15 +1,18 @@
 #include "primec/pipeline/TestCommand.h"
 
+#include "../semantics/SemanticsHelpers.h"
 #include "../semantics/TestTransform.h"
 #include "primec/frontend/ExpandedSource.h"
 #include "primec/ir/IrPreparation.h"
 #include "primec/pipeline/CliDriver.h"
 #include "primec/pipeline/CompilePipeline.h"
 #include "primec/support/SourceLocationMapper.h"
+#include "TestCoverage.h"
 
 #include <algorithm>
 #include <string>
 #include <cstdio>
+#include <fstream>
 #include <variant>
 #include <vector>
 
@@ -20,24 +23,55 @@
 namespace primec {
 namespace {
 
-// The paths of the `[test]` definitions in the program's own files, sorted.
-std::vector<std::string> ownTestPaths(const CompilePipelineOutput &output) {
+constexpr const char *LambdaPathMarker = "__lambda";
+
+struct OwnDefinitions {
+  // The `[test]` definitions and the other functions of the program's own files, each sorted by path.
+  std::vector<std::string> tests;
+  std::vector<CoverageDefinition> functions;
+};
+
+OwnDefinitions ownDefinitionPaths(const CompilePipelineOutput &output) {
   const SourceLocationMapper mapper(output.expandedSource);
-  std::vector<std::string> paths;
+  OwnDefinitions own;
   for (const Definition &definition : output.program.definitions) {
-    if (!semantics::isDeclaredTest(definition) || definition.sourceLine <= 0) {
+    if (definition.sourceLine <= 0 ||
+        definition.fullPath.find(LambdaPathMarker) != std::string::npos) {
       continue;
     }
     const std::optional<SourceUnitLocation> location =
         mapper.mapExpandedSourceLocation(definition.sourceLine, definition.sourceColumn);
-    if (location.has_value() && (location->unitKind == SourceUnitKind::Primary ||
-                                 location->unitKind == SourceUnitKind::Import)) {
-      paths.push_back(definition.fullPath);
+    if (!location.has_value() || (location->unitKind != SourceUnitKind::Primary &&
+                                  location->unitKind != SourceUnitKind::Import)) {
+      continue;
+    }
+    if (semantics::isDeclaredTest(definition)) {
+      own.tests.push_back(definition.fullPath);
+    } else if (!semantics::isStructLikeDefinition(definition) && definition.templateArgs.empty() &&
+               std::none_of(
+                   definition.transforms.begin(),
+                   definition.transforms.end(),
+                   [](const Transform &transform) { return transform.name == "namespace"; })) {
+      CoverageDefinition span;
+      span.path = definition.fullPath;
+      span.file = location->file;
+      span.line = location->line;
+      span.column = location->column;
+      const std::optional<SourceUnitLocation> end =
+          mapper.mapExpandedSourceLocation(definition.sourceEndLine, definition.sourceEndColumn);
+      if (end.has_value() && end->file == location->file) {
+        span.endLine = end->line;
+        span.endColumn = end->column;
+      } else {
+        span.endLine = location->line;
+        span.endColumn = location->column;
+      }
+      own.functions.push_back(std::move(span));
     }
   }
-  std::sort(paths.begin(), paths.end());
-  paths.erase(std::unique(paths.begin(), paths.end()), paths.end());
-  return paths;
+  std::sort(own.tests.begin(), own.tests.end());
+  own.tests.erase(std::unique(own.tests.begin(), own.tests.end()), own.tests.end());
+  return own;
 }
 
 // What a test wrote to standard error while it ran: a fault of the VM (a failed `require`, an index out of range)
@@ -96,9 +130,13 @@ struct TestOutcome {
   std::string reason;
 };
 
-// Compiles the program with `path` as the entry point and runs it on the VM.
-TestOutcome
-runOneTest(const Options &options, const IrBackend &vmBackend, const std::string &path) {
+// Compiles the program with `path` as the entry point and runs it with `execute`; `coverage` receives the hits when it
+// is set.
+TestOutcome runOneTest(const Options &options,
+                       const IrBackend &vmBackend,
+                       const TestExecutor &execute,
+                       const std::string &path,
+                       TestCoverage *coverage) {
   Options testOptions = options;
   testOptions.runTests = false;
   testOptions.emitKind = "vm";
@@ -106,6 +144,11 @@ runOneTest(const Options &options, const IrBackend &vmBackend, const std::string
   testOptions.dumpStage.clear();
   testOptions.dumpDefinition.clear();
   testOptions.skipSemanticProductForNonConsumingPath = false;
+  if (coverage != nullptr) {
+    // Optimization folds and inlines definitions away, and what is gone cannot be counted.
+    testOptions.optimization.level = 0;
+    testOptions.optimization.levelSpecified = true;
+  }
   TestOutcome outcome;
 
   CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;
@@ -128,21 +171,18 @@ runOneTest(const Options &options, const IrBackend &vmBackend, const std::string
     outcome.reason = describeIrPreparationFailure(preparationFailure, vmBackend).message;
     return outcome;
   }
-  IrBackendEmitOptions emitOptions;
-  emitOptions.inputPath = testOptions.inputPath;
-  emitOptions.vmScheduleSeed = testOptions.vmScheduleSeed;
-  emitOptions.vmThreads = testOptions.vmThreads;
-  IrBackendEmitResult result;
-  std::string runError;
   StderrCapture capture;
-  const bool emitted = vmBackend.emit(ir, emitOptions, result, runError);
+  const VmTestRunResult run = execute(ir, coverage != nullptr);
   const std::string faultText = capture.finish();
-  if (!emitted) {
-    outcome.reason = runError.empty() ? "the test stopped" : runError;
+  if (coverage != nullptr) {
+    coverage->addRun(path, ir, run);
+  }
+  if (!run.completed) {
+    outcome.reason = run.error.empty() ? "the test stopped" : run.error;
     return outcome;
   }
-  if (result.exitCode != 0) {
-    outcome.reason = faultText.empty() ? "returned " + std::to_string(result.exitCode) : faultText;
+  if (run.exitCode != 0) {
+    outcome.reason = faultText.empty() ? "returned " + std::to_string(run.exitCode) : faultText;
     return outcome;
   }
   outcome.passed = true;
@@ -153,6 +193,7 @@ runOneTest(const Options &options, const IrBackend &vmBackend, const std::string
 
 int runTestCommand(const Options &options,
                    const IrBackend &vmBackend,
+                   const TestExecutor &execute,
                    std::ostream &out,
                    std::ostream &err) {
   Options moduleOptions = options;
@@ -168,24 +209,46 @@ int runTestCommand(const Options &options,
   if (const auto *failure = std::get_if<CompilePipelineFailureResult>(&base)) {
     return emitCliFailure(err, options, describeCompilePipelineFailure(*failure));
   }
-  const std::vector<std::string> paths =
-      ownTestPaths(std::get<CompilePipelineSuccessResult>(base).output);
-  if (paths.empty()) {
-    out << "no tests\n";
+  const OwnDefinitions own =
+      ownDefinitionPaths(std::get<CompilePipelineSuccessResult>(base).output);
+  const std::vector<std::string> &paths = own.tests;
+  // With coverage and no output path the document is the output and the report goes to the error stream.
+  std::ostream &report = options.emitCoverage && options.outputPath.empty() ? err : out;
+  if (paths.empty() && !options.emitCoverage) {
+    report << "no tests\n";
     return 0;
   }
+  TestCoverage coverage(own.functions);
   size_t failed = 0;
   for (const std::string &path : paths) {
-    const TestOutcome outcome = runOneTest(options, vmBackend, path);
+    const TestOutcome outcome =
+        runOneTest(options, vmBackend, execute, path, options.emitCoverage ? &coverage : nullptr);
     if (outcome.passed) {
-      out << "pass " << path << "\n";
+      report << "pass " << path << "\n";
     } else {
       ++failed;
-      out << "fail " << path << ": " << outcome.reason << "\n";
+      report << "fail " << path << ": " << outcome.reason << "\n";
     }
-    out.flush();
+    report.flush();
   }
-  out << (paths.size() - failed) << " passed, " << failed << " failed\n";
+  if (paths.empty()) {
+    report << "no tests\n";
+  } else {
+    report << (paths.size() - failed) << " passed, " << failed << " failed\n";
+  }
+  if (options.emitCoverage) {
+    const std::string document = coverage.toJson(paths);
+    if (options.outputPath.empty()) {
+      out << document;
+    } else {
+      std::ofstream file(options.outputPath, std::ios::binary);
+      file << document;
+      if (!file) {
+        err << "primec --test: cannot write " << options.outputPath << "\n";
+        return 2;
+      }
+    }
+  }
   return failed == 0 ? 0 : 1;
 }
 
