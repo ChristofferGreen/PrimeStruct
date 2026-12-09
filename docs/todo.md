@@ -1393,9 +1393,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [ ] TODO-7110: `pow` of an `f64` and a plain float literal is accepted by semantics and refused by the VM lowerer
+- [~] TODO-7110: `pow` of an `f64` and a plain float literal is accepted by semantics and refused by the VM lowerer
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a061a6e90e09746fa), 2026-12-09
   - created_at: 2026-12-09
   - phase: Numeric literals (found by lang-b, 2026-12-09)
   - parallel_track: numeric-literals
