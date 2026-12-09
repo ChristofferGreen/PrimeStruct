@@ -604,7 +604,6 @@ void applyNoTransformFlags(Options &out, bool noTransforms, bool noTextTransform
 void normalizeEntryPath(Options &out) {
   if (out.entryPath.empty()) {
     out.entryPath = "/main";
-    return;
   }
   if (out.entryPath[0] != '/') {
     out.entryPath = "/" + out.entryPath;
@@ -644,7 +643,6 @@ bool applyPrimecOutputDefaults(Options &out) {
       out.outputPath = stem;
     }
   }
-  // `--test` writes nothing unless `-o` names the coverage document.
   return !out.emitKind.empty() && (!out.outputPath.empty() || out.runTests);
 }
 
@@ -654,11 +652,8 @@ bool applyPrimecOutputDefaults(Options &out) {
 // traces, which need every instruction and local the source produced. The other
 // emit kinds (serialized IR, wasm, GLSL/SPIR-V, C++/exe) stay at -O0.
 void applyOptimizationDefaults(Options &out, bool isPrimecMode) {
-  if (out.optimization.levelSpecified || !out.dumpStage.empty()) {
-    return;
-  }
-  if (out.debugJson || out.debugDap || !out.debugTracePath.empty() ||
-      !out.debugReplayPath.empty()) {
+  if (out.optimization.levelSpecified || !out.dumpStage.empty() || out.debugJson || out.debugDap ||
+      !out.debugTracePath.empty() || !out.debugReplayPath.empty()) {
     return;
   }
   const bool optimizedOutput = !isPrimecMode || out.emitKind == "native" || out.emitKind == "vm" ||
@@ -698,10 +693,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.emitKind = emitKind;
     } else if (arg == "--emit-diagnostics") {
       out.emitDiagnostics = true;
-    } else if (isPrimecMode && arg == "--emit-coverage") {
-      out.emitCoverage = true;
-    } else if (isPrimecMode && arg == "--test") {
-      out.runTests = true;
+    } else if (isPrimecMode && (arg == "--test" || arg == "--emit-coverage")) {
+      (arg == "--test" ? out.runTests : out.emitCoverage) = true;
     } else if (isPrimecMode && arg == "--lint=raise") {
       out.lintRaise = true;
     } else if (!isPrimecMode && arg == "--debug-json") {
