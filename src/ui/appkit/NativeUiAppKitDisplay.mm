@@ -83,6 +83,13 @@ NSColor *plateColor(const std::string &token) {
     return NSColor.systemPurpleColor;
   if (token == "removed")
     return NSColor.systemBrownColor;
+  // The level lens: a box the raise lint finds something in, one that only holds deliberately low-level constructs, the rest.
+  if (token == "raisable")
+    return NSColor.systemYellowColor;
+  if (token == "low_level")
+    return NSColor.systemPurpleColor;
+  if (token == "plain")
+    return NSColor.systemGreenColor;
   // The review marks of a box (a reviewed definition, one changed since its review).
   if (token == "reviewed")
     return NSColor.systemGreenColor;

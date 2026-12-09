@@ -574,7 +574,7 @@ int main(int argc, char **argv) {
   }
   primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
   if (options.lintRaise) {
-    return primec::runRaiseLintCommand(options, std::cerr);
+    return primec::runRaiseLintCommand(options, std::cout, std::cerr);
   }
 
   // The compiled script of `primec build --dry-run` is cached in the project (include/primec/pipeline/BuildScriptCache.h):

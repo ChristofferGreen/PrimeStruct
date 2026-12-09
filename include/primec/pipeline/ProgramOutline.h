@@ -7,6 +7,7 @@
 #include "primec/ast/Ast.h"
 #include "primec/frontend/ExpandedSource.h"
 #include "primec/frontend/SemanticProduct.h"
+#include "primec/pipeline/RaiseLint.h"
 
 #include <string>
 #include <vector>
@@ -16,6 +17,14 @@ namespace primec {
 // The version written as `outlineVersion`. It changes when a field is removed, renamed or reinterpreted; a field added
 // at the end of an object does not change it.
 inline constexpr int ProgramOutlineVersion = 1;
+
+// The raise lint's result over a program (`primec --emit=outline --lint=raise`): its findings and the text of the files
+// they were found in. With it the outline counts, per definition, the raisable and the low-level constructs and lists the
+// findings (docs/spec/integration-and-tooling.md, Program Outline).
+struct ProgramOutlineLint {
+  std::vector<RaiseFinding> findings;
+  std::vector<RaiseLintFile> files;
+};
 
 struct ProgramOutlineOptions {
   // The entry point of the program: recorded as `entry`.
@@ -29,6 +38,8 @@ struct ProgramOutlineOptions {
   // Lists every stdlib definition of the program. Without it only the stdlib definitions that the program's own
   // definitions reach (through calls, directly or not) are listed.
   bool includeStdlib = false;
+  // The lint result to count and list; null writes an outline without the counts. It outlives the call.
+  const ProgramOutlineLint *lint = nullptr;
 };
 
 // Writes the outline of `program` (validated, with `Program::inferredEffects` filled) to `json`, ending in a newline.

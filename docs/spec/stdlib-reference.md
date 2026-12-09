@@ -2303,7 +2303,8 @@ and `method` (a definition's box, by its kind), `title`, `text` and `muted` (tex
 `public`, `private` (the visibility mark), `network`, `files`, `state` (effect badges) and `error`. The structure lens adds
 the state tokens `ok`, `large`, `duplicate` and `dead`, and the purity lens the level tokens `pure`, `allocates`,
 `mutates_arguments`, `mutates_global` and `touches_world`, and the change lens the class tokens `unchanged`, `reinstantiated`,
-`added`, `body_changed`, `signature_changed`, `effects_changed`, `contract_changed` and `removed`. The review notes (below) add `reviewed` and `changed` (badges), `stale` and
+`added`, `body_changed`, `signature_changed`, `effects_changed`, `contract_changed` and `removed`, and the level lens
+the tokens `raisable`, `low_level` and `plain`. The review notes (below) add `reviewed` and `changed` (badges), `stale` and
 `missing` (summary texts).
 
 Lenses (docs/AiWorkflowPlan.md section 5): one lens is active at a time, and it decides what colors the boxes of the
@@ -2327,7 +2328,13 @@ as the color token, and a namespace by its own level, which is the worst beneath
 `, made by <path>` with the `purityCause` when that is another definition (the level alone when the box is the one
 responsible or is pure), so a red namespace leads to the function that makes it red. The report of an entered box has a
 `purity <level>` row and, when another definition is responsible, a link row to it. The sizes are those of the `effects`
-lens. `change` colors each definition's box by its class in a comparison with a base outline
+lens. `level` needs an outline made with `--lint=raise` (docs/spec/integration-and-tooling.md, Program Outline, Level; a
+plain outline gives one `error` text, `no lint counts`) and colors each definition's box `raisable` when its `raisable`
+count is above 0, else `low_level` when its `lowLevel` count is, else `plain`; the tooltip is `<path>: <n> raisable, <m>
+low-level` followed by `, first in <path>` when the first definition (in path order) whose own text holds the construct is another
+one. The report of an entered box (and of the program) has a `level <n> raisable, <m> low-level` row, a `Fix all` link
+row with the id `fix-all<path>` (just `fix-all` for the program) when something is raisable, and the definitions that hold
+the constructs under `raisable in` and `low-level in`. `change` colors each definition's box by its class in a comparison with a base outline
 (`describe(outline, entered, width, "change", notes, changesText)`, where `changesText` is the text `changes` makes, below):
 the class is the color token, the tooltip is `<path>: <class>` (a namespace adds ` (<child>)`, the child that makes its class),
 and the report of an entered box has a `change <class>` row and, for a namespace, a link row to that child. A definition the
@@ -2382,6 +2389,19 @@ description with the view box and one `error` text, so a renderer has one thing 
 outline's `instances`; 0 for a definition that is no template, an unknown path or a text that is not an outline). The
 editor's lowered pane uses it to list the instances `--dump-instance` can select
 (docs/spec/integration-and-tooling.md, Dump one definition).
+
+### Outline fixes (`/std/outline`)
+
+`fix_files(outlineText, box) -> vector<String>` names the files (as the outline's `source.file`) that have raise-lint findings
+inside `box` (a definition path; empty for the program), from an outline made with `--lint=raise`; empty for any other text.
+`fix_edit(outlineText, box, file, source) -> RangeEdit` makes, from the text `source` of that file, the one replacement that
+applies every finding inside `box` in it: `ok`, the range (`startLine`, `startColumn`, `endLine`, `endColumn`, from 1, columns
+in bytes, the end exclusive), the new `text` of the range, the `count` applied and the `skipped` ones that overlapped the one
+before. It is not `ok` (nothing is to be applied) when the text at a finding is not the finding's `original` (the file changed
+since the lint) or the file has no finding inside the box. `TextView.replaceRange(startLine, startColumn, endLine,
+endColumn, text)` (`ps_ui_text_view_replace_range`) applies such a range as one undoable change that marks the view modified.
+The editor's `Fix all` refuses when a tab that holds one of the files has unsaved edits, applies one replacement per file,
+saves it and builds the outline again.
 
 ### Outline changes (`/std/outline`)
 

@@ -662,6 +662,10 @@ ps_ui_text_view_set_first_line([u64] view, [i32] line) {
 }
 
 [host return<bool>]
+ps_ui_text_view_replace_range([u64] view, [i32] startLine, [i32] startColumn, [i32] endLine, [i32] endColumn, [/std/text/String] text) {
+}
+
+[host return<bool>]
 ps_ui_path_is_folder([/std/text/String] path) {
 }
 
@@ -1170,6 +1174,15 @@ TextView() {
   [public return<bool> effects(none)]
   setFirstLine([i32] line) {
     return(ps_ui_text_view_set_first_line(this.handle, line))
+  }
+
+  // Replaces the text between two positions with `text` as one undoable edit that counts as the user's change (the view
+  // is modified): lines and columns count from 1, a column in UTF-8 bytes, the end is exclusive. A line past the last is
+  // the end of the text, a column past the end of its line the end of the line. False, with the text unchanged, for a
+  // position below 1 or inside a code point or a range that ends before it starts.
+  [public return<bool> effects(none)]
+  replaceRange([i32] startLine, [i32] startColumn, [i32] endLine, [i32] endColumn, [/std/text/String] text) {
+    return(ps_ui_text_view_replace_range(this.handle, startLine, startColumn, endLine, endColumn, text))
   }
 
   // True when the file at `path` is no longer what this view last read from it (loadFile) or wrote to it (saveFile):

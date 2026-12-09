@@ -180,8 +180,7 @@ of sync with them.
 | TODO-7175 | The lowered pane follows the text cursor (a cursor line in `TextView`) | ready | dev-ide-8 |
 | TODO-7186 | The raise lint proves binding types and template arguments that inference gives anyway | ready | dev-ide-9 |
 | TODO-7187 | The raise lint reports a free call that reads as a method call | ready | dev-ide-9 |
-| TODO-7133 | The outline counts raisable constructs and the level lens colors boxes by them | ready | dev-ide-9 |
-| TODO-7134 | `[test]` marks a definition as a test and `primec --test` runs the tests on the VM | blocked | dev-ide-10 |
+| TODO-7134 | `[test]` marks a definition as a test and `primec --test` runs the tests on the VM | ready | dev-ide-10 |
 | TODO-7135 | A test run counts instruction hits per definition | blocked | dev-ide-10 |
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | blocked | dev-ide-10 |
 | TODO-7137 | `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time | ready | dev-ide-11 |
@@ -296,24 +295,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this rule only.
   - repro: `[i32 effects(heap_alloc)] main() { [vector<i32>] v{1, 2} return(count(v)) }` with `import /std/collections/*` is not reported although `v.count()` lowers identically.
 
-- [~] TODO-7133: The outline counts raisable constructs and the level lens colors boxes by them
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a1e95b2255b464cec), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
-  - parallel_track: dev-ide-9
-  - scope: Section 5.4: add `raisable` (count of raise-lint findings) and `low_level` (explicit canonical calls, `Pointer`, `unsafe` and hand-written template arguments that the lint does not call raisable but that deserve careful reading) to each outline definition, a namespace summing its children (section 3). The level lens on the selector of TODO-7121 colors by them with a tooltip naming the definition responsible. A `Fix all` action in the header report of an entered box applies the lint's replacements to that box's files through the editor's own edit path (undo works; a file with unsaved edits is refused), then the outline rebuilds. The lint runs only when the lens is chosen or `--lint=raise` is given, so a normal outline costs nothing more. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
-  - acceptance:
-    - outline and display snapshots with the counts; headless test: Fix all rewrites a fixture file as one undo step, refuses a tab with unsaved edits, and the next outline reports zero
-    - the lens and Fix all in a real window are checked by a person
-    - full release gate green
-  - stop_rule: the counts, the lens and the fix-all action; no formatter.
-
 - [~] TODO-7134: `[test]` marks a definition as a test and `primec --test` runs the tests on the VM
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7133
+  - status: ready
   - claimed_by: lang-a (worktree-agent-a1e95b2255b464cec), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)

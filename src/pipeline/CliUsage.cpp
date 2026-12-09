@@ -47,7 +47,9 @@ void printDiagnosticsSection(std::ostream &err) {
   flagLine(err, "--collect-diagnostics", "Collect diagnostics instead of stopping at the first error");
   flagLine(err,
            "--lint=raise",
-           "Warn, with a replacement, about constructs a plainer spelling lowers identically");
+           "Warn, with a replacement, about constructs a plainer spelling lowers identically; with "
+           "--emit=outline "
+           "write the outline with the raisable and low-level counts");
   blankLine(err);
 }
 

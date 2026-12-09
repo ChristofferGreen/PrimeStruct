@@ -1,0 +1,28 @@
+// A program with raisable and low-level constructs, for the level lens (`primec --emit=outline --lint=raise`).
+namespace app {
+  [i32 effects(none)]
+  first() {
+    return(1i32)
+  }
+
+  [i32 effects(none)]
+  second([i32] value) {
+    [i32] bumped{plus(value, 2)}
+    return(bumped + 0i32)
+  }
+
+  [i64 effects(none)]
+  widen([i32] value) {
+    return(convert<i64>(value))
+  }
+
+  [i32 effects(none)]
+  clean([i32] value) {
+    return(value + 2)
+  }
+}
+
+[i32 effects(none)]
+main() {
+  return(/app/clean(/app/first()))
+}

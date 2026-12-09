@@ -5,6 +5,7 @@
 
 #include "primec/ui/NativeUi.h"
 #include "primec/ui/NativeUiHeadless.h"
+#include "primec/ui/TextPosition.h"
 
 #include <algorithm>
 #include <string>
@@ -328,6 +329,45 @@ bool ps_ui_text_view_goto_line(uint64_t view, int32_t line) {
     end = end == std::string::npos ? v->text.size() : end;
     v->selectionStart = start;
     v->selectionEnd = end;
+  }
+  return loggedFlag(call, ok);
+}
+
+bool ps_ui_text_view_replace_range(uint64_t view,
+                                   int32_t startLine,
+                                   int32_t startColumn,
+                                   int32_t endLine,
+                                   int32_t endColumn,
+                                   const char *text) {
+  const std::string replacement = text != nullptr ? text : "";
+  const std::string call = "ps_ui_text_view_replace_range(" + std::to_string(view) + ", " +
+                           std::to_string(startLine) + ", " + std::to_string(startColumn) + ", " +
+                           std::to_string(endLine) + ", " + std::to_string(endColumn) + ", " +
+                           quote(replacement) + ")";
+  TextView *v = usable() ? textView(view) : nullptr;
+  size_t start = 0;
+  size_t end = 0;
+  bool ok = v != nullptr &&
+            primec::ui::textPositionOffset(v->text, startLine, startColumn, start) &&
+            primec::ui::textPositionOffset(v->text, endLine, endColumn, end) && start <= end;
+  if (ok) {
+    v->text.replace(start, end - start, replacement);
+    const auto moved = [&](size_t at) {
+      if (at >= end) {
+        return at - (end - start) + replacement.size();
+      }
+      return at > start ? start : at;
+    };
+    v->selectionStart = moved(v->selectionStart);
+    v->selectionEnd = moved(v->selectionEnd);
+    v->modified = true;
+    v->styles.clear();
+    Action changed;
+    changed.kind = Action::Kind::TextChanged;
+    changed.handle = view;
+    std::lock_guard<std::mutex> lock(progressBridge().mutex);
+    state().actions.push_front(
+        std::move(changed)); // the user's change is reported before later actions
   }
   return loggedFlag(call, ok);
 }

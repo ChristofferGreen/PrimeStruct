@@ -5,6 +5,7 @@
 #include "primec/frontend/SourceOverrides.h"
 #include "primec/pipeline/CliDriver.h"
 #include "primec/pipeline/CompilePipeline.h"
+#include "primec/pipeline/ProgramOutline.h"
 #include "primec/support/Sha256.h"
 
 #include <filesystem>
@@ -70,6 +71,42 @@ std::vector<RaiseLintFile> userFiles(const CompilePipelineOutput &output, const 
   return files;
 }
 
+// `--emit=outline`: the outline of the program with the counts of the lint's findings and low-level constructs.
+int writeLintedOutline(const Options &options,
+                       const CompilePipelineOutput &output,
+                       const std::vector<RaiseLintFile> &files,
+                       const RaiseLintResult &result,
+                       std::ostream &out,
+                       std::ostream &err) {
+  ProgramOutlineLint lint;
+  lint.findings = result.findings;
+  lint.files = files;
+  ProgramOutlineOptions outlineOptions;
+  outlineOptions.entryPath = options.entryPath;
+  outlineOptions.omitEntry = !output.programHasEntry;
+  outlineOptions.baseDirectory =
+      std::filesystem::absolute(options.inputPath).lexically_normal().parent_path().string();
+  outlineOptions.includeStdlib = options.outlineIncludeStdlib;
+  outlineOptions.lint = &lint;
+  std::string json;
+  std::string error;
+  if (!buildProgramOutline(output.program,
+                           output.semanticProgram,
+                           output.expandedSource,
+                           outlineOptions,
+                           json,
+                           error,
+                           &output.parsedDefinitions)) {
+    CliFailure failure;
+    failure.code = DiagnosticCode::EmitError;
+    failure.plainPrefix = "Lint error: ";
+    failure.message = error;
+    return emitCliFailure(err, options, failure);
+  }
+  out << json;
+  return 0;
+}
+
 } // namespace
 
 DiagnosticRecord raiseFindingDiagnostic(const RaiseFinding &finding) {
@@ -91,7 +128,7 @@ DiagnosticRecord raiseFindingDiagnostic(const RaiseFinding &finding) {
   return record;
 }
 
-int runRaiseLintCommand(const Options &options, std::ostream &err) {
+int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream &err) {
   Options compileOptions = options;
   // A module compile: no entry point is needed, and the generic definitions as written are kept for the comparison.
   compileOptions.emitKind = "outline";
@@ -128,6 +165,9 @@ int runRaiseLintCommand(const Options &options, std::ostream &err) {
     failure.plainPrefix = "Lint error: ";
     failure.message = result.error;
     return emitCliFailure(err, options, failure);
+  }
+  if (options.emitKind == "outline") {
+    return writeLintedOutline(options, baseOutput, files, result, out, err);
   }
   std::vector<DiagnosticRecord> diagnostics;
   diagnostics.reserve(result.findings.size());

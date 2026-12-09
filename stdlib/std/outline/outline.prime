@@ -136,6 +136,9 @@ namespace outline {
     [bool mut] reviewing{false}
     // Whether the purity lens is on: then every node has a `tooltip` and a definition's box is colored by its purity level.
     [bool mut] purity{false}
+    // Whether the level lens is on: then every node has a `tooltip` and a definition's box is colored by the raisable and
+    // low-level constructs an outline made with `--lint=raise` counts for it.
+    [bool mut] leveling{false}
     // The change lens (`changes` in changes.prime): the comparison with a base outline, read by `loadChanges`; `changeOf` is
     // the node of the comparison's entry for each definition (-1 for none). Then every node has a `tooltip` and a
     // definition's box is colored by its change class.
@@ -435,7 +438,7 @@ namespace outline {
       this.out.i64Value(convert<i64>(height))
       this.out.key("color")
       this.out.stringValue(color)
-      if(this.structure || this.purity || this.changing) {
+      if(this.structure || this.purity || this.changing || this.leveling) {
         this.out.key("tooltip")
         if(this.tip.empty()) {
           this.out.nullValue()
@@ -568,6 +571,145 @@ namespace outline {
       return(line)
     }
 
+    // ---- the level lens ----
+
+    // Whether the outline carries the lint's counts: an outline made with `--lint=raise` has a `lint` object.
+    [return<bool> effects(none)]
+    hasLevel() {
+      return(this.outline.isObject(this.outline.get(this.outline.root(), "lint")))
+    }
+
+    // The raisable (or low-level) constructs in definition `i` and everything beneath it.
+    [return<i32> effects(none)]
+    countAt([i32] i, [bool] raisable) {
+      if(raisable) {
+        return(convert<i32>(this.outline.asI64Or(this.outline.get(this.nodes[i], "raisable"), 0i64)))
+      }
+      return(convert<i32>(this.outline.asI64Or(this.outline.get(this.nodes[i], "lowLevel"), 0i64)))
+    }
+
+    // The constructs in the text of definition `i` itself, without those of the definitions inside it.
+    [return<i32> effects(none)]
+    ownCount([i32] i, [bool] raisable) {
+      [i32 mut] count{this.countAt(i, raisable)}
+      [i32 mut] child{this.outline.firstChild(this.childrenAt(i))}
+      while(child >= 0i32) {
+        [i32] at{this.indexOf(this.outline.text(child))}
+        if(at >= 0i32) {
+          count = count - this.countAt(at, raisable)
+        }
+        child = this.outline.nextSibling(child)
+      }
+      return(count)
+    }
+
+    // The color token of a box in the level lens: `raisable` when the lint finds something in it, `low_level` when it only
+    // holds deliberately low-level constructs, else `plain`.
+    [return<StringView> effects(none)]
+    levelAt([i32] i) {
+      if(this.countAt(i, true) > 0i32) {
+        return("raisable")
+      }
+      if(this.countAt(i, false) > 0i32) {
+        return("low_level")
+      }
+      return("plain")
+    }
+
+    // Whether the path of definition `j` lies beneath `path`.
+    [return<bool> effects(none)]
+    isBeneath([i32] j, [StringView] path) {
+      [StringView] other{this.pathAt(j)}
+      return(other.count() > path.count() && other.startsWith(path) && other.byteAt(path.count()) == 47u8)
+    }
+
+    // The first definition at or beneath `i`, in path order, whose own text holds the construct that colors the box (a
+    // raisable one when there is one, else a low-level one); -1 when there is none.
+    [return<i32> effects(none)]
+    levelBlame([i32] i) {
+      [bool] raisable{this.countAt(i, true) > 0i32}
+      [StringView] path{this.pathAt(i)}
+      for([i32 mut] j{i}, j < this.nodes.count(), j++) {
+        if((j == i || this.isBeneath(j, path)) && this.ownCount(j, raisable) > 0i32) {
+          return(j)
+        }
+      }
+      return(-1i32)
+    }
+
+    // The tooltip of a box in the level lens: the definition, its counts, and the definition that has the first of them
+    // when that is another one.
+    [String effects(heap_alloc)]
+    levelTip([i32] i) {
+      [String mut] line{String{}}
+      appendView(line, this.pathAt(i))
+      line.append(": ")
+      line.appendI64(convert<i64>(this.countAt(i, true)))
+      line.append(" raisable, ")
+      line.appendI64(convert<i64>(this.countAt(i, false)))
+      line.append(" low-level")
+      [i32] blame{this.levelBlame(i)}
+      if(blame >= 0i32 && blame != i) {
+        line.append(", first in ")
+        appendView(line, this.pathAt(blame))
+      }
+      return(line)
+    }
+
+    // Whether definition `j` is part of the entered box (any definition when the whole program is shown).
+    [return<bool> effects(none)]
+    counted([i32] j) {
+      return(this.entered < 0i32 || this.inside[j] == 1i32)
+    }
+
+    // In the level lens: the counts of the entered box, the `Fix all` action (the box `fix-all<path>` reports a click) when
+    // there is something to fix, and the definitions that hold the constructs, each a link to enter it.
+    [mut effects(heap_alloc)]
+    levelRows([i32] x) {
+      if(!this.leveling) {
+        return()
+      }
+      [i32 mut] raisable{0i32}
+      [i32 mut] lowLevel{0i32}
+      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
+        if(this.counted(j)) {
+          raisable = raisable + this.ownCount(j, true)
+          lowLevel = lowLevel + this.ownCount(j, false)
+        }
+      }
+      [String mut] line{String{}}
+      line.append("level ")
+      line.appendI64(convert<i64>(raisable))
+      line.append(" raisable, ")
+      line.appendI64(convert<i64>(lowLevel))
+      line.append(" low-level")
+      this.reportRow("", 0i32, x, "text", line.view())
+      if(raisable > 0i32) {
+        [String mut] id{String{}}
+        id.append("fix-all")
+        if(this.entered >= 0i32) {
+          appendView(id, this.pathAt(this.entered))
+        }
+        this.reportRow(id.view(), 0i32, x, "link", "Fix all")
+      }
+      this.levelList(x, true, "raisable in")
+      this.levelList(x, false, "low-level in")
+    }
+
+    [mut effects(heap_alloc)]
+    levelList([i32] x, [bool] raisable, [StringView] heading) {
+      [bool mut] headed{false}
+      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
+        if(this.counted(j) && this.ownCount(j, raisable) > 0i32) {
+          if(!headed) {
+            this.reportRow("", 0i32, x, "muted", heading)
+            headed = true
+          }
+          this.reportRow(this.pathAt(j), 1i32, x, "link", this.pathAt(j))
+        }
+      }
+    }
+
     // ---- the change lens ----
 
     // Reads the comparison text (`changes`); true when it is one of version 1 without a `problem`.
@@ -680,6 +822,10 @@ namespace outline {
     // The box of definition `i` at `x`, `y`, `width` wide, with the boxes of its children inside.
     [mut effects(heap_alloc)]
     definitionBox([i32] i, [StringView] parent, [i32] x, [i32] y, [i32] width, [i32] depth) {
+      if(this.leveling) {
+        this.tip = this.levelTip(i)
+        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.levelAt(i))
+      } else {
       if(this.changing) {
         this.tip = this.changeTip(i)
         this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.changeAt(i))
@@ -695,6 +841,7 @@ namespace outline {
             this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.kindAt(i))
           }
         }
+      }
       }
       [i32 mut] rowY{y + Metrics.padding}
       [i32] left{x + Metrics.padding}
@@ -871,6 +1018,7 @@ namespace outline {
           appendView(line, this.entry())
           this.reportRow("", 0i32, x, "muted", line.view())
         }
+        this.levelRows(x)
         this.effectRows(x)
         this.summaryListRows(x)
         return()
@@ -902,6 +1050,7 @@ namespace outline {
       }
       this.purityRows(x)
       this.changeRows(x)
+      this.levelRows(x)
       this.effectRows(x)
       this.summaryListRows(x)
       this.pathRows("calls", this.calleesAt(this.entered), x)
@@ -1381,8 +1530,9 @@ namespace outline {
 
   // The same with a lens: `effects` (the default, boxes colored by kind), `structure` (boxes colored by state: dead
   // code, duplicates, large definitions, as tall as their code; every node has a `tooltip`) or `purity` (boxes colored
-  // by purity level; the tooltip names the definition that makes it, and the report of an entered box gives the level).
-  // Another name gives a description with one `error` text.
+  // by purity level; the tooltip names the definition that makes it, and the report of an entered box gives the level) or
+  // `level` (boxes colored by the raisable and low-level constructs of an outline made with `--lint=raise`, which a plain
+  // outline lacks: the description is then one `error` text). Another name gives a description with one `error` text.
   [public return<String> effects(heap_alloc)]
   describe([StringView] outlineText, [StringView] entered, [i32] width, [StringView] lens) {
     return(describe(outlineText, entered, width, lens, ""))
@@ -1420,9 +1570,12 @@ namespace outline {
         describer.entered = describer.indexOf(entered)
       }
       if(!lens.equalsText("effects") && !lens.equalsText("structure") && !lens.equalsText("purity") &&
-         !lens.equalsText("change")) {
+         !lens.equalsText("change") && !lens.equalsText("level")) {
         describer.describeProblem("no such lens")
       } else {
+        if(lens.equalsText("level") && !describer.hasLevel()) {
+          describer.describeProblem("no lint counts")
+        } else {
         if(lens.equalsText("change") && !describer.hasChanges()) {
           [String] why{describer.noBase()}
           describer.describeProblem(why.view())
@@ -1439,7 +1592,11 @@ namespace outline {
           if(lens.equalsText("change")) {
             describer.changing = true
           }
+          if(lens.equalsText("level")) {
+            describer.leveling = true
+          }
           describer.describeAll()
+        }
         }
         }
       }

@@ -1,0 +1,144 @@
+// /std/outline fixes (docs/spec/stdlib-reference.md, Outline fixes; docs/AiWorkflowPlan.md section 8): the raise lint's findings
+// that an outline made with `primec --emit=outline --lint=raise` lists, turned into the edit that applies them to a file.
+// `fix_files` names the files that have findings inside a box, and `fix_edit` makes, from the text a tab holds, the one
+// range replacement (`TextView.replaceRange`) that applies every finding of that file inside the box, so the editor makes
+// one undoable change per file. Nothing here reads or writes a file.
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace outline {
+
+  // The edit that applies the findings of one file: replace the text from (`startLine`, `startColumn`) to (`endLine`,
+  // `endColumn`), lines and columns counted from 1, columns in bytes, the end exclusive, by `text`. `count` is how many
+  // findings it applies and `skipped` how many overlapped an earlier one and were left for the next lint. `ok` is false,
+  // and nothing is to be applied, when the file is not the one the lint read (the text at a finding is not the text the
+  // finding names), or when it has no finding inside the box.
+  [public struct]
+  RangeEdit() {
+    [public bool mut] ok{false}
+    [public i32 mut] startLine{0}
+    [public i32 mut] startColumn{0}
+    [public i32 mut] endLine{0}
+    [public i32 mut] endColumn{0}
+    [public String mut] text{String{}}
+    [public i32 mut] count{0}
+    [public i32 mut] skipped{0}
+  }
+
+  // Whether the definition at `path` is `box` or lies beneath it; an empty box is the whole program (a finding that lies
+  // in no definition has the path "" and belongs to it only).
+  [bool effects(none)]
+  in_box([StringView] path, [StringView] box) {
+    if(box.empty()) {
+      return(true)
+    }
+    return(path.equals(box) || (path.count() > box.count() && path.startsWith(box) && path.byteAt(box.count()) == 47u8))
+  }
+
+  [bool effects(none)]
+  is_linted([Document] outline) {
+    return(outline.parsed() && outline.isObject(outline.get(outline.root(), "lint")))
+  }
+
+  // The files that have findings inside `box`, each once, in the order the lint lists them (sorted by file name).
+  [public vector<String> effects(heap_alloc)]
+  fix_files([StringView] outlineText, [StringView] box) {
+    [vector<String> mut] files{vector<String>()}
+    [Document] outline{parse(outlineText)}
+    if(!is_linted(outline)) {
+      return(files)
+    }
+    [i32 mut] finding{outline.firstChild(outline.get(outline.get(outline.root(), "lint"), "findings"))}
+    while(finding >= 0) {
+      [StringView] file{outline.text(outline.get(finding, "file"))}
+      if(in_box(outline.text(outline.get(finding, "definition")), box) && !file.empty()) {
+        if(files.count() == 0 || !files[files.count() - 1].view().equals(file)) {
+          [String mut] copy{String{}}
+          appendView(copy, file)
+          files.push(copy)
+        }
+      }
+      finding = outline.nextSibling(finding)
+    }
+    return(files)
+  }
+
+  // The byte offset of the start of line `line` at or after `from`, which is the start of line `fromLine`; the end of the
+  // text when it has fewer lines.
+  [i32 effects(none)]
+  line_start([StringView] source, [i32] from, [i32] fromLine, [i32] line) {
+    [i32 mut] at{from}
+    [i32 mut] now{fromLine}
+    while(now < line && at < source.count()) {
+      if(source.byteAt(at) == 10u8) {
+        now = now + 1
+      }
+      at = at + 1
+    }
+    return(at)
+  }
+
+  // The edit that applies, to `source` (the text of the file `file`, as the tab holds it), every finding of the outline
+  // that lies inside `box` in that file. A finding that overlaps the one before it is skipped (a second lint finds what is
+  // left). The edit is not ok when a finding's text is not what `source` has at its position.
+  [public RangeEdit effects(heap_alloc)]
+  fix_edit([StringView] outlineText, [StringView] box, [StringView] file, [StringView] source) {
+    [RangeEdit mut] edit{RangeEdit{}}
+    [Document] outline{parse(outlineText)}
+    if(!is_linted(outline)) {
+      return(edit)
+    }
+    // The position that the text applied so far has reached: its byte offset, and the line and column it is at.
+    [i32 mut] lineOffset{0}
+    [i32 mut] line{1}
+    [i32 mut] lastEnd{0}
+    [bool mut] failed{false}
+    [i32 mut] finding{outline.firstChild(outline.get(outline.get(outline.root(), "lint"), "findings"))}
+    while(finding >= 0 && !failed) {
+      if(outline.text(outline.get(finding, "file")).equals(file) &&
+         in_box(outline.text(outline.get(finding, "definition")), box)) {
+        [i32] startLine{convert<i32>(outline.asI64Or(outline.get(finding, "line"), 0i64))}
+        [i32] startColumn{convert<i32>(outline.asI64Or(outline.get(finding, "column"), 0i64))}
+        [i32] endLine{convert<i32>(outline.asI64Or(outline.get(finding, "endLine"), 0i64))}
+        [i32] endColumn{convert<i32>(outline.asI64Or(outline.get(finding, "endColumn"), 0i64))}
+        if(startLine < line) {
+          // The lint lists the findings of a file in position order; one that goes back is a finding it has not made.
+          failed = true
+        } else {
+          lineOffset = line_start(source, lineOffset, line, startLine)
+          line = startLine
+          [i32] begin{lineOffset + startColumn - 1}
+          [i32] endOffset{line_start(source, lineOffset, line, endLine) + endColumn - 1}
+          [StringView] original{outline.text(outline.get(finding, "original"))}
+          if(begin < 0 || endOffset > source.count() || endOffset < begin || !source.slice(begin, endOffset).equals(original)) {
+            failed = true
+          } else {
+            if(edit.count > 0 && begin < lastEnd) {
+              edit.skipped = edit.skipped + 1
+            } else {
+              if(edit.count == 0) {
+                edit.startLine = startLine
+                edit.startColumn = startColumn
+              } else {
+                appendView(edit.text, source.slice(lastEnd, begin))
+              }
+              appendView(edit.text, outline.text(outline.get(finding, "replacement")))
+              edit.endLine = endLine
+              edit.endColumn = endColumn
+              lastEnd = endOffset
+              edit.count = edit.count + 1
+            }
+          }
+        }
+      }
+      finding = outline.nextSibling(finding)
+    }
+    edit.ok = !failed && edit.count > 0
+    return(edit)
+  }
+
+}
+}

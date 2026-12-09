@@ -367,4 +367,147 @@ TEST_CASE("the change lens without a base says so, and the other lenses are unch
   CHECK(descriptions[1].find("tooltip") == std::string::npos);
 }
 
+namespace {
+// The outline of tests/fixtures/outline/level/main.prime made with the raise lint (`--lint=raise`), or without it.
+std::string levelOutline(const std::string &name, bool linted) {
+  const std::string out = scratch(name);
+  const std::string command = "cd '" + Fixtures + "outline/level' && '" +
+                              std::string(PRIMESTRUCT_PRIMEC_PATH) + "' --emit=outline " +
+                              (linted ? "--lint=raise " : "") + "main.prime > '" + out + "' 2> '" +
+                              out + ".err'";
+  REQUIRE_MESSAGE(std::system(command.c_str()) == 0, readFile(out + ".err"));
+  return out;
+}
+
+// What `fix_files` and `fix_edit` make for the box and the file: one line each of the files, then `ok`, the counts, the
+// range and the new text of the range.
+std::string fixesOnVm(const std::string &outlinePath,
+                      const std::string &box,
+                      const std::string &file,
+                      const std::string &sourcePath) {
+  const std::string resultPath = scratch("fixes_result.txt");
+  const std::string programPath = scratch("fixes.prime");
+  std::ofstream(programPath, std::ios::binary)
+      << "import /std/outline/*\n"
+         "import /std/collections/*\n"
+         "import /std/text/*\n"
+         "import /std/text/view/*\n"
+         "\n"
+         "[return<int> effects(file_read, file_write, heap_alloc)]\n"
+         "main() {\n"
+         "  [String mut] outline{String{}}\n"
+         "  [String mut] source{String{}}\n"
+         "  if(readTextInto(\"" +
+             outlinePath + "\", outline) != 0i32 || readTextInto(\"" + sourcePath +
+             "\", source) != 0i32) {\n"
+             "    return(1i32)\n"
+             "  }\n"
+             "  [String mut] report{String{}}\n"
+             "  [vector<String>] files{fix_files(outline.view(), \"" +
+             box +
+             "\")}\n"
+             "  for([i32 mut] i{0i32}, i < files.count(), i++) {\n"
+             "    report.append(\"file \")\n"
+             "    appendView(report, files[i].view())\n"
+             "    report.append(\"\\n\")\n"
+             "  }\n"
+             "  [RangeEdit] edit{fix_edit(outline.view(), \"" +
+             box + "\", \"" + file +
+             "\", source.view())}\n"
+             "  report.append(\"ok \")\n"
+             "  [i32 mut] okFlag{0i32}\n"
+             "  if(edit.ok) {\n"
+             "    okFlag = 1i32\n"
+             "  }\n"
+             "  report.appendI64(convert<i64>(okFlag))\n"
+             "  report.append(\" count \")\n"
+             "  report.appendI64(convert<i64>(edit.count))\n"
+             "  report.append(\" skipped \")\n"
+             "  report.appendI64(convert<i64>(edit.skipped))\n"
+             "  report.append(\" range \")\n"
+             "  report.appendI64(convert<i64>(edit.startLine))\n"
+             "  report.append(\":\")\n"
+             "  report.appendI64(convert<i64>(edit.startColumn))\n"
+             "  report.append(\"-\")\n"
+             "  report.appendI64(convert<i64>(edit.endLine))\n"
+             "  report.append(\":\")\n"
+             "  report.appendI64(convert<i64>(edit.endColumn))\n"
+             "  report.append(\"\\n\")\n"
+             "  appendView(report, edit.text.view())\n"
+             "  return(writeText(\"" +
+             resultPath +
+             "\", report.view()))\n"
+             "}\n";
+  ScriptEngine engine;
+  const auto script = engine.compileFile(programPath);
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  REQUIRE(result.exitCode == 0);
+  return readFile(resultPath);
+}
+} // namespace
+
+TEST_CASE(
+    "the level lens colors boxes by raisable and low-level constructs and names the first one") {
+  const std::string outline = levelOutline("level.outline.json", true);
+  const auto descriptions = describeOnVm({{outline, "", "level"}, {outline, "/app", "level"}});
+  checkGolden(descriptions[0], "level_level.display.json");
+  const std::string &whole = descriptions[0];
+  // (the report links the definitions first, hence the search for the box's own color and tooltip)
+  CHECK(whole.find("\"color\":\"raisable\",\"tooltip\":\"/app/first: 1 raisable, 0 low-level\"") !=
+        std::string::npos);
+  CHECK(whole.find("\"color\":\"raisable\",\"tooltip\":\"/app/second: 2 raisable, 0 low-level\"") !=
+        std::string::npos);
+  CHECK(whole.find("\"color\":\"low_level\",\"tooltip\":\"/app/widen: 0 raisable, 1 low-level\"") !=
+        std::string::npos);
+  CHECK(whole.find("\"color\":\"plain\",\"tooltip\":\"/app/clean: 0 raisable, 0 low-level\"") !=
+        std::string::npos);
+  // The namespace has the sum, and its tooltip leads to the first definition that holds a raisable construct.
+  CHECK(boxLine(whole, "/app").find("\"color\":\"raisable\"") != std::string::npos);
+  CHECK(boxLine(whole, "/app")
+            .find("\"tooltip\":\"/app: 3 raisable, 1 low-level, first in /app/first\"") !=
+        std::string::npos);
+  // The report offers Fix all for the box that is entered, and the program's for the whole program.
+  CHECK(whole.find("\"id\":\"fix-all\"") != std::string::npos);
+  CHECK(descriptions[1].find("\"id\":\"fix-all/app\"") != std::string::npos);
+  CHECK(descriptions[1].find("\"text\":\"level 3 raisable, 1 low-level\"") != std::string::npos);
+}
+
+TEST_CASE(
+    "the level lens of an outline without lint counts says so, and a clean box offers no fix") {
+  const auto described =
+      describeOnVm({{levelOutline("level_plain.outline.json", false), "", "level"},
+                    {levelOutline("level_clean.outline.json", true), "/app/clean", "level"}});
+  CHECK(described[0].find("\"color\":\"error\"") != std::string::npos);
+  CHECK(described[0].find("no lint counts") != std::string::npos);
+  CHECK(described[1].find("fix-all") == std::string::npos);
+  CHECK(described[1].find("\"text\":\"level 0 raisable, 0 low-level\"") != std::string::npos);
+}
+
+TEST_CASE(
+    "fix_edit makes one replacement for the findings of a box, and refuses a file that changed") {
+  const std::string outline = levelOutline("fix.outline.json", true);
+  const std::string source = Fixtures + "outline/level/main.prime";
+  const std::string whole = fixesOnVm(outline, "", "main.prime", source);
+  CHECK(whole.rfind("file main.prime\nok 1 count 3 skipped 0 range 5:12-11:25\n", 0) == 0);
+  // The replacement text is the source between the first and the last finding with every finding applied.
+  CHECK(
+      whole.find(
+          "1)\n  }\n\n  [i32 effects(none)]\n  second([i32] value) {\n    [i32] bumped{value + 2}\n"
+          "    return(bumped + 0") != std::string::npos);
+  // Only the findings inside the box.
+  const std::string second = fixesOnVm(outline, "/app/second", "main.prime", source);
+  CHECK(second.rfind("file main.prime\nok 1 count 2 skipped 0 range 10:", 0) == 0);
+  // A box with no finding has no file and no edit.
+  const std::string widen = fixesOnVm(outline, "/app/widen", "main.prime", source);
+  CHECK(widen.rfind("ok 0 count 0", 0) == 0);
+  // A file that is not what the lint read is refused as a whole.
+  const std::string changed = scratch("changed_main.prime");
+  std::string text = readFile(source);
+  text.replace(text.find("1i32"), 4, "7i32");
+  std::ofstream(changed, std::ios::binary) << text;
+  CHECK(fixesOnVm(outline, "", "main.prime", changed).find("ok 0 count 0") != std::string::npos);
+}
+
 TEST_SUITE_END();

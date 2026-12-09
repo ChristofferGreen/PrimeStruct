@@ -97,4 +97,52 @@ main() {
   CHECK(countOf(result.err, "PSL0004") == 0);
 }
 
+TEST_CASE("the outline with the lint counts findings and low-level constructs per definition") {
+  const std::string path = writeSource("outline_counts/app.prime", R"(namespace app {
+  [i32 effects(none)]
+  first() {
+    return(1i32)
+  }
+
+  [i64 effects(none)]
+  widen([i32] value) {
+    return(convert<i64>(value))
+  }
+
+  [i32 effects(none)]
+  clean([i32] value) {
+    return(value + 2)
+  }
+}
+
+[i32 effects(none)]
+main() {
+  return(/app/clean(/app/first()))
+}
+)");
+  const RunResult result = runCommand("./primec --emit=outline --lint=raise '" + path + "'");
+  CHECK(result.exitCode == 0);
+  // One raisable construct in /app/first, one low-level (the template arguments) in /app/widen, and the namespace sums them.
+  CHECK(has(result.out, "\"path\": \"/app/first\""));
+  CHECK(countOf(result.out, "\"raisable\": 1,") == 2);
+  CHECK(countOf(result.out, "\"lowLevel\": 1") == 2);
+  CHECK(has(result.out, "\"lint\": {\"rule\": \"raise\", \"findings\": ["));
+  CHECK(has(result.out, "\"definition\": \"/app/first\""));
+  CHECK(has(result.out, "\"original\": \"1i32\", \"replacement\": \"1\""));
+  // Nothing is printed as diagnostics in this mode.
+  CHECK(result.err.empty());
+}
+
+TEST_CASE("a plain outline has no lint counts and costs no lint run") {
+  const std::string path = writeSource("outline_plain/app.prime", R"([i32 effects(none)]
+main() {
+  return(1i32)
+}
+)");
+  const RunResult result = runCommand("./primec --emit=outline '" + path + "'");
+  CHECK(result.exitCode == 0);
+  CHECK_FALSE(has(result.out, "raisable"));
+  CHECK_FALSE(has(result.out, "\"lint\""));
+}
+
 TEST_SUITE_END();

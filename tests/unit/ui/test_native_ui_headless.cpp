@@ -1388,6 +1388,43 @@ TEST_CASE("markdown edits change the text through the selection and report it") 
   CHECK(headless::pushedScenario() == "select:" + std::to_string(view) + ":2:6;cmd:7");
 }
 
+TEST_CASE("replace_range edits the text between two positions as one change and reports it") {
+  startApp();
+  const uint64_t window = ps_ui_window_create("W", 100, 100);
+  const uint64_t view = ps_ui_text_view_create();
+  REQUIRE(ps_ui_window_set_content(window, view));
+  ps_ui_text_view_set_text(view, "one\ntwo 0i32 x\nh\xC3\xA9llo\n");
+  CHECK_FALSE(ps_ui_text_view_is_modified(view));
+
+  // Line 2, columns 5 to 9 (bytes, the end exclusive) is `0i32`.
+  CHECK(ps_ui_text_view_replace_range(view, 2, 5, 2, 9, "0"));
+  CHECK(std::string(ps_ui_text_view_get_text(view)) == "one\ntwo 0 x\nh\xC3\xA9llo\n");
+  CHECK(ps_ui_text_view_is_modified(view));
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_CHANGED);
+  CHECK(ps_ui_event_widget() == view);
+  // A range over two lines, the column counted in bytes (the e-acute is two), and an insertion with an empty range.
+  CHECK(ps_ui_text_view_replace_range(view, 2, 7, 3, 4, "_"));
+  CHECK(std::string(ps_ui_text_view_get_text(view)) == "one\ntwo 0 _llo\n");
+  CHECK(ps_ui_text_view_replace_range(view, 1, 1, 1, 1, ">"));
+  CHECK(std::string(ps_ui_text_view_get_text(view)) == ">one\ntwo 0 _llo\n");
+  // A line past the last is the end of the text, a column past the end of its line the end of the line.
+  CHECK(ps_ui_text_view_replace_range(view, 99, 1, 99, 1, "end"));
+  CHECK(std::string(ps_ui_text_view_get_text(view)) == ">one\ntwo 0 _llo\nend");
+  CHECK(ps_ui_text_view_replace_range(view, 1, 50, 1, 99, "!"));
+  CHECK(std::string(ps_ui_text_view_get_text(view)) == ">one!\ntwo 0 _llo\nend");
+
+  // Refused, with the text unchanged: a bad view, a position below 1, a range that ends before it starts and a column
+  // inside a code point.
+  ps_ui_text_view_set_text(view, "h\xC3\xA9llo");
+  CHECK_FALSE(ps_ui_text_view_replace_range(999, 1, 1, 1, 1, "x"));
+  CHECK_FALSE(ps_ui_text_view_replace_range(view, 0, 1, 1, 1, "x"));
+  CHECK_FALSE(ps_ui_text_view_replace_range(view, 1, 0, 1, 1, "x"));
+  CHECK_FALSE(ps_ui_text_view_replace_range(view, 1, 4, 1, 2, "x"));
+  CHECK_FALSE(ps_ui_text_view_replace_range(view, 1, 3, 1, 4, "x"));
+  CHECK(std::string(ps_ui_text_view_get_text(view)) == "h\xC3\xA9llo");
+  CHECK_FALSE(ps_ui_text_view_is_modified(view));
+}
+
 TEST_CASE("a script run shows its output in the output pane and ends with a command") {
   startApp();
   const uint64_t window = ps_ui_window_create("Run", 400, 300);

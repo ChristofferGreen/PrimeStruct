@@ -718,6 +718,19 @@ int32_t ps_ui_text_view_first_line(uint64_t view);
  * text stops the scroll). A line past the last is the last. The selection, the text and the modified flag stay as they
  * are and no event is produced. False for a bad view or a line below 1. */
 bool ps_ui_text_view_set_first_line(uint64_t view, int32_t line);
+/* Replaces the text between two positions with `text` as one undoable edit, the way typing over a selection would: the
+ * line counts from 1 and the column from 1 in UTF-8 bytes (a diagnostic's span, primec/ui/TextPosition.h), the end is
+ * exclusive. A line past the last is the end of the text and a column past the end of its line the end of the line. The
+ * change is the user's: the view is modified and PS_UI_EVENT_TEXT_CHANGED is produced; the text outside the range, the
+ * scroll position and a selection outside the range stay (one after the range moves with the text). False for a bad
+ * view, a position below 1 or inside a code point, or a range that ends before it starts; the text is unchanged
+ * then. */
+bool ps_ui_text_view_replace_range(uint64_t view,
+                                   int32_t startLine,
+                                   int32_t startColumn,
+                                   int32_t endLine,
+                                   int32_t endColumn,
+                                   const char *text);
 /* Shows or hides a bar of line numbers to the left of the text (one number per
  * paragraph; wrapped lines are not numbered). Presentation only: it never marks the
  * view modified or produces events. Views start without the bar. */

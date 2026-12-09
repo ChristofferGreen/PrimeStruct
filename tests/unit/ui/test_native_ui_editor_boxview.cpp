@@ -1075,4 +1075,121 @@ TEST_CASE("a launch with no folder and a folder that is no project make no displ
   CHECK(countCalls("ps_ui_process_start(") == 0);
 }
 
+namespace {
+// An outline made with the raise lint: /app/f (src/lib.prime line 1) holds one raisable construct, the literal `0i32` at
+// columns 3 to 7 of its first line, and /app, which holds it, sums it.
+std::string levelOutlineJson(const std::string &original) {
+  const std::string common = "\"visibility\": \"public\", \"signature\": {\"parameters\": [], "
+                             "\"returns\": \"i32\"}, \"summary\": \"\", ";
+  const std::string tail =
+      "\"effects\": {\"declared\": null, \"inferred\": []}, \"callees\": [], \"callers\": [], ";
+  return "{\"outlineVersion\": 1, \"entry\": \"/app/f\", \"definitions\": [\n"
+         "{\"path\": \"/app\", \"kind\": \"namespace\", \"visibility\": null, \"signature\": null, "
+         "\"summary\": \"\", "
+         "\"source\": null, " +
+         tail +
+         "\"children\": [\"/app/f\"], \"descendants\": 1, \"instances\": 0, "
+         "\"hash\": null, \"raisable\": 1, \"lowLevel\": 0},\n"
+         "{\"path\": \"/app/f\", \"kind\": \"function\", " +
+         common +
+         "\"source\": {\"unit\": \"primary\", \"file\": \"src/lib.prime\", \"line\": 1, "
+         "\"column\": 1, "
+         "\"endLine\": 1, \"endColumn\": 9}, " +
+         tail +
+         "\"children\": [], \"descendants\": 0, \"instances\": 0, "
+         "\"hash\": null, \"raisable\": 1, \"lowLevel\": 0}\n"
+         "], \"lint\": {\"rule\": \"raise\", \"findings\": [\n"
+         "{\"code\": \"PSL0001\", \"rule\": \"literal-suffix\", \"definition\": \"/app/f\", "
+         "\"file\": \"src/lib.prime\", "
+         "\"line\": 1, \"column\": 3, \"endLine\": 1, \"endColumn\": 7, \"original\": \"" +
+         original + "\", \"replacement\": \"0\"}]}}\n";
+}
+
+std::string libText(const std::string &root) {
+  std::ifstream file(root + "/src/lib.prime", std::ios::binary);
+  return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+}
+
+} // namespace
+
+TEST_CASE("Fix all applies the lint's replacement through one edit of the tab, saves it and builds "
+          "again") {
+  const std::string root = makeProject("fix_all");
+  std::ofstream(root + "/src/lib.prime") << "a 0i32 b\n";
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushProcessAnswer(succeeds(levelOutlineJson("0i32")));
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushProcessAnswer(succeeds(levelOutlineJson("0")));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-level");
+  pushIdleTurns(display, 6);
+  headless::pushDisplayClick(display, "fix-all");
+  pushIdleTurns(display, 10);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "title \"level\"") > 0);
+  // One edit of the range of the finding, and the file is what the lint's replacement makes of it.
+  CHECK(countCalls("ps_ui_text_view_replace_range(") == 1);
+  CHECK(libText(root) == "a 0 b\n");
+  // The outline and the lint run again: the project's outline, then the lint run, twice.
+  CHECK(countCalls("ps_ui_process_start(\"primec\"") == 4);
+  CHECK(countCalls(
+            "ps_ui_process_start(\"primec\", \"--emit=outline\\n--lint=raise\\n--import-path\\n") ==
+        2);
+}
+
+TEST_CASE("Fix all changes nothing when the file is not what the lint read") {
+  const std::string root = makeProject("fix_all_stale");
+  std::ofstream(root + "/src/lib.prime") << "a 9i32 b\n";
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushProcessAnswer(succeeds(levelOutlineJson("0i32")));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-level");
+  pushIdleTurns(display, 6);
+  headless::pushDisplayClick(display, "fix-all");
+  pushIdleTurns(display, 6);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(countCalls("ps_ui_text_view_replace_range(") == 0);
+  CHECK(libText(root) == "a 9i32 b\n");
+  CHECK(countCalls("ps_ui_process_start(\"primec\"") == 2);
+}
+
+TEST_CASE("Fix all refuses a tab with unsaved edits") {
+  const std::string root = makeProject("fix_all_unsaved");
+  std::ofstream(root + "/src/lib.prime") << "a 0i32 b\n";
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushProcessAnswer(succeeds(levelOutlineJson("0i32")));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  // The leaf opens src/lib.prime in the tab; the user types into it, then asks for the fix.
+  headless::pushDisplayClick(display, "/app/open_port");
+  headless::pushTypeText(EditorView, "x");
+  headless::pushDisplayClick(display, "lens-level");
+  pushIdleTurns(display, 6);
+  headless::pushDisplayClick(display, "fix-all");
+  pushIdleTurns(display, 6);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(countCalls("ps_ui_text_view_replace_range(") == 0);
+  // (closing the window saved the typed text; the lint's replacement was not applied to it)
+  CHECK(libText(root) == "a 0i32 b\nx");
+  CHECK(countCalls("ps_ui_process_start(\"primec\"") == 2);
+}
+
 TEST_SUITE_END();

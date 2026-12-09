@@ -8,12 +8,14 @@
 #include "DefinitionHash.h"
 #include "DefinitionReferences.h"
 #include "InterfaceGenerics.h"
+#include "OutlineLevel.h"
 
 #include "primec/support/Json.h"
 #include "primec/support/SourceLocationMapper.h"
 
 #include <algorithm>
 #include <cctype>
+#include <filesystem>
 #include <map>
 #include <optional>
 #include <set>
@@ -119,6 +121,8 @@ struct OutlineSource {
   // The `}` that closes the definition; 0 when it is not in the same file.
   int endLine = 0;
   int endColumn = 0;
+  // The path the compiler read the file from, absolute and normal: what the lint's files are keyed by.
+  std::string absoluteFile = {};
 };
 
 // One entry of the outline: a definition, or a namespace (a written one or the prefix of a path).
@@ -143,6 +147,10 @@ struct OutlineNode {
   std::set<std::string> callers;
   std::set<std::string> children;
   size_t descendants = 0;
+  // The raisable and the low-level constructs (OutlineLevel.h) in the definition's own text; an entry with children also
+  // counts what is beneath it once the outline is aggregated. Written only when the lint ran.
+  int raisable = 0;
+  int lowLevel = 0;
   // True for a stdlib definition: it is listed when the program's own definitions reach it.
   bool isStdlib = false;
   // The template instances reported under this entry.
@@ -187,6 +195,8 @@ OutlineSource outlineSourceOf(const Definition &definition,
                        displayFile(location.file, location.unitKind, options.baseDirectory),
                        location.line,
                        location.column};
+  source.absoluteFile =
+      std::filesystem::absolute(location.file).lexically_normal().generic_string();
   const std::optional<SourceUnitLocation> end =
       locate(mapper, definition.sourceEndLine, definition.sourceEndColumn);
   if (end.has_value() && end->unitId == location.unitId && end->file == location.file) {
@@ -565,6 +575,8 @@ void aggregateNamespaces(std::map<std::string, OutlineNode> &nodes) {
     for (const std::string &child : node.children) {
       const OutlineNode &childNode = nodes.at(child);
       node.descendants += 1 + childNode.descendants;
+      node.raisable += childNode.raisable;
+      node.lowLevel += childNode.lowLevel;
       if (node.kind == "namespace") {
         node.inferredEffects.insert(childNode.inferredEffects.begin(),
                                     childNode.inferredEffects.end());
@@ -572,6 +584,35 @@ void aggregateNamespaces(std::map<std::string, OutlineNode> &nodes) {
       }
     }
   }
+}
+
+// The path of the definition each finding lies in ("" for one in no listed definition), after the counts of the
+// definitions are set from the lint result.
+std::vector<std::string> applyLevel(std::map<std::string, OutlineNode> &nodes,
+                                    const ProgramOutlineLint &lint) {
+  std::vector<std::string> paths;
+  std::vector<LevelDefinitionSpan> spans;
+  for (const auto &[path, node] : nodes) {
+    if (node.source.has_value() && !node.isStdlib && node.source->endLine > 0) {
+      paths.push_back(path);
+      spans.push_back(LevelDefinitionSpan{node.source->absoluteFile,
+                                          node.source->line,
+                                          node.source->column,
+                                          node.source->endLine,
+                                          node.source->endColumn});
+    }
+  }
+  const LevelTally tally = tallyLevel(spans, lint.findings, lint.files);
+  for (size_t i = 0; i < paths.size(); ++i) {
+    OutlineNode &node = nodes.at(paths[i]);
+    node.raisable = tally.counts[i].raisable;
+    node.lowLevel = tally.counts[i].lowLevel;
+  }
+  std::vector<std::string> owners;
+  for (const int owner : tally.findingOwner) {
+    owners.push_back(owner < 0 ? std::string() : paths[static_cast<size_t>(owner)]);
+  }
+  return owners;
 }
 
 class JsonWriter {
@@ -611,7 +652,7 @@ private:
   std::string &out_;
 };
 
-void writeNode(JsonWriter &json, const OutlineNode &node) {
+void writeNode(JsonWriter &json, const OutlineNode &node, bool withLevel) {
   json.raw("    {\n      \"path\": ");
   json.string(node.path);
   json.raw(",\n      \"kind\": ");
@@ -688,7 +729,39 @@ void writeNode(JsonWriter &json, const OutlineNode &node) {
     json.raw("null");
   }
   json.raw(std::string(",\n      \"pure\": ") + (node.declaredPure ? "true" : "false"));
+  if (withLevel) {
+    json.raw(",\n      \"raisable\": " + std::to_string(node.raisable) +
+             ",\n      \"lowLevel\": " + std::to_string(node.lowLevel));
+  }
   json.raw("\n    }");
+}
+
+// The `lint` object that closes an outline made with the raise lint: the rule and its findings, each with the
+// definition it lies in and the replacement.
+void writeLint(JsonWriter &json,
+               const ProgramOutlineLint &lint,
+               const std::vector<std::string> &owners,
+               const ProgramOutlineOptions &options) {
+  json.raw(",\n  \"lint\": {\"rule\": \"raise\", \"findings\": [");
+  for (size_t i = 0; i < lint.findings.size(); ++i) {
+    const RaiseFinding &finding = lint.findings[i];
+    json.raw(i == 0 ? "\n    {\"code\": " : ",\n    {\"code\": ");
+    json.string(finding.code);
+    json.raw(", \"rule\": ");
+    json.string(finding.rule);
+    json.raw(", \"definition\": ");
+    json.string(owners[i]);
+    json.raw(", \"file\": ");
+    json.string(displayFile(finding.file, SourceUnitKind::Primary, options.baseDirectory));
+    json.raw(", \"line\": " + std::to_string(finding.line) + ", \"column\": " +
+             std::to_string(finding.column) + ", \"endLine\": " + std::to_string(finding.endLine) +
+             ", \"endColumn\": " + std::to_string(finding.endColumn) + ", \"original\": ");
+    json.string(finding.original);
+    json.raw(", \"replacement\": ");
+    json.string(finding.replacement);
+    json.raw("}");
+  }
+  json.raw(lint.findings.empty() ? "]}" : "\n  ]}");
 }
 
 } // namespace
@@ -715,6 +788,10 @@ bool buildProgramOutline(const Program &program,
   dropUnreachedStdlib(nodes, options.includeStdlib);
   addCallers(nodes);
   addNamespaces(nodes);
+  std::vector<std::string> findingOwners;
+  if (options.lint != nullptr) {
+    findingOwners = applyLevel(nodes, *options.lint);
+  }
   aggregateNamespaces(nodes);
 
   JsonWriter writer(json);
@@ -725,10 +802,14 @@ bool buildProgramOutline(const Program &program,
   bool first = true;
   for (const auto &entry : nodes) {
     writer.raw(first ? "" : ",\n");
-    writeNode(writer, entry.second);
+    writeNode(writer, entry.second, options.lint != nullptr);
     first = false;
   }
-  writer.raw(first ? "]\n}\n" : "\n  ]\n}\n");
+  writer.raw(first ? "]" : "\n  ]");
+  if (options.lint != nullptr) {
+    writeLint(writer, *options.lint, findingOwners, options);
+  }
+  writer.raw("\n}\n");
   return true;
 }
 

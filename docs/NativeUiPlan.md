@@ -1010,6 +1010,13 @@ file icons, and watches it (`App.watchFolder`).
   call) keeps the last text with a note. Nothing runs while the pane is off, and a folder that is no project has no pane.
   The definition under the text cursor is not read yet (TODO-7175, no cursor line in `TextView`); the pane in a real window
   is a hand check (docs/todo_log.md).
+- **Level lens and Fix all (TODO-7133).** `ps_ui_text_view_replace_range(view, startLine, startColumn, endLine, endColumn, text)`
+  (`TextView.replaceRange`; lines and columns from 1, columns in UTF-8 bytes, `primec/ui/TextPosition.h`) replaces a range as one
+  undoable change that marks the view modified and raises `PS_UI_EVENT_TEXT_CHANGED`. The editor's level lens runs
+  `primec --emit=outline --lint=raise` in a background process (only while the lens is chosen) and its `Fix all` row applies the
+  lint's replacements, one edit per file, to the tabs that hold the files; a tab with unsaved edits refuses the whole action.
+  The headless backend has no undo stack, so one `replace_range` call per file stands for one undo step; the lens and the undo in a
+  real window are a hand check.
 - **Box view (TODO-6337).** In development mode every document window draws the display description of the outline
   (`/std/outline` `describe`, 640 layout units wide) in its development area with native components
   (`Window.developmentDisplay`, `Display.addBox`, `addLabel`, `addBadge`; a `BoxPainter` in the editor walks the

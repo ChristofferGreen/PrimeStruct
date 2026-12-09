@@ -5,6 +5,7 @@
 #include "NativeUiAppKitMemoryReport.h"
 #include "primec/ui/MarkdownEdit.h"
 #include "primec/ui/SyntaxHighlight.h"
+#include "primec/ui/TextPosition.h"
 
 #import <objc/runtime.h>
 
@@ -837,6 +838,38 @@ bool ps_ui_text_view_markdown_edit(uint64_t view, int32_t operation, int32_t a, 
   const NSUInteger end = utf16Offset(now, result.selectionEnd);
   v.selectedRange = NSMakeRange(start, end - start);
   [v scrollRangeToVisible:v.selectedRange];
+  return true;
+}
+
+bool ps_ui_text_view_replace_range(uint64_t view,
+                                   int32_t startLine,
+                                   int32_t startColumn,
+                                   int32_t endLine,
+                                   int32_t endColumn,
+                                   const char *replacementText) {
+  requireOwnerThread("ps_ui_text_view_replace_range");
+  NSTextView *v = usable() ? textView(view) : nil;
+  if (v == nil) {
+    return false;
+  }
+  const char *utf8 = v.string.UTF8String;
+  const std::string text = utf8 != nullptr ? utf8 : "";
+  size_t start = 0;
+  size_t end = 0;
+  if (!primec::ui::textPositionOffset(text, startLine, startColumn, start) ||
+      !primec::ui::textPositionOffset(text, endLine, endColumn, end) || start > end) {
+    return false;
+  }
+  const NSUInteger from = utf16Offset(text, start);
+  const NSRange replaced = NSMakeRange(from, utf16Offset(text, end) - from);
+  NSString *replacement = toNSString(replacementText);
+  // One edit through the text view's own path, as markdown_edit does: undoable as a unit, marks the view modified and
+  // tells the delegate; the scroll position and a selection outside the range stay.
+  if (![v shouldChangeTextInRange:replaced replacementString:replacement]) {
+    return false;
+  }
+  [v replaceCharactersInRange:replaced withString:replacement];
+  [v didChangeText];
   return true;
 }
 

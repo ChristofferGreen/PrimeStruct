@@ -364,6 +364,7 @@ static bool runCompilePipelineRound(const Options &options,
       output.program.definitions.begin(),
       output.program.definitions.end(),
       [&](const Definition &definition) { return definition.fullPath == options.entryPath; });
+  output.programHasEntry = programHasEntry;
   if (interfaceEmit && !addInterfaceEntryStub(output.program, options.entryPath, error)) {
     diagnosticSink.setSummary(error);
     return failPipeline(CompilePipelineErrorStage::Semantic, error, capturedDiagnosticInfo);

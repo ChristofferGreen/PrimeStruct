@@ -80,6 +80,9 @@ struct CompilePipelineOutput {
   SemanticPhaseCounters semanticPhaseCounters;
   bool hasSemanticPhaseCounters = false;
   ExpandedSource expandedSource;
+  // Whether the program as parsed has a definition at `Options::entryPath` (a module, which the outline and interface
+  // emits give a stub entry, has none).
+  bool programHasEntry = false;
   std::string filteredSource;
   std::string dumpOutput;
   bool hasDumpOutput = false;
@@ -108,6 +111,9 @@ struct CompilePipelineFailureResult {
   SemanticPhaseCounters semanticPhaseCounters;
   bool hasSemanticPhaseCounters = false;
   ExpandedSource expandedSource;
+  // Whether the program as parsed has a definition at `Options::entryPath` (a module, which the outline and interface
+  // emits give a stub entry, has none).
+  bool programHasEntry = false;
   std::string filteredSource;
   std::string dumpOutput;
   bool hasDumpOutput = false;
