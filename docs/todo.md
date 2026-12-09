@@ -240,9 +240,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [ ] TODO-7175: The lowered pane follows the text cursor (a cursor line in `TextView`)
+- [~] TODO-7175: The lowered pane follows the text cursor (a cursor line in `TextView`)
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a1e95b2255b464cec), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8; left open by TODO-7130)
   - parallel_track: dev-ide-8
