@@ -313,10 +313,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the counts, the lens and the fix-all action; no formatter.
 
-- [ ] TODO-7134: `[test]` marks a definition as a test and `primec --test` runs the tests on the VM
+- [~] TODO-7134: `[test]` marks a definition as a test and `primec --test` runs the tests on the VM
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7133
+  - claimed_by: lang-a (worktree-agent-a1e95b2255b464cec), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)
   - parallel_track: dev-ide-10
