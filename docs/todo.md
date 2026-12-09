@@ -179,8 +179,8 @@ of sync with them.
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7111 | StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now | ready | hsk1-tutor |
-| TODO-7146 | The hsk1_tutor `i64` and `f64` literal suffixes are removed | ready | hsk1-tutor |
 | TODO-7151 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | ready | sync-templates |
+| TODO-7152 | The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals | ready | numeric-literals |
 | TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | ready | dev-ide-5 |
 | TODO-7124 | The outline carries a purity level per definition | blocked | dev-ide-6 |
 | TODO-7125 | The purity lens colors boxes and names the definition responsible | blocked | dev-ide-6 |
@@ -1376,19 +1376,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: compare `fsrs_exp`/`fsrs_log`/`fsrs_pow` with `exp`/`log`/`pow` of `/std/math` on the VM for x = 0.05 * 1.07^n, n < 99.
   - options: checked 2026-12-09 (lang-b), left unclaimed because it needs an owner decision. (1) Keep the series and record in engine_fsrs.prime that they stay for determinism: results are identical on the VM, optexe and native (only `+ - * /`), no learner state changes, no migration; costs three small functions and a Taylor loop per call. Recommended. (2) Take the builtins: less code, but 157 of 297 sampled results differ in the last bits (up to 4 ulp), the builtins are within 4 ulp of the C library and not bit-identical across backends, so the web server (optexe) and a VM or native check can store different stability and difficulty values for one review history, and a stored `due` day may move at a rounding edge; it needs a decision whether a state file saved before the change must still give the same schedule, and engine_check_native (0.001 tolerance) would not detect a drift. (3) Take the builtins only for `fsrs_exp`, `fsrs_log` and `fsrs_pow` on one backend: rejected, it makes the schedule depend on the backend. The comment in engine_fsrs.prime is the only edit under option 1, so choosing it closes the leaf at once.
 
-- [~] TODO-7146: The hsk1_tutor `i64` and `f64` literal suffixes are removed
-  - owner: ai
-  - claimed_by: lang-b (worktree-agent-a0c33b914e0694284), 2026-12-09
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: HSK 1 tutor engine (split from TODO-7115, found by lang-b)
-  - parallel_track: hsk1-tutor
-  - scope: a plain literal now takes `i64` beside an `i64` operand, `f64` in arithmetic of an `f64` operand and in a typed `if`, `return` or binding (docs/spec/literals-and-composite-construction.md). Remove the `i64` and `f64` suffixes where a plain literal now lowers to the same IR: date_text and two_digits in engine_history.prime, fsrs_review in engine_fsrs.prime, word_status_text and word_effect in engine_words.prime, write_detail in web_pages.prime, check_failed_review in engine_check_native.prime, and the `f64` suffixes. Left to the hsk1-tutor worker because the app is not in the language worker's scope.
-  - acceptance:
-    - `primec --emit=vm --dump-stage ir_lowered examples/apps/hsk1_tutor/main.prime` is unchanged after the edit (compare before and after)
-  - stop_rule: literal suffixes in examples/apps/hsk1_tutor only.
-  - repro: `rg -c "[0-9]i64|[0-9]f64" examples/apps/hsk1_tutor`.
-
 - [ ] TODO-7151: `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel`
   - owner: ai
   - status: ready
@@ -1400,4 +1387,16 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `FileWriter` holds a `Mutex<WriteRecord>`; tests/fixtures/http/file_writes.prime and the hsk1_tutor build still pass
   - stop_rule: the `FileWriter` record and the effects of its callers.
   - repro: `rg -n "Channel<WriteRecord>" stdlib/std/http/writes.prime`.
+
+- [ ] TODO-7152: The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Numeric literals (found by lang-b, 2026-12-09, removing the HSK 1 tutor suffixes)
+  - parallel_track: numeric-literals
+  - scope: `[i64] year{yoe + era * 400 + if(month <= 2, then() { 1 }, else() { 0 })}` with `i64` operands lowers the two branch literals as `PushI32` where the suffixed `1i64`, `0i64` give `PushI64` (date_text in examples/apps/hsk1_tutor/engine_history.prime keeps the two suffixes for this). A typed binding or `return` types the branches (TODO-7109), an `if` that is an operand of `i64` arithmetic does not. The branches should take the type the arithmetic asks for, as a plain literal beside an `i64` operand does.
+  - acceptance:
+    - the spelling above lowers to the same IR as the suffixed form, pinned by an IR test, with a negative test for a branch that does not fit; the two suffixes in date_text are removed with `--dump-stage ir_lowered` of hsk1_tutor main.prime unchanged
+  - stop_rule: `if` branches that are operands of arithmetic or comparison with a typed operand.
+  - repro: `[i64] a{5}` `[i64] b{a + if(a < 3, then() { 1 }, else() { 0 })}`, `primec --emit=vm --dump-stage ir_lowered` shows `PushI32 1`.
 

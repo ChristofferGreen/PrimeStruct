@@ -291,12 +291,12 @@ card_in_range([Document] doc, [i32] entry) {
   if(!doc.isNumber(doc.get(entry, "stability"))) {
     return(true)
   }
-  [f64] stability{doc.asF64Or(doc.get(entry, "stability"), -1.0f64)}
-  [f64] difficulty{doc.asF64Or(doc.get(entry, "difficulty"), 0.0f64)}
-  if(stability == 0.0f64) {
+  [f64] stability{doc.asF64Or(doc.get(entry, "stability"), -1.0)}
+  [f64] difficulty{doc.asF64Or(doc.get(entry, "difficulty"), 0.0)}
+  if(stability == 0.0) {
     return(true)
   }
-  return(stability >= 0.001f64 && stability <= 1000000.0f64 && difficulty >= 1.0f64 && difficulty <= 10.0f64 &&
+  return(stability >= 0.001 && stability <= 1000000.0 && difficulty >= 1.0 && difficulty <= 10.0 &&
          int_in_range(doc, doc.get(entry, "reviewed"), 0, 99999999))
 }
 
@@ -516,8 +516,8 @@ load_skills([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
     learner.skills[pos].step = int_of(doc, doc.get(entry, "step"))
     learner.skills[pos].dueDay = doc.asI64Or(doc.get(entry, "due"), -1)
     // A state saved before FSRS-6 has no memory state: the skill is a new card whose next review sets it.
-    learner.skills[pos].card.stability = doc.asF64Or(doc.get(entry, "stability"), 0.0f64)
-    learner.skills[pos].card.difficulty = doc.asF64Or(doc.get(entry, "difficulty"), 0.0f64)
+    learner.skills[pos].card.stability = doc.asF64Or(doc.get(entry, "stability"), 0.0)
+    learner.skills[pos].card.difficulty = doc.asF64Or(doc.get(entry, "difficulty"), 0.0)
     learner.skills[pos].card.lastDay = doc.asI64Or(doc.get(entry, "reviewed"), -1)
     learner.skills[pos].retry = doc.boolValue(doc.get(entry, "retry"))
     learner.skills[pos].indirect = int_of(doc, doc.get(entry, "indirect"))

@@ -856,7 +856,7 @@ write_detail([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i
       [i64] ahead{learner.skills[pos].dueDay - day}
       next.append("In ")
       next.appendI64(ahead)
-      next.append(if(ahead == 1i64, then() { " day" }, else() { " days" }))
+      next.append(if(ahead == 1, then() { " day" }, else() { " days" }))
     }
   }
   write_kv(page, "Next review", next.view())

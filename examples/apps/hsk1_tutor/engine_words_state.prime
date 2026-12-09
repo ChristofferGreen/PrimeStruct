@@ -104,8 +104,8 @@ load_words([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
     [i32] entry{doc.at(list, n)}
     [WordTrack mut] track{WordTrack{[hanzi] string_of(doc, doc.get(entry, "word")),
                                     [direction] int_of(doc, doc.get(entry, "direction"))}}
-    track.card.stability = doc.asF64Or(doc.get(entry, "stability"), 0.0f64)
-    track.card.difficulty = doc.asF64Or(doc.get(entry, "difficulty"), 0.0f64)
+    track.card.stability = doc.asF64Or(doc.get(entry, "stability"), 0.0)
+    track.card.difficulty = doc.asF64Or(doc.get(entry, "difficulty"), 0.0)
     track.card.lastDay = doc.asI64Or(doc.get(entry, "reviewed"), -1)
     track.dueDay = doc.asI64Or(doc.get(entry, "due"), -1)
     track.halfPasses = half_passes_of(doc, entry)

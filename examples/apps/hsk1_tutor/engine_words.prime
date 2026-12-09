@@ -106,7 +106,7 @@ word_status_text([Learner] learner, [StringView] hanzi, [i32] direction, [i64] d
   }
   [String mut] text{stringFrom("Next review in ")}
   text.appendI64(track.dueDay - day)
-  text.append(if(track.dueDay - day == 1i64, then() { " day" }, else() { " days" }))
+  text.append(if(track.dueDay - day == 1, then() { " day" }, else() { " days" }))
   return(text)
 }
 
@@ -462,7 +462,7 @@ word_effect([Learner] learner, [StringView] hanzi, [i32] direction, [i64] days, 
   }
   text.append("Next review in ")
   text.appendI64(days)
-  text.append(if(days == 1i64, then() { " day." }, else() { " days." }))
+  text.append(if(days == 1, then() { " day." }, else() { " days." }))
   return(text)
 }
 

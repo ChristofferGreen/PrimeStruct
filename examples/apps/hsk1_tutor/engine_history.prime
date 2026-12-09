@@ -50,7 +50,7 @@ history_describe([Reference<Learner> mut] learner, [StringView] subject, [String
 [String effects(heap_alloc)]
 two_digits([i64] value) {
   [String mut] text{String{}}
-  if(value < 10i64) {
+  if(value < 10) {
     text.append("0")
   }
   text.appendI64(value)
@@ -60,15 +60,15 @@ two_digits([i64] value) {
 // A day number (whole days since 1970-01-01) as "2026-12-03".
 [String effects(heap_alloc)]
 date_text([i64] day) {
-  [i64] z{day + 719468i64}
-  [i64] era{z / 146097i64}
-  [i64] doe{z - era * 146097i64}
-  [i64] yoe{(doe - doe / 1460i64 + doe / 36524i64 - doe / 146096i64) / 365i64}
-  [i64] doy{doe - (365i64 * yoe + yoe / 4i64 - yoe / 100i64)}
-  [i64] mp{(5i64 * doy + 2i64) / 153i64}
-  [i64] dayOfMonth{doy - (153i64 * mp + 2i64) / 5i64 + 1i64}
-  [i64] month{if(mp < 10i64, then() { mp + 3i64 }, else() { mp - 9i64 })}
-  [i64] year{yoe + era * 400i64 + if(month <= 2i64, then() { 1i64 }, else() { 0i64 })}
+  [i64] z{day + 719468}
+  [i64] era{z / 146097}
+  [i64] doe{z - era * 146097}
+  [i64] yoe{(doe - doe / 1460 + doe / 36524 - doe / 146096) / 365}
+  [i64] doy{doe - (365 * yoe + yoe / 4 - yoe / 100)}
+  [i64] mp{(5 * doy + 2) / 153}
+  [i64] dayOfMonth{doy - (153 * mp + 2) / 5 + 1}
+  [i64] month{if(mp < 10, then() { mp + 3 }, else() { mp - 9 })}
+  [i64] year{yoe + era * 400 + if(month <= 2, then() { 1i64 }, else() { 0i64 })}
   [String mut] text{String{}}
   text.appendI64(year)
   text.append("-")

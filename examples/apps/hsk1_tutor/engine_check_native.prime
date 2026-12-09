@@ -159,22 +159,22 @@ check_promotion_rules([Reference<Checks> mut] c, [Course] course) {
 [effects(heap_alloc)]
 check_failed_review([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{probe_learner(course)}
-  answer(learner, course, 0, "a", 0, 0, 0i64)
-  answer(learner, course, 0, "b", 0, 0, 0i64)
-  answer(learner, course, 0, "c", 0, 0, 1i64)
+  answer(learner, course, 0, "a", 0, 0, 0)
+  answer(learner, course, 0, "b", 0, 0, 0)
+  answer(learner, course, 0, "c", 0, 0, 1)
   c.expect(lv(learner, 0, 2) == 2, "set-up: level 2")
-  answer(learner, course, 0, "d", 1, 0, 4i64)
+  answer(learner, course, 0, "d", 1, 0, 4)
   c.expect(lv(learner, 0, 2) == 1, "a failed review lowers the level by one")
   c.expect(learner.skills[0].retry, "a failed review creates a retry")
-  answer(learner, course, 0, "e", 1, 0, 5i64)
+  answer(learner, course, 0, "e", 1, 0, 5)
   c.expect(lv(learner, 0, 2) == 1, "a miss during the retry lowers nothing more")
-  answer(learner, course, 0, "f", 0, 0, 5i64)
+  answer(learner, course, 0, "f", 0, 0, 5)
   c.expect(!learner.skills[0].retry, "a fresh success clears the retry")
   // A Good review on the day it is due lengthens the interval.
   [Learner mut] good{probe_learner(course)}
-  answer(good, course, 0, "a", 0, 0, 0i64)
+  answer(good, course, 0, "a", 0, 0, 0)
   [i64] first{good.skills[0].dueDay}
-  c.expect(first >= 1i64 && good.skills[0].card.stability > 0.0, "the first level starts a review schedule")
+  c.expect(first >= 1 && good.skills[0].card.stability > 0.0, "the first level starts a review schedule")
   answer(good, course, 0, "b", 0, 0, first)
   c.expect(good.skills[0].dueDay - first > first, "a Good review lengthens the interval")
 }
