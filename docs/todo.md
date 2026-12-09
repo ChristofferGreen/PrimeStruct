@@ -290,9 +290,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the lens selector and the structure lens; no other lens, no metadata.
 
-- [ ] TODO-7122: Project metadata is read and written as sorted JSON
+- [~] TODO-7122: Project metadata is read and written as sorted JSON
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-aaff8680d029a82a7), 2026-12-09
   - blocked_on: TODO-7120
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
