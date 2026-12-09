@@ -630,3 +630,20 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   `primevm <program> --debug-dap` for a small program of three struct locals (line 21 to 25 stepped, then `continue` to exit
   code 11), captured by sending `initialize`, `launch`, `setBreakpoints`, `configurationDone`, `next` until the line changes
   (as the client does), `primestruct/snapshot` and `continue`; the source path was rewritten to /project/main.prime.
+
+## TODO-7151
+
+- 2026-12-09 (lang-b): `-ftime-trace` of the tutor's optcpp output (`primec --emit=optcpp examples/apps/hsk1_tutor/main.prime`
+  took 98 s wall, 65 s user; 729,181 lines, 25.4 MB of C++), compiled with `clang++ -std=c++23 -O2 -ffp-contract=off -pthread -c`
+  on arm64 macOS (the net and os shims are not part of this measurement): 106 s of 106 s in the compiler, 97.7 s of it in the
+  back end. `OptModule` (the LLVM optimizer) 52.7 s, of which InstCombine 18.1 s and the module inliner pipeline
+  (`ModuleInlinerWrapperPass`) 19.5 s; the machine-code passes take the rest, with Register Coalescer 5.5 s, Greedy Register
+  Allocator 3.7 s, instruction selection 1.3 s and Live Interval Analysis 1.0 s on the functions that were traced (the trace
+  granularity was 200 ms, so small functions are not listed).
+- The time is spread, not concentrated: the most expensive single function is `ps_f521` at 6.2 s of optimizer time, then
+  `ps_f617` 2.7 s, `ps_f229` 2.4 s, `ps_f629` 2.1 s and `ps_f668`, `ps_f1293` 1.3 s each; the ten largest together are about
+  20 s of the 52 s. So a size limit on a few huge functions (the leaf's `optnone` idea) would save roughly a third at most,
+  and the inliner and InstCombine share (37.6 s together) points at the many small `ps_f` functions the optimizer inlines into
+  each other. Not done: counting how many of those 34,000-line functions are called once (the inliner's cheapest
+  cases) and whether `__attribute__((noinline))` on emitted functions above a line count keeps run time equal; each trial is a
+  100 s compile, and the benchmark run for the acceptance needs an idle machine.
