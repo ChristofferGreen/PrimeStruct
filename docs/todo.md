@@ -257,7 +257,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [ ] TODO-7123: A person marks a definition Reviewed in the box view and stale summaries are listed
+- [~] TODO-7123: A person marks a definition Reviewed in the box view and stale summaries are listed
+  - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
   - owner: ai
   - status: ready
   - created_at: 2026-12-09
