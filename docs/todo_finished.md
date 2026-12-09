@@ -3180,6 +3180,7 @@ are left unarchived.
 | TODO-7107 | The optcpp output of the tutor still writes 90,017 labels for 13,476 jumps | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7110 | `pow` of an `f64` and a plain float literal is accepted by semantics and refused by the VM lowerer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7112 | A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7113 | Closures passed to `locked` on a `Mutex` field are mistaken for each other | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7115 | A plain literal beside an `i64` or `f64` operand does not take its type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7120 | The outline carries canonical-form hashes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7121 | The box view has a lens selector and the structure lens | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |

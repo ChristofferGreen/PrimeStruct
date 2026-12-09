@@ -180,7 +180,6 @@ of sync with them.
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7111 | StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now | ready | hsk1-tutor |
 | TODO-7146 | The hsk1_tutor `i64` and `f64` literal suffixes are removed | ready | hsk1-tutor |
-| TODO-7113 | Closures passed to `locked` on a `Mutex` field are mistaken for each other | ready | sync-templates |
 | TODO-7114 | A struct in a namespace cannot have a `Mutex` field | ready | sync-templates |
 | TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | ready | dev-ide-5 |
 | TODO-7124 | The outline carries a purity level per definition | blocked | dev-ide-6 |
@@ -1389,19 +1388,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=vm --dump-stage ir_lowered examples/apps/hsk1_tutor/main.prime` is unchanged after the edit (compare before and after)
   - stop_rule: literal suffixes in examples/apps/hsk1_tutor only.
   - repro: `rg -c "[0-9]i64|[0-9]f64" examples/apps/hsk1_tutor`.
-
-- [~] TODO-7113: Closures passed to `locked` on a `Mutex` field are mistaken for each other
-  - owner: ai
-  - claimed_by: lang-b (worktree-agent-a0c33b914e0694284), 2026-12-09
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Shared state (found by lang-b, 2026-12-09)
-  - parallel_track: sync-templates
-  - scope: a struct method that calls `this.tally.locked([amount]([Reference<Tally>] state) { ... })` on a `Mutex<Tally>` field, in a program that also calls `tally.locked([amount, twice](...) { ... })` on a `Mutex<Tally>` parameter elsewhere, fails with `argument type mismatch for /std/sync/Mutex__t.../locked parameter body: expected /add_two__lambda1__t... got /add__lambda0__t...`: one instance of the closure template `locked<Body>` is shared by two closure types. Binding the closure to a local first does not help; passing the field to a free function that calls `locked` on its parameter works. Separately, `counter.tally.locked([](...) { ... })` in `main` (a `Mutex` field of a local struct as the receiver) fails with `unknown identifier: this` inside `/std/sync/Mutex/locked__t...`.
-  - acceptance:
-    - both repros print 11 on the VM and optexe, with tests that pin them
-  - stop_rule: `locked<Body>` (and the same closure-template call shape of `RwLock`) on a field receiver.
-  - repro: `[struct] Tally() { [i64 mut] total{0} }` `[struct] Counter() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} [effects(lock)] add([i64] amount) { this.tally.locked([amount]([Reference<Tally>] state) { state.total = state.total + amount }) } }`, a free `add_two([Mutex<Tally>] tally, [i64] amount, [bool] twice)` that calls `tally.locked([amount, twice](...) {...})`, and `main` that calls `counter.add(3)`, `add_two(counter.tally, 4, true)` and reads `counter.tally.locked([]([Reference<Tally>] state) { return(state.total) })`; `primec --emit=vm`.
 
 - [~] TODO-7114: A struct in a namespace cannot have a `Mutex` field
   - owner: ai

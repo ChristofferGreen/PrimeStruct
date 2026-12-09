@@ -203,7 +203,26 @@ bool resolveFieldBindingTarget(const Expr &target,
     if (!fieldStmt.isBinding || fieldStmt.name() != target.name()) {
       continue;
     }
-    return inferCallTargetBinding(fieldStmt, allowMathBare, ctx, bindingOut);
+    if (!inferCallTargetBinding(fieldStmt, allowMathBare, ctx, bindingOut)) {
+      return false;
+    }
+    // A field of a struct that is not rewritten yet still names its generic type as written (`Mutex<Tally>`); a
+    // method call on it must find the instance a parameter of that type would, not the generic definition.
+    if (!bindingOut.typeTemplateArg.empty() && structIt->second.templateArgs.empty()) {
+      std::string resolveError;
+      const ResolvedType resolved = resolveTypeString(bindingTypeToString(bindingOut),
+                                                      {},
+                                                      {},
+                                                      structIt->second.namespacePrefix,
+                                                      ctx,
+                                                      resolveError);
+      if (resolveError.empty() && resolved.concrete &&
+          isGeneratedTemplateSpecializationPath(resolved.text)) {
+        bindingOut.typeName = resolved.text;
+        bindingOut.typeTemplateArg.clear();
+      }
+    }
+    return true;
   }
   return false;
 }

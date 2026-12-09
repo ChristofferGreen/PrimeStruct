@@ -495,6 +495,53 @@ main() {
   runMutexProgram(program);
 }
 
+// `locked<Body>` is one instance per closure: a method that locks a `Mutex` field, a free function that locks its
+// parameter and `main` locking a field of a local struct each pass a different closure.
+TEST_CASE("locked on a Mutex field takes its own closure instance") {
+  program_matrix::ProgramCase program;
+  program.name = "mutex_field_closures";
+  program.source = R"(
+import /std/sync/*
+
+[struct]
+Tally() {
+  [i64 mut] total{0}
+}
+
+[struct]
+Counter() {
+  [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}}
+
+  [effects(lock)]
+  add([i64] amount) {
+    this.tally.locked([amount]([Reference<Tally>] state) { state.total = state.total + amount })
+  }
+}
+
+[effects(lock)]
+add_two([Mutex<Tally>] tally, [i64] amount, [bool] twice) {
+  tally.locked([amount, twice]([Reference<Tally>] state) {
+    state.total = state.total + amount
+    if(twice) {
+      state.total = state.total + amount
+    }
+  })
+}
+
+[int effects(lock, heap_alloc, io_out)]
+main() {
+  [Counter] counter{Counter{}}
+  counter.add(3)
+  add_two(counter.tally, 4, true)
+  print_line(counter.tally.locked([]([Reference<Tally>] state) { return(state.total) }))
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "11\n";
+  runMutexProgram(program);
+}
+
 TEST_CASE("the browser Wasm profile rejects a program with a mutex by name") {
   if (program_matrix::corpusOnly()) {
     return; // not a concurrent program run (TODO-5900)
