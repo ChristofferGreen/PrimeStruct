@@ -984,7 +984,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [~] TODO-5987: The lowerer's include-only fragments become components
   - owner: ai
-  - claimed_by: lang-b (worktree-agent-abef6188a264caf37), 2026-12-09
+  - claimed_by: lang-b (worktree-agent-af80988508a1bdf08), 2026-12-09
   - status: ready
   - created_at: 2026-11-13
   - phase: Code reuse (docs/CodeReusePlan.md, section 6; proposed by TODO-5968)
