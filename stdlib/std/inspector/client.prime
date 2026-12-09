@@ -42,6 +42,9 @@ namespace inspector {
     // The line breakpoints of one source file, as the adapter takes them (a file name or path, and lines from 1).
     [public String mut] source{String{}}
     [public vector<i32> mut] lines{vector<i32>{}}
+    // The column of each line (0 for none): a line that holds several statements is ambiguous to the adapter until one is
+    // named, which `onResponse` does from its answer.
+    [public vector<i32> mut] columns{vector<i32>{}}
     // What the adapter wrote to its standard error, for the words of a failure.
     [public String mut] errors{String{}}
     [String mut] pending{String{}}
@@ -114,6 +117,10 @@ namespace inspector {
         arguments.beginObject()
         arguments.key("line")
         arguments.i64Value(convert<i64>(this.lines[at]))
+        if(at < this.columns.count() && this.columns[at] > 0) {
+          arguments.key("column")
+          arguments.i64Value(convert<i64>(this.columns[at]))
+        }
         arguments.endObject()
       }
       arguments.endArray()
@@ -127,6 +134,10 @@ namespace inspector {
       this.source = String{}
       appendView(this.source, file)
       this.lines = wanted
+      this.columns = vector<i32>{}
+      for([i32 mut] at{0}; at < wanted.count(); ++at) {
+        this.columns.push(0)
+      }
       if(this.phase == DebugPhase.paused || this.phase == DebugPhase.starting) {
         this.request("setBreakpoints", this.breakpointArguments().view())
       }
@@ -277,6 +288,9 @@ namespace inspector {
     onResponse([Document] message, [i32] root, [StringView] body) {
       [StringView] command{message.text(message.get(root, "command"))}
       if(!message.boolValue(message.get(root, "success"))) {
+        if(command.equalsText("setBreakpoints") && this.nameColumn(message.text(message.get(root, "message")))) {
+          this.request("setBreakpoints", this.breakpointArguments().view())
+        }
         if(command.equalsText("launch") || command.equalsText("initialize")) {
           this.phase = DebugPhase.failed
           this.reason = String{}
@@ -298,6 +312,45 @@ namespace inspector {
       this.stepping = false
       this.snapshot = state.toOwned()
       this.stops = this.stops + 1
+    }
+
+    // The adapter answers a line with several statements with "ambiguous source breakpoint at line N; specify column
+    // (matches: a,b)": the first column is named for that line. False when the answer is another, or the line already has
+    // a column.
+    [mut effects(heap_alloc), bool]
+    nameColumn([StringView] message) {
+      [i32] lineAt{message.indexOf(textOf("ambiguous source breakpoint at line "))}
+      [i32] matchesAt{message.indexOf(textOf("(matches: "))}
+      if(lineAt < 0 || matchesAt < 0) {
+        return(false)
+      }
+      [i32] numberAt{lineAt + 36}
+      [i32] numberEnd{message.indexOfFrom(textOf(";"), numberAt)}
+      [i32 mut] line{0}
+      [i32 mut] column{0}
+      if(numberEnd < 0 || !message.slice(numberAt, numberEnd).trim().parseI32Into(line)) {
+        return(false)
+      }
+      [i32] firstAt{matchesAt + 10}
+      [i32] closeAt{message.indexOfFrom(textOf(")"), firstAt)}
+      if(closeAt < 0) {
+        return(false)
+      }
+      [StringView mut] first{message.slice(firstAt, closeAt)}
+      [i32] comma{first.indexOfByte(44u8)}
+      if(comma >= 0) {
+        first = first.slice(0, comma)
+      }
+      if(!first.trim().parseI32Into(column) || column <= 0) {
+        return(false)
+      }
+      for([i32 mut] at{0}; at < this.lines.count(); ++at) {
+        if(this.lines[at] == line && at < this.columns.count() && this.columns[at] == 0) {
+          this.columns[at] = column
+          return(true)
+        }
+      }
+      return(false)
     }
 
     // Whether the step that has just stopped should go on: the position has not left the line it started at. When it

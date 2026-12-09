@@ -134,6 +134,39 @@ namespace inspector {
       this.rightY = this.leftY
     }
 
+    // The breakpoints a person has set, under the controls: a muted title and one clickable row per line of `rows`
+    // (`file:line`), `dbg-bp:<n>` for the nth, which removes it.
+    [mut effects(heap_alloc)]
+    drawBreakpoints([StringView] rows) {
+      if(rows.empty()) {
+        return()
+      }
+      [i32] titled{this.text(Layout.padding, this.leftY, "muted", "Breakpoints")}
+      this.leftY = this.leftY + Layout.rowPitch
+      [StringView mut] rest{rows}
+      [i32 mut] number{0}
+      while(!rest.empty()) {
+        [i32] lineEnd{rest.indexOfByte(10u8)}
+        [StringView mut] row{rest}
+        if(lineEnd >= 0) {
+          row = rest.slice(0, lineEnd)
+          rest = rest.slice(lineEnd + 1, rest.count())
+        } else {
+          rest = rest.slice(rest.count(), rest.count())
+        }
+        [String mut] id{String{}}
+        id.append("dbg-bp:")
+        id.appendI64(convert<i64>(number))
+        this.openBox(id.view(), Layout.padding, this.leftY, Layout.treeWidth - Layout.padding, Layout.rowPitch, "background")
+        [i32] drawn{this.text(Layout.padding * 2, this.leftY + 2, "text", row)}
+        this.closeBox()
+        this.leftY = this.leftY + Layout.rowPitch
+        number = number + 1
+      }
+      this.leftY = this.leftY + Layout.padding
+      this.rightY = this.leftY
+    }
+
     // ---- the tree ----
 
     // A row of the tree: a box that selects `key` (none for an empty key) holding the label, indented `level` steps, and
@@ -670,11 +703,20 @@ namespace inspector {
   [public String effects(heap_alloc)]
   describe_inspector([StringView] snapshot, [StringView] status, [bool] failed, [ControlState] controls, [StringView] selected,
                      [i32] areaWidth) {
+    return(describe_inspector_with_breakpoints(snapshot, status, failed, controls, selected, areaWidth, ""))
+  }
+
+  // `describe_inspector` with the breakpoints a person has set listed under the controls: `breakpoints` is one `file:line`
+  // per line of text (`BreakpointSet.rows`); the nth is the box `dbg-bp:<n>`.
+  [public String effects(heap_alloc)]
+  describe_inspector_with_breakpoints([StringView] snapshot, [StringView] status, [bool] failed, [ControlState] controls,
+                                      [StringView] selected, [i32] areaWidth, [StringView] breakpoints) {
     [InspectorView mut] view{InspectorView{}}
     view.width = larger(areaWidth, Layout.minWidth)
     appendView(view.selected, selected)
     view.out.beginArray()
     view.drawControls(controls, status, failed)
+    view.drawBreakpoints(breakpoints)
     [i32] bottom{view.leftY}
     if(!snapshot.empty()) {
       view.state.load(snapshot)

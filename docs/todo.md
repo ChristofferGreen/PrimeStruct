@@ -119,8 +119,8 @@ of sync with them.
 | TODO-6389 | Each document window draws its own copy of the box view | ready | dev-box-view |
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
-| TODO-7180 | Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project | ready | dev-vm-inspector |
 | TODO-7181 | A click in the editor's gutter toggles a breakpoint of the inspected project | ready | dev-vm-inspector |
+| TODO-7216 | A new debug session starts with the breakpoints of one file only | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -380,22 +380,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
 
-- [~] TODO-7180: Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a6837dfd919314980), 2026-12-10
-  - created_at: 2026-12-09
-  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12; split from TODO-6340)
-  - parallel_track: dev-vm-inspector
-  - depends_on: TODO-6340
-  - scope: The inspector (`/std/inspector`, `DebugClient.setBreakpoints`) can already send line breakpoints but the editor has no way to name a line: the text view ABI has `ps_ui_text_view_goto_line` and `first_line` but no caret-line getter. Add `ps_ui_text_view_selected_line(view) -> i32` (1-based, the line of the selection's start) to include/primec/ui/NativeUi.h, the bindings, the headless and AppKit backends and `/std/ui/native`; add Run > Toggle Breakpoint (cmd+shift+b) that toggles the caret line of the active tab in a per-file set the editor keeps, sends the set with `setBreakpoints` for the file's absolute path, and a "Breakpoints" group in the inspector tree (`file:line` rows that remove the breakpoint on click). Handle the adapter's replies: a line with several columns answers "ambiguous source breakpoint ... specify column (matches: a,b)", so the client retries with the first column; and TODO-7176/TODO-7177 (the adapter's `continue` re-stop and one-source limit) shape how a stop at a breakpoint is shown.
-  - acceptance:
-    - headless test: with the caret on line 24 of main.prime, Run > Toggle Breakpoint writes a `setBreakpoints` request for that line, the stop at it shows reason "Stopped at a breakpoint", a second toggle removes it
-    - a line with several columns is retried with the first column named in the error
-    - a negative test: the command on a tab with no file, or outside development mode, sends nothing
-    - full release gate green
-  - stop_rule: breakpoints set from a command at the caret line; the gutter click is TODO-7181.
-
 - [~] TODO-7181: A click in the editor's gutter toggles a breakpoint of the inspected project
   - owner: ai
   - status: ready
@@ -410,6 +394,20 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a person checks the gutter on a real project; no test opens a window
     - full release gate green
   - stop_rule: gutter and click event; no conditional breakpoints.
+
+- [ ] TODO-7216: A new debug session starts with the breakpoints of one file only
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-10
+  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12; found by TODO-7180)
+  - parallel_track: dev-vm-inspector
+  - scope: `DebugClient` holds one `source` and its `lines`, so a session started with breakpoints in two files sends only those of the file toggled last (`BreakpointSet.activeFile`); breakpoints set while a session goes are kept by the adapter per file. Make the client hold the lines of several files (`setBreakpoints` per file, all sent at the `initialized` event) so a new session starts with every breakpoint the editor lists.
+  - acceptance:
+    - a client test: breakpoints in two files before `begin()` send two `setBreakpoints` requests at `initialized`, one per file
+    - the editor test: toggles in two files, Run > Inspect Program, both lines are sent
+    - full release gate green
+  - stop_rule: the client's file list and the session start; no conditional breakpoints.
+  - repro: toggle a breakpoint in `a.prime`, then one in `b.prime`, stop debugging and start Inspect Program: only the `b.prime` line is sent (the Breakpoints rows list both).
 
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai

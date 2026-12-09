@@ -3216,6 +3216,7 @@ are left unarchived.
 | TODO-7176 | After a stop at a line breakpoint, `continue` of the debug adapter stops again at the next instruction of t... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7177 | `setBreakpoints` for a second source clears the line breakpoints of the first | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7178 | A method named `write` on a struct (`Process.write(text)`) fails with `binding initializer type mismatch` w... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7180 | Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7186 | The raise lint proves binding types and template arguments that inference gives anyway | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7187 | The raise lint reports a free call that reads as a method call | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7193 | The headless script run guard is a 20 s wall clock, which a loaded machine passes with seconds of compile CPU | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |

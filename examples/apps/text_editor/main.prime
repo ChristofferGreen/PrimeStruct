@@ -36,7 +36,8 @@ import /std/ui/native/*
 // 1000006, Wrap Lines 1000007, Show Markdown Preview 1000008, `scroll` 1000009, `mode` 1000013, `format` 1000016,
 // `heading` 1000038, `table` 1000042, `align` 1000046, `tab` 1000049, Run 1000058, Stop 1000059, Show Output 1000060,
 // `scriptDone` 1000061, `recent` 1000062, Clear Menu 1000072, Open Folder 1000073, Reload 1000074, Inspect Program 1000075,
-// Continue 1000076, Step 1000077, Stop Debugging 1000078, Format Document 1000079, Run Tests 1000080.
+// Continue 1000076, Step 1000077, Stop Debugging 1000078, Format Document 1000079, Run Tests 1000080,
+// Toggle Breakpoint 1000081.
 // Reload: File > Reload reads the file of the current tab again from disk and shows it (text, colours, preview, and no
 // "changed on disk" mark). A tab with unsaved edits first asks whether to discard them (Reload or Cancel); the item is
 // greyed for a tab with no file, and a file that cannot be read leaves the tab as it was.
@@ -88,6 +89,7 @@ EditorCommands() {
   [public Command] debugStop{Command{}}
   [public Command] formatDocument{Command{}}
   [public Command] runTests{Command{}}
+  [public Command] toggleBreakpoint{Command{}}
 }
 
 // 0 = Save, 1 = Don't Save, 2 = Cancel.
@@ -1207,6 +1209,9 @@ Editor() {
   [public String mut] formatSource{String{}}
   [public String mut] formatOutput{String{}}
   [public String mut] formatError{String{}}
+  // The line breakpoints a person set (Run > Toggle Breakpoint), kept apart from the session: each new session starts with
+  // them. The client sends the breakpoints of one file at a time, so a new session starts with those of the file toggled last.
+  [public BreakpointSet mut] breakpoints{BreakpointSet{}}
 
   // The state of the outline run as the view shows it: the results so far, whether a run goes, whether the last failed.
   [i32 effects(none)]
@@ -1573,8 +1578,13 @@ Editor() {
     controls.step = phase == DebugPhase.paused
     controls.stop = phase == DebugPhase.starting || phase == DebugPhase.paused || phase == DebugPhase.running
     [String] status{this.inspectorStatus()}
-    [String] description{describe_inspector(this.debug.snapshot.view(), status.view(), phase == DebugPhase.failed, controls,
-                                            this.inspectorSelected.view(), box_view_width(shown.areaWidth()))}
+    [String mut] folderPrefix{String{}}
+    folderPrefix.appendString(this.projectFolder)
+    folderPrefix.append("/")
+    [String] listed{this.breakpoints.rows(folderPrefix.view())}
+    [String] description{describe_inspector_with_breakpoints(this.debug.snapshot.view(), status.view(), phase == DebugPhase.failed,
+                                                             controls, this.inspectorSelected.view(),
+                                                             box_view_width(shown.areaWidth()), listed.view())}
     [BoxPainter mut] painter{BoxPainter{}}
     painter.display = shown
     painter.offsetY = 0
@@ -1629,12 +1639,49 @@ Editor() {
     this.debugProcess = this.app.startProcess(stringFrom("primevm"), arguments, this.projectFolder, 0)
     this.inspecting = true
     this.inspectorSelected = String{}
+    [String] breakpointFile{this.breakpoints.activeFile()}
+    if(breakpointFile.count() > 0) {
+      this.debug.setBreakpoints(breakpointFile.view(), this.breakpoints.linesOf(breakpointFile.view()))
+    }
     if(this.debugProcess.started()) {
       this.debug.begin()
       [bool] sent{this.debugProcess.write(this.debug.takeOutput())}
     } else {
       this.debug.phase = DebugPhase.failed
       this.debug.reason = stringFrom("The VM (primevm) could not be started.")
+    }
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  // Run > Toggle Breakpoint: sets the line breakpoint at the caret line of the current tab, or removes it, and gives the
+  // session (when one goes) the lines of that file. Nothing happens outside development mode or for a tab with no file.
+  [mut effects(heap_alloc)]
+  toggleBreakpoint() {
+    this.commanded = true
+    if(!this.developmentMode) {
+      return()
+    }
+    [Window] tab{this.app.activeWindow()}
+    if(tab.handle == this.settings.window || !tab.hasPath()) {
+      return()
+    }
+    [TextView] view{tab.content()}
+    [i32] line{view.cursorLine()}
+    if(line < 1) {
+      return()
+    }
+    [String] file{tab.path()}
+    [bool] added{this.breakpoints.toggle(file.view(), line)}
+    this.sendBreakpoints()
+  }
+
+  // Gives the client the breakpoints of the file toggled last and writes the request when a session goes.
+  [mut effects(heap_alloc)]
+  sendBreakpoints() {
+    [String] file{this.breakpoints.activeFile()}
+    if(file.count() > 0) {
+      this.debug.setBreakpoints(file.view(), this.breakpoints.linesOf(file.view()))
+      this.sendDebugRequests()
     }
     this.boxVersion = this.boxVersion + 1
   }
@@ -1704,6 +1751,14 @@ Editor() {
     if(id.equalsText("dbg-close")) {
       this.inspecting = false
       this.boxVersion = this.boxVersion + 1
+      return()
+    }
+    if(id.view().startsWith(textOf("dbg-bp:"))) {
+      [i32 mut] number{0}
+      if(id.view().slice(7, id.count()).parseI32Into(number)) {
+        this.breakpoints.removeAt(number)
+        this.sendBreakpoints()
+      }
       return()
     }
     if(id.view().startsWith(textOf("dbg-sel:"))) {
@@ -2701,6 +2756,9 @@ main([array<string>] args) {
     editor.formatDocument()
   })
   commands.runTests = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.runTests() })
+  commands.toggleBreakpoint = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.toggleBreakpoint()
+  })
 
   // The settings window is built when it is first opened, so its controls are found in the editor.
   handlers.onCheckBoxChangeOf([]([Reference<Editor>] editor) { return(editor.settings.restore) },
@@ -2837,6 +2895,7 @@ main([array<string>] args) {
   runMenu.separator()
   runMenu.commandItem("Format Document", "cmd+alt+f", commands.formatDocument)
   runMenu.commandItem("Run Tests", "cmd+alt+t", commands.runTests)
+  runMenu.commandItem("Toggle Breakpoint", "cmd+shift+b", commands.toggleBreakpoint)
   runMenu.addToBar()
 
   [Menu] viewMenu{app.menu("View")}

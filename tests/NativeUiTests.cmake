@@ -13,6 +13,7 @@ add_executable(PrimeStruct_native_ui_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_boxview.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_inspector.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_format.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_breakpoints.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_display.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_process.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_widgets.cpp
@@ -208,6 +209,16 @@ add_test(
   NAME PrimeStruct_native_ui_editor_format
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_editor_format
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# Run > Toggle Breakpoint: the caret line becomes a line breakpoint of the inspected program (docs/VmInspectorPlan.md
+# section 12); scripted transcripts of the adapter, the compiled editors run each case too.
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.editor_breakpoints"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_editor_breakpoints
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_editor_breakpoints
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
 # The display calls of the UI ABI (boxes, labels, badges, the click event, go to line) on the headless backend.
 primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>

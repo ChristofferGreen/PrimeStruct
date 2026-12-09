@@ -625,6 +625,11 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   <t> instructions reached by <tests>`, and entering a box lists the tests that reach it and the functions nothing reaches.
   Break a test and run again: the row says `tests failed, coverage of the last good run` and the colors stay. The colors
   are in src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge.
+- 2026-12-10 (lang-a, TODO-7180 breakpoint at the caret): hand check pending (a person, in a real window): open a PrimeStruct
+  project, open a file in it, put the caret on a line that holds code and choose Run > Toggle Breakpoint (cmd+shift+b); then
+  Run > Inspect Program, Continue: the program stops at that line ("Stopped at a breakpoint") and the inspector lists
+  `<file>:<line>` under the controls; a click on that row removes the breakpoint (Continue then runs to the end). A tab with
+  no file, or a folder that is no project, does nothing.
 - 2026-12-09 (lang-b, TODO-6340 VM inspector v1): hand check pending (a person, in a real window): open a PrimeStruct project
   in PrimeScroll (a folder with a main.prime), then Run > Inspect Program (cmd+shift+d). The development area becomes the
   inspector: Continue, Step, Stop and Boxes at the top, "Stopped at the start of the program", the call stack, and the objects
