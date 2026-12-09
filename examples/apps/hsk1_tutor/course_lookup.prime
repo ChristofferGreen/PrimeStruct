@@ -29,7 +29,7 @@ piece_next([i32] stop, [StringView] cut) {
 }
 
 // Whether `word` is one of the non-empty pieces of `list`, split at `separator`.
-[return<bool> effects(none)]
+[bool effects(none)]
 list_has([StringView] list, [string] separator, [StringView] word) {
   [StringView] whole{list}
   [StringView] cut{textOf(separator)}
@@ -54,7 +54,7 @@ closing_punct([StringView] token) {
 }
 
 // How many non-empty pieces `list` has.
-[return<i32> effects(none)]
+[i32 effects(none)]
 list_count([StringView] list, [string] separator) {
   [StringView] whole{list}
   [StringView] cut{textOf(separator)}
@@ -71,7 +71,7 @@ list_count([StringView] list, [string] separator) {
 }
 
 // The non-empty piece number `index` of `list` (counting only non-empty pieces).
-[return<StringView> effects(none)]
+[StringView effects(none)]
 list_piece([StringView] list, [string] separator, [i32] index) {
   [StringView] whole{list}
   [StringView] cut{textOf(separator)}
@@ -102,51 +102,51 @@ name_token_valid([StringView] name) {
 }
 
 // The index of the skill `id`, or -1.
-[return<i32> effects(none)]
+[i32 effects(none)]
 skill_index([vector<SkillNode>] skills, [StringView] id) {
-  for([i32 mut] n{0i32}; n < skills.count(); ++n) {
+  for([i32 mut] n{0}; n < skills.count(); ++n) {
     if(skills[n].id.view().equals(id)) {
       return(n)
     }
   }
-  return(-1i32)
+  return(-1)
 }
 
 // The index of the vocabulary entry `hanzi`, or -1.
-[return<i32> effects(none)]
+[i32 effects(none)]
 vocab_index([vector<VocabEntry>] vocab, [StringView] hanzi) {
-  for([i32 mut] n{0i32}; n < vocab.count(); ++n) {
+  for([i32 mut] n{0}; n < vocab.count(); ++n) {
     if(vocab[n].hanzi.view().equals(hanzi)) {
       return(n)
     }
   }
-  return(-1i32)
+  return(-1)
 }
 
 // The number of the lesson that introduces `word`, or 0 when no lesson does.
-[return<i32> effects(none)]
+[i32 effects(none)]
 introduced_in([vector<Lesson>] lessons, [StringView] word) {
-  for([i32 mut] n{0i32}; n < lessons.count(); ++n) {
+  for([i32 mut] n{0}; n < lessons.count(); ++n) {
     if(list_has(lessons[n].introduces.view(), " ", word)) {
       return(lessons[n].number)
     }
   }
-  return(0i32)
+  return(0)
 }
 
 // The index of the syllabus point `id`, or -1.
-[return<i32> effects(none)]
+[i32 effects(none)]
 point_index([vector<SyllabusPoint>] points, [StringView] id) {
-  for([i32 mut] n{0i32}; n < points.count(); ++n) {
+  for([i32 mut] n{0}; n < points.count(); ++n) {
     if(points[n].id.view().equals(id)) {
       return(n)
     }
   }
-  return(-1i32)
+  return(-1)
 }
 
 // The index of the word group `id`, or -1.
-[return<i32> effects(none)]
+[i32 effects(none)]
 group_index([vector<WordGroup>] groups, [StringView] id) {
   for([i32 mut] n{0}; n < groups.count(); ++n) {
     if(groups[n].id.view().equals(id)) {
@@ -157,7 +157,7 @@ group_index([vector<WordGroup>] groups, [StringView] id) {
 }
 
 // The index of the record of the character `hanzi` (one character) in characters.json, or -1.
-[return<i32> effects(none)]
+[i32 effects(none)]
 character_index([vector<CharacterEntry>] characters, [StringView] hanzi) {
   for([i32 mut] n{0}; n < characters.count(); ++n) {
     if(characters[n].hanzi.view().equals(hanzi)) {

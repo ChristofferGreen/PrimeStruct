@@ -157,6 +157,6 @@ load_appeals([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
   for([i32 mut] n{from}; n < doc.count(list); ++n) {
     [i32] entry{doc.at(list, n)}
     learner.appeals.push(Appeal{[item] string_of(doc, doc.get(entry, "item")), [answer] string_of(doc, doc.get(entry, "answer")),
-                                [day] doc.asI64Or(doc.get(entry, "day"), 0i64), [seq] int_of(doc, doc.get(entry, "seq"))})
+                                [day] doc.asI64Or(doc.get(entry, "day"), 0), [seq] int_of(doc, doc.get(entry, "seq"))})
   }
 }

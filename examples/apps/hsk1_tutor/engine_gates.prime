@@ -133,7 +133,7 @@ gate_vocab_pick([Learner] learner, [Course] course, [i32] region, [i32] count) {
   [StringView] ids{course.pathRegions[region].groups.view()}
   for([i32 mut] k{0}; k < count; ++k) {
     [i32 mut] best{-1}
-    [i64 mut] bestSeen{0i64}
+    [i64 mut] bestSeen{0}
     [i32 mut] bestTie{0}
     for([i32 mut] g{0}; g < list_count(ids, " "); ++g) {
       [i32] pos{group_index(course.groups, list_piece(ids, " ", g))}
@@ -353,7 +353,7 @@ check_gate_state([Document] doc, [i32] node, [Course] course) {
       return(stringFrom("A region gate question is not in this course."))
     }
   }
-  [i32] pos{convert<i32>(doc.asI64Or(doc.get(node, "pos"), 0i64))}
+  [i32] pos{convert<i32>(doc.asI64Or(doc.get(node, "pos"), 0))}
   if(pos > list_count(items, " ") || (status.equalsText("active") && pos >= list_count(items, " "))) {
     return(stringFrom("The region gate position is past its last question."))
   }

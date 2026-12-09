@@ -253,7 +253,7 @@ import_failed_at([string] message, [StringView] detail) {
 // Whether `node` is a number that is a whole number from `low` to `high`.
 [bool effects(none)]
 int_in_range([Document] doc, [i32] node, [i32] low, [i32] high) {
-  [i64 mut] value{0i64}
+  [i64 mut] value{0}
   if(!doc.asI64Into(node, value)) {
     return(false)
   }
@@ -439,8 +439,8 @@ check_assessment([Document] doc, [i32] root, [Course] course) {
       return(stringFrom("An assessment question is not in this course."))
     }
   }
-  if(convert<i32>(doc.asI64Or(doc.get(assess, "pos"), 0i64)) > list_count(items, " ") ||
-     (status.equalsText("active") && convert<i32>(doc.asI64Or(doc.get(assess, "pos"), 0i64)) >= list_count(items, " "))) {
+  if(convert<i32>(doc.asI64Or(doc.get(assess, "pos"), 0)) > list_count(items, " ") ||
+     (status.equalsText("active") && convert<i32>(doc.asI64Or(doc.get(assess, "pos"), 0)) >= list_count(items, " "))) {
     return(stringFrom("The assessment position is past its last question."))
   }
   return(String{})
@@ -514,11 +514,11 @@ load_skills([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
     [i32] entry{doc.at(list, n)}
     [i32] pos{skill_pos(learner, doc.text(doc.get(entry, "id")))}
     learner.skills[pos].step = int_of(doc, doc.get(entry, "step"))
-    learner.skills[pos].dueDay = doc.asI64Or(doc.get(entry, "due"), -1i64)
+    learner.skills[pos].dueDay = doc.asI64Or(doc.get(entry, "due"), -1)
     // A state saved before FSRS-6 has no memory state: the skill is a new card whose next review sets it.
     learner.skills[pos].card.stability = doc.asF64Or(doc.get(entry, "stability"), 0.0f64)
     learner.skills[pos].card.difficulty = doc.asF64Or(doc.get(entry, "difficulty"), 0.0f64)
-    learner.skills[pos].card.lastDay = doc.asI64Or(doc.get(entry, "reviewed"), -1i64)
+    learner.skills[pos].card.lastDay = doc.asI64Or(doc.get(entry, "reviewed"), -1)
     learner.skills[pos].retry = doc.boolValue(doc.get(entry, "retry"))
     learner.skills[pos].indirect = int_of(doc, doc.get(entry, "indirect"))
     learner.skills[pos].misses = int_of(doc, doc.get(entry, "misses"))
@@ -538,7 +538,7 @@ load_log([Document] doc, [i32] root, [Reference<Learner> mut] learner) {
   for([i32 mut] n{0}; n < doc.count(list); ++n) {
     [i32] entry{doc.at(list, n)}
     learner.log.push(Evidence{[skill] string_of(doc, doc.get(entry, "skill")), [item] string_of(doc, doc.get(entry, "item")),
-                              [modality] int_of(doc, doc.get(entry, "modality")), [day] doc.asI64Or(doc.get(entry, "day"), 0i64),
+                              [modality] int_of(doc, doc.get(entry, "modality")), [day] doc.asI64Or(doc.get(entry, "day"), 0),
                               [seq] int_of(doc, doc.get(entry, "seq")), [outcome] int_of(doc, doc.get(entry, "outcome")),
                               [help] int_of(doc, doc.get(entry, "help")), [direct] doc.boolValue(doc.get(entry, "direct")),
                               [supported] int_of(doc, doc.get(entry, "supported")),
@@ -560,7 +560,7 @@ load_history([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
   }
   for([i32 mut] n{max_i32(0, doc.count(list) - history_limit())}; n < doc.count(list); ++n) {
     [i32] entry{doc.at(list, n)}
-    learner.history.push(HistoryEvent{[day] doc.asI64Or(doc.get(entry, "day"), 0i64),
+    learner.history.push(HistoryEvent{[day] doc.asI64Or(doc.get(entry, "day"), 0),
                                       [kind] string_of(doc, doc.get(entry, "kind")),
                                       [subject] string_of(doc, doc.get(entry, "subject")),
                                       [text] string_of(doc, doc.get(entry, "text")),

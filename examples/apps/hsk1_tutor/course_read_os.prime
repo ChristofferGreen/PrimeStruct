@@ -1,5 +1,5 @@
 // Reads the twenty JSON files of a course folder with /std/os and builds the course (course_load.prime). The server uses it
-// at startup; it needs the native os runtime (the VM has none, so the checks read the same files with /std/file).
+// at startup, and engine_check_native reads the course with it; `readFile` and `envOr` also run on the VM.
 
 import /std/collections/*
 import /std/os/*
@@ -78,7 +78,7 @@ load_valid_course([StringView] folder) {
     // Every line of the error (one problem each) names the folder.
     [String mut] where{String{}}
     [i32 mut] start{0}
-    for([i32 mut] n{0i32}; n <= loaded.error.count(); ++n) {
+    for([i32 mut] n{0}; n <= loaded.error.count(); ++n) {
       if(n == loaded.error.count() || loaded.error.byteAt(n) == 10) {
         if(start > 0) {
           where.append("\n")

@@ -260,7 +260,7 @@ load_story_answers([Document] doc, [i32] list, [Reference<Learner> mut] learner)
   for([i32 mut] n{from}; n < doc.count(list); ++n) {
     [i32] entry{doc.at(list, n)}
     learner.storyAnswers.push(StoryAnswer{[group] string_of(doc, doc.get(entry, "group")), [question] string_of(doc, doc.get(entry, "question")),
-                                          [day] doc.asI64Or(doc.get(entry, "day"), 0i64)})
+                                          [day] doc.asI64Or(doc.get(entry, "day"), 0)})
   }
 }
 
@@ -299,6 +299,6 @@ load_story_lookups([Document] doc, [i32] list, [Reference<Learner> mut] learner)
   for([i32 mut] n{from}; n < doc.count(list); ++n) {
     [i32] entry{doc.at(list, n)}
     learner.lookups.push(StoryLookup{[group] string_of(doc, doc.get(entry, "group")), [word] string_of(doc, doc.get(entry, "word")),
-                                     [day] doc.asI64Or(doc.get(entry, "day"), 0i64)})
+                                     [day] doc.asI64Or(doc.get(entry, "day"), 0)})
   }
 }

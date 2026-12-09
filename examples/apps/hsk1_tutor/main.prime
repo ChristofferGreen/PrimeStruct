@@ -1522,9 +1522,9 @@ log_file_error([FileError] err) {
 }
 
 // Writes `text` and a newline to standard error through /dev/stderr (print_line_error takes only literals).
-[return<Result<FileError>> effects(file_write) on_error<FileError, log_file_error>]
+[Result<FileError> effects(file_write) on_error<FileError, log_file_error>]
 write_stderr([String] text) {
-  [File<Write>] out{File<Write>("/dev/stderr"utf8)?}
+  [File<Write>] out{File<Write>("/dev/stderr")?}
   for([i32 mut] i{0}, i < text.count(), i++) {
     [Result<FileError>] wrote{out.write_byte(convert<i32>(text.byteAt(i)))}
     if(Result.error(wrote)) {
@@ -1555,7 +1555,7 @@ main() {
   [String] workers{setting("WORKERS", "0")}
   [String] dataDir{setting("DATA_DIR", "state")}
   if(makeDirectories(dataDir) != 0) {
-    print_line_error("cannot create DATA_DIR"utf8)
+    print_line_error("cannot create DATA_DIR")
     return(1)
   }
   [String] courseDir{course_folder()}

@@ -144,7 +144,7 @@ word_record_tiles([Reference<Learner> mut] learner, [StringView] hanzi, [i32] di
 word_record_weighted([Reference<Learner> mut] learner, [StringView] hanzi, [i32] direction, [i32] outcome, [i32] help,
                      [i32] passHalves, [i64] day) {
   if(direction == 2 && word_track_pos(learner, hanzi, 1) < 0) {
-    return(0i64)
+    return(0)
   }
   [i32 mut] pos{word_track_pos(learner, hanzi, direction)}
   if(pos < 0) {

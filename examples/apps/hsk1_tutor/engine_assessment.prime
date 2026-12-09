@@ -469,7 +469,7 @@ wrong_answers([Learner] learner, [i32] skill) {
 // The earliest scheduled review day over all skills, or -1 when none is scheduled.
 [i64 effects(none)]
 first_review_day([Learner] learner) {
-  [i64 mut] first{-1i64}
+  [i64 mut] first{-1}
   for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
     if(learner.skills[n].dueDay >= 0 && (first < 0 || learner.skills[n].dueDay < first)) {
       first = learner.skills[n].dueDay

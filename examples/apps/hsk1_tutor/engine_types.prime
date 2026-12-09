@@ -15,7 +15,7 @@ Evidence() {
   [String mut] skill{String{}}
   [String mut] item{String{}}
   [i32 mut] modality{0}
-  [i64 mut] day{0i64}
+  [i64 mut] day{0}
   [i32 mut] seq{0}
   [i32 mut] outcome{0}
   [i32 mut] help{0}
@@ -43,7 +43,7 @@ SkillState() {
   // The number of reviews passed on a later day, and the day the next direct review is due (-1 when there is none). The
   // FSRS-6 memory state behind that day is `card` (engine_fsrs.prime).
   [i32 mut] step{0}
-  [i64 mut] dueDay{-1i64}
+  [i64 mut] dueDay{-1}
   [FsrsCard mut] card{FsrsCard{}}
   // A failed review created a retry that no fresh check has cleared yet.
   [bool mut] retry{false}
@@ -65,7 +65,7 @@ WordTrack() {
   [String mut] hanzi{String{}}
   [i32 mut] direction{0}
   [FsrsCard mut] card{FsrsCard{}}
-  [i64 mut] dueDay{-1i64}
+  [i64 mut] dueDay{-1}
   [i32 mut] halfPasses{0}
   [i32 mut] seen{0}
   [i32 mut] lapses{0}
@@ -97,7 +97,7 @@ GroupProgress() {
 StoryLookup() {
   [String mut] group{String{}}
   [String mut] word{String{}}
-  [i64 mut] day{0i64}
+  [i64 mut] day{0}
 }
 
 // A story question the learner answered right on `day` (engine_story.prime); the evidence of a question counts once per day.
@@ -105,7 +105,7 @@ StoryLookup() {
 StoryAnswer() {
   [String mut] group{String{}}
   [String mut] question{String{}}
-  [i64 mut] day{0i64}
+  [i64 mut] day{0}
 }
 
 // An answer the learner flagged as right although the question marked it wrong (engine_appeals.prime): the item, the typed
@@ -114,7 +114,7 @@ StoryAnswer() {
 Appeal() {
   [String mut] item{String{}}
   [String mut] answer{String{}}
-  [i64 mut] day{0i64}
+  [i64 mut] day{0}
   [i32 mut] seq{0}
 }
 
@@ -126,7 +126,7 @@ Explanation() {
   [String mut] text{String{}}
   [bool mut] met{false}
   [String mut] basis{String{}}
-  [i64 mut] day{0i64}
+  [i64 mut] day{0}
   [i32 mut] seq{0}
 }
 
@@ -136,7 +136,7 @@ Explanation() {
 // the evidence outcome (a level change: the new level). `help` is the evidence help code (a level change: the old level).
 [struct]
 HistoryEvent() {
-  [i64 mut] day{0i64}
+  [i64 mut] day{0}
   [String mut] kind{String{}}
   [String mut] subject{String{}}
   [String mut] text{String{}}

@@ -15,12 +15,12 @@ import /std/math/*
 FsrsCard() {
   [f64 mut] stability{0.0f64}
   [f64 mut] difficulty{0.0f64}
-  [i64 mut] lastDay{-1i64}
+  [i64 mut] lastDay{-1}
 }
 
-// exp, log and pow written with plain arithmetic: the VM's `/std/math/pow` and `exp` are fast approximations (the VM's
-// pow(16.0, 0.5) is 3.72, TODO-6463) that differ from the C++ emitters, and a schedule must be the same on every backend.
-// Only + - * / are used, so the VM and the optcpp deploy build agree to the last bits.
+// exp, log and pow written with plain arithmetic, so the VM and the optcpp deploy build agree to the last bits. The
+// `/std/math` builtins are within 4 ulp of the C library now, but differ from these in the last bits and between
+// backends, which would change the stored stabilities; whether to switch is TODO-7111.
 
 // e^x by range reduction to |r| <= ln(2)/2 and a Taylor series.
 [f64 effects(none)]
@@ -213,10 +213,10 @@ fsrs_lapse_stability([f64] difficulty, [f64] stability, [f64] retrievability) {
 fsrs_interval([f64] stability) {
   [f64] days{round(stability / fsrs_factor() * (fsrs_pow(0.9f64, 1.0f64 / fsrs_decay()) - 1.0f64))}
   if(days < 1.0f64) {
-    return(1i64)
+    return(1)
   }
   if(days > 36500.0f64) {
-    return(36500i64)
+    return(36500)
   }
   return(convert<i64>(days))
 }

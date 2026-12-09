@@ -134,7 +134,6 @@ of sync with them.
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | blocked | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
-| TODO-7102 | The HSK 1 tutor's PrimeStruct code uses the surface style | ready | example-style-hsk1 |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-7096 | A function whose result is a `Reference<T>` is expanded at every call site | ready | emit-size |
 | TODO-7097 | The optcpp emitter writes one statement per stack operation | ready | emit-size |
@@ -185,6 +184,7 @@ of sync with them.
 | TODO-7112 | A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace | ready | sync-templates |
 | TODO-7113 | Closures passed to `locked` on a `Mutex` field are mistaken for each other | ready | sync-templates |
 | TODO-7114 | A struct in a namespace cannot have a `Mutex` field | ready | sync-templates |
+| TODO-7115 | A plain literal beside an `i64` or `f64` operand does not take its type | ready | numeric-literals |
 
 ### Ready Now
 
@@ -473,20 +473,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the code page keeps working without JavaScript and the code is still shown only on the page that answers `/sync/new`
   - stop_rule: the QR drawing of the existing link only; no change to the code, its lifetime or the redeem flow.
   - repro: make a sync code on /export: the card shows the code and the link only.
-
-- [~] TODO-7102: The HSK 1 tutor's PrimeStruct code uses the surface style
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a29459f94d27e0b11), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Docs and examples (docs/CodeExamples.md), split from TODO-6413
-  - parallel_track: example-style-hsk1
-  - scope: the `examples/apps/hsk1_tutor/*.prime` part of TODO-6413, left out there because that app belongs to the hsk1-tutor lane: rewrite its PrimeStruct files (validator, audit, engine, web app; `rg -c "[0-9]i(32|64)" examples/apps/hsk1_tutor` counts 205 lines with suffixed literals in 21 files on 2026-12-09) in the surface style of docs/CodeExamples.md "Surface Style vs Canonical Form": plain integer and string literals where the compiler adds the suffix, `[T]` instead of `[return<T>]` on definitions, no effects the compiler adds automatically. Leave the mask arithmetic as it is (another worker's). Behaviour must not change: the `--emit=vm --dump-stage ir_lowered` output of `main.prime` before and after is byte-identical when only spellings change (how TODO-6413 checked the other apps).
-  - acceptance:
-    - `rg -c "[0-9]i(32|64)" examples/apps/hsk1_tutor` drops to the places where a plain literal does not work, each with a comment or a filed leaf
-    - the IR dump of `main.prime` is unchanged; `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` and `primec --emit=optcpp main.prime` still pass
-  - stop_rule: style only, in examples/apps/hsk1_tutor; no API or behaviour change.
-  - repro: `rg -c "[0-9]i(32|64)" examples/apps/hsk1_tutor` lists suffixed literals in 21 files.
 
 - [ ] TODO-5821: The first toolbar of a launch does not hold up the first frame
   - owner: human
@@ -1104,7 +1090,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-09
   - phase: HSK 1 tutor engine (found by lang-b, 2026-12-09)
   - parallel_track: hsk1-tutor
-  - scope: examples/apps/hsk1_tutor/engine_fsrs.prime computes e^x, ln x and x^y with `fsrs_exp`, `fsrs_log` and `fsrs_pow` (a Taylor series and atanh series) because the VM's `pow`/`exp` were approximations; since 2026-12-08 the builtins are within 4 ulp of the C library on every backend (docs/spec/host-and-core-library.md, Accuracy of pow/exp/log). They are not bit-identical to the app's functions: over 99 arguments from 0.05 to 40 (exp at 0.37x - 3, log x, pow(x, -0.1542)) 157 of 297 results differ in the last bits on the VM. Swapping them changes the stability and difficulty values stored in learners' state files and may move a review by a day at a rounding edge, and the builtins are not bit-identical across backends either. Decide whether to keep the series (deterministic across backends, only + - * /) or take the builtins and accept the change, and record the choice in the file's comment.
+  - scope: examples/apps/hsk1_tutor/engine_fsrs.prime computes e^x, ln x and x^y with `fsrs_exp`, `fsrs_log` and `fsrs_pow` (a Taylor series and atanh series) because the VM's `pow`/`exp` were approximations; since 2026-12-08 the builtins are within 4 ulp of the C library on every backend (docs/spec/host-and-core-library.md, Accuracy of pow/exp/log). They are not bit-identical to the app's functions: over 99 arguments from 0.05 to 40 (exp at 0.37x - 3, log x, pow(x, -0.1542)) 157 of 297 results differ in the last bits on the VM. Swapping them changes the stability and difficulty values stored in learners' state files and may move a review by a day at a rounding edge, and the builtins are not bit-identical across backends either; engine_check_native compares the FSRS numbers within 0.001, so it would not see the change. Decide whether to keep the series (deterministic across backends, only + - * /) or take the builtins and accept the change, and record the choice in the file's comment.
   - acceptance:
     - the decision is recorded in engine_fsrs.prime; if the builtins are taken, engine_check_native passes and a state file saved before the change still imports
   - stop_rule: the three FSRS helpers only.
@@ -1145,3 +1131,16 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the repro compiles and runs on the VM and optexe, with a test; `FileWriter` holds a `Mutex<WriteRecord>` and tests/fixtures/http/file_writes.prime still passes
   - stop_rule: struct layouts of `Mutex` (and `RwLock`, `Atomic`) fields of namespaced structs, and the `FileWriter` record.
   - repro: `import /std/sync/*` `import /std/collections/*` `namespace zed { [public struct] Tally() { [vector<i64> mut] seen{vector<i64>{}} } [public struct] Counter() { [Mutex<Tally>] tally{Mutex<Tally>{Tally{}}} } }` `import /zed/*` `[int effects(lock, heap_alloc, io_out)] main() { [Counter] counter{Counter{}} return(0) }`; `primec --emit=vm`.
+
+- [ ] TODO-7115: A plain literal beside an `i64` or `f64` operand does not take its type
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Numeric literals (found by lang-b, 2026-12-09, rewriting the HSK 1 tutor in the surface style)
+  - parallel_track: numeric-literals
+  - scope: docs/CodeExamples.md says a plain number takes the type its context asks for, but several contexts keep it `i32` (or `f32`). With `[i64] z`, `z / 146097`, `value < 10`, `days == 1`, the `else() { 0 }` branch of an `i64` `if`, and `0` passed to an `[i64]` parameter lower to `PushI32` where the suffixed spelling gives `PushI64` (the VM's 64-bit slots hide it; the IR differs). With `[f64] d`, `1.0 + factor() * d / d` (`factor()` an `[f64]` definition) passes semantics and fails at lowering with `unsupported operand types for plus [PSC2001]`, while `1.0 + d * 3.0` works; and `return(19.0 / 81.0)` in an `[f64]` definition is `return type mismatch: expected f64`. So examples/apps/hsk1_tutor keeps 24 lines of `i64` suffixes (date_text and two_digits in engine_history.prime, fsrs_review in engine_fsrs.prime, word_status_text and word_effect in engine_words.prime, write_detail in web_pages.prime, check_failed_review in engine_check_native.prime) and every `f64` suffix. Type a plain literal from the other operand of an arithmetic or comparison operator, from the branches of a typed `if`, from a parameter and from the definition's result type.
+  - acceptance:
+    - each spelling above lowers to the same IR as its suffixed form, pinned by IR tests, with a negative test for a literal that does not fit
+    - the suffixes in those seven hsk1_tutor functions are removed with `--dump-stage ir_lowered` of main.prime unchanged
+  - stop_rule: literal typing from operators, `if` branches, parameters and result types; no new conversions.
+  - repro: `[i64] z{day}` then `[i64] era{z / 146097}` gives `PushI32 146097` in `primec --emit=vm --dump-stage ir_lowered`; `[f64 effects(none)] factor() { [f64] value{19.0} return(value / 81.0) }` and `[f64] a{1.0 + factor() * d / d}` in `main` fails at lowering.

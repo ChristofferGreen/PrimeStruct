@@ -344,7 +344,7 @@ read_group_line([Document] doc, [i32] node, [StringView] where, [i32] index, [Re
   read_optional_text(doc, node, "band", line.band)
   read_optional_text(doc, node, "kind", line.kind)
   read_optional_text(doc, node, "speaker", line.speaker)
-  line.difficulty = convert<i32>(doc.asI64Or(doc.get(node, textOf("difficulty")), 0i64))
+  line.difficulty = convert<i32>(doc.asI64Or(doc.get(node, textOf("difficulty")), 0))
   return(line)
 }
 
@@ -933,7 +933,7 @@ parse_valid_course([CourseTexts] texts) {
   if(problems.count() > 0) {
     loaded.ok = false
     [String mut] lines{String{}}
-    for([i32 mut] n{0i32}; n < problems.count(); ++n) {
+    for([i32 mut] n{0}; n < problems.count(); ++n) {
       if(n > 0) {
         lines.append("\n")
       }

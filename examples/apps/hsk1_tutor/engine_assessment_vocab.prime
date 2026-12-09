@@ -65,7 +65,7 @@ assessment_pending_vocab([Learner] learner) {
 // The day of the latest graded answer of either track of `hanzi`, or -1 when it was never asked.
 [i64 effects(none)]
 vocab_last_seen([Learner] learner, [StringView] hanzi) {
-  [i64 mut] last{-1i64}
+  [i64 mut] last{-1}
   for([i32 mut] d{0}; d < 2; ++d) {
     [i32] pos{word_track_pos(learner, hanzi, d)}
     if(pos >= 0 && learner.words[pos].card.lastDay > last) {
@@ -91,7 +91,7 @@ vocab_picked([vector<i32>] picked, [i32] index) {
 [i32 effects(heap_alloc)]
 vocab_next([Learner] learner, [Course] course, [vector<i32>] picked) {
   [i32 mut] best{-1}
-  [i64 mut] bestSeen{0i64}
+  [i64 mut] bestSeen{0}
   [i32 mut] bestTie{0}
   for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
     if(!vocab_picked(picked, n) && word_taught(learner, course, course.vocabulary[n].hanzi.view())) {

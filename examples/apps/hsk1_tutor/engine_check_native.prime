@@ -36,9 +36,9 @@ log_file_error([FileError] err) {
 }
 
 // Writes `text` to standard output through /dev/stdout (a String cannot go through `print_line`).
-[return<Result<FileError>> effects(file_write) on_error<FileError, log_file_error>]
+[Result<FileError> effects(file_write) on_error<FileError, log_file_error>]
 write_stdout([String] text) {
-  [File<Write>] out{File<Write>("/dev/stdout"utf8)?}
+  [File<Write>] out{File<Write>("/dev/stdout")?}
   for([i32 mut] i{0}, i < text.count(), i++) {
     out.write_byte(convert<i32>(text.byteAt(i)))?
   }
@@ -63,23 +63,23 @@ fsrs_step_is([Reference<FsrsCard> mut] card, [i64] day, [i32] grade, [f64] stabi
 check_fsrs_numbers([Reference<Checks> mut] c) {
   // Good on day 0, Good on day 3, Again on day 10, Good on day 11.
   [FsrsCard mut] a{FsrsCard{}}
-  c.expect(fsrs_step_is(a, 0i64, 3, 2.306500, 2.118104, 2i64), "fsrs A: first Good review")
-  c.expect(fsrs_step_is(a, 3i64, 3, 13.826904, 2.111214, 14i64), "fsrs A: Good after three days")
-  c.expect(fsrs_step_is(a, 10i64, 1, 1.614598, 7.392238, 2i64), "fsrs A: Again after seven days")
-  c.expect(fsrs_step_is(a, 11i64, 3, 3.634828, 7.380074, 4i64), "fsrs A: Good after the lapse")
+  c.expect(fsrs_step_is(a, 0, 3, 2.306500, 2.118104, 2), "fsrs A: first Good review")
+  c.expect(fsrs_step_is(a, 3, 3, 13.826904, 2.111214, 14), "fsrs A: Good after three days")
+  c.expect(fsrs_step_is(a, 10, 1, 1.614598, 7.392238, 2), "fsrs A: Again after seven days")
+  c.expect(fsrs_step_is(a, 11, 3, 3.634828, 7.380074, 4), "fsrs A: Good after the lapse")
   // Good twice on day 0 (the second is a same-day review), Hard on day 1, Good on day 5, Again on day 5.
   [FsrsCard mut] b{FsrsCard{}}
-  c.expect(fsrs_step_is(b, 0i64, 3, 2.306500, 2.118104, 2i64), "fsrs B: first Good review")
-  c.expect(fsrs_step_is(b, 0i64, 3, 2.306500, 2.111214, 2i64), "fsrs B: a same-day Good keeps the stability")
-  c.expect(fsrs_step_is(b, 1i64, 2, 5.321129, 4.748285, 5i64), "fsrs B: Hard on day 1")
-  c.expect(fsrs_step_is(b, 5i64, 3, 16.311227, 4.738765, 16i64), "fsrs B: Good on day 5")
-  c.expect(fsrs_step_is(b, 5i64, 1, 4.819285, 8.255896, 5i64), "fsrs B: a same-day Again")
+  c.expect(fsrs_step_is(b, 0, 3, 2.306500, 2.118104, 2), "fsrs B: first Good review")
+  c.expect(fsrs_step_is(b, 0, 3, 2.306500, 2.111214, 2), "fsrs B: a same-day Good keeps the stability")
+  c.expect(fsrs_step_is(b, 1, 2, 5.321129, 4.748285, 5), "fsrs B: Hard on day 1")
+  c.expect(fsrs_step_is(b, 5, 3, 16.311227, 4.738765, 16), "fsrs B: Good on day 5")
+  c.expect(fsrs_step_is(b, 5, 1, 4.819285, 8.255896, 5), "fsrs B: a same-day Again")
   // Again first, then Good on day 1, Hard on day 4, Good on day 9.
   [FsrsCard mut] d{FsrsCard{}}
-  c.expect(fsrs_step_is(d, 0i64, 1, 0.212000, 6.413300, 1i64), "fsrs C: a first Again review")
-  c.expect(fsrs_step_is(d, 1i64, 3, 1.886788, 6.402115, 2i64), "fsrs C: Good on day 1")
-  c.expect(fsrs_step_is(d, 4i64, 2, 5.345706, 7.596785, 5i64), "fsrs C: Hard on day 4")
-  c.expect(fsrs_step_is(d, 9i64, 3, 12.410441, 7.584416, 12i64), "fsrs C: Good on day 9")
+  c.expect(fsrs_step_is(d, 0, 1, 0.212000, 6.413300, 1), "fsrs C: a first Again review")
+  c.expect(fsrs_step_is(d, 1, 3, 1.886788, 6.402115, 2), "fsrs C: Good on day 1")
+  c.expect(fsrs_step_is(d, 4, 2, 5.345706, 7.596785, 5), "fsrs C: Hard on day 4")
+  c.expect(fsrs_step_is(d, 9, 3, 12.410441, 7.584416, 12), "fsrs C: Good on day 9")
   c.expect(near(fsrs_retrievability(5.0, 5.0), 0.9), "retrievability is 0.9 when the days equal the stability")
   c.expect(fsrs_grade_for(1, 0) == 1 && fsrs_grade_for(0, 1) == 2 && fsrs_grade_for(0, 0) == 3, "fsrs grades of answers")
 }
@@ -123,35 +123,35 @@ check_promotion_rules([Reference<Checks> mut] c, [Course] course) {
   c.expect(lv(one, 0, 2) == 1, "one item repeated reaches level 1 and no more")
   // Two different items on the same day, with no other work between, are not delayed: still level 1.
   [Learner mut] fast{probe_learner(course)}
-  answer(fast, course, 0, "a", 0, 0, 0i64)
-  answer(fast, course, 0, "b", 0, 0, 0i64)
-  answer(fast, course, 0, "c", 0, 0, 0i64)
+  answer(fast, course, 0, "a", 0, 0, 0)
+  answer(fast, course, 0, "b", 0, 0, 0)
+  answer(fast, course, 0, "c", 0, 0, 0)
   c.expect(lv(fast, 0, 2) == 1, "same-day checks with no intervening work do not promote")
-  answer(fast, course, 0, "d", 0, 0, 1i64)
+  answer(fast, course, 0, "d", 0, 0, 1)
   c.expect(lv(fast, 0, 2) == 2, "a fresh check on a later day promotes to level 2")
   // Intervening work on another skill makes a same-day check delayed.
   [Learner mut] mixed{probe_learner(course)}
-  answer(mixed, course, 0, "a", 0, 0, 0i64)
-  answer(mixed, course, 0, "b", 0, 0, 0i64)
-  answer(mixed, course, 1, "x1", 0, 0, 0i64)
-  answer(mixed, course, 1, "x2", 0, 0, 0i64)
-  answer(mixed, course, 1, "x3", 0, 0, 0i64)
-  answer(mixed, course, 0, "c", 0, 0, 0i64)
+  answer(mixed, course, 0, "a", 0, 0, 0)
+  answer(mixed, course, 0, "b", 0, 0, 0)
+  answer(mixed, course, 1, "x1", 0, 0, 0)
+  answer(mixed, course, 1, "x2", 0, 0, 0)
+  answer(mixed, course, 1, "x3", 0, 0, 0)
+  answer(mixed, course, 0, "c", 0, 0, 0)
   c.expect(lv(mixed, 0, 2) == 2, "three answers on other skills between two checks make the later one delayed")
   // A retest right after an explanation (help 3) is never the delayed check, even after intervening work.
   [Learner mut] retest{probe_learner(course)}
-  answer(retest, course, 0, "a", 0, 0, 0i64)
-  answer(retest, course, 0, "b", 0, 0, 0i64)
-  answer(retest, course, 1, "x1", 0, 0, 0i64)
-  answer(retest, course, 1, "x2", 0, 0, 0i64)
-  answer(retest, course, 1, "x3", 0, 0, 0i64)
-  answer(retest, course, 0, "r", 0, 3, 0i64)
+  answer(retest, course, 0, "a", 0, 0, 0)
+  answer(retest, course, 0, "b", 0, 0, 0)
+  answer(retest, course, 1, "x1", 0, 0, 0)
+  answer(retest, course, 1, "x2", 0, 0, 0)
+  answer(retest, course, 1, "x3", 0, 0, 0)
+  answer(retest, course, 0, "r", 0, 3, 0)
   c.expect(lv(retest, 0, 2) == 1, "an immediate retest is not delayed evidence")
   // Assisted, skipped and inconclusive answers change nothing.
   [Learner mut] quiet{probe_learner(course)}
-  answer(quiet, course, 0, "a", 4, 2, 0i64)
-  answer(quiet, course, 0, "b", 2, 0, 0i64)
-  answer(quiet, course, 0, "c", 3, 0, 0i64)
+  answer(quiet, course, 0, "a", 4, 2, 0)
+  answer(quiet, course, 0, "b", 2, 0, 0)
+  answer(quiet, course, 0, "c", 3, 0, 0)
   c.expect(lv(quiet, 0, 2) == 0 && !skill_assessed(quiet, 0), "assisted, skipped and inconclusive answers leave a skill Not assessed")
 }
 
@@ -249,9 +249,9 @@ check_state([Reference<Checks> mut] c, [Course] course) {
   for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
     mark_taught(learner, course.lessons[n].number)
   }
-  answer(learner, course, 0, "a", 0, 0, 0i64)
-  answer(learner, course, 0, "b", 0, 0, 1i64)
-  answer(learner, course, 1, "x", 1, 0, 1i64)
+  answer(learner, course, 0, "a", 0, 0, 0)
+  answer(learner, course, 0, "b", 0, 0, 1)
+  answer(learner, course, 1, "x", 1, 0, 1)
   learner.minutes = 10
   [String] saved{export_state(learner, course)}
   [ImportResult] restored{import_state(saved.view(), course)}

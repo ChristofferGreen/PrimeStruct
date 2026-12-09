@@ -310,6 +310,6 @@ load_explanations([Document] doc, [i32] list, [Reference<Learner> mut] learner) 
     [i32] entry{doc.at(list, n)}
     learner.explanations.push(Explanation{[skill] string_of(doc, doc.get(entry, "skill")), [text] string_of(doc, doc.get(entry, "text")),
                                           [met] doc.boolValue(doc.get(entry, "met")), [basis] string_of(doc, doc.get(entry, "basis")),
-                                          [day] doc.asI64Or(doc.get(entry, "day"), 0i64), [seq] int_of(doc, doc.get(entry, "seq"))})
+                                          [day] doc.asI64Or(doc.get(entry, "day"), 0), [seq] int_of(doc, doc.get(entry, "seq"))})
   }
 }
