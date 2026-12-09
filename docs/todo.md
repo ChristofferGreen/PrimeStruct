@@ -323,9 +323,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this rule only.
   - repro: `[i32 effects(heap_alloc)] main() { [vector<i32>] v{1, 2} return(count(v)) }` with `import /std/collections/*` is not reported although `v.count()` lowers identically.
 
-- [ ] TODO-7136: The outline merges coverage and the coverage lens shows the tests that reach a box
+- [~] TODO-7136: The outline merges coverage and the coverage lens shows the tests that reach a box
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a6837dfd919314980), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)
   - parallel_track: dev-ide-10
