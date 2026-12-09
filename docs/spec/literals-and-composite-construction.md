@@ -14,7 +14,8 @@
   operand of a builtin comparison or arithmetic operator (`bytes.byteAt(i) == 110`, `n + 1` for a `u64`) takes the
   operand's type, and so does one next to an `i64` operand (`z / 146097`, `z < 10`). Arithmetic of plain literals only
   (`19.0 / 81.0`) and the value of each branch of an `if` (`if(v < 10) { 1 } else { 0 }`) take the type a binding,
-  `return` or argument expects, as a single literal does. A value that does not fit (`== 300` against a `u8`, `-1` as a `u64`, an integer an `f64` or `f32` cannot
+  `return` or argument expects, as a single literal does. A plain literal argument of a `/std/math` builtin whose arguments share one type (`pow(x, 0.5)`,
+  `max(x, 5)`, `clamp`, `lerp`, `atan2`, `hypot`, `copysign`, `fma`) takes the type of the typed argument beside it. A value that does not fit (`== 300` against a `u8`, `-1` as a `u64`, an integer an `f64` or `f32` cannot
   hold exactly) is a diagnostic (`integer literal 300 does not fit u8`). Where overloads disagree about the
   expected type the literal stays `i32`. Only literals adapt: a typed value never converts implicitly (`convert<T>`
   is still required), at a call argument too: an `[i32]` local passed to an `[i64]` parameter, or an `f64` to an

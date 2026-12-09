@@ -307,4 +307,29 @@ TEST_CASE("a plain literal beside an i64 operand that does not fit is diagnosed"
         std::string::npos);
 }
 
+TEST_CASE("a plain literal argument of a math builtin takes the type of the typed argument") {
+  const std::string prelude = "import /std/math/*\n";
+  CHECK(runMain("  [f64] x{16.0}\n  [f64] a{pow(x, 0.5)}\n  return(convert<i32>(a * 1000.0))",
+                nullptr,
+                prelude) == 4000);
+  CHECK(runMain("  [f64] x{16.0}\n  [f64] a{pow(x, -0.5) * 1000.0}\n  return(convert<i32>(a))",
+                nullptr,
+                prelude) == 250);
+  CHECK(
+      runMain(
+          "  [f64] x{16.0}\n  return(convert<i32>(max(0.5, x) + min(x, 1.5) + clamp(x, 0.0, 2.0)))",
+          nullptr,
+          prelude) == 19);
+  CHECK(runMain("  [i64] x{16}\n  return(convert<i32>(max(x, 5) + min(3, x)))", nullptr, prelude) ==
+        19);
+}
+
+TEST_CASE("a math builtin still rejects a literal that does not match the typed argument") {
+  const std::string prelude = "import /std/math/*\n";
+  CHECK(diagnosticsFor("  [i32] n{4}\n  [f64] a{pow(n, 0.5)}\n  return(0)", prelude).find("pow") !=
+        std::string::npos);
+  CHECK(diagnosticsFor("  [f64] x{4.0}\n  [f64] a{pow(x, 2)}\n  return(0)", prelude)
+            .find("mixed int/float") != std::string::npos);
+}
+
 TEST_SUITE_END();

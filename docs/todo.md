@@ -177,7 +177,6 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
-| TODO-7110 | `pow` of an `f64` and a plain float literal is accepted by semantics and refused by the VM lowerer | ready | numeric-literals |
 | TODO-7111 | StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now | ready | hsk1-tutor |
 | TODO-7146 | The hsk1_tutor `i64` and `f64` literal suffixes are removed | ready | hsk1-tutor |
 | TODO-7112 | A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace | ready | sync-templates |
@@ -1394,20 +1393,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
-
-- [~] TODO-7110: `pow` of an `f64` and a plain float literal is accepted by semantics and refused by the VM lowerer
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a061a6e90e09746fa), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Numeric literals (found by lang-b, 2026-12-09)
-  - parallel_track: numeric-literals
-  - scope: `pow(x, 0.5)` with `[f64] x` passes semantic validation but `primec --emit=vm` fails with `VM lowering error: pow requires numeric arguments of the same type [PSC2001]`: the plain literal does not take the `f64` of the other argument, though docs/CodeExamples.md says a plain number takes the type its context asks for. The same holds for `pow(x, -0.5)` and inside an expression (`pow(x, -0.5) * 1000.0`). Type the literal from the other operand of the generic math builtin (as `[f64] e{-0.5}` then `pow(x, e)` already works), or reject the call in semantics with a diagnostic that names the argument.
-  - acceptance:
-    - `import /std/math/*`, `[f64] x{16.0}`, `[f64] a{pow(x, 0.5)}` compiles and gives 4 on the VM and optcpp
-    - a positive IR test and a negative test (an `i32` with an `f64` argument) with its diagnostic
-  - stop_rule: plain float literals as arguments of the `/std/math` builtins with two same-typed parameters.
-  - repro: `[int effects(io_out)] main() { [f64] x{16.0} [f64] a{pow(x, 0.5)} print_line(convert<i32>(a * 1000.0)) return(0) }` with `import /std/math/*`, `primec --emit=vm`.
 
 - [ ] TODO-7111: StepByStep's FSRS keeps its own exp, log and pow although the builtins are accurate now
   - owner: ai

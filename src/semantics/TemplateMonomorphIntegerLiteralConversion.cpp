@@ -333,7 +333,77 @@ bool FloatLiteralConversion::convert(Expr &arg,
       error);
 }
 
+// Whether `expr` calls a `/std/math` builtin whose arguments all have one type (`pow(x, 0.5)`, `max(x, 1)`),
+// bare or by its path.
+bool isOneTypeMathCall(const Expr &expr) {
+  static constexpr std::string_view names[] = {
+      "pow", "min", "max", "clamp", "lerp", "atan2", "hypot", "copysign", "fma"};
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall ||
+      expr.isBraceConstructor || expr.args().size() < 2 || expr.args().size() > 3) {
+    return false;
+  }
+  for (const std::optional<std::string> &argName : expr.argNames()) {
+    if (argName.has_value()) {
+      return false;
+    }
+  }
+  std::string_view name = expr.name();
+  constexpr std::string_view mathPrefix = "/std/math/";
+  if (name.compare(0, mathPrefix.size(), mathPrefix) == 0) {
+    name.remove_prefix(mathPrefix.size());
+  }
+  for (std::string_view candidate : names) {
+    if (name == candidate) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The plain literal arguments of a one-type math call take the type of the typed argument beside them.
+bool rewriteMathCallLiterals(Expr &expr, const ExpectedTypeScope &scope, std::string &error) {
+  bool anyLiteral = false;
+  for (const Expr &arg : expr.args()) {
+    anyLiteral = anyLiteral || isAdaptableFloatLiteral(arg) || isAdaptableIntegerLiteral(arg);
+  }
+  if (!anyLiteral ||
+      scope.ctx.sourceDefs.count(resolveCalleePath(expr, scope.namespacePrefix, scope.ctx)) > 0) {
+    return true;
+  }
+  for (size_t i = 0; i < expr.args().size(); ++i) {
+    Expr &literal = expr.mutableArgs()[i];
+    const bool isFloat = isAdaptableFloatLiteral(literal);
+    if (!isFloat && !isAdaptableIntegerLiteral(literal)) {
+      continue;
+    }
+    for (size_t j = 0; j < expr.args().size(); ++j) {
+      const Expr &other = expr.args()[j];
+      if (j == i || isAdaptableFloatLiteral(other) || isAdaptableIntegerLiteral(other)) {
+        continue;
+      }
+      if (isFloat) {
+        if (isF64Operand(other, scope)) {
+          literal.floatWidth = 64;
+          break;
+        }
+        continue;
+      }
+      const std::string otherType = integerOperandType(other, scope);
+      if (!otherType.empty()) {
+        if (!retypeIntegerLiteral(literal, otherType, error)) {
+          return false;
+        }
+        break;
+      }
+    }
+  }
+  return true;
+}
+
 bool rewriteOperandLiterals(Expr &expr, const ExpectedTypeScope &scope, std::string &error) {
+  if (isOneTypeMathCall(expr)) {
+    return rewriteMathCallLiterals(expr, scope, error);
+  }
   if (!isBuiltinBinaryOperator(expr)) {
     return true;
   }
