@@ -265,4 +265,46 @@ Rate() {
                 prelude) == 1);
 }
 
+TEST_CASE(
+    "a plain literal beside an i64 or f64 operand and in a typed if or result takes that type") {
+  const std::string prelude = R"(
+[f64 effects(none)]
+factor() {
+  [f64] value{19.0}
+  return(value / 81.0)
+}
+
+[f64 effects(none)]
+ratio() {
+  return(19.0 / 81.0)
+}
+
+[i64 effects(none)]
+pick([i64] v) {
+  return(if(v < 10, then() { 1 }, else() { 0 }))
+}
+)";
+  CHECK(runMain("  [i64] z{146097}\n  [i64] era{z / 146097}\n  return(convert<i32>(era + pick(z) + "
+                "pick(3)))",
+                nullptr,
+                prelude) == 2);
+  CHECK(runMain("  [i64] z{4}\n  if(z == 4, then() { return(1) }, else() { return(0) })",
+                nullptr,
+                prelude) == 1);
+  CHECK(runMain(
+            "  [f64] d{2.0}\n  [f64] a{1.0 + factor() * d / d}\n  return(convert<i32>(a * 1000.0))",
+            nullptr,
+            prelude) == 1234);
+  CHECK(runMain("  [f64] h{19.0 / 81.0}\n  return(convert<i32>((h + ratio()) * 1000.0))",
+                nullptr,
+                prelude) == 469);
+}
+
+TEST_CASE("a plain literal beside an i64 operand that does not fit is diagnosed") {
+  CHECK(diagnosticsFor("  [i64] z{1}\n  [i64] r{z + 18446744073709551615}\n  return(0)")
+            .find("does not fit i64") != std::string::npos);
+  CHECK(diagnosticsFor("  [i64] z{1}\n  [i32] r{z + 1}\n  return(0)").find("mismatch") !=
+        std::string::npos);
+}
+
 TEST_SUITE_END();

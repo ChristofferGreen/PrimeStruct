@@ -57,24 +57,43 @@ bool isBitwiseOperatorCall(const Expr &expr) {
          isBitwiseOperatorName(expr.name());
 }
 
-// The unsigned type (`u8` or `u64`) of an operand, or empty; with `includeI64` an `i64` too. A builtin arithmetic call
-// of an unsigned operand and a plain literal (`n + 1`) has that operand's type: the literal is retyped when the call
-// itself is visited. With `includeI64` (the operands of a bitwise operator, which take one integer type) a literal
-// already retyped counts as well, so `(x << 40) >> 38` finds `x` through the inner call, and `~x` has the type of `x`.
-std::string
-unsignedOperandType(const Expr &operand, const ExpectedTypeScope &scope, bool includeI64 = false) {
+bool isArithmeticOperatorName(const std::string &name) {
+  return name == "plus" || name == "minus" || name == "multiply" || name == "divide";
+}
+
+// Whether the type of a builtin call is the type of whichever of its two operands is typed (the operators of one
+// operand type): arithmetic and the bitwise operators, not comparisons and not shifts.
+bool takesOperandType(const Expr &expr) {
+  return isBuiltinBinaryOperator(expr) &&
+         (isArithmeticOperatorName(expr.name()) || expr.name() == "bit_and" ||
+          expr.name() == "bit_or" || expr.name() == "bit_xor");
+}
+
+// The integer type (`u8`, `u64` or `i64`) of an operand, or empty. A builtin arithmetic call of such an operand and a
+// plain literal (`n + 1`) has that operand's type: the literal is retyped when the call itself is visited. A
+// literal already retyped counts as well, so `(x << 40) >> 38` finds `x` through the inner call, and `~x` has the
+// type of `x`.
+std::string integerOperandType(const Expr &operand, const ExpectedTypeScope &scope) {
   if (isBuiltinBinaryOperator(operand) && operand.name() != "equal" &&
       operand.name() != "not_equal" && operand.name().compare(0, 4, "less") != 0 &&
       operand.name().compare(0, 7, "greater") != 0) {
     for (size_t i = 0; i < 2; ++i) {
       const Expr &arg = operand.args()[i];
-      if (isAdaptableIntegerLiteral(arg) || (includeI64 && arg.kind() == Expr::Kind::Literal)) {
-        return unsignedOperandType(operand.args()[1 - i], scope, includeI64);
+      if (isAdaptableIntegerLiteral(arg) || arg.kind() == Expr::Kind::Literal) {
+        return integerOperandType(operand.args()[1 - i], scope);
+      }
+    }
+    if (takesOperandType(operand)) {
+      for (const Expr &arg : operand.args()) {
+        std::string type = integerOperandType(arg, scope);
+        if (!type.empty()) {
+          return type;
+        }
       }
     }
   }
-  if (includeI64 && isBitwiseOperatorCall(operand) && operand.args().size() == 1) {
-    return unsignedOperandType(operand.args().front(), scope, includeI64);
+  if (isBitwiseOperatorCall(operand) && operand.args().size() == 1) {
+    return integerOperandType(operand.args().front(), scope);
   }
   semantics::BindingInfo info;
   if (!inferBindingTypeForMonomorph(operand, scope.params, scope.locals, scope.allowMathBare, scope.ctx, info) ||
@@ -82,11 +101,12 @@ unsignedOperandType(const Expr &operand, const ExpectedTypeScope &scope, bool in
     return {};
   }
   const std::string type = semantics::normalizeBindingTypeName(info.typeName);
-  return type == "u8" || type == "u64" || (includeI64 && type == "i64") ? type : std::string();
+  return type == "u8" || type == "u64" || type == "i64" ? type : std::string();
 }
 
 // Whether `operand` has the type `f64`. A builtin arithmetic call of an `f64` operand and a plain float literal
-// (`r * 10.0`) has that type: the literal is retyped when the call itself is visited.
+// (`r * 10.0`) has that type: the literal is retyped when the call itself is visited. So has one whose either
+// operand is an `f64`, however deep (`factor() * d / d`).
 bool isF64Operand(const Expr &operand, const ExpectedTypeScope &scope) {
   if (isBuiltinBinaryOperator(operand) && operand.name() != "equal" &&
       operand.name() != "not_equal" && operand.name().compare(0, 4, "less") != 0 &&
@@ -96,6 +116,10 @@ bool isF64Operand(const Expr &operand, const ExpectedTypeScope &scope) {
         return isF64Operand(operand.args()[1 - i], scope);
       }
     }
+    if (takesOperandType(operand) &&
+        (isF64Operand(operand.args()[0], scope) || isF64Operand(operand.args()[1], scope))) {
+      return true;
+    }
   }
   semantics::BindingInfo info;
   if (!inferBindingTypeForMonomorph(
@@ -104,6 +128,79 @@ bool isF64Operand(const Expr &operand, const ExpectedTypeScope &scope) {
     return false;
   }
   return semantics::normalizeBindingTypeName(info.typeName) == "f64";
+}
+
+// The value an `if` branch (`then() { ... }`, `else() { ... }`) yields: its last statement; null when it has none.
+Expr *branchValue(Expr &branch) {
+  if (branch.kind() != Expr::Kind::Call || !branch.hasBodyArguments ||
+      branch.bodyArguments().empty()) {
+    return nullptr;
+  }
+  Expr &last = branch.mutableBodyArguments().back();
+  return last.isBinding ? nullptr : &last;
+}
+
+const Expr *branchValue(const Expr &branch) {
+  return branchValue(const_cast<Expr &>(branch));
+}
+
+bool isIfCall(const Expr &expr) {
+  return expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.isMethodCall &&
+         !expr.isBraceConstructor && expr.name() == "if" && expr.args().size() == 3;
+}
+
+// Whether `expr` is a plain literal that `isLeaf` accepts, or arithmetic of such literals only (`19.0 / 81.0`).
+template <typename IsLeaf> bool isLiteralOnlyTree(const Expr &expr, IsLeaf isLeaf) {
+  if (isLeaf(expr)) {
+    return true;
+  }
+  return expr.kind() == Expr::Kind::Call && isBuiltinBinaryOperator(expr) &&
+         isArithmeticOperatorName(expr.name()) && isLiteralOnlyTree(expr.args()[0], isLeaf) &&
+         isLiteralOnlyTree(expr.args()[1], isLeaf);
+}
+
+// Whether the value `expr` has a plain literal the expected type may retype: a literal, arithmetic of literals, or an
+// `if` one of whose branches yields such a value.
+template <typename IsLeaf> bool hasAdaptableValue(const Expr &expr, IsLeaf isLeaf) {
+  if (isLiteralOnlyTree(expr, isLeaf)) {
+    return true;
+  }
+  if (!isIfCall(expr)) {
+    return false;
+  }
+  for (size_t i = 1; i < 3; ++i) {
+    const Expr *value = branchValue(expr.args()[i]);
+    if (value != nullptr && hasAdaptableValue(*value, isLeaf)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Retypes the plain literals of the value `expr` with `retype`: the literal itself, the literals of an arithmetic
+// expression made of literals only, and the value of each branch of an `if`. A user definition of an operator's
+// name is an ordinary call and is left alone.
+template <typename IsLeaf, typename Retype>
+bool adaptValue(
+    Expr &expr, const ExpectedTypeScope &scope, IsLeaf isLeaf, Retype retype, std::string &error) {
+  if (isLeaf(expr)) {
+    return retype(expr, error);
+  }
+  if (isIfCall(expr)) {
+    for (size_t i = 1; i < 3; ++i) {
+      Expr *value = branchValue(expr.mutableArgs()[i]);
+      if (value != nullptr && !adaptValue(*value, scope, isLeaf, retype, error)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (!isLiteralOnlyTree(expr, isLeaf) ||
+      scope.ctx.sourceDefs.count(resolveCalleePath(expr, scope.namespacePrefix, scope.ctx)) > 0) {
+    return true;
+  }
+  return adaptValue(expr.mutableArgs()[0], scope, isLeaf, retype, error) &&
+         adaptValue(expr.mutableArgs()[1], scope, isLeaf, retype, error);
 }
 
 } // namespace
@@ -169,14 +266,14 @@ bool IntegerLiteralConversion::mayBeTarget(const std::string &typeName) const {
 }
 
 bool IntegerLiteralConversion::mayConvert(const Expr &arg, const ExpectedTypeScope &) const {
-  return !arg.isSpread && isAdaptableIntegerLiteral(arg);
+  return !arg.isSpread && hasAdaptableValue(arg, isAdaptableIntegerLiteral);
 }
 
 bool IntegerLiteralConversion::convert(Expr &arg,
                                        const std::vector<const ExpectedType *> &expected,
-                                       const ExpectedTypeScope &,
+                                       const ExpectedTypeScope &scope,
                                        std::string &error) const {
-  if (expected.empty() || !isAdaptableIntegerLiteral(arg)) {
+  if (expected.empty() || !hasAdaptableValue(arg, isAdaptableIntegerLiteral)) {
     return true;
   }
   std::string target;
@@ -190,7 +287,14 @@ bool IntegerLiteralConversion::convert(Expr &arg,
     }
     target = name;
   }
-  return retypeIntegerLiteral(arg, target, error);
+  return adaptValue(
+      arg,
+      scope,
+      isAdaptableIntegerLiteral,
+      [&target](Expr &literal, std::string &message) {
+        return retypeIntegerLiteral(literal, target, message);
+      },
+      error);
 }
 
 bool FloatLiteralConversion::enabled(const Context &) const {
@@ -202,14 +306,14 @@ bool FloatLiteralConversion::mayBeTarget(const std::string &typeName) const {
 }
 
 bool FloatLiteralConversion::mayConvert(const Expr &arg, const ExpectedTypeScope &) const {
-  return !arg.isSpread && isAdaptableFloatLiteral(arg);
+  return !arg.isSpread && hasAdaptableValue(arg, isAdaptableFloatLiteral);
 }
 
 bool FloatLiteralConversion::convert(Expr &arg,
                                      const std::vector<const ExpectedType *> &expected,
-                                     const ExpectedTypeScope &,
-                                     std::string &) const {
-  if (expected.empty() || !isAdaptableFloatLiteral(arg)) {
+                                     const ExpectedTypeScope &scope,
+                                     std::string &error) const {
+  if (expected.empty() || !hasAdaptableValue(arg, isAdaptableFloatLiteral)) {
     return true;
   }
   for (const ExpectedType *type : expected) {
@@ -218,8 +322,15 @@ bool FloatLiteralConversion::convert(Expr &arg,
       return true;
     }
   }
-  arg.floatWidth = 64;
-  return true;
+  return adaptValue(
+      arg,
+      scope,
+      isAdaptableFloatLiteral,
+      [](Expr &literal, std::string &) {
+        literal.floatWidth = 64;
+        return true;
+      },
+      error);
 }
 
 bool rewriteOperandLiterals(Expr &expr, const ExpectedTypeScope &scope, std::string &error) {
@@ -246,7 +357,7 @@ bool rewriteOperandLiterals(Expr &expr, const ExpectedTypeScope &scope, std::str
     if (scope.ctx.sourceDefs.count(resolveCalleePath(expr, scope.namespacePrefix, scope.ctx)) > 0) {
       return true;
     }
-    const std::string otherType = unsignedOperandType(other, scope, isBitwiseOperatorCall(expr));
+    const std::string otherType = integerOperandType(other, scope);
     if (!otherType.empty() && !retypeIntegerLiteral(literal, otherType, error)) {
       return false;
     }

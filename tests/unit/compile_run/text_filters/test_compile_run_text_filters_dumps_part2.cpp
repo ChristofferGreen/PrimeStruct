@@ -1509,4 +1509,60 @@ main() {
                    quoteShellArg(outPath)) == 9);
 }
 
+TEST_CASE("plain literals beside i64 and f64 operands lower like their suffixed forms") {
+  const std::string plain = R"(
+[f64 effects(none)]
+factor() {
+  [f64] value{19.0}
+  return(value / 81.0)
+}
+
+[i64 effects(none)]
+pick([i64] v) {
+  return(if(v < 10, then() { 1 }, else() { 0 }))
+}
+
+[i32 effects(none)]
+main() {
+  [i64] z{7}
+  [i64] era{z / 146097 + pick(0)}
+  [f64] d{2.0}
+  [f64] a{1.0 + factor() * d / d}
+  return(0)
+}
+)";
+  const std::string suffixed = R"(
+[return<f64> effects(none)]
+factor() {
+  [f64] value{19.0f64}
+  return(value / 81.0f64)
+}
+
+[return<i64> effects(none)]
+pick([i64] v) {
+  return(if(v < 10i64, then() { 1i64 }, else() { 0i64 }))
+}
+
+[return<i32> effects(none)]
+main() {
+  [i64] z{7i64}
+  [i64] era{z / 146097i64 + pick(0i64)}
+  [f64] d{2.0f64}
+  [f64] a{1.0f64 + factor() * d / d}
+  return(0i32)
+}
+)";
+  const auto dump = [&](const std::string &name, const std::string &source) {
+    const std::string srcPath = writeTemp(name + ".prime", source);
+    const std::string outPath = (testScratchPath("") / ("primec_dump_" + name + ".txt")).string();
+    CHECK(runCommand("./primec " + quoteShellArg(srcPath) +
+                     " --emit=vm --dump-stage ir_lowered > " + quoteShellArg(outPath)) == 0);
+    return readFile(outPath);
+  };
+  const std::string plainDump = dump("plain_operand_literals", plain);
+  CHECK(plainDump.find("PushI64 146097") != std::string::npos);
+  CHECK(stripDumpTimings(plainDump) ==
+        stripDumpTimings(dump("suffixed_operand_literals", suffixed)));
+}
+
 TEST_SUITE_END();
