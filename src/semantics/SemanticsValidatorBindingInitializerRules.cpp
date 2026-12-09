@@ -364,7 +364,24 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
                                           typeNameForReturnKind(initKind) + "; write convert<" +
                                           typeNameForReturnKind(expectedKind) + ">(...)"));
           }
-          return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));
+          std::string mismatch = "binding initializer type mismatch: expected " +
+                                 typeNameForReturnKind(expectedKind) + " got " +
+                                 typeNameForReturnKind(initKind);
+          // Say which method the call resolved to, so a wrong pick is visible.
+          std::string resolvedMethod;
+          bool isBuiltinMethod = false;
+          if (initializer.isMethodCall && !initializer.args().empty() &&
+              nameResolver_.resolveMethodTarget(params,
+                                                locals,
+                                                namespacePrefix,
+                                                initializer.args().front(),
+                                                initializer.name(),
+                                                resolvedMethod,
+                                                isBuiltinMethod) &&
+              !resolvedMethod.empty()) {
+            mismatch += " from method " + resolvedMethod;
+          }
+          return ctx.done(failBindingDiagnostic(ctx, mismatch));
         }
       }
       const std::string expectedStruct =

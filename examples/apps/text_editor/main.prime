@@ -1527,7 +1527,7 @@ Editor() {
       this.debug.finish()
       [String] farewell{this.debug.takeOutput()}
       if(farewell.count() > 0) {
-        [bool] written{ps_ui_process_write(this.debugProcess.handle, farewell)}
+        [bool] written{this.debugProcess.write(farewell)}
       }
       [bool] stopped{this.debugProcess.stop()}
       this.debugProcess = Process{}
@@ -1567,7 +1567,7 @@ Editor() {
     this.inspectorSelected = String{}
     if(this.debugProcess.started()) {
       this.debug.begin()
-      [bool] sent{ps_ui_process_write(this.debugProcess.handle, this.debug.takeOutput())}
+      [bool] sent{this.debugProcess.write(this.debug.takeOutput())}
     } else {
       this.debug.phase = DebugPhase.failed
       this.debug.reason = stringFrom("The VM (primevm) could not be started.")
@@ -1580,7 +1580,7 @@ Editor() {
   sendDebugRequests() {
     [String] queued{this.debug.takeOutput()}
     if(queued.count() > 0 && this.debugProcess.started()) {
-      [bool] sent{ps_ui_process_write(this.debugProcess.handle, queued)}
+      [bool] sent{this.debugProcess.write(queued)}
     }
   }
 

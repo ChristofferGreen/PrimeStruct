@@ -666,4 +666,52 @@ main() {
   CHECK(error.empty());
 }
 
+TEST_CASE("a struct method named write is the method a call resolves to") {
+  const std::string source = R"(
+[struct]
+Pipe() {
+  [i32] count{0i32}
+
+  [return<bool> effects(none)]
+  write([i32] value) {
+    return(greater_than(value, this.count))
+  }
+}
+
+[return<int>]
+main() {
+  [Pipe mut] pipe{Pipe{}}
+  [bool] written{pipe.write(3i32)}
+  return(1i32)
+}
+)";
+  std::string error;
+  CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+}
+
+TEST_CASE("a mismatch on a method named write names the method it resolved") {
+  const std::string source = R"(
+[struct]
+Pipe() {
+  [i32] count{0i32}
+
+  [return<bool> effects(none)]
+  write([i32] value) {
+    return(greater_than(value, this.count))
+  }
+}
+
+[return<int>]
+main() {
+  [Pipe mut] pipe{Pipe{}}
+  [i32] written{pipe.write(3i32)}
+  return(1i32)
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK(error.find("binding initializer type mismatch") != std::string::npos);
+  CHECK(error.find("/Pipe/write") != std::string::npos);
+}
+
 TEST_SUITE_END();

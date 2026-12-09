@@ -124,7 +124,6 @@ of sync with them.
 | TODO-7181 | A click in the editor's gutter toggles a breakpoint of the inspected project | ready | dev-vm-inspector |
 | TODO-7176 | After a stop at a line breakpoint, `continue` of the debug adapter stops again at the next instruction of the same line | ready | dev-vm-inspector |
 | TODO-7177 | `setBreakpoints` for a second source clears the line breakpoints of the first | ready | dev-vm-inspector |
-| TODO-7178 | A method named `write` on a struct (`Process.write(text)`) fails with `binding initializer type mismatch` | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -211,7 +210,7 @@ of sync with them.
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is split: the user-side diagnostic is pinned, TODO-6938 (a stdlib module's `Writer` means its own import) and TODO-6939 (drop the full-path workaround) landed; TODO-6368 (bad-nonce test) landed; TODO-6367 (a person checks one real staging certificate) is ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1: debug session, State tree, run controls, headless tests) landed, TODO-7180 (breakpoint at the caret line), TODO-7181 (gutter breakpoints), TODO-7176, TODO-7177 (adapter bugs) and TODO-7178 (`Process.write`) are ready outside Ready Now
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1: debug session, State tree, run controls, headless tests) landed, TODO-7180 (breakpoint at the caret line), TODO-7181 (gutter breakpoints), TODO-7176, TODO-7177 (adapter bugs) are ready outside Ready Now; TODO-7178 (`Process.write`) landed
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; TODO-6387 (fixed cost of a markdown window) landed with the cost recorded as AppKit's own; TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -575,21 +574,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - an adapter test with breakpoints in two imported files: both stop, and `setBreakpoints` with no lines for one file removes only its breakpoints
     - full release gate green
   - stop_rule: per-source replacement in the adapter.
-
-- [~] TODO-7178: A method named `write` on a struct (`Process.write(text)`) fails with `binding initializer type mismatch` where the same call as `ps_ui_process_write(p.handle, text)` works
-  - claimed_by: lang-b (worktree-agent-a42383e7f31733a1f), 2026-12-09
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Semantics, method calls (found by TODO-6340)
-  - parallel_track: dev-vm-inspector
-  - scope: `[bool] written{p.write(farewell)}` with `[Process mut] p{Process{}}` and `[String] farewell{...}` (stdlib/std/ui/native/native.prime declares `[public return<bool> effects(none)] write([/std/text/String] text)` on `Process`) is rejected with `Semantic error: binding initializer type mismatch` at the binding, with no hint of which call was chosen; `closeInput()` and `stop()` on the same struct work. Probable cause: the method call resolves to another `write` (a builtin or an imported function), not to the struct's method. Repro: `import /std/text/*`, `import /std/ui/native/*`, `main() { [Process mut] p{Process{}}  [String] t{stringFrom("x")}  [bool] w{p.write(t)}  return(0) }` run with `primec --emit=vm file --dump-stage ir_lowered`. The editor's inspector calls the host function directly until this is fixed.
-  - acceptance:
-    - the repro compiles and the call reaches `Process.write`
-    - a negative test: the diagnostic for a real mismatch names the method it resolved
-    - the editor's three `ps_ui_process_write(this.debugProcess.handle, ...)` calls go back to `this.debugProcess.write(...)`
-    - full release gate green
-  - stop_rule: method resolution of `write` on a struct; no other method names.
 
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai

@@ -986,6 +986,15 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
         return true;
       }
     }
+    // A method the receiver's own type defines wins over the File helper names.
+    const std::string resolvedMethodPath =
+        nameResolver_.resolveExprConcreteCallPath(params, locals, expr, resolveMethodResultPath());
+    if (!resolvedMethodPath.empty()) {
+      auto it = state_.defMap.find(resolvedMethodPath);
+      if (it != state_.defMap.end() && it->second != nullptr) {
+        return resolveDefinitionResultType(*it->second, out);
+      }
+    }
     const std::string normalizedMethodName =
         std::string(normalizeFileResultMethodName(expr.name()));
     if (normalizedMethodName == "write" || normalizedMethodName == "write_line" ||
@@ -996,14 +1005,6 @@ bool TypeCheckerInference::resolveResultTypeForExpr(
       out.hasValue = false;
       out.errorType = "FileError";
       return true;
-    }
-    const std::string resolvedMethodPath =
-        nameResolver_.resolveExprConcreteCallPath(params, locals, expr, resolveMethodResultPath());
-    if (!resolvedMethodPath.empty()) {
-      auto it = state_.defMap.find(resolvedMethodPath);
-      if (it != state_.defMap.end() && it->second != nullptr) {
-        return resolveDefinitionResultType(*it->second, out);
-      }
     }
     if (expr.name() == "tryAt" && !expr.args().empty()) {
       std::string receiverTypeText;
