@@ -50,34 +50,23 @@
               [&]() { return allocTempLocal(); },
               ownedInfo);
         };
-        // Builtin-storage key/value maps (constructed via `map<K, V>(...)` sugar
-        // without a stdlib constructor definition in scope) are materialized by
-        // `tryEmitBuiltinKeyValueConstructor` as a heap pointer to an inline
-        // [count, key, value, ...] region, not as a by-value map backing struct.
-        // Store that pointer in a single slot instead of struct-copying the
-        // map backing layout, which would read past the smaller builtin region.
-        if (hasKeyValueKinds(info) && init.kind() == Expr::Kind::Call && !init.isMethodCall &&
-            (initCallee == nullptr || returnsMapLikeValue(initCallee) ||
-             !ir_lowerer::isStructDefinition(*initCallee)) &&
-            (initCallee != nullptr || init.templateArgs().size() == 2)) {
-          std::string builtinMapCollectionName;
-          if ((initCallee != nullptr && returnsMapLikeValue(initCallee)) ||
-              (getBuiltinCollectionName(init, builtinMapCollectionName) &&
-               builtinMapCollectionName == "map")) {
-            if (!emitExpr(init, localsIn)) {
-              return false;
-            }
-            info.index = nextLocal++;
-            function.instructions.push_back(
-                {IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
-            // A map a definition returns by value is this binding's to destroy: its two buffers are freed when
-            // the scope ends.
-            if (initCallee != nullptr && returnsMapLikeValue(initCallee)) {
-              registerOwnedStructLocal(info);
-            }
-            localsIn.emplace(stmt.name(), info);
-            return true;
-          }
+        const std::function<void(LocalInfo &)> registerOwnedStruct = registerOwnedStructLocal;
+        const ir_lowerer::BindingInitContext bindingInit{stmt,
+                                                         init,
+                                                         initCallee,
+                                                         info,
+                                                         localsIn,
+                                                         nextLocal,
+                                                         function.instructions,
+                                                         emitExpr,
+                                                         registerOwnedStruct};
+        const ir_lowerer::BindingInitOutcome mapLikeOutcome =
+            ir_lowerer::lowerMapLikeBindingInit(bindingInit);
+        if (mapLikeOutcome == ir_lowerer::BindingInitOutcome::Failed) {
+          return false;
+        }
+        if (mapLikeOutcome == ir_lowerer::BindingInitOutcome::Lowered) {
+          return true;
         }
         StructSlotLayout layout;
         if (!resolveStructSlotLayout(info.structTypeName, layout)) {

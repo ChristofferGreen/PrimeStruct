@@ -38,6 +38,7 @@ set(_primestruct_ir_lowerer_sources
   IrLowererInlineParamArgumentInfo.cpp
   IrLowererInlineParamHelpers.cpp
   IrLowererInlineStructArgHelpers.cpp
+  IrLowererBindingInit.cpp
   IrLowererStructInitializerCallee.cpp
   IrLowererLower.cpp
   IrLowererLowerEffects.cpp

@@ -31,9 +31,6 @@
       }
       return nullptr;
     };
-    auto returnsMapLikeValue = [&](const Definition *callee) {
-      return callee != nullptr && !ir_lowerer::builtinMapReturnTypeText(*callee).empty();
-    };
     std::function<void(Expr &)> canonicalizeExplicitBuiltinKeyValueHelpers =
         [&](Expr &exprIn) {
           for (auto &argExpr : exprIn.mutableArgsSpan()) {

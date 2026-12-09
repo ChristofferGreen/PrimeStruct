@@ -459,7 +459,7 @@ TEST_CASE("highlight: each tab is styled for its own file") {
   headless::pushOpenPanelAnswer(cpp);
   headless::pushCommand(CommandOpen);
   headless::pushOpenPanelAnswer(json);
-  headless::pushCloseWindow(16);
+  headless::pushCloseWindow(15);
   headless::pushCloseWindow(EditorWindow);
   const Script script = compiledEditor();
   compiled_editor::Mirror mirror;
@@ -470,7 +470,7 @@ TEST_CASE("highlight: each tab is styled for its own file") {
   const auto cppRuns = primec::ui::highlight(Language::Cpp, readFile(cpp));
   const auto jsonRuns = primec::ui::highlight(Language::Json, readFile(json));
   const auto first = headless::styleRuns(EditorView);
-  const auto second = headless::styleRuns(17);
+  const auto second = headless::styleRuns(16);
   REQUIRE(first.size() == cppRuns.size());
   REQUIRE(second.size() == jsonRuns.size());
   CHECK(first.front().start == cppRuns.front().start);
@@ -514,7 +514,7 @@ TEST_CASE("highlight: a file opened into a fresh New tab is styled") {
   headless::pushCommand(CommandNew); // New: a second, untitled tab (window 18, text view 19: the first markdown file built the toolbar and its three menus)
   headless::pushCommand(CommandOpen);
   headless::pushOpenPanelAnswer(copy);
-  headless::pushCloseWindow(20);
+  headless::pushCloseWindow(19);
   headless::pushCloseWindow(EditorWindow);
   const Script script = compiledEditor();
   compiled_editor::Mirror mirror;
@@ -524,11 +524,11 @@ TEST_CASE("highlight: a file opened into a fresh New tab is styled") {
   const auto expected = primec::ui::highlight(Language::Markdown, readFile(md));
   REQUIRE(!expected.empty());
   CHECK(headless::styleRuns(EditorView).size() == expected.size());
-  CHECK(headless::styleRuns(21).size() == expected.size());
-  CHECK(headless::windowPath(20) == copy);
+  CHECK(headless::styleRuns(20).size() == expected.size());
+  CHECK(headless::windowPath(19) == copy);
   // The open went into the New tab (reused, not a third tab).
   CHECK(headless::tabGroup(EditorWindow).size() == 0);
-  CHECK(headless::windowState(21).exists == false);
+  CHECK(headless::windowState(20).exists == false);
 }
 
 TEST_CASE("highlight: the editor restyles after typing") {

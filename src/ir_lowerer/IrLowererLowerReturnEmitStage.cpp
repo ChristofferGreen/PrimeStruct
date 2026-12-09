@@ -19,6 +19,7 @@
 #include "primec/ir_lowerer/IrLowererInlineCallContextHelpers.h"
 #include "primec/ir_lowerer/IrLowererInlineParamHelpers.h"
 #include "primec/ir_lowerer/IrLowererInlineStructArgHelpers.h"
+#include "primec/ir_lowerer/IrLowererBindingInit.h"
 #include "primec/ir_lowerer/IrLowererStructInitializerCallee.h"
 #include "IrLowererLowerEmitExprCollectionHelpers.h"
 #include "primec/ir_lowerer/IrLowererLocalDebugNames.h"
