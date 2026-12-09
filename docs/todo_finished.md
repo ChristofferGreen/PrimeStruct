@@ -3188,6 +3188,7 @@ are left unarchived.
 | TODO-7121 | The box view has a lens selector and the structure lens | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7122 | Project metadata is read and written as sorted JSON | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7124 | The outline carries a purity level per definition | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7146 | The hsk1_tutor `i64` and `f64` literal suffixes are removed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7152 | The native display cannot show the tooltip of a box | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 

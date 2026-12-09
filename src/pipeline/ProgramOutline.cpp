@@ -1,5 +1,6 @@
 #include "primec/pipeline/ProgramOutline.h"
 
+#include "../semantics/PurityAnalysis.h"
 #include "../semantics/SemanticsSummaryTransform.h"
 #include "../semantics/SemanticsValidateTransforms.h"
 #include "DeclarationText.h"
@@ -132,6 +133,9 @@ struct OutlineNode {
   bool declaresEffects = false;
   std::set<std::string> declaredEffects;
   std::set<std::string> inferredEffects;
+  // The purity level (semantics::PurityLevel) and the definition responsible for it; empty cause when pure.
+  int purity = 0;
+  std::string purityCause;
   std::set<std::string> callees;
   std::set<std::string> callers;
   std::set<std::string> children;
@@ -283,7 +287,16 @@ private:
   std::set<std::string> &callees_;
 };
 
+// Keeps the worse purity level; on a tie the cause that sorts first, so the outline does not depend on visiting order.
+void foldPurity(OutlineNode &node, int level, const std::string &cause) {
+  if (level > node.purity || (level == node.purity && level > 0 && cause < node.purityCause)) {
+    node.purity = level;
+    node.purityCause = cause;
+  }
+}
+
 void foldInto(OutlineNode &node, const OutlineNode &other) {
+  foldPurity(node, other.purity, other.purityCause);
   node.declaredEffects.insert(other.declaredEffects.begin(), other.declaredEffects.end());
   node.declaresEffects = node.declaresEffects || other.declaresEffects;
   node.inferredEffects.insert(other.inferredEffects.begin(), other.inferredEffects.end());
@@ -373,6 +386,10 @@ std::map<std::string, OutlineNode> collectDefinitionNodes(const Program &program
     if (const auto inferred = program.inferredEffects.find(definition->fullPath);
         inferred != program.inferredEffects.end()) {
       node.inferredEffects.insert(inferred->second.begin(), inferred->second.end());
+    }
+    if (const auto purity = program.purity.find(definition->fullPath);
+        purity != program.purity.end()) {
+      foldPurity(node, purity->second.level, purity->second.cause);
     }
     CallCollector(node.callees).add(*definition);
     if (node.kind != "function" && node.kind != "method") {
@@ -546,6 +563,7 @@ void aggregateNamespaces(std::map<std::string, OutlineNode> &nodes) {
       if (node.kind == "namespace") {
         node.inferredEffects.insert(childNode.inferredEffects.begin(),
                                     childNode.inferredEffects.end());
+        foldPurity(node, childNode.purity, childNode.purityCause);
       }
     }
   }
@@ -653,6 +671,14 @@ void writeNode(JsonWriter &json, const OutlineNode &node) {
     json.raw(", \"whole\": ");
     json.string(node.hashes->whole);
     json.raw("}");
+  } else {
+    json.raw("null");
+  }
+  json.raw(",\n      \"purity\": ");
+  json.string(semantics::purityLevelName(static_cast<semantics::PurityLevel>(node.purity)));
+  json.raw(",\n      \"purityCause\": ");
+  if (node.purity > 0) {
+    json.string(node.purityCause);
   } else {
     json.raw("null");
   }

@@ -74,6 +74,7 @@ set(_primestruct_semantics_sources
   EffectCeiling.cpp
   EffectChecker.cpp
   EffectInference.cpp
+  PurityAnalysis.cpp
   SemanticsValidate.cpp
   SemanticsValidateKeyValueRewrites.cpp
   SemanticsValidateBuiltinSoaMetadata.cpp

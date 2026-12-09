@@ -938,6 +938,12 @@ struct Definition {
   std::string instanceRequestedBy;
 };
 
+// The purity of one definition (Program::purity).
+struct DefinitionPurity {
+  int level = 0;
+  std::string cause;
+};
+
 struct Execution {
   std::string name;
   std::string fullPath;
@@ -971,6 +977,10 @@ struct Program {
   // with an explicit `[effects]` answers its declared set), keyed by definition path, each set sorted. Analysis only:
   // the validator fills it and no diagnostic reads it.
   std::map<std::string, std::vector<std::string>> inferredEffects;
+  // The purity level of each validated definition and the path of the definition responsible for it
+  // (src/semantics/PurityAnalysis.h): `level` counts 0 pure, 1 allocates, 2 mutates arguments, 3 mutates global state,
+  // 4 touches the world. Analysis only, like `inferredEffects`.
+  std::map<std::string, DefinitionPurity> purity;
 };
 
 } // namespace primec

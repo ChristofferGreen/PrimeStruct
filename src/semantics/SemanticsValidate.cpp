@@ -7,6 +7,7 @@
 #include "primec/testing/SemanticsGraphHelpers.h"
 #include "primec/testing/SemanticsValidationHelpers.h"
 
+#include "PurityAnalysis.h"
 #include "SemanticsValidateBuiltinSoaMetadata.h"
 #include "SemanticsValidateBuiltinSoaRewrites.h"
 #include "SemanticsValidateCompileTimeIf.h"
@@ -323,6 +324,7 @@ bool runSemanticValidationManifestValidatorPass(
   for (const auto &[path, effects] : state.validator->inferredEffects()) {
     state.program.inferredEffects[path].assign(effects.begin(), effects.end());
   }
+  state.program.purity = semantics::analyzePurity(state.program, state.validator->effectDemands());
   state.validationCounters = state.validator->validationCounters();
   eraseCompileTimeTypeBindings(state.program);
   state.validator->invalidatePostMutationAstCaches();

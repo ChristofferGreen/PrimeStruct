@@ -290,6 +290,8 @@ timing, process or machine-dependent text is written. One definition is one entr
 | `instances` | The number of template instances reported under this entry; `0` for a definition that is not a template and for a generic that nothing instantiates |
 | `templateParameters` | The template parameters of a generic definition as written (`["T"]`); `[]` for everything else |
 | `hash` | `{"scheme", "signature", "body", "whole"}`, the canonical-form hashes of the definition (below); `null` for a namespace |
+| `purity` | `pure`, `allocates`, `mutates_arguments`, `mutates_global` or `touches_world`: the worst level that the definition's body or anything it calls reaches (below) |
+| `purityCause` | The path of the definition that makes the level (the definition itself when its own body does, else the callee, followed down to where the level starts; the first path in byte order on a tie); `null` when the level is `pure` |
 
 **Hashes.** `signature` and `body` are the first 64 bits (16 lowercase hex digits) of the SHA-256 of the canonical AST
 text of the definition (`src/ast/AstPrinter.cpp`, after semantic validation), and `whole` is the same over both texts
@@ -303,19 +305,31 @@ or template instances; a template, and every instance reported under it, has the
 `scheme` string (`canonical-ast-1`) names the canonical text and the way it is hashed: a change to either gets a new
 scheme, so a stored hash of an older scheme is recognized as such (docs/AiWorkflowPlan.md, section 4.3).
 
+**Purity.** The level is computed from what the bodies do, not from what they declare, by one analysis
+(`src/semantics/PurityAnalysis.h`, `Program::purity`) that the purity lens and the `[pure]` check read as well. Each
+effect a body demands directly maps to a level: `heap_alloc` is `allocates`, `global_write` is `mutates_global`, and every
+other effect (output, files, network, tasks, GPU, locks, atomics, channels) is `touches_world`. A write through a parameter
+is `mutates_arguments`: an assignment, increment, decrement or collection mutator whose target is rooted at a `mut` or
+`Reference`/`Pointer` parameter, or at the `this` of a `[mut]` method, or a call that hands such a root to a parameter the
+callee writes through; a write to a local is not one. A `[host]` function is `touches_world`. A definition has the worst
+level of its own body and of the definitions it calls, found by a fixpoint over the call graph, so a recursion does
+not loop. A namespace has the worst level beneath it. Limits: a template that nothing instantiates reports `pure` (its
+body is only analysed per instance), a callee is resolved by name among the callees the validator recorded, and there is
+no alias tracking, so a write through a local that aliases a parameter is not seen.
+
 A namespace entry answers for what is inside it: its `effects.inferred` is the union of the effects beneath it and its
 `descendants` the count beneath it. A namespace is an entry when it is written (`[namespace]`) or when a definition
 lies beneath it.
 
 The outline lists the program's own definitions (the primary file, its imports and `--library` interfaces) and the
 stdlib definitions they reach through calls, directly or not; `--outline-stdlib` lists every stdlib definition the
-compile loaded. Compiler-generated definitions (the boxes of `Function<R, A...>` values) are not listed. Purity, trust,
+compile loaded. Compiler-generated definitions (the boxes of `Function<R, A...>` values) are not listed. Trust,
 coverage, contracts and raisable-construct counts are later versions; a version adds keys at the end
 of an object and changes `outlineVersion` only when a key is removed, renamed or reinterpreted. Generic definitions
 are read as parsed (as for `--emit=interface`), so a generic that nothing instantiates is listed too; its `callees` and
 `effects.inferred` come from its instances and are empty without one.
 
-The goldens are `tests/fixtures/outline/*.outline.json` (three small programs and `examples/apps/todo_web`); the test
+The goldens are `tests/fixtures/outline/*.outline.json` (small programs and `examples/apps/todo_web`); the test
 `emit-outline ... matches the golden` rewrites them when `PRIMESTRUCT_UPDATE_OUTLINE_GOLDENS` is set, so a change of the
 format shows as a diff of the JSON.
 

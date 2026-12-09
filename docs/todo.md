@@ -181,8 +181,7 @@ of sync with them.
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7156 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | ready | sync-templates |
 | TODO-7157 | The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals | ready | numeric-literals |
-| TODO-7124 | The outline carries a purity level per definition | ready | dev-ide-6 |
-| TODO-7125 | The purity lens colors boxes and names the definition responsible | blocked | dev-ide-6 |
+| TODO-7125 | The purity lens colors boxes and names the definition responsible | ready | dev-ide-6 |
 | TODO-7126 | `[pure]` asserts the first purity level and the compiler checks it | blocked | dev-ide-6 |
 | TODO-7127 | Outlines are compared into change classes | blocked | dev-ide-7 |
 | TODO-7128 | The change lens compares against a base outline | blocked | dev-ide-7 |
@@ -205,14 +204,12 @@ of sync with them.
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
 - TODO-7151 (emit-size): The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
-- TODO-7124 (dev-ide-6): The outline carries a purity level per definition
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
 3. TODO-7151
-4. TODO-7124
 
 ### Priority Lanes
 
@@ -252,26 +249,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [~] TODO-7124: The outline carries a purity level per definition
-  - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 6)
-  - parallel_track: dev-ide-6
-  - scope: Section 5.1: the level comes from what the body uses, closed over the call graph (`Program::inferredEffects` already closes the effects; the mutation facts are in the semantic product). Add a `purity` key to each definition in `src/pipeline/ProgramOutline.cpp`: `pure` (no effects, no mutable borrows, no writes through reference parameters), `allocates` (`heap_alloc` only), `mutates_arguments`, `mutates_global` (`global_write`) or `touches_world` (file, network, task, GPU), with `purity_cause`: the path of the definition responsible for the level (itself, or the callee that lowered it). A namespace takes the worst level of its children with the cause of that child (section 3). Call-graph cycles take the worst member's level. A definition without `[effects]` is judged by what its body uses, not by the default set (the point of the lens). Document the levels in docs/spec/integration-and-tooling.md.
-  - acceptance:
-    - outline goldens with a definition of every level; a function that only calls a pure function is pure; a recursive pure function is pure; an unannotated function that prints is not pure
-    - a mutable borrow written through gives `mutates_arguments`; a `global_write` callee gives its caller `mutates_global` and is named in `purity_cause`
-    - output stays deterministic across definition workers
-    - full release gate green
-  - stop_rule: the outline key; no lens, no `[pure]` transform.
-
 - [~] TODO-7125: The purity lens colors boxes and names the definition responsible
   - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7124
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 6)
   - parallel_track: dev-ide-6

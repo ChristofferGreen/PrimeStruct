@@ -16,7 +16,9 @@
       "descendants": 5,
       "instances": 0,
       "templateParameters": [],
-      "hash": null
+      "hash": null,
+      "purity": "touches_world",
+      "purityCause": "/std/net/listenLoopback"
     },
     {
       "path": "/app/Port",
@@ -32,7 +34,9 @@
       "descendants": 1,
       "instances": 0,
       "templateParameters": [],
-      "hash": {"scheme": "canonical-ast-1", "signature": "65f5a143562b90c7", "body": "13f3818e0743a47b", "whole": "78ea80d703d871dc"}
+      "hash": {"scheme": "canonical-ast-1", "signature": "65f5a143562b90c7", "body": "13f3818e0743a47b", "whole": "78ea80d703d871dc"},
+      "purity": "pure",
+      "purityCause": null
     },
     {
       "path": "/app/Port/open",
@@ -48,7 +52,9 @@
       "descendants": 0,
       "instances": 0,
       "templateParameters": [],
-      "hash": {"scheme": "canonical-ast-1", "signature": "2aec2aba7aa6e38d", "body": "94581bb87b99ac01", "whole": "b05a9d8ddc680964"}
+      "hash": {"scheme": "canonical-ast-1", "signature": "2aec2aba7aa6e38d", "body": "94581bb87b99ac01", "whole": "b05a9d8ddc680964"},
+      "purity": "touches_world",
+      "purityCause": "/std/net/listenLoopback"
     },
     {
       "path": "/app/clamp_port",
@@ -64,7 +70,9 @@
       "descendants": 0,
       "instances": 0,
       "templateParameters": [],
-      "hash": {"scheme": "canonical-ast-1", "signature": "d7cda186970940aa", "body": "53ca8089fff49279", "whole": "c89481a6ea9f2765"}
+      "hash": {"scheme": "canonical-ast-1", "signature": "d7cda186970940aa", "body": "53ca8089fff49279", "whole": "c89481a6ea9f2765"},
+      "purity": "pure",
+      "purityCause": null
     },
     {
       "path": "/app/open_port",
@@ -80,7 +88,9 @@
       "descendants": 0,
       "instances": 0,
       "templateParameters": [],
-      "hash": {"scheme": "canonical-ast-1", "signature": "1be3338b4b65adc7", "body": "9606c367ce1eeed8", "whole": "a752e71cbbffb381"}
+      "hash": {"scheme": "canonical-ast-1", "signature": "1be3338b4b65adc7", "body": "9606c367ce1eeed8", "whole": "a752e71cbbffb381"},
+      "purity": "touches_world",
+      "purityCause": "/std/net/listenLoopback"
     },
     {
       "path": "/app/serve_once",
@@ -96,7 +106,9 @@
       "descendants": 0,
       "instances": 0,
       "templateParameters": [],
-      "hash": {"scheme": "canonical-ast-1", "signature": "5acd819315500e44", "body": "ea836bb9d959ebf7", "whole": "fe81a2f0e2eb2fc7"}
+      "hash": {"scheme": "canonical-ast-1", "signature": "5acd819315500e44", "body": "ea836bb9d959ebf7", "whole": "fe81a2f0e2eb2fc7"},
+      "purity": "touches_world",
+      "purityCause": "/std/net/listenLoopback"
     },
     {
       "path": "/main",
@@ -112,7 +124,9 @@
       "descendants": 0,
       "instances": 0,
       "templateParameters": [],
-      "hash": {"scheme": "canonical-ast-1", "signature": "5caefa89a36c1a26", "body": "d2dea1dd02adce0a", "whole": "a681db5058e70482"}
+      "hash": {"scheme": "canonical-ast-1", "signature": "5caefa89a36c1a26", "body": "d2dea1dd02adce0a", "whole": "a681db5058e70482"},
+      "purity": "touches_world",
+      "purityCause": "/std/net/listenLoopback"
     },
     {
       "path": "/net_listen",
@@ -128,7 +142,9 @@
       "descendants": 0,
       "instances": 0,
       "templateParameters": [],
-      "hash": {"scheme": "canonical-ast-1", "signature": "fb161a651e7853c7", "body": "e3b0c44298fc1c14", "whole": "17127400955710a5"}
+      "hash": {"scheme": "canonical-ast-1", "signature": "fb161a651e7853c7", "body": "e3b0c44298fc1c14", "whole": "17127400955710a5"},
+      "purity": "pure",
+      "purityCause": null
     },
     {
       "path": "/net_port",
@@ -144,7 +160,9 @@
       "descendants": 0,
       "instances": 0,
       "templateParameters": [],
-      "hash": {"scheme": "canonical-ast-1", "signature": "d2aa8151c88b950d", "body": "e3b0c44298fc1c14", "whole": "10568b0484f1b3ac"}
+      "hash": {"scheme": "canonical-ast-1", "signature": "d2aa8151c88b950d", "body": "e3b0c44298fc1c14", "whole": "10568b0484f1b3ac"},
+      "purity": "pure",
+      "purityCause": null
     },
     {
       "path": "/std",
@@ -160,7 +178,9 @@
       "descendants": 3,
       "instances": 0,
       "templateParameters": [],
-      "hash": null
+      "hash": null,
+      "purity": "touches_world",
+      "purityCause": "/std/net/listenLoopback"
     },
     {
       "path": "/std/net",
@@ -176,7 +196,9 @@
       "descendants": 2,
       "instances": 0,
       "templateParameters": [],
-      "hash": null
+      "hash": null,
+      "purity": "touches_world",
+      "purityCause": "/std/net/listenLoopback"
     },
     {
       "path": "/std/net/listenLoopback",
@@ -192,7 +214,9 @@
       "descendants": 0,
       "instances": 0,
       "templateParameters": [],
-      "hash": {"scheme": "canonical-ast-1", "signature": "464bf56a363321f9", "body": "925159055a34d981", "whole": "a584f16647d2c1d3"}
+      "hash": {"scheme": "canonical-ast-1", "signature": "464bf56a363321f9", "body": "925159055a34d981", "whole": "a584f16647d2c1d3"},
+      "purity": "touches_world",
+      "purityCause": "/std/net/listenLoopback"
     },
     {
       "path": "/std/net/localPort",
@@ -208,7 +232,9 @@
       "descendants": 0,
       "instances": 0,
       "templateParameters": [],
-      "hash": {"scheme": "canonical-ast-1", "signature": "f94a80cd2f058a35", "body": "5b80e7b158345ade", "whole": "a391f049d0b40e97"}
+      "hash": {"scheme": "canonical-ast-1", "signature": "f94a80cd2f058a35", "body": "5b80e7b158345ade", "whole": "a391f049d0b40e97"},
+      "purity": "touches_world",
+      "purityCause": "/std/net/localPort"
     }
   ]
 }

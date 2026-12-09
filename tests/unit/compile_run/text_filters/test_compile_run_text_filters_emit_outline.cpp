@@ -178,6 +178,25 @@ std::string hashOf(const std::string &outline, const std::string &path, const st
   return outline.substr(from, outline.find('"', from) - from);
 }
 
+// The `purity` and `purityCause` values of the entry of `path` in `outline` as `level cause` (`level` alone when the
+// cause is null); empty when there is no such entry.
+std::string purityOf(const std::string &outline, const std::string &path) {
+  const size_t entry = outline.find("\"path\": \"" + path + "\"");
+  const size_t end = outline.find("\n    }", entry);
+  const size_t at = outline.find("\"purity\": \"", entry);
+  if (entry == std::string::npos || at == std::string::npos || at > end) {
+    return {};
+  }
+  const size_t from = at + 11;
+  std::string result = outline.substr(from, outline.find('"', from) - from);
+  const size_t cause = outline.find("\"purityCause\": ", at);
+  if (cause != std::string::npos && outline[cause + 15] == '"') {
+    const size_t start = cause + 16;
+    result += " " + outline.substr(start, outline.find('"', start) - start);
+  }
+  return result;
+}
+
 // An outline of `body` as the program's `/f`, written as one file.
 std::string
 outlineOfFunction(const std::string &tag, const std::string &signature, const std::string &body) {
@@ -214,6 +233,38 @@ TEST_CASE(
   const OutlineRun run =
       checkOutlineGolden(fixturePath("chain.prime"), "chain", "chain.outline.json");
   CHECK(run.out.find("\"net_io\"") != std::string::npos);
+}
+
+// One definition of each purity level and chains that inherit the worst level of what they call, with the callee that
+// is responsible. A pure chain stays pure and has no cause.
+TEST_CASE("emit-outline gives each definition its purity level and the definition responsible") {
+  const OutlineRun run =
+      checkOutlineGolden(fixturePath("purity.prime"), "purity", "purity.outline.json");
+  CHECK(purityOf(run.out, "/double_it") == "pure");
+  CHECK(purityOf(run.out, "/chain_pure") == "pure");
+  CHECK(purityOf(run.out, "/count_items") == "allocates /count_items");
+  CHECK(purityOf(run.out, "/chain_alloc") == "allocates /count_items");
+  CHECK(purityOf(run.out, "/add_one") == "mutates_arguments /add_one");
+  CHECK(purityOf(run.out, "/report") == "touches_world /report");
+  CHECK(purityOf(run.out, "/chain_world") == "touches_world /report");
+  CHECK(purityOf(run.out, "/main") == "touches_world /report");
+}
+
+// The negative side: a namespace that holds only pure definitions is pure, and a write to a local is not a write
+// through a parameter.
+TEST_CASE("emit-outline reports a namespace of pure definitions and a local write as pure") {
+  const std::string source = writeTemp(
+      "outline_purity_pure.prime",
+      "namespace math {\n  [i32 effects(none)]\n  twice([i32] value) {\n    return(value * 2)\n  "
+      "}\n\n"
+      "  [i32 effects(none)]\n  counted([i32] value) {\n    [i32 mut] total{0}\n    total = total "
+      "+ value\n"
+      "    return(total)\n  }\n}\n\n[int effects(none)]\nmain() {\n  return(/math/twice(1))\n}\n");
+  const OutlineRun run = runOutline(source, "", "purity_pure");
+  CHECK(run.exitCode == 0);
+  CHECK(purityOf(run.out, "/math") == "pure");
+  CHECK(purityOf(run.out, "/math/counted") == "pure");
+  CHECK(purityOf(run.out, "/main") == "pure");
 }
 
 TEST_CASE("emit-outline of examples/apps/todo_web matches the golden") {
