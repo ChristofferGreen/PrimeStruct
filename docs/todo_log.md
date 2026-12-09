@@ -586,3 +586,11 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   description but the display cannot show one yet (TODO-7147). Startup: a
   launch that never opens a project makes no display call (editor_boxview "a launch with no folder and a folder
   that is no project make no display call" passes), and `/std/outline` was already imported by the editor.
+- 2026-12-09 (lang-a, TODO-7123 Reviewed mark): hand check pending (a person, in a real window): open a PrimeStruct project in
+  PrimeScroll that has `[summary("...")]` transforms; the first outline writes `.ps/metadata.json` with the summary stamps. In the
+  development area click `mark reviewed` on a definition's box: a `reviewed` badge replaces the link, the file gets the hash and
+  the date, and entering the box shows `reviewed <date>` in its report. Edit the body of that definition and save: the badge
+  reads `changed since review` and the link comes back; a summary whose body changed is drawn in the `stale` token (green and orange
+  plates for `reviewed` and `changed`, an orange text for `stale` and a faint one for `missing`, in
+  src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge) and the report lists `stale summaries` and `missing summaries`. The date is local
+  time (`ps_ui_today`).

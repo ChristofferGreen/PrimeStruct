@@ -176,6 +176,10 @@ Per definition path:
 - **Summary stamp:** the canonical-form hash of the definition when its summary text last changed (section 6.2),
   recorded automatically when the outline is rebuilt.
 
+Decided 2026-12-09 (TODO-7123): the editor compares the summary stamp with the hash in the outline; the compiler never reads the
+metadata file. The editor records a stamp when the outline arrives and its summary text is new or changed, and writes the file only
+then or when a person marks a definition reviewed.
+
 The hash covers a definition's own signature and body, not its callees or its template instances, and names the
 hash scheme, so a compiler upgrade that changes lowering does not silently clear every review.
 

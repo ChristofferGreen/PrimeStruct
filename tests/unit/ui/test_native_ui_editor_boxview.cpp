@@ -101,6 +101,8 @@ struct Def {
   std::string callees = "[]";
   std::string callers = "[]";
   std::string children = "[]";
+  std::string hash = ""; // "" for none, else the whole-definition hash
+  std::string unit = "primary";
 };
 
 std::string outlineJson(const std::vector<Def> &defs) {
@@ -110,12 +112,16 @@ std::string outlineJson(const std::vector<Def> &defs) {
     out += "{\"path\": \"" + d.path + "\", \"kind\": \"" + d.kind + "\", \"visibility\": " +
            (d.visibility.empty() ? std::string("null") : "\"" + d.visibility + "\"") +
            ", \"signature\": " + (d.signature.empty() ? std::string("null") : d.signature) +
-           ", \"summary\": \"" + d.summary +
-           "\", \"source\": {\"unit\": \"primary\", \"file\": \"" + d.file +
-           "\", \"line\": " + std::to_string(d.line) +
+           ", \"summary\": \"" + d.summary + "\", \"source\": {\"unit\": \"" + d.unit +
+           "\", \"file\": \"" + d.file + "\", \"line\": " + std::to_string(d.line) +
            ", \"column\": 1}, \"effects\": {\"declared\": null, \"inferred\": " + d.effects +
            "}, \"callees\": " + d.callees + ", \"callers\": " + d.callers +
-           ", \"children\": " + d.children + ", \"descendants\": 0, \"instances\": 0}";
+           ", \"children\": " + d.children + ", \"descendants\": 0, \"instances\": 0, \"hash\": " +
+           (d.hash.empty() ? std::string("null")
+                           : "{\"scheme\": \"canonical-ast-1\", \"signature\": \"s\", \"body\": "
+                             "\"b\", \"whole\": \"" +
+                                 d.hash + "\"}") +
+           "}";
     out += i + 1 < defs.size() ? ",\n" : "\n";
   }
   return out + "]}\n";
@@ -187,6 +193,80 @@ uint64_t displayHandleOf(const std::string &root, const std::string &outline) {
   headless::pushCloseWindow(EditorWindow);
   runEditor();
   return headless::windowDisplay(EditorWindow);
+}
+// The same program with the facts the review marks need: /app/open_port has the hash `openHash` and the summary
+// `openSummary`, /app/serve the hash "h-serve" and no summary, /app/helper (in the standard library) a summary and a hash
+// the review must leave alone.
+std::string reviewOutline(const std::string &openHash, const std::string &openSummary) {
+  return outlineJson({{"/app",
+                       "namespace",
+                       "",
+                       "",
+                       "main.prime",
+                       1,
+                       "",
+                       "[]",
+                       "[]",
+                       "[]",
+                       "[\"/app/open_port\", \"/app/serve\"]"},
+                      {"/app/open_port",
+                       "function",
+                       "public",
+                       openSummary,
+                       "src/lib.prime",
+                       3,
+                       "{\"parameters\": [], \"returns\": \"i32\"}",
+                       "[]",
+                       "[]",
+                       "[]",
+                       "[]",
+                       openHash},
+                      {"/app/serve",
+                       "function",
+                       "public",
+                       "",
+                       "main.prime",
+                       7,
+                       "{\"parameters\": [], \"returns\": \"i32\"}",
+                       "[]",
+                       "[]",
+                       "[]",
+                       "[]",
+                       "h-serve"},
+                      {"/std/helper",
+                       "function",
+                       "public",
+                       "Helps.",
+                       "std/helper.prime",
+                       1,
+                       "{\"parameters\": [], \"returns\": \"i32\"}",
+                       "[]",
+                       "[]",
+                       "[]",
+                       "[]",
+                       "h-helper",
+                       "stdlib"}});
+}
+
+std::string metadataOf(const std::string &root) {
+  std::ifstream file(root + "/.ps/metadata.json", std::ios::binary);
+  return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+}
+
+// Opens `root` with `outline` once more (the display is the one learned before), after the scripted `clicks`.
+void openAgain(const std::string &root,
+               const std::string &outline,
+               uint64_t display,
+               const std::vector<std::string> &clicks = {}) {
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  for (const std::string &click : clicks) {
+    headless::pushDisplayClick(display, click);
+  }
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
 }
 } // namespace
 
@@ -433,6 +513,131 @@ TEST_CASE("a new outline is drawn in the lens that was chosen") {
   CHECK(lineWith(nodes, "ok id=/app/listen") > 0);
   CHECK(lineWith(nodes, "title \"structure\"") > 0);
   CHECK(lineWith(nodes, "open_port") < 0);
+}
+
+TEST_CASE(
+    "a new or changed summary is stamped and saved, and an unchanged project writes nothing") {
+  namespace fs = std::filesystem;
+  const std::string root = makeProject("review_stamp");
+  const uint64_t display = displayHandleOf(root, reviewOutline("h1", "Opens the port."));
+  REQUIRE(display != 0);
+  const std::string saved = metadataOf(root);
+  // The summary of the project's definition is stamped with its hash; the standard library's is not recorded.
+  CHECK(
+      saved.find(
+          "\"/app/open_port\": {\"summary\": {\"hash\": \"h1\", \"text\": \"Opens the port.\"}}") !=
+      std::string::npos);
+  CHECK(saved.find("/std/helper") == std::string::npos);
+  CHECK(saved.find("/app/serve") == std::string::npos);
+  CHECK(countCalls("ps_ui_write_text(") == 1);
+  // The same outline again: the file is read and not written.
+  openAgain(root, reviewOutline("h1", "Opens the port."), display);
+  CHECK(metadataOf(root) == saved);
+  CHECK(countCalls("ps_ui_read_text(") == 1);
+  CHECK(countCalls("ps_ui_write_text(") == 0);
+  // A project with no summary has no metadata file at all.
+  const std::string bare = makeProject("review_none");
+  displayHandleOf(bare, appOutline("open_port"));
+  CHECK_FALSE(fs::exists(bare + "/.ps"));
+  CHECK(countCalls("ps_ui_write_text(") == 0);
+  CHECK(countCalls("ps_ui_read_text(") == 0);
+}
+
+TEST_CASE("a summary text that changes with the same hash is stamped again and is not stale") {
+  const std::string root = makeProject("review_text");
+  const uint64_t display = displayHandleOf(root, reviewOutline("h1", "Opens the port."));
+  REQUIRE(display != 0);
+  openAgain(root, reviewOutline("h1", "Opens the listening port."), display);
+  CHECK(metadataOf(root).find("{\"hash\": \"h1\", \"text\": \"Opens the listening port.\"}") !=
+        std::string::npos);
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "muted \"Opens the listening port.\"") > 0);
+  CHECK(lineWith(nodes, "stale") < 0);
+}
+
+TEST_CASE("mark reviewed stores the hash and the date, an edit clears the mark and a respelling "
+          "does not") {
+  const std::string root = makeProject("review_mark");
+  const uint64_t display = displayHandleOf(root, reviewOutline("h1", "Opens the port."));
+  REQUIRE(display != 0);
+  std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "link id=mark-reviewed/app/open_port") > 0);
+  CHECK(lineWith(nodes, "id=mark-reviewed/app/helper") < 0);
+  CHECK(lineWith(nodes, "id=mark-reviewed/app ") < 0);
+  openAgain(root, reviewOutline("h1", "Opens the port."), display, {"mark-reviewed/app/open_port"});
+  const std::string saved = metadataOf(root);
+  CHECK(saved.find("\"reviewed\": {\"date\": \"2000-01-01\", \"hash\": \"h1\", \"scheme\": "
+                   "\"canonical-ast-1\"}") != std::string::npos);
+  nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "badge ") > 0);
+  CHECK(lineWith(nodes, "reviewed \"reviewed\"") > 0);
+  CHECK(lineWith(nodes, "id=mark-reviewed/app/open_port") < 0);
+  // The same hash again (a respelling of the source): still reviewed, nothing written.
+  openAgain(root, reviewOutline("h1", "Opens the port."), display);
+  CHECK(metadataOf(root) == saved);
+  CHECK(lineWith(headless::displayNodes(display), "reviewed \"reviewed\"") > 0);
+  // Another hash (an edit of the body): the mark is not trusted, the view says so, and the action comes back.
+  openAgain(root, reviewOutline("h2", "Opens the port."), display);
+  nodes = headless::displayNodes(display);
+  CHECK(metadataOf(root) == saved);
+  CHECK(lineWith(nodes, "changed \"changed since review\"") > 0);
+  CHECK(lineWith(nodes, "reviewed \"reviewed\"") < 0);
+  CHECK(lineWith(nodes, "link id=mark-reviewed/app/open_port") > 0);
+}
+
+TEST_CASE("the entered box offers the mark and a reviewed one shows its date") {
+  const std::string root = makeProject("review_header");
+  const uint64_t display = displayHandleOf(root, reviewOutline("h1", "Opens the port."));
+  REQUIRE(display != 0);
+  openAgain(root,
+            reviewOutline("h1", "Opens the port."),
+            display,
+            {"mark-reviewed/app/open_port", "/app"});
+  std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "muted \"source main.prime:1\"") > 0);
+  CHECK(lineWith(nodes, "id=mark-reviewed/app/serve") > 0);
+  CHECK(lineWith(nodes, "id=mark-reviewed/app/open_port") < 0);
+  // A leaf cannot be entered, but a namespace has no hash and offers no mark.
+  CHECK(lineWith(nodes, "id=mark-reviewed/app\"") < 0);
+}
+
+TEST_CASE("stale and missing summaries are listed in path order, a stale one drawn apart") {
+  const std::string root = makeProject("review_stale");
+  const uint64_t display = displayHandleOf(root, reviewOutline("h1", "Opens the port."));
+  REQUIRE(display != 0);
+  // The body changed (another hash) while the summary text did not: the summary is stale.
+  openAgain(root, reviewOutline("h2", "Opens the port."), display);
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "stale \"Opens the port.\"") > 0);
+  const int staleHead = lineWith(nodes, "muted \"stale summaries\"");
+  const int missingHead = lineWith(nodes, "muted \"missing summaries\"");
+  REQUIRE(staleHead > 0);
+  REQUIRE(missingHead > staleHead);
+  // Under the headings: /app/open_port is stale; /app and /app/serve have no summary, in path order.
+  CHECK(lineWith(nodes, "link id=/app/open_port") > staleHead);
+  CHECK(lineWith(nodes, "link id=/app/open_port") < missingHead);
+  const int missingApp = lineWith(nodes, "link \"/app\"");
+  CHECK(lineWith(nodes, "no summary") > 0);
+  CHECK(missingApp > missingHead);
+  CHECK(lineWith(nodes, "link \"/app/serve\"") > missingApp);
+  CHECK(lineWith(nodes, "link \"/std/helper\"") < 0);
+  CHECK(lineWith(nodes, "mark-reviewed/std/helper") < 0);
+  // The stamp of the old hash stays in the file: the text did not change.
+  CHECK(metadataOf(root).find("{\"hash\": \"h1\", \"text\": \"Opens the port.\"}") !=
+        std::string::npos);
+}
+
+TEST_CASE("a metadata file of another version is reported, never overwritten, and takes no mark") {
+  namespace fs = std::filesystem;
+  const std::string root = makeProject("review_newer");
+  fs::create_directories(root + "/.ps");
+  const std::string newer = "{\"definitions\": {}, \"formatVersion\": 2}\n";
+  std::ofstream(root + "/.ps/metadata.json", std::ios::binary) << newer;
+  const uint64_t display = displayHandleOf(root, reviewOutline("h1", "Opens the port."));
+  REQUIRE(display != 0);
+  openAgain(root, reviewOutline("h1", "Opens the port."), display, {"mark-reviewed/app/open_port"});
+  CHECK(metadataOf(root) == newer);
+  CHECK(lineWith(headless::displayNodes(display), "reviewed \"reviewed\"") < 0);
 }
 
 TEST_CASE("until an outline arrives the view says so, and a failing run says that") {

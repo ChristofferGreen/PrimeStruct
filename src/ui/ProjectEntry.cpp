@@ -2,7 +2,10 @@
 
 #include "primec/ui/FolderTree.h"
 
+#include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <system_error>
 #include <vector>
 
 namespace primec::ui {
@@ -86,6 +89,28 @@ std::string projectEntry(const std::string &folder) {
     }
   }
   return first;
+}
+
+std::string readTextFile(const std::string &path) {
+  std::ifstream file(path, std::ios::binary);
+  if (!file) {
+    return std::string();
+  }
+  return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+}
+
+bool writeTextFile(const std::string &path, const std::string &text) {
+  const std::filesystem::path target(path);
+  std::error_code error;
+  if (target.has_parent_path()) {
+    std::filesystem::create_directories(target.parent_path(), error);
+    if (error) {
+      return false;
+    }
+  }
+  std::ofstream file(target, std::ios::binary | std::ios::trunc);
+  file.write(text.data(), static_cast<std::streamsize>(text.size()));
+  return static_cast<bool>(file);
 }
 
 } // namespace primec::ui

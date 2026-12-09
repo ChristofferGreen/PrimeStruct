@@ -464,6 +464,14 @@ bool ps_ui_path_is_file(const char *path);
  * make.prime names (its text is read, never run), else the first `.prime` file at the top in sorted order; "" for none.
  * Valid until the next call; available whether or not a backend has trees. */
 const char *ps_ui_project_entry(const char *folder);
+/* Today's date on the computer's clock as "YYYY-MM-DD" (local time). Valid until the next call. The headless backend
+ * answers "2000-01-01", so a scenario that stores a date is the same on every day. */
+const char *ps_ui_today(void);
+/* The bytes of the file `path` as text, "" for a file that is missing or unreadable (test it with ps_ui_path_is_file).
+ * Valid until the next call. Available whether or not a backend has trees. */
+const char *ps_ui_read_text(const char *path);
+/* Writes `text` to the file `path`, making its folder when that is missing. False when it cannot. */
+bool ps_ui_write_text(const char *path, const char *text);
 
 /* Window ---------------------------------------------------------------- */
 

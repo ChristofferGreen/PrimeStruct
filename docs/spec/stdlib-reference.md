@@ -2301,7 +2301,8 @@ has 8 of padding and its children are 6 apart, a child box is indented by the pa
 The color tokens: `background` (the view), `header` (the report), `namespace`, `struct`, `enum`, `sum`, `function`
 and `method` (a definition's box, by its kind), `title`, `text` and `muted` (texts), `link` (a clickable row),
 `public`, `private` (the visibility mark), `network`, `files`, `state` (effect badges) and `error`. The structure lens adds
-the state tokens `ok`, `large`, `duplicate` and `dead`.
+the state tokens `ok`, `large`, `duplicate` and `dead`. The review notes (below) add `reviewed` and `changed` (badges), `stale` and
+`missing` (summary texts).
 
 Lenses (docs/AiWorkflowPlan.md section 5): one lens is active at a time, and it decides what colors the boxes of the
 definitions. `effects` (the default) colors a box by its kind, as above, and a description made with it has no `tooltip`
@@ -2320,6 +2321,19 @@ the first definition in path order that has that state is the one its tooltip na
 definition`, `duplicate of <path>`, `<n> lines, large`, `<n> lines`, or `ok` for a definition that has no span. Every
 box of a definition gets a tooltip; texts and badges have `null`. A lens name that is not `effects` or `structure` gives
 a description with one `error` text (`no such lens`). The editor chooses the lens in the development area (below).
+
+Review notes: `describe(outline, entered, width, lens, notes)` takes the text `review_notes` of `/std/outline_metadata` makes
+(below; `describe` without it, or with an empty or other text, draws none of this). A definition of the project then has, after its
+effect badges, the badge `reviewed` (token `reviewed`) when its Reviewed mark was made at the hash it has now, the badge
+`changed since review` (token `changed`) when the mark is at another hash (`review scheme changed` for a mark made under
+another hash scheme), and, when it has a hash and no valid mark, a `mark-reviewed<path>` box (token `link`, text `mark
+reviewed`) that reports a click with that id (`mark-reviewed/app/open_port`; the id holds no `:` or `;`). A stale summary
+(its stamp is not the hash the definition has now: it was written for an older body) has the color token `stale`
+instead of `muted`: a summary is a claim, and this one is likely out of date. A definition with no summary has the text
+row `no summary` (token `missing`). The header report of an entered box also has `reviewed <date>` under its summary when it
+is reviewed, and, after the effect rows, the heading `stale summaries` and `missing summaries` (only when some exist),
+each with one link row per definition inside the box, in path order. The report of the whole program lists them all. The
+definitions of the standard library and of libraries have no notes and nothing of this.
 
 The tree: `root` is the view box, which holds the report box followed by the boxes of the definitions shown (the
 top-level definitions for the program, the children of the entered definition otherwise), each nested by its children
@@ -2372,6 +2386,22 @@ the bytes. Methods of `Metadata`:
 - `stampSummary(path, summary, hash)` stores the summary text with `hash` and returns true when the text is new; the same
   text keeps its older stamp, so a summary is stale when its stamp differs from the definition's hash now.
   `summaryStamp(path)` reads the stamp.
+
+Review facts against an outline (`import /std/outline_metadata/*` too, stdlib/std/outline_metadata/review.prime). The
+editor, not the compiler, compares the stamps with the hashes of the outline (docs/AiWorkflowPlan.md section 4.3): the
+compiler never reads the metadata file.
+
+- `stamp_summaries(metadata, outlineText) -> bool` records `stampSummary` for every definition of the project (a source unit
+  `primary` or `import`; not `stdlib` or `library`) that has a hash and a summary, and is true when a stamp changed, which
+  is when the file has to be saved. The same text keeps its older stamp, so a body edit makes the summary stale and a
+  changed text with the same hash is stamped again and is not stale.
+- `mark_definition_reviewed(metadata, outlineText, path, date) -> bool` stores a Reviewed mark at the `hash.whole` and
+  `hash.scheme` the outline gives the definition; false for a path that is not a definition of the project or has no hash
+  (a namespace).
+- `review_notes(metadata, outlineText) -> String` is the JSON `{"notesVersion": 1, "definitions": {path: {"review",
+  "date", "reviewable", "summary"}}}` for the definitions of the project in outline order: `review` is the `reviewState`
+  of the definition at its hash, `date` the mark's, `reviewable` whether it has a hash, `summary` `fresh`, `stale` or
+  `missing`. `describe` of `/std/outline` takes it (above).
 
 The file is JSON with sorted keys and one definition per line:
 

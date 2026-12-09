@@ -669,6 +669,18 @@ ps_ui_path_is_file([/std/text/String] path) {
 ps_ui_project_entry([/std/text/String] folder) {
 }
 
+[host return</std/text/String>]
+ps_ui_today() {
+}
+
+[host return</std/text/String>]
+ps_ui_read_text([/std/text/String] path) {
+}
+
+[host return<bool>]
+ps_ui_write_text([/std/text/String] path, [/std/text/String] text) {
+}
+
 [host return<bool>]
 ps_ui_text_view_changed_on_disk([u64] view, [/std/text/String] path) {
 }
@@ -2443,6 +2455,25 @@ App() {
   [public return</std/text/String> effects(none)]
   projectEntry([/std/text/String] folder) {
     return(ps_ui_project_entry(folder))
+  }
+
+  // Today's date on the computer's clock as `YYYY-MM-DD` (local time); the headless backend says `2000-01-01`.
+  [public return</std/text/String> effects(none)]
+  today() {
+    return(ps_ui_today())
+  }
+
+  // The bytes of the file at `path` as text; empty for a file that is missing or cannot be read (`isFile` tells them
+  // apart from an empty one). For the small files an app keeps beside a project, not for documents.
+  [public return</std/text/String> effects(none)]
+  readText([/std/text/String] path) {
+    return(ps_ui_read_text(path))
+  }
+
+  // Writes `text` to the file at `path`, making its folder when that is missing; false when it cannot.
+  [public return<bool> effects(none)]
+  writeText([/std/text/String] path, [/std/text/String] text) {
+    return(ps_ui_write_text(path, text))
   }
 
   // The path of the file an `openFile` event asks to open (valid until the next waitEvent).

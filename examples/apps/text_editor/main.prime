@@ -1,6 +1,7 @@
 import /std/collections/*
 import /std/json/*
 import /std/outline/*
+import /std/outline_metadata/*
 import /std/text/*
 import /std/text/view/*
 import /std/ui/events/*
@@ -1129,6 +1130,15 @@ Editor() {
   // The lens the boxes are colored by (`effects`, the default while this is empty, or `structure`); a click on its choice at
   // the top of the view sets it, and a new outline keeps it.
   [public String mut] boxLens{String{}}
+  // The project metadata (`.ps/metadata.json`, docs/AiWorkflowPlan.md section 4.3): read when the first outline of a project
+  // arrives, written only when a person marks a definition reviewed or a summary stamp changes. `reviewNotes` is what
+  // the box view draws of it for the last outline (`review_notes`), `reviewSeenRuns` the outline run it was made for.
+  [public Metadata mut] projectMetadata{Metadata{}}
+  [public bool mut] metadataLoaded{false}
+  // The text of the metadata file as it was read or written last, so a save that changes nothing writes nothing.
+  [public String mut] metadataText{String{}}
+  [public String mut] reviewNotes{String{}}
+  [public i32 mut] reviewSeenRuns{-1}
   [public i32 mut] boxVersion{0}
   [public i32 mut] boxSeenKey{-1}
   [public vector<u64> mut] boxWindows{vector<u64>()}
@@ -1158,6 +1168,80 @@ Editor() {
     this.boxWindows = vector<u64>()
     this.boxVersions = vector<i32>()
     this.boxWidths = vector<i32>()
+    this.projectMetadata = Metadata{}
+    this.metadataLoaded = false
+    this.metadataText = String{}
+    this.reviewNotes = String{}
+    this.reviewSeenRuns = -1
+  }
+
+  [String effects(heap_alloc)]
+  metadataFile() {
+    [String mut] path{String{}}
+    path.appendString(this.projectFolder)
+    path.append("/.ps/metadata.json")
+    return(path)
+  }
+
+  // Reads the metadata file of the project (a missing one is an empty value; a file of another version is a value with a
+  // `problem`, which `saveMetadata` never overwrites).
+  [mut effects(heap_alloc)]
+  loadMetadata() {
+    [String] path{this.metadataFile()}
+    this.projectMetadata = Metadata{}
+    this.metadataText = String{}
+    if(this.app.isFile(path)) {
+      this.metadataText = this.app.readText(path)
+      this.projectMetadata = parse_metadata(this.metadataText.view())
+    }
+    this.metadataLoaded = true
+  }
+
+  // Writes the metadata file when the text differs from the one read or written last.
+  [mut effects(heap_alloc)]
+  saveMetadata() {
+    if(!this.projectMetadata.problem.empty()) {
+      return()
+    }
+    [String] text{this.projectMetadata.toJson()}
+    if(!same_text(text, this.metadataText) && this.app.writeText(this.metadataFile(), text)) {
+      this.metadataText = text
+    }
+  }
+
+  // The review facts follow the outline: when a new outline has arrived, the metadata is read (once per project), the
+  // stamp of every summary whose text changed is recorded and saved, and the notes the view draws are made again.
+  [mut effects(heap_alloc)]
+  refreshReview() {
+    [String] latest{this.outline.latest()}
+    if(latest.empty() || this.reviewSeenRuns == this.outline.runs) {
+      return()
+    }
+    this.reviewSeenRuns = this.outline.runs
+    if(!this.metadataLoaded) {
+      this.loadMetadata()
+    }
+    if(stamp_summaries(this.projectMetadata, latest.view())) {
+      this.saveMetadata()
+    }
+    this.reviewNotes = review_notes(this.projectMetadata, latest.view())
+  }
+
+  // A person marked the definition `path` reviewed: the mark is stored at the hash of the last outline, with today's date,
+  // and the view is drawn again. Nothing changes for a metadata file that could not be read (it is never overwritten) or a
+  // path that is no definition of the project.
+  [mut effects(heap_alloc)]
+  markReviewed([StringView] path) {
+    [String] latest{this.outline.latest()}
+    if(!this.metadataLoaded || !this.projectMetadata.problem.empty() || latest.empty()) {
+      return()
+    }
+    [String] today{this.app.today()}
+    if(mark_definition_reviewed(this.projectMetadata, latest.view(), path, today.view())) {
+      this.saveMetadata()
+      this.reviewNotes = review_notes(this.projectMetadata, latest.view())
+      this.boxVersion = this.boxVersion + 1
+    }
   }
 
   // One muted line in place of the view: the outline is not there yet.
@@ -1238,7 +1322,8 @@ Editor() {
       offset = 64
     }
     [String] lens{this.lensName()}
-    [String] description{describe(latest.view(), this.boxEntered.view(), box_view_width(shown.areaWidth()), lens.view())}
+    [String] description{describe(latest.view(), this.boxEntered.view(), box_view_width(shown.areaWidth()), lens.view(),
+                                  this.reviewNotes.view())}
     [BoxPainter mut] painter{BoxPainter{}}
     painter.display = shown
     painter.offsetY = offset
@@ -1266,6 +1351,7 @@ Editor() {
       }
       return()
     }
+    this.refreshReview()
     [i32] key{this.boxStateKey()}
     if(key != this.boxSeenKey) {
       this.boxSeenKey = key
@@ -1311,6 +1397,10 @@ Editor() {
     if(id.equalsText("..")) {
       this.boxEntered = parent_path(this.boxEntered)
       this.boxVersion = this.boxVersion + 1
+      return()
+    }
+    if(id.view().startsWith(textOf("mark-reviewed"))) {
+      this.markReviewed(id.view().slice(13, id.count()))
       return()
     }
     if(id.view().startsWith(textOf("lens-"))) {

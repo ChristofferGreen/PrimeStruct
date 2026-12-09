@@ -130,6 +130,10 @@ namespace outline {
     // Work lists of the lens: the definitions to visit, and the candidates for a duplicate in sorted order.
     [vector<i32> mut] queue{vector<i32>{}}
     [vector<i32> mut] order{vector<i32>{}}
+    // The review notes (`/std/outline_metadata` `review_notes`) and whether they are drawn: the review mark of a box, the
+    // stale summary, the missing summaries and the `mark reviewed` action. Empty notes draw nothing of it.
+    [Document mut] notes{Document{}}
+    [bool mut] reviewing{false}
 
     // ---- reading the outline ----
 
@@ -261,6 +265,42 @@ namespace outline {
       return(false)
     }
 
+    // ---- review notes ----
+
+    // Reads the notes text; they are drawn when they are notes of version 1.
+    [mut effects(heap_alloc)]
+    loadNotes([StringView] text) {
+      this.notes = parse(text)
+      this.reviewing = this.notes.parsed() &&
+                       this.notes.asI64Or(this.notes.get(this.notes.root(), "notesVersion"), 0i64) == 1i64
+    }
+
+    // A text of the notes of definition `i` (`review`, `date`, `summary`); empty when the notes hold nothing for it.
+    [StringView effects(none)]
+    noteAt([i32] i, [StringView] key) {
+      if(!this.reviewing) {
+        return("")
+      }
+      [i32] entry{this.notes.get(this.notes.get(this.notes.root(), "definitions"), this.pathAt(i))}
+      return(this.notes.text(this.notes.get(entry, key)))
+    }
+
+    // Whether the notes say the definition can be marked reviewed and is not marked now.
+    [bool effects(none)]
+    markable([i32] i) {
+      if(!this.reviewing) {
+        return(false)
+      }
+      [i32] entry{this.notes.get(this.notes.get(this.notes.root(), "definitions"), this.pathAt(i))}
+      return(this.notes.boolValue(this.notes.get(entry, "reviewable")) && !this.noteAt(i, "review").equalsText("reviewed"))
+    }
+
+    // Whether the box of definition `i` has a row for its summary: the text, or a note that there is none.
+    [bool effects(none)]
+    hasSummaryRow([i32] i) {
+      return(!this.summaryAt(i).empty() || this.noteAt(i, "summary").equalsText("missing"))
+    }
+
     // A function or method written as `name([i32] value) -> i32`.
     [return<String> effects(heap_alloc)]
     signatureText([i32] i) {
@@ -301,7 +341,7 @@ namespace outline {
     [return<i32> effects(none)]
     rowsOf([i32] i) {
       [i32 mut] rows{1i32}
-      if(!this.summaryAt(i).empty()) {
+      if(this.hasSummaryRow(i)) {
         rows = rows + 1i32
       }
       if(this.hasSignature(i)) {
@@ -451,6 +491,35 @@ namespace outline {
         }
         item = item + 1i32
       }
+      this.reviewMarks(i, at, y)
+    }
+
+    // The review mark of a box and the action that makes one: `reviewed`, `changed since review` (the definition changed
+    // after it was marked), or the box `mark-reviewed<path>` that reports a click.
+    [mut effects(heap_alloc)]
+    reviewMarks([i32] i, [i32] x, [i32] y) {
+      if(!this.reviewing) {
+        return()
+      }
+      [String] review{this.noteAt(i, "review").toOwned()}
+      [i32 mut] at{x}
+      if(review.view().equalsText("reviewed")) {
+        at = at + this.leaf("badge", "", at, y, "reviewed", "reviewed") + Metrics.gap
+      }
+      if(review.view().equalsText("changed")) {
+        at = at + this.leaf("badge", "", at, y, "changed", "changed since review") + Metrics.gap
+      }
+      if(review.view().equalsText("scheme changed")) {
+        at = at + this.leaf("badge", "", at, y, "changed", "review scheme changed") + Metrics.gap
+      }
+      if(this.markable(i)) {
+        [String mut] id{String{}}
+        id.append("mark-reviewed")
+        appendView(id, this.pathAt(i))
+        this.openBox(id.view(), at, y, textWidth("mark reviewed"), Metrics.lineHeight, "link")
+        this.leaf("text", "", at, y, "link", "mark reviewed")
+        this.closeBox()
+      }
     }
 
     // The effects that have a badge, in the order the badges are drawn.
@@ -478,8 +547,8 @@ namespace outline {
       [i32] left{x + Metrics.padding}
       this.titleRow(i, this.relative(i, parent), left, rowY)
       rowY = rowY + Metrics.rowPitch
-      if(!this.summaryAt(i).empty()) {
-        this.leaf("text", "", left, rowY, "muted", this.summaryAt(i))
+      if(this.hasSummaryRow(i)) {
+        this.summaryRow(i, left, rowY)
         rowY = rowY + Metrics.rowPitch
       }
       if(this.hasSignature(i)) {
@@ -500,6 +569,21 @@ namespace outline {
         }
       }
       this.closeBox()
+    }
+
+    // The summary row of a box: the text (`stale` when the definition changed since the text did: a summary is a claim),
+    // or `no summary` when the notes say there is none.
+    [mut effects(heap_alloc)]
+    summaryRow([i32] i, [i32] x, [i32] y) {
+      if(this.summaryAt(i).empty()) {
+        this.leaf("text", "", x, y, "missing", "no summary")
+        return()
+      }
+      if(this.noteAt(i, "summary").equalsText("stale")) {
+        this.leaf("text", "", x, y, "stale", this.summaryAt(i))
+        return()
+      }
+      this.leaf("text", "", x, y, "muted", this.summaryAt(i))
     }
 
     // The path of definition `i` without the path of the box around it, when that is a prefix of it.
@@ -635,12 +719,20 @@ namespace outline {
           this.reportRow("", 0i32, x, "muted", line.view())
         }
         this.effectRows(x)
+        this.summaryListRows(x)
         return()
       }
       this.titleRow(this.entered, this.pathAt(this.entered), x, this.cursor)
       this.cursor = this.cursor + Metrics.rowPitch
-      if(!this.summaryAt(this.entered).empty()) {
-        this.reportRow("", 0i32, x, "muted", this.summaryAt(this.entered))
+      if(this.hasSummaryRow(this.entered)) {
+        this.summaryRow(this.entered, x, this.cursor)
+        this.cursor = this.cursor + Metrics.rowPitch
+      }
+      if(this.noteAt(this.entered, "review").equalsText("reviewed")) {
+        [String mut] line{String{}}
+        line.append("reviewed ")
+        appendView(line, this.noteAt(this.entered, "date"))
+        this.reportRow("", 0i32, x, "muted", line.view())
       }
       if(this.hasSignature(this.entered)) {
         [String] signature{this.signatureText(this.entered)}
@@ -656,8 +748,34 @@ namespace outline {
         this.reportRow("", 0i32, x, "muted", line.view())
       }
       this.effectRows(x)
+      this.summaryListRows(x)
       this.pathRows("calls", this.calleesAt(this.entered), x)
       this.pathRows("called by", this.callersAt(this.entered), x)
+    }
+
+    // The rows that list, under a heading each, the definitions inside the box whose summary the notes call stale and
+    // those that have none, in path order, so a pass that writes summaries rewrites only those.
+    [mut effects(heap_alloc)]
+    summaryListRows([i32] x) {
+      if(!this.reviewing) {
+        return()
+      }
+      this.summaryList(x, "stale", "stale summaries")
+      this.summaryList(x, "missing", "missing summaries")
+    }
+
+    [mut effects(heap_alloc)]
+    summaryList([i32] x, [StringView] state, [StringView] heading) {
+      [bool mut] headed{false}
+      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+        if(this.inside[i] == 1i32 && this.noteAt(i, "summary").equals(state)) {
+          if(!headed) {
+            this.reportRow("", 0i32, x, "muted", heading)
+            headed = true
+          }
+          this.reportRow(this.pathAt(i), 1i32, x, "link", this.pathAt(i))
+        }
+      }
     }
 
     // ---- the structure lens ----
@@ -1080,8 +1198,19 @@ namespace outline {
   // description with one `error` text.
   [public return<String> effects(heap_alloc)]
   describe([StringView] outlineText, [StringView] entered, [i32] width, [StringView] lens) {
+    return(describe(outlineText, entered, width, lens, ""))
+  }
+
+  // The same with review notes (`/std/outline_metadata` `review_notes`; empty for none): the boxes carry the review mark
+  // (`reviewed`, `changed since review`) and, when they can be marked, a `mark-reviewed<path>` box that reports a click;
+  // a stale summary has the color token `stale`, a missing one a `no summary` row, and the report lists both.
+  [public return<String> effects(heap_alloc)]
+  describe([StringView] outlineText, [StringView] entered, [i32] width, [StringView] lens, [StringView] notes) {
     [Describer mut] describer{Describer{}}
     describer.layoutWidth = width
+    if(!notes.empty()) {
+      describer.loadNotes(notes)
+    }
     describer.load(outlineText)
     if(!describer.valid()) {
       describer.describeProblem(describer.problem())

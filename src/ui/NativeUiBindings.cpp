@@ -365,6 +365,13 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_project_entry", [](embed::HostTextView folder) {
     return embed::HostText(ps_ui_project_entry(text(folder).c_str()));
   });
+  bindOne("ps_ui_read_text", [](embed::HostTextView path) {
+    return embed::HostText(ps_ui_read_text(text(path).c_str()));
+  });
+  bindOne("ps_ui_write_text", [](embed::HostTextView path, embed::HostTextView contents) {
+    return ps_ui_write_text(text(path).c_str(), text(contents).c_str());
+  });
+  bindOne("ps_ui_today", [] { return embed::HostText(ps_ui_today()); });
   bindOne("ps_ui_path_is_file",
           [](embed::HostTextView path) { return ps_ui_path_is_file(text(path).c_str()); });
   bindOne("ps_ui_panel_chosen", [] { return ps_ui_panel_chosen(); });

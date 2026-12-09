@@ -195,6 +195,26 @@ const char *ps_ui_project_entry(const char *folder) {
   return logged(call, s.returnedText.c_str(), quote(s.returnedText));
 }
 
+const char *ps_ui_read_text(const char *path) {
+  const std::string call = "ps_ui_read_text(" + quote(path) + ")";
+  State &s = state();
+  s.returnedText = usable() && path != nullptr ? primec::ui::readTextFile(path) : std::string();
+  return logged(call, s.returnedText.c_str(), quote(s.returnedText));
+}
+
+bool ps_ui_write_text(const char *path, const char *text) {
+  const std::string call = "ps_ui_write_text(" + quote(path) + ", " + quote(text) + ")";
+  return loggedFlag(call,
+                    usable() && path != nullptr && text != nullptr &&
+                        primec::ui::writeTextFile(path, text));
+}
+
+const char *ps_ui_today(void) {
+  State &s = state();
+  s.returnedText = "2000-01-01";
+  return logged("ps_ui_today()", s.returnedText.c_str(), quote(s.returnedText));
+}
+
 bool ps_ui_text_view_changed_on_disk(uint64_t view, const char *path) {
   const std::string call =
       "ps_ui_text_view_changed_on_disk(" + std::to_string(view) + ", " + quote(path) + ")";

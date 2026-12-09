@@ -1011,7 +1011,13 @@ file icons, and watches it (`App.watchFolder`).
   line saying so) and a window that opens later draws too. Nothing of it exists before a project opens: the launch
   makes no display call, and `afterEvent` only tests `developmentMode`. The development area is 480 points wide at
   first and scrolls in both directions. Callers and callees are the link rows of the entered box's report; no edges
-  are drawn. The first row of the area is the choice of lens: boxes with the ids `lens-effects` (the default) and
+  are drawn. The review of a definition (docs/AiWorkflowPlan.md section 4.3): when an outline arrives the editor reads
+  `ProjectRoot/.ps/metadata.json` (once per project), records the stamp of each summary whose text changed (the file is
+  written only then) and draws the boxes with the review notes of `/std/outline_metadata`; a click on a `mark-reviewed<path>`
+  box stores the Reviewed mark with `App.today()` (`ps_ui_today`, `YYYY-MM-DD`; the headless backend answers `2000-01-01`),
+  and a metadata file of another version is left alone and takes no mark. The three calls it needs have no feature flag:
+  `ps_ui_read_text(path) -> text` ("" for a missing file), `ps_ui_write_text(path, text) -> bool` (makes the folder) and
+  `ps_ui_today() -> text`; `/std/outline_metadata` file functions do not run in the compiled editor (TODO-7160). The first row of the area is the choice of lens: boxes with the ids `lens-effects` (the default) and
   `lens-structure`, the one in use drawn as a title; a click on one sets the editor's `boxLens` and redraws once, and
   a new outline is drawn in the lens already chosen (the lenses are described in docs/spec/stdlib-reference.md,
   Outline display description; the row that goes up moves below the lens row). The ids hold no `:` or `;`, which a

@@ -1,0 +1,63 @@
+{"displayVersion":1,"entered":"/app","width":960,"height":642,"root":
+{"type":"box","id":null,"x":0,"y":0,"width":960,"height":642,"color":"background","text":null,"children":[
+{"type":"box","id":null,"x":8,"y":8,"width":944,"height":236,"color":"header","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":16,"width":32,"height":16,"color":"title","text":"/app","children":[]},
+{"type":"text","id":null,"x":54,"y":16,"width":72,"height":16,"color":"muted","text":"namespace","children":[]},
+{"type":"badge","id":null,"x":132,"y":16,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"text","id":null,"x":16,"y":36,"width":80,"height":16,"color":"missing","text":"no summary","children":[]},
+{"type":"text","id":null,"x":16,"y":56,"width":160,"height":16,"color":"muted","text":"source chain.prime:5","children":[]},
+{"type":"text","id":null,"x":16,"y":76,"width":152,"height":16,"color":"text","text":"touches the network","children":[]},
+{"type":"box","id":"/app/Port/open","x":32,"y":96,"width":112,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":96,"width":112,"height":16,"color":"link","text":"/app/Port/open","children":[]}]},
+{"type":"box","id":"/app/open_port","x":32,"y":116,"width":112,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":116,"width":112,"height":16,"color":"link","text":"/app/open_port","children":[]}]},
+{"type":"text","id":null,"x":16,"y":136,"width":120,"height":16,"color":"muted","text":"stale summaries","children":[]},
+{"type":"box","id":"/app/Port","x":32,"y":156,"width":72,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":156,"width":72,"height":16,"color":"link","text":"/app/Port","children":[]}]},
+{"type":"text","id":null,"x":16,"y":176,"width":136,"height":16,"color":"muted","text":"missing summaries","children":[]},
+{"type":"box","id":"/app","x":32,"y":196,"width":32,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":196,"width":32,"height":16,"color":"link","text":"/app","children":[]}]},
+{"type":"box","id":"/app/open_port","x":32,"y":216,"width":112,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":216,"width":112,"height":16,"color":"link","text":"/app/open_port","children":[]}]}]},
+{"type":"box","id":"/app/Port","x":8,"y":250,"width":944,"height":138,"color":"struct","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":258,"width":32,"height":16,"color":"title","text":"Port","children":[]},
+{"type":"text","id":null,"x":54,"y":258,"width":48,"height":16,"color":"muted","text":"struct","children":[]},
+{"type":"badge","id":null,"x":108,"y":258,"width":56,"height":16,"color":"public","text":"public","children":[]},
+{"type":"box","id":"mark-reviewed/app/Port","x":170,"y":258,"width":104,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":170,"y":258,"width":104,"height":16,"color":"link","text":"mark reviewed","children":[]}]},
+{"type":"text","id":null,"x":16,"y":278,"width":136,"height":16,"color":"stale","text":"A listening port.","children":[]},
+{"type":"box","id":"/app/Port/open","x":16,"y":304,"width":928,"height":76,"color":"method","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":312,"width":32,"height":16,"color":"title","text":"open","children":[]},
+{"type":"text","id":null,"x":62,"y":312,"width":48,"height":16,"color":"muted","text":"method","children":[]},
+{"type":"badge","id":null,"x":116,"y":312,"width":56,"height":16,"color":"public","text":"public","children":[]},
+{"type":"badge","id":null,"x":178,"y":312,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"badge","id":null,"x":344,"y":312,"width":168,"height":16,"color":"changed","text":"changed since review","children":[]},
+{"type":"box","id":"mark-reviewed/app/Port/open","x":518,"y":312,"width":104,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":518,"y":312,"width":104,"height":16,"color":"link","text":"mark reviewed","children":[]}]},
+{"type":"text","id":null,"x":24,"y":332,"width":312,"height":16,"color":"muted","text":"Opens the port on the loopback address.","children":[]},
+{"type":"text","id":null,"x":24,"y":352,"width":200,"height":16,"color":"text","text":"open([i32] number) -> i32","children":[]}]}]},
+{"type":"box","id":"/app/clamp_port","x":8,"y":394,"width":944,"height":76,"color":"function","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":402,"width":80,"height":16,"color":"title","text":"clamp_port","children":[]},
+{"type":"text","id":null,"x":102,"y":402,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":172,"y":402,"width":56,"height":16,"color":"public","text":"public","children":[]},
+{"type":"badge","id":null,"x":234,"y":402,"width":72,"height":16,"color":"reviewed","text":"reviewed","children":[]},
+{"type":"text","id":null,"x":16,"y":422,"width":224,"height":16,"color":"muted","text":"A leaf that touches nothing.","children":[]},
+{"type":"text","id":null,"x":16,"y":442,"width":248,"height":16,"color":"text","text":"clamp_port([i32] number) -> i32","children":[]}]},
+{"type":"box","id":"/app/open_port","x":8,"y":476,"width":944,"height":76,"color":"function","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":484,"width":72,"height":16,"color":"title","text":"open_port","children":[]},
+{"type":"text","id":null,"x":94,"y":484,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":164,"y":484,"width":64,"height":16,"color":"private","text":"private","children":[]},
+{"type":"badge","id":null,"x":234,"y":484,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"box","id":"mark-reviewed/app/open_port","x":400,"y":484,"width":104,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":400,"y":484,"width":104,"height":16,"color":"link","text":"mark reviewed","children":[]}]},
+{"type":"text","id":null,"x":16,"y":504,"width":80,"height":16,"color":"missing","text":"no summary","children":[]},
+{"type":"text","id":null,"x":16,"y":524,"width":240,"height":16,"color":"text","text":"open_port([i32] number) -> i32","children":[]}]},
+{"type":"box","id":"/app/serve_once","x":8,"y":558,"width":944,"height":76,"color":"function","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":566,"width":80,"height":16,"color":"title","text":"serve_once","children":[]},
+{"type":"text","id":null,"x":102,"y":566,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":172,"y":566,"width":56,"height":16,"color":"public","text":"public","children":[]},
+{"type":"badge","id":null,"x":234,"y":566,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"box","id":"mark-reviewed/app/serve_once","x":400,"y":566,"width":104,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":400,"y":566,"width":104,"height":16,"color":"link","text":"mark reviewed","children":[]}]},
+{"type":"text","id":null,"x":16,"y":586,"width":288,"height":16,"color":"muted","text":"Opens a port and reports its number.","children":[]},
+{"type":"text","id":null,"x":16,"y":606,"width":248,"height":16,"color":"text","text":"serve_once([i32] number) -> i32","children":[]}]}]}}

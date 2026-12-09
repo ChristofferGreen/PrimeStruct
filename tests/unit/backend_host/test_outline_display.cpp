@@ -39,6 +39,8 @@ struct Job {
   std::string entered;
   // The lens, or empty for `describe` without one.
   std::string lens;
+  // The file of the review notes, or empty for none.
+  std::string notesPath = "";
 };
 
 // Describes each job on the VM, in one small program that reads the outline files and writes the descriptions to files,
@@ -51,7 +53,7 @@ std::vector<std::string> describeOnVm(const std::vector<Job> &jobs, int runs = 1
                        "\n"
                        "[return<int> effects(file_read, file_write, heap_alloc)]\n"
                        "describe_to([StringView] outlinePath, [StringView] entered, [StringView] "
-                       "lens, [StringView] resultPath) {\n"
+                       "lens, [StringView] notesPath, [StringView] resultPath) {\n"
                        "  [String mut] outline{String{}}\n"
                        "  if(readTextInto(outlinePath, outline) != 0i32) {\n"
                        "    return(1i32)\n"
@@ -61,6 +63,13 @@ std::vector<std::string> describeOnVm(const std::vector<Job> &jobs, int runs = 1
                        "    text = describe(outline.view(), entered, 960i32)\n"
                        "  } else {\n"
                        "    text = describe(outline.view(), entered, 960i32, lens)\n"
+                       "  }\n"
+                       "  if(!notesPath.empty()) {\n"
+                       "    [String mut] notes{String{}}\n"
+                       "    if(readTextInto(notesPath, notes) != 0i32) {\n"
+                       "      return(1i32)\n"
+                       "    }\n"
+                       "    text = describe(outline.view(), entered, 960i32, lens, notes.view())\n"
                        "  }\n"
                        "  return(writeText(resultPath, text.view()))\n"
                        "}\n"
@@ -72,7 +81,8 @@ std::vector<std::string> describeOnVm(const std::vector<Job> &jobs, int runs = 1
   for (size_t i = 0; i < jobs.size(); ++i) {
     resultPaths.push_back(scratch("description" + std::to_string(i) + ".json"));
     source += "  failed = failed + describe_to(\"" + jobs[i].outlinePath + "\", \"" +
-              jobs[i].entered + "\", \"" + jobs[i].lens + "\", \"" + resultPaths[i] + "\")\n";
+              jobs[i].entered + "\", \"" + jobs[i].lens + "\", \"" + jobs[i].notesPath + "\", \"" +
+              resultPaths[i] + "\")\n";
   }
   source += "  return(failed)\n}\n";
   const std::string programPath = scratch("describe.prime");
@@ -127,6 +137,34 @@ TEST_CASE("an entered leaf has a report with its signature and no boxes below") 
   checkGolden(
       describeOnVm({{Fixtures + "outline/shapes.outline.json", "/geometry/double_it", ""}})[0],
       "shapes_double_it.display.json");
+}
+
+TEST_CASE("review notes draw the mark, the stale summary and the action, and the report lists the "
+          "summaries") {
+  const std::string notes = Fixtures + "outline/chain.review_notes.json";
+  checkGolden(describeOnVm({{Fixtures + "outline/chain.outline.json", "", "effects", notes}})[0],
+              "chain_review.display.json");
+  checkGolden(
+      describeOnVm({{Fixtures + "outline/chain.outline.json", "/app", "effects", notes}})[0],
+      "chain_app_review.display.json");
+}
+
+TEST_CASE("an entered definition that is reviewed says so and offers no action") {
+  const std::string notes = Fixtures + "outline/chain.review_notes.json";
+  const std::string text = describeOnVm(
+      {{Fixtures + "outline/chain.outline.json", "/app/clamp_port", "effects", notes}})[0];
+  CHECK(text.find("\"text\":\"reviewed 2026-12-09\"") != std::string::npos);
+  CHECK(text.find("mark-reviewed") == std::string::npos);
+}
+
+TEST_CASE("notes that are not review notes draw nothing of the review") {
+  const std::string notes = scratch("not_notes.json");
+  std::ofstream(notes, std::ios::binary) << "{\"hello\": 1}\n";
+  const std::string plain =
+      describeOnVm({{Fixtures + "outline/chain.outline.json", "/app", "effects"}})[0];
+  const std::string withNotes =
+      describeOnVm({{Fixtures + "outline/chain.outline.json", "/app", "effects", notes}})[0];
+  CHECK(withNotes == plain);
 }
 
 TEST_CASE("a description is identical across runs") {

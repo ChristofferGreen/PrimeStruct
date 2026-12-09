@@ -136,6 +136,7 @@ of sync with them.
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
 | TODO-7152 | The native display cannot show the tooltip of a box | ready | dev-ide-5 |
+| TODO-7160 | `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe | ready | emit-size |
 | TODO-7153 | `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind | ready | numeric-literals |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -181,8 +182,7 @@ of sync with them.
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7156 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | ready | sync-templates |
 | TODO-7157 | The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals | ready | numeric-literals |
-| TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | ready | dev-ide-5 |
-| TODO-7124 | The outline carries a purity level per definition | blocked | dev-ide-6 |
+| TODO-7124 | The outline carries a purity level per definition | ready | dev-ide-6 |
 | TODO-7125 | The purity lens colors boxes and names the definition responsible | blocked | dev-ide-6 |
 | TODO-7126 | `[pure]` asserts the first purity level and the compiler checks it | blocked | dev-ide-6 |
 | TODO-7127 | Outlines are compared into change classes | blocked | dev-ide-7 |
@@ -207,7 +207,7 @@ of sync with them.
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
 - TODO-7151 (emit-size): The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
 - TODO-7152 (dev-ide-5): The native display cannot show the tooltip of a box
-- TODO-7123 (dev-ide-5): A person marks a definition Reviewed in the box view and stale summaries are listed
+- TODO-7124 (dev-ide-6): The outline carries a purity level per definition
 
 ### Immediate Next 10
 
@@ -215,7 +215,7 @@ of sync with them.
 2. TODO-6871
 3. TODO-7151
 4. TODO-7152
-5. TODO-7123
+5. TODO-7124
 
 ### Priority Lanes
 
@@ -255,27 +255,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [~] TODO-7123: A person marks a definition Reviewed in the box view and stale summaries are listed
-  - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
-  - parallel_track: dev-ide-5
-  - scope: Connect the hashes of TODO-7120 and the metadata of TODO-7122 in the editor (`examples/apps/text_editor/main.prime`, development mode of TODO-6335). The header report of an entered box (and a leaf's zoom) gets a `Mark reviewed` action that stores the current `hash.whole` and the date in `.ps/metadata.json`; the box face shows a Reviewed mark or `changed since review` from the stored hash against the rebuilt outline (the rebuild of TODO-6382 triggers it). On every outline rebuild the editor records the summary stamp of each definition whose summary text changed, and lists stale and missing summaries (section 6.2) so a periodic AI pass rewrites only those; the box face draws a stale summary differently from a fresh one (a summary is a claim). The metadata file is written only when a person acts or a stamp changes, never at launch. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
-  - decision_needed: who computes `stale` (the plan, section 4.3, says the stamp is recorded when the outline is rebuilt but not whether the compiler or the editor compares it). This leaf assumes the editor compares the stamp with the outline's hash; the owner may prefer the compiler to read `.ps/metadata.json` and put `stale` in the outline.
-  - acceptance:
-    - headless editor tests over a fixture project: mark reviewed writes the file, an edit of the body clears the mark on the next outline, a respelling does not, a changed summary text with an unchanged hash is stale, an unchanged project writes nothing
-    - stale and missing summaries are listed deterministically
-    - how the mark and the stale summary look in a real window is checked by a person
-    - full release gate green
-  - stop_rule: the Reviewed mark and the stale summary flag; no review queue (slice 11).
-
 - [~] TODO-7124: The outline carries a purity level per definition
   - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7123
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 6)
   - parallel_track: dev-ide-6
@@ -1171,6 +1154,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the spellings above lower on the VM and optcpp with an IR test each, and a negative test for a non-numeric argument; the locals and the suffix in engine_fsrs.prime can be removed with the IR of its functions unchanged
   - stop_rule: result kind of the unary and binary `/std/math` builtins with a call in an argument.
   - repro: `import /std/math/*` `[f64 effects(none)] w() { return(0.3) }` `[f64 effects(none)] f() { return(exp(w()) - 1.0) }` and a `main` that prints `f()`; `primec --emit=vm`.
+
+- [ ] TODO-7160: `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Compiled backends (found by TODO-7123)
+  - parallel_track: emit-size
+  - scope: `/std/text/view` `readTextInto` and `writeText` and `/std/os` `makeDirectories` work on the VM (`primevm`, `primec --emit=vm`) but not in a compiled program: `primec --emit=native` refuses `readTextInto` (`string heap function is not available on the native backend yet`) and an optexe build links `_ps_os_make_directories`, which the headless/UI link does not provide (`Undefined symbols ... _ps_os_make_directories`). A program such as the editor, which is also built as a compiled program (tests/NativeUiTests.cmake), therefore cannot call `/std/outline_metadata` `load_metadata` and `save_metadata`; TODO-7123 reads and writes `.ps/metadata.json` with `ps_ui_read_text` and `ps_ui_write_text` instead. Make the file functions of those two modules available to the native backend and to an optexe link (the shim `stdlib/std/os/os_posix.cpp` already holds the `ps_os_*` functions), or document which backends have them in docs/spec/stdlib-reference.md.
+  - repro: a program that calls `load_metadata(folder.view())` (import /std/outline_metadata/*) and is built with `primec --emit=native` or `scripts/build_native_app.sh --backend headless`; the editor of TODO-7123 with `load_metadata` in `refreshReview` fails in `native_ui_compiled_editor_native` and `native_ui_compiled_editor_headless` with the two messages above.
+  - acceptance:
+    - the repro compiles and runs on the VM, the native backend and optexe with the same output
+    - the stdlib reference says which backends the file functions have
+  - stop_rule: the file functions named above; no other string-heap function.
 
 - [~] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
   - owner: ai

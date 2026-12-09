@@ -15,6 +15,7 @@
 
 #import <objc/runtime.h>
 
+#include <ctime>
 #include <cstring>
 #include <limits>
 #include <utility>
@@ -578,6 +579,30 @@ const char *ps_ui_project_entry(const char *folder) {
   requireOwnerThread("ps_ui_project_entry");
   State &s = state();
   s.returnedText = usable() && folder != nullptr ? primec::ui::projectEntry(folder) : std::string();
+  return s.returnedText.c_str();
+}
+
+const char *ps_ui_read_text(const char *path) {
+  requireOwnerThread("ps_ui_read_text");
+  State &s = state();
+  s.returnedText = usable() && path != nullptr ? primec::ui::readTextFile(path) : std::string();
+  return s.returnedText.c_str();
+}
+
+bool ps_ui_write_text(const char *path, const char *text) {
+  requireOwnerThread("ps_ui_write_text");
+  return usable() && path != nullptr && text != nullptr && primec::ui::writeTextFile(path, text);
+}
+
+const char *ps_ui_today(void) {
+  requireOwnerThread("ps_ui_today");
+  State &s = state();
+  const std::time_t now = std::time(nullptr);
+  std::tm local{};
+  localtime_r(&now, &local);
+  char buffer[16];
+  std::strftime(buffer, sizeof buffer, "%Y-%m-%d", &local);
+  s.returnedText = buffer;
   return s.returnedText.c_str();
 }
 

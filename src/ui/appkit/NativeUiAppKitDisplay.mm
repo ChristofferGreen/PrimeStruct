@@ -55,6 +55,11 @@ NSColor *plateColor(const std::string &token) {
     return NSColor.systemYellowColor;
   if (token == "dead")
     return NSColor.systemRedColor;
+  // The review marks of a box (a reviewed definition, one changed since its review).
+  if (token == "reviewed")
+    return NSColor.systemGreenColor;
+  if (token == "changed")
+    return NSColor.systemOrangeColor;
   return nil;
 }
 
@@ -66,6 +71,11 @@ NSColor *textColor(const std::string &token) {
     return NSColor.linkColor;
   if (token == "error")
     return NSColor.systemRedColor;
+  // A summary written for an older body, and the note that there is none.
+  if (token == "stale")
+    return NSColor.systemOrangeColor;
+  if (token == "missing")
+    return NSColor.tertiaryLabelColor;
   return NSColor.labelColor;
 }
 

@@ -15,4 +15,10 @@ std::string projectEntry(const std::string &folder);
 // (no `..`, no leading `/`, no backslash); "" for none.
 std::string firstNamedSource(const std::string &script);
 
+// The bytes of the file `path`; "" for a file that is missing or cannot be read (ps_ui_read_text).
+std::string readTextFile(const std::string &path);
+
+// Writes `text` to the file `path`, making its folder when that is missing; false when it cannot (ps_ui_write_text).
+bool writeTextFile(const std::string &path, const std::string &text);
+
 } // namespace primec::ui

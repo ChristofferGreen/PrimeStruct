@@ -1,0 +1,152 @@
+// /std/outline_metadata review facts (docs/spec/stdlib-reference.md, docs/AiWorkflowPlan.md sections 4.3 and 6.2): the
+// metadata of a project read against an outline. `stamp_summaries` records the stamp of every summary whose text
+// changed, `mark_definition_reviewed` stores a Reviewed mark at the hash the outline gives, and `review_notes` writes the
+// notes `/std/outline` `describe` draws: the review state and the summary state (fresh, stale or missing) of every
+// definition of the project. The editor compares the stamps; the compiler does not read the metadata file.
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace outline_metadata {
+
+  // Whether `text` parsed as an outline of version 1.
+  [bool effects(none)]
+  is_outline([Document] outline) {
+    if(!outline.parsed()) {
+      return(false)
+    }
+    return(outline.asI64Or(outline.get(outline.root(), "outlineVersion"), 0i64) == 1i64 &&
+           outline.isArray(outline.get(outline.root(), "definitions")))
+  }
+
+  // Whether definition `node` is written in the project (a source file of it), not in the stdlib or a library.
+  [bool effects(none)]
+  is_project_definition([Document] outline, [i32] node) {
+    [StringView] unit{outline.text(outline.get(outline.get(node, "source"), "unit"))}
+    return(unit.equalsText("primary") || unit.equalsText("import"))
+  }
+
+  // The whole-definition hash of definition `node`; empty when the outline has none (a namespace).
+  [StringView effects(none)]
+  whole_hash([Document] outline, [i32] node) {
+    return(outline.text(outline.get(outline.get(node, "hash"), "whole")))
+  }
+
+  [StringView effects(none)]
+  hash_scheme([Document] outline, [i32] node) {
+    return(outline.text(outline.get(outline.get(node, "hash"), "scheme")))
+  }
+
+  // Records the stamp of every summary of the project whose text is new or changed, with the hash the definition has now.
+  // Returns true when a stamp changed, which is when the metadata has to be saved.
+  [public bool effects(heap_alloc)]
+  stamp_summaries([Metadata mut] metadata, [StringView] outlineText) {
+    [Document] outline{parse(outlineText)}
+    if(!is_outline(outline)) {
+      return(false)
+    }
+    [bool mut] changed{false}
+    [i32 mut] node{outline.firstChild(outline.get(outline.root(), "definitions"))}
+    while(node >= 0) {
+      [StringView] hash{whole_hash(outline, node)}
+      [StringView] summary{outline.text(outline.get(node, "summary"))}
+      if(is_project_definition(outline, node) && !hash.empty() && !summary.empty()) {
+        if(metadata.stampSummary(outline.text(outline.get(node, "path")), summary, hash)) {
+          changed = true
+        }
+      }
+      node = outline.nextSibling(node)
+    }
+    return(changed)
+  }
+
+  // Stores a Reviewed mark for the definition `path` of the outline, at the hash the outline gives it, on `date`.
+  // Returns false (and changes nothing) for a path that is no definition of the project or has no hash (a namespace).
+  [public bool effects(heap_alloc)]
+  mark_definition_reviewed([Metadata mut] metadata, [StringView] outlineText, [StringView] path, [StringView] date) {
+    [Document] outline{parse(outlineText)}
+    if(!is_outline(outline)) {
+      return(false)
+    }
+    [i32 mut] node{outline.firstChild(outline.get(outline.root(), "definitions"))}
+    while(node >= 0) {
+      if(outline.text(outline.get(node, "path")).equals(path)) {
+        [StringView] hash{whole_hash(outline, node)}
+        if(!is_project_definition(outline, node) || hash.empty()) {
+          return(false)
+        }
+        metadata.markReviewed(path, hash, hash_scheme(outline, node), date)
+        return(true)
+      }
+      node = outline.nextSibling(node)
+    }
+    return(false)
+  }
+
+  // The date of the Reviewed mark of `path`; empty when there is none.
+  [String effects(heap_alloc)]
+  review_date([Metadata] metadata, [StringView] path) {
+    [i32] at{metadata.find(path)}
+    if(at < 0) {
+      return(String{})
+    }
+    return(metadata.marks[at].date.view().toOwned())
+  }
+
+  // The notes `describe` of /std/outline draws, as JSON: for every definition of the project, in outline order,
+  // `review` (`unreviewed`, `reviewed`, `changed` or `scheme changed`), `date` of the mark, `reviewable` (the definition
+  // has a hash, so it can be marked) and `summary`: `fresh`, `stale` (the stamp of the summary is not the hash the
+  // definition has now) or `missing` (no summary text).
+  [public String effects(heap_alloc)]
+  review_notes([Metadata] metadata, [StringView] outlineText) {
+    [Document] outline{parse(outlineText)}
+    [Writer mut] writer{Writer{}}
+    writer.beginObject()
+    writer.key("notesVersion")
+    writer.intValue(1i64)
+    writer.key("definitions")
+    writer.beginObject()
+    if(is_outline(outline)) {
+      [i32 mut] node{outline.firstChild(outline.get(outline.root(), "definitions"))}
+      while(node >= 0) {
+        if(is_project_definition(outline, node)) {
+          [StringView] path{outline.text(outline.get(node, "path"))}
+          [StringView] hash{whole_hash(outline, node)}
+          [StringView] summary{outline.text(outline.get(node, "summary"))}
+          [String mut] review{stringFrom("unreviewed")}
+          if(!hash.empty()) {
+            review = metadata.reviewState(path, hash, hash_scheme(outline, node))
+          }
+          [String mut] state{stringFrom("fresh")}
+          if(summary.empty()) {
+            state = stringFrom("missing")
+          } else {
+            if(!hash.empty() && !metadata.summaryStamp(path).view().equals(hash)) {
+              state = stringFrom("stale")
+            }
+          }
+          writer.key(path)
+          writer.beginObject()
+          writer.key("review")
+          writer.stringValue(review.view())
+          writer.key("date")
+          writer.stringValue(review_date(metadata, path).view())
+          writer.key("reviewable")
+          writer.boolValue(!hash.empty())
+          writer.key("summary")
+          writer.stringValue(state.view())
+          writer.endObject()
+        }
+        node = outline.nextSibling(node)
+      }
+    }
+    writer.endObject()
+    writer.endObject()
+    [String mut] notes{String{}}
+    notes.appendBytes(writer.out.data, writer.out.count())
+    return(notes)
+  }
+}
+}
