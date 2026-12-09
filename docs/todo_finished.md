@@ -3177,6 +3177,7 @@ are left unarchived.
 | TODO-7096 | A function whose result is a `Reference<T>` is expanded at every call site | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7097 | The optcpp emitter writes one statement per stack operation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7102 | The HSK 1 tutor's PrimeStruct code uses the surface style | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7107 | The optcpp output of the tutor still writes 90,017 labels for 13,476 jumps | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7110 | `pow` of an `f64` and a plain float literal is accepted by semantics and refused by the VM lowerer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7115 | A plain literal beside an `i64` or `f64` operand does not take its type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 

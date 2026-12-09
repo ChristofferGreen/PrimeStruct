@@ -283,11 +283,26 @@ public:
     }
 
     stack_ = std::make_unique<optcpp::ExpressionStack>(out_, static_cast<size_t>(slotCount));
+    // A label is written only where an emitted jump goes; the C++ compiler has no use for the others.
+    std::set<uint64_t> jumpTargets;
     for (const IrCfgBlock &block : cfg.blocks) {
       if (!block.reachable) {
         continue;
       }
-      out_ << "L" << block.start << ":;\n";
+      for (size_t i = block.start; i < block.end; ++i) {
+        const IrInstruction &jump = function_.instructions[i];
+        if (jump.op == IrOpcode::Jump || jump.op == IrOpcode::JumpIfZero) {
+          jumpTargets.insert(jump.imm);
+        }
+      }
+    }
+    for (const IrCfgBlock &block : cfg.blocks) {
+      if (!block.reachable) {
+        continue;
+      }
+      if (jumpTargets.count(block.start) != 0) {
+        out_ << "L" << block.start << ":;\n";
+      }
       int64_t depth = block.entryDepth;
       for (size_t i = block.start; i < block.end; ++i) {
         const bool nextIsPop =
@@ -304,7 +319,9 @@ public:
       stack_->materializeBelow(depth);
     }
     // Falling off the end, or jumping to it, is a fault in the VM too.
-    out_ << "L" << function_.instructions.size() << ":;\n";
+    if (jumpTargets.count(function_.instructions.size()) != 0) {
+      out_ << "L" << function_.instructions.size() << ":;\n";
+    }
     out_ << "  ps_fault(\"missing return in IR function " << function_.name << "\");\n";
     if (frameMode_) {
       out_ << "#undef PS_R\n";

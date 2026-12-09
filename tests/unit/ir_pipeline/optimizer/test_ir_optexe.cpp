@@ -536,6 +536,22 @@ TEST_CASE("optexe writes a field copy as one statement") {
   expectMatchesVm(module, "folded_field_copy", 1);
 }
 
+// A label is written only for a block that a jump names: the entry block and the block after a branch are reached by
+// falling through, so the C++ compiler has no label to carry for them.
+TEST_CASE("optexe writes only the labels that a jump names") {
+  const primec::IrModule module = optimizer_test::moduleOf(optimizer_test::assemble(
+      {"PushI32 1", "JumpIfZero 5", "PushI32 7", "Jump 6", "PushI32 9", "PushI32 3", "ReturnI32"}));
+  const std::string source = emitted(module);
+  CHECK(contains(source, "goto L5;"));
+  CHECK(contains(source, "goto L6;"));
+  CHECK(contains(source, "\nL5:;\n"));
+  CHECK(contains(source, "\nL6:;\n"));
+  CHECK_FALSE(contains(source, "\nL0:;\n"));
+  CHECK_FALSE(contains(source, "\nL2:;\n"));
+  CHECK_FALSE(contains(source, "\nL4:;\n"));
+  expectMatchesVm(module, "jump_target_labels", 7);
+}
+
 // A folded value reads what the stack machine read: a load of a local or of an address is written to its slot before
 // a store that may change what it reads, a duplicated value is computed once, and of two operands that may fault the
 // first faults first.
