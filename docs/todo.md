@@ -469,9 +469,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
 
-- [ ] TODO-7180: Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project
+- [~] TODO-7180: Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a6837dfd919314980), 2026-12-10
   - created_at: 2026-12-09
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12; split from TODO-6340)
   - parallel_track: dev-vm-inspector
