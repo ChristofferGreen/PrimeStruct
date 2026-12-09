@@ -247,7 +247,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [ ] TODO-7127: Outlines are compared into change classes
+- [~] TODO-7127: Outlines are compared into change classes
+  - claimed_by: lang-a (worktree-agent-a2e8d122b10645e49), 2026-12-09
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7126
