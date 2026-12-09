@@ -1156,8 +1156,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the VM and the compiled editor agree (the editor mirror)
   - stop_rule: the tooltip call and its use in `BoxPainter`; no new lens.
 
-- [ ] TODO-7153: `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind
+- [~] TODO-7153: `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-ae1fa4ddd0cb011a2), 2026-12-09
   - status: ready
   - created_at: 2026-12-09
   - phase: Numeric literals (found by lang-b, 2026-12-09, moving the HSK 1 tutor FSRS onto the builtins)
