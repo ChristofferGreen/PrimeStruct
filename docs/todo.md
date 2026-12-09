@@ -577,7 +577,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: per-source replacement in the adapter.
 
-- [ ] TODO-7178: A method named `write` on a struct (`Process.write(text)`) fails with `binding initializer type mismatch` where the same call as `ps_ui_process_write(p.handle, text)` works
+- [~] TODO-7178: A method named `write` on a struct (`Process.write(text)`) fails with `binding initializer type mismatch` where the same call as `ps_ui_process_write(p.handle, text)` works
+  - claimed_by: lang-b (worktree-agent-a42383e7f31733a1f), 2026-12-09
   - owner: ai
   - status: ready
   - created_at: 2026-12-09
