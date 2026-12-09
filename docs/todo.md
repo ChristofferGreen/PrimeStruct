@@ -177,8 +177,6 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
-| TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
-| TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
 | TODO-7175 | The lowered pane follows the text cursor (a cursor line in `TextView`) | ready | dev-ide-8 |
 | TODO-7186 | The raise lint proves binding types and template arguments that inference gives anyway | ready | dev-ide-9 |
