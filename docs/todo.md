@@ -134,6 +134,7 @@ of sync with them.
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | blocked | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
+| TODO-7146 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
@@ -209,12 +210,14 @@ of sync with them.
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
 - TODO-7120 (dev-ide-5): The outline carries canonical-form hashes
+- TODO-7146 (emit-size): The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
 3. TODO-7120
+4. TODO-7146
 
 ### Priority Lanes
 
@@ -1155,10 +1158,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [~] TODO-6427: A program with a large constant table emits megabytes of C++ and compiles for minutes
+- [ ] TODO-6427: A program with a large constant table emits megabytes of C++ and compiles for minutes
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-aaff8680d029a82a7), 2026-12-09
   - created_at: 2026-12-03
   - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: emit-size
@@ -1174,6 +1176,21 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - notes: measured 2026-12-08 (lang-a, release primec on origin/master of that evening, 11-core machine): `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 120,150,837 bytes and 5,169,480 lines in 165 s (user 119 s), 1,817 functions; the largest are 250,770, 200,310 and 150,693 lines, the first with a 52,746-slot `frame`. Line shapes: `sN = frame[N]` 1,451,885; `frame[N] = sN` 926,325; constant loads 761,063; adds 551,355; `sN = sN` 281,915; resolved stores 281,472 and loads 228,569; labels 188,878. A field copy of a struct is 8 emitted lines (about 350 bytes): address of the target field, address of the source field, a resolved load and a resolved store. Folding the stack temporaries into expressions in the optcpp emitter would cut lines about 8x but bytes only about 3x, so the factor of five needs out-of-line copy/destroy helpers per struct type in the lowerer (or an inlining budget); lang-a released the leaf for that larger change.
   - notes: 2026-12-09 (lang-a): split. TODO-7095 (done) makes the copy and destroy helpers of a struct real calls on the address ABI: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` went from 120,150,837 bytes and 5,169,480 lines to 70,502,423 bytes and 2,964,781 lines (user 59 s); the inline report puts `String.Destroy` at 95,404 added instructions instead of 1,114,304 and `String.Copy` at 63,609 instead of 899,613. Left: TODO-7096 (a `Reference<T>` result, 445,745 instructions from `Sessions.openAt`) and TODO-7097 (one C++ statement per stack operation in the optcpp emitter). TODO-7096 (done) took it to 57.2 MB and 2.36 million lines; TODO-7097 (done, 2026-12-09) folds the stack temporaries into expressions: 25.4 MB and 764,592 lines. `--emit=optexe` of the tutor (with the net and os shims linked) takes 140.7 s before and 134.7 s after TODO-7097, so the C++ compiler's time is no longer the size of the file; the next measurement says where it goes.
   - notes: 2026-12-09 (lang-a): measured after TODO-7096 and TODO-7097: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 25,386,646 bytes and 764,592 lines (120,150,837 and 5,169,480 at the start of the split, so 4.7 times smaller in bytes, just short of the factor five); `primec --emit=optexe` with `--link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp` takes 134.7 s (140.7 s before TODO-7097), 3.2 GB peak. Line shapes now: `frame[N] = frame[N];` 109,990; labels 90,017; `*PS_R(..) = *PS_R(..)` field copies 89,342; constant stores 78,864; `frame[N] = PS_L(N)` 53,604. The largest function is 34,069 lines. Left: TODO-7107.
+  - notes: 2026-12-09 (lang-a): measured after TODO-7107 (labels only for jump targets). `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 25,295,401 bytes and 728,554 lines, 4.75 times smaller in bytes than the 120,150,837 at the start of the split (the factor five and the 24 MB target are not met, 1.3 MB short); `--emit=optexe` takes 137.4 s (138.4 s before TODO-7107). The C++ compile is the optimizing back end on the 34,000-line functions: `clang++ -ftime-report -O2` puts 100 s in machine code generation (instruction selection 33 s, 22 s of it system time) and 51 s in the optimizer, while the same file at `-O0` takes 18 s. Left: TODO-7146.
+
+- [ ] TODO-7146: The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: emit size (split from TODO-6427)
+  - parallel_track: emit-size
+  - scope: `primec --emit=optexe examples/apps/hsk1_tutor/main.prime` (net and os shims linked) takes 137 s, 100 s of it in machine code generation and 51 s in the optimizer of `clang++ -O2`; the same C++ at `-O0` takes 18 s. The tutor's largest emitted functions are about 34,000 lines. Measure with `-ftime-trace` which functions carry the time and what shape makes them slow (one `frame` array whose every slot is addressable, labels and gotos of a huge function, many `PS_R` calls), then change the emitter so the compile gets cheaper: for example `frame` locals that nothing addresses become plain `uint64_t` variables, or a function above a size limit is written with `__attribute__((optnone))` or `[[clang::minsize]]`-style hints only where behaviour is unchanged. Do not lower the default host optimization level for all programs.
+  - repro: `time clang++ -std=c++23 -O2 -ffp-contract=off -pthread -ftime-report app.cpp stdlib/std/net/native/net_shim.cpp stdlib/std/os/os_posix.cpp -o app` over `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime -o app.cpp`.
+  - acceptance:
+    - the `-ftime-trace` result names the functions and passes that carry the time
+    - `primec --emit=optexe` of the tutor is measured before and after, and the optexe tests and benchmarks (`./scripts/benchmark.sh`) show no slower run time
+    - TODO-6427 is closed or its remaining gap named
+  - stop_rule: the optcpp emitter's function shape; no IR or lowerer changes.
 
 - [~] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
   - owner: ai
