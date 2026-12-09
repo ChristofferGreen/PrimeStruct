@@ -136,7 +136,6 @@ of sync with them.
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
 | TODO-7160 | `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe | ready | emit-size |
-| TODO-7153 | `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind | ready | numeric-literals |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
@@ -1072,19 +1071,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `primec --emit=optexe` of the tutor is measured before and after, and the optexe tests and benchmarks (`./scripts/benchmark.sh`) show no slower run time
     - TODO-6427 is closed or its remaining gap named
   - stop_rule: the optcpp emitter's function shape; no IR or lowerer changes.
-
-- [~] TODO-7153: `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind
-  - owner: ai
-  - claimed_by: lang-b (worktree-agent-ae1fa4ddd0cb011a2), 2026-12-09
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Numeric literals (found by lang-b, 2026-12-09, moving the HSK 1 tutor FSRS onto the builtins)
-  - parallel_track: numeric-literals
-  - scope: with `[f64 effects(none)] w() { return(0.3) }`, `[f64] f([f64] r) { return(exp(w()) - 1.0) }` and `exp(r * w()) - 1.0` fail with `VM lowering error: unsupported operand types for minus` (and the same on optcpp) where `exp(r) - 1.0` and `exp(r * 2.0) - 1.0` compile; `pow(0.9, 1.0 / d())` with `[f64] d()` fails the same way and `pow(0.9f64, 1.0 / d())` compiles. A math builtin whose argument contains a call of a user function has no result kind in arithmetic. engine_fsrs.prime of examples/apps/hsk1_tutor binds each `exp`/`pow` result to an `f64` local and spells `0.9f64` once because of this.
-  - acceptance:
-    - the spellings above lower on the VM and optcpp with an IR test each, and a negative test for a non-numeric argument; the locals and the suffix in engine_fsrs.prime can be removed with the IR of its functions unchanged
-  - stop_rule: result kind of the unary and binary `/std/math` builtins with a call in an argument.
-  - repro: `import /std/math/*` `[f64 effects(none)] w() { return(0.3) }` `[f64 effects(none)] f() { return(exp(w()) - 1.0) }` and a `main` that prints `f()`; `primec --emit=vm`.
 
 - [ ] TODO-7160: `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe
   - owner: ai

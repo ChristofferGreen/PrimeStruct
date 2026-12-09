@@ -332,4 +332,54 @@ TEST_CASE("a math builtin still rejects a literal that does not match the typed 
             .find("mixed int/float") != std::string::npos);
 }
 
+TEST_CASE("a plain literal beside a math builtin of a call takes the type of the call") {
+  const std::string prelude = R"(
+import /std/math/*
+
+[f64 effects(none)]
+w() {
+  return(0.3)
+}
+
+[f64 effects(none)]
+d() {
+  return(2.0)
+}
+
+[i64 effects(none)]
+n() {
+  return(4i64)
+}
+)";
+  CHECK(runMain("  [f64] a{exp(w()) - 1.0}\n  return(convert<i32>(a * 100.0))", nullptr, prelude) ==
+        34);
+  CHECK(runMain("  [f64] r{0.5}\n  [f64] a{exp(r * w()) - 1.0}\n  return(convert<i32>(a * 100.0))",
+                nullptr,
+                prelude) == 16);
+  CHECK(runMain("  [f64] a{pow(0.9, 1.0 / d())}\n  return(convert<i32>(a * 100.0))",
+                nullptr,
+                prelude) == 94);
+  CHECK(runMain("  [f64] a{sqrt(w()) + abs(w()) * 2.0 + max(w(), 1.0) - min(1.0, w())}\n  "
+                "return(convert<i32>(a * 100.0))",
+                nullptr,
+                prelude) == 184);
+  CHECK(
+      runMain("  [i64] a{abs(n()) + 1}\n  [i64] b{max(n(), 3) - 1}\n  return(convert<i32>(a + b))",
+              nullptr,
+              prelude) == 8);
+}
+
+TEST_CASE("a math builtin of a call still rejects an operand that is not a number") {
+  const std::string prelude = R"(
+import /std/math/*
+
+[bool effects(none)]
+flag() {
+  return(true)
+}
+)";
+  CHECK(diagnosticsFor("  [f64] a{exp(flag()) - 1.0}\n  return(0)", prelude)
+            .find("exp requires float operands") != std::string::npos);
+}
+
 TEST_SUITE_END();

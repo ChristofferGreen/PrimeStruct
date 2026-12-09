@@ -69,6 +69,54 @@ bool takesOperandType(const Expr &expr) {
           expr.name() == "bit_or" || expr.name() == "bit_xor");
 }
 
+// Whether `expr` calls a `/std/math` builtin whose arguments all have one type (`pow(x, 0.5)`, `max(x, 1)`),
+// bare or by its path.
+bool isOneTypeMathCall(const Expr &expr) {
+  static constexpr std::string_view names[] = {
+      "pow", "min", "max", "clamp", "lerp", "atan2", "hypot", "copysign", "fma"};
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall ||
+      expr.isBraceConstructor || expr.args().size() < 2 || expr.args().size() > 3) {
+    return false;
+  }
+  for (const std::optional<std::string> &argName : expr.argNames()) {
+    if (argName.has_value()) {
+      return false;
+    }
+  }
+  std::string_view name = expr.name();
+  constexpr std::string_view mathPrefix = "/std/math/";
+  if (name.compare(0, mathPrefix.size(), mathPrefix) == 0) {
+    name.remove_prefix(mathPrefix.size());
+  }
+  for (std::string_view candidate : names) {
+    if (name == candidate) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Whether `expr` calls a `/std/math` builtin that returns the type of its arguments: a one-type call (`pow`, `max`) or a
+// one-argument function (`exp(x)`, `abs(x)`, `sqrt(x)`), not a predicate and not a user definition of that name.
+bool isTypePreservingMathCall(const Expr &expr, const ExpectedTypeScope &scope) {
+  if (scope.ctx.sourceDefs.count(resolveCalleePath(expr, scope.namespacePrefix, scope.ctx)) > 0) {
+    return false;
+  }
+  if (isOneTypeMathCall(expr)) {
+    return true;
+  }
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall ||
+      expr.isBraceConstructor || expr.args().size() != 1 || expr.argNames().front().has_value()) {
+    return false;
+  }
+  std::string name;
+  if (semantics::getBuiltinMathName(expr, name, scope.allowMathBare)) {
+    return name != "is_nan" && name != "is_inf" && name != "is_finite";
+  }
+  return semantics::getBuiltinAbsSignName(expr, name, scope.allowMathBare) ||
+         semantics::getBuiltinSaturateName(expr, name, scope.allowMathBare);
+}
+
 // The integer type (`u8`, `u64` or `i64`) of an operand, or empty. A builtin arithmetic call of such an operand and a
 // plain literal (`n + 1`) has that operand's type: the literal is retyped when the call itself is visited. A
 // literal already retyped counts as well, so `(x << 40) >> 38` finds `x` through the inner call, and `~x` has the
@@ -95,6 +143,14 @@ std::string integerOperandType(const Expr &operand, const ExpectedTypeScope &sco
   if (isBitwiseOperatorCall(operand) && operand.args().size() == 1) {
     return integerOperandType(operand.args().front(), scope);
   }
+  if (isTypePreservingMathCall(operand, scope)) {
+    for (const Expr &arg : operand.args()) {
+      std::string type = integerOperandType(arg, scope);
+      if (!type.empty()) {
+        return type;
+      }
+    }
+  }
   semantics::BindingInfo info;
   if (!inferBindingTypeForMonomorph(operand, scope.params, scope.locals, scope.allowMathBare, scope.ctx, info) ||
       !info.typeTemplateArg.empty()) {
@@ -119,6 +175,13 @@ bool isF64Operand(const Expr &operand, const ExpectedTypeScope &scope) {
     if (takesOperandType(operand) &&
         (isF64Operand(operand.args()[0], scope) || isF64Operand(operand.args()[1], scope))) {
       return true;
+    }
+  }
+  if (isTypePreservingMathCall(operand, scope)) {
+    for (const Expr &arg : operand.args()) {
+      if (!isAdaptableFloatLiteral(arg) && isF64Operand(arg, scope)) {
+        return true;
+      }
     }
   }
   semantics::BindingInfo info;
@@ -331,33 +394,6 @@ bool FloatLiteralConversion::convert(Expr &arg,
         return true;
       },
       error);
-}
-
-// Whether `expr` calls a `/std/math` builtin whose arguments all have one type (`pow(x, 0.5)`, `max(x, 1)`),
-// bare or by its path.
-bool isOneTypeMathCall(const Expr &expr) {
-  static constexpr std::string_view names[] = {
-      "pow", "min", "max", "clamp", "lerp", "atan2", "hypot", "copysign", "fma"};
-  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall ||
-      expr.isBraceConstructor || expr.args().size() < 2 || expr.args().size() > 3) {
-    return false;
-  }
-  for (const std::optional<std::string> &argName : expr.argNames()) {
-    if (argName.has_value()) {
-      return false;
-    }
-  }
-  std::string_view name = expr.name();
-  constexpr std::string_view mathPrefix = "/std/math/";
-  if (name.compare(0, mathPrefix.size(), mathPrefix) == 0) {
-    name.remove_prefix(mathPrefix.size());
-  }
-  for (std::string_view candidate : names) {
-    if (name == candidate) {
-      return true;
-    }
-  }
-  return false;
 }
 
 // The plain literal arguments of a one-type math call take the type of the typed argument beside them.

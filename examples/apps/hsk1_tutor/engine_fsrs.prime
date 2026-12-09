@@ -57,8 +57,7 @@ fsrs_decay() {
 // 0.9^(1/DECAY) - 1: makes R = 0.9 at t = S.
 [f64 effects(none)]
 fsrs_factor() {
-  [f64] ratio{pow(0.9f64, 1.0 / fsrs_decay())}
-  return(ratio - 1.0)
+  return(pow(0.9, 1.0 / fsrs_decay()) - 1.0)
 }
 
 [f64 effects(none)]
@@ -82,8 +81,7 @@ fsrs_retrievability([f64] days, [f64] stability) {
 // w4 - e^(w5*(G-1)) + 1, not clamped.
 [f64 effects(none)]
 fsrs_unclamped_difficulty([i32] grade) {
-  [f64] spread{exp(fsrs_weight(5) * convert<f64>(grade - 1))}
-  return(fsrs_weight(4) - spread + 1.0)
+  return(fsrs_weight(4) - exp(fsrs_weight(5) * convert<f64>(grade - 1)) + 1.0)
 }
 
 [f64 effects(none)]
@@ -111,9 +109,8 @@ fsrs_next_difficulty([f64] difficulty, [i32] grade) {
 // The stability after a review on the same day as the last one (days < 1).
 [f64 effects(none)]
 fsrs_same_day_stability([f64] stability, [i32] grade) {
-  [f64] boost{exp(fsrs_weight(17) * (convert<f64>(grade - 3) + fsrs_weight(18)))}
-  [f64] decay{pow(stability, 0.0 - fsrs_weight(19))}
-  [f64] gain{boost * decay}
+  [f64] gain{exp(fsrs_weight(17) * (convert<f64>(grade - 3) + fsrs_weight(18))) *
+             pow(stability, 0.0 - fsrs_weight(19))}
   [f64 mut] inc{gain}
   if(grade >= 3 && inc < 1.0) {
     inc = 1.0
@@ -131,22 +128,17 @@ fsrs_recall_stability([f64] difficulty, [f64] stability, [f64] retrievability, [
   if(grade == 4) {
     bonus = fsrs_weight(16)
   }
-  [f64] easy{exp(fsrs_weight(8))}
-  [f64] saturation{pow(stability, 0.0 - fsrs_weight(9))}
-  [f64] forgotten{exp((1.0 - retrievability) * fsrs_weight(10))}
-  [f64] growth{easy * (11.0 - difficulty) * saturation * (forgotten - 1.0) * bonus}
+  [f64] growth{exp(fsrs_weight(8)) * (11.0 - difficulty) * pow(stability, 0.0 - fsrs_weight(9)) *
+               (exp((1.0 - retrievability) * fsrs_weight(10)) - 1.0) * bonus}
   return(stability * (1.0 + growth))
 }
 
 // The stability after a lapse (Again) on a later day: never above the old stability.
 [f64 effects(none)]
 fsrs_lapse_stability([f64] difficulty, [f64] stability, [f64] retrievability) {
-  [f64] hardness{pow(difficulty, 0.0 - fsrs_weight(12))}
-  [f64] gained{pow(stability + 1.0, fsrs_weight(13))}
-  [f64] forgotten{exp((1.0 - retrievability) * fsrs_weight(14))}
-  [f64] fresh{fsrs_weight(11) * hardness * (gained - 1.0) * forgotten}
-  [f64] same_day{exp(fsrs_weight(17) * fsrs_weight(18))}
-  [f64] cap{stability / same_day}
+  [f64] fresh{fsrs_weight(11) * pow(difficulty, 0.0 - fsrs_weight(12)) * (pow(stability + 1.0, fsrs_weight(13)) - 1.0) *
+              exp((1.0 - retrievability) * fsrs_weight(14))}
+  [f64] cap{stability / exp(fsrs_weight(17) * fsrs_weight(18))}
   if(fresh < cap) {
     return(fresh)
   }
