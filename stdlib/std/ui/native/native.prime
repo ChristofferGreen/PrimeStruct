@@ -654,6 +654,10 @@ ps_ui_text_view_goto_line([u64] view, [i32] line) {
 }
 
 [host return<i32>]
+ps_ui_text_view_cursor_line([u64] view) {
+}
+
+[host return<i32>]
 ps_ui_text_view_first_line([u64] view) {
 }
 
@@ -1161,6 +1165,12 @@ TextView() {
   [public return<bool> effects(none)]
   gotoLine([i32] line) {
     return(ps_ui_text_view_goto_line(this.handle, line))
+  }
+
+  // The line (from 1) that holds the text cursor (the start of the selection); 0 for a view that does not exist.
+  [public return<i32> effects(none)]
+  cursorLine() {
+    return(ps_ui_text_view_cursor_line(this.handle))
   }
 
   // The line (from 1) at the top of the visible text; 1 for a view that is not shown or whose text fits.

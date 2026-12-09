@@ -177,7 +177,8 @@ of sync with them.
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
-| TODO-7175 | The lowered pane follows the text cursor (a cursor line in `TextView`) | ready | dev-ide-8 |
+| TODO-7198 | The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key | ready | dev-ide-8 |
+| TODO-7199 | The coverage document has no size for a definition no test reaches | ready | dev-ide-10 |
 | TODO-7186 | The raise lint proves binding types and template arguments that inference gives anyway | ready | dev-ide-9 |
 | TODO-7187 | The raise lint reports a free call that reads as a method call | ready | dev-ide-9 |
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | ready | dev-ide-10 |
@@ -237,21 +238,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [~] TODO-7175: The lowered pane follows the text cursor (a cursor line in `TextView`)
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a1e95b2255b464cec), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8; left open by TODO-7130)
-  - parallel_track: dev-ide-8
-  - scope: TODO-7130 shows the lowered form of the leaf the person chose in the box view; the definition under the text cursor is not read because `TextView` has no cursor position. Add `TextView.cursorLine()` (host call `ps_ui_text_cursor_line`, AppKit, headless and the compiled mirrors), a lookup `definitionAt(outlineText, file, line)` in /std/outline (the innermost definition whose `source` line range holds the line), and make the editor choose that definition for the pane when the cursor moves to another one (checked on selection change, not per key). Docs: docs/NativeUiPlan.md (Lowered pane).
-  - acceptance:
-    - headless editor tests: a move of the cursor into another definition replaces the pane's definition; a move inside the same one starts no process
-    - unit test of `definitionAt` with nested definitions
-    - `ps_ui_text_cursor_line` on the VM, optexe and native mirrors
-    - full release gate green
-  - stop_rule: the cursor line and the pane following it; no inferred-types view.
-
 - [ ] TODO-7170: `App.writeText` with an empty text returns false in the natively compiled editor
   - owner: ai
   - status: ready
@@ -265,6 +251,34 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a unit test of `ps_ui_write_text` with an empty text on the compiled backends
     - the workaround comment in base_outline.prime is removed
   - stop_rule: the empty text of host calls that take text; no other host-call type.
+
+- [ ] TODO-7198: The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8; left open by TODO-7175)
+  - parallel_track: dev-ide-8
+  - scope: The editor checks `TextView.cursorLine()` after every event it gets (`followCursor` in examples/apps/text_editor/main.prime), but the UI ABI raises no event when only the selection moves (an arrow key, a click in the text), so the lowered pane follows the cursor only when something else happens. Add a `PS_UI_EVENT_SELECTION_CHANGED` (feature-gated like the input events, coalesced to one per run loop turn, AppKit through `textViewDidChangeSelection:`, headless from `pushSelectText`), bind it in `/std/ui/events`, and let the editor call `followCursor` on it.
+  - acceptance:
+    - headless: `pushSelectText` alone (no other event) makes the lowered pane choose the definition under the new line
+    - the event is not raised for the edits the program makes itself (`replaceRange`, `gotoLine` raise none beyond the one selection event, or none, documented)
+    - full release gate green
+  - stop_rule: the event and the editor use of it; no change to how the definition is found.
+  - repro: open a project, show the lowered pane, move the cursor into another function with the arrow keys: the pane stays until a character is typed or a command runs (`tests/unit/ui/test_native_ui_editor_boxview.cpp` needs a `CommandAfterMove` command after each `pushSelectText` for this reason).
+
+- [ ] TODO-7199: The coverage document has no size for a definition no test reaches
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10; left open by TODO-7135)
+  - parallel_track: dev-ide-10
+  - scope: `primec --test --emit-coverage` gives `"total": null` for a definition that is in no test's module (a definition nothing a test calls is not lowered), so the share reached cannot be shown for it. Make the total known: lower every non-generic function of the program's own files once in a separate module (an option of the pipeline that keeps unreached definitions, not run) and take `total` from it, so an unreached definition reports `reached` 0 and a number.
+  - acceptance:
+    - a fixture with an unreached definition reports `"reached": 0` and a non-null `total`
+    - a normal compile's IR is unchanged
+    - full release gate green
+  - stop_rule: the totals; no outline merge, no lens.
+  - repro: `primec --test --emit-coverage <file>` on a program whose definition `never` no test calls: `{"path": "/never", "reached": 0, "total": null, ...}`.
 
 - [ ] TODO-7186: The raise lint proves binding types and template arguments that inference gives anyway
   - owner: ai

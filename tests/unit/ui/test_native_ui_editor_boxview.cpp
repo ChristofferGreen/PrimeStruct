@@ -30,6 +30,8 @@ constexpr int32_t CommandNewTab = 1000000;
 constexpr int32_t CommandOpenFolder = 1000073;
 constexpr uint64_t EditorWindow = 1;
 constexpr uint64_t EditorView = 2;
+// A command no menu has: the editor ignores it, but it is an event, so `afterEvent` runs after the cursor moved.
+constexpr int32_t CommandAfterMove = 9999;
 
 Script compileEditor() {
   static const Script compiled = [] {
@@ -104,6 +106,7 @@ struct Def {
   std::string hash = ""; // "" for none, else the whole-definition hash
   std::string unit = "primary";
   int instances = 0;
+  int endLine = 0; // the closing line of the source span; 0 for none
 };
 
 std::string outlineJson(const std::vector<Def> &defs) {
@@ -115,7 +118,8 @@ std::string outlineJson(const std::vector<Def> &defs) {
            ", \"signature\": " + (d.signature.empty() ? std::string("null") : d.signature) +
            ", \"summary\": \"" + d.summary + "\", \"source\": {\"unit\": \"" + d.unit +
            "\", \"file\": \"" + d.file + "\", \"line\": " + std::to_string(d.line) +
-           ", \"column\": 1}, \"effects\": {\"declared\": null, \"inferred\": " + d.effects +
+           ", \"column\": 1, \"endLine\": " + std::to_string(d.endLine) +
+           ", \"endColumn\": 1}, \"effects\": {\"declared\": null, \"inferred\": " + d.effects +
            "}, \"callees\": " + d.callees + ", \"callers\": " + d.callers +
            ", \"children\": " + d.children +
            ", \"descendants\": 0, \"instances\": " + std::to_string(d.instances) + ", \"hash\": " +
@@ -896,7 +900,7 @@ TEST_CASE("a base run that fails shows no base and keeps the other lenses") {
   headless::pushOpenFolderPanelAnswer(root);
   headless::pushCommand(CommandOpenFolder);
   headless::pushDisplayClick(display, "lens-change");
-  pushIdleTurns(display, 4);
+  pushIdleTurns(display, 12);
   headless::pushCloseWindow(EditorWindow);
   runEditor();
   std::vector<std::string> nodes = headless::displayNodes(display);
@@ -909,7 +913,7 @@ TEST_CASE("a base run that fails shows no base and keeps the other lenses") {
   headless::pushOpenFolderPanelAnswer(root);
   headless::pushCommand(CommandOpenFolder);
   headless::pushDisplayClick(display, "lens-change");
-  pushIdleTurns(display, 4);
+  pushIdleTurns(display, 12);
   headless::pushDisplayClick(display, "lens-purity");
   headless::pushCloseWindow(EditorWindow);
   runEditor();
@@ -1190,6 +1194,103 @@ TEST_CASE("Fix all refuses a tab with unsaved edits") {
   // (closing the window saved the typed text; the lint's replacement was not applied to it)
   CHECK(libText(root) == "a 0i32 b\nx");
   CHECK(countCalls("ps_ui_process_start(\"primec\"") == 2);
+}
+
+namespace {
+// Two functions of src/lib.prime: /open_port on lines 3 and 4, /serve on line 5.
+std::string cursorOutline() {
+  return outlineJson({{"/open_port",
+                       "function",
+                       "public",
+                       "",
+                       "src/lib.prime",
+                       3,
+                       "{\"parameters\": [], \"returns\": \"i32\"}",
+                       "[]",
+                       "[]",
+                       "[]",
+                       "[]",
+                       "",
+                       "primary",
+                       0,
+                       4},
+                      {"/serve",
+                       "function",
+                       "public",
+                       "",
+                       "src/lib.prime",
+                       5,
+                       "{\"parameters\": [], \"returns\": \"i32\"}",
+                       "[]",
+                       "[]",
+                       "[]",
+                       "[]",
+                       "",
+                       "primary",
+                       0,
+                       5}});
+}
+} // namespace
+
+TEST_CASE("the lowered pane follows the text cursor into another definition and not within one") {
+  const std::string root = makeProject("cursor_follow");
+  const std::string outline = cursorOutline();
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushProcessAnswer(lowered("function 1 /open_port parameters=0\n  0000  PushI32 1\n"));
+  headless::pushProcessAnswer(lowered("function 2 /serve parameters=0\n  0000  PushI32 7\n"));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  pushIdleTurns(display, 12);
+  // A click on the leaf opens src/lib.prime at line 3 and chooses /open_port; the pane then shows it (the pane replaces the
+  // boxes, so the leaf is clicked first).
+  headless::pushDisplayClick(display, "/open_port");
+  pushIdleTurns(display, 6);
+  headless::pushDisplayClick(display, "lowered-toggle");
+  pushIdleTurns(display, 6);
+  // Line 4 is still /open_port: nothing starts.
+  headless::pushSelectText(EditorView, 9, 9);
+  headless::pushCommand(CommandAfterMove);
+  pushIdleTurns(display, 6);
+  // Line 5 is /serve.
+  headless::pushSelectText(EditorView, 12, 12);
+  headless::pushCommand(CommandAfterMove);
+  pushIdleTurns(display, 6);
+  // Line 1 is in no definition: the pane keeps /serve and starts nothing.
+  headless::pushSelectText(EditorView, 0, 0);
+  headless::pushCommand(CommandAfterMove);
+  pushIdleTurns(display, 6);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(countCalls(loweredStart(root, "/open_port")) == 1);
+  CHECK(countCalls(loweredStart(root, "/serve")) == 1);
+  CHECK(countCalls("ps_ui_process_start(") == 3);
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "title \"/serve\"") > 0);
+  CHECK(lineWith(nodes, "muted \"function 2 /serve parameters=0\"") > 0);
+}
+
+TEST_CASE("the lowered pane does not follow the cursor while it is off") {
+  const std::string root = makeProject("cursor_off");
+  const std::string outline = cursorOutline();
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  pushIdleTurns(display, 12);
+  headless::pushDisplayClick(display, "/open_port");
+  headless::pushSelectText(EditorView, 12, 12);
+  headless::pushCommand(CommandAfterMove);
+  pushIdleTurns(display, 6);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  // Only the outline ran, and the cursor was not even read.
+  CHECK(countCalls("ps_ui_process_start(") == 1);
+  CHECK(countCalls("ps_ui_text_view_cursor_line(") == 0);
 }
 
 TEST_SUITE_END();

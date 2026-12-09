@@ -360,6 +360,8 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           });
   bindOne("ps_ui_text_view_goto_line",
           [](uint64_t view, int32_t line) { return ps_ui_text_view_goto_line(view, line); });
+  bindOne("ps_ui_text_view_cursor_line",
+          [](uint64_t view) { return ps_ui_text_view_cursor_line(view); });
   bindOne("ps_ui_text_view_first_line",
           [](uint64_t view) { return ps_ui_text_view_first_line(view); });
   bindOne("ps_ui_text_view_set_first_line",

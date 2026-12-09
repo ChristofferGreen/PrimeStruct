@@ -510,4 +510,59 @@ TEST_CASE(
   CHECK(fixesOnVm(outline, "", "main.prime", changed).find("ok 0 count 0") != std::string::npos);
 }
 
+namespace {
+// What `definition_at` answers for each of `lines` in `file` of the outline at `outlinePath`, one answer per line.
+std::string definitionsAtOnVm(const std::string &outlinePath,
+                              const std::string &file,
+                              const std::vector<int> &lines) {
+  const std::string resultPath = scratch("definition_at_result.txt");
+  const std::string programPath = scratch("definition_at.prime");
+  std::string calls;
+  for (const int line : lines) {
+    calls += "  appendView(report, definition_at(outline.view(), \"" + file + "\", " +
+             std::to_string(line) + ").view())\n  report.append(\"|\")\n";
+  }
+  std::ofstream(programPath, std::ios::binary)
+      << "import /std/outline/*\n"
+         "import /std/collections/*\n"
+         "import /std/text/*\n"
+         "import /std/text/view/*\n"
+         "\n"
+         "[return<int> effects(file_read, file_write, heap_alloc)]\n"
+         "main() {\n"
+         "  [String mut] outline{String{}}\n"
+         "  if(readTextInto(\"" +
+             outlinePath +
+             "\", outline) != 0i32) {\n"
+             "    return(1i32)\n"
+             "  }\n"
+             "  [String mut] report{String{}}\n" +
+             calls + "  return(writeText(\"" + resultPath +
+             "\", report.view()))\n"
+             "}\n";
+  ScriptEngine engine;
+  const auto script = engine.compileFile(programPath);
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  REQUIRE(result.exitCode == 0);
+  return readFile(resultPath);
+}
+} // namespace
+
+TEST_CASE(
+    "definition_at names the innermost function that holds a line, and nothing for other lines") {
+  const std::string out = scratch("cursor.outline.json");
+  const std::string command = "cd '" + Fixtures + "outline/cursor' && '" +
+                              std::string(PRIMESTRUCT_PRIMEC_PATH) +
+                              "' --emit=outline main.prime > '" + out + "' 2> '" + out + ".err'";
+  REQUIRE_MESSAGE(std::system(command.c_str()) == 0, readFile(out + ".err"));
+  // Lines: the comment (1), the struct header (3), a method body (9), the next method (13), the free function (20), a
+  // line after every definition (30), and line 0.
+  CHECK(definitionsAtOnVm(out, "main.prime", {1, 3, 9, 13, 20, 30, 0}) ==
+        "||/Counter/add|/Counter/current|/twice|||");
+  // A file the outline does not know.
+  CHECK(definitionsAtOnVm(out, "other.prime", {9}) == "|");
+}
+
 TEST_SUITE_END();

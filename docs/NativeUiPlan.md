@@ -1008,7 +1008,7 @@ file icons, and watches it (`App.watchFolder`).
   shows as muted lines, a template (`instances` of the outline, `instanceCount`) lists `instance <n>` choices that ask for
   `--dump-instance <n>`, and a run that fails (a definition that the entry point does not reach, or one inlined at every
   call) keeps the last text with a note. Nothing runs while the pane is off, and a folder that is no project has no pane.
-  The definition under the text cursor is not read yet (TODO-7175, no cursor line in `TextView`); the pane in a real window
+  The pane follows the text cursor: `ps_ui_text_view_cursor_line(view) -> i32` (`TextView.cursorLine()`; the line, from 1, that holds the start of the selection; 0 for a bad view) is read after every event while the pane is on, `/std/outline` `definition_at(outlineText, file, line)` names the innermost function that holds the line, and a cursor that moved into another definition than the pane shows chooses that one (a move inside the definition shown, or outside every definition, starts nothing; a cursor that did not move starts nothing). The ABI has no selection-changed event, so the check runs on the events the editor receives anyway (a typed character, a command, a click); an arrow key alone raises none (TODO-7198, no selection-changed event). The pane in a real window
   is a hand check (docs/todo_log.md).
 - **Level lens and Fix all (TODO-7133).** `ps_ui_text_view_replace_range(view, startLine, startColumn, endLine, endColumn, text)`
   (`TextView.replaceRange`; lines and columns from 1, columns in UTF-8 bytes, `primec/ui/TextPosition.h`) replaces a range as one

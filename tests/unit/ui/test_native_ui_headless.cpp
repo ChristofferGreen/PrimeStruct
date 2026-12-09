@@ -1963,3 +1963,22 @@ TEST_CASE("headless text view tells when its file changed on disk since it read 
   CHECK_FALSE(ps_ui_text_view_changed_on_disk(view, path.c_str()));
   CHECK_FALSE(ps_ui_text_view_changed_on_disk(view + 50, path.c_str()));
 }
+
+TEST_CASE("cursor_line counts the line that holds the start of the selection") {
+  startApp();
+  const uint64_t window = ps_ui_window_create("Cursor", 400, 300);
+  const uint64_t view = ps_ui_text_view_create();
+  REQUIRE(ps_ui_window_set_content(window, view));
+  ps_ui_text_view_set_text(view, "one\ntwo\nthree");
+  CHECK(ps_ui_text_view_cursor_line(view) == 1);
+  headless::pushSelectText(view, 4, 6);
+  headless::pushCommand(7);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_COMMAND);
+  CHECK(ps_ui_text_view_cursor_line(view) == 2);
+  headless::pushSelectText(view, 13, 13);
+  headless::pushCommand(7);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_COMMAND);
+  CHECK(ps_ui_text_view_cursor_line(view) == 3);
+  // A view that does not exist has no line.
+  CHECK(ps_ui_text_view_cursor_line(9999) == 0);
+}

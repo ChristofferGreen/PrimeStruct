@@ -696,6 +696,21 @@ bool ps_ui_text_view_goto_line(uint64_t view, int32_t line) {
   return true;
 }
 
+int32_t ps_ui_text_view_cursor_line(uint64_t view) {
+  requireOwnerThread("ps_ui_text_view_cursor_line");
+  NSTextView *v = usable() ? textView(view) : nil;
+  if (v == nil) {
+    return 0;
+  }
+  NSString *text = v.string;
+  const NSUInteger end = std::min<NSUInteger>(v.selectedRange.location, text.length);
+  int32_t line = 1;
+  for (NSUInteger index = 0; index < end; ++index) {
+    line += [text characterAtIndex:index] == '\n' ? 1 : 0;
+  }
+  return line;
+}
+
 int32_t ps_ui_text_view_first_line(uint64_t view) {
   requireOwnerThread("ps_ui_text_view_first_line");
   NSTextView *v = usable() ? textView(view) : nil;

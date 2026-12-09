@@ -710,6 +710,9 @@ bool ps_ui_text_view_clear_modified(uint64_t view);
  * does. A line past the last one selects the last. Moving the selection is not a change: the view stays unmodified and
  * no event is produced. False for a bad view or a line below 1. */
 bool ps_ui_text_view_goto_line(uint64_t view, int32_t line);
+/* The line (counted from 1, as ps_ui_text_view_goto_line counts) that holds the text cursor: the start of the selection,
+ * which is the caret when nothing is selected. 0 for a bad view. */
+int32_t ps_ui_text_view_cursor_line(uint64_t view);
 /* The line (counted from 1, as ps_ui_text_view_goto_line counts) at the top of the visible text: the line a view
  * scrolled to its start shows is 1, and a line only partly visible at the top is the one that counts. 0 for a bad view.
  * A view that is not shown, or whose text fits, reports 1. */

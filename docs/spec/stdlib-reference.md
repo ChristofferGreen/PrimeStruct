@@ -2390,6 +2390,13 @@ outline's `instances`; 0 for a definition that is no template, an unknown path o
 editor's lowered pane uses it to list the instances `--dump-instance` can select
 (docs/spec/integration-and-tooling.md, Dump one definition).
 
+### Outline cursor (`/std/outline`)
+
+`definition_at(outlineText, file, line) -> String` (`stdlib/std/outline/cursor.prime`) names the innermost function or method
+of an outline (`primec --emit=outline`) whose `source` is in `file` (spelled as the outline spells it) and holds the 1-based
+`line`; the empty String when none does (a line in a namespace or struct outside its functions, another file, line below 1, a
+text that is not an outline). The editor uses it with `TextView.cursorLine()` to make the lowered pane follow the text cursor.
+
 ### Outline fixes (`/std/outline`)
 
 `fix_files(outlineText, box) -> vector<String>` names the files (as the outline's `source.file`) that have raise-lint findings

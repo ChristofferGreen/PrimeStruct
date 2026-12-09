@@ -1,0 +1,26 @@
+// Nested definitions for `definition_at`: a struct with methods, and a free function after it.
+[struct]
+Counter() {
+  [i32 mut] total{0}
+
+  [mut effects(none) i32]
+  add([i32] amount) {
+    this.total = this.total + amount
+    return(this.total)
+  }
+
+  [effects(none) i32]
+  current() {
+    return(this.total)
+  }
+}
+
+[i32 effects(none)]
+twice([i32] value) {
+  return(value + value)
+}
+
+[i32 effects(none)]
+main() {
+  return(twice(1))
+}

@@ -1163,6 +1163,9 @@ Editor() {
   // in place of the boxes while it is on; `loweredSeen` is the version of it the windows last drew.
   [public LoweredPane mut] lowered{LoweredPane{}}
   [public i32 mut] loweredSeen{0}
+  // The file and line the text cursor was last seen at, so the pane follows it only when it moves.
+  [public String mut] cursorSeenFile{String{}}
+  [public i32 mut] cursorSeenLine{0}
   [public i32 mut] changesKey{-1}
   // The project metadata (`.ps/metadata.json`, docs/AiWorkflowPlan.md section 4.3): read when the first outline of a project
   // arrives, written only when a person marks a definition reviewed or a summary stamp changes. `reviewNotes` is what
@@ -1219,6 +1222,8 @@ Editor() {
     this.levelOutline.forget()
     this.levelNote = String{}
     this.lowered.reset()
+    this.cursorSeenFile = String{}
+    this.cursorSeenLine = 0
     this.changesText = String{}
     this.changesKey = -1
   }
@@ -1829,6 +1834,7 @@ Editor() {
         this.syncSidebars()
       }
     }
+    this.followCursor()
     this.syncBoxView()
     this.syncReloadItem()
     if(this.commanded && !this.sessionPending && count_documents(this.app, this.settings.window) > 0) {
@@ -1851,6 +1857,41 @@ Editor() {
       this.running = false
     }
     return(this.running)
+  }
+
+  // The lowered pane follows the text cursor: when the cursor of the active tab is in another definition than the one the pane
+  // shows, the pane shows that one (nothing else of the box view changes). Checked after every event, since the native UI
+  // has no event for a moved cursor; a cursor that did not move since the last check starts nothing, and neither does one that
+  // moves inside the definition shown or outside every definition.
+  [mut effects(heap_alloc)]
+  followCursor() {
+    if(!this.developmentMode || !this.lowered.on || this.projectFolder.count() == 0) {
+      return()
+    }
+    [Window] tab{this.app.activeWindow()}
+    if(tab.handle == this.settings.window || !tab.hasPath()) {
+      return()
+    }
+    [String mut] prefix{String{}}
+    prefix.appendString(this.projectFolder)
+    prefix.append("/")
+    [String] full{tab.path()}
+    if(!full.view().startsWith(prefix.view())) {
+      return()
+    }
+    [String mut] relative{String{}}
+    appendView(relative, full.view().slice(prefix.count(), full.count()))
+    [TextView] view{tab.content()}
+    [i32] line{view.cursorLine()}
+    if(same_text(relative, this.cursorSeenFile) && line == this.cursorSeenLine) {
+      return()
+    }
+    this.cursorSeenFile = relative
+    this.cursorSeenLine = line
+    [String] found{definition_at(this.outline.latest().view(), relative.view(), line)}
+    if(found.count() > 0 && !same_text(found, this.lowered.path)) {
+      this.lowered.choose(this.app, this.projectFolder, found)
+    }
   }
 
   // The first frame is on screen: the last session comes back now, when the launch asked for it (the folder too).

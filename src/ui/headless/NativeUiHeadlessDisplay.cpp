@@ -372,6 +372,20 @@ bool ps_ui_text_view_replace_range(uint64_t view,
   return loggedFlag(call, ok);
 }
 
+int32_t ps_ui_text_view_cursor_line(uint64_t view) {
+  const TextView *v = usable() ? textView(view) : nullptr;
+  int32_t line = 0;
+  if (v != nullptr) {
+    line = 1;
+    const size_t end = std::min(v->selectionStart, v->text.size());
+    for (size_t index = 0; index < end; ++index) {
+      line += v->text[index] == '\n' ? 1 : 0;
+    }
+  }
+  logged("ps_ui_text_view_cursor_line(" + std::to_string(view) + ")", line, std::to_string(line));
+  return line;
+}
+
 int32_t ps_ui_text_view_first_line(uint64_t view) {
   const TextView *v = usable() ? textView(view) : nullptr;
   const int32_t line = v != nullptr ? std::min(v->firstLine, textLineCount(v->text)) : 0;

@@ -1,0 +1,42 @@
+// /std/outline cursor lookup (docs/spec/stdlib-reference.md, Outline cursor): which definition a line of a source file
+// belongs to, so the editor can follow the text cursor with the lowered pane. Nothing here reads or writes a file.
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace outline {
+
+  // The path of the innermost function or method of `outlineText` (the output of `primec --emit=outline`) whose source
+  // lies in `file` (as the outline spells it) and holds line `line`, counted from 1; empty when no definition does, the
+  // text is not an outline or `line` is below 1. A namespace or a struct is not a result: a line of one that is in none
+  // of its functions belongs to no definition. Of overlapping candidates the one that starts last wins.
+  [public String effects(heap_alloc)]
+  definition_at([StringView] outlineText, [StringView] file, [i32] line) {
+    [String mut] found{String{}}
+    [Document] outline{parse(outlineText)}
+    if(!outline.parsed() || line < 1) {
+      return(found)
+    }
+    [i32 mut] bestStart{0}
+    [i32 mut] node{outline.firstChild(outline.get(outline.root(), "definitions"))}
+    while(node >= 0) {
+      [i32] source{outline.get(node, "source")}
+      [bool] hasBody{outline.isObject(outline.get(node, "signature"))}
+      if(hasBody && outline.isObject(source) && outline.text(outline.get(source, "file")).equals(file)) {
+        [i32] start{convert<i32>(outline.asI64Or(outline.get(source, "line"), 0i64))}
+        [i32] end{convert<i32>(outline.asI64Or(outline.get(source, "endLine"), 0i64))}
+        if(start <= line && line <= end && start >= bestStart) {
+          bestStart = start
+          found = String{}
+          appendView(found, outline.text(outline.get(node, "path")))
+        }
+      }
+      node = outline.nextSibling(node)
+    }
+    return(found)
+  }
+
+}
+}
