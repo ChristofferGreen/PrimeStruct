@@ -271,7 +271,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the Reviewed mark and the stale summary flag; no review queue (slice 11).
 
-- [ ] TODO-7124: The outline carries a purity level per definition
+- [~] TODO-7124: The outline carries a purity level per definition
+  - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7123
