@@ -1510,6 +1510,26 @@ Editor() {
     return(this.developmentMode && ends_with_text(path, ".prime", 6) && is_inside_folder(path, this.projectFolder))
   }
 
+  // True when the file at `path` is what a tab holding it last loaded or saved: the watch reports the editor's own save,
+  // whose run the save already started. A file no tab holds, or one another program changed, is not.
+  [bool effects(heap_alloc)]
+  isOwnWrite([String] path) {
+    [i32 mut] index{0}
+    while(index < this.app.windowCount()) {
+      [Window] each{this.app.windowAt(index)}
+      if(each.handle != this.settings.window && each.hasPath()) {
+        if(same_text(each.path(), path)) {
+          [TextView] view{each.content()}
+          if(!view.changedOnDisk(path)) {
+            return(true)
+          }
+        }
+      }
+      index = index + 1
+    }
+    return(false)
+  }
+
   // The tree is the sidebar of every document window (the settings window has none); the window that holds it already
   // changes nothing.
   [mut effects(heap_alloc)]
@@ -1546,7 +1566,13 @@ Editor() {
   folderChanged([FolderChange] change) {
     [bool] listed{this.folderTree.itemChanged(change.path)}
     if(this.affectsOutline(change.path)) {
-      this.rebuildOutline()
+      // The editor's own save started its run already; only a change by another program, or a deleted file, starts
+      // another.
+      [bool] written{change.kind == FolderChangeKind.changed || change.kind == FolderChangeKind.created}
+      [bool] ownSave{written && this.isOwnWrite(change.path)}
+      if(!ownSave) {
+        this.rebuildOutline()
+      }
     }
     if(change.kind == FolderChangeKind.created || change.kind == FolderChangeKind.changed) {
       [i32 mut] index{0}

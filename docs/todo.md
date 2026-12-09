@@ -119,7 +119,6 @@ of sync with them.
 | TODO-6389 | Each document window draws its own copy of the box view | ready | dev-box-view |
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
-| TODO-6384 | A save in the editor starts one outline run, not two | ready | dev-mode-shell |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-6340 | The VM inspector v1 is part of development mode | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
@@ -295,21 +294,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the snapshot picture is byte-identical to before for the existing screenshot tests
     - full release gate green
   - stop_rule: the memory the picture's capture and encoding use; no change to what is drawn.
-- [~] TODO-6384: A save in the editor starts one outline run, not two
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a51555f8aa7010030), 2026-12-09
-  - created_at: 2026-12-02
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1)
-  - parallel_track: dev-mode-shell
-  - depends_on: TODO-6382
-  - scope: File > Save starts a run, and the watch event of the editor's own write then starts a second run that replaces the first. Skip the watch event when the file on disk is what the editor just wrote (for example `ps_ui_text_view_changed_on_disk` is false), keeping a change by another program.
-  - repro: headless: open a project, save a `.prime` file in it, then deliver the folder watch event for that file; two runs start after the open run.
-  - acceptance:
-    - headless test: a save followed by the watch event of its own write starts one run; a write by another program still starts one
-    - full release gate green
-  - stop_rule: the duplicate run; no new ABI call unless the existing one cannot tell.
-
 - [ ] TODO-6389: Each document window draws its own copy of the box view
   - owner: ai
   - status: ready

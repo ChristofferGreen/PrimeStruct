@@ -2792,6 +2792,7 @@ are left unarchived.
 | TODO-6381 | The frame of a program that calls stdlib helpers lists their inlined locals and temporaries as locals of th... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6382 | The editor rebuilds the outline of an opened project in a background process | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6383 | A library project with no `main.prime` starts an outline run for its entry file | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6384 | A save in the editor starts one outline run, not two | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-6385 | The editor reports its memory, the preview's web process included | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6386 | The markdown preview updates its page in place instead of reloading it on every edit | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6387 | Opening a markdown file costs 19 MB more than a plain text file before any preview | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |

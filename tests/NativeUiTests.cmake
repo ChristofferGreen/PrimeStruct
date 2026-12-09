@@ -159,7 +159,7 @@ add_test(
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_editor_folder
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
-# The outline of an opened project rebuilt in a background process (TODO-6382); 10 cases, each also run by the compiled editors.
+# The outline of an opened project rebuilt in a background process (TODO-6382); 14 cases, each also run by the compiled editors.
 primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
           "--test-suite=primestruct.ui.editor_outline"
           "--order-by=file")

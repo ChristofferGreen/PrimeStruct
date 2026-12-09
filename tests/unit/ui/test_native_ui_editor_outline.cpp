@@ -305,6 +305,32 @@ TEST_CASE(
         2); // each run was still going when the next one started
 }
 
+TEST_CASE("the watch report of the editor's own save starts no second run, a write by another "
+          "program starts one") {
+  const Handles handles = projectHandles();
+  const std::string root = makeProject("own_save");
+  const std::string file = root + "/src/lib.prime";
+  headless::reset();
+  headless::pushProcessAnswer(succeeds("opened"));
+  headless::pushProcessAnswer(succeeds("saved"));
+  headless::pushProcessAnswer(succeeds("written elsewhere"));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushTreeExpand(handles.tree, root + "/src", true);
+  headless::pushTreeFile(handles.tree, file);
+  headless::pushCommand(CommandSave);
+  headless::pushFolderChange(handles.watch, PS_UI_FOLDER_CHANGED, file); // the editor's own write
+  headless::pushDiskWrite(file, "written by another program\n");
+  headless::pushFolderChange(handles.watch, PS_UI_FOLDER_CHANGED, file);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(countCalls("ps_ui_text_view_save_file(") == 1);
+  // Opening the project, the save, and the other program's write.
+  CHECK(countCalls("ps_ui_process_start(") == 3);
+  CHECK(deliveredExits() == 3);
+  CHECK(countCalls("ps_ui_process_stop(") == 0);
+}
+
 TEST_CASE(
     "two quick saves leave one result: the run of the first is replaced and reports nothing") {
   const Handles handles = projectHandles();
