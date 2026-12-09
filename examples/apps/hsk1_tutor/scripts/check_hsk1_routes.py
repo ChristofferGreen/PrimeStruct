@@ -10,7 +10,8 @@ PORT=0, BIND=loopback, a scratch DATA_DIR and the shipped course, reads the port
 the pages answer 200 with HTML, /healthz says ok, an unknown path is 404, the exported state is JSON that /import takes
 back and exports unchanged, a pasted state that is not one and a POST without the form field are refused with 400,
 and a picture name outside the course is 404; a HEAD on /, /words and /static/app.js is the GET's status and headers
-with no body, and a HEAD on /, /progress and /tutor leaves the exported state as it was. After SIGTERM the app exits
+with no body, and a HEAD on /, /progress and /tutor leaves the exported state as it was; POST /sync/new shows the
+link's QR code, which /export does not. After SIGTERM the app exits
 0 and the learner's state file holds the last save, readable by the owner only. Whatever the outcome, it stops the process it started, by its PID. A line
 goes to the descriptor in PRIMESTRUCT_BEAT_FD (docs/TestWatchdog.md) before each request and before and during each
 build command (hsk1_watched.py). `--binary PATH` checks a built app instead (for example the one check_hsk1_startup.py --build-dir DIR
@@ -143,6 +144,11 @@ def check_routes(client):
     head_bytes = client.raw_head("/static/app.js")
     expect(head_bytes.startswith(b"HTTP/1.1 200") and head_bytes.endswith(b"\r\n\r\n") and head_bytes.count(b"\r\n\r\n") == 1,
            "the answer to HEAD /static/app.js ends with its head")
+    status, _, body = client.request("POST", "/sync/new", form={})
+    expect(status == 200 and body.count('<svg class="qr"') == 1 and 'class="synclink"' in body,
+           f"POST /sync/new shows the sync link and its QR code (status {status})")
+    status, _, body = client.request("GET", "/export")
+    expect(status == 200 and '<svg class="qr"' not in body, "the QR code is shown only on the page that makes the code")
     status, _, before = client.request("GET", "/export.json")
     for path in ["/", "/progress", "/tutor"]:
         client.request("HEAD", path)

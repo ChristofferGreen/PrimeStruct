@@ -17,6 +17,7 @@
 // turns. The saved state file does not change.
 
 import<"./web_pages.prime">
+import<"./web_qr.prime">
 import /std/collections/*
 import /std/html/*
 import /std/http/*
@@ -320,6 +321,12 @@ write_sync_card([/std/html/Writer mut] page, [StringView] code, [StringView] lin
     page.attribute("aria-label", "Sync link")
     page.attribute("value", link)
     page.endElement("p")
+    // The same link as a QR code for the other device's camera, drawn here (web_qr.prime): no image file, no script.
+    [String] picture{qr_svg(link, "QR code of the sync link")}
+    if(picture.count() > 0) {
+      text_tag(page, "p", "small", "Or point the other device's camera at this code:")
+      page.raw(picture.view())
+    }
   } else {
     if(expires > now) {
       [String mut] open{stringFrom("A code made earlier still works for ")}

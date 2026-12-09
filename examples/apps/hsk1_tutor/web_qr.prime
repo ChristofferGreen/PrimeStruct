@@ -1,0 +1,502 @@
+// A QR code drawn by the app (ISO/IEC 18004): the sync link of Save and restore as an inline SVG, so a phone camera can
+// open it with no outside service or library. Byte mode, error correction level M, versions 1 to 6 (21 to 41 modules,
+// up to 106 bytes), the mask with the lowest penalty. engine_check_native pins the Reed-Solomon codewords and the format
+// bits against published values.
+
+import /std/collections/*
+import /std/math/*
+import /std/text/*
+import /std/text/view/*
+
+// The remainder of `value` divided by `divisor`, for a value that is not negative.
+[i32 effects(none)]
+qr_mod([i32] value, [i32] divisor) {
+  return(value - value / divisor * divisor)
+}
+
+// The data codewords of a version at level M.
+[i32 effects(none)]
+qr_data_codewords([i32] version) {
+  if(version == 1) { return(16) }
+  if(version == 2) { return(28) }
+  if(version == 3) { return(44) }
+  if(version == 4) { return(64) }
+  if(version == 5) { return(86) }
+  return(108)
+}
+
+// The error correction blocks of a version at level M; every block of versions 1 to 6 has the same length.
+[i32 effects(none)]
+qr_blocks([i32] version) {
+  if(version <= 3) { return(1) }
+  if(version <= 5) { return(2) }
+  return(4)
+}
+
+// The error correction codewords of one block of a version at level M.
+[i32 effects(none)]
+qr_block_ec([i32] version) {
+  if(version == 1) { return(10) }
+  if(version == 2) { return(16) }
+  if(version == 3) { return(26) }
+  if(version == 4) { return(18) }
+  if(version == 5) { return(24) }
+  return(16)
+}
+
+// The width of a version in modules.
+[i32 effects(none)]
+qr_size([i32] version) {
+  return(17 + 4 * version)
+}
+
+// The smallest version whose level M holds `bytes` bytes in byte mode (4 bits of mode and 8 of length first), or 0
+// when none of versions 1 to 6 does.
+[i32 effects(none)]
+qr_version_for([i32] bytes) {
+  for([i32 mut] version{1}; version <= 6; ++version) {
+    if(qr_data_codewords(version) * 8 - 12 >= bytes * 8) {
+      return(version)
+    }
+  }
+  return(0)
+}
+
+// ---- GF(256) with the polynomial x^8 + x^4 + x^3 + x^2 + 1 ----
+
+// The powers of 2 in GF(256), twice over (510 entries) so that a product needs no reduction of the exponent sum.
+[vector<i32> effects(heap_alloc)]
+qr_gf_exp() {
+  [vector<i32> mut] powers{vector<i32>{}}
+  [i32 mut] value{1}
+  for([i32 mut] n{0}; n < 510; ++n) {
+    powers.push(value)
+    value = value * 2
+    if(value >= 256) {
+      value = value ^ 285
+    }
+  }
+  return(powers)
+}
+
+// The discrete logarithm of each nonzero value of GF(256) (entry 0 unused).
+[vector<i32> effects(heap_alloc)]
+qr_gf_log([vector<i32>] powers) {
+  [vector<i32> mut] logs{vector<i32>{}}
+  for([i32 mut] n{0}; n < 256; ++n) {
+    logs.push(0)
+  }
+  for([i32 mut] n{0}; n < 255; ++n) {
+    logs[powers[n]] = n
+  }
+  return(logs)
+}
+
+[i32 effects(none)]
+qr_gf_mul([vector<i32>] powers, [vector<i32>] logs, [i32] a, [i32] b) {
+  if(a == 0 || b == 0) {
+    return(0)
+  }
+  return(powers[logs[a] + logs[b]])
+}
+
+// The generator polynomial of `degree` error correction codewords, highest power first: the product of (x - 2^i) for
+// i below `degree`.
+[vector<i32> effects(heap_alloc)]
+qr_generator([vector<i32>] powers, [vector<i32>] logs, [i32] degree) {
+  [vector<i32> mut] poly{vector<i32>{}}
+  poly.push(1)
+  for([i32 mut] i{0}; i < degree; ++i) {
+    [vector<i32> mut] next{vector<i32>{}}
+    for([i32 mut] j{0}; j <= poly.count(); ++j) {
+      [i32 mut] term{0}
+      if(j < poly.count()) {
+        term = poly[j]
+      }
+      if(j >= 1) {
+        term = term ^ qr_gf_mul(powers, logs, poly[j - 1], powers[i])
+      }
+      next.push(term)
+    }
+    poly = next
+  }
+  return(poly)
+}
+
+// The `degree` Reed-Solomon error correction codewords of `data[start, start + count)`.
+[vector<i32> effects(heap_alloc)]
+qr_error_codewords([vector<i32>] data, [i32] start, [i32] count, [i32] degree) {
+  [vector<i32>] powers{qr_gf_exp()}
+  [vector<i32>] logs{qr_gf_log(powers)}
+  [vector<i32>] generator{qr_generator(powers, logs, degree)}
+  [vector<i32> mut] rest{vector<i32>{}}
+  for([i32 mut] n{0}; n < count + degree; ++n) {
+    rest.push(if(n < count, then() { data[start + n] }, else() { 0 }))
+  }
+  for([i32 mut] n{0}; n < count; ++n) {
+    [i32] factor{rest[n]}
+    if(factor != 0) {
+      for([i32 mut] j{0}; j <= degree; ++j) {
+        rest[n + j] = rest[n + j] ^ qr_gf_mul(powers, logs, generator[j], factor)
+      }
+    }
+  }
+  [vector<i32> mut] codewords{vector<i32>{}}
+  for([i32 mut] n{0}; n < degree; ++n) {
+    codewords.push(rest[count + n])
+  }
+  return(codewords)
+}
+
+// ---- codewords ----
+
+// Appends the `width` low bits of `value` to `bits`, highest first.
+[effects(heap_alloc)]
+qr_push_bits([vector<i32> mut] bits, [i32] value, [i32] width) {
+  for([i32 mut] n{width - 1}; n >= 0; --n) {
+    bits.push((value >> n) & 1)
+  }
+}
+
+// The data codewords of `text` in byte mode for `version`: mode, length, the bytes, a terminator, then the pad bytes
+// 236 and 17 in turn.
+[vector<i32> effects(heap_alloc)]
+qr_data([StringView] text, [i32] version) {
+  [i32] capacity{qr_data_codewords(version) * 8}
+  [vector<i32> mut] bits{vector<i32>{}}
+  qr_push_bits(bits, 4, 4)
+  qr_push_bits(bits, text.count(), 8)
+  for([i32 mut] n{0}; n < text.count(); ++n) {
+    qr_push_bits(bits, convert<i32>(text.byteAt(n)), 8)
+  }
+  for([i32 mut] n{0}; n < 4 && bits.count() < capacity; ++n) {
+    bits.push(0)
+  }
+  while(qr_mod(bits.count(), 8) != 0) {
+    bits.push(0)
+  }
+  [vector<i32> mut] codewords{vector<i32>{}}
+  for([i32 mut] n{0}; n < bits.count(); n = n + 8) {
+    [i32 mut] byte{0}
+    for([i32 mut] k{0}; k < 8; ++k) {
+      byte = byte * 2 + bits[n + k]
+    }
+    codewords.push(byte)
+  }
+  [bool mut] first{true}
+  while(codewords.count() < qr_data_codewords(version)) {
+    codewords.push(if(first, then() { 236 }, else() { 17 }))
+    first = !first
+  }
+  return(codewords)
+}
+
+// The codewords in the order they are placed: the data codewords of the blocks interleaved, then their error
+// correction codewords interleaved.
+[vector<i32> effects(heap_alloc)]
+qr_sequence([vector<i32>] data, [i32] version) {
+  [i32] blocks{qr_blocks(version)}
+  [i32] length{qr_data_codewords(version) / blocks}
+  [i32] degree{qr_block_ec(version)}
+  [vector<i32> mut] ec{vector<i32>{}}
+  for([i32 mut] b{0}; b < blocks; ++b) {
+    [vector<i32>] block{qr_error_codewords(data, b * length, length, degree)}
+    for([i32 mut] n{0}; n < degree; ++n) {
+      ec.push(block[n])
+    }
+  }
+  [vector<i32> mut] out{vector<i32>{}}
+  for([i32 mut] n{0}; n < length; ++n) {
+    for([i32 mut] b{0}; b < blocks; ++b) {
+      out.push(data[b * length + n])
+    }
+  }
+  for([i32 mut] n{0}; n < degree; ++n) {
+    for([i32 mut] b{0}; b < blocks; ++b) {
+      out.push(ec[b * degree + n])
+    }
+  }
+  return(out)
+}
+
+// ---- the symbol ----
+
+// A symbol being drawn: `dark` and `fixed` (a function module: finder, timing, alignment or format) per module, row by
+// row.
+[struct]
+QrGrid() {
+  [i32 mut] size{0}
+  [vector<i32> mut] dark{vector<i32>{}}
+  [vector<i32> mut] fixed{vector<i32>{}}
+}
+
+[QrGrid effects(heap_alloc)]
+qr_grid([i32] size) {
+  [QrGrid mut] grid{QrGrid{[size] size}}
+  for([i32 mut] n{0}; n < size * size; ++n) {
+    grid.dark.push(0)
+    grid.fixed.push(0)
+  }
+  return(grid)
+}
+
+// Sets a function module.
+[effects(heap_alloc)]
+qr_fix([Reference<QrGrid> mut] grid, [i32] x, [i32] y, [bool] dark) {
+  grid.dark[y * grid.size + x] = if(dark, then() { 1 }, else() { 0 })
+  grid.fixed[y * grid.size + x] = 1
+}
+
+// A finder pattern with its light separator, centred on (cx, cy); modules outside the symbol are skipped.
+[effects(heap_alloc)]
+qr_finder([Reference<QrGrid> mut] grid, [i32] cx, [i32] cy) {
+  for([i32 mut] dy{-4}; dy <= 4; ++dy) {
+    for([i32 mut] dx{-4}; dx <= 4; ++dx) {
+      [i32] x{cx + dx}
+      [i32] y{cy + dy}
+      if(x >= 0 && x < grid.size && y >= 0 && y < grid.size) {
+        [i32] ring{max(abs(dx), abs(dy))}
+        qr_fix(grid, x, y, ring != 2 && ring != 4)
+      }
+    }
+  }
+}
+
+// The format information of level M and `mask`: five bits and ten of BCH code, masked with 101010000010010.
+[i32 effects(none)]
+qr_format_bits([i32] mask) {
+  [i32] data{mask}
+  [i32 mut] rest{data}
+  for([i32 mut] n{0}; n < 10; ++n) {
+    rest = (rest << 1) ^ ((rest >> 9) * 1335)
+  }
+  return(((data << 10) | rest) ^ 21522)
+}
+
+// Draws the two copies of the format information for `mask`, and the dark module.
+[effects(heap_alloc)]
+qr_format([Reference<QrGrid> mut] grid, [i32] mask) {
+  [i32] bits{qr_format_bits(mask)}
+  [i32] size{grid.size}
+  for([i32 mut] i{0}; i <= 5; ++i) {
+    qr_fix(grid, 8, i, ((bits >> i) & 1) != 0)
+  }
+  qr_fix(grid, 8, 7, ((bits >> 6) & 1) != 0)
+  qr_fix(grid, 8, 8, ((bits >> 7) & 1) != 0)
+  qr_fix(grid, 7, 8, ((bits >> 8) & 1) != 0)
+  for([i32 mut] i{9}; i < 15; ++i) {
+    qr_fix(grid, 14 - i, 8, ((bits >> i) & 1) != 0)
+  }
+  for([i32 mut] i{0}; i < 8; ++i) {
+    qr_fix(grid, size - 1 - i, 8, ((bits >> i) & 1) != 0)
+  }
+  for([i32 mut] i{8}; i < 15; ++i) {
+    qr_fix(grid, 8, size - 15 + i, ((bits >> i) & 1) != 0)
+  }
+  qr_fix(grid, 8, size - 8, true)
+}
+
+// The finder, timing and alignment patterns of `version`, and the format areas reserved (drawn for mask 0).
+[QrGrid effects(heap_alloc)]
+qr_function_patterns([i32] version) {
+  [i32] size{qr_size(version)}
+  [QrGrid mut] grid{qr_grid(size)}
+  for([i32 mut] i{0}; i < size; ++i) {
+    qr_fix(grid, 6, i, qr_mod(i, 2) == 0)
+    qr_fix(grid, i, 6, qr_mod(i, 2) == 0)
+  }
+  qr_finder(grid, 3, 3)
+  qr_finder(grid, size - 4, 3)
+  qr_finder(grid, 3, size - 4)
+  // Versions 2 to 6 have one alignment pattern, centred 7 modules from the bottom right corner.
+  if(version >= 2) {
+    for([i32 mut] dy{-2}; dy <= 2; ++dy) {
+      for([i32 mut] dx{-2}; dx <= 2; ++dx) {
+        qr_fix(grid, size - 7 + dx, size - 7 + dy, max(abs(dx), abs(dy)) != 1)
+      }
+    }
+  }
+  qr_format(grid, 0)
+  return(grid)
+}
+
+// Places the bits of `codewords` in the modules that are not function modules, two columns at a time from the right,
+// upwards and downwards in turn, skipping the vertical timing column.
+[effects(heap_alloc)]
+qr_place([Reference<QrGrid> mut] grid, [vector<i32>] codewords) {
+  [i32] size{grid.size}
+  [i32] total{codewords.count() * 8}
+  [i32 mut] index{0}
+  [i32 mut] right{size - 1}
+  while(right >= 1) {
+    if(right == 6) {
+      right = 5
+    }
+    for([i32 mut] vert{0}; vert < size; ++vert) {
+      for([i32 mut] j{0}; j < 2; ++j) {
+        [i32] x{right - j}
+        [bool] upward{((right + 1) & 2) == 0}
+        [i32] y{if(upward, then() { size - 1 - vert }, else() { vert })}
+        if(grid.fixed[y * size + x] == 0 && index < total) {
+          grid.dark[y * size + x] = (codewords[index >> 3] >> (7 - (index & 7))) & 1
+          index = index + 1
+        }
+      }
+    }
+    right = right - 2
+  }
+}
+
+// Whether `mask` inverts the module at (x, y).
+[bool effects(none)]
+qr_mask_hit([i32] mask, [i32] x, [i32] y) {
+  if(mask == 0) { return(qr_mod(x + y, 2) == 0) }
+  if(mask == 1) { return(qr_mod(y, 2) == 0) }
+  if(mask == 2) { return(qr_mod(x, 3) == 0) }
+  if(mask == 3) { return(qr_mod(x + y, 3) == 0) }
+  if(mask == 4) { return(qr_mod(x / 3 + y / 2, 2) == 0) }
+  if(mask == 5) { return(qr_mod(x * y, 2) + qr_mod(x * y, 3) == 0) }
+  if(mask == 6) { return(qr_mod(qr_mod(x * y, 2) + qr_mod(x * y, 3), 2) == 0) }
+  return(qr_mod(qr_mod(x + y, 2) + qr_mod(x * y, 3), 2) == 0)
+}
+
+// Inverts the data modules that `mask` selects (applying it twice undoes it).
+[effects(heap_alloc)]
+qr_apply_mask([Reference<QrGrid> mut] grid, [i32] mask) {
+  [i32] size{grid.size}
+  for([i32 mut] y{0}; y < size; ++y) {
+    for([i32 mut] x{0}; x < size; ++x) {
+      if(grid.fixed[y * size + x] == 0 && qr_mask_hit(mask, x, y)) {
+        grid.dark[y * size + x] = 1 - grid.dark[y * size + x]
+      }
+    }
+  }
+}
+
+// The module at step `n` of line `line`: a row when `rows`, else a column.
+[i32 effects(none)]
+qr_line_module([QrGrid] grid, [bool] rows, [i32] line, [i32] n) {
+  return(if(rows, then() { grid.dark[line * grid.size + n] }, else() { grid.dark[n * grid.size + line] }))
+}
+
+// The penalty of runs of five or more modules of one colour and of finder-like patterns (1:1:3:1:1 with four light
+// modules on one side) in the rows or the columns.
+[i32 effects(none)]
+qr_line_penalty([QrGrid] grid, [bool] rows) {
+  [i32] size{grid.size}
+  [i32 mut] penalty{0}
+  for([i32 mut] line{0}; line < size; ++line) {
+    [i32 mut] run{1}
+    for([i32 mut] n{1}; n <= size; ++n) {
+      if(n < size && qr_line_module(grid, rows, line, n) == qr_line_module(grid, rows, line, n - 1)) {
+        run = run + 1
+      } else {
+        if(run >= 5) {
+          penalty = penalty + run - 2
+        }
+        run = 1
+      }
+    }
+    for([i32 mut] n{0}; n + 11 <= size; ++n) {
+      [i32 mut] bits{0}
+      for([i32 mut] k{0}; k < 11; ++k) {
+        bits = bits * 2 + qr_line_module(grid, rows, line, n + k)
+      }
+      // 10111010000 and 00001011101.
+      if(bits == 1488 || bits == 93) {
+        penalty = penalty + 40
+      }
+    }
+  }
+  return(penalty)
+}
+
+// The penalty score of a masked symbol (ISO/IEC 18004, 7.8.3): runs, 2 by 2 blocks, finder-like patterns and the
+// balance of dark and light.
+[i32 effects(none)]
+qr_penalty([QrGrid] grid) {
+  [i32] size{grid.size}
+  [i32 mut] penalty{qr_line_penalty(grid, true) + qr_line_penalty(grid, false)}
+  [i32 mut] darkCount{0}
+  for([i32 mut] y{0}; y < size; ++y) {
+    for([i32 mut] x{0}; x < size; ++x) {
+      [i32] here{grid.dark[y * size + x]}
+      darkCount = darkCount + here
+      if(x + 1 < size && y + 1 < size && here == grid.dark[y * size + x + 1] && here == grid.dark[(y + 1) * size + x] &&
+         here == grid.dark[(y + 1) * size + x + 1]) {
+        penalty = penalty + 3
+      }
+    }
+  }
+  [i32] percent{darkCount * 100 / (size * size)}
+  return(penalty + 10 * (abs(percent - 50) / 5))
+}
+
+// The QR symbol of `text` at the smallest version that holds it, with the mask of the lowest penalty; a grid of size 0
+// when the text is longer than version 6 holds.
+[QrGrid effects(heap_alloc)]
+qr_encode([StringView] text) {
+  [i32] version{qr_version_for(text.count())}
+  if(version == 0) {
+    return(QrGrid{})
+  }
+  [QrGrid mut] grid{qr_function_patterns(version)}
+  qr_place(grid, qr_sequence(qr_data(text, version), version))
+  [i32 mut] best{0}
+  [i32 mut] bestPenalty{-1}
+  for([i32 mut] mask{0}; mask < 8; ++mask) {
+    qr_apply_mask(grid, mask)
+    qr_format(grid, mask)
+    [i32] penalty{qr_penalty(grid)}
+    if(bestPenalty < 0 || penalty < bestPenalty) {
+      best = mask
+      bestPenalty = penalty
+    }
+    qr_apply_mask(grid, mask)
+  }
+  qr_apply_mask(grid, best)
+  qr_format(grid, best)
+  return(grid)
+}
+
+// Appends `value` in decimal.
+[effects(heap_alloc)]
+qr_number([Reference<String> mut] out, [i32] value) {
+  out.appendI64(convert<i64>(value))
+}
+
+// The QR code of `text` as an inline SVG of black squares on white with the four-module quiet zone, drawn at four
+// pixels a module; empty when the text is too long for version 6.
+[String effects(heap_alloc)]
+qr_svg([StringView] text, [StringView] label) {
+  [QrGrid] grid{qr_encode(text)}
+  [String mut] out{String{}}
+  if(grid.size == 0) {
+    return(out)
+  }
+  [i32] width{grid.size + 8}
+  out.append("<svg class=\"qr\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ")
+  qr_number(out, width)
+  out.append(" ")
+  qr_number(out, width)
+  out.append("\" width=\"")
+  qr_number(out, width * 4)
+  out.append("\" height=\"")
+  qr_number(out, width * 4)
+  out.append("\" shape-rendering=\"crispEdges\" role=\"img\" aria-label=\"")
+  out.appendBytes(label.data, label.count())
+  out.append("\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><path fill=\"#000\" d=\"")
+  for([i32 mut] y{0}; y < grid.size; ++y) {
+    for([i32 mut] x{0}; x < grid.size; ++x) {
+      if(grid.dark[y * grid.size + x] != 0) {
+        out.append("M")
+        qr_number(out, x + 4)
+        out.append(" ")
+        qr_number(out, y + 4)
+        out.append("h1v1h-1z")
+      }
+    }
+  }
+  out.append("\"/></svg>")
+  return(out)
+}
