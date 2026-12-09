@@ -1391,8 +1391,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the `FileWriter` record and the effects of its callers.
   - repro: `rg -n "Channel<WriteRecord>" stdlib/std/http/writes.prime`.
 
-- [ ] TODO-7157: The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals
+- [~] TODO-7157: The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-ae1fa4ddd0cb011a2), 2026-12-09
   - status: ready
   - created_at: 2026-12-09
   - phase: Numeric literals (found by lang-b, 2026-12-09, removing the HSK 1 tutor suffixes)
