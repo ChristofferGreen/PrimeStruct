@@ -620,9 +620,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [ ] TODO-7076: StepByStep saves learners through a `FileWriter`
+- [~] TODO-7076: StepByStep saves learners through a `FileWriter`
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a29459f94d27e0b11), 2026-12-09
   - created_at: 2026-12-08
   - phase: /std/http (split from TODO-6982)
   - parallel_track: stepbystep-saves
