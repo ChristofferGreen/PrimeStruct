@@ -287,7 +287,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the outline key; no lens, no `[pure]` transform.
 
-- [ ] TODO-7125: The purity lens colors boxes and names the definition responsible
+- [~] TODO-7125: The purity lens colors boxes and names the definition responsible
+  - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7124
