@@ -905,9 +905,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - notes: measured 2026-12-08 (lang-a, release primec on origin/master of that evening, 11-core machine): `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 120,150,837 bytes and 5,169,480 lines in 165 s (user 119 s), 1,817 functions; the largest are 250,770, 200,310 and 150,693 lines, the first with a 52,746-slot `frame`. Line shapes: `sN = frame[N]` 1,451,885; `frame[N] = sN` 926,325; constant loads 761,063; adds 551,355; `sN = sN` 281,915; resolved stores 281,472 and loads 228,569; labels 188,878. A field copy of a struct is 8 emitted lines (about 350 bytes): address of the target field, address of the source field, a resolved load and a resolved store. Folding the stack temporaries into expressions in the optcpp emitter would cut lines about 8x but bytes only about 3x, so the factor of five needs out-of-line copy/destroy helpers per struct type in the lowerer (or an inlining budget); lang-a released the leaf for that larger change.
   - notes: 2026-12-09 (lang-a): split. TODO-7095 (done) makes the copy and destroy helpers of a struct real calls on the address ABI: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` went from 120,150,837 bytes and 5,169,480 lines to 70,502,423 bytes and 2,964,781 lines (user 59 s); the inline report puts `String.Destroy` at 95,404 added instructions instead of 1,114,304 and `String.Copy` at 63,609 instead of 899,613. Left: TODO-7096 (a `Reference<T>` result, 445,745 instructions from `Sessions.openAt`) and TODO-7097 (one C++ statement per stack operation in the optcpp emitter). The optexe time is not measured yet.
 
-- [ ] TODO-7096: A function whose result is a `Reference<T>` is expanded at every call site
+- [~] TODO-7096: A function whose result is a `Reference<T>` is expanded at every call site
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-adc9921d99a4af938), 2026-12-09
   - created_at: 2026-12-09
   - phase: emit size (split from TODO-6427)
   - parallel_track: emit-size
