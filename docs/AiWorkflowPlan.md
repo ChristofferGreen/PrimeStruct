@@ -389,14 +389,15 @@ Each is one or more TODO leaves when scheduled.
 4. **Open Folder and development mode** (4.1) and **box view v1** (4, 4.2): hierarchy, box faces with effect badges, the
    header report, click to source.
 5. **Canonical hashes** in the outline, the **structure lens** (5.7) and **project metadata** with the Reviewed
-   mark (4.3).
-6. **Purity lens** (5.1), then `[pure]`.
-7. **Change lens** (5.5).
-8. **Lowered view** (section 7), definition-filtered dump first.
-9. **Raise lint** and **level lens** (section 8, 5.4).
-10. **`[test]` and the coverage lens** (5.2).
-11. **`ensure(...)` and the trust lens** (5.3) up to Contracted; review queue (5.6).
-12. **Formatter** (section 8).
+   mark (4.3): TODO-7120 (hashes), TODO-7121 (lens selector and structure lens), TODO-7122 (metadata file),
+   TODO-7123 (Reviewed mark in the editor, stale summaries).
+6. **Purity lens** (5.1), then `[pure]`: TODO-7124, TODO-7125, TODO-7126.
+7. **Change lens** (5.5): TODO-7127 (change classes), TODO-7128 (lens against the last commit).
+8. **Lowered view** (section 7), definition-filtered dump first: TODO-7129, TODO-7130.
+9. **Raise lint** and **level lens** (section 8, 5.4): TODO-7131, TODO-7132, TODO-7133.
+10. **`[test]` and the coverage lens** (5.2): TODO-7134, TODO-7135, TODO-7136.
+11. **`ensure(...)` and the trust lens** (5.3) up to Contracted; review queue (5.6): TODO-7137, TODO-7138, TODO-7139.
+12. **Formatter** (section 8): TODO-7140, TODO-7141.
 13. Later: run-time lenses (5.8), property testing, static proof, call-edge drawing, instructing the AI from a box.
 
 Slices 1 to 4 give a usable first result: a box view of a project with "touches the network" badges.

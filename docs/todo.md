@@ -184,16 +184,40 @@ of sync with them.
 | TODO-7113 | Closures passed to `locked` on a `Mutex` field are mistaken for each other | ready | sync-templates |
 | TODO-7114 | A struct in a namespace cannot have a `Mutex` field | ready | sync-templates |
 | TODO-7115 | A plain literal beside an `i64` or `f64` operand does not take its type | ready | numeric-literals |
+| TODO-7120 | The outline carries canonical-form hashes | ready | dev-ide-5 |
+| TODO-7121 | The box view has a lens selector and the structure lens | blocked | dev-ide-5 |
+| TODO-7122 | Project metadata is read and written as sorted JSON | blocked | dev-ide-5 |
+| TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | blocked | dev-ide-5 |
+| TODO-7124 | The outline carries a purity level per definition | blocked | dev-ide-6 |
+| TODO-7125 | The purity lens colors boxes and names the definition responsible | blocked | dev-ide-6 |
+| TODO-7126 | `[pure]` asserts the first purity level and the compiler checks it | blocked | dev-ide-6 |
+| TODO-7127 | Outlines are compared into change classes | blocked | dev-ide-7 |
+| TODO-7128 | The change lens compares against a base outline | blocked | dev-ide-7 |
+| TODO-7129 | `--dump-stage` can be limited to one definition path | blocked | dev-ide-8 |
+| TODO-7130 | The editor shows the lowered form of the leaf under the cursor | blocked | dev-ide-8 |
+| TODO-7131 | The raise lint reports literal suffixes and canonical operator calls with a safe fix | blocked | dev-ide-9 |
+| TODO-7132 | The raise lint covers indexing, control flow, call spelling, binding types and template arguments | blocked | dev-ide-9 |
+| TODO-7133 | The outline counts raisable constructs and the level lens colors boxes by them | blocked | dev-ide-9 |
+| TODO-7134 | `[test]` marks a definition as a test and `primec --test` runs the tests on the VM | blocked | dev-ide-10 |
+| TODO-7135 | A test run counts instruction hits per definition | blocked | dev-ide-10 |
+| TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | blocked | dev-ide-10 |
+| TODO-7137 | `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time | blocked | dev-ide-11 |
+| TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
+| TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
+| TODO-7140 | A formatter writes one canonical surface spelling | blocked | dev-ide-12 |
+| TODO-7141 | The formatter reports through diagnostics and the editor can format a document | blocked | dev-ide-12 |
 
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
+- TODO-7120 (dev-ide-5): The outline carries canonical-form hashes
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
+3. TODO-7120
 
 ### Priority Lanes
 
@@ -216,6 +240,7 @@ of sync with them.
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
+- IDE slices 5 to 12 of docs/AiWorkflowPlan.md, section 9 (filed 2026-12-09; each leaf is `blocked` on its predecessor, in slice order): slice 5 TODO-7120 (canonical hashes, in Ready Now), TODO-7121 (lens selector and structure lens), TODO-7122 (project metadata), TODO-7123 (Reviewed mark, stale summaries); slice 6 TODO-7124 (purity in the outline), TODO-7125 (purity lens), TODO-7126 (`[pure]`); slice 7 TODO-7127 (change classes), TODO-7128 (change lens); slice 8 TODO-7129 (`--dump-definition`), TODO-7130 (lowered pane); slice 9 TODO-7131 and TODO-7132 (raise lint), TODO-7133 (level lens, fix all); slice 10 TODO-7134 (`[test]`), TODO-7135 (coverage counts), TODO-7136 (coverage lens); slice 11 TODO-7137 (`ensure`), TODO-7138 (trust lens), TODO-7139 (review queue); slice 12 TODO-7140 (formatter), TODO-7141 (format diagnostics, editor action). Slice 13 has no leaves. Decisions needed: TODO-7123 (who computes `stale`), TODO-7126 (namespace transforms), TODO-7128 (the base besides the last commit), TODO-7137 (a contract change is breaking), TODO-7140 (comments)
 - HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
 
 ### Execution Queue
@@ -231,6 +256,333 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
+
+- [ ] TODO-7120: The outline carries canonical-form hashes
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
+  - parallel_track: dev-ide-5
+  - scope: Section 3 lists a canonical-form hash per definition and section 4.3 defines what it covers: the definition's own signature and body, not its callees or template instances, with the hash scheme named so a compiler upgrade does not silently clear every review. Add to `src/pipeline/ProgramOutline.cpp` (`include/primec/pipeline/ProgramOutline.h`; `ProgramOutlineVersion` stays 1, a key added at the end of an object) a `hash` object per definition: `{"scheme": "<name>", "signature": "<hex>", "body": "<hex>", "whole": "<hex>"}`, computed from the canonical AST text of `src/ast/AstPrinter.cpp` after semantic validation, so `0i32` and `0` and `a + b` and `plus(a, b)` give one hash and a one-character edit that flips an inferred type gives another. Separate signature and body hashes (effects and contracts count as signature) are what the change lens of slice 7 needs. A namespace has no hash of its own. The output stays a function of the program alone. Document the key and the scheme in docs/spec/integration-and-tooling.md (Program Outline).
+  - acceptance:
+    - golden outlines under tests/ (the existing outline fixtures) gain `hash` and stay byte-identical across runs and across `--benchmark-semantic-definition-validation-workers`
+    - a respelling of one program (suffixed and plain literal, operator and canonical call, method and free call) gives equal `whole` hashes; changing a body, a signature, an effect or an inferred type each changes the matching hash and leaves the others where they should be
+    - a template instance reports its template's hash
+    - docs/spec/integration-and-tooling.md names the scheme string and what the hash does not cover
+    - full release gate green
+  - stop_rule: the hash key and its scheme; no lens, no metadata file, no editor change.
+
+- [ ] TODO-7121: The box view has a lens selector and the structure lens
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7120
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
+  - parallel_track: dev-ide-5
+  - scope: Section 5: one lens is active at a time and every color has a tooltip naming the definition responsible. Add a `lens` argument to `describe` in `stdlib/std/outline/outline.prime` (default `effects`, today's colors, so the snapshots under `tests/fixtures/display/*.display.json` do not change) and the structure lens of section 5.7 computed from the outline alone: dead code (not reachable from `entry` or from any public definition, through `callees`), duplicates (equal `hash.body` and `hash.signature` from TODO-7120) and size (box area follows code size from the span in `source`). The description gets a color token per state and a `tooltip` key naming the responsible definition (add both to the vocabulary in docs/spec/stdlib-reference.md, Outline display description). In the editor (`examples/apps/text_editor/main.prime`, development mode) add a lens choice in the development area that redraws with the chosen lens; name the UI ABI call it needs in the leaf if one is missing. A namespace takes the worst state of its children (section 3). UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
+  - note: the size measure (instructions or source lines) is a choice the leaf makes and records in docs/spec/stdlib-reference.md; it is not a section 10 decision.
+  - acceptance:
+    - new display snapshots per lens in tests/fixtures/display/ (dead code, duplicate, size) over a fixture outline with hashes
+    - headless editor test: choosing a lens redraws once and a new outline keeps the chosen lens
+    - a tooltip names the definition that makes a namespace dead or duplicated
+    - the look of the lenses in a real window is checked by a person (hand check in docs/todo_log.md)
+    - a launch that never opens a project loads nothing new (startup numbers in docs/todo_log.md unchanged)
+    - full release gate green
+  - stop_rule: the lens selector and the structure lens; no other lens, no metadata.
+
+- [ ] TODO-7122: Project metadata is read and written as sorted JSON
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7120
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
+  - parallel_track: dev-ide-5
+  - scope: Section 4.3: `ProjectRoot/.ps/metadata.json` holds, per definition path, the Reviewed mark (canonical-form hash, hash scheme and date) and the summary stamp (the hash when the summary text last changed). Add to `stdlib/std/outline/` (stdlib-owned PrimeStruct code, not C++; the folder ABI of TODO-6334 and `/std/file` do the file work, `/std/json` the JSON) a `Metadata` value with `load(folder)`, `save(folder, metadata)`, `mark_reviewed(path, hash, date)`, `is_reviewed(path, hash)` and `stamp_summary(path, summary, hash)`. The file has a `formatVersion`, sorted keys and one entry per line so it merges and diffs; a missing file is an empty value; an unknown version is a named error and nothing is overwritten. A mark whose hash differs from the definition's current hash does not count as reviewed (a real change clears it, a respelling does not); a mark whose scheme differs reports `scheme changed` instead of clearing silently. Specify the file in docs/spec/stdlib-reference.md and docs/spec/integration-and-tooling.md.
+  - acceptance:
+    - tests on the VM with fixture folders: a round trip is byte-identical, keys are sorted, a respelled definition stays reviewed, an edited one is not, a different scheme reports `scheme changed`, an unknown `formatVersion` is an error that leaves the file alone
+    - two metadata files that differ in separate paths merge with plain text merge (shown by the sorted layout in a fixture)
+    - nothing imports the module at launch
+    - full release gate green
+  - stop_rule: the metadata module and its spec; no editor change, no outline key.
+
+- [ ] TODO-7123: A person marks a definition Reviewed in the box view and stale summaries are listed
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7122
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
+  - parallel_track: dev-ide-5
+  - scope: Connect the hashes of TODO-7120 and the metadata of TODO-7122 in the editor (`examples/apps/text_editor/main.prime`, development mode of TODO-6335). The header report of an entered box (and a leaf's zoom) gets a `Mark reviewed` action that stores the current `hash.whole` and the date in `.ps/metadata.json`; the box face shows a Reviewed mark or `changed since review` from the stored hash against the rebuilt outline (the rebuild of TODO-6382 triggers it). On every outline rebuild the editor records the summary stamp of each definition whose summary text changed, and lists stale and missing summaries (section 6.2) so a periodic AI pass rewrites only those; the box face draws a stale summary differently from a fresh one (a summary is a claim). The metadata file is written only when a person acts or a stamp changes, never at launch. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
+  - decision_needed: who computes `stale` (the plan, section 4.3, says the stamp is recorded when the outline is rebuilt but not whether the compiler or the editor compares it). This leaf assumes the editor compares the stamp with the outline's hash; the owner may prefer the compiler to read `.ps/metadata.json` and put `stale` in the outline.
+  - acceptance:
+    - headless editor tests over a fixture project: mark reviewed writes the file, an edit of the body clears the mark on the next outline, a respelling does not, a changed summary text with an unchanged hash is stale, an unchanged project writes nothing
+    - stale and missing summaries are listed deterministically
+    - how the mark and the stale summary look in a real window is checked by a person
+    - full release gate green
+  - stop_rule: the Reviewed mark and the stale summary flag; no review queue (slice 11).
+
+- [ ] TODO-7124: The outline carries a purity level per definition
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7123
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 6)
+  - parallel_track: dev-ide-6
+  - scope: Section 5.1: the level comes from what the body uses, closed over the call graph (`Program::inferredEffects` already closes the effects; the mutation facts are in the semantic product). Add a `purity` key to each definition in `src/pipeline/ProgramOutline.cpp`: `pure` (no effects, no mutable borrows, no writes through reference parameters), `allocates` (`heap_alloc` only), `mutates_arguments`, `mutates_global` (`global_write`) or `touches_world` (file, network, task, GPU), with `purity_cause`: the path of the definition responsible for the level (itself, or the callee that lowered it). A namespace takes the worst level of its children with the cause of that child (section 3). Call-graph cycles take the worst member's level. A definition without `[effects]` is judged by what its body uses, not by the default set (the point of the lens). Document the levels in docs/spec/integration-and-tooling.md.
+  - acceptance:
+    - outline goldens with a definition of every level; a function that only calls a pure function is pure; a recursive pure function is pure; an unannotated function that prints is not pure
+    - a mutable borrow written through gives `mutates_arguments`; a `global_write` callee gives its caller `mutates_global` and is named in `purity_cause`
+    - output stays deterministic across definition workers
+    - full release gate green
+  - stop_rule: the outline key; no lens, no `[pure]` transform.
+
+- [ ] TODO-7125: The purity lens colors boxes and names the definition responsible
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7124
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 6)
+  - parallel_track: dev-ide-6
+  - scope: Add the purity lens to `describe` in `stdlib/std/outline/outline.prime` on the lens selector of TODO-7121: one color token per level, a tooltip with `purity_cause`, and the level with its responsible definition in the header report of an entered box. Add the tokens to docs/spec/stdlib-reference.md, Outline display description. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
+  - acceptance:
+    - display snapshots in tests/fixtures/display/ for the purity lens, with a red namespace whose tooltip leads to the one function that makes it red
+    - headless editor test: choosing the lens redraws and the header report shows the level
+    - colors in a real window are checked by a person
+    - full release gate green
+  - stop_rule: the purity lens; no `[pure]`.
+
+- [ ] TODO-7126: `[pure]` asserts the first purity level and the compiler checks it
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7124
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 6)
+  - parallel_track: dev-ide-6
+  - scope: Sections 5.1 and 6.3: a `[pure]` transform on a definition asserts level `pure`; semantics rejects a body that writes through a reference parameter, allocates, has an effect or calls a definition that is not pure. The level of TODO-7124 is the checker's oracle, so the lens and the transform cannot disagree: share the computation, do not copy it. Add `pure` to the checked transforms in docs/spec/transforms.md and docs/spec/language-core.md (Effects), register the pass in `semanticValidationPassManifest()` (`include/primec/semantics/SemanticValidationPlan.h`) with typed pass-id runner coverage, publish it in the semantic product and the outline (`pure: true`), and make the diagnostic name the first offending call or statement. `[pure]` with `[effects(...)]` other than `none` is an error. `[pure]` is accepted on functions and methods; on a `[namespace]` it is refused with a named diagnostic until the decision below is made.
+  - decision_needed: docs/AiWorkflowPlan.md section 10, "What other transforms mean on a namespace" and "Namespace rules": whether `[pure]` (and `[effects(...)]`) on a namespace is an upper bound for its members.
+  - acceptance:
+    - positive and negative semantics tests: a pure function compiles; one that prints, allocates, writes a reference or calls an impure function is rejected with the offender named; `[pure]` plus `effects(io_out)` is an error
+    - a parser/IR test: `[pure]` lowers to the same IR as the plain definition
+    - the manifest runner coverage test lists the new pass
+    - full release gate green
+  - stop_rule: the transform and its check; no namespace-wide `[pure]`.
+
+- [ ] TODO-7127: Outlines are compared into change classes
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7126
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 7)
+  - parallel_track: dev-ide-7
+  - scope: Section 5.5: add to `stdlib/std/outline/` a comparison `changes(base, current)` over two outlines that classifies each definition, loudest to quietest: `contract_changed` (contracts are part of the signature; the class is only produced once TODO-7137 exists, and a fixture says so until then), `effects_changed` (declared or inferred effects), `signature_changed` (`hash.signature`), `body_changed` (`hash.body`), `reinstantiated` (a template instance whose template or argument types changed elsewhere), plus `added`, `removed` and `unchanged`. A respelling is `unchanged` by the hashes of TODO-7120. A namespace takes the loudest class of its children with the child named. Specify the result in docs/spec/stdlib-reference.md. This leaf does not run git and does not touch the editor.
+  - acceptance:
+    - VM tests over fixture outline pairs: a respelling gives `unchanged`; flipping an inferred type gives the class the hashes say; an effect added to a callee gives `effects_changed` for the callee and nothing louder than `reinstantiated` or `unchanged` for callers that did not change; added and removed definitions are listed
+    - a namespace reports its loudest child
+    - full release gate green
+  - stop_rule: the comparison function and its spec; no base source, no lens.
+
+- [ ] TODO-7128: The change lens compares against a base outline
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7127
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 7)
+  - parallel_track: dev-ide-7
+  - scope: Add the change lens to `describe` (the lens selector of TODO-7121, one color per change class of TODO-7127, tooltip naming the definition) and make the editor obtain a base outline. The base is the last commit by default (section 5.5): the editor writes the committed tree of the project into the project's own `.ps/` scratch area (never outside the project) with `git` run through the process call of TODO-6382, then runs `primec --emit=outline` on it, or reads an outline cached there by commit hash; all of it through the background process, never at launch. A project that is not a git repository has no base and the lens says so. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
+  - decision_needed: what the base is besides the last commit. Section 1 says "since the last AI turn or commit" but section 5.5 defines only the commit default; a snapshot per AI turn needs the owner to say what marks a turn. This leaf builds the commit base only.
+  - acceptance:
+    - headless editor tests with scripted process answers: the lens needs one base run per commit; a failing base run shows `no base` and keeps the other lenses; a project outside git shows `no base`
+    - display snapshots of the change lens with one respelled and one edited definition
+    - the lens on a real git project in a real window is checked by a person
+    - full release gate green
+  - stop_rule: the change lens against the last commit; no history picker.
+
+- [ ] TODO-7129: `--dump-stage` can be limited to one definition path
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7128
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8)
+  - parallel_track: dev-ide-8
+  - scope: Section 7: add `--dump-definition <path>` (check the name against the conventions in `src/pipeline/CliUsage.cpp`) that restricts `--dump-stage ast-semantic` and `ir-lowered` to the definition at that path (for IR, the function it lowers to); other stages refuse the flag with a named diagnostic until they are filtered. For a template, `--dump-instance <n>` selects one of the instances the outline lists (`instances`); without it the first instance is dumped and named. An unknown path is a diagnostic and exit code 2. Document it in docs/spec/integration-and-tooling.md and the usage text. Dump comparisons in tests wrap both sides in `primec::testing::stripDumpTimings`. The leaf uses no code of TODO-7128; it is blocked on it only to keep slice order and may be moved up by the owner.
+  - acceptance:
+    - tests: a one-definition dump of a three-definition fixture holds that definition and no other; a template instance is selectable; an unknown path is exit code 2 with the path named; other stages refuse the flag
+    - help text lists the flag
+    - full release gate green
+  - stop_rule: the filter for `ast-semantic` and `ir-lowered`; no editor pane.
+
+- [ ] TODO-7130: The editor shows the lowered form of the leaf under the cursor
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7129
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8)
+  - parallel_track: dev-ide-8
+  - scope: Zoom on a leaf (section 4) gains the lowered form: a side pane or toggle in the development area shows `primec --dump-stage ir-lowered --dump-definition <path>` of the definition under the cursor or the selected leaf, produced through the process call of TODO-6382 off the event loop, replaced when the cursor moves to another definition and kept when a run fails. For a template a chooser lists the instances (`instances` in the outline). Inline inferred types are not in this leaf: they need per-expression spans (docs/spec/integration-and-tooling.md, source-map phase). UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
+  - acceptance:
+    - headless editor tests with scripted process answers: the pane asks for the definition at the cursor; a move to another definition replaces it; a failing run keeps the last text; a template shows an instance chooser
+    - a launch without a project makes no process call
+    - the pane in a real window is checked by a person
+    - full release gate green
+  - stop_rule: the lowered pane; no inferred-types view.
+
+- [ ] TODO-7131: The raise lint reports literal suffixes and canonical operator calls with a safe fix
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7130
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
+  - parallel_track: dev-ide-9
+  - scope: Section 8: a construct is unnecessarily low-level when its surface spelling lowers to the identical canonical form. Add a lint pass (its own `.h/.cpp` unit, one small named rule per construct, run by one short function; see the file-size rule in AGENTS.md) that rewrites each candidate in the AST, canonicalizes both and compares through the hashes of TODO-7120, so every finding has an automatic fix by construction. First rules: `0i32`-style literal suffixes where the plain literal infers the same type, and canonical operator calls (`plus(a, b)` and the rest of the operator table in docs/CodeExamples.md) where the operator form lowers identically. Findings are warnings with a code, position and replacement text, delivered through `--emit-diagnostics`; `--lint=raise` switches them on (never on by default). Exemptions: explicit types on public signatures and fields (section 6.4) and files classed as bridge or substrate code in docs/CodeExamples.md, read from a checked list.
+  - acceptance:
+    - tests: each rule has a positive finding with the replacement and a negative case where the rewrite would change the lowering (a suffix that picks a different type is not reported); a bridge or substrate file is exempt; findings are sorted and deterministic
+    - `--emit-diagnostics` JSON shows the code, position and replacement
+    - stdlib and examples are not rewritten by this leaf
+    - full release gate green
+  - stop_rule: two rules and the delivery; no further rules, no fix-all, no lens.
+
+- [ ] TODO-7132: The raise lint covers indexing, control flow, call spelling, binding types and template arguments
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7131
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
+  - parallel_track: dev-ide-9
+  - scope: Add the remaining rules of section 8 to the pass of TODO-7131, one named rule each: `at(values, i)` for `values[i]`, the canonical `if(...)` call and loop spellings for their sugar, method versus free call, a binding type that inference gives anyway, and template arguments that are inferred anyway. Each rule keeps the lower-both-and-compare guarantee and its negative case. A rule that cannot meet it without per-expression spans is left out and gets its own TODO leaf with a repro.
+  - acceptance:
+    - a positive and a negative test per rule; the exemptions of TODO-7131 hold
+    - every replacement lowers to the canonical form of the original; a run over the `examples/` corpus checks it and records counts in docs/todo_log.md
+    - full release gate green
+  - stop_rule: the rules; no fix-all and no lens.
+
+- [ ] TODO-7133: The outline counts raisable constructs and the level lens colors boxes by them
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7132
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
+  - parallel_track: dev-ide-9
+  - scope: Section 5.4: add `raisable` (count of raise-lint findings) and `low_level` (explicit canonical calls, `Pointer`, `unsafe` and hand-written template arguments that the lint does not call raisable but that deserve careful reading) to each outline definition, a namespace summing its children (section 3). The level lens on the selector of TODO-7121 colors by them with a tooltip naming the definition responsible. A `Fix all` action in the header report of an entered box applies the lint's replacements to that box's files through the editor's own edit path (undo works; a file with unsaved edits is refused), then the outline rebuilds. The lint runs only when the lens is chosen or `--lint=raise` is given, so a normal outline costs nothing more. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
+  - acceptance:
+    - outline and display snapshots with the counts; headless test: Fix all rewrites a fixture file as one undo step, refuses a tab with unsaved edits, and the next outline reports zero
+    - the lens and Fix all in a real window are checked by a person
+    - full release gate green
+  - stop_rule: the counts, the lens and the fix-all action; no formatter.
+
+- [ ] TODO-7134: `[test]` marks a definition as a test and `primec --test` runs the tests on the VM
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7133
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)
+  - parallel_track: dev-ide-10
+  - scope: Sections 5.2 and 6.3: a `[test]` transform on a parameterless definition marks it as a test (checked transform, docs/spec/transforms.md; published in the semantic product and as `test: true` in the outline). `primec --test <program.prime>` compiles the program, runs every test of the program's own definitions (not the stdlib's) in sorted path order on the VM's deterministic scheduler, reports `pass` or `fail` with the fault text or the failed `require`, and exits non-zero on a failure. A test lowers to nothing in a normal compile or run. Assertion is the existing `require(...)` and faults; no new assertion library. Register the pass in `semanticValidationPassManifest()` with runner coverage if one is added.
+  - acceptance:
+    - tests: a passing test, a failing `require`, a fault, a test with parameters is a diagnostic, a program without tests says so and exits 0, tests are absent from a normal compile's IR, the stdlib's own `[test]` definitions are not run
+    - output order and text are deterministic
+    - full release gate green
+  - stop_rule: the transform and `--test`; no coverage, no outline numbers.
+
+- [ ] TODO-7135: A test run counts instruction hits per definition
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7134
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)
+  - parallel_track: dev-ide-10
+  - scope: Section 5.2: measure instruction hit counts from the VM's per-instruction debug hooks (`VmDebugSession`) while `primec --test` runs, mapped to definitions through the source map, with no instrumentation pass and no cost for a run that does not ask. `primec --test --emit-coverage <file>` writes one deterministic JSON document with a `coverageVersion`: per definition the instructions reached and total, and the tests that reach it (a list, because a test can execute code without asserting anything about it). Specify it in docs/spec/integration-and-tooling.md. Measure the plain step's cost with the hook uninstalled and record it in docs/todo_log.md (it must not slow down; compare the per-step numbers of TODO-6338).
+  - acceptance:
+    - tests: a fixture with two tests that reach different definitions lists them; an unreached definition reports 0; the JSON is byte-identical across runs; a run without `--emit-coverage` installs no hook
+    - the numbers of the plain step before and after are in docs/todo_log.md
+    - full release gate green
+  - stop_rule: the coverage document; no outline merge, no lens.
+
+- [ ] TODO-7136: The outline merges coverage and the coverage lens shows the tests that reach a box
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7135
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)
+  - parallel_track: dev-ide-10
+  - scope: Section 3 lists tests that reach a definition and instruction coverage as an optional input: `primec --emit=outline --coverage <file>` adds `coverage` (`{"reached": n, "total": n, "tests": [paths]}`) per definition, a namespace summing (section 3). Add the coverage lens to `describe` on the lens selector of TODO-7121 (color by share reached, tooltip naming the definition and its tests). The editor runs `primec --test --emit-coverage` through the process call of TODO-6382 on a `Run tests` action only, never at launch or on open. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
+  - acceptance:
+    - outline goldens with and without `--coverage`; display snapshot of the lens; headless editor test with scripted process answers: Run tests starts one run, a failing run keeps the old coverage and shows the failure
+    - the lens in a real window is checked by a person
+    - full release gate green
+  - stop_rule: the coverage merge and the lens; no trust ladder.
+
+- [ ] TODO-7137: `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7134
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 11)
+  - parallel_track: dev-ide-11
+  - scope: Sections 5.3 and 6.3. `require<...>` and `require(...)` are the recorded precondition forms (docs/spec/type-resolution-graph.md); add `ensure(condition)` as a postcondition of the enclosing definition that may name the result (settle the spelling of the result binding against docs/spec/language-core.md and docs/CodeExamples.md before coding, and document it). A failed `ensure` is a runtime fault naming the definition and the condition text, on the VM and the optimized C++ emitters; a backend without support refuses it with a named diagnostic (docs/spec/backend-parity). Contracts are part of a definition's public signature, so they enter the signature hash of TODO-7120 and a contract change is `contract_changed` for TODO-7127. The outline gains `contracts` (`[{"kind": "require"|"ensure", "text": "..."}]`) and the box face shows them.
+  - decision_needed: docs/AiWorkflowPlan.md section 10, "Whether a contract change is a breaking change for callers". This leaf puts contracts in the signature hash as the least surprising default; if the owner decides otherwise only the hash input changes.
+  - acceptance:
+    - parser, semantics and VM tests: a passing `ensure`, a failing one with the fault text, `ensure` naming the result, `ensure` outside a definition is a diagnostic
+    - outline golden with `contracts`; a contract change changes `hash.signature`
+    - the backend-parity note lists the refusals
+    - full release gate green
+  - stop_rule: `ensure`, the fault and the outline key; no trust lens, no static proof.
+
+- [ ] TODO-7138: The trust lens colors boxes up to Contracted
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7137
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 11)
+  - parallel_track: dev-ide-11
+  - scope: Section 5.3: the outline gains `trust` per definition, the machine level: `none` (it compiles), `tested` (the coverage of TODO-7136 lists at least one test) or `contracted` (has `require` or `ensure`, checked at run time), with `reviewed` as a separate flag (the stored mark of TODO-7122 matches the current hash), because Reviewed is tracked next to the machine evidence, not instead of it: a box can be both tested and unreviewed. A namespace takes the lowest level (section 3). The trust lens on the selector of TODO-7121 colors by the machine level with a Reviewed mark and a tooltip naming the definition that lowers the namespace. `property_tested` and `proved` are not produced here. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
+  - acceptance:
+    - outline goldens for each level and for tested-but-unreviewed; display snapshots; headless editor test
+    - the lens in a real window is checked by a person
+    - full release gate green
+  - stop_rule: the ladder up to Contracted and its lens; no property testing, no proof.
+
+- [ ] TODO-7139: The review queue lists impure, unreviewed boxes with trust None or Tested
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7138
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 11)
+  - parallel_track: dev-ide-11
+  - scope: Section 5.6: a combined filter, not a color: boxes that are not `pure` (TODO-7124), not reviewed (TODO-7122) and have machine trust `none` or `tested` (TODO-7138). `/std/outline` computes the list from the outline (sorted by path, each entry with the reasons it is listed) and the editor shows it as a list in the development area whose click enters the box. Marking a definition reviewed (TODO-7123) removes it on the next outline. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
+  - acceptance:
+    - VM test over fixture outlines for the filter; headless editor test: the list shows the entries, a click enters the box, Mark reviewed removes the entry
+    - the list in a real window is checked by a person
+    - full release gate green
+  - stop_rule: the queue; no instructing the AI from a box (slice 13).
+
+- [ ] TODO-7140: A formatter writes one canonical surface spelling
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7139
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 12)
+  - parallel_track: dev-ide-12
+  - scope: Section 8: one canonical surface spelling (transform placement, method or free call, spacing, the readable surface form of docs/CodeExamples.md) so diffs and reading are uniform whoever wrote the code. Settle the rules in docs/CodeExamples.md first (the style authority), then add `primec --format <file>` (prints) and `--format --write`, built on the parser and a source printer. The lexer drops comments today (section 2): see decision_needed. Formatting is idempotent and preserves the canonical hash of TODO-7120 (a test asserts both). Files classed as bridge or substrate code are formatted only when named. It reuses the rules of the raise lint (TODO-7131, TODO-7132) where the spellings overlap.
+  - decision_needed: comments. The lexer drops them and section 6.2 chose `[summary]` over comments, so the owner decides whether the formatter refuses a file that has comments or the lexer retains them for the formatter. Until then the first version refuses such files with a named diagnostic.
+  - acceptance:
+    - tests: idempotence over the surface-code files of examples/ that docs/CodeExamples.md names, hash preservation, `--format` of invalid source is a diagnostic, a file with comments is handled as the decision below says
+    - docs/CodeExamples.md lists the spelling rules
+    - full release gate green
+  - stop_rule: the printer, the flags and the rules; no editor integration, no format on save.
+
+- [ ] TODO-7141: The formatter reports through diagnostics and the editor can format a document
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7140
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 12)
+  - parallel_track: dev-ide-12
+  - scope: Make unformatted code a finding: `--lint=format` reports a file that differs from its formatted form through `--emit-diagnostics` (one diagnostic with the replacement text, off by default) so an AI fixes it before a person reviews. In the editor add a `Format document` action in development mode that runs `primec --format` through the process call of TODO-6382 and replaces the text as one undo step; a failing format keeps the text and shows the diagnostic. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
+  - acceptance:
+    - tests: the lint reports a deliberately misformatted fixture once with the replacement; headless editor test: Format document is one undo step, a failed run changes nothing
+    - the action in a real window is checked by a person
+    - full release gate green
+  - stop_rule: diagnostic delivery and one editor action; no format on save.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai
