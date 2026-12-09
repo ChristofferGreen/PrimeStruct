@@ -11,6 +11,7 @@
 #include "InterfaceGenerics.h"
 #include "OutlineLevel.h"
 
+#include "primec/pipeline/OutlineCoverage.h"
 #include "primec/support/Json.h"
 #include "primec/support/SourceLocationMapper.h"
 
@@ -154,6 +155,9 @@ struct OutlineNode {
   // counts what is beneath it once the outline is aggregated. Written only when the lint ran.
   int raisable = 0;
   int lowLevel = 0;
+  // The instructions reached by the tests (OutlineCoverage.h); an entry with children also counts what is beneath it.
+  // Set only when the outline was made with a coverage document, and for a definition or namespace the document knows.
+  std::optional<OutlineCoverageEntry> coverage;
   // True for a stdlib definition: it is listed when the program's own definitions reach it.
   bool isStdlib = false;
   // The template instances reported under this entry.
@@ -601,6 +605,12 @@ void aggregateNamespaces(std::map<std::string, OutlineNode> &nodes) {
       node.descendants += 1 + childNode.descendants;
       node.raisable += childNode.raisable;
       node.lowLevel += childNode.lowLevel;
+      if (childNode.coverage.has_value()) {
+        if (!node.coverage.has_value()) {
+          node.coverage.emplace();
+        }
+        addOutlineCoverage(*node.coverage, *childNode.coverage);
+      }
       if (node.kind == "namespace") {
         node.inferredEffects.insert(childNode.inferredEffects.begin(),
                                     childNode.inferredEffects.end());
@@ -637,6 +647,16 @@ std::vector<std::string> applyLevel(std::map<std::string, OutlineNode> &nodes,
     owners.push_back(owner < 0 ? std::string() : paths[static_cast<size_t>(owner)]);
   }
   return owners;
+}
+
+// The entry of each definition the coverage document lists.
+void applyCoverage(std::map<std::string, OutlineNode> &nodes, const OutlineCoverage &coverage) {
+  for (auto &[path, node] : nodes) {
+    const auto found = coverage.definitions.find(path);
+    if (found != coverage.definitions.end() && node.kind != "namespace") {
+      node.coverage = found->second;
+    }
+  }
 }
 
 class JsonWriter {
@@ -676,7 +696,22 @@ private:
   std::string &out_;
 };
 
-void writeNode(JsonWriter &json, const OutlineNode &node, bool withLevel) {
+// The `coverage` member of a node: the instructions reached and their number (null when unknown) and the tests that reached
+// them, or null when the document says nothing of the definition.
+void writeCoverage(JsonWriter &json, const std::optional<OutlineCoverageEntry> &coverage) {
+  json.raw(",\n      \"coverage\": ");
+  if (!coverage.has_value()) {
+    json.raw("null");
+    return;
+  }
+  json.raw("{\"reached\": " + std::to_string(coverage->reached) + ", \"total\": " +
+           (coverage->total.has_value() ? std::to_string(*coverage->total) : std::string("null")) +
+           ", \"tests\": ");
+  json.stringArray(coverage->tests);
+  json.raw("}");
+}
+
+void writeNode(JsonWriter &json, const OutlineNode &node, bool withLevel, bool withCoverage) {
   json.raw("    {\n      \"path\": ");
   json.string(node.path);
   json.raw(",\n      \"kind\": ");
@@ -769,6 +804,9 @@ void writeNode(JsonWriter &json, const OutlineNode &node, bool withLevel) {
     json.raw(",\n      \"raisable\": " + std::to_string(node.raisable) +
              ",\n      \"lowLevel\": " + std::to_string(node.lowLevel));
   }
+  if (withCoverage) {
+    writeCoverage(json, node.coverage);
+  }
   json.raw("\n    }");
 }
 
@@ -828,6 +866,9 @@ bool buildProgramOutline(const Program &program,
   if (options.lint != nullptr) {
     findingOwners = applyLevel(nodes, *options.lint);
   }
+  if (options.coverage != nullptr) {
+    applyCoverage(nodes, *options.coverage);
+  }
   aggregateNamespaces(nodes);
 
   JsonWriter writer(json);
@@ -838,7 +879,7 @@ bool buildProgramOutline(const Program &program,
   bool first = true;
   for (const auto &entry : nodes) {
     writer.raw(first ? "" : ",\n");
-    writeNode(writer, entry.second, options.lint != nullptr);
+    writeNode(writer, entry.second, options.lint != nullptr, options.coverage != nullptr);
     first = false;
   }
   writer.raw(first ? "]" : "\n  ]");

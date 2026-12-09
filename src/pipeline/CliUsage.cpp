@@ -62,6 +62,10 @@ void printDiagnosticsSection(std::ostream &err) {
   flagLine(err,
            "--test",
            "Run every [test] definition of the program on the VM and report pass or fail");
+  flagLine(err,
+           "--coverage <file>",
+           "With --emit=outline, merge the coverage document of --test --emit-coverage into the "
+           "outline");
   flagLine(
       err,
       "--emit-coverage",

@@ -64,6 +64,8 @@ struct Options {
   bool runTests = false;
   // `--emit-coverage` (with `--test`): write the per-definition instruction hit counts of the test run.
   bool emitCoverage = false;
+  // `--coverage <file>` (with `--emit=outline`): merge the coverage document `--test --emit-coverage` wrote into the outline.
+  std::string coveragePath;
   bool debugJson = false;
   bool debugDap = false;
   // --debug-json-state: a `state` member on each stop event, the typed state snapshot of VmStateSnapshot.h.

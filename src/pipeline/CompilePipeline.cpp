@@ -681,6 +681,14 @@ static bool runCompilePipelineRound(const Options &options,
     outlineOptions.baseDirectory =
         std::filesystem::absolute(options.inputPath).lexically_normal().parent_path().string();
     outlineOptions.includeStdlib = options.outlineIncludeStdlib;
+    OutlineCoverage outlineCoverage;
+    if (!options.coveragePath.empty()) {
+      if (!loadOutlineCoverage(options.coveragePath, outlineCoverage, error)) {
+        diagnosticSink.setSummary(error);
+        return failPipeline(CompilePipelineErrorStage::Semantic, error, capturedDiagnosticInfo);
+      }
+      outlineOptions.coverage = &outlineCoverage;
+    }
     if (!buildProgramOutline(output.program,
                              output.semanticProgram,
                              importStage.expandedSource,

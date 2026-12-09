@@ -36,7 +36,7 @@ import /std/ui/native/*
 // 1000006, Wrap Lines 1000007, Show Markdown Preview 1000008, `scroll` 1000009, `mode` 1000013, `format` 1000016,
 // `heading` 1000038, `table` 1000042, `align` 1000046, `tab` 1000049, Run 1000058, Stop 1000059, Show Output 1000060,
 // `scriptDone` 1000061, `recent` 1000062, Clear Menu 1000072, Open Folder 1000073, Reload 1000074, Inspect Program 1000075,
-// Continue 1000076, Step 1000077, Stop Debugging 1000078, Format Document 1000079.
+// Continue 1000076, Step 1000077, Stop Debugging 1000078, Format Document 1000079, Run Tests 1000080.
 // Reload: File > Reload reads the file of the current tab again from disk and shows it (text, colours, preview, and no
 // "changed on disk" mark). A tab with unsaved edits first asks whether to discard them (Reload or Cancel); the item is
 // greyed for a tab with no file, and a file that cannot be read leaves the tab as it was.
@@ -87,6 +87,7 @@ EditorCommands() {
   [public Command] debugStep{Command{}}
   [public Command] debugStop{Command{}}
   [public Command] formatDocument{Command{}}
+  [public Command] runTests{Command{}}
 }
 
 // 0 = Save, 1 = Don't Save, 2 = Cancel.
@@ -1155,6 +1156,13 @@ Editor() {
   // and low-level counts and the lint's findings that `Fix all` applies. `levelNote` says why the last `Fix all` did nothing.
   [public BackgroundRun mut] levelOutline{BackgroundRun{}}
   [public String mut] levelNote{String{}}
+  // The coverage lens (docs/AiWorkflowPlan.md section 5.3): Run > Run Tests runs `primec --test --emit-coverage` on the project's
+  // entry in a background process, on that action only; the document of the last run that passed is kept (`testRun.latest()`),
+  // written to `.ps/coverage.json`, and `primec --emit=outline --coverage` in `coverageOutline` merges it into the outline.
+  [public BackgroundRun mut] testRun{BackgroundRun{}}
+  [public BackgroundRun mut] coverageOutline{BackgroundRun{}}
+  // The run of `testRun` whose document was last written (`testRun.runs`).
+  [public i32 mut] coverageWrittenRuns{0}
   // The change lens (docs/AiWorkflowPlan.md section 5.5): the outline of the last commit (`BaseOutline`, background
   // processes that start only once the lens is chosen) and the comparison of the current outline with it, made again when
   // either changes (`changesKey` is the outline run and base version it was made for).
@@ -1203,12 +1211,19 @@ Editor() {
   // The state of the outline run as the view shows it: the results so far, whether a run goes, whether the last failed.
   [i32 effects(none)]
   boxStateKey() {
-    [i32 mut] key{((this.outline.runs + this.levelOutline.runs * 7) * 1024 + this.baseOutline.version) * 4}
+    [i32 mut] key{((this.outline.runs + this.levelOutline.runs * 7 + this.coverageOutline.runs * 13) * 1024 +
+                   this.baseOutline.version) * 16}
     if(this.outline.running()) {
       key = key + 1
     }
     if(this.outline.failedLast) {
       key = key + 2
+    }
+    if(this.testRun.running()) {
+      key = key + 4
+    }
+    if(this.testRun.failedLast) {
+      key = key + 8
     }
     return(key)
   }
@@ -1229,6 +1244,10 @@ Editor() {
     this.baseOutline.reset()
     this.levelOutline.forget()
     this.levelNote = String{}
+    [bool] testsStopped{this.testRun.cancel()}
+    this.testRun = BackgroundRun{}
+    this.coverageOutline.forget()
+    this.coverageWrittenRuns = 0
     this.lowered.reset()
     this.cursorSeenFile = String{}
     this.cursorSeenLine = 0
@@ -1382,6 +1401,7 @@ Editor() {
     choiceX = this.drawLensChoice(shown, "purity", lens.equalsText("purity"), choiceX)
     choiceX = this.drawLensChoice(shown, "change", lens.equalsText("change"), choiceX)
     choiceX = this.drawLensChoice(shown, "level", lens.equalsText("level"), choiceX)
+    choiceX = this.drawLensChoice(shown, "coverage", lens.equalsText("coverage"), choiceX)
     [String mut] id{owned_text("lowered-toggle")}
     [String] label{owned_text("lowered")}
     [i32] width{label.count() * 8 + 16}
@@ -1391,6 +1411,20 @@ Editor() {
       tone = owned_text("title")
     }
     [u64] text{shown.addLabel(choice, choiceX + 8, 10, label.count() * 8, 16, tone, label)}
+    [String mut] status{String{}}
+    if(this.testRun.running()) {
+      status.append("running tests...")
+    } else {
+      if(this.testRun.failedLast) {
+        status.append("tests failed")
+        if(this.testRun.runs > 0) {
+          status.append(", coverage of the last good run")
+        }
+      }
+    }
+    if(status.count() > 0) {
+      [u64] noted{shown.addLabel(0u64, choiceX + width + 16, 10, status.count() * 8, 16, owned_text("muted"), status)}
+    }
   }
 
   // Draws the box view in `shown`: the outline's description of the box entered, with a row at the top that goes back up
@@ -1439,6 +1473,10 @@ Editor() {
     [String mut] shownOutline{latest}
     if(lens.equalsText("level") && !levelText.empty()) {
       shownOutline = levelText
+    }
+    [String] coverageText{this.coverageOutline.latest()}
+    if(lens.equalsText("coverage") && !coverageText.empty()) {
+      shownOutline = coverageText
     }
     [String] description{describe(shownOutline.view(), this.boxEntered.view(), box_view_width(shown.areaWidth()), lens.view(),
                                   this.reviewNotes.view(), this.changesText.view())}
@@ -1709,11 +1747,14 @@ Editor() {
     if(id.view().startsWith(textOf("lens-"))) {
       [String] chosen{id.substr(5, id.count())}
       if(chosen.equalsText("effects") || chosen.equalsText("structure") || chosen.equalsText("purity") ||
-         chosen.equalsText("change") || chosen.equalsText("level")) {
+         chosen.equalsText("change") || chosen.equalsText("level") || chosen.equalsText("coverage")) {
         this.boxLens = chosen
         this.boxVersion = this.boxVersion + 1
         if(chosen.equalsText("level")) {
           this.rebuildLevel()
+        }
+        if(chosen.equalsText("coverage")) {
+          this.rebuildCoverage()
         }
         if(chosen.equalsText("change")) {
           this.baseOutline.request(this.app, this.projectFolder)
@@ -2002,6 +2043,61 @@ Editor() {
     }
   }
 
+  // Run > Run Tests: runs the project's tests with the instruction counts in a background process (a run still going is
+  // replaced). Nothing runs until a person asks, so opening a project and choosing the lens cost no test run.
+  [mut effects(heap_alloc)]
+  runTests() {
+    if(this.developmentMode) {
+      [String] chosen{this.app.projectEntry(this.projectFolder)}
+      if(chosen.count() > 0) {
+        [String mut] entry{String{}}
+        entry.appendString(this.projectFolder)
+        entry.append("/")
+        entry.appendString(chosen)
+        [String mut] arguments{String{}}
+        arguments.append("--test\n--emit-coverage\n--import-path\n")
+        arguments.appendString(this.projectFolder)
+        arguments.append("\n")
+        arguments.appendString(entry)
+        [bool] started{this.testRun.start(this.app, stringFrom("primec"), arguments, this.projectFolder, 600000)}
+        this.boxVersion = this.boxVersion + 1
+      }
+    }
+  }
+
+  // The coverage document of the last good test run as `.ps/coverage.json`, then the outline with it merged in (a run still
+  // going is replaced), for the coverage lens; nothing without a test run.
+  [mut effects(heap_alloc)]
+  rebuildCoverage() {
+    if(!this.developmentMode || this.testRun.latest().empty()) {
+      return()
+    }
+    [String mut] file{String{}}
+    file.appendString(this.projectFolder)
+    file.append("/.ps/coverage.json")
+    if(this.coverageWrittenRuns != this.testRun.runs) {
+      if(!this.app.writeText(file, this.testRun.latest())) {
+        return()
+      }
+      this.coverageWrittenRuns = this.testRun.runs
+    }
+    [String] chosen{this.app.projectEntry(this.projectFolder)}
+    if(chosen.count() > 0) {
+      [String mut] entry{String{}}
+      entry.appendString(this.projectFolder)
+      entry.append("/")
+      entry.appendString(chosen)
+      [String mut] arguments{String{}}
+      arguments.append("--emit=outline\n--coverage\n")
+      arguments.appendString(file)
+      arguments.append("\n--import-path\n")
+      arguments.appendString(this.projectFolder)
+      arguments.append("\n")
+      arguments.appendString(entry)
+      [bool] started{this.coverageOutline.start(this.app, stringFrom("primec"), arguments, this.projectFolder, 180000)}
+    }
+  }
+
   // The path a file of the outline is read from: as it is when absolute, else inside the project folder.
   [String effects(heap_alloc)]
   projectFile([StringView] file) {
@@ -2180,8 +2276,22 @@ Editor() {
       if(this.outline.runs != before && this.lensName().equalsText("level")) {
         this.rebuildLevel()
       }
+      if(this.outline.runs != before && this.lensName().equalsText("coverage")) {
+        this.rebuildCoverage()
+      }
     } else {
       mine = this.levelOutline.take(event)
+      if(!mine) {
+        [i32] testsBefore{this.testRun.runs}
+        mine = this.testRun.take(event)
+        if(mine && this.testRun.runs != testsBefore) {
+          // A test run that passed: its coverage is the one the lens shows, whatever lens is chosen now.
+          this.rebuildCoverage()
+        }
+      }
+      if(!mine) {
+        mine = this.coverageOutline.take(event)
+      }
       if(!mine) {
         mine = this.baseOutline.take(this.app, event)
       }
@@ -2590,6 +2700,7 @@ main([array<string>] args) {
   commands.formatDocument = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
     editor.formatDocument()
   })
+  commands.runTests = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.runTests() })
 
   // The settings window is built when it is first opened, so its controls are found in the editor.
   handlers.onCheckBoxChangeOf([]([Reference<Editor>] editor) { return(editor.settings.restore) },
@@ -2725,6 +2836,7 @@ main([array<string>] args) {
   runMenu.commandItem("Stop Debugging", "cmd+shift+k", commands.debugStop)
   runMenu.separator()
   runMenu.commandItem("Format Document", "cmd+alt+f", commands.formatDocument)
+  runMenu.commandItem("Run Tests", "cmd+alt+t", commands.runTests)
   runMenu.addToBar()
 
   [Menu] viewMenu{app.menu("View")}

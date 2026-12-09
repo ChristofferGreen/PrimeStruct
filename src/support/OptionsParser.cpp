@@ -941,6 +941,10 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.emitDepsPath = argv[++i];
     } else if (arg.rfind("--emit-deps=", 0) == 0) {
       out.emitDepsPath = arg.substr(std::string("--emit-deps=").size());
+    } else if (isPrimecMode && arg == "--coverage" && i + 1 < argc) {
+      out.coveragePath = argv[++i];
+    } else if (isPrimecMode && arg.rfind("--coverage=", 0) == 0) {
+      out.coveragePath = arg.substr(std::string("--coverage=").size());
     } else if (arg == "--outline-stdlib") {
       out.outlineIncludeStdlib = true;
     } else if (arg == "--emit-uses" && i + 1 < argc) {

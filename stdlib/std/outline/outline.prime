@@ -139,6 +139,9 @@ namespace outline {
     // Whether the level lens is on: then every node has a `tooltip` and a definition's box is colored by the raisable and
     // low-level constructs an outline made with `--lint=raise` counts for it.
     [bool mut] leveling{false}
+    // Whether the coverage lens is on: then every node has a `tooltip` and a definition's box is colored by the share of its
+    // instructions the tests reached, as an outline made with `--coverage` records it.
+    [bool mut] covering{false}
     // The change lens (`changes` in changes.prime): the comparison with a base outline, read by `loadChanges`; `changeOf` is
     // the node of the comparison's entry for each definition (-1 for none). Then every node has a `tooltip` and a
     // definition's box is colored by its change class.
@@ -438,7 +441,7 @@ namespace outline {
       this.out.i64Value(convert<i64>(height))
       this.out.key("color")
       this.out.stringValue(color)
-      if(this.structure || this.purity || this.changing || this.leveling) {
+      if(this.structure || this.purity || this.changing || this.leveling || this.covering) {
         this.out.key("tooltip")
         if(this.tip.empty()) {
           this.out.nullValue()
@@ -710,6 +713,140 @@ namespace outline {
       }
     }
 
+    // ---- the coverage lens ----
+
+    // Whether the outline carries coverage: an outline made with `--coverage` gives every definition a `coverage` member.
+    [return<bool> effects(none)]
+    hasCoverage() {
+      return(this.nodes.count() > 0i32 && this.outline.get(this.nodes[0], "coverage") >= 0i32)
+    }
+
+    // The `coverage` object of definition `i`, or -1 when the coverage document says nothing of it.
+    [return<i32> effects(none)]
+    coverageOf([i32] i) {
+      [i32] coverage{this.outline.get(this.nodes[i], "coverage")}
+      if(this.outline.isObject(coverage)) {
+        return(coverage)
+      }
+      return(-1i32)
+    }
+
+    // The instructions of definition `i` (and what is beneath it) the tests reached.
+    [return<i64> effects(none)]
+    reachedAt([i32] i) {
+      return(this.outline.asI64Or(this.outline.get(this.coverageOf(i), "reached"), 0i64))
+    }
+
+    // The instructions the tests could have reached; -1 when no test's module held the definition (`total` is null).
+    [return<i64> effects(none)]
+    totalAt([i32] i) {
+      return(this.outline.asI64Or(this.outline.get(this.coverageOf(i), "total"), -1i64))
+    }
+
+    // The color token of a box in the coverage lens: `covered` when every instruction was reached, `partial` when some were,
+    // `uncovered` when none was (also a definition no test's module holds), `unknown` when the document does not list it.
+    [return<StringView> effects(none)]
+    coverageAt([i32] i) {
+      if(this.coverageOf(i) < 0i32) {
+        return("unknown")
+      }
+      [i64] reached{this.reachedAt(i)}
+      if(reached == 0i64) {
+        return("uncovered")
+      }
+      if(reached >= this.totalAt(i)) {
+        return("covered")
+      }
+      return("partial")
+    }
+
+    // The tooltip of a box in the coverage lens: the definition, the instructions reached of those it has, and the tests.
+    [String effects(heap_alloc)]
+    coverageTip([i32] i) {
+      [String mut] line{String{}}
+      appendView(line, this.pathAt(i))
+      if(this.coverageOf(i) < 0i32) {
+        line.append(": no coverage")
+        return(line)
+      }
+      line.append(": ")
+      line.appendI64(this.reachedAt(i))
+      if(this.totalAt(i) >= 0i64) {
+        line.append(" of ")
+        line.appendI64(this.totalAt(i))
+      }
+      line.append(" instructions reached")
+      [i32] tests{this.outline.get(this.coverageOf(i), "tests")}
+      if(this.outline.count(tests) == 0i32) {
+        line.append(", no test reaches it")
+        return(line)
+      }
+      line.append(" by ")
+      [i32 mut] test{this.outline.firstChild(tests)}
+      [i32 mut] shown{0i32}
+      while(test >= 0i32 && shown < 3i32) {
+        if(shown > 0i32) {
+          line.append(", ")
+        }
+        appendView(line, this.outline.text(test))
+        shown = shown + 1i32
+        test = this.outline.nextSibling(test)
+      }
+      if(this.outline.count(tests) > 3i32) {
+        line.append(" and ")
+        line.appendI64(convert<i64>(this.outline.count(tests) - 3i32))
+        line.append(" more")
+      }
+      return(line)
+    }
+
+    // In the coverage lens: the instructions the tests reached in the entered box (in the program, when none is entered), the
+    // tests that reach the entered box, and the functions inside it that no test reaches, each a link to enter it.
+    [mut effects(heap_alloc)]
+    coverageRows([i32] x) {
+      if(!this.covering) {
+        return()
+      }
+      [i64 mut] reached{0i64}
+      [i64 mut] total{0i64}
+      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
+        if(this.counted(j) && this.coverageOf(j) >= 0i32 && this.ownCoverage(j)) {
+          reached = reached + this.reachedAt(j)
+          if(this.totalAt(j) > 0i64) {
+            total = total + this.totalAt(j)
+          }
+        }
+      }
+      [String mut] line{String{}}
+      line.append("coverage ")
+      line.appendI64(reached)
+      line.append(" of ")
+      line.appendI64(total)
+      line.append(" instructions reached")
+      this.reportRow("", 0i32, x, "text", line.view())
+      if(this.entered >= 0i32 && this.coverageOf(this.entered) >= 0i32) {
+        this.pathRows("reached by", this.outline.get(this.coverageOf(this.entered), "tests"), x)
+      }
+      [bool mut] headed{false}
+      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
+        if(this.counted(j) && this.outline.count(this.childrenAt(j)) == 0i32 && this.coverageOf(j) >= 0i32 &&
+           this.reachedAt(j) == 0i64) {
+          if(!headed) {
+            this.reportRow("", 0i32, x, "muted", "not reached in")
+            headed = true
+          }
+          this.reportRow(this.pathAt(j), 1i32, x, "link", this.pathAt(j))
+        }
+      }
+    }
+
+    // Whether the coverage of definition `j` is its own: the sum over the definitions without children counts every
+    // instruction once, a namespace already holding what is beneath it.
+    [return<bool> effects(none)]
+    ownCoverage([i32] j) {
+      return(this.outline.count(this.childrenAt(j)) == 0i32)
+    }
+
     // ---- the change lens ----
 
     // Reads the comparison text (`changes`); true when it is one of version 1 without a `problem`.
@@ -822,6 +959,10 @@ namespace outline {
     // The box of definition `i` at `x`, `y`, `width` wide, with the boxes of its children inside.
     [mut effects(heap_alloc)]
     definitionBox([i32] i, [StringView] parent, [i32] x, [i32] y, [i32] width, [i32] depth) {
+      if(this.covering) {
+        this.tip = this.coverageTip(i)
+        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.coverageAt(i))
+      } else {
       if(this.leveling) {
         this.tip = this.levelTip(i)
         this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.levelAt(i))
@@ -841,6 +982,7 @@ namespace outline {
             this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.kindAt(i))
           }
         }
+      }
       }
       }
       [i32 mut] rowY{y + Metrics.padding}
@@ -1019,6 +1161,7 @@ namespace outline {
           this.reportRow("", 0i32, x, "muted", line.view())
         }
         this.levelRows(x)
+        this.coverageRows(x)
         this.effectRows(x)
         this.summaryListRows(x)
         return()
@@ -1051,6 +1194,7 @@ namespace outline {
       this.purityRows(x)
       this.changeRows(x)
       this.levelRows(x)
+      this.coverageRows(x)
       this.effectRows(x)
       this.summaryListRows(x)
       this.pathRows("calls", this.calleesAt(this.entered), x)
@@ -1570,11 +1714,14 @@ namespace outline {
         describer.entered = describer.indexOf(entered)
       }
       if(!lens.equalsText("effects") && !lens.equalsText("structure") && !lens.equalsText("purity") &&
-         !lens.equalsText("change") && !lens.equalsText("level")) {
+         !lens.equalsText("change") && !lens.equalsText("level") && !lens.equalsText("coverage")) {
         describer.describeProblem("no such lens")
       } else {
         if(lens.equalsText("level") && !describer.hasLevel()) {
           describer.describeProblem("no lint counts")
+        } else {
+        if(lens.equalsText("coverage") && !describer.hasCoverage()) {
+          describer.describeProblem("no coverage")
         } else {
         if(lens.equalsText("change") && !describer.hasChanges()) {
           [String] why{describer.noBase()}
@@ -1595,7 +1742,11 @@ namespace outline {
           if(lens.equalsText("level")) {
             describer.leveling = true
           }
+          if(lens.equalsText("coverage")) {
+            describer.covering = true
+          }
           describer.describeAll()
+        }
         }
         }
         }

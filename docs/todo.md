@@ -180,8 +180,7 @@ of sync with them.
 | TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
 | TODO-7198 | The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key | ready | dev-ide-8 |
 | TODO-7199 | The coverage document has no size for a definition no test reaches | ready | dev-ide-10 |
-| TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | ready | dev-ide-10 |
-| TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
+| TODO-7138 | The trust lens colors boxes up to Contracted | ready | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
 
 ### Ready Now
@@ -280,24 +279,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: `primec --test --emit-coverage <file>` on a program whose definition `never` no test calls: `{"path": "/never", "reached": 0, "total": null, ...}`.
 
 
-- [~] TODO-7136: The outline merges coverage and the coverage lens shows the tests that reach a box
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a6837dfd919314980), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)
-  - parallel_track: dev-ide-10
-  - scope: Section 3 lists tests that reach a definition and instruction coverage as an optional input: `primec --emit=outline --coverage <file>` adds `coverage` (`{"reached": n, "total": n, "tests": [paths]}`) per definition, a namespace summing (section 3). Add the coverage lens to `describe` on the lens selector of TODO-7121 (color by share reached, tooltip naming the definition and its tests). The editor runs `primec --test --emit-coverage` through the process call of TODO-6382 on a `Run tests` action only, never at launch or on open. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
-  - acceptance:
-    - outline goldens with and without `--coverage`; display snapshot of the lens; headless editor test with scripted process answers: Run tests starts one run, a failing run keeps the old coverage and shows the failure
-    - the lens in a real window is checked by a person
-    - full release gate green
-  - stop_rule: the coverage merge and the lens; no trust ladder.
-
 - [ ] TODO-7138: The trust lens colors boxes up to Contracted
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7136
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 11)
   - parallel_track: dev-ide-11

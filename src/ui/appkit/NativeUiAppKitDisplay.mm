@@ -90,6 +90,15 @@ NSColor *plateColor(const std::string &token) {
     return NSColor.systemPurpleColor;
   if (token == "plain")
     return NSColor.systemGreenColor;
+  // The coverage lens: every instruction reached, some of them, none, and a box the coverage document does not list.
+  if (token == "covered")
+    return NSColor.systemGreenColor;
+  if (token == "partial")
+    return NSColor.systemYellowColor;
+  if (token == "uncovered")
+    return NSColor.systemRedColor;
+  if (token == "unknown")
+    return NSColor.systemGrayColor;
   // The review marks of a box (a reviewed definition, one changed since its review).
   if (token == "reviewed")
     return NSColor.systemGreenColor;

@@ -1,0 +1,32 @@
+// A program with tests, for the coverage lens (`primec --test --emit-coverage`, then `primec --emit=outline --coverage`).
+namespace app {
+  [i32 effects(none)]
+  first() {
+    return(1)
+  }
+
+  [i32 effects(none)]
+  second([i32] value) {
+    if(value > 5, then() { return(value + 1) }, else() { return(value) })
+  }
+
+  [i32 effects(none)]
+  never() {
+    return(9)
+  }
+}
+
+[test void effects(none)]
+reaches_first() {
+  [i32] unused{/app/first()}
+}
+
+[test void effects(none)]
+reaches_both() {
+  [i32] unused{/app/first() + /app/second(2)}
+}
+
+[i32 effects(none)]
+main() {
+  return(/app/first())
+}

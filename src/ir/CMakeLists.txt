@@ -34,6 +34,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_SOURCE_DIR}/src/pipeline/InterfaceGenerics.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/ModuleInterface.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/OutlineLevel.cpp
+  ${CMAKE_SOURCE_DIR}/src/pipeline/OutlineCoverage.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/ProgramOutline.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/CanonicalProgramText.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/FormatCommand.cpp

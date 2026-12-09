@@ -618,6 +618,13 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   `lowered` in the first row. The area shows `function <n> <path> ...` and one muted line per instruction; choosing
   `lowered` again goes back to the boxes. A function that is inlined everywhere shows the note that it has no lowered
   form; a template lists `instance 0`, `instance 1` and the text follows the choice.
+- 2026-12-10 (lang-a, TODO-7136 coverage lens): hand check pending (a person, in a real window): open a PrimeStruct project
+  with `[test]` definitions in PrimeScroll, choose `coverage` in the first row of the development area: `no coverage`, and
+  no process started. Run > Run Tests (cmd+option+T): the row shows `running tests...`, then the boxes turn green (every
+  instruction reached), yellow (some), red (none) or gray (not listed, such as a test); hovering a box shows `<path>: <r> of
+  <t> instructions reached by <tests>`, and entering a box lists the tests that reach it and the functions nothing reaches.
+  Break a test and run again: the row says `tests failed, coverage of the last good run` and the colors stay. The colors
+  are in src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge.
 - 2026-12-09 (lang-b, TODO-6340 VM inspector v1): hand check pending (a person, in a real window): open a PrimeStruct project
   in PrimeScroll (a folder with a main.prime), then Run > Inspect Program (cmd+shift+d). The development area becomes the
   inspector: Continue, Step, Stop and Boxes at the top, "Stopped at the start of the program", the call stack, and the objects

@@ -7,6 +7,7 @@
 #include "primec/ast/Ast.h"
 #include "primec/frontend/ExpandedSource.h"
 #include "primec/frontend/SemanticProduct.h"
+#include "primec/pipeline/OutlineCoverage.h"
 #include "primec/pipeline/RaiseLint.h"
 
 #include <string>
@@ -40,6 +41,9 @@ struct ProgramOutlineOptions {
   bool includeStdlib = false;
   // The lint result to count and list; null writes an outline without the counts. It outlives the call.
   const ProgramOutlineLint *lint = nullptr;
+  // The coverage to merge: every definition gets a `coverage` member (null when the document does not list it), a
+  // namespace the sum of what is beneath it. Null writes an outline without the member. It outlives the call.
+  const OutlineCoverage *coverage = nullptr;
 };
 
 // Writes the outline of `program` (validated, with `Program::inferredEffects` filled) to `json`, ending in a newline.

@@ -336,6 +336,15 @@ one of: the identifier `Pointer`; the identifier `unsafe` or one ending in `_uns
 plain `--emit=outline` writes neither the keys nor the object and costs nothing more. The development area's level lens colors by
 them (docs/spec/stdlib-reference.md, Outline display description).
 
+**Coverage.** `primec --emit=outline --coverage <coverage.json> <file>` reads the document `primec --test --emit-coverage`
+wrote (Tests, below) and adds, at the end of every definition, `coverage`: `{"reached": n, "total": n | null, "tests":
+[paths]}`, or `null` for a definition the document does not list (a test, a stdlib definition, a struct). A namespace, or
+an entry with children, sums what is beneath it (`reached` and `total` add up, `total` is `null` only when no definition
+beneath it knows its size, `tests` is the sorted union). A file that is missing or is not a `coverageVersion` 1 document
+is an error and no outline is written. A plain `--emit=outline` writes no `coverage` member. The coverage lens of the
+development area colors by it (docs/spec/stdlib-reference.md, Outline display description); the editor makes the document
+on a `Run tests` action only, never at launch or when a project is opened.
+
 A namespace entry answers for what is inside it: its `effects.inferred` is the union of the effects beneath it and its
 `descendants` the count beneath it. A namespace is an entry when it is written (`[namespace]`) or when a definition
 lies beneath it.
@@ -873,7 +882,7 @@ known), `hits` the executions and `tests` the tests that ran an instruction of i
 runs.
 
 A program without tests prints `no tests` and exits 0. The exit status is 1 when a test failed, 2 when the program does
-not compile (including a malformed `[test]`) and 0 otherwise. The outline does not carry coverage yet.
+not compile (including a malformed `[test]`) and 0 otherwise. The outline merges the coverage document with `--coverage` (Program Outline, Coverage).
 
 ### Lowering diagnostics
 

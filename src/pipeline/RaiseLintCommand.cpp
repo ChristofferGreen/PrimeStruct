@@ -60,6 +60,17 @@ int writeLintedOutline(const Options &options,
   outlineOptions.lint = &lint;
   std::string json;
   std::string error;
+  OutlineCoverage coverage;
+  if (!options.coveragePath.empty()) {
+    if (!loadOutlineCoverage(options.coveragePath, coverage, error)) {
+      CliFailure failure;
+      failure.code = DiagnosticCode::EmitError;
+      failure.plainPrefix = "Lint error: ";
+      failure.message = error;
+      return emitCliFailure(err, options, failure);
+    }
+    outlineOptions.coverage = &coverage;
+  }
   if (!buildProgramOutline(output.program,
                            output.semanticProgram,
                            output.expandedSource,

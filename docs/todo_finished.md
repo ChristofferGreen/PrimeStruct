@@ -3202,6 +3202,7 @@ are left unarchived.
 | TODO-7133 | The outline counts raisable constructs and the level lens colors boxes by them | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7134 | `[test]` marks a definition as a test and `primec --test` runs the tests on the VM | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7135 | A test run counts instruction hits per definition | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7137 | `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7140 | A formatter writes one canonical surface spelling | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7141 | The formatter reports through diagnostics and the editor can format a document | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |

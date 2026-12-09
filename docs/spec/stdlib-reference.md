@@ -2304,7 +2304,8 @@ and `method` (a definition's box, by its kind), `title`, `text` and `muted` (tex
 the state tokens `ok`, `large`, `duplicate` and `dead`, and the purity lens the level tokens `pure`, `allocates`,
 `mutates_arguments`, `mutates_global` and `touches_world`, and the change lens the class tokens `unchanged`, `reinstantiated`,
 `added`, `body_changed`, `signature_changed`, `effects_changed`, `contract_changed` and `removed`, and the level lens
-the tokens `raisable`, `low_level` and `plain`. The review notes (below) add `reviewed` and `changed` (badges), `stale` and
+the tokens `raisable`, `low_level` and `plain`, and the coverage lens the tokens `covered`, `partial`, `uncovered` and
+`unknown`. The review notes (below) add `reviewed` and `changed` (badges), `stale` and
 `missing` (summary texts).
 
 Lenses (docs/AiWorkflowPlan.md section 5): one lens is active at a time, and it decides what colors the boxes of the
@@ -2340,8 +2341,15 @@ the class is the color token, the tooltip is `<path>: <class>` (a namespace adds
 and the report of an entered box has a `change <class>` row and, for a namespace, a link row to that child. A definition the
 comparison does not list reads as `unchanged`; a definition that is gone is not drawn, but colors the namespace that lost it
 `removed`. Without a comparison (an empty `changesText`, or one that has a `problem`) the lens gives a description with one
-`error` text, `no base` followed by `: <problem>` when there is one. A lens name that is not `effects`, `structure`,
-`purity` or `change` gives a description with one `error` text (`no such lens`). The editor chooses the lens in the
+`error` text, `no base` followed by `: <problem>` when there is one. `coverage` needs an outline made with `--coverage` (docs/spec/integration-and-tooling.md, Program
+Outline, Coverage; a plain outline gives one `error` text, `no coverage`) and colors each definition's box `covered` when
+every instruction of it was reached (`reached` at least `total`), `partial` when some were, `uncovered` when none was
+(also a definition whose `total` is `null`: no test's module holds it) and `unknown` when its `coverage` is `null`; the
+tooltip is `<path>: <r> of <t> instructions reached by <tests>` (the first three tests, then `and <n> more`; `, no test
+reaches it` for none; `<path>: no coverage` for `unknown`). The report of an entered box (and of the program) has a
+`coverage <r> of <t> instructions reached` row (the sum over the functions inside), the tests that reach the entered box
+under `reached by` and the functions no test reaches under `not reached in`, each a link row. A lens name that is not
+`effects`, `structure`, `purity`, `change`, `level` or `coverage` gives a description with one `error` text (`no such lens`). The editor chooses the lens in the
 development area (below).
 
 Review notes: `describe(outline, entered, width, lens, notes)` takes the text `review_notes` of `/std/outline_metadata` makes

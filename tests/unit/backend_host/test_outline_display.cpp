@@ -485,6 +485,61 @@ TEST_CASE(
   CHECK(described[1].find("\"text\":\"level 0 raisable, 0 low-level\"") != std::string::npos);
 }
 
+namespace {
+// The outline of tests/fixtures/outline/coverage/main.prime with the coverage of its tests merged in, or without it.
+std::string coverageOutline(const std::string &name, bool covered) {
+  const std::string document = scratch(name + ".coverage.json");
+  const std::string out = scratch(name);
+  const std::string primec = std::string(PRIMESTRUCT_PRIMEC_PATH);
+  const std::string directory = "cd '" + Fixtures + "outline/coverage' && '" + primec + "' ";
+  REQUIRE_MESSAGE(std::system((directory + "--test --emit-coverage -o '" + document +
+                               "' main.prime > '" + out + ".log' 2>&1")
+                                  .c_str()) == 0,
+                  readFile(out + ".log"));
+  const std::string command = directory + "--emit=outline " +
+                              (covered ? "--coverage '" + document + "' " : std::string()) +
+                              "main.prime > '" + out + "' 2> '" + out + ".err'";
+  REQUIRE_MESSAGE(std::system(command.c_str()) == 0, readFile(out + ".err"));
+  return out;
+}
+} // namespace
+
+TEST_CASE("the coverage lens colors boxes by the share of instructions the tests reached") {
+  const std::string outline = coverageOutline("coverage.outline.json", true);
+  const auto descriptions =
+      describeOnVm({{outline, "", "coverage"}, {outline, "/app/second", "coverage"}});
+  checkGolden(descriptions[0], "coverage_coverage.display.json");
+  const std::string &whole = descriptions[0];
+  // (the report links the definitions first, hence the search for the box's own color and tooltip)
+  CHECK(whole.find("\"color\":\"covered\",\"tooltip\":\"/app/first: 2 of 2 instructions reached by "
+                   "/reaches_both, /reaches_first\"") != std::string::npos);
+  CHECK(
+      whole.find("\"color\":\"partial\",\"tooltip\":\"/app/second: 7 of 14 instructions reached by "
+                 "/reaches_both\"") != std::string::npos);
+  CHECK(whole.find(
+            "\"color\":\"uncovered\",\"tooltip\":\"/app/never: 0 instructions reached, no test "
+            "reaches it\"") != std::string::npos);
+  // A namespace sums what is inside it; a definition the document does not list is unknown.
+  CHECK(whole.find("\"color\":\"partial\",\"tooltip\":\"/app: 9 of 16 instructions reached by "
+                   "/reaches_both, /reaches_first\"") != std::string::npos);
+  CHECK(whole.find("\"color\":\"unknown\",\"tooltip\":\"/reaches_first: no coverage\"") !=
+        std::string::npos);
+  CHECK(whole.find("\"text\":\"coverage 9 of 16 instructions reached\"") != std::string::npos);
+  // The report of an entered box names the tests that reach it and the program's lists what nothing reaches.
+  CHECK(descriptions[1].find("\"text\":\"reached by\"") != std::string::npos);
+  CHECK(descriptions[1].find("\"id\":\"/reaches_both\"") != std::string::npos);
+  CHECK(whole.find("\"text\":\"not reached in\"") != std::string::npos);
+  CHECK(whole.find("\"id\":\"/app/never\"") != std::string::npos);
+}
+
+TEST_CASE("the coverage lens of an outline made without coverage says so") {
+  const auto described =
+      describeOnVm({{coverageOutline("coverage_plain.outline.json", false), "", "coverage"}});
+  CHECK(described[0].find("\"color\":\"error\"") != std::string::npos);
+  CHECK(described[0].find("no coverage") != std::string::npos);
+  CHECK(described[0].find("\"color\":\"covered\"") == std::string::npos);
+}
+
 TEST_CASE(
     "fix_edit makes one replacement for the findings of a box, and refuses a file that changed") {
   const std::string outline = levelOutline("fix.outline.json", true);

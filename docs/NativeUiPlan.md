@@ -1042,5 +1042,12 @@ file icons, and watches it (`App.watchFolder`).
   the other, `git rev-parse HEAD`, then for a commit not seen before `git archive`, `tar`, `rm` and `primec --emit=outline`
   on the unpacked tree under `.ps/base/`; nothing runs before the lens is chosen. A project that is no git repository, or a
   run that fails, draws one line `no base: <why>` and leaves the other lenses alone.
+- **Coverage lens.** `lens-coverage` is the last lens choice. Run > Run Tests (Cmd-Option-T, command 1000080) runs
+  `primec --test --emit-coverage` on the project's entry in a background process, on that action only: opening a project
+  and choosing the lens start no test run. The document of a run that passed is kept, written to `.ps/coverage.json`, and
+  `primec --emit=outline --coverage .ps/coverage.json` merges it into the outline the lens colors by (also again with every
+  new outline while the lens is chosen). A run that fails (a failing test ends with status 1) keeps the coverage of the last
+  good run, and the lens row says `tests failed, coverage of the last good run`; `running tests...` shows while one runs.
+  Before the first good run the lens says `no coverage`.
 - **Not here.** The outline rebuild (TODO-6382), a Close Folder item, a "reveal in tree" for the active tab, and a
   drawn "changed on disk" bar: the mark is the tab's title.
