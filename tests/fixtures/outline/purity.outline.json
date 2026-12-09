@@ -18,7 +18,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "def1dfceb457fbe6", "body": "7cdafe1f8a3e4a43", "whole": "a550e499d4f20b4e"},
       "purity": "mutates_arguments",
-      "purityCause": "/add_one"
+      "purityCause": "/add_one",
+      "pure": false
     },
     {
       "path": "/chain_alloc",
@@ -36,7 +37,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "4e7d796b932fd5af", "body": "11590a177546d6ca", "whole": "56c2f8ecf481347f"},
       "purity": "allocates",
-      "purityCause": "/count_items"
+      "purityCause": "/count_items",
+      "pure": false
     },
     {
       "path": "/chain_pure",
@@ -54,7 +56,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "8d7b15a6ec07cdfa", "body": "4373715284c1108c", "whole": "ea3783dfa01b6bb6"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/chain_world",
@@ -72,7 +75,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "a003480623ca4d19", "body": "c57b763dc5284651", "whole": "6404bc3f6ddd1a7e"},
       "purity": "touches_world",
-      "purityCause": "/report"
+      "purityCause": "/report",
+      "pure": false
     },
     {
       "path": "/count_items",
@@ -90,7 +94,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "7781ae0bd7ffd4f6", "body": "2f9c3431425fc712", "whole": "23fec6b3a188c64f"},
       "purity": "allocates",
-      "purityCause": "/count_items"
+      "purityCause": "/count_items",
+      "pure": false
     },
     {
       "path": "/double_it",
@@ -108,7 +113,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "8d7b15a6ec07cdfa", "body": "47336e78da7f4ff1", "whole": "138faf675676348b"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/main",
@@ -126,7 +132,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "b7db2007042f12c8", "body": "8a1a461133978297", "whole": "fa116ecc546fd7b6"},
       "purity": "touches_world",
-      "purityCause": "/report"
+      "purityCause": "/report",
+      "pure": false
     },
     {
       "path": "/report",
@@ -144,7 +151,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "a003480623ca4d19", "body": "bfc9bf31f94aafeb", "whole": "6b9165b2fdbe3984"},
       "purity": "touches_world",
-      "purityCause": "/report"
+      "purityCause": "/report",
+      "pure": false
     }
   ]
 }

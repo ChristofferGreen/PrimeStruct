@@ -181,7 +181,6 @@ of sync with them.
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7156 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | ready | sync-templates |
 | TODO-7157 | The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals | ready | numeric-literals |
-| TODO-7126 | `[pure]` asserts the first purity level and the compiler checks it | ready | dev-ide-6 |
 | TODO-7127 | Outlines are compared into change classes | blocked | dev-ide-7 |
 | TODO-7128 | The change lens compares against a base outline | blocked | dev-ide-7 |
 | TODO-7129 | `--dump-stage` can be limited to one definition path | blocked | dev-ide-8 |
@@ -247,22 +246,6 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
-
-- [~] TODO-7126: `[pure]` asserts the first purity level and the compiler checks it
-  - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 6)
-  - parallel_track: dev-ide-6
-  - scope: Sections 5.1 and 6.3: a `[pure]` transform on a definition asserts level `pure`; semantics rejects a body that writes through a reference parameter, allocates, has an effect or calls a definition that is not pure. The level of TODO-7124 is the checker's oracle, so the lens and the transform cannot disagree: share the computation, do not copy it. Add `pure` to the checked transforms in docs/spec/transforms.md and docs/spec/language-core.md (Effects), register the pass in `semanticValidationPassManifest()` (`include/primec/semantics/SemanticValidationPlan.h`) with typed pass-id runner coverage, publish it in the semantic product and the outline (`pure: true`), and make the diagnostic name the first offending call or statement. `[pure]` with `[effects(...)]` other than `none` is an error. `[pure]` is accepted on functions and methods; on a `[namespace]` it is refused with a named diagnostic until the decision below is made.
-  - decision_needed: docs/AiWorkflowPlan.md section 10, "What other transforms mean on a namespace" and "Namespace rules": whether `[pure]` (and `[effects(...)]`) on a namespace is an upper bound for its members.
-  - acceptance:
-    - positive and negative semantics tests: a pure function compiles; one that prints, allocates, writes a reference or calls an impure function is rejected with the offender named; `[pure]` plus `effects(io_out)` is an error
-    - a parser/IR test: `[pure]` lowers to the same IR as the plain definition
-    - the manifest runner coverage test lists the new pass
-    - full release gate green
-  - stop_rule: the transform and its check; no namespace-wide `[pure]`.
 
 - [ ] TODO-7127: Outlines are compared into change classes
   - owner: ai

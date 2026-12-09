@@ -18,7 +18,8 @@
       "templateParameters": ["T"],
       "hash": {"scheme": "canonical-ast-1", "signature": "40ade02bc013de69", "body": "c21717fe1a9d9da7", "whole": "a6d828eeaa29b4f9"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/Box/get",
@@ -36,7 +37,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "6462233fdb4cec49", "body": "2222f107bebf4513", "whole": "ccccbf40e225bbea"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/identity",
@@ -54,7 +56,8 @@
       "templateParameters": ["T"],
       "hash": {"scheme": "canonical-ast-1", "signature": "8ad34cc5c6cdbbc1", "body": "1131182eb4aea486", "whole": "4d150835452828d3"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/larger",
@@ -72,7 +75,8 @@
       "templateParameters": ["T"],
       "hash": {"scheme": "canonical-ast-1", "signature": "c8fbd5fc429a518b", "body": "bfaaaac0f23f8076", "whole": "862e2d891906bcf4"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/main",
@@ -90,7 +94,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "68fae1304336d239", "body": "5aecaafdcf2903f4", "whole": "f2cb3a531adf674f"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     }
   ]
 }

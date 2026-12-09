@@ -1,3 +1,4 @@
+#include "PurityAssertions.h"
 #include "SemanticsSummaryTransform.h"
 #include "TypeChecker.h"
 #include "NameResolver.h"
@@ -557,6 +558,14 @@ bool TypeChecker::validateDefinitionBuildTransforms(
         break;
       }
       firstSummary = &transform;
+    } else if (transform.name == "pure") {
+      const std::string pureError = pureTransformError(def);
+      if (!pureError.empty()) {
+        if (addTransformDiagnostic(pureError)) {
+          return false;
+        }
+        break;
+      }
     } else if (transform.name == "sendable") {
       if (sawSendable) {
         if (addTransformDiagnostic("duplicate sendable transform on " + def.fullPath)) {

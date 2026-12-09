@@ -146,6 +146,10 @@ std::unordered_set<std::string> EffectChecker::resolveEffectsWithDefaults(
   bool sawEffects = false;
   std::unordered_set<std::string> effects;
   for (const auto &transform : transforms) {
+    // `[pure]` is `effects(none)` (src/semantics/PurityAssertions.h).
+    if (transform.name == "pure") {
+      sawEffects = true;
+    }
     if (transform.name != "effects" || !transform.templateArgs.empty()) {
       continue;
     }

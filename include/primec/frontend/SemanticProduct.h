@@ -73,6 +73,8 @@ struct SemanticProgramDefinition {
   std::vector<TemplatePackBinding> templatePackBindings = {};
   // Text of the definition's `summary("...")` transform; empty when it has none.
   std::string summary = {};
+  // Whether the definition carries `[pure]` (the check is the purity-assertions pass).
+  bool declaredPure = false;
 };
 
 struct SemanticProgramExecution {

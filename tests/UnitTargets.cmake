@@ -644,6 +644,7 @@ add_executable(PrimeStruct_semantics_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/calls_and_flow/test_semantics_calls_and_flow_effects_part2.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/calls_and_flow/test_semantics_calls_and_flow_effects_part3.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/calls_and_flow/test_semantics_calls_and_flow_sendable.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/semantics/calls_and_flow/test_semantics_calls_and_flow_pure.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/calls_and_flow/test_semantics_calls_and_flow_atomics.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/calls_and_flow/test_semantics_calls_and_flow_mutexes.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/calls_and_flow/test_semantics_calls_and_flow_channels.cpp

@@ -30,6 +30,7 @@
   - **Struct/tag only (definitions):** `struct`, `pod`, `handle`, `gpu_lane`, `align_bytes(n)`, `align_kbytes(n)`,
     `sendable` (asserts that a struct holding a `Pointer` may cross to a task; outside `/std/` it needs `unsafe` on
     the same definition, `[unsafe sendable struct]`; `docs/spec/language-core.md`, Sendable spawn arguments).
+  - **Functions and methods only:** `pure` (asserts the purity level `pure`, below).
   - **Definitions/bindings:** access/visibility markers (`public`, `private`). `static` is valid on bindings and struct
     helpers (disables implicit `this` on helpers).
   - **Reserved/rejected in v1:** `stack`, `heap`, `buffer` placement transforms (diagnostic).
@@ -82,6 +83,19 @@ or a semicolon if you intended to index.
 - **`namespace` transform:** `[namespace] foo { ... }` is a definition that holds only definitions, so its transform
   list can carry other transforms. It takes no parameters, template list or `return`, is not callable and not a type,
   lowers to nothing, and blocks at one path fold into one namespace. See `docs/PrimeStruct_SyntaxSpec.md` section 3.3.
+- **`pure` transform:** `[pure]` asserts that a function or method has the purity level `pure` (docs/spec/integration-and-tooling.md,
+  Program Outline, Purity): it demands no effect, allocates nothing, writes nothing global and writes through none of its
+  parameters, and everything it calls has the same level. It takes no arguments, appears once, and is an error on a
+  namespace (a named diagnostic until a rule for a namespace is decided), a struct, an enum or a sum. `[pure]` implies
+  `effects(none)`, so a body that prints, allocates or calls a definition that does is rejected by the effect check at
+  that call; `[pure effects(io_out)]` is an error (`pure conflicts with effects(io_out) on /f`), `[pure effects(none)]`
+  is accepted. What the effect check does not see is a write through a parameter: an assignment, increment, decrement or
+  collection mutator on a `mut`, `Reference` or `Pointer` parameter (or on the `this` of a `[mut]` method), or a call that
+  hands one to a parameter the callee writes through. It is rejected by the `purity-assertions` pass of the semantic
+  validation manifest, which runs after the validator and reads the same level as the program outline and the purity lens
+  (`pure definition /f writes through the parameter `value``, at the write). A write to a local, and a call that hands a
+  local to a writer, are pure. `--dump-stage semantic-product` prints `pure` on the definition, the outline has
+  `"pure": true`, and the transform lowers to nothing: the IR is that of the plain definition.
 - **`summary` transform:** `[summary("One line of text.")]` carries a text for tools and has no effect on generated
   code. It takes exactly one string literal (`--dump-stage semantic-product` publishes it as `summary="..."` on the
   definition), appears at most once per transform list, and is valid on every definition (functions, structs, enums

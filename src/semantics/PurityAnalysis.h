@@ -8,6 +8,7 @@
 #include "primec/testing/EffectInference.h"
 
 #include <map>
+#include <optional>
 #include <string>
 
 namespace primec::semantics {
@@ -36,5 +37,19 @@ PurityLevel purityOfEffect(const std::string &effect);
 // hands such a root to a parameter the callee writes through. A `[host]` function touches the world.
 std::map<std::string, DefinitionPurity> analyzePurity(const Program &program,
                                                       const EffectDemandGraph &graph);
+
+// Where a definition writes through one of its parameters.
+struct PurityOffense {
+  std::string message;
+  int line = 0;
+  int column = 0;
+};
+
+// The first write through a parameter in the body of `definition`, in source order: an assignment or mutator on a
+// writable root, or a call that hands one to a parameter the callee writes through. Nullopt when there is none (the
+// level then comes from the effects the body demands, which the effect check names at the call).
+std::optional<PurityOffense> explainImpurity(const Program &program,
+                                             const EffectDemandGraph &graph,
+                                             const Definition &definition);
 
 } // namespace primec::semantics

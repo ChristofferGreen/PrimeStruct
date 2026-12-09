@@ -73,6 +73,7 @@ set(PrimeStructSemanticsTestSuites
   primestruct.semantics.calls_flow.comparisons_literals
   primestruct.semantics.calls_flow.effects
   primestruct.semantics.calls_flow.sendable
+  primestruct.semantics.calls_flow.pure
   primestruct.semantics.calls_flow.atomics
   primestruct.semantics.calls_flow.mutexes
   primestruct.semantics.calls_flow.channels

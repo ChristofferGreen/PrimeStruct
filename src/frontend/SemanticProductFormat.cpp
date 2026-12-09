@@ -44,6 +44,9 @@ std::string formatSemanticProgram(const SemanticProgram &semanticProgram) {
       definitionText += " template_pack_bindings=" +
                         formatSemanticTemplatePackBindingList(entry.templatePackBindings);
     }
+    if (entry.declaredPure) {
+      definitionText += " pure";
+    }
     if (!entry.summary.empty()) {
       definitionText += " summary=" + quoteSemanticString(entry.summary);
     }

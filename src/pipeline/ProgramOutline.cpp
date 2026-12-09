@@ -1,6 +1,7 @@
 #include "primec/pipeline/ProgramOutline.h"
 
 #include "../semantics/PurityAnalysis.h"
+#include "../semantics/PurityAssertions.h"
 #include "../semantics/SemanticsSummaryTransform.h"
 #include "../semantics/SemanticsValidateTransforms.h"
 #include "DeclarationText.h"
@@ -136,6 +137,8 @@ struct OutlineNode {
   // The purity level (semantics::PurityLevel) and the definition responsible for it; empty cause when pure.
   int purity = 0;
   std::string purityCause;
+  // Whether the definition carries `[pure]`.
+  bool declaredPure = false;
   std::set<std::string> callees;
   std::set<std::string> callers;
   std::set<std::string> children;
@@ -297,6 +300,7 @@ void foldPurity(OutlineNode &node, int level, const std::string &cause) {
 
 void foldInto(OutlineNode &node, const OutlineNode &other) {
   foldPurity(node, other.purity, other.purityCause);
+  node.declaredPure = node.declaredPure || other.declaredPure;
   node.declaredEffects.insert(other.declaredEffects.begin(), other.declaredEffects.end());
   node.declaresEffects = node.declaresEffects || other.declaresEffects;
   node.inferredEffects.insert(other.inferredEffects.begin(), other.inferredEffects.end());
@@ -387,6 +391,7 @@ std::map<std::string, OutlineNode> collectDefinitionNodes(const Program &program
         inferred != program.inferredEffects.end()) {
       node.inferredEffects.insert(inferred->second.begin(), inferred->second.end());
     }
+    node.declaredPure = semantics::isDeclaredPure(*definition);
     if (const auto purity = program.purity.find(definition->fullPath);
         purity != program.purity.end()) {
       foldPurity(node, purity->second.level, purity->second.cause);
@@ -682,6 +687,7 @@ void writeNode(JsonWriter &json, const OutlineNode &node) {
   } else {
     json.raw("null");
   }
+  json.raw(std::string(",\n      \"pure\": ") + (node.declaredPure ? "true" : "false"));
   json.raw("\n    }");
 }
 

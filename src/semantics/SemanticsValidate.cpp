@@ -8,6 +8,7 @@
 #include "primec/testing/SemanticsValidationHelpers.h"
 
 #include "PurityAnalysis.h"
+#include "PurityAssertions.h"
 #include "SemanticsValidateBuiltinSoaMetadata.h"
 #include "SemanticsValidateBuiltinSoaRewrites.h"
 #include "SemanticsValidateCompileTimeIf.h"
@@ -256,6 +257,11 @@ bool validateSemanticValidationManifestExecutableShape(std::string &error) {
         return false;
       }
       sawValidator = true;
+    } else if (pass.id == semantics::SemanticValidationPassId::PurityAssertions) {
+      if (!sawValidator) {
+        error = "semantic validation manifest runs purity-assertions before the validator";
+        return false;
+      }
     } else if (pass.kind == semantics::SemanticValidationPassKind::Validation) {
       error = "semantic validation manifest has unexpected validation pass: " +
               std::string(pass.name);
@@ -462,6 +468,24 @@ bool runSemanticValidationManifestPass(
       return semantics::rewriteConvertConstructors(state.program, state.error);
     case PassId::ValidatorPasses:
       return runSemanticValidationManifestValidatorPass(state);
+    case PassId::PurityAssertions: {
+      if (!state.validatorPassCompleted || state.validator == nullptr) {
+        state.error =
+            "semantic validation manifest reached purity assertions without validator state";
+        return false;
+      }
+      const std::optional<semantics::PureViolation> violation =
+          semantics::findPureViolation(state.program, state.validator->effectDemands());
+      if (violation.has_value()) {
+        state.error = violation->message;
+        if (violation->line > 0) {
+          DiagnosticSink(state.diagnosticInfo)
+              .capturePrimarySpanIfUnset(violation->line, violation->column);
+        }
+        return false;
+      }
+      return true;
+    }
     case PassId::OmittedStructInitializers:
       if (!state.validatorPassCompleted || state.validator == nullptr) {
         state.error =

@@ -18,7 +18,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "68fae1304336d239", "body": "a9b71070f1553072", "whole": "1d4b89102e41c3cf"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/tools",
@@ -36,7 +37,8 @@
       "templateParameters": [],
       "hash": null,
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/tools/big",
@@ -54,7 +56,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "9fa434dd07ebaad8", "body": "eb82faaa71e9bc07", "whole": "59e129decd06fcb9"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/tools/copy_a",
@@ -72,7 +75,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "c9eff1b17bb22562", "body": "4c2945f934ea694f", "whole": "357e5f9617fbdb2d"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/tools/copy_b",
@@ -90,7 +94,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "c9eff1b17bb22562", "body": "4c2945f934ea694f", "whole": "357e5f9617fbdb2d"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/tools/dead_helper",
@@ -108,7 +113,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "c9eff1b17bb22562", "body": "33008e5f18efb858", "whole": "4d215dc182731071"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/tools/used",
@@ -126,7 +132,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "c9eff1b17bb22562", "body": "73c0d422e3337ffe", "whole": "b141ac3a26d7dd25"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     }
   ]
 }

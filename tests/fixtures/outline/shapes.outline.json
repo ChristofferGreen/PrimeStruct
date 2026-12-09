@@ -18,7 +18,8 @@
       "templateParameters": [],
       "hash": null,
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/geometry/Axis",
@@ -36,7 +37,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "96badedf8b80f6a3", "body": "e7133f897030c016", "whole": "a7ac063f128b238c"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/geometry/Axis/Equal",
@@ -54,7 +56,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "59c126bd84245a9d", "body": "e3b0c44298fc1c14", "whole": "b346a87385b60c7a"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/geometry/Axis/NotEqual",
@@ -72,7 +75,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "59c126bd84245a9d", "body": "e3b0c44298fc1c14", "whole": "b346a87385b60c7a"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/geometry/Point",
@@ -90,7 +94,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "65f5a143562b90c7", "body": "74f8e886293bec2c", "whole": "ba7948b9b57f2fda"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/geometry/Point/total",
@@ -108,7 +113,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "e06dcbdd4298c93c", "body": "50a2f68d01953cee", "whole": "50fb52b84a161e7c"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/geometry/double_it",
@@ -126,7 +132,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "e5bc923944dffe9a", "body": "2e84f3fa3e98fada", "whole": "a34163c67db51f73"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/geometry/helper",
@@ -144,7 +151,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "8d7b15a6ec07cdfa", "body": "9f14d6eb5879d3d5", "whole": "7dfddf3b6b5d37fc"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/geometry/inner",
@@ -162,7 +170,8 @@
       "templateParameters": [],
       "hash": null,
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/geometry/inner/twice",
@@ -180,7 +189,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "e5bc923944dffe9a", "body": "e0713bee4e3df390", "whole": "715d275d83abba6c"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     },
     {
       "path": "/main",
@@ -198,7 +208,8 @@
       "templateParameters": [],
       "hash": {"scheme": "canonical-ast-1", "signature": "68fae1304336d239", "body": "8e1a89140738c2a9", "whole": "15ae5a0bb22bbf2c"},
       "purity": "pure",
-      "purityCause": null
+      "purityCause": null,
+      "pure": false
     }
   ]
 }

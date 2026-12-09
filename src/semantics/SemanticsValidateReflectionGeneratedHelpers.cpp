@@ -30,7 +30,7 @@ bool isNonTypeTransformName(const std::string &name) {
          name == "single_type_to_return" || name == "stack" || name == "heap" || name == "buffer" ||
          name == "spawn" || name == "reflect" || name == "generate" || name == "Additive" ||
          name == "Multiplicative" || name == "Comparable" || name == "Indexable" ||
-         name == "sendable";
+         name == "sendable" || name == "pure";
 }
 
 std::string formatTemplateArgs(const std::vector<std::string> &args) {

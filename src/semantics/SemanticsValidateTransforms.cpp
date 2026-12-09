@@ -31,7 +31,7 @@ bool isNonTypeTransformName(const std::string &name) {
          name == "ast" || name == "reflect" || name == "generate" || name == "Additive" ||
          name == "Multiplicative" || name == "Comparable" || name == "Indexable" ||
          name == "collection_type" || name == "key_value_type" || name == "sendable" ||
-         name == "summary";
+         name == "summary" || name == "pure";
 }
 
 bool isSingleTypeReturnCandidate(const Transform &transform) {

@@ -3,6 +3,8 @@
 // and read the diff.
 #include "test_compile_run_text_filters_helpers.h"
 
+#include "primec/testing/DumpNormalization.h"
+
 #include <cstdlib>
 #include <map>
 #include <regex>
@@ -265,6 +267,39 @@ TEST_CASE("emit-outline reports a namespace of pure definitions and a local writ
   CHECK(purityOf(run.out, "/math") == "pure");
   CHECK(purityOf(run.out, "/math/counted") == "pure");
   CHECK(purityOf(run.out, "/main") == "pure");
+}
+
+// `[pure]` is published as `"pure": true`, and the definition has the same IR as the plain one: the transform is
+// checked and then has no effect on lowering.
+TEST_CASE("emit-outline publishes [pure] and the transform lowers to the same IR as the plain "
+          "definition") {
+  const std::string body =
+      "{\n  return(value * 2)\n}\n\n[int]\nmain() {\n  return(double_it(2))\n}\n";
+  const std::string plain =
+      writeTemp("outline_pure_plain.prime", "[i32 effects(none)]\ndouble_it([i32] value) " + body);
+  const std::string pure =
+      writeTemp("outline_pure_marked.prime", "[pure i32]\ndouble_it([i32] value) " + body);
+  const OutlineRun plainRun = runOutline(plain, "", "pure_plain");
+  const OutlineRun pureRun = runOutline(pure, "", "pure_marked");
+  REQUIRE(plainRun.exitCode == 0);
+  REQUIRE(pureRun.exitCode == 0);
+  const size_t plainEntry = plainRun.out.find("\"path\": \"/double_it\"");
+  const size_t pureEntry = pureRun.out.find("\"path\": \"/double_it\"");
+  REQUIRE(plainEntry != std::string::npos);
+  REQUIRE(pureEntry != std::string::npos);
+  CHECK(plainRun.out.find("\"pure\": false", plainEntry) <
+        plainRun.out.find("\"path\"", plainEntry + 1));
+  CHECK(pureRun.out.find("\"pure\": true", pureEntry) != std::string::npos);
+  const std::string irPlain = (testScratchPath("") / "pure_ir_plain.txt").string();
+  const std::string irPure = (testScratchPath("") / "pure_ir_marked.txt").string();
+  const std::string primec = (std::filesystem::current_path() / "primec").string();
+  CHECK(runCommand(quoteShellArg(primec) + " " + quoteShellArg(plain) + " --dump-stage ir > " +
+                   quoteShellArg(irPlain)) == 0);
+  CHECK(runCommand(quoteShellArg(primec) + " " + quoteShellArg(pure) + " --dump-stage ir > " +
+                   quoteShellArg(irPure)) == 0);
+  CHECK(primec::testing::stripDumpTimings(readFile(irPlain)) ==
+        primec::testing::stripDumpTimings(readFile(irPure)));
+  CHECK_FALSE(readFile(irPlain).empty());
 }
 
 TEST_CASE("emit-outline of examples/apps/todo_web matches the golden") {

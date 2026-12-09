@@ -292,6 +292,7 @@ timing, process or machine-dependent text is written. One definition is one entr
 | `hash` | `{"scheme", "signature", "body", "whole"}`, the canonical-form hashes of the definition (below); `null` for a namespace |
 | `purity` | `pure`, `allocates`, `mutates_arguments`, `mutates_global` or `touches_world`: the worst level that the definition's body or anything it calls reaches (below) |
 | `purityCause` | The path of the definition that makes the level (the definition itself when its own body does, else the callee, followed down to where the level starts; the first path in byte order on a tie); `null` when the level is `pure` |
+| `pure` | `true` when the definition carries `[pure]` (docs/spec/transforms.md), else `false`; the compiler rejects a `[pure]` definition whose `purity` is not `pure`, so the two cannot disagree |
 
 **Hashes.** `signature` and `body` are the first 64 bits (16 lowercase hex digits) of the SHA-256 of the canonical AST
 text of the definition (`src/ast/AstPrinter.cpp`, after semantic validation), and `whole` is the same over both texts
@@ -313,7 +314,8 @@ is `mutates_arguments`: an assignment, increment, decrement or collection mutato
 `Reference`/`Pointer` parameter, or at the `this` of a `[mut]` method, or a call that hands such a root to a parameter the
 callee writes through; a write to a local is not one. A `[host]` function is `touches_world`. A definition has the worst
 level of its own body and of the definitions it calls, found by a fixpoint over the call graph, so a recursion does
-not loop. A namespace has the worst level beneath it. Limits: a template that nothing instantiates reports `pure` (its
+not loop; a callee's write through its parameters counts for the caller only when the caller hands it one of its own
+writable parameters (a local handed to a writer is the caller's own business). A namespace has the worst level beneath it. Limits: a template that nothing instantiates reports `pure` (its
 body is only analysed per instance), a callee is resolved by name among the callees the validator recorded, and there is
 no alias tracking, so a write through a local that aliases a parameter is not seen.
 

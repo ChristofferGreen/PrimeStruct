@@ -378,6 +378,8 @@ module {
   ```
   `primevm reach.prime --allow-effects heap_alloc,file_read` fails with `definition /reach declares effect net_io,
   outside the allowed effects: heap_alloc,file_read`; with `--allow-effects heap_alloc,net_io` it runs and exits 7.
+- **Pure:** `[pure]` is `effects(none)` plus the rule that the definition writes through none of its parameters
+  (docs/spec/transforms.md, `pure` transform); the purity level it asserts is the one the program outline reports.
 - **No effects:** `[effects(none)]` declares a definition or execution that has no effects at all: the transform is
   present with an empty set, so the default set does not apply and the body is checked against nothing (`print_line`,
   allocation, file access and every other effect is a diagnostic). `none` is the word the command line already uses

@@ -85,6 +85,7 @@ enum class SemanticValidationPassId {
   ReflectionMetadataQueries,
   ConvertConstructors,
   ValidatorPasses,
+  PurityAssertions,
   OmittedStructInitializers,
   VectorElementPlaces,
   SemanticNodeIdAssignment,
