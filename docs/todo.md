@@ -179,8 +179,8 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
-| TODO-7151 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | ready | sync-templates |
-| TODO-7152 | The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals | ready | numeric-literals |
+| TODO-7156 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | ready | sync-templates |
+| TODO-7157 | The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals | ready | numeric-literals |
 | TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | ready | dev-ide-5 |
 | TODO-7124 | The outline carries a purity level per definition | blocked | dev-ide-6 |
 | TODO-7125 | The purity lens colors boxes and names the definition responsible | blocked | dev-ide-6 |
@@ -1375,7 +1375,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [ ] TODO-7151: `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel`
+- [ ] TODO-7156: `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel`
   - owner: ai
   - status: ready
   - created_at: 2026-12-09
@@ -1387,7 +1387,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the `FileWriter` record and the effects of its callers.
   - repro: `rg -n "Channel<WriteRecord>" stdlib/std/http/writes.prime`.
 
-- [ ] TODO-7152: The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals
+- [ ] TODO-7157: The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals
   - owner: ai
   - status: ready
   - created_at: 2026-12-09

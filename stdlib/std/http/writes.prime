@@ -86,7 +86,7 @@ namespace writes {
 
   // The channel that holds a writer's one `WriteRecord`. A task takes the record out (`take_record`), so another one
   // waits, and sends it back when done: a lock made of the channel. A `Mutex` would take `lock` into the effects of
-  // `write`, `unwritten` and `failed`, which their callers then have to declare (TODO-7151).
+  // `write`, `unwritten` and `failed`, which their callers then have to declare (TODO-7156).
   [Channel<WriteRecord> effects(heap_alloc, channel)]
   new_write_record() {
     [Channel<WriteRecord>] slot{Channel<WriteRecord>{[capacity] 1}}
