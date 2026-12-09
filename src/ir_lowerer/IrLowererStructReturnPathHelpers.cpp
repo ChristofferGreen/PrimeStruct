@@ -4,6 +4,7 @@
 
 #include "primec/ir_lowerer/IrLowererHelpers.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "primec/ir_lowerer/IrLowererStructInitializerCallee.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
 #include "primec/ir_lowerer/IrLowererStructFieldBindingHelpers.h"
 #include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
@@ -15,31 +16,6 @@
 namespace primec::ir_lowerer {
 
 namespace {
-
-bool isCollectionVectorConstructorPath(std::string path) {
-  if (!path.empty() && path.front() != '/') {
-    path.insert(path.begin(), '/');
-  }
-  const std::string prefix = vectorBackingMemberRoot();
-  const std::string_view Prefix(prefix.data(), prefix.size());
-  if (path.rfind(Prefix, 0) != 0) {
-    return false;
-  }
-  std::string leaf = path.substr(Prefix.size());
-  const size_t generatedSuffix = leaf.find("__");
-  if (generatedSuffix != std::string::npos) {
-    leaf.erase(generatedSuffix);
-  }
-  return leaf == "vector" || leaf == collectionWrapperAlias("vector", "New") ||
-         leaf == collectionWrapperAlias("vector", "Single") ||
-         leaf == collectionWrapperAlias("vector", "Pair") ||
-         leaf == collectionWrapperAlias("vector", "Triple") ||
-         leaf == collectionWrapperAlias("vector", "Quad") ||
-         leaf == collectionWrapperAlias("vector", "Quint") ||
-         leaf == collectionWrapperAlias("vector", "Sext") ||
-         leaf == collectionWrapperAlias("vector", "Sept") ||
-         leaf == collectionWrapperAlias("vector", "Oct");
-}
 
 std::string resolveSpecializedExperimentalVectorReturnPath(
     std::string typeText) {

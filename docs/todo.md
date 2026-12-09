@@ -1105,6 +1105,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the three leaves above exist as task blocks with their own scope, acceptance and stop_rule
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
+  - progress: 2026-12-09 (lang-b), first step of leaf (1): the vector-constructor classification (`isCollectionVectorConstructorCallee` and `...Path`) and `matchesGeneratedSpecializedCollectionType` are now one component, src/ir_lowerer/IrLowererStructInitializerCallee.cpp, replacing five copies; the fragment IrLowererLowerStatementsBindingsContinued.h lost two local lambdas (1,197 to 1,160 lines), and IrLowererStructReturnPathHelpers.cpp, IrLowererLowerEmitExprTryHelpers.cpp, IrLowererLowerStatementsExprHelpers.cpp and IrLowererLowerEmitExpr.h use the component. IR dumps of the other example apps are identical to before. Left: all five fragments still exist; they share a long chain of locals captured by reference (`info`, `initCallee`, `initStruct`, `localsIn`, `nextLocal`, `setupStage`), so the next step is a plain-data binding context struct (the lambdas `registerOwnedStructLocal` and `adoptStructInitializerCallee` first) and then one function per initializer kind.
 
 - [ ] TODO-6427: A program with a large constant table emits megabytes of C++ and compiles for minutes
   - owner: ai

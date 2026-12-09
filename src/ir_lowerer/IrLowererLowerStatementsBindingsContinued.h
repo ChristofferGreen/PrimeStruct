@@ -29,51 +29,14 @@
             adoptStructInitializerCallee(*initCallee);
           }
         }
-        auto collectionWrapperAlias =
-            [](std::string_view collectionName, std::string_view suffix) {
-              return std::string(collectionName) + std::string(suffix);
-            };
-        auto matchesGeneratedSpecializedType =
-            [&](std::string_view path, std::string_view collectionName,
-                std::string_view typeName) {
-              const std::string typePath =
-                  experimentalCollectionTypePath(collectionName, typeName);
-              return path.rfind(typePath + "__", 0) == 0;
-            };
-        auto isCollectionVectorConstructorCallee = [&](const Definition *callee) {
-          if (callee == nullptr) {
-            return false;
-          }
-          const std::string prefix = vectorBackingMemberRoot();
-          const std::string_view prefixView(prefix.data(), prefix.size());
-          if (callee->fullPath.rfind(prefixView, 0) != 0) {
-            return false;
-          }
-          std::string leaf = callee->fullPath.substr(prefix.size());
-          const size_t generatedSuffix = leaf.find("__");
-          if (generatedSuffix != std::string::npos) {
-            leaf.erase(generatedSuffix);
-          }
-          return leaf == "vector" ||
-                 leaf == collectionWrapperAlias("vector", "New") ||
-                 leaf == collectionWrapperAlias("vector", "Single") ||
-                 leaf == collectionWrapperAlias("vector", "Pair") ||
-                 leaf == collectionWrapperAlias("vector", "Triple") ||
-                 leaf == collectionWrapperAlias("vector", "Quad") ||
-                 leaf == collectionWrapperAlias("vector", "Quint") ||
-                 leaf == collectionWrapperAlias("vector", "Sext") ||
-                 leaf == collectionWrapperAlias("vector", "Sept") ||
-                 leaf == collectionWrapperAlias("vector", "Oct");
-        };
         if (!info.structTypeName.empty() &&
             (info.structTypeName == vectorBackingTypePath() ||
-             matchesGeneratedSpecializedType(info.structTypeName, "vector", "Vector")) &&
-            (isCollectionVectorConstructorCallee(initCallee) ||
-             [&]() {
-               std::string collectionName;
-               return getBuiltinCollectionName(init, collectionName) &&
-                      collectionName == "vector";
-             }())) {
+             ir_lowerer::matchesGeneratedSpecializedCollectionType(
+                 info.structTypeName, "vector", "Vector")) &&
+            (ir_lowerer::isCollectionVectorConstructorCallee(initCallee) || [&]() {
+              std::string collectionName;
+              return getBuiltinCollectionName(init, collectionName) && collectionName == "vector";
+            }())) {
           initStruct = info.structTypeName;
         }
         if (!initStruct.empty() && initStruct != info.structTypeName) {

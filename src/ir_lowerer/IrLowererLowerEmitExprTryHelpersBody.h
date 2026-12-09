@@ -47,7 +47,7 @@ if (((!resultInfo.isResult &&
               if (!normalized.empty() && normalized.front() != '/') {
                 normalized.insert(normalized.begin(), '/');
               }
-              if (!matchesGeneratedSpecializedType(normalized, "vector", "Vector")) {
+              if (!matchesGeneratedSpecializedCollectionType(normalized, "vector", "Vector")) {
                 return false;
               }
               Expr syntheticExpr;

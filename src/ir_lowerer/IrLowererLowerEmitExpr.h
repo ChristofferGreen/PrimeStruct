@@ -335,12 +335,7 @@
       }
     }
     const auto matchesGeneratedSpecializedType =
-        [&](std::string_view path, std::string_view collectionName,
-            std::string_view typeName) {
-          const std::string typePath =
-              experimentalCollectionTypePath(collectionName, typeName);
-          return path.rfind(typePath + "__", 0) == 0;
-        };
+        &ir_lowerer::matchesGeneratedSpecializedCollectionType;
     const auto moveResult = ir_lowerer::runLowerExprEmitMovePassthroughStep(
         expr,
         localsIn,

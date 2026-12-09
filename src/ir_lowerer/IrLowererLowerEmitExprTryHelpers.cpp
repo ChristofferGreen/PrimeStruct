@@ -22,18 +22,9 @@
 #include "primec/support/CollectionHelperNames.h"
 
 #include <limits>
+#include "primec/ir_lowerer/IrLowererStructInitializerCallee.h"
 
 namespace primec::ir_lowerer {
-
-namespace {
-
-bool matchesGeneratedSpecializedType(std::string_view path, std::string_view collectionName,
-                                     std::string_view typeName) {
-  const std::string typePath = experimentalCollectionTypePath(collectionName, typeName);
-  return path.rfind(typePath + "__", 0) == 0;
-}
-
-} // namespace
 
 std::optional<bool> tryLowerEmitExprTryHelper(
     LowerSetupStageState &setupStage,

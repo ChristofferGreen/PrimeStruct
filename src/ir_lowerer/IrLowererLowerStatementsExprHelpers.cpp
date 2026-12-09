@@ -16,6 +16,7 @@
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/CollectionSpellingClassifier.h"
+#include "primec/ir_lowerer/IrLowererStructInitializerCallee.h"
 
 namespace primec::ir_lowerer {
 
@@ -56,14 +57,12 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
           return callExpr.name();
         }
 
-
-        bool StatementsExprContext::matchesGeneratedSpecializedType(std::string_view path, std::string_view collectionName,
-                std::string_view typeName) {
-              const std::string typePath =
-                  experimentalCollectionTypePath(collectionName, typeName);
-              return path.rfind(typePath + "__", 0) == 0;
-            }
-
+        bool StatementsExprContext::matchesGeneratedSpecializedType(std::string_view path,
+                                                                    std::string_view collectionName,
+                                                                    std::string_view typeName) {
+          return ir_lowerer::matchesGeneratedSpecializedCollectionType(
+              path, collectionName, typeName);
+        }
 
         bool StatementsExprContext::isCollectionVectorRecordTypePath(std::string_view path) {
           return path == vectorBackingTypePath() ||
