@@ -1142,7 +1142,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - TODO-6427 is closed or its remaining gap named
   - stop_rule: the optcpp emitter's function shape; no IR or lowerer changes.
 
-- [ ] TODO-7152: The native display cannot show the tooltip of a box
+- [~] TODO-7152: The native display cannot show the tooltip of a box
+  - claimed_by: lang-a (worktree-agent-a95094b9624ece554), 2026-12-09
   - owner: ai
   - status: ready
   - created_at: 2026-12-09
