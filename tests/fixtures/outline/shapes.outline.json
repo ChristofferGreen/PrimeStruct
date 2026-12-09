@@ -15,7 +15,8 @@
       "children": ["/geometry/Axis", "/geometry/Point", "/geometry/double_it", "/geometry/helper", "/geometry/inner"],
       "descendants": 9,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": null
     },
     {
       "path": "/geometry/Axis",
@@ -30,7 +31,8 @@
       "children": ["/geometry/Axis/Equal", "/geometry/Axis/NotEqual"],
       "descendants": 2,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "6dc38cf97435646d", "body": "e7133f897030c016", "whole": "592d0ad717da2071"}
     },
     {
       "path": "/geometry/Axis/Equal",
@@ -45,7 +47,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "c5d2a79ce7f8494f", "body": "e3b0c44298fc1c14", "whole": "bfe08612671161fa"}
     },
     {
       "path": "/geometry/Axis/NotEqual",
@@ -60,7 +63,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "051131f4da458ce5", "body": "e3b0c44298fc1c14", "whole": "26398aad309fa17f"}
     },
     {
       "path": "/geometry/Point",
@@ -75,7 +79,8 @@
       "children": ["/geometry/Point/total"],
       "descendants": 1,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "b297fe04cf721caa", "body": "74f8e886293bec2c", "whole": "51c8fd32f99174d8"}
     },
     {
       "path": "/geometry/Point/total",
@@ -90,7 +95,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "f6b85cc81f2e7909", "body": "50a2f68d01953cee", "whole": "18359b35f1eef8ac"}
     },
     {
       "path": "/geometry/double_it",
@@ -105,7 +111,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "607f8f230087d633", "body": "2e84f3fa3e98fada", "whole": "67bdaf7b6a993944"}
     },
     {
       "path": "/geometry/helper",
@@ -120,7 +127,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "b2b530a564473e0d", "body": "9f14d6eb5879d3d5", "whole": "85f4a22cd0776ebe"}
     },
     {
       "path": "/geometry/inner",
@@ -135,7 +143,8 @@
       "children": ["/geometry/inner/twice"],
       "descendants": 1,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": null
     },
     {
       "path": "/geometry/inner/twice",
@@ -150,7 +159,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "1f151ac64a225311", "body": "e0713bee4e3df390", "whole": "a9374beb1463a392"}
     },
     {
       "path": "/main",
@@ -165,7 +175,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "ff5b8dbb3d5f9321", "body": "8e1a89140738c2a9", "whole": "e6761cabe999ac6d"}
     }
   ]
 }

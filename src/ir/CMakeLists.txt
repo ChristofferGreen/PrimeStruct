@@ -23,6 +23,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_SOURCE_DIR}/src/pipeline/EmbedFileConstants.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/LibraryUses.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/DeclarationText.cpp
+  ${CMAKE_SOURCE_DIR}/src/pipeline/DefinitionHash.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/DefinitionReferences.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/ImportedDeclarations.cpp
   ${CMAKE_SOURCE_DIR}/src/pipeline/LibraryArchive.cpp

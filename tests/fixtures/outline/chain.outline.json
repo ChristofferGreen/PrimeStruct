@@ -15,7 +15,8 @@
       "children": ["/app/Port", "/app/clamp_port", "/app/open_port", "/app/serve_once"],
       "descendants": 5,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": null
     },
     {
       "path": "/app/Port",
@@ -30,7 +31,8 @@
       "children": ["/app/Port/open"],
       "descendants": 1,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "bb1c9bbc101e201b", "body": "13f3818e0743a47b", "whole": "1a07f0cf43061d46"}
     },
     {
       "path": "/app/Port/open",
@@ -45,7 +47,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "98f772db5b2bb74f", "body": "94581bb87b99ac01", "whole": "036f7f9f0c6712de"}
     },
     {
       "path": "/app/clamp_port",
@@ -60,7 +63,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "4157cd2b874d4fb7", "body": "53ca8089fff49279", "whole": "171b5cda6ddda96d"}
     },
     {
       "path": "/app/open_port",
@@ -75,7 +79,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "ac47d1b8e06c2af2", "body": "9606c367ce1eeed8", "whole": "f18fc9c9b4b29e62"}
     },
     {
       "path": "/app/serve_once",
@@ -90,7 +95,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "0bf7d2bcfd3f55ec", "body": "ea836bb9d959ebf7", "whole": "b5abc00cfeb491af"}
     },
     {
       "path": "/main",
@@ -105,7 +111,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "5cde652012fc46f0", "body": "d2dea1dd02adce0a", "whole": "b0298a95b4f1ad18"}
     },
     {
       "path": "/net_listen",
@@ -120,7 +127,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "287200ebb1ff6c3a", "body": "e3b0c44298fc1c14", "whole": "f2c77619600bd8ee"}
     },
     {
       "path": "/net_port",
@@ -135,7 +143,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "41d0add6c67f894b", "body": "e3b0c44298fc1c14", "whole": "8485b80a25d50e21"}
     },
     {
       "path": "/std",
@@ -150,7 +159,8 @@
       "children": ["/std/net"],
       "descendants": 3,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": null
     },
     {
       "path": "/std/net",
@@ -165,7 +175,8 @@
       "children": ["/std/net/listenLoopback", "/std/net/localPort"],
       "descendants": 2,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": null
     },
     {
       "path": "/std/net/listenLoopback",
@@ -180,7 +191,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "12c9f9815cbeb6f9", "body": "925159055a34d981", "whole": "736b47e033616a7c"}
     },
     {
       "path": "/std/net/localPort",
@@ -195,7 +207,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "a3b192700d916c3c", "body": "5b80e7b158345ade", "whole": "4c5ded305f7bdc8c"}
     }
   ]
 }

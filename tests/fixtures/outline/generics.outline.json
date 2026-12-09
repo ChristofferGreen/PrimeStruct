@@ -15,7 +15,8 @@
       "children": ["/Box/get"],
       "descendants": 1,
       "instances": 0,
-      "templateParameters": ["T"]
+      "templateParameters": ["T"],
+      "hash": {"scheme": "canonical-ast-1", "signature": "ecebf96ec545fbef", "body": "c21717fe1a9d9da7", "whole": "e3def706a53b220b"}
     },
     {
       "path": "/Box/get",
@@ -30,7 +31,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "195fe0fd6e51326a", "body": "2222f107bebf4513", "whole": "de1911e521fa623d"}
     },
     {
       "path": "/identity",
@@ -45,7 +47,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": ["T"]
+      "templateParameters": ["T"],
+      "hash": {"scheme": "canonical-ast-1", "signature": "2ac8a11c46e1d581", "body": "1131182eb4aea486", "whole": "fa08b082bf365e3f"}
     },
     {
       "path": "/larger",
@@ -60,7 +63,8 @@
       "children": [],
       "descendants": 0,
       "instances": 2,
-      "templateParameters": ["T"]
+      "templateParameters": ["T"],
+      "hash": {"scheme": "canonical-ast-1", "signature": "feb9f148e1c7538d", "body": "bfaaaac0f23f8076", "whole": "214736c2c2ce19ea"}
     },
     {
       "path": "/main",
@@ -75,7 +79,8 @@
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "ff5b8dbb3d5f9321", "body": "5aecaafdcf2903f4", "whole": "219eae81c022a0f3"}
     }
   ]
 }

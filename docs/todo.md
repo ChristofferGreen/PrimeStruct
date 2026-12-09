@@ -182,9 +182,8 @@ of sync with them.
 | TODO-7112 | A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace | ready | sync-templates |
 | TODO-7113 | Closures passed to `locked` on a `Mutex` field are mistaken for each other | ready | sync-templates |
 | TODO-7114 | A struct in a namespace cannot have a `Mutex` field | ready | sync-templates |
-| TODO-7120 | The outline carries canonical-form hashes | ready | dev-ide-5 |
-| TODO-7121 | The box view has a lens selector and the structure lens | blocked | dev-ide-5 |
-| TODO-7122 | Project metadata is read and written as sorted JSON | blocked | dev-ide-5 |
+| TODO-7121 | The box view has a lens selector and the structure lens | ready | dev-ide-5 |
+| TODO-7122 | Project metadata is read and written as sorted JSON | ready | dev-ide-5 |
 | TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | blocked | dev-ide-5 |
 | TODO-7124 | The outline carries a purity level per definition | blocked | dev-ide-6 |
 | TODO-7125 | The purity lens colors boxes and names the definition responsible | blocked | dev-ide-6 |
@@ -209,15 +208,13 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
-- TODO-7120 (dev-ide-5): The outline carries canonical-form hashes
 - TODO-7146 (emit-size): The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
-3. TODO-7120
-4. TODO-7146
+3. TODO-7146
 
 ### Priority Lanes
 
@@ -257,27 +254,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [~] TODO-7120: The outline carries canonical-form hashes
+- [~] TODO-7121: The box view has a lens selector and the structure lens
   - owner: ai
   - status: ready
   - claimed_by: lang-a (worktree-agent-aaff8680d029a82a7), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
-  - parallel_track: dev-ide-5
-  - scope: Section 3 lists a canonical-form hash per definition and section 4.3 defines what it covers: the definition's own signature and body, not its callees or template instances, with the hash scheme named so a compiler upgrade does not silently clear every review. Add to `src/pipeline/ProgramOutline.cpp` (`include/primec/pipeline/ProgramOutline.h`; `ProgramOutlineVersion` stays 1, a key added at the end of an object) a `hash` object per definition: `{"scheme": "<name>", "signature": "<hex>", "body": "<hex>", "whole": "<hex>"}`, computed from the canonical AST text of `src/ast/AstPrinter.cpp` after semantic validation, so `0i32` and `0` and `a + b` and `plus(a, b)` give one hash and a one-character edit that flips an inferred type gives another. Separate signature and body hashes (effects and contracts count as signature) are what the change lens of slice 7 needs. A namespace has no hash of its own. The output stays a function of the program alone. Document the key and the scheme in docs/spec/integration-and-tooling.md (Program Outline).
-  - acceptance:
-    - golden outlines under tests/ (the existing outline fixtures) gain `hash` and stay byte-identical across runs and across `--benchmark-semantic-definition-validation-workers`
-    - a respelling of one program (suffixed and plain literal, operator and canonical call, method and free call) gives equal `whole` hashes; changing a body, a signature, an effect or an inferred type each changes the matching hash and leaves the others where they should be
-    - a template instance reports its template's hash
-    - docs/spec/integration-and-tooling.md names the scheme string and what the hash does not cover
-    - full release gate green
-  - stop_rule: the hash key and its scheme; no lens, no metadata file, no editor change.
-
-- [~] TODO-7121: The box view has a lens selector and the structure lens
-  - owner: ai
-  - status: blocked
-  - claimed_by: lang-a (worktree-agent-aaff8680d029a82a7), 2026-12-09
-  - blocked_on: TODO-7120
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
   - parallel_track: dev-ide-5
@@ -294,9 +274,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [~] TODO-7122: Project metadata is read and written as sorted JSON
   - owner: ai
-  - status: blocked
+  - status: ready
   - claimed_by: lang-a (worktree-agent-aaff8680d029a82a7), 2026-12-09
-  - blocked_on: TODO-7120
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
   - parallel_track: dev-ide-5

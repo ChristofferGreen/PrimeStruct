@@ -158,6 +158,37 @@ OutlineRun checkOutlineGolden(const std::filesystem::path &source,
   return run;
 }
 
+// The `hash` key (`signature`, `body`, `whole` or `scheme`) of the entry of `path` in `outline`; empty when the entry
+// has none.
+std::string hashOf(const std::string &outline, const std::string &path, const std::string &key) {
+  const size_t entry = outline.find("\"path\": \"" + path + "\"");
+  if (entry == std::string::npos) {
+    return {};
+  }
+  const size_t hash = outline.find("\"hash\": ", entry);
+  const size_t end = outline.find("\n    }", entry);
+  if (hash == std::string::npos || hash > end) {
+    return {};
+  }
+  const size_t at = outline.find("\"" + key + "\": \"", hash);
+  if (at == std::string::npos || at > end) {
+    return {};
+  }
+  const size_t from = at + key.size() + 5;
+  return outline.substr(from, outline.find('"', from) - from);
+}
+
+// An outline of `body` as the program's `/f`, written as one file.
+std::string
+outlineOfFunction(const std::string &tag, const std::string &signature, const std::string &body) {
+  const std::string source = writeTemp("outline_hash_" + tag + ".prime",
+                                       signature + "\nf([i32] a, [i32] b) {\n" + body +
+                                           "\n}\n\n[return<int>]\nmain() {\n  return(0)\n}\n");
+  const OutlineRun run = runOutline(source, "", "hash_" + tag);
+  CHECK(run.exitCode == 0);
+  return run.out;
+}
+
 } // namespace
 
 TEST_CASE("emit-outline of a program with namespaces, summaries and a struct matches the golden") {
@@ -254,6 +285,79 @@ TEST_CASE("emit-outline does not end a definition at a brace inside it") {
         std::string::npos);
   CHECK(run.out.find("\"endLine\": 3,") == std::string::npos);
   CHECK(run.out.find("\"endLine\": 6,") == std::string::npos);
+}
+
+// The hash is a function of the canonical text: a respelling keeps it, a real change moves the part it changes.
+TEST_CASE("emit-outline hashes agree for a respelling and differ for a change") {
+  const std::string plain =
+      outlineOfFunction("plain", "[return<i32> effects(none)]", "  return(a + b + 0)");
+  const std::string respelled = outlineOfFunction(
+      "respelled", "[return<i32> effects(none)]", "  return(plus(plus(a, b), 0i32))");
+  REQUIRE(hashOf(plain, "/f", "whole").size() == 16);
+  CHECK(hashOf(plain, "/f", "scheme") == "canonical-ast-1");
+  CHECK(hashOf(respelled, "/f", "whole") == hashOf(plain, "/f", "whole"));
+  CHECK(hashOf(respelled, "/f", "body") == hashOf(plain, "/f", "body"));
+  CHECK(hashOf(respelled, "/f", "signature") == hashOf(plain, "/f", "signature"));
+
+  // A different body moves the body hash only.
+  const std::string otherBody =
+      outlineOfFunction("body", "[return<i32> effects(none)]", "  return(a + b + 1)");
+  CHECK(hashOf(otherBody, "/f", "body") != hashOf(plain, "/f", "body"));
+  CHECK(hashOf(otherBody, "/f", "whole") != hashOf(plain, "/f", "whole"));
+  CHECK(hashOf(otherBody, "/f", "signature") == hashOf(plain, "/f", "signature"));
+
+  // A different effect set moves the signature hash only.
+  const std::string otherEffects =
+      outlineOfFunction("effects", "[return<i32> effects(io_out)]", "  return(a + b + 0)");
+  CHECK(hashOf(otherEffects, "/f", "signature") != hashOf(plain, "/f", "signature"));
+  CHECK(hashOf(otherEffects, "/f", "body") == hashOf(plain, "/f", "body"));
+  CHECK(hashOf(otherEffects, "/f", "whole") != hashOf(plain, "/f", "whole"));
+
+  // A summary documents the definition and does not change it.
+  const std::string summarized = outlineOfFunction(
+      "summary", "[return<i32> effects(none) summary(\"Adds.\")]", "  return(a + b + 0)");
+  CHECK(hashOf(summarized, "/f", "whole") == hashOf(plain, "/f", "whole"));
+
+  // A method call and the free call it resolves to are one canonical text.
+  const std::string structSource =
+      "[struct]\nS() {\n  [public i32] v{1}\n  [public return<i32> effects(none)]\n  get() {\n    "
+      "return(this.v)\n  }\n}\n\n"
+      "[return<int> effects(none)]\nmain() {\n  [S] x{S{[v] 4}}\n  return(";
+  const auto outlineOfMain = [&](const std::string &tag, const std::string &call) {
+    const OutlineRun run =
+        runOutline(writeTemp("outline_hash_" + tag + ".prime", structSource + call + ")\n}\n"),
+                   "",
+                   "hash_" + tag);
+    CHECK(run.exitCode == 0);
+    return run.out;
+  };
+  const std::string asMethod = outlineOfMain("method", "x.get() + 0i32");
+  const std::string asFree = outlineOfMain("free", "plus(/S/get(x), 0)");
+  REQUIRE(hashOf(asMethod, "/main", "whole").size() == 16);
+  CHECK(hashOf(asFree, "/main", "whole") == hashOf(asMethod, "/main", "whole"));
+  CHECK(hashOf(outlineOfMain("method_other", "x.get() + 1"), "/main", "body") !=
+        hashOf(asMethod, "/main", "body"));
+}
+
+// A return type the source leaves out is part of the signature, so a body that infers another type changes it.
+TEST_CASE("emit-outline hashes follow an inferred return type, templates and namespaces") {
+  const std::string inferredInt =
+      outlineOfFunction("infer_int", "[effects(none)]", "  return(a + b)");
+  const std::string inferredLong =
+      outlineOfFunction("infer_long", "[effects(none)]", "  return(plus(a, b) + 1i64)");
+  REQUIRE(hashOf(inferredInt, "/f", "signature").size() == 16);
+  CHECK(hashOf(inferredLong, "/f", "signature") != hashOf(inferredInt, "/f", "signature"));
+
+  // Every instance of a template reports the hashes of the template, and a namespace has none.
+  const OutlineRun generics = runOutline(fixturePath("generics.prime"), "", "hash_generics");
+  CHECK(generics.exitCode == 0);
+  CHECK(hashOf(generics.out, "/larger", "whole").size() == 16);
+  CHECK(hashOf(generics.out, "/identity", "whole").size() == 16);
+  const OutlineRun shapes = runOutline(fixturePath("shapes.prime"), "", "hash_shapes");
+  CHECK(shapes.out.find("\"path\": \"/geometry\"") != std::string::npos);
+  CHECK(hashOf(shapes.out, "/geometry", "whole").empty());
+  CHECK(hashOf(shapes.out, "/geometry/double_it", "whole").size() == 16);
+  CHECK(hashOf(shapes.out, "/geometry/Point", "whole").size() == 16);
 }
 
 TEST_CASE("emit-outline printed twice is byte-identical") {

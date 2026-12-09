@@ -262,7 +262,8 @@ primec --emit=outline main.prime
       "children": [],
       "descendants": 0,
       "instances": 0,
-      "templateParameters": []
+      "templateParameters": [],
+      "hash": {"scheme": "canonical-ast-1", "signature": "...", "body": "...", "whole": "..."}
     },
     ...
   ]
@@ -288,6 +289,18 @@ timing, process or machine-dependent text is written. One definition is one entr
 | `descendants` | The number of entries beneath this one at any depth |
 | `instances` | The number of template instances reported under this entry; `0` for a definition that is not a template and for a generic that nothing instantiates |
 | `templateParameters` | The template parameters of a generic definition as written (`["T"]`); `[]` for everything else |
+| `hash` | `{"scheme", "signature", "body", "whole"}`, the canonical-form hashes of the definition (below); `null` for a namespace |
+
+**Hashes.** `signature` and `body` are the first 64 bits (16 lowercase hex digits) of the SHA-256 of the canonical AST
+text of the definition (`src/ast/AstPrinter.cpp`, after semantic validation), and `whole` is the same over both texts
+together. The signature text is the transforms (effects and contracts among them; `summary` is left out, so a changed
+summary does not clear a review), the path, the template parameters and the parameters, followed by the return type the
+compiler resolved (so a body that infers another type changes it). The body text is the statements. The canonical text
+does not depend on how the source was written: `0i32` and `0`, `a + b` and `plus(a, b)` give one hash, while a changed
+statement, effect or inferred type gives another. A hash covers the definition's own text only, not its callees, callers
+or template instances; a template, and every instance reported under it, has the hashes of the template as written. The
+`scheme` string (`canonical-ast-1`) names the canonical text and the way it is hashed: a change to either gets a new
+scheme, so a stored hash of an older scheme is recognized as such (docs/AiWorkflowPlan.md, section 4.3).
 
 A namespace entry answers for what is inside it: its `effects.inferred` is the union of the effects beneath it and its
 `descendants` the count beneath it. A namespace is an entry when it is written (`[namespace]`) or when a definition
@@ -296,7 +309,7 @@ lies beneath it.
 The outline lists the program's own definitions (the primary file, its imports and `--library` interfaces) and the
 stdlib definitions they reach through calls, directly or not; `--outline-stdlib` lists every stdlib definition the
 compile loaded. Compiler-generated definitions (the boxes of `Function<R, A...>` values) are not listed. Purity, trust,
-coverage, contracts, raisable-construct counts and canonical hashes are later versions; a version adds keys at the end
+coverage, contracts and raisable-construct counts are later versions; a version adds keys at the end
 of an object and changes `outlineVersion` only when a key is removed, renamed or reinterpreted. Generic definitions
 are read as parsed (as for `--emit=interface`), so a generic that nothing instantiates is listed too; its `callees` and
 `effects.inferred` come from its instances and are empty without one.

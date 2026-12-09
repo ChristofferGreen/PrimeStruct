@@ -3,6 +3,7 @@
 #include "../semantics/SemanticsSummaryTransform.h"
 #include "../semantics/SemanticsValidateTransforms.h"
 #include "DeclarationText.h"
+#include "DefinitionHash.h"
 #include "DefinitionReferences.h"
 #include "InterfaceGenerics.h"
 
@@ -141,6 +142,8 @@ struct OutlineNode {
   size_t instances = 0;
   // The template parameters of a generic definition, as written.
   std::vector<std::string> templateParameters;
+  // The hashes of the definition; a namespace has none.
+  std::optional<DefinitionHashes> hashes;
 };
 
 // The unit kind of a source position, or Unknown when the position maps nowhere.
@@ -358,6 +361,9 @@ std::map<std::string, OutlineNode> collectDefinitionNodes(const Program &program
         return {};
       }
     }
+    if (node.kind != "namespace") {
+      node.hashes = hashDefinition(*definition, node.returns);
+    }
     for (const Transform &transform : definition->transforms) {
       if (transform.name == "effects" && transform.templateArgs.empty()) {
         node.declaresEffects = true;
@@ -453,6 +459,8 @@ void addGenericDefinitions(std::map<std::string, OutlineNode> &nodes,
       }
       node.returns = writtenReturnType(definition);
     }
+    // A template, and every instance reported under it, has the hashes of the template as written.
+    node.hashes = hashDefinition(definition, node.hasSignature ? node.returns : std::string());
   }
 }
 
@@ -634,6 +642,20 @@ void writeNode(JsonWriter &json, const OutlineNode &node) {
   json.raw(",\n      \"instances\": " + std::to_string(node.instances));
   json.raw(",\n      \"templateParameters\": ");
   json.stringArray(node.templateParameters);
+  json.raw(",\n      \"hash\": ");
+  if (node.hashes.has_value()) {
+    json.raw("{\"scheme\": ");
+    json.string(DefinitionHashScheme);
+    json.raw(", \"signature\": ");
+    json.string(node.hashes->signature);
+    json.raw(", \"body\": ");
+    json.string(node.hashes->body);
+    json.raw(", \"whole\": ");
+    json.string(node.hashes->whole);
+    json.raw("}");
+  } else {
+    json.raw("null");
+  }
   json.raw("\n    }");
 }
 
