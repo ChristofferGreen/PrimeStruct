@@ -1023,8 +1023,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - notes: 2026-12-09 (lang-a): measured after TODO-7096 and TODO-7097: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 25,386,646 bytes and 764,592 lines (120,150,837 and 5,169,480 at the start of the split, so 4.7 times smaller in bytes, just short of the factor five); `primec --emit=optexe` with `--link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp` takes 134.7 s (140.7 s before TODO-7097), 3.2 GB peak. Line shapes now: `frame[N] = frame[N];` 109,990; labels 90,017; `*PS_R(..) = *PS_R(..)` field copies 89,342; constant stores 78,864; `frame[N] = PS_L(N)` 53,604. The largest function is 34,069 lines. Left: TODO-7107.
   - notes: 2026-12-09 (lang-a): measured after TODO-7107 (labels only for jump targets). `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` writes 25,295,401 bytes and 728,554 lines, 4.75 times smaller in bytes than the 120,150,837 at the start of the split (the factor five and the 24 MB target are not met, 1.3 MB short); `--emit=optexe` takes 137.4 s (138.4 s before TODO-7107). The C++ compile is the optimizing back end on the 34,000-line functions: `clang++ -ftime-report -O2` puts 100 s in machine code generation (instruction selection 33 s, 22 s of it system time) and 51 s in the optimizer, while the same file at `-O0` takes 18 s. Left: TODO-7151.
 
-- [ ] TODO-7151: The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
+- [~] TODO-7151: The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-a12176d76b69683b0), 2026-12-09
   - status: ready
   - created_at: 2026-12-09
   - phase: emit size (split from TODO-6427)
