@@ -485,9 +485,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the QR drawing of the existing link only; no change to the code, its lifetime or the redeem flow.
   - repro: make a sync code on /export: the card shows the code and the link only.
 
-- [ ] TODO-7102: The HSK 1 tutor's PrimeStruct code uses the surface style
+- [~] TODO-7102: The HSK 1 tutor's PrimeStruct code uses the surface style
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a29459f94d27e0b11), 2026-12-09
   - created_at: 2026-12-09
   - phase: Docs and examples (docs/CodeExamples.md), split from TODO-6413
   - parallel_track: example-style-hsk1
