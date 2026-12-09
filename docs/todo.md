@@ -180,7 +180,6 @@ of sync with them.
 | TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
 | TODO-7198 | The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key | ready | dev-ide-8 |
 | TODO-7199 | The coverage document has no size for a definition no test reaches | ready | dev-ide-10 |
-| TODO-7205 | `PrimeStruct_native_ui_stdlib` and `PrimeStruct_native_ui_process` reach the hard cap in a loaded gate | ready | gate-stability |
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | ready | dev-ide-10 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
@@ -280,20 +279,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the totals; no outline merge, no lens.
   - repro: `primec --test --emit-coverage <file>` on a program whose definition `never` no test calls: `{"path": "/never", "reached": 0, "total": null, ...}`.
 
-- [~] TODO-7205: `PrimeStruct_native_ui_stdlib` and `PrimeStruct_native_ui_process` reach the hard cap in a loaded gate
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a6837dfd919314980), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Test stability
-  - parallel_track: gate-stability
-  - scope: Both CTest entries (one doctest process each, tests/NativeUiTests.cmake, 300 s hard cap of the watchdog) were killed at about 295 s in one full gate (load average about 176) and passed in the next. Under the no-flaky-tests rule that is a bug in the tests: find which cases compile or run a program per case (each case shelling out to `primec` or compiling the native UI module), measure each case's CPU alone, and make the expensive ones cheaper (declare the one host function a script needs instead of importing /std/ui/native, as commit 93513aa5c did) or split the suites into focused CTest entries with `primestructAddDoctestShards`. Never raise a timeout.
-  - acceptance:
-    - per-case CPU of both suites is recorded in docs/todo_log.md before and after
-    - no CTest entry of these suites needs more than a fraction of its cap alone (target: under 10 s CPU per entry)
-    - full release gate green
-  - stop_rule: these two suites; no change to the watchdog or to timeouts.
-  - repro: full `./scripts/compile.sh --release` on a machine at load 100 or more: both entries end with `test_watchdog: killed ... hard cap`.
 
 - [~] TODO-7136: The outline merges coverage and the coverage lens shows the tests that reach a box
   - owner: ai

@@ -138,14 +138,22 @@ add_test(
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_bindings
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
-primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
-          "--test-suite=primestruct.ui.stdlib"
-          "--order-by=file")
-add_test(
-  NAME PrimeStruct_native_ui_stdlib
-  COMMAND ${testCommand})
-set_tests_properties(PrimeStruct_native_ui_stdlib
-                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# Every case compiles a program that imports the native module (about 4 s of CPU each), so one entry for the suite took 43 s
+# of CPU and reached the hard cap in a loaded gate (TODO-7205). The entries are ranges of at most 4 cases, at most 8 s of CPU
+# each alone; the example and the background programs compile once per entry (tests/unit/ui/test_native_ui_stdlib.cpp).
+# 11 cases.
+foreach(range "1;4" "5;7" "8;9" "10;11")
+  list(GET range 0 first)
+  list(GET range 1 last)
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+            "--test-suite=primestruct.ui.stdlib"
+            "--order-by=file" "--first=${first}" "--last=${last}")
+  add_test(
+    NAME PrimeStruct_native_ui_stdlib_${first}_${last}
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_stdlib_${first}_${last}
+                       PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+endforeach()
 # The editor scenarios and the editor acceptance suite (TODO-5552..5554); `ctest -R native_ui_editor` runs both.
 # Each case used to compile the editor again (739 s of a loaded gate for the scenarios, and the acceptance entry ran
 # them a second time); now each process compiles it once and the two suites take 11 s and 8 s alone.
@@ -211,14 +219,20 @@ add_test(
 set_tests_properties(PrimeStruct_native_ui_display
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
 # The process calls of the UI ABI on the headless backend and the stdlib's BackgroundRun.
-primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
-          "--test-suite=primestruct.ui.process"
-          "--order-by=file")
-add_test(
-  NAME PrimeStruct_native_ui_process
-  COMMAND ${testCommand})
-set_tests_properties(PrimeStruct_native_ui_process
-                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# The same for the process calls (TODO-7205): 13 cases, five compile a program (the others call the headless backend
+# directly); the cases that share a program are next to each other so a range compiles it once.
+foreach(range "1;7" "8;10" "11;13")
+  list(GET range 0 first)
+  list(GET range 1 last)
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+            "--test-suite=primestruct.ui.process"
+            "--order-by=file" "--first=${first}" "--last=${last}")
+  add_test(
+    NAME PrimeStruct_native_ui_process_${first}_${last}
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_process_${first}_${last}
+                       PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+endforeach()
 # The real child processes of the UI backends (ProcessHost), against /bin/sh and a few POSIX tools.
 primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
           "--test-suite=primestruct.ui.process_host"

@@ -18,10 +18,15 @@ using primec::embed::ScriptEngine;
 TEST_SUITE_BEGIN("primestruct.ui.stdlib");
 
 namespace {
-Script compileExample() {
-  ScriptEngine engine;
-  primec::ui::bindNativeUi(engine);
-  Script script = engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) + "/examples/native_ui/hello_window.prime");
+// The example compiles once per process: three cases run it, each after `headless::reset()`, and a compile of the native
+// module costs about 4 s of CPU.
+const Script &compileExample() {
+  static const Script script = [] {
+    ScriptEngine engine;
+    primec::ui::bindNativeUi(engine);
+    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) +
+                              "/examples/native_ui/hello_window.prime");
+  }();
   REQUIRE_MESSAGE(script.valid(), script.diagnostics());
   return script;
 }
@@ -36,7 +41,7 @@ Script compileSource(const std::string &source) {
 } // namespace
 
 TEST_CASE("native ui example builds its window and menu before the loop") {
-  const Script script = compileExample();
+  const Script &script = compileExample();
   headless::reset();
   const auto result = script.run();
   REQUIRE_MESSAGE(result.ok, result.diagnostics);
@@ -61,7 +66,7 @@ TEST_CASE("native ui example builds its window and menu before the loop") {
 }
 
 TEST_CASE("native ui example handles commands typing and close requests with pick") {
-  const Script script = compileExample();
+  const Script &script = compileExample();
   headless::reset();
   headless::pushCommand(7);
   headless::pushTypeText(0, " more");
@@ -78,7 +83,7 @@ TEST_CASE("native ui example handles commands typing and close requests with pic
 }
 
 TEST_CASE("native ui quit request ends the loop without closing the window") {
-  const Script script = compileExample();
+  const Script &script = compileExample();
   headless::reset();
   headless::pushCommand(5);
   headless::pushQuit();

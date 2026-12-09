@@ -14647,10 +14647,10 @@ Total: 12518 test cases across 733 files.
 - process: a start with no answer left hangs without events, and an empty program does 
 - process: the scenario text of an answer replays in the compiled editor's driver
 - background run: a run's standard output becomes the result when it ends with code 0
+- background run: a run that exits with code 0 after timing out is still a failure
 - background run: a newer run replaces one in flight and only the newest reports
 - background run: a failing run keeps the result of the last good one
 - background run: a run that ran out of time fails and keeps the result
-- background run: a run that exits with code 0 after timing out is still a failure
 - background run: a program that cannot be started is a failed run with no events
 - process events reach nobody when no handler is registered, and the app goes on
 - process_start_ex and process_pid work on the headless backend and via stdlib helpers

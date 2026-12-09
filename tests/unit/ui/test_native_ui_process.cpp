@@ -6,6 +6,7 @@
 #include "third_party/doctest.h"
 
 #include <algorithm>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -78,10 +79,17 @@ main() {
 }
 )";
 
-Script backgroundProgram(int starts) {
-  std::string source = BackgroundProgram;
-  source.replace(source.find("STARTS"), 6, std::to_string(starts) + "i32");
-  return compileSource(source);
+// One compile per number of starts and process: the cases that share a number run the same program after
+// `headless::reset()`, and a compile of the native module costs about 4 s of CPU.
+const Script &backgroundProgram(int starts) {
+  static std::map<int, Script> compiled;
+  auto found = compiled.find(starts);
+  if (found == compiled.end()) {
+    std::string source = BackgroundProgram;
+    source.replace(source.find("STARTS"), 6, std::to_string(starts) + "i32");
+    found = compiled.emplace(starts, compileSource(source)).first;
+  }
+  return found->second;
 }
 
 int exitOf(const Script &script) {
@@ -219,6 +227,15 @@ TEST_CASE("background run: a run's standard output becomes the result when it en
                   "ps_ui_process_start(\"tool\", \"--flag\", \"/work\", 5000) -> 2") != log.end());
 }
 
+TEST_CASE("background run: a run that exits with code 0 after timing out is still a failure") {
+  headless::reset();
+  headless::ProcessAnswer slow = answer("partial", 0);
+  slow.timedOut = true;
+  headless::pushProcessAnswer(slow);
+  CHECK(exitOf(backgroundProgram(1)) == 1);
+  CHECK(headless::windowState(1).title.empty());
+}
+
 TEST_CASE("background run: a newer run replaces one in flight and only the newest reports") {
   headless::reset();
   headless::pushProcessAnswer(answer("old", 0));
@@ -254,15 +271,6 @@ TEST_CASE("background run: a run that ran out of time fails and keeps the result
   headless::pushProcessAnswer(slow);
   CHECK(exitOf(backgroundProgram(2)) == 11);
   CHECK(headless::windowState(1).title == "good");
-}
-
-TEST_CASE("background run: a run that exits with code 0 after timing out is still a failure") {
-  headless::reset();
-  headless::ProcessAnswer slow = answer("partial", 0);
-  slow.timedOut = true;
-  headless::pushProcessAnswer(slow);
-  CHECK(exitOf(backgroundProgram(1)) == 1);
-  CHECK(headless::windowState(1).title.empty());
 }
 
 TEST_CASE("background run: a program that cannot be started is a failed run with no events") {
