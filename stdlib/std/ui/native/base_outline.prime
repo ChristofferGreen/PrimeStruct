@@ -1,0 +1,248 @@
+// The outline of a project as its last commit has it (docs/AiWorkflowPlan.md section 5.5): the base the change lens compares
+// the current outline with. `BaseOutline` gets it with background processes, one after the other, and keeps it by commit:
+// `git rev-parse HEAD` names the commit; when `<project>/.ps/base/<commit>.outline.json` exists that is the answer; otherwise
+// `git archive` writes the committed tree into `<project>/.ps/base/<commit>/` (through a tar file that `tar` unpacks and `rm`
+// removes) and `primec --emit=outline` runs on it, and the outline is kept in that file. Nothing is written outside the
+// project and nothing runs until `request` is called. A folder that is no git repository has no base.
+import /std/text/*
+
+namespace std {
+namespace ui {
+namespace native {
+
+  // Where a base run is. The processes are named by absolute path: `startProcess` does not search `PATH`.
+  [public enum]
+  BaseStage() {
+    idle = 0i32
+    head
+    archive
+    extract
+    cleanup
+    outline
+  }
+
+  [public struct]
+  BaseOutline() {
+    [BackgroundRun mut] step{BackgroundRun{}}
+    [BaseStage mut] stage{BaseStage.idle}
+    // The project folder of the run in flight or the last one.
+    [String mut] folder{stringFrom("")}
+    // The commit the run in flight is for, and the commit `text` is the outline of (empty for none).
+    [String mut] commit{stringFrom("")}
+    [String mut] haveCommit{stringFrom("")}
+    [public String mut] text{stringFrom("")}
+    // Why there is no base (empty when there is one or none was asked for).
+    [public String mut] problem{stringFrom("")}
+    // The `step.runs` at the last end of a process, so a success is told from a failure.
+    [i32 mut] runsSeen{0i32}
+    // A request came while a run was in flight: the commit is read again when it ends.
+    [bool mut] again{false}
+    // Goes up whenever `text` or `problem` changes, so a view knows to draw again.
+    [public i32 mut] version{0i32}
+
+    // Forgets everything (another project opened).
+    [public mut effects(heap_alloc)]
+    reset() {
+      [bool] stopped{this.step.cancel()}
+      this.stage = BaseStage.idle
+      this.commit = stringFrom("")
+      this.haveCommit = stringFrom("")
+      this.text = stringFrom("")
+      this.problem = stringFrom("")
+      this.again = false
+      this.version = this.version + 1i32
+    }
+
+    [public return<bool> effects(none)]
+    busy() {
+      return(this.stage != BaseStage.idle)
+    }
+
+    // True when there is a base to compare with.
+    [public return<bool> effects(none)]
+    ready() {
+      return(this.text.count() > 0i32 && this.problem.count() == 0i32)
+    }
+
+    // Asks for the base of `folder`: names the last commit and builds the outline of it when it is a commit not seen
+    // before. A request while a run is in flight is remembered and answered when it ends.
+    [public mut effects(heap_alloc)]
+    request([App] app, [/std/text/String] project) {
+      if(this.stage != BaseStage.idle) {
+        this.again = true
+        return()
+      }
+      this.again = false
+      this.folder = stringFrom("")
+      this.folder.appendString(project)
+      [String mut] marker{stringFrom("")}
+      marker.appendString(project)
+      marker.append("/.git")
+      if(!app.isFolder(marker) && !app.isFile(marker)) {
+        this.fail("not a git repository")
+        return()
+      }
+      this.begin(app, BaseStage.head, "/usr/bin/git", "rev-parse\nHEAD", project, 10000i32)
+    }
+
+    [mut effects(heap_alloc)]
+    begin([App] app, [BaseStage] next, [string] program, [string] arguments, [/std/text/String] where, [i32] timeoutMs) {
+      this.stage = next
+      if(!this.step.start(app, stringFrom(program), stringFrom(arguments), where, timeoutMs)) {
+        this.fail("the process could not be started")
+      }
+    }
+
+    [mut effects(heap_alloc)]
+    fail([string] why) {
+      this.stage = BaseStage.idle
+      this.problem = stringFrom(why)
+      this.text = stringFrom("")
+      this.haveCommit = stringFrom("")
+      this.version = this.version + 1i32
+    }
+
+    // `<project>/.ps/base/<commit><suffix>`.
+    [return<String> effects(heap_alloc)]
+    basePath([string] suffix) {
+      [String mut] path{stringFrom("")}
+      path.appendString(this.folder)
+      path.append("/.ps/base/")
+      path.appendString(this.commit)
+      path.append(suffix)
+      return(path)
+    }
+
+    // Takes a process event; false when it is not of the run in flight. The end of a process starts the next one.
+    [public mut return<bool> effects(heap_alloc)]
+    take([App] app, [ProcessEvent] event) {
+      if(this.stage == BaseStage.idle || !this.step.take(event)) {
+        return(false)
+      }
+      if(this.step.running()) {
+        return(true)
+      }
+      [bool] succeeded{this.step.runs != this.runsSeen}
+      this.runsSeen = this.step.runs
+      if(!succeeded) {
+        this.fail("a step of reading the last commit failed")
+        return(true)
+      }
+      this.advance(app)
+      return(true)
+    }
+
+    // The process of the current stage ended well.
+    [mut effects(heap_alloc)]
+    advance([App] app) {
+      if(this.stage == BaseStage.head) {
+        this.commit = firstWord(this.step.result)
+        if(this.commit.count() == 0i32) {
+          this.fail("the repository has no commit")
+          return()
+        }
+        if(same_commit(this.commit, this.haveCommit) && this.text.count() > 0i32) {
+          this.finish(app)
+          return()
+        }
+        [String] cached{this.basePath(".outline.json")}
+        if(app.isFile(cached)) {
+          this.text = app.readText(cached)
+          this.haveCommit = this.commit
+          this.finish(app)
+          return()
+        }
+        // Makes the folder `.ps/base` (`writeText` makes the folders of its file); the text is not empty because the
+        // natively compiled editor passes an empty text as no text.
+        [String mut] keepPath{stringFrom("")}
+        keepPath.appendString(this.folder)
+        keepPath.append("/.ps/base/.keep")
+        [bool] made{app.writeText(keepPath, stringFrom("kept\n"))}
+        [String mut] arguments{stringFrom("archive\n--format=tar\n--prefix=")}
+        arguments.appendString(this.commit)
+        arguments.append("/\n--output=")
+        arguments.appendString(this.basePath(".tar"))
+        arguments.append("\nHEAD")
+        this.stage = BaseStage.archive
+        if(!this.step.start(app, stringFrom("/usr/bin/git"), arguments, this.folder, 120000i32)) {
+          this.fail("the process could not be started")
+        }
+        return()
+      }
+      if(this.stage == BaseStage.archive) {
+        [String mut] arguments{stringFrom("-xf\n")}
+        arguments.appendString(this.basePath(".tar"))
+        arguments.append("\n-C\n")
+        arguments.appendString(this.folder)
+        arguments.append("/.ps/base")
+        this.stage = BaseStage.extract
+        if(!this.step.start(app, stringFrom("/usr/bin/tar"), arguments, this.folder, 120000i32)) {
+          this.fail("the process could not be started")
+        }
+        return()
+      }
+      if(this.stage == BaseStage.extract) {
+        [String mut] arguments{stringFrom("-f\n")}
+        arguments.appendString(this.basePath(".tar"))
+        this.stage = BaseStage.cleanup
+        if(!this.step.start(app, stringFrom("/bin/rm"), arguments, this.folder, 30000i32)) {
+          this.fail("the process could not be started")
+        }
+        return()
+      }
+      if(this.stage == BaseStage.cleanup) {
+        [String] tree{this.basePath("")}
+        [String] entry{app.projectEntry(tree)}
+        if(entry.count() == 0i32) {
+          this.fail("the last commit has no .prime file at the top")
+          return()
+        }
+        [String mut] arguments{stringFrom("--emit=outline\n--import-path\n")}
+        arguments.appendString(tree)
+        arguments.append("\n")
+        arguments.appendString(tree)
+        arguments.append("/")
+        arguments.appendString(entry)
+        this.stage = BaseStage.outline
+        if(!this.step.start(app, stringFrom("primec"), arguments, tree, 60000i32)) {
+          this.fail("the process could not be started")
+        }
+        return()
+      }
+      this.text = this.step.result
+      this.haveCommit = this.commit
+      [bool] kept{app.writeText(this.basePath(".outline.json"), this.text)}
+      this.finish(app)
+    }
+
+    // The base is there: tell the view, and read the commit again when a request came meanwhile.
+    [mut effects(heap_alloc)]
+    finish([App] app) {
+      this.stage = BaseStage.idle
+      this.problem = stringFrom("")
+      this.version = this.version + 1i32
+      if(this.again) {
+        this.again = false
+        this.request(app, this.folder)
+      }
+    }
+  }
+
+  // The first run of non-blank bytes of `text` (a line of git's output without its end of line).
+  [public return<String> effects(heap_alloc)]
+  firstWord([/std/text/String] text) {
+    [i32 mut] end{0i32}
+    while(end < text.count() && convert<i32>(text.byteAt(end)) > 32) {
+      end = end + 1i32
+    }
+    return(text.substr(0i32, end))
+  }
+
+  [return<bool> effects(none)]
+  same_commit([/std/text/String] left, [/std/text/String] right) {
+    return(left.count() == right.count() && left.view().equals(right.view()))
+  }
+
+}
+}
+}

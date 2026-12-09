@@ -1140,9 +1140,15 @@ Editor() {
   // opened); `boxWindows[i]` drew version `boxVersions[i]`, so a window that opens later draws too, and `boxSeenKey`
   // is the state of the outline run the view last saw. All of it stays idle outside development mode.
   [public String mut] boxEntered{String{}}
-  // The lens the boxes are colored by (`effects`, the default while this is empty, `structure` or `purity`); a click on its choice at
-  // the top of the view sets it, and a new outline keeps it.
+  // The lens the boxes are colored by (`effects`, the default while this is empty, `structure`, `purity` or `change`); a
+  // click on its choice at the top of the view sets it, and a new outline keeps it.
   [public String mut] boxLens{String{}}
+  // The change lens (docs/AiWorkflowPlan.md section 5.5): the outline of the last commit (`BaseOutline`, background
+  // processes that start only once the lens is chosen) and the comparison of the current outline with it, made again when
+  // either changes (`changesKey` is the outline run and base version it was made for).
+  [public BaseOutline mut] baseOutline{BaseOutline{}}
+  [public String mut] changesText{String{}}
+  [public i32 mut] changesKey{-1}
   // The project metadata (`.ps/metadata.json`, docs/AiWorkflowPlan.md section 4.3): read when the first outline of a project
   // arrives, written only when a person marks a definition reviewed or a summary stamp changes. `reviewNotes` is what
   // the box view draws of it for the last outline (`review_notes`), `reviewSeenRuns` the outline run it was made for.
@@ -1163,7 +1169,7 @@ Editor() {
   // The state of the outline run as the view shows it: the results so far, whether a run goes, whether the last failed.
   [i32 effects(none)]
   boxStateKey() {
-    [i32 mut] key{this.outline.runs * 4}
+    [i32 mut] key{(this.outline.runs * 1024 + this.baseOutline.version) * 4}
     if(this.outline.running()) {
       key = key + 1
     }
@@ -1186,6 +1192,33 @@ Editor() {
     this.metadataText = String{}
     this.reviewNotes = String{}
     this.reviewSeenRuns = -1
+    this.baseOutline.reset()
+    this.changesText = String{}
+    this.changesKey = -1
+  }
+
+  // The comparison the change lens draws: the current outline against the base when there is one, else a text that says
+  // why there is no base (the lens then shows that one line and the other lenses are untouched).
+  [mut effects(heap_alloc)]
+  refreshChanges() {
+    [i32] key{this.outline.runs * 1024 + this.baseOutline.version}
+    if(key == this.changesKey) {
+      return()
+    }
+    this.changesKey = key
+    if(this.baseOutline.ready()) {
+      [String] latest{this.outline.latest()}
+      this.changesText = changes(this.baseOutline.text.view(), latest.view())
+      return()
+    }
+    [String mut] note{stringFrom("{\"changesVersion\":1,\"problem\":\"")}
+    if(this.baseOutline.problem.count() > 0) {
+      note.appendString(this.baseOutline.problem)
+    } else {
+      note.append("reading the last commit")
+    }
+    note.append("\"}")
+    this.changesText = note
   }
 
   [String effects(heap_alloc)]
@@ -1335,8 +1368,11 @@ Editor() {
       offset = 64
     }
     [String] lens{this.lensName()}
+    if(lens.equalsText("change")) {
+      this.refreshChanges()
+    }
     [String] description{describe(latest.view(), this.boxEntered.view(), box_view_width(shown.areaWidth()), lens.view(),
-                                  this.reviewNotes.view())}
+                                  this.reviewNotes.view(), this.changesText.view())}
     [BoxPainter mut] painter{BoxPainter{}}
     painter.display = shown
     painter.offsetY = offset
@@ -1349,6 +1385,7 @@ Editor() {
     choiceX = this.drawLensChoice(shown, "effects", lens.equalsText("effects"), choiceX)
     choiceX = this.drawLensChoice(shown, "structure", lens.equalsText("structure"), choiceX)
     choiceX = this.drawLensChoice(shown, "purity", lens.equalsText("purity"), choiceX)
+    choiceX = this.drawLensChoice(shown, "change", lens.equalsText("change"), choiceX)
     [bool] sized{shown.setSize(width, height + offset)}
   }
 
@@ -1419,9 +1456,13 @@ Editor() {
     }
     if(id.view().startsWith(textOf("lens-"))) {
       [String] chosen{id.substr(5, id.count())}
-      if(chosen.equalsText("effects") || chosen.equalsText("structure") || chosen.equalsText("purity")) {
+      if(chosen.equalsText("effects") || chosen.equalsText("structure") || chosen.equalsText("purity") ||
+         chosen.equalsText("change")) {
         this.boxLens = chosen
         this.boxVersion = this.boxVersion + 1
+        if(chosen.equalsText("change")) {
+          this.baseOutline.request(this.app, this.projectFolder)
+        }
       }
       return()
     }
@@ -1648,13 +1689,29 @@ Editor() {
   // The output or end of a process: the outline run is the only one the editor starts.
   [mut effects(heap_alloc)]
   processEvent([ProcessEvent] event) {
-    [bool] mine{this.outline.take(event)}
+    [i32] before{this.outline.runs}
+    [bool mut] mine{this.outline.take(event)}
+    if(mine) {
+      // A new current outline: the lens that compares reads the last commit again (one process; a new commit also builds).
+      if(this.outline.runs != before && this.lensName().equalsText("change")) {
+        this.baseOutline.request(this.app, this.projectFolder)
+      }
+    } else {
+      mine = this.baseOutline.take(this.app, event)
+    }
   }
 
   // True when a change to `path` can change the outline: a `.prime` file inside the project.
   [bool effects(heap_alloc)]
   affectsOutline([String] path) {
-    return(this.developmentMode && ends_with_text(path, ".prime", 6) && is_inside_folder(path, this.projectFolder))
+    if(!this.developmentMode || !ends_with_text(path, ".prime", 6) || !is_inside_folder(path, this.projectFolder)) {
+      return(false)
+    }
+    // The committed trees the change lens unpacks under `.ps` are not the project's sources.
+    [String mut] scratch{String{}}
+    scratch.appendString(this.projectFolder)
+    scratch.append("/.ps/")
+    return(!path.view().startsWith(scratch.view()))
   }
 
   // True when the file at `path` is what a tab holding it last loaded or saved: the watch reports the editor's own save,

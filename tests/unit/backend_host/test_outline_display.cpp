@@ -41,48 +41,59 @@ struct Job {
   std::string lens;
   // The file of the review notes, or empty for none.
   std::string notesPath = "";
+  // The file of the base outline the change lens compares with, or empty for none.
+  std::string basePath = "";
 };
 
 // Describes each job on the VM, in one small program that reads the outline files and writes the descriptions to files,
 // so a case compiles the standard library once. `runs` runs the compiled program that many times; the result is the
 // descriptions of the last run, and every run must write the same bytes.
 std::vector<std::string> describeOnVm(const std::vector<Job> &jobs, int runs = 1) {
-  std::string source = "import /std/outline/*\n"
-                       "import /std/text/*\n"
-                       "import /std/text/view/*\n"
-                       "\n"
-                       "[return<int> effects(file_read, file_write, heap_alloc)]\n"
-                       "describe_to([StringView] outlinePath, [StringView] entered, [StringView] "
-                       "lens, [StringView] notesPath, [StringView] resultPath) {\n"
-                       "  [String mut] outline{String{}}\n"
-                       "  if(readTextInto(outlinePath, outline) != 0i32) {\n"
-                       "    return(1i32)\n"
-                       "  }\n"
-                       "  [String mut] text{String{}}\n"
-                       "  if(lens.empty()) {\n"
-                       "    text = describe(outline.view(), entered, 960i32)\n"
-                       "  } else {\n"
-                       "    text = describe(outline.view(), entered, 960i32, lens)\n"
-                       "  }\n"
-                       "  if(!notesPath.empty()) {\n"
-                       "    [String mut] notes{String{}}\n"
-                       "    if(readTextInto(notesPath, notes) != 0i32) {\n"
-                       "      return(1i32)\n"
-                       "    }\n"
-                       "    text = describe(outline.view(), entered, 960i32, lens, notes.view())\n"
-                       "  }\n"
-                       "  return(writeText(resultPath, text.view()))\n"
-                       "}\n"
-                       "\n"
-                       "[return<int> effects(file_read, file_write, heap_alloc)]\n"
-                       "main() {\n"
-                       "  [i32 mut] failed{0i32}\n";
+  std::string source =
+      "import /std/outline/*\n"
+      "import /std/text/*\n"
+      "import /std/text/view/*\n"
+      "\n"
+      "[return<int> effects(file_read, file_write, heap_alloc)]\n"
+      "describe_to([StringView] outlinePath, [StringView] entered, [StringView] "
+      "lens, [StringView] notesPath, [StringView] basePath, [StringView] resultPath) {\n"
+      "  [String mut] outline{String{}}\n"
+      "  if(readTextInto(outlinePath, outline) != 0i32) {\n"
+      "    return(1i32)\n"
+      "  }\n"
+      "  [String mut] text{String{}}\n"
+      "  if(lens.empty()) {\n"
+      "    text = describe(outline.view(), entered, 960i32)\n"
+      "  } else {\n"
+      "    text = describe(outline.view(), entered, 960i32, lens)\n"
+      "  }\n"
+      "  if(!notesPath.empty()) {\n"
+      "    [String mut] notes{String{}}\n"
+      "    if(readTextInto(notesPath, notes) != 0i32) {\n"
+      "      return(1i32)\n"
+      "    }\n"
+      "    text = describe(outline.view(), entered, 960i32, lens, notes.view())\n"
+      "  }\n"
+      "  if(!basePath.empty()) {\n"
+      "    [String mut] base{String{}}\n"
+      "    if(readTextInto(basePath, base) != 0i32) {\n"
+      "      return(1i32)\n"
+      "    }\n"
+      "    [String] compared{changes(base.view(), outline.view())}\n"
+      "    text = describe(outline.view(), entered, 960i32, lens, \"\", compared.view())\n"
+      "  }\n"
+      "  return(writeText(resultPath, text.view()))\n"
+      "}\n"
+      "\n"
+      "[return<int> effects(file_read, file_write, heap_alloc)]\n"
+      "main() {\n"
+      "  [i32 mut] failed{0i32}\n";
   std::vector<std::string> resultPaths;
   for (size_t i = 0; i < jobs.size(); ++i) {
     resultPaths.push_back(scratch("description" + std::to_string(i) + ".json"));
     source += "  failed = failed + describe_to(\"" + jobs[i].outlinePath + "\", \"" +
               jobs[i].entered + "\", \"" + jobs[i].lens + "\", \"" + jobs[i].notesPath + "\", \"" +
-              resultPaths[i] + "\")\n";
+              jobs[i].basePath + "\", \"" + resultPaths[i] + "\")\n";
   }
   source += "  return(failed)\n}\n";
   const std::string programPath = scratch("describe.prime");
@@ -304,6 +315,56 @@ TEST_CASE("the structure lens of an outline without hashes finds no duplicates, 
   CHECK(descriptions[0].find("\"tooltip\"") != std::string::npos);
   CHECK(descriptions[1].find("\"color\":\"error\"") != std::string::npos);
   CHECK(descriptions[1].find("no such lens") != std::string::npos);
+}
+
+namespace {
+// The outline of a source of tests/fixtures/outline/changes/, from the compiler.
+std::string compilerOutline(const std::string &source, const std::string &name) {
+  const std::string out = scratch(name);
+  const std::string command = "cd '" + Fixtures + "outline/changes' && '" +
+                              std::string(PRIMESTRUCT_PRIMEC_PATH) + "' --emit=outline " + source +
+                              " > '" + out + "' 2> '" + out + ".err'";
+  REQUIRE_MESSAGE(std::system(command.c_str()) == 0, readFile(out + ".err"));
+  return out;
+}
+} // namespace
+
+TEST_CASE("the change lens colors boxes by class, names the definition and its class, and a "
+          "namespace its loudest child") {
+  const std::string base = compilerOutline("base.prime", "change_base.outline.json");
+  const std::string current = compilerOutline("current.prime", "change_current.outline.json");
+  const auto descriptions = describeOnVm(
+      {{current, "", "change", "", base}, {current, "/shop/util", "change", "", base}});
+  checkGolden(descriptions[0], "changes_change.display.json");
+  const std::string &whole = descriptions[0];
+  // A respelling is unchanged; an edited body, a flipped inferred type and a printing body each have their class.
+  CHECK(boxLine(whole, "/shop/util/plus_one").find("\"color\":\"unchanged\"") != std::string::npos);
+  CHECK(boxLine(whole, "/shop/util/double_it").find("\"color\":\"body_changed\"") !=
+        std::string::npos);
+  CHECK(boxLine(whole, "/shop/ratio").find("\"color\":\"signature_changed\"") != std::string::npos);
+  // (the report of the whole program links /shop/tick first, hence the search for the box's own color and tooltip)
+  CHECK(whole.find("\"color\":\"effects_changed\",\"tooltip\":\"/shop/tick: effects_changed\"") !=
+        std::string::npos);
+  CHECK(boxLine(whole, "/shop/run").find("\"color\":\"reinstantiated\"") != std::string::npos);
+  CHECK(boxLine(whole, "/shop/fresh").find("\"color\":\"added\"") != std::string::npos);
+  // Each tooltip names the definition and its class; a namespace's also the child that makes it.
+  CHECK(boxLine(whole, "/shop/util")
+            .find("\"tooltip\":\"/shop/util: body_changed (/shop/util/double_it)\"") !=
+        std::string::npos);
+  // The namespace that lost a definition is colored removed, and its report says which child.
+  CHECK(boxLine(whole, "/shop").find("\"color\":\"removed\"") != std::string::npos);
+  CHECK(descriptions[1].find("\"text\":\"change body_changed\"") != std::string::npos);
+  CHECK(descriptions[1].find("\"id\":\"/shop/util/double_it\"") != std::string::npos);
+}
+
+TEST_CASE("the change lens without a base says so, and the other lenses are unchanged") {
+  const std::string current = compilerOutline("current.prime", "change_none.outline.json");
+  const auto descriptions = describeOnVm({{current, "", "change"}, {current, "", "effects"}});
+  CHECK(descriptions[0].find("\"color\":\"error\"") != std::string::npos);
+  CHECK(descriptions[0].find("no base") != std::string::npos);
+  CHECK(descriptions[0].find("body_changed") == std::string::npos);
+  CHECK(descriptions[1].find("no base") == std::string::npos);
+  CHECK(descriptions[1].find("tooltip") == std::string::npos);
 }
 
 TEST_SUITE_END();

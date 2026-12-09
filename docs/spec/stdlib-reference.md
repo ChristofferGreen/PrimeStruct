@@ -2302,7 +2302,8 @@ The color tokens: `background` (the view), `header` (the report), `namespace`, `
 and `method` (a definition's box, by its kind), `title`, `text` and `muted` (texts), `link` (a clickable row),
 `public`, `private` (the visibility mark), `network`, `files`, `state` (effect badges) and `error`. The structure lens adds
 the state tokens `ok`, `large`, `duplicate` and `dead`, and the purity lens the level tokens `pure`, `allocates`,
-`mutates_arguments`, `mutates_global` and `touches_world`. The review notes (below) add `reviewed` and `changed` (badges), `stale` and
+`mutates_arguments`, `mutates_global` and `touches_world`, and the change lens the class tokens `unchanged`, `reinstantiated`,
+`added`, `body_changed`, `signature_changed`, `effects_changed`, `contract_changed` and `removed`. The review notes (below) add `reviewed` and `changed` (badges), `stale` and
 `missing` (summary texts).
 
 Lenses (docs/AiWorkflowPlan.md section 5): one lens is active at a time, and it decides what colors the boxes of the
@@ -2326,8 +2327,15 @@ as the color token, and a namespace by its own level, which is the worst beneath
 `, made by <path>` with the `purityCause` when that is another definition (the level alone when the box is the one
 responsible or is pure), so a red namespace leads to the function that makes it red. The report of an entered box has a
 `purity <level>` row and, when another definition is responsible, a link row to it. The sizes are those of the `effects`
-lens. A lens name that is not `effects`, `structure` or `purity` gives
-a description with one `error` text (`no such lens`). The editor chooses the lens in the development area (below).
+lens. `change` colors each definition's box by its class in a comparison with a base outline
+(`describe(outline, entered, width, "change", notes, changesText)`, where `changesText` is the text `changes` makes, below):
+the class is the color token, the tooltip is `<path>: <class>` (a namespace adds ` (<child>)`, the child that makes its class),
+and the report of an entered box has a `change <class>` row and, for a namespace, a link row to that child. A definition the
+comparison does not list reads as `unchanged`; a definition that is gone is not drawn, but colors the namespace that lost it
+`removed`. Without a comparison (an empty `changesText`, or one that has a `problem`) the lens gives a description with one
+`error` text, `no base` followed by `: <problem>` when there is one. A lens name that is not `effects`, `structure`,
+`purity` or `change` gives a description with one `error` text (`no such lens`). The editor chooses the lens in the
+development area (below).
 
 Review notes: `describe(outline, entered, width, lens, notes)` takes the text `review_notes` of `/std/outline_metadata` makes
 (below; `describe` without it, or with an empty or other text, draws none of this). A definition of the project then has, after its
@@ -2398,6 +2406,24 @@ entry for every definition of the current outline in outline order, then one `re
 base has (in the base's order). `child` is empty except for a namespace whose class comes from a child. `counts` has every
 class, in the order of the table, with the number of definitions of that class. A text that is not an outline of version 1
 (or two outlines of different hash schemes) gives `{"changesVersion":1,"problem":"..."}` and no `definitions`.
+
+### The base outline of the change lens (`/std/ui/native`)
+
+`BaseOutline` (`stdlib/std/ui/native/base_outline.prime`) gets the outline the change lens compares with: the outline of the
+last commit of the project, by background processes one after the other, started only by `request(app, projectFolder)`
+(the editor calls it when the change lens is chosen, and again when a new current outline arrives while that lens is in use;
+nothing runs at launch or in another lens). The programs are named by absolute path because `startProcess` does not search
+`PATH`: `/usr/bin/git rev-parse HEAD` names the commit; when `<project>/.ps/base/<commit>.outline.json` exists it is the answer
+and nothing else runs; otherwise `/usr/bin/git archive --format=tar --prefix=<commit>/ --output=<project>/.ps/base/<commit>.tar
+HEAD` writes the committed tree (git's index and working tree are not touched), `/usr/bin/tar -xf <that file> -C
+<project>/.ps/base` unpacks it, `/bin/rm -f` removes the archive, and `primec --emit=outline --import-path <tree> <tree>/<entry>`
+runs in `<project>/.ps/base/<commit>/`, its output is kept in `<commit>.outline.json` and is the base. All files are inside the
+project's `.ps` folder, and the editor ignores `.prime` files under `.ps/` when it decides whether a change can change the outline.
+A request while a run is in flight is answered when it ends, so a new current outline costs one `git rev-parse` and builds
+the base again only for a commit it has not seen. `ready()` says there is a base (`text`); otherwise `problem` says why:
+`not a git repository` (neither a `.git` folder nor a `.git` file in the project folder), `the repository has no commit`,
+`the last commit has no .prime file at the top`, or `a step of reading the last commit failed`. `version` goes up whenever
+`text` or `problem` changes. The base is the last commit only; a base per AI turn is not built (docs/todo.md, TODO-7128).
 
 ### Project metadata (`/std/outline_metadata`)
 

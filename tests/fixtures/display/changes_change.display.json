@@ -1,0 +1,60 @@
+{"displayVersion":1,"entered":"","width":960,"height":774,"root":
+{"type":"box","id":null,"x":0,"y":0,"width":960,"height":774,"color":"background","tooltip":null,"text":null,"children":[
+{"type":"box","id":null,"x":8,"y":8,"width":944,"height":96,"color":"header","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":16,"y":16,"width":56,"height":16,"color":"title","tooltip":null,"text":"program","children":[]},
+{"type":"text","id":null,"x":16,"y":36,"width":88,"height":16,"color":"muted","tooltip":null,"text":"entry /main","children":[]},
+{"type":"text","id":null,"x":16,"y":56,"width":48,"height":16,"color":"text","tooltip":null,"text":"io_out","children":[]},
+{"type":"box","id":"/shop/tick","x":32,"y":76,"width":80,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":32,"y":76,"width":80,"height":16,"color":"link","tooltip":null,"text":"/shop/tick","children":[]}]}]},
+{"type":"box","id":"/main","x":8,"y":110,"width":944,"height":56,"color":"body_changed","tooltip":"/main: body_changed","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":118,"width":32,"height":16,"color":"title","tooltip":null,"text":"main","children":[]},
+{"type":"text","id":null,"x":54,"y":118,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":124,"y":118,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":138,"width":104,"height":16,"color":"text","tooltip":null,"text":"main() -> i32","children":[]}]},
+{"type":"box","id":"/shop","x":8,"y":172,"width":944,"height":594,"color":"removed","tooltip":"/shop: removed (/shop/dropped)","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":180,"width":32,"height":16,"color":"title","tooltip":null,"text":"shop","children":[]},
+{"type":"text","id":null,"x":54,"y":180,"width":72,"height":16,"color":"muted","tooltip":null,"text":"namespace","children":[]},
+{"type":"box","id":"/shop/fresh","x":16,"y":206,"width":928,"height":56,"color":"added","tooltip":"/shop/fresh: added","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":214,"width":40,"height":16,"color":"title","tooltip":null,"text":"fresh","children":[]},
+{"type":"text","id":null,"x":70,"y":214,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":140,"y":214,"width":56,"height":16,"color":"public","tooltip":null,"text":"public","children":[]},
+{"type":"text","id":null,"x":24,"y":234,"width":200,"height":16,"color":"text","tooltip":null,"text":"fresh([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/shop/larger","x":16,"y":268,"width":928,"height":56,"color":"reinstantiated","tooltip":"/shop/larger: reinstantiated","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":276,"width":48,"height":16,"color":"title","tooltip":null,"text":"larger","children":[]},
+{"type":"text","id":null,"x":78,"y":276,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":148,"y":276,"width":56,"height":16,"color":"public","tooltip":null,"text":"public","children":[]},
+{"type":"text","id":null,"x":24,"y":296,"width":272,"height":16,"color":"text","tooltip":null,"text":"larger([T] first, [T] second) -> T","children":[]}]},
+{"type":"box","id":"/shop/ratio","x":16,"y":330,"width":928,"height":76,"color":"signature_changed","tooltip":"/shop/ratio: signature_changed","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":338,"width":40,"height":16,"color":"title","tooltip":null,"text":"ratio","children":[]},
+{"type":"text","id":null,"x":70,"y":338,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":140,"y":338,"width":56,"height":16,"color":"public","tooltip":null,"text":"public","children":[]},
+{"type":"text","id":null,"x":24,"y":358,"width":152,"height":16,"color":"muted","tooltip":null,"text":"Converts the value.","children":[]},
+{"type":"text","id":null,"x":24,"y":378,"width":200,"height":16,"color":"text","tooltip":null,"text":"ratio([i32] value) -> f32","children":[]}]},
+{"type":"box","id":"/shop/run","x":16,"y":412,"width":928,"height":56,"color":"reinstantiated","tooltip":"/shop/run: reinstantiated","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":420,"width":24,"height":16,"color":"title","tooltip":null,"text":"run","children":[]},
+{"type":"text","id":null,"x":54,"y":420,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":124,"y":420,"width":56,"height":16,"color":"public","tooltip":null,"text":"public","children":[]},
+{"type":"text","id":null,"x":24,"y":440,"width":184,"height":16,"color":"text","tooltip":null,"text":"run([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/shop/tick","x":16,"y":474,"width":928,"height":56,"color":"effects_changed","tooltip":"/shop/tick: effects_changed","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":482,"width":32,"height":16,"color":"title","tooltip":null,"text":"tick","children":[]},
+{"type":"text","id":null,"x":62,"y":482,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":132,"y":482,"width":56,"height":16,"color":"public","tooltip":null,"text":"public","children":[]},
+{"type":"text","id":null,"x":24,"y":502,"width":192,"height":16,"color":"text","tooltip":null,"text":"tick([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/shop/untouched","x":16,"y":536,"width":928,"height":56,"color":"unchanged","tooltip":"/shop/untouched: unchanged","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":544,"width":72,"height":16,"color":"title","tooltip":null,"text":"untouched","children":[]},
+{"type":"text","id":null,"x":102,"y":544,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":172,"y":544,"width":56,"height":16,"color":"public","tooltip":null,"text":"public","children":[]},
+{"type":"text","id":null,"x":24,"y":564,"width":232,"height":16,"color":"text","tooltip":null,"text":"untouched([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/shop/util","x":16,"y":598,"width":928,"height":160,"color":"body_changed","tooltip":"/shop/util: body_changed (/shop/util/double_it)","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":606,"width":32,"height":16,"color":"title","tooltip":null,"text":"util","children":[]},
+{"type":"text","id":null,"x":62,"y":606,"width":72,"height":16,"color":"muted","tooltip":null,"text":"namespace","children":[]},
+{"type":"box","id":"/shop/util/double_it","x":24,"y":632,"width":912,"height":56,"color":"body_changed","tooltip":"/shop/util/double_it: body_changed","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":640,"width":72,"height":16,"color":"title","tooltip":null,"text":"double_it","children":[]},
+{"type":"text","id":null,"x":110,"y":640,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":180,"y":640,"width":56,"height":16,"color":"public","tooltip":null,"text":"public","children":[]},
+{"type":"text","id":null,"x":32,"y":660,"width":232,"height":16,"color":"text","tooltip":null,"text":"double_it([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/shop/util/plus_one","x":24,"y":694,"width":912,"height":56,"color":"unchanged","tooltip":"/shop/util/plus_one: unchanged","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":702,"width":64,"height":16,"color":"title","tooltip":null,"text":"plus_one","children":[]},
+{"type":"text","id":null,"x":102,"y":702,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":172,"y":702,"width":56,"height":16,"color":"public","tooltip":null,"text":"public","children":[]},
+{"type":"text","id":null,"x":32,"y":722,"width":224,"height":16,"color":"text","tooltip":null,"text":"plus_one([i32] value) -> i32","children":[]}]}]}]}]}}

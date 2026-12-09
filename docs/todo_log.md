@@ -605,3 +605,11 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   definition beneath it, and hovering it shows `touches_world, made by <path>` with the function that makes it red. Enter a
   box: the report shows `purity <level>` and a link to the responsible definition. The colors are in
   src/ui/appkit/NativeUiAppKitDisplay.mm.
+- 2026-12-09 (lang-a, TODO-7128 change lens): hand check pending (a person, in a real window, on a real git project): open a
+  PrimeStruct project that is a git repository in PrimeScroll and choose `change` in the first row of the development area. After
+  a moment (git, tar and the compiler run in the background, the first time per commit; the files are under `.ps/base/`) the
+  boxes are colored by class: gray unchanged, blue reinstantiated, green added, yellow body changed, orange signature changed,
+  red effects changed, purple contract changed, brown for a namespace that lost a definition; hovering a box shows
+  `<path>: <class>` (a namespace names the child that makes its class). Edit a function body and save: its box turns yellow;
+  respell it (`a + b` to `plus(a, b)`) and it stays gray. A folder that is not a git repository shows `no base: not a git
+  repository`. The colors are in src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge.

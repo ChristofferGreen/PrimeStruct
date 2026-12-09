@@ -1018,9 +1018,13 @@ file icons, and watches it (`App.watchFolder`).
   and a metadata file of another version is left alone and takes no mark. The three calls it needs have no feature flag:
   `ps_ui_read_text(path) -> text` ("" for a missing file), `ps_ui_write_text(path, text) -> bool` (makes the folder) and
   `ps_ui_today() -> text`; `/std/outline_metadata` file functions do not run in the compiled editor (TODO-7160). The first row of the area is the choice of lens: boxes with the ids `lens-effects` (the default),
-  `lens-structure` and `lens-purity`, the one in use drawn as a title; a click on one sets the editor's `boxLens` and redraws once, and
+  `lens-structure`, `lens-purity` and `lens-change`, the one in use drawn as a title; a click on one sets the editor's `boxLens` and redraws once, and
   a new outline is drawn in the lens already chosen (the lenses are described in docs/spec/stdlib-reference.md,
   Outline display description; the row that goes up moves below the lens row). The ids hold no `:` or `;`, which a
-  headless scenario uses as separators.
+  headless scenario uses as separators. The `change` lens compares the outline with the one of the last commit
+  (`BaseOutline`, `stdlib/std/ui/native/base_outline.prime`, docs/spec/stdlib-reference.md): choosing it starts, one after
+  the other, `git rev-parse HEAD`, then for a commit not seen before `git archive`, `tar`, `rm` and `primec --emit=outline`
+  on the unpacked tree under `.ps/base/`; nothing runs before the lens is chosen. A project that is no git repository, or a
+  run that fails, draws one line `no base: <why>` and leaves the other lenses alone.
 - **Not here.** The outline rebuild (TODO-6382), a Close Folder item, a "reveal in tree" for the active tab, and a
   drawn "changed on disk" bar: the mark is the tab's title.

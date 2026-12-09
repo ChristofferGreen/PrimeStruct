@@ -730,6 +730,191 @@ TEST_CASE("a tab opened in development mode draws the view too") {
   CHECK(drawn == 2);
 }
 
+namespace {
+// A project that is a git repository as far as the editor can tell (a `.git` folder with a file in it).
+std::string makeGitProject(const std::string &name) {
+  const std::string root = makeProject(name);
+  std::filesystem::create_directories(root + "/.git");
+  std::ofstream(root + "/.git/HEAD") << "ref: refs/heads/main\n";
+  return root;
+}
+
+// What `git archive` and `tar` would have made: the committed tree, which the scripted processes do not write.
+void makeBaseTree(const std::string &root, const std::string &commit) {
+  std::filesystem::create_directories(root + "/.ps/base/" + commit);
+  std::ofstream(root + "/.ps/base/" + commit + "/main.prime") << "main\n";
+}
+
+headless::ProcessAnswer ends(int status = 0) {
+  headless::ProcessAnswer answer;
+  answer.status = status;
+  return answer;
+}
+
+// Pushes the answers of one base run: the commit, the archive, the unpacking, the removal of the archive and the outline.
+void pushBaseRun(const std::string &commit, const std::string &baseOutline) {
+  headless::pushProcessAnswer(succeeds(commit + "\n"));
+  headless::pushProcessAnswer(ends());
+  headless::pushProcessAnswer(ends());
+  headless::pushProcessAnswer(ends());
+  headless::pushProcessAnswer(succeeds(baseOutline));
+}
+
+// Actions that do nothing but let the loop turn, so the processes started one after another end before the run does.
+void pushIdleTurns(uint64_t display, int turns) {
+  for (int i = 0; i < turns; ++i) {
+    headless::pushDisplayClick(display, "nothing");
+  }
+}
+
+std::string
+startOf(const std::string &program, const std::string &arguments, const std::string &folder) {
+  return "ps_ui_process_start(\"" + program + "\", \"" + arguments + "\", \"" + folder + "\"";
+}
+} // namespace
+
+TEST_CASE("the change lens runs git, tar and the compiler once per commit and colors the boxes by "
+          "class") {
+  const std::string root = makeGitProject("change_lens");
+  makeBaseTree(root, "abc123");
+  const std::string current = appOutline("open_port");
+  const std::string base = appOutline("listen");
+  const uint64_t display = displayHandleOf(root, current);
+  REQUIRE(display != 0);
+  // Nothing of the base runs while the effects lens is in use.
+  CHECK(countCalls("ps_ui_process_start(") == 1);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(current));
+  pushBaseRun("abc123", base);
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-change");
+  pushIdleTurns(display, 40);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "title \"change\"") > 0);
+  CHECK(lineWith(nodes, "added id=/app/open_port tooltip=\"/app/open_port: added\"") > 0);
+  CHECK(lineWith(nodes, "reinstantiated id=/app/serve") > 0); // its callee is another one now
+  // The namespace lost /app/listen, the loudest class, and says which child.
+  CHECK(lineWith(nodes, "removed id=/app tooltip=\"/app: removed (/app/listen)\"") > 0);
+  // The processes: the outline, then the commit, the archive of it, its unpacking, the removal of the archive and the outline of
+  // the unpacked tree, each in the project (or the unpacked tree for the last).
+  CHECK(countCalls("ps_ui_process_start(") == 6);
+  CHECK(countCalls(startOf("/usr/bin/git", "rev-parse\\nHEAD", root)) == 1);
+  CHECK(countCalls(startOf("/usr/bin/git",
+                           "archive\\n--format=tar\\n--prefix=abc123/\\n--output=" + root +
+                               "/.ps/base/abc123.tar\\nHEAD",
+                           root)) == 1);
+  CHECK(countCalls(startOf("/usr/bin/tar",
+                           "-xf\\n" + root + "/.ps/base/abc123.tar\\n-C\\n" + root + "/.ps/base",
+                           root)) == 1);
+  CHECK(countCalls(startOf("/bin/rm", "-f\\n" + root + "/.ps/base/abc123.tar", root)) == 1);
+  CHECK(countCalls(startOf("primec",
+                           "--emit=outline\\n--import-path\\n" + root + "/.ps/base/abc123\\n" +
+                               root + "/.ps/base/abc123/main.prime",
+                           root + "/.ps/base/abc123")) == 1);
+  // The outline of the commit is kept by commit hash.
+  std::ifstream kept(root + "/.ps/base/abc123.outline.json", std::ios::binary);
+  CHECK(kept.good());
+}
+
+TEST_CASE("a new outline reads the commit again, and the same commit builds nothing more") {
+  const std::string root = makeGitProject("change_commit");
+  makeBaseTree(root, "abc123");
+  const std::string current = appOutline("open_port");
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(current));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const uint64_t watch = returnedHandle("ps_ui_folder_watch(");
+  const uint64_t display = headless::windowDisplay(EditorWindow);
+  REQUIRE(watch != 0);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(current));
+  pushBaseRun("abc123", appOutline("listen"));
+  headless::pushProcessAnswer(succeeds(appOutline("open_port")));
+  headless::pushProcessAnswer(succeeds("abc123\n"));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-change");
+  pushIdleTurns(display, 40);
+  headless::pushFolderChange(watch, PS_UI_FOLDER_CHANGED, root + "/src/lib.prime");
+  pushIdleTurns(display, 6);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  // The outline of the base is made once; the second outline cost one more run of git to name the commit.
+  CHECK(countCalls("ps_ui_process_start(\"/usr/bin/git\", \"archive") == 1);
+  CHECK(countCalls("ps_ui_process_start(\"/usr/bin/git\", \"rev-parse") == 2);
+  CHECK(countCalls("ps_ui_process_start(\"primec\"") == 3);
+  CHECK(lineWith(headless::displayNodes(display), "added id=/app/open_port") > 0);
+}
+
+TEST_CASE("the change lens of a project outside git says no base and starts no process") {
+  const std::string root = makeProject("change_no_git");
+  const std::string current = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, current);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(current));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-change");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "no base: not a git repository") > 0);
+  CHECK(lineWith(nodes, "title \"change\"") > 0);
+  CHECK(countCalls("ps_ui_process_start(") == 1);
+  // The other lenses are still there.
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(current));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-change");
+  headless::pushDisplayClick(display, "lens-structure");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "ok id=/app/open_port") > 0);
+  CHECK(lineWith(nodes, "no base") < 0);
+}
+
+TEST_CASE("a base run that fails shows no base and keeps the other lenses") {
+  const std::string root = makeGitProject("change_failing");
+  const std::string current = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, current);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(current));
+  headless::pushProcessAnswer(ends(128));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-change");
+  pushIdleTurns(display, 4);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "no base: a step of reading the last commit failed") > 0);
+  CHECK(lineWith(nodes, "title \"change\"") > 0);
+  CHECK(countCalls("ps_ui_process_start(") == 2);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(current));
+  headless::pushProcessAnswer(ends(128));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-change");
+  pushIdleTurns(display, 4);
+  headless::pushDisplayClick(display, "lens-purity");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "pure id=/app/open_port") > 0);
+}
+
 TEST_CASE("a launch with no folder and a folder that is no project make no display call") {
   headless::reset();
   headless::pushCloseWindow(EditorWindow);

@@ -44,8 +44,8 @@ std::string writeScratch(const std::string &name, const std::string &text) {
 std::string outlineOf(const std::string &source, const std::string &name) {
   const std::string out = (scratchDir() / name).string();
   const std::string command =
-      "cd '" + (std::filesystem::path(Fixtures) / "outline" / "changes").string() + "' && '" + Primec +
-      "' --emit=outline " + source + " > '" + out + "' 2> '" + out + ".err'";
+      "cd '" + (std::filesystem::path(Fixtures) / "outline" / "changes").string() + "' && '" +
+      Primec + "' --emit=outline " + source + " > '" + out + "' 2> '" + out + ".err'";
   REQUIRE_MESSAGE(std::system(command.c_str()) == 0, readFile(out + ".err"));
   return out;
 }
@@ -58,29 +58,30 @@ struct Pair {
 // Compares each pair on the VM, in one small program that reads the outline files and writes the results to files, so a
 // case compiles the standard library once. Every run must write the same bytes.
 std::vector<std::string> changesOnVm(const std::vector<Pair> &pairs, int runs = 1) {
-  std::string source = "import /std/outline/*\n"
-                       "import /std/text/*\n"
-                       "import /std/text/view/*\n"
-                       "\n"
-                       "[effects(file_read, file_write, heap_alloc)]\n"
-                       "compare_to([StringView] basePath, [StringView] currentPath, [StringView] resultPath) {\n"
-                       "  [String mut] base{String{}}\n"
-                       "  [String mut] current{String{}}\n"
-                       "  if(readTextInto(basePath, base) != 0 || readTextInto(currentPath, current) != 0) {\n"
-                       "    return(1)\n"
-                       "  }\n"
-                       "  [String] text{changes(base.view(), current.view())}\n"
-                       "  return(writeText(resultPath, text.view()))\n"
-                       "}\n"
-                       "\n"
-                       "[int effects(file_read, file_write, heap_alloc)]\n"
-                       "main() {\n"
-                       "  [i32 mut] failed{0}\n";
+  std::string source =
+      "import /std/outline/*\n"
+      "import /std/text/*\n"
+      "import /std/text/view/*\n"
+      "\n"
+      "[effects(file_read, file_write, heap_alloc)]\n"
+      "compare_to([StringView] basePath, [StringView] currentPath, [StringView] resultPath) {\n"
+      "  [String mut] base{String{}}\n"
+      "  [String mut] current{String{}}\n"
+      "  if(readTextInto(basePath, base) != 0 || readTextInto(currentPath, current) != 0) {\n"
+      "    return(1)\n"
+      "  }\n"
+      "  [String] text{changes(base.view(), current.view())}\n"
+      "  return(writeText(resultPath, text.view()))\n"
+      "}\n"
+      "\n"
+      "[int effects(file_read, file_write, heap_alloc)]\n"
+      "main() {\n"
+      "  [i32 mut] failed{0}\n";
   std::vector<std::string> resultPaths;
   for (size_t i = 0; i < pairs.size(); ++i) {
     resultPaths.push_back((scratchDir() / ("changes" + std::to_string(i) + ".json")).string());
-    source += "  failed = failed + compare_to(\"" + pairs[i].basePath + "\", \"" + pairs[i].currentPath +
-              "\", \"" + resultPaths[i] + "\")\n";
+    source += "  failed = failed + compare_to(\"" + pairs[i].basePath + "\", \"" +
+              pairs[i].currentPath + "\", \"" + resultPaths[i] + "\")\n";
   }
   source += "  return(failed)\n}\n";
   const std::string programPath = writeScratch("changes.prime", source);
@@ -105,10 +106,12 @@ std::vector<std::string> changesOnVm(const std::vector<Pair> &pairs, int runs = 
 }
 
 // Whether `result` lists `path` with `className` and `child` (the compact JSON of `changes`).
-bool lists(const std::string &result, const std::string &path, const std::string &className,
+bool lists(const std::string &result,
+           const std::string &path,
+           const std::string &className,
            const std::string &child = "") {
-  return result.find("{\"path\":\"" + path + "\",\"class\":\"" + className + "\",\"child\":\"" + child + "\"}") !=
-         std::string::npos;
+  return result.find("{\"path\":\"" + path + "\",\"class\":\"" + className + "\",\"child\":\"" +
+                     child + "\"}") != std::string::npos;
 }
 
 // A one-definition outline: a function `path` with the given hashes and members.
@@ -131,12 +134,13 @@ std::string outlineText(const std::vector<Fn> &defs) {
   for (size_t i = 0; i < defs.size(); ++i) {
     const Fn &d = defs[i];
     const bool hashed = d.kind != "namespace";
-    out += "{\"path\": \"" + d.path + "\", \"kind\": \"" + d.kind + "\", \"effects\": {\"declared\": " +
-           d.declared + ", \"inferred\": " + d.inferred + "}, \"callees\": " + d.callees +
-           ", \"children\": " + d.children + ", \"instances\": " + std::to_string(d.instances) +
+    out += "{\"path\": \"" + d.path + "\", \"kind\": \"" + d.kind +
+           "\", \"effects\": {\"declared\": " + d.declared + ", \"inferred\": " + d.inferred +
+           "}, \"callees\": " + d.callees + ", \"children\": " + d.children +
+           ", \"instances\": " + std::to_string(d.instances) +
            ", \"purity\": \"pure\", \"hash\": " +
-           (hashed ? "{\"scheme\": \"" + d.scheme + "\", \"signature\": \"" + d.signature + "\", \"body\": \"" +
-                         d.body + "\", \"whole\": \"w\"}"
+           (hashed ? "{\"scheme\": \"" + d.scheme + "\", \"signature\": \"" + d.signature +
+                         "\", \"body\": \"" + d.body + "\", \"whole\": \"w\"}"
                    : std::string("null")) +
            (d.contracts.empty() ? "" : ", \"contracts\": " + d.contracts) + "}";
     out += i + 1 < defs.size() ? ",\n" : "\n";
@@ -188,7 +192,8 @@ TEST_CASE("changes finds nothing in an outline compared with itself") {
   const auto results = changesOnVm({{todoWeb, todoWeb}, {chain, chain}});
   for (const std::string &result : results) {
     CHECK(result.find("\"class\":\"unchanged\"") != std::string::npos);
-    for (const char *loud : {"body_changed", "signature_changed", "effects_changed", "contract_changed"}) {
+    for (const char *loud :
+         {"body_changed", "signature_changed", "effects_changed", "contract_changed"}) {
       CHECK(result.find(std::string("\"class\":\"") + loud + "\"") == std::string::npos);
     }
     CHECK(result.find("\"class\":\"added\"") == std::string::npos);
@@ -199,15 +204,17 @@ TEST_CASE("changes finds nothing in an outline compared with itself") {
 
 TEST_CASE("changes gives each class from the member that differs") {
   const std::string base = writeScratch("base.json", outlineText({Fn{}}));
-  const std::string signature = writeScratch("signature.json", outlineText({Fn{.signature = "s2"}}));
+  const std::string signature =
+      writeScratch("signature.json", outlineText({Fn{.signature = "s2"}}));
   const std::string body = writeScratch("body.json", outlineText({Fn{.body = "b2"}}));
   // An inferred effect that moved with an unchanged text: only reinstantiated.
-  const std::string inferredOnly = writeScratch("inferred_only.json", outlineText({Fn{.inferred = "[\"io_out\"]"}}));
+  const std::string inferredOnly =
+      writeScratch("inferred_only.json", outlineText({Fn{.inferred = "[\"io_out\"]"}}));
   // A declared effect that moved (the default set is not an empty list).
   const std::string declared = writeScratch("declared.json", outlineText({Fn{.declared = "null"}}));
   // An inferred effect that moved with an edited body.
-  const std::string inferredEdited =
-      writeScratch("inferred_edited.json", outlineText({Fn{.body = "b2", .inferred = "[\"io_out\"]"}}));
+  const std::string inferredEdited = writeScratch(
+      "inferred_edited.json", outlineText({Fn{.body = "b2", .inferred = "[\"io_out\"]"}}));
   const std::string instances = writeScratch("instances.json", outlineText({Fn{.instances = 1}}));
   const auto r = changesOnVm({{base, base},
                               {base, signature},
@@ -227,12 +234,16 @@ TEST_CASE("changes gives each class from the member that differs") {
 
 TEST_CASE("changes gives contract_changed only when an outline carries contracts") {
   const std::string none = writeScratch("contracts_none.json", outlineText({Fn{}}));
-  const std::string empty = writeScratch("contracts_empty.json", outlineText({Fn{.contracts = "[]"}}));
+  const std::string empty =
+      writeScratch("contracts_empty.json", outlineText({Fn{.contracts = "[]"}}));
   const std::string require = writeScratch(
-      "contracts_require.json", outlineText({Fn{.contracts = "[{\"kind\": \"require\", \"text\": \"x > 0\"}]"}}));
-  const std::string ensure = writeScratch(
-      "contracts_ensure.json", outlineText({Fn{.contracts = "[{\"kind\": \"ensure\", \"text\": \"x > 0\"}]"}}));
-  const auto r = changesOnVm({{none, empty}, {none, require}, {require, ensure}, {require, require}});
+      "contracts_require.json",
+      outlineText({Fn{.contracts = "[{\"kind\": \"require\", \"text\": \"x > 0\"}]"}}));
+  const std::string ensure =
+      writeScratch("contracts_ensure.json",
+                   outlineText({Fn{.contracts = "[{\"kind\": \"ensure\", \"text\": \"x > 0\"}]"}}));
+  const auto r =
+      changesOnVm({{none, empty}, {none, require}, {require, ensure}, {require, require}});
   CHECK(lists(r[0], "/a", "unchanged"));
   CHECK(lists(r[1], "/a", "contract_changed"));
   CHECK(lists(r[2], "/a", "contract_changed"));
@@ -241,13 +252,15 @@ TEST_CASE("changes gives contract_changed only when an outline carries contracts
 
 TEST_CASE("changes refuses outlines it cannot compare") {
   const std::string good = writeScratch("good.json", outlineText({Fn{}}));
-  const std::string other = writeScratch("other_scheme.json", outlineText({Fn{.scheme = "canonical-ast-2"}}));
+  const std::string other =
+      writeScratch("other_scheme.json", outlineText({Fn{.scheme = "canonical-ast-2"}}));
   const std::string broken = writeScratch("broken.json", "{\"outlineVersion\": 1, ");
   const auto r = changesOnVm({{good, other}, {broken, good}, {good, broken}});
   CHECK(r[0].find("\"problem\":\"the outlines use different hash schemes\"") != std::string::npos);
   CHECK(r[0].find("definitions") == std::string::npos);
   CHECK(r[1].find("\"problem\":\"the base is not an outline of version 1\"") != std::string::npos);
-  CHECK(r[2].find("\"problem\":\"the current outline is not an outline of version 1\"") != std::string::npos);
+  CHECK(r[2].find("\"problem\":\"the current outline is not an outline of version 1\"") !=
+        std::string::npos);
 }
 
 TEST_SUITE_END();

@@ -178,8 +178,8 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
-| TODO-7128 | The change lens compares against a base outline | ready | dev-ide-7 |
-| TODO-7129 | `--dump-stage` can be limited to one definition path | blocked | dev-ide-8 |
+| TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
+| TODO-7129 | `--dump-stage` can be limited to one definition path | ready | dev-ide-8 |
 | TODO-7130 | The editor shows the lowered form of the leaf under the cursor | blocked | dev-ide-8 |
 | TODO-7131 | The raise lint reports literal suffixes and canonical operator calls with a safe fix | blocked | dev-ide-9 |
 | TODO-7132 | The raise lint covers indexing, control flow, call spelling, binding types and template arguments | blocked | dev-ide-9 |
@@ -243,27 +243,24 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [~] TODO-7128: The change lens compares against a base outline
-  - claimed_by: lang-a (worktree-agent-a2e8d122b10645e49), 2026-12-09
+- [ ] TODO-7170: `App.writeText` with an empty text returns false in the natively compiled editor
   - owner: ai
   - status: ready
   - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 7)
-  - parallel_track: dev-ide-7
-  - scope: Add the change lens to `describe` (the lens selector of TODO-7121, one color per change class of TODO-7127, tooltip naming the definition) and make the editor obtain a base outline. The base is the last commit by default (section 5.5): the editor writes the committed tree of the project into the project's own `.ps/` scratch area (never outside the project) with `git` run through the process call of TODO-6382, then runs `primec --emit=outline` on it, or reads an outline cached there by commit hash; all of it through the background process, never at launch. A project that is not a git repository has no base and the lens says so. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
-  - decision_needed: what the base is besides the last commit. Section 1 says "since the last AI turn or commit" but section 5.5 defines only the commit default; a snapshot per AI turn needs the owner to say what marks a turn. This leaf builds the commit base only.
+  - phase: Compiled backends (found by TODO-7128)
+  - parallel_track: compiled-backends
+  - scope: `app.writeText(path, stringFrom(""))` (`ps_ui_write_text`) returns true on the VM and on the optexe-compiled editor but false in the editor compiled by `primec --emit=native` (`editor_headless_native`, the second mirror of tests/unit/ui/CompiledEditorMirror.h): the headless call checks `text != nullptr`, and the native backend most likely hands an empty String over as a null pointer. Find which, and make an empty text a valid text on every backend (a host call that takes a `Text` must see an empty one as empty, not as null).
+  - repro: in tests/unit/ui/test_native_ui_editor_boxview.cpp the case "the change lens runs git, tar and the compiler once per commit and colors the boxes by class" with `BaseOutline.advance` (stdlib/std/ui/native/base_outline.prime) writing `.ps/base/.keep` with `stringFrom("")` instead of `stringFrom("kept\n")`: the mirror reports `ps_ui_write_text(".../.ps/base/abc123.keep", "") -> false` against `-> true` of the VM.
   - acceptance:
-    - headless editor tests with scripted process answers: the lens needs one base run per commit; a failing base run shows `no base` and keeps the other lenses; a project outside git shows `no base`
-    - display snapshots of the change lens with one respelled and one edited definition
-    - the lens on a real git project in a real window is checked by a person
-    - full release gate green
-  - stop_rule: the change lens against the last commit; no history picker.
+    - the repro passes with an empty text on the VM, optexe and the native backend
+    - a unit test of `ps_ui_write_text` with an empty text on the compiled backends
+    - the workaround comment in base_outline.prime is removed
+  - stop_rule: the empty text of host calls that take text; no other host-call type.
 
 - [~] TODO-7129: `--dump-stage` can be limited to one definition path
   - claimed_by: lang-a (worktree-agent-a2e8d122b10645e49), 2026-12-09
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7128
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8)
   - parallel_track: dev-ide-8

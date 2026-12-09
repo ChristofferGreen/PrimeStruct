@@ -66,6 +66,23 @@ NSColor *plateColor(const std::string &token) {
     return NSColor.systemBrownColor;
   if (token == "touches_world")
     return NSColor.systemRedColor;
+  // The classes of the change lens, from nothing changed to a definition that is gone.
+  if (token == "unchanged")
+    return NSColor.systemGrayColor;
+  if (token == "reinstantiated")
+    return NSColor.systemBlueColor;
+  if (token == "added")
+    return NSColor.systemGreenColor;
+  if (token == "body_changed")
+    return NSColor.systemYellowColor;
+  if (token == "signature_changed")
+    return NSColor.systemOrangeColor;
+  if (token == "effects_changed")
+    return NSColor.systemRedColor;
+  if (token == "contract_changed")
+    return NSColor.systemPurpleColor;
+  if (token == "removed")
+    return NSColor.systemBrownColor;
   // The review marks of a box (a reviewed definition, one changed since its review).
   if (token == "reviewed")
     return NSColor.systemGreenColor;
