@@ -798,6 +798,19 @@ keeps comments out of the token stream and the language documents with `summary(
 it. Only the named file is formatted. The raise lint's fixes (`--lint=raise`) are separate: the formatter never rewrites a
 spelling.
 
+`primec --lint=format <file>` makes unformatted code a finding: for each of the program's own source files (the files the
+raise lint reads, bridge and substrate files exempt) whose text differs from `formatSourceText`, one warning with code
+`PSL0005` (rule `format`) spans the whole file and carries the formatted text as its fix, as JSON with
+`--emit-diagnostics` and as `file:1:1: warning: ... [PSL0005]` text otherwise. A file is reported only after the program
+compiled with the formatted text has the same canonical form (the check of `--format`); a file with a comment or that does
+not lex is left out. It is off by default, writes nothing and exits 0 whenever the program compiles
+(`src/pipeline/FormatLintCommand.cpp`).
+
+The editor's development mode has Run > Format Document (command 1000079, cmd+alt+f): it runs `primec --format` on the saved
+file of the active tab in a process, and the output replaces the tab's text with one range replacement, so one undo step
+brings the old text back and nothing is saved. A tab with unsaved edits is refused (the compiler reads the file), and a failed
+run keeps the text and shows the compiler's message in an alert. There is no format on save.
+
 ```
 primec --format app.prime
 primec --format --write app.prime

@@ -50,6 +50,11 @@ void printDiagnosticsSection(std::ostream &err) {
            "Warn, with a replacement, about constructs a plainer spelling lowers identically; with "
            "--emit=outline "
            "write the outline with the raisable and low-level counts");
+  flagLine(
+      err,
+      "--lint=format",
+      "Warn about each file that is not in its canonical layout, with the formatted text as the "
+      "fix");
   flagLine(err,
            "--format",
            "Print the file in its canonical layout (with --write, rewrite it); refuses a file with "

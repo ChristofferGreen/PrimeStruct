@@ -186,7 +186,6 @@ of sync with them.
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | ready | dev-ide-10 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
-| TODO-7141 | The formatter reports through diagnostics and the editor can format a document | ready | dev-ide-12 |
 
 ### Ready Now
 
@@ -367,20 +366,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the list in a real window is checked by a person
     - full release gate green
   - stop_rule: the queue; no instructing the AI from a box (slice 13).
-
-- [~] TODO-7141: The formatter reports through diagnostics and the editor can format a document
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a4e8858b63d75dd31), 2026-12-10
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 12)
-  - parallel_track: dev-ide-12
-  - scope: Make unformatted code a finding: `--lint=format` reports a file that differs from its formatted form through `--emit-diagnostics` (one diagnostic with the replacement text, off by default) so an AI fixes it before a person reviews. In the editor add a `Format document` action in development mode that runs `primec --format` through the process call of TODO-6382 and replaces the text as one undo step; a failing format keeps the text and shows the diagnostic. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
-  - acceptance:
-    - tests: the lint reports a deliberately misformatted fixture once with the replacement; headless editor test: Format document is one undo step, a failed run changes nothing
-    - the action in a real window is checked by a person
-    - full release gate green
-  - stop_rule: diagnostic delivery and one editor action; no format on save.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai

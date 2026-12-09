@@ -696,6 +696,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
     } else if (isPrimecMode && out.setActionFlag(arg)) {
     } else if (isPrimecMode && arg == "--lint=raise") {
       out.lintRaise = true;
+    } else if (isPrimecMode && arg == "--lint=format") {
+      out.lintFormat = true;
     } else if (!isPrimecMode && arg == "--debug-json") {
       out.debugJson = true;
     } else if (!isPrimecMode && arg == "--debug-trace" && i + 1 < argc) {

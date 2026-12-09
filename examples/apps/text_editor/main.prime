@@ -36,7 +36,7 @@ import /std/ui/native/*
 // 1000006, Wrap Lines 1000007, Show Markdown Preview 1000008, `scroll` 1000009, `mode` 1000013, `format` 1000016,
 // `heading` 1000038, `table` 1000042, `align` 1000046, `tab` 1000049, Run 1000058, Stop 1000059, Show Output 1000060,
 // `scriptDone` 1000061, `recent` 1000062, Clear Menu 1000072, Open Folder 1000073, Reload 1000074, Inspect Program 1000075,
-// Continue 1000076, Step 1000077, Stop Debugging 1000078.
+// Continue 1000076, Step 1000077, Stop Debugging 1000078, Format Document 1000079.
 // Reload: File > Reload reads the file of the current tab again from disk and shows it (text, colours, preview, and no
 // "changed on disk" mark). A tab with unsaved edits first asks whether to discard them (Reload or Cancel); the item is
 // greyed for a tab with no file, and a file that cannot be read leaves the tab as it was.
@@ -86,6 +86,7 @@ EditorCommands() {
   [public Command] debugContinue{Command{}}
   [public Command] debugStep{Command{}}
   [public Command] debugStop{Command{}}
+  [public Command] formatDocument{Command{}}
 }
 
 // 0 = Save, 1 = Don't Save, 2 = Cancel.
@@ -1191,6 +1192,13 @@ Editor() {
   [public Process mut] debugProcess{Process{}}
   [public bool mut] inspecting{false}
   [public String mut] inspectorSelected{String{}}
+  // Run > Format Document runs `primec --format` on the saved file of the active tab in a process of its own
+  // (`formatProcess`): `formatSource` is the file, `formatOutput` the formatted text and `formatError` what the compiler
+  // reported.
+  [public Process mut] formatProcess{Process{}}
+  [public String mut] formatSource{String{}}
+  [public String mut] formatOutput{String{}}
+  [public String mut] formatError{String{}}
 
   // The state of the outline run as the view shows it: the results so far, whether a run goes, whether the last failed.
   [i32 effects(none)]
@@ -2075,9 +2083,89 @@ Editor() {
     this.boxVersion = this.boxVersion + 1
   }
 
+  // Run > Format Document (development mode): the file of the active tab is formatted by `primec --format` and the text
+  // replaces the tab's text as one edit, so one undo step brings the old text back. The compiler reads the file, so a tab
+  // with unsaved edits is refused. A format that fails (the program does not compile, the file has a comment) keeps the
+  // text and shows the compiler's message.
+  [mut effects(heap_alloc)]
+  formatDocument() {
+    [Window] tab{this.startCommand(false)}
+    if(!this.developmentMode || tab.handle == 0u64 || !tab.hasPath() || this.formatProcess.started()) {
+      return()
+    }
+    [String] source{tab.path()}
+    if(!ends_with_text(source, ".prime", 6)) {
+      return()
+    }
+    [TextView] view{tab.content()}
+    if(view.isModified()) {
+      this.app.alert("Save the document before formatting it.",
+                     stringFrom("Format Document formats the file on disk, so unsaved edits would not be part of it."),
+                     "OK")
+      return()
+    }
+    [String mut] arguments{stringFrom("--format\n--import-path\n")}
+    arguments.appendString(this.projectFolder)
+    arguments.append("\n")
+    arguments.appendString(source)
+    this.formatSource = source
+    this.formatOutput = String{}
+    this.formatError = String{}
+    this.formatProcess = this.app.startProcess(stringFrom("primec"), arguments, this.projectFolder, 60000)
+    if(!this.formatProcess.started()) {
+      this.app.alert("The document could not be formatted.", stringFrom("The compiler (primec) could not be started."), "OK")
+    }
+  }
+
+  // The output or end of the format run: the output is collected and the end applies it or reports the failure.
+  [mut effects(heap_alloc)]
+  formatEvent([ProcessEvent] event) {
+    if(event.kind == ProcessEventKind.output) {
+      if(event.stream == ProcessStream.standardOutput) {
+        this.formatOutput.appendString(event.text)
+      } else {
+        this.formatError.appendString(event.text)
+      }
+      return()
+    }
+    [bool] succeeded{event.status == 0 && !event.timedOut}
+    [String] source{this.formatSource}
+    [String] formatted{this.formatOutput}
+    [String mut] problem{this.formatError}
+    this.formatProcess = Process{}
+    this.formatSource = String{}
+    this.formatOutput = String{}
+    this.formatError = String{}
+    if(!succeeded) {
+      if(problem.count() == 0) {
+        problem = stringFrom("The compiler did not finish.")
+      }
+      this.app.alert("The document could not be formatted.", problem, "OK")
+      return()
+    }
+    [Window] tab{this.tabHolding(source)}
+    if(tab.handle == 0u64) {
+      return()
+    }
+    [TextView] view{tab.content()}
+    if(view.isModified()) {
+      this.app.alert("The document changed while it was formatted.", stringFrom("Its text was left as it is."), "OK")
+      return()
+    }
+    [String] current{view.text()}
+    if(same_text(current, formatted)) {
+      return()
+    }
+    [bool] replaced{view.replaceRange(1, 1, 2000000000, 2000000000, formatted)}
+  }
+
   // The output or end of a process the editor started: the debug session, then the runs that rebuild the outline.
   [mut effects(heap_alloc)]
   processEvent([ProcessEvent] event) {
+    if(this.formatProcess.started() && event.process == this.formatProcess.handle) {
+      this.formatEvent(event)
+      return()
+    }
     if(this.debugProcess.started() && event.process == this.debugProcess.handle) {
       this.debugEvent(event)
       return()
@@ -2499,6 +2587,9 @@ main([array<string>] args) {
     editor.commanded = true
     editor.stopDebug()
   })
+  commands.formatDocument = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.formatDocument()
+  })
 
   // The settings window is built when it is first opened, so its controls are found in the editor.
   handlers.onCheckBoxChangeOf([]([Reference<Editor>] editor) { return(editor.settings.restore) },
@@ -2632,6 +2723,8 @@ main([array<string>] args) {
   runMenu.commandItem("Continue", "cmd+shift+g", commands.debugContinue)
   runMenu.commandItem("Step", "cmd+shift+j", commands.debugStep)
   runMenu.commandItem("Stop Debugging", "cmd+shift+k", commands.debugStop)
+  runMenu.separator()
+  runMenu.commandItem("Format Document", "cmd+alt+f", commands.formatDocument)
   runMenu.addToBar()
 
   [Menu] viewMenu{app.menu("View")}

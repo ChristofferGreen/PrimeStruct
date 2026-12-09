@@ -12,6 +12,7 @@ add_executable(PrimeStruct_native_ui_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_outline.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_boxview.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_inspector.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_format.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_display.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_process.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_widgets.cpp
@@ -189,6 +190,16 @@ add_test(
   NAME PrimeStruct_native_ui_editor_inspector
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_editor_inspector
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# Run > Format Document of development mode (TODO-7141): `primec --format` on the saved file of the tab, the output replacing
+# the text as one edit; a failure keeps the text and shows the message; each case also run by the compiled editors.
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.editor_format"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_editor_format
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_editor_format
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
 # The display calls of the UI ABI (boxes, labels, badges, the click event, go to line) on the headless backend.
 primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>

@@ -41,28 +41,6 @@ bool readTextFile(const std::string &path, std::string &out) {
   return true;
 }
 
-// The user's own files of a compiled program: the primary file and the files it imports, not the stdlib's.
-std::vector<RaiseLintFile> userFiles(const CompilePipelineOutput &output, const Options &options) {
-  std::vector<RaiseLintFile> files;
-  std::set<std::string> seen;
-  for (const SourceUnit &unit : output.expandedSource.units) {
-    if (unit.kind != SourceUnitKind::Primary && unit.kind != SourceUnitKind::Import) {
-      continue;
-    }
-    const std::string path =
-        std::filesystem::absolute(unit.displayPath).lexically_normal().generic_string();
-    if (unit.kind == SourceUnitKind::Import && underStdlibRoot(path, options.importPaths)) {
-      continue;
-    }
-    RaiseLintFile file;
-    file.path = path;
-    if (seen.insert(path).second && readTextFile(path, file.text)) {
-      files.push_back(std::move(file));
-    }
-  }
-  return files;
-}
-
 // `--emit=outline`: the outline of the program with the counts of the lint's findings and low-level constructs.
 int writeLintedOutline(const Options &options,
                        const CompilePipelineOutput &output,
@@ -101,6 +79,29 @@ int writeLintedOutline(const Options &options,
 
 } // namespace
 
+// The user's own files of a compiled program: the primary file and the files it imports, not the stdlib's.
+std::vector<RaiseLintFile> userSourceFiles(const CompilePipelineOutput &output,
+                                           const Options &options) {
+  std::vector<RaiseLintFile> files;
+  std::set<std::string> seen;
+  for (const SourceUnit &unit : output.expandedSource.units) {
+    if (unit.kind != SourceUnitKind::Primary && unit.kind != SourceUnitKind::Import) {
+      continue;
+    }
+    const std::string path =
+        std::filesystem::absolute(unit.displayPath).lexically_normal().generic_string();
+    if (unit.kind == SourceUnitKind::Import && underStdlibRoot(path, options.importPaths)) {
+      continue;
+    }
+    RaiseLintFile file;
+    file.path = path;
+    if (seen.insert(path).second && readTextFile(path, file.text)) {
+      files.push_back(std::move(file));
+    }
+  }
+  return files;
+}
+
 DiagnosticRecord raiseFindingDiagnostic(const RaiseFinding &finding) {
   DiagnosticRecord record;
   record.code = finding.code;
@@ -135,7 +136,7 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
     return emitCliFailure(err, options, describeCompilePipelineFailure(*failure));
   }
   const CompilePipelineOutput &baseOutput = std::get<CompilePipelineSuccessResult>(base).output;
-  const std::vector<RaiseLintFile> files = userFiles(baseOutput, options);
+  const std::vector<RaiseLintFile> files = userSourceFiles(baseOutput, options);
 
   const RaiseCanonicalizer canonicalize = [&](const std::map<std::string, std::string> &overrides,
                                               std::string &digest) {

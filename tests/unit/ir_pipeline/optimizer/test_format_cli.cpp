@@ -182,4 +182,73 @@ TEST_CASE("--format of a documented example keeps its canonical form") {
   }
 }
 
+namespace {
+
+// The text as a JSON string body: what `--emit-diagnostics` writes for a fix replacement.
+std::string jsonEscaped(const std::string &text) {
+  std::string out;
+  for (const char c : text) {
+    if (c == '\n') {
+      out += "\\n";
+    } else if (c == '"') {
+      out += "\\\"";
+    } else {
+      out += c;
+    }
+  }
+  return out;
+}
+
+size_t countOf(const std::string &text, const std::string &needle) {
+  size_t count = 0;
+  for (size_t at = text.find(needle); at != std::string::npos; at = text.find(needle, at + 1)) {
+    ++count;
+  }
+  return count;
+}
+
+} // namespace
+
+TEST_CASE("--lint=format reports an untidy file once, with the formatted text as the fix") {
+  const std::string path = writeSource("format/lint_messy.prime", MessySource);
+  const RunResult run = runCommand("./primec --lint=format --emit-diagnostics '" + path + "'");
+  CHECK(run.exitCode == 0);
+  CHECK(run.out.empty());
+  CHECK(countOf(run.err, "\"code\":\"PSL0005\"") == 1);
+  CHECK(has(run.err, "\"severity\":\"warning\""));
+  CHECK(has(run.err, "\"replacement\":\"" + jsonEscaped(TidySource) + "\""));
+  CHECK(has(run.err, "\"line\":1,\"column\":1"));
+  CHECK(readFile(path) == MessySource);
+  const RunResult text = runCommand("./primec --lint=format '" + path + "'");
+  CHECK(text.exitCode == 0);
+  CHECK(has(text.err, "lint_messy.prime:1:1: warning"));
+  CHECK(has(text.err, "[PSL0005]"));
+}
+
+TEST_CASE("--lint=format reports nothing for a formatted file, a file with a comment or without "
+          "the flag") {
+  const std::string tidy = writeSource("format/lint_tidy.prime", TidySource);
+  const RunResult tidyRun = runCommand("./primec --lint=format --emit-diagnostics '" + tidy + "'");
+  CHECK(tidyRun.exitCode == 0);
+  CHECK_FALSE(has(tidyRun.err, "PSL0005"));
+  const std::string commented = writeSource("format/lint_comment.prime",
+                                            "// Adds.\n[return<int>]\nmain( ) {\nreturn(1)\n}\n");
+  const RunResult commentRun =
+      runCommand("./primec --lint=format --emit-diagnostics '" + commented + "'");
+  CHECK(commentRun.exitCode == 0);
+  CHECK_FALSE(has(commentRun.err, "PSL0005"));
+  // The raise lint alone does not report layout.
+  const std::string messy = writeSource("format/lint_raise_only.prime", MessySource);
+  const RunResult raise = runCommand("./primec --lint=raise --emit-diagnostics '" + messy + "'");
+  CHECK_FALSE(has(raise.err, "PSL0005"));
+}
+
+TEST_CASE("--lint=format of source that does not compile is a diagnostic") {
+  const std::string path = writeSource(
+      "format/lint_invalid.prime", "[return<int>]\nmain( ) {\n  return(undefined_name(1))\n}\n");
+  const RunResult run = runCommand("./primec --lint=format '" + path + "'");
+  CHECK(run.exitCode == 2);
+  CHECK_FALSE(has(run.err, "PSL0005"));
+}
+
 TEST_SUITE_END();

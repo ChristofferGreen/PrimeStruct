@@ -9,6 +9,7 @@
 #include "primec/pipeline/CompilePipeline.h"
 #include "primec/pipeline/LibraryBuild.h"
 #include "primec/pipeline/FormatCommand.h"
+#include "primec/pipeline/FormatLintCommand.h"
 #include "primec/pipeline/RaiseLintCommand.h"
 #include "primec/pipeline/TestCommand.h"
 #include "primec/runtime/VmTestRunner.h"
@@ -578,6 +579,9 @@ int main(int argc, char **argv) {
   primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
   if (options.formatSource) {
     return primec::runFormatCommand(options, std::cout, std::cerr);
+  }
+  if (options.lintFormat) {
+    return primec::runFormatLintCommand(options, std::cout, std::cerr);
   }
   if (options.lintRaise) {
     return primec::runRaiseLintCommand(options, std::cout, std::cerr);

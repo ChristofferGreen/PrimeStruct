@@ -125,6 +125,10 @@ agree. The layout rules:
 - Only the named file is formatted: files that this guide classes as bridge or substrate code (Stdlib Style Boundary)
   keep their layout unless they are named.
 
+Unformatted code is a finding too: `primec --lint=format <file>` reports each file that differs from its layout as one warning
+(`PSL0005`) with the formatted text as its fix, and the editor's Run > Format Document applies the layout to the active tab as
+one undo step. Neither runs by default and neither formats on save.
+
 ## Code Conventions
 
 - Prefer snake_case for free-standing user-defined functions in examples.

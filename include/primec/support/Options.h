@@ -42,6 +42,9 @@ struct Options {
   // `--lint=raise`: report the constructs a plainer spelling lowers identically (docs/spec/integration-and-tooling.md,
   // Raise lint) instead of emitting code.
   bool lintRaise = false;
+  // `--lint=format`: report each file whose text differs from its canonical layout as one warning that carries the
+  // formatted text as its fix (docs/spec/integration-and-tooling.md, Formatter).
+  bool lintFormat = false;
   // `--format` prints the file in its canonical layout, `--format --write` rewrites it (docs/CodeExamples.md, Formatter).
   bool formatSource = false;
   bool formatWrite = false;

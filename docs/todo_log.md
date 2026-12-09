@@ -630,6 +630,13 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   `primevm <program> --debug-dap` for a small program of three struct locals (line 21 to 25 stepped, then `continue` to exit
   code 11), captured by sending `initialize`, `launch`, `setBreakpoints`, `configurationDone`, `next` until the line changes
   (as the client does), `primestruct/snapshot` and `continue`; the source path was rewritten to /project/main.prime.
+- 2026-12-10 (lang-b, TODO-7141 Format Document): hand check pending (a person, in a real window): open a PrimeStruct project
+  in PrimeScroll (a folder with a main.prime), open a `.prime` file with uneven layout (indentation, `a+b`, a space before a
+  call's parenthesis) and no comment, and choose Run > Format Document (cmd+alt+f). The text changes to the canonical layout
+  and Edit > Undo brings the old text back in one step; the tab shows its unsaved mark (nothing is saved). Type a character
+  first and choose it again: an alert asks to save first. Put a comment in the file, save, choose it: an alert shows the
+  compiler's message naming the comment and the text stays. The headless cases are in
+  tests/unit/ui/test_native_ui_editor_format.cpp.
 
 ## TODO-7151
 
