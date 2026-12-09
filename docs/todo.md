@@ -1153,9 +1153,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [ ] TODO-6427: A program with a large constant table emits megabytes of C++ and compiles for minutes
+- [~] TODO-6427: A program with a large constant table emits megabytes of C++ and compiles for minutes
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-aaff8680d029a82a7), 2026-12-09
   - created_at: 2026-12-03
   - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: emit-size
