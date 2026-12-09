@@ -133,7 +133,7 @@ of sync with them.
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6985 | Show the StepByStep sync link as a QR code drawn by the app | ready | hsk1-tutor |
 | TODO-7017 | StepByStep answers HEAD requests with 405 | ready | hsk1-tutor |
-| TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | ready | hsk1-tutor |
+| TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | blocked | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-7102 | The HSK 1 tutor's PrimeStruct code uses the surface style | ready | example-style-hsk1 |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
@@ -442,10 +442,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [~] TODO-7018: The StepByStep build and route CTest entries add about 700 s to a loaded gate
+- [ ] TODO-7018: The StepByStep build and route CTest entries add about 700 s to a loaded gate
   - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a29459f94d27e0b11), 2026-12-09
+  - status: blocked
+  - blocked_on: TODO-7097
   - created_at: 2026-12-08
   - phase: HSK 1 tutor reliability (follow-up of TODO-6995, TODO-6998 and TODO-6999)
   - parallel_track: hsk1-tutor
@@ -455,7 +455,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the entries still fail on a broken course copy and on a route that returns the wrong status
   - stop_rule: the cost of these CTest entries only; no new checks.
   - repro: run `./scripts/compile.sh --release` and read the times of `PrimeStruct_hsk1_native_build` and `PrimeStruct_hsk1_routes` in `build-release/Testing/Temporary/LastTest.log`.
-  - notes: 2026-12-08 (sbs-c, 9118f6921 and 15a121fb9): the cost is the compiler, not the test layout. Measured alone: `primec --emit=optcpp` of main.prime 104 s (semantic validation about 74 s, IR passes about 1 s, `-O0`/`-O1`/`-O2` the same) and `clang++ -O0` of its 120 MB of C++ 76 s; engine_check_native 48 s plus 12 s; course_check_native 11 s plus 7 s. Nothing was built twice. Landed: course_check_native.prime is gone (engine_check_native runs the same `load_valid_course` and exits 101 with every problem, so the course entry runs it on the broken copies); `hsk1_watched.build_program` stamps primec by content and skips clang++ while the emitted C++ and shims are unchanged (alone, warm: build 62 s instead of 87 s, routes 127 s instead of 203 s); the beat counts the CPU time of clang's `-cc1` child (TODO-7026). clang++ flags gave nothing (front end about half; no unwind tables slower). Full gates with cold builds at load 40 to 120: native_build 252 s and 386 s, routes 590 s (killed, TODO-7026) and 975 s. The 200 s target needs TODO-7025 (semantic validation time) and TODO-6427 (C++ size); left open for them.
+  - notes: 2026-12-08 (sbs-c, 9118f6921 and 15a121fb9): the cost is the compiler, not the test layout. Measured alone: `primec --emit=optcpp` of main.prime 104 s (semantic validation about 74 s, IR passes about 1 s, `-O0`/`-O1`/`-O2` the same) and `clang++ -O0` of its 120 MB of C++ 76 s; engine_check_native 48 s plus 12 s; course_check_native 11 s plus 7 s. Nothing was built twice. Landed: course_check_native.prime is gone (engine_check_native runs the same `load_valid_course` and exits 101 with every problem, so the course entry runs it on the broken copies); `hsk1_watched.build_program` stamps primec by content and skips clang++ while the emitted C++ and shims are unchanged (alone, warm: build 62 s instead of 87 s, routes 127 s instead of 203 s); the beat counts the CPU time of clang's `-cc1` child (TODO-7026). clang++ flags gave nothing (front end about half; no unwind tables slower). Full gates with cold builds at load 40 to 120: native_build 252 s and 386 s, routes 590 s (killed, TODO-7026) and 975 s. The 200 s target needs TODO-7025 (semantic validation time) and TODO-6427 (C++ size); left open for them. 2026-12-09 (lang-b): measured again after semantic validation got faster and TODO-7095 shrank the C++. Alone, cold, on this machine: main.prime `--emit=optcpp` 67 s (user 56 s, 70.7 MB of C++; `--emit=vm --dump-stage ir_lowered` of the same program takes 28 s, so about 40 s is the optcpp emitter) and `clang++ -O0` 25 s; engine_check_native 19 s plus 8 s. A full `./scripts/compile.sh --release` with both stamps removed (cold, as after any primec change; 3549 of 3549 passed in 999 s, load 18 at the start and up to 129): `PrimeStruct_hsk1_native_build` 144 s (it starts early, under the heaviest load), `PrimeStruct_hsk1_routes` 93 s, `PrimeStruct_hsk1_native_course` 27 s, `PrimeStruct_hsk1_native_engine` 12 s. The two slow entries took 237 s together, down from about 700 s but still over 200 s, and the rest is the optcpp emitter and clang's work on its output, so the leaf waits for TODO-7097 (one C++ statement per stack operation; lang-a). The test layout has nothing left to share: the two entries build different programs, each once, and a warm stamp already skips both.
 
 - [~] TODO-7017: StepByStep answers HEAD requests with 405
   - owner: ai
