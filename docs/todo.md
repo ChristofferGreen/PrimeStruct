@@ -182,7 +182,6 @@ of sync with them.
 | TODO-7186 | The raise lint proves binding types and template arguments that inference gives anyway | ready | dev-ide-9 |
 | TODO-7187 | The raise lint reports a free call that reads as a method call | ready | dev-ide-9 |
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | ready | dev-ide-10 |
-| TODO-7137 | `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time | ready | dev-ide-11 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
 | TODO-7140 | A formatter writes one canonical surface spelling | ready | dev-ide-12 |
@@ -336,26 +335,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the coverage merge and the lens; no trust ladder.
 
-- [~] TODO-7137: `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-af80988508a1bdf08), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 11)
-  - parallel_track: dev-ide-11
-  - scope: Sections 5.3 and 6.3. `require<...>` and `require(...)` are the recorded precondition forms (docs/spec/type-resolution-graph.md); add `ensure(condition)` as a postcondition of the enclosing definition that may name the result (settle the spelling of the result binding against docs/spec/language-core.md and docs/CodeExamples.md before coding, and document it). A failed `ensure` is a runtime fault naming the definition and the condition text, on the VM and the optimized C++ emitters; a backend without support refuses it with a named diagnostic (docs/spec/backend-parity). Contracts are part of a definition's public signature, so they enter the signature hash of TODO-7120 and a contract change is `contract_changed` for TODO-7127. The outline gains `contracts` (`[{"kind": "require"|"ensure", "text": "..."}]`) and the box face shows them.
-  - decision_needed: docs/AiWorkflowPlan.md section 10, "Whether a contract change is a breaking change for callers". This leaf puts contracts in the signature hash as the least surprising default; if the owner decides otherwise only the hash input changes.
-  - acceptance:
-    - parser, semantics and VM tests: a passing `ensure`, a failing one with the fault text, `ensure` naming the result, `ensure` outside a definition is a diagnostic
-    - outline golden with `contracts`; a contract change changes `hash.signature`
-    - the backend-parity note lists the refusals
-    - full release gate green
-  - stop_rule: `ensure`, the fault and the outline key; no trust lens, no static proof.
-
 - [ ] TODO-7138: The trust lens colors boxes up to Contracted
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7137
+  - blocked_on: TODO-7136
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 11)
   - parallel_track: dev-ide-11

@@ -3202,6 +3202,7 @@ are left unarchived.
 | TODO-7133 | The outline counts raisable constructs and the level lens colors boxes by them | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7134 | `[test]` marks a definition as a test and `primec --test` runs the tests on the VM | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7135 | A test run counts instruction hits per definition | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7137 | `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7146 | The hsk1_tutor `i64` and `f64` literal suffixes are removed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7152 | The native display cannot show the tooltip of a box | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7153 | `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |

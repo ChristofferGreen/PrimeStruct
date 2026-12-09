@@ -7,6 +7,11 @@
   map string keys must be string literals or literal-backed bindings. Strings are limited to literals/literal-backed
   bindings for print/map contexts; string returns are supported for literal-backed values, while string arrays and
   string pointers/references are rejected. `convert<T>` supports `i32`, `i64`, `u64`, `bool`, `f32`, `f64`.
+- **`ensure(...)` postconditions:** the lowerer writes the checks into the IR after the inlined body (`JumpIfZero`, a
+  `PrintString` and `ReturnI32 3`), so the VM, the native backend, Wasm, and the C++ emitters
+  (`optcpp`, `optexe`) check them alike and no backend has a new opcode. Refused with a named diagnostic: `ensure` on a
+  `[compute]`, struct, enum or sum definition, on a function without a returned value, on the program entry
+  definition, on a binding, or with a predicate the lowering cannot read (type-resolution-graph.md, Requirements).
 - **`u8`, byte containers and `String`:** run on the VM and on the optimized C++ emitters (`--emit=optcpp|optexe`,
   which also pass `String` through `[host]` calls). The arm64 native backend (macOS) runs `u8` and byte containers
   (`vector<u8>`; byte regions grow with realloc) and `String` (text blocks come from the pooled slot heap; every string heap statistic, `heapLiveBlocks`,

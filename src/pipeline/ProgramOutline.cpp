@@ -162,7 +162,24 @@ struct OutlineNode {
   std::vector<std::string> templateParameters;
   // The hashes of the definition; a namespace has none.
   std::optional<DefinitionHashes> hashes;
+  // The runtime contracts of the definition, `require` first and then `ensure`, as written (kind and predicate text).
+  std::vector<std::pair<std::string, std::string>> contracts;
 };
+
+// The `require(...)` and `ensure(...)` predicates of a definition, in the order they are written.
+std::vector<std::pair<std::string, std::string>> contractsOf(const Definition &definition) {
+  std::vector<std::pair<std::string, std::string>> contracts;
+  for (const char *kind : {"require", "ensure"}) {
+    for (const Transform &transform : definition.transforms) {
+      if (transform.name == kind && transform.templateArgs.empty()) {
+        for (const std::string &predicate : transform.arguments) {
+          contracts.emplace_back(kind, predicate);
+        }
+      }
+    }
+  }
+  return contracts;
+}
 
 // The unit kind of a source position, or Unknown when the position maps nowhere.
 std::optional<SourceUnitLocation> locate(const SourceLocationMapper &mapper, int line, int column) {
@@ -407,6 +424,7 @@ std::map<std::string, OutlineNode> collectDefinitionNodes(const Program &program
     }
     node.declaredPure = semantics::isDeclaredPure(*definition);
     node.declaredTest = semantics::isDeclaredTest(*definition);
+    node.contracts = contractsOf(*definition);
     if (const auto purity = program.purity.find(definition->fullPath);
         purity != program.purity.end()) {
       foldPurity(node, purity->second.level, purity->second.cause);
@@ -496,6 +514,7 @@ void addGenericDefinitions(std::map<std::string, OutlineNode> &nodes,
       }
       node.returns = writtenReturnType(definition);
     }
+    node.contracts = contractsOf(definition);
     // A template, and every instance reported under it, has the hashes of the template as written.
     node.hashes = hashDefinition(definition, node.hasSignature ? node.returns : std::string());
   }
@@ -734,6 +753,15 @@ void writeNode(JsonWriter &json, const OutlineNode &node, bool withLevel) {
     json.raw("null");
   }
   json.raw(std::string(",\n      \"pure\": ") + (node.declaredPure ? "true" : "false"));
+  json.raw(",\n      \"contracts\": [");
+  for (size_t i = 0; i < node.contracts.size(); ++i) {
+    json.raw(i == 0 ? "{\"kind\": " : ", {\"kind\": ");
+    json.string(node.contracts[i].first);
+    json.raw(", \"text\": ");
+    json.string(node.contracts[i].second);
+    json.raw("}");
+  }
+  json.raw("]");
   if (node.declaredTest) {
     json.raw(",\n      \"test\": true");
   }

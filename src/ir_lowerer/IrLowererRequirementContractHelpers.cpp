@@ -95,8 +95,9 @@ std::string comparisonCallNameForRelation(std::string_view relation) {
 
 // Maps the canonical value-predicate call spellings to the comparison builtin
 // the expression emitter lowers. Bare equal/not_equal are type predicates in
-// require(...) and stay compile-time-only.
-std::string comparisonCallNameForPredicateCall(std::string_view callee) {
+// require(...) and stay compile-time-only; in ensure(...) (`valueEquality`)
+// they compare values.
+std::string comparisonCallNameForPredicateCall(std::string_view callee, bool valueEquality) {
   std::string name = trimContractText(callee);
   if (name.rfind("/std/meta/", 0) == 0) {
     name = name.substr(std::string("/std/meta/").size());
@@ -116,6 +117,9 @@ std::string comparisonCallNameForPredicateCall(std::string_view callee) {
   }
   if (name == "value_greater_equal" || name == "greater_equal") {
     return "greater_equal";
+  }
+  if (valueEquality && (name == "equal" || name == "not_equal")) {
+    return name;
   }
   if (name == "value_equals" || name == "value_equal") {
     return "equal";
@@ -186,6 +190,7 @@ std::vector<std::string> splitTopLevelContractArgs(std::string_view text) {
 // predicate in either infix relation form (count(values) > 0i32) or canonical
 // call form (greater_than(count(values), 0i32), value_greater<...>()).
 bool extractContractComparison(const std::string &sourceText,
+                               bool valueEquality,
                                std::string &comparisonNameOut,
                                std::vector<std::string> &operandTextsOut) {
   if (const auto relation = findTopLevelContractRelation(sourceText);
@@ -216,7 +221,7 @@ bool extractContractComparison(const std::string &sourceText,
       calleeText = trimContractText(calleeText.substr(0, templateStart));
     }
   }
-  comparisonNameOut = comparisonCallNameForPredicateCall(calleeText);
+  comparisonNameOut = comparisonCallNameForPredicateCall(calleeText, valueEquality);
   if (comparisonNameOut.empty()) {
     return false;
   }
@@ -298,14 +303,17 @@ enum class ContractOperandKind {
 // Builds the operand expression for a contract operand. CompileTimeOnly marks
 // operands the semantic phase already discharged (types, constants), so the
 // whole predicate is skipped at lowering.
+// A postcondition (`ensure`) also reads the returned value, `result`, and has no compile-time discharge: an operand
+// it cannot lower is an error, so a contract never loses its check silently.
 bool classifyContractOperand(const Definition &definition,
                              std::string_view operandText,
+                             bool postcondition,
                              ContractOperandKind &kindOut,
                              Expr &exprOut) {
   const std::string text = trimContractText(operandText);
   if (text.empty()) {
     kindOut = ContractOperandKind::CompileTimeOnly;
-    return true;
+    return !postcondition;
   }
   if (parseContractIntegerLiteral(text, exprOut)) {
     kindOut = ContractOperandKind::Literal;
@@ -329,6 +337,13 @@ bool classifyContractOperand(const Definition &definition,
     }
     return false;
   }
+  if (postcondition && text == "result") {
+    exprOut = Expr{};
+    exprOut.setKind(Expr::Kind::Name);
+    exprOut.setName(text);
+    kindOut = ContractOperandKind::RuntimeValue;
+    return true;
+  }
   if (isContractSymbolText(text)) {
     if (findDefinitionParameter(definition, text) != nullptr) {
       exprOut = Expr{};
@@ -337,10 +352,16 @@ bool classifyContractOperand(const Definition &definition,
       kindOut = ContractOperandKind::RuntimeValue;
       return true;
     }
+    if (postcondition) {
+      return false;
+    }
     // Symbols that are not parameters are compile-time facts that semantic
     // validation already proved (template values, enum constants, types).
     kindOut = ContractOperandKind::CompileTimeOnly;
     return true;
+  }
+  if (postcondition) {
+    return false;
   }
   // typeof<...>, predicate calls, and other compile-time-only shapes.
   kindOut = ContractOperandKind::CompileTimeOnly;
@@ -349,19 +370,29 @@ bool classifyContractOperand(const Definition &definition,
 
 } // namespace
 
-bool collectRequirementContractChecks(const Definition &definition,
-                                      std::vector<RequirementContractCheck> &checksOut,
-                                      std::string &error) {
+namespace {
+
+// The runtime-checkable predicates of the transforms called `transformName` on a definition.
+bool collectContractChecks(const Definition &definition,
+                           std::string_view transformName,
+                           std::vector<RequirementContractCheck> &checksOut,
+                           std::string &error) {
+  const bool postcondition = transformName == "ensure";
   for (const Transform &transform : definition.transforms) {
-    if (transform.name != "require") {
+    if (transform.name != transformName) {
       continue;
     }
     for (const std::string &argument : transform.arguments) {
       const std::string sourceText = trimContractText(argument);
       std::string comparisonName;
       std::vector<std::string> operandTexts;
-      if (!extractContractComparison(sourceText, comparisonName, operandTexts) ||
+      if (!extractContractComparison(sourceText, postcondition, comparisonName, operandTexts) ||
           operandTexts.size() != 2) {
+        if (postcondition) {
+          error = "ensure predicate on " + definition.fullPath +
+                  " must compare two values (==, !=, <, <=, >, >=): " + sourceText;
+          return false;
+        }
         // Not a value comparison: a compile-time predicate semantic
         // validation already discharged.
         continue;
@@ -371,9 +402,9 @@ bool collectRequirementContractChecks(const Definition &definition,
       ContractOperandKind lhsKind = ContractOperandKind::CompileTimeOnly;
       ContractOperandKind rhsKind = ContractOperandKind::CompileTimeOnly;
       const bool lhsOk =
-          classifyContractOperand(definition, operandTexts[0], lhsKind, lhs);
+          classifyContractOperand(definition, operandTexts[0], postcondition, lhsKind, lhs);
       const bool rhsOk =
-          classifyContractOperand(definition, operandTexts[1], rhsKind, rhs);
+          classifyContractOperand(definition, operandTexts[1], postcondition, rhsKind, rhs);
       if (!lhsOk || !rhsOk) {
         error = "unsupported runtime contract predicate operand on " +
                 definition.fullPath + ": " + sourceText;
@@ -385,6 +416,11 @@ bool collectRequirementContractChecks(const Definition &definition,
       }
       if (lhsKind == ContractOperandKind::Literal &&
           rhsKind == ContractOperandKind::Literal) {
+        if (postcondition) {
+          error = "ensure predicate on " + definition.fullPath +
+                  " must read the result or a parameter: " + sourceText;
+          return false;
+        }
         // Fully constant relations were proven or rejected at compile time.
         continue;
       }
@@ -403,16 +439,14 @@ bool collectRequirementContractChecks(const Definition &definition,
   return true;
 }
 
-bool emitRequirementContractChecks(
-    const Definition &definition,
-    IrFunction &function,
-    const std::function<bool(const Expr &)> &emitPredicateExpr,
-    const InternRuntimeErrorStringFn &internString,
-    std::string &error) {
-  std::vector<RequirementContractCheck> checks;
-  if (!collectRequirementContractChecks(definition, checks, error)) {
-    return false;
-  }
+// Writes each check: the predicate, and on failure a message naming the definition and the predicate and exit code 3.
+bool emitContractChecks(const Definition &definition,
+                        std::string_view messagePrefix,
+                        const std::vector<RequirementContractCheck> &checks,
+                        IrFunction &function,
+                        const std::function<bool(const Expr &)> &emitPredicateExpr,
+                        const InternRuntimeErrorStringFn &internString,
+                        std::string &error) {
   for (const RequirementContractCheck &check : checks) {
     if (!emitPredicateExpr(check.predicate)) {
       if (error.empty()) {
@@ -427,8 +461,8 @@ bool emitRequirementContractChecks(
     function.instructions.push_back({IrOpcode::Jump, 0});
     function.instructions[jumpToFailIndex].imm =
         static_cast<uint64_t>(function.instructions.size());
-    const std::string message = "requirement contract failed on " +
-                                definition.fullPath + ": " + check.sourceText;
+    const std::string message =
+        std::string(messagePrefix) + definition.fullPath + ": " + check.sourceText;
     const uint64_t flags = encodePrintFlags(true, true);
     const int32_t messageIndex = internString(message);
     function.instructions.push_back(
@@ -440,6 +474,98 @@ bool emitRequirementContractChecks(
         static_cast<uint64_t>(function.instructions.size());
   }
   return true;
+}
+
+} // namespace
+
+bool collectRequirementContractChecks(const Definition &definition,
+                                      std::vector<RequirementContractCheck> &checksOut,
+                                      std::string &error) {
+  return collectContractChecks(definition, "require", checksOut, error);
+}
+
+bool collectEnsureContractChecks(const Definition &definition,
+                                 std::vector<RequirementContractCheck> &checksOut,
+                                 std::string &error) {
+  return collectContractChecks(definition, "ensure", checksOut, error);
+}
+
+bool emitRequirementContractChecks(const Definition &definition,
+                                   IrFunction &function,
+                                   const std::function<bool(const Expr &)> &emitPredicateExpr,
+                                   const InternRuntimeErrorStringFn &internString,
+                                   std::string &error) {
+  std::vector<RequirementContractCheck> checks;
+  if (!collectRequirementContractChecks(definition, checks, error)) {
+    return false;
+  }
+  return emitContractChecks(definition,
+                            "requirement contract failed on ",
+                            checks,
+                            function,
+                            emitPredicateExpr,
+                            internString,
+                            error);
+}
+
+bool emitEnsureContractChecks(const Definition &definition,
+                              IrFunction &function,
+                              const std::function<bool(const Expr &)> &emitPredicateExpr,
+                              const InternRuntimeErrorStringFn &internString,
+                              std::string &error) {
+  std::vector<RequirementContractCheck> checks;
+  if (!collectEnsureContractChecks(definition, checks, error)) {
+    return false;
+  }
+  return emitContractChecks(definition,
+                            "ensure contract failed on ",
+                            checks,
+                            function,
+                            emitPredicateExpr,
+                            internString,
+                            error);
+}
+
+bool lowerEnsureContracts(const Definition &callee,
+                          LocalMap &calleeLocals,
+                          int32_t returnLocal,
+                          LocalInfo::ValueKind returnKind,
+                          IrFunction &function,
+                          const std::function<bool(const Expr &)> &emitPredicateExpr,
+                          const InternRuntimeErrorStringFn &internString,
+                          std::string &error) {
+  bool hasEnsure = false;
+  for (const Transform &transform : callee.transforms) {
+    hasEnsure = hasEnsure || transform.name == "ensure";
+  }
+  if (!hasEnsure) {
+    return true;
+  }
+  const bool scalarResult =
+      returnKind == LocalInfo::ValueKind::Int32 || returnKind == LocalInfo::ValueKind::Int64 ||
+      returnKind == LocalInfo::ValueKind::UInt64 || returnKind == LocalInfo::ValueKind::UInt8 ||
+      returnKind == LocalInfo::ValueKind::Bool;
+  if (returnLocal < 0 || !scalarResult) {
+    error = "ensure(...) on " + callee.fullPath + " needs an integer or bool result";
+    return false;
+  }
+  // A local of the body that is called `result` is out of scope here; put it back afterwards.
+  std::optional<LocalInfo> shadowed;
+  if (const auto existing = calleeLocals.find("result"); existing != calleeLocals.end()) {
+    shadowed = existing->second;
+  }
+  LocalInfo resultInfo;
+  resultInfo.index = returnLocal;
+  resultInfo.valueKind = returnKind;
+  calleeLocals["result"] = resultInfo;
+  const bool ok =
+      emitEnsureContractChecks(callee, function, emitPredicateExpr, internString, error);
+  if (shadowed.has_value()) {
+    calleeLocals["result"] = *shadowed;
+  } else {
+    calleeLocals.erase("result");
+  }
+  return ok;
 }
 
 } // namespace primec::ir_lowerer

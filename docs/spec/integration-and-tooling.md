@@ -293,6 +293,7 @@ timing, process or machine-dependent text is written. One definition is one entr
 | `purity` | `pure`, `allocates`, `mutates_arguments`, `mutates_global` or `touches_world`: the worst level that the definition's body or anything it calls reaches (below) |
 | `purityCause` | The path of the definition that makes the level (the definition itself when its own body does, else the callee, followed down to where the level starts; the first path in byte order on a tie); `null` when the level is `pure` |
 | `pure` | `true` when the definition carries `[pure]` (docs/spec/transforms.md), else `false`; the compiler rejects a `[pure]` definition whose `purity` is not `pure`, so the two cannot disagree |
+| `contracts` | `[{"kind": "require" or "ensure", "text": "..."}]`, the predicates of the definition's `require(...)` and `ensure(...)` transforms as the compiler holds them (`require` first; the text filters have rewritten operators to calls, so `result > 0` is `greater_than(result, 0i32)`); `[]` when it has none. The same text is in the signature `hash.signature` covers, so a changed contract changes that hash and is `contract_changed` among the change classes |
 | `raisable`, `lowLevel` | Only in an outline made with `--lint=raise` (below): the raise lint's findings (`raisable`) and the deliberately low-level constructs (`lowLevel`) in the text of the definition, plus those of the definitions beneath it for an entry that has children (a namespace, a struct with methods); `0` for a stdlib definition, which the lint does not read |
 
 **Hashes.** `signature` and `body` are the first 64 bits (16 lowercase hex digits) of the SHA-256 of the canonical AST
@@ -339,7 +340,7 @@ lies beneath it.
 The outline lists the program's own definitions (the primary file, its imports and `--library` interfaces) and the
 stdlib definitions they reach through calls, directly or not; `--outline-stdlib` lists every stdlib definition the
 compile loaded. Compiler-generated definitions (the boxes of `Function<R, A...>` values) are not listed. Trust,
-coverage, contracts and raisable-construct counts are later versions; a version adds keys at the end
+coverage and raisable-construct counts are later versions; a version adds keys at the end
 of an object and changes `outlineVersion` only when a key is removed, renamed or reinterpreted. Generic definitions
 are read as parsed (as for `--emit=interface`), so a generic that nothing instantiates is listed too; its `callees` and
 `effects.inferred` come from its instances and are empty without one.

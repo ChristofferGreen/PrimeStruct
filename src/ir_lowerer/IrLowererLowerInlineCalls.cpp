@@ -1160,6 +1160,18 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
       popInlineStack();
       return false;
     }
+    if (!ir_lowerer::lowerEnsureContracts(
+            callee,
+            calleeLocals,
+            context.returnsVoid ? -1 : context.returnLocal,
+            context.returnKind,
+            function,
+            [&](const Expr &predicateExpr) { return emitExpr(predicateExpr, calleeLocals); },
+            internString,
+            error)) {
+      popInlineStack();
+      return false;
+    }
     if (!ir_lowerer::runLowerInlineCallReturnValueStep(
             {
                 .function = &function,

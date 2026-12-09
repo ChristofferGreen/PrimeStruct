@@ -9,6 +9,7 @@ primec::TransformRegistry buildDefaultTransformRegistry() {
   registry.registerTransform({"collections", primec::TransformPhase::Text, "-", true, true});
   registry.registerTransform({"implicit-i32", primec::TransformPhase::Text, "-", true, true});
   registry.registerTransform({"implicit-utf8", primec::TransformPhase::Text, "-", true, true});
+  registry.registerTransform({"ensure", primec::TransformPhase::Semantic, "-", true, true});
   registry.registerTransform({"on_error", primec::TransformPhase::Semantic, "-", true, true});
   registry.registerTransform({"operators", primec::TransformPhase::Text, "-", true, true});
   registry.registerTransform({"require", primec::TransformPhase::Semantic, "-", true, true});

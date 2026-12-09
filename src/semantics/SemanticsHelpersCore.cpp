@@ -213,6 +213,10 @@ bool parseBindingInfo(const Expr &expr,
       error = "binding does not accept return transform";
       return false;
     }
+    if (transform.name == "ensure") {
+      error = "ensure(...) is a postcondition of a function definition, not of a binding";
+      return false;
+    }
     if (transform.name == "stack" || transform.name == "heap" || transform.name == "buffer") {
       error = "placement transforms are not supported on bindings";
       return false;

@@ -807,4 +807,191 @@ main() {
                           "or give the field a default, e.g. [Visits] initial{Visits{}}"});
 }
 
+TEST_CASE("an ensure postcondition that holds lets the call return its value") {
+  const std::string source = R"(
+[return<int> ensure(result >= 0, result <= n)]
+clamp_to([int] value, [int] n) {
+  if(value < 0) {
+    return(0)
+  }
+  if(value > n) {
+    return(n)
+  }
+  return(value)
+}
+
+[return<int>]
+main() {
+  return(plus(clamp_to(7, 5), clamp_to(minus(0, 4), 9)))
+}
+)";
+
+  expectBackendsExit("ensure_holds", source, 5);
+}
+
+TEST_CASE("a failed ensure postcondition names the definition and the predicate") {
+  const std::string source = R"(
+[return<int> ensure(result <= n)]
+clamp_to([int] value, [int] n) {
+  if(value > n) {
+    return(plus(n, 100))
+  }
+  return(value)
+}
+
+[return<int>]
+main() {
+  return(clamp_to(7, 5))
+}
+)";
+
+  expectBackendsExit("ensure_fails", source, 3);
+  expectVmRuntimeContractFailure(
+      "ensure_fails_message", source, "ensure contract failed on /clamp_to: less_equal(result, n)");
+}
+
+TEST_CASE("an ensure postcondition compares the result for equality") {
+  const std::string source = R"(
+[return<int> ensure(result == n)]
+same_as([int] n) {
+  return(plus(n, 1))
+}
+
+[return<int>]
+main() {
+  return(same_as(4))
+}
+)";
+
+  expectExeAndVmExit("ensure_equality", source, 3);
+  expectVmRuntimeContractFailure(
+      "ensure_equality_message", source, "ensure contract failed on /same_as: equal(result, n)");
+}
+
+TEST_CASE("an ensure of an inlined body still sees a body local called result") {
+  const std::string source = R"(
+[return<int> ensure(result > 0)]
+shifted([int] n) {
+  [int] result{0}
+  return(plus(n, result))
+}
+
+[return<int>]
+main() {
+  return(shifted(6))
+}
+)";
+
+  expectExeAndVmExit("ensure_body_local_result", source, 6);
+}
+
+TEST_CASE("ensure is refused where it names no returned value") {
+  expectPrimecDiagnostic(
+      "ensure_parameter_named_result",
+      R"(
+[return<int> ensure(result > 0)]
+f([int] result) {
+  return(result)
+}
+
+[return<int>]
+main() {
+  return(f(1))
+}
+)",
+      {"ensure names the returned value `result`, so no parameter of /f may be called `result`"});
+  expectPrimecDiagnostic("ensure_duplicate",
+                         R"(
+[return<int> ensure(result > 0) ensure(result < 9)]
+f([int] n) {
+  return(n)
+}
+
+[return<int>]
+main() {
+  return(f(1))
+}
+)",
+                         {"duplicate ensure transform; combine predicates into one ensure(...)"});
+  expectPrimecDiagnostic(
+      "ensure_on_struct",
+      R"(
+[struct ensure(result > 0)]
+Box() {
+  [int] x{1}
+}
+
+[return<int>]
+main() {
+  return(1)
+}
+)",
+      {"ensure applies to functions that run on the host, not to struct definitions: /Box"});
+  expectPrimecDiagnostic("ensure_on_void",
+                         R"(
+[return<void> ensure(result > 0)]
+f() {
+}
+
+[return<int>]
+main() {
+  f()
+  return(0)
+}
+)",
+                         {"ensure needs a returned value to check, but /f returns void"});
+}
+
+TEST_CASE("ensure outside a function definition is a diagnostic") {
+  expectPrimecDiagnostic(
+      "ensure_on_binding",
+      R"(
+[return<int>]
+main() {
+  [int ensure(result > 0)] y{1}
+  return(y)
+}
+)",
+      {"ensure(...) is a postcondition of a function definition, not of a binding"});
+  expectPrimecDiagnostic(
+      "ensure_on_entry",
+      R"(
+[return<int> ensure(result > 0)]
+main() {
+  return(1)
+}
+)",
+      {"ensure(...) contracts are not supported on the program entry definition: /main"});
+}
+
+TEST_CASE("an ensure predicate that the lowering cannot check is an error, not a skipped check") {
+  expectPrimecDiagnostic(
+      "ensure_unknown_name",
+      R"(
+[return<int> ensure(foo > 0)]
+g([int] n) {
+  return(n)
+}
+
+[return<int>]
+main() {
+  return(g(1))
+}
+)",
+      {"unsupported runtime contract predicate operand on /g: greater_than(foo, 0i32)"});
+  expectPrimecDiagnostic("ensure_constant_predicate",
+                         R"(
+[return<int> ensure(1 == 1)]
+g([int] n) {
+  return(n)
+}
+
+[return<int>]
+main() {
+  return(g(1))
+}
+)",
+                         {"ensure predicate on /g must read the result or a parameter"});
+}
+
 TEST_SUITE_END();

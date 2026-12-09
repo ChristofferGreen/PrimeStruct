@@ -7,6 +7,7 @@
 #include "primec/ir_lowerer/IrLowererRuntimeErrorHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
+#include "primec/ir_lowerer/IrLowererSharedTypes.h"
 
 namespace primec::ir_lowerer {
 
@@ -34,5 +35,32 @@ bool emitRequirementContractChecks(
     const std::function<bool(const Expr &)> &emitPredicateExpr,
     const InternRuntimeErrorStringFn &internString,
     std::string &error);
+
+// The runtime-checkable ensure(...) postconditions of a definition. A predicate over a name that is neither a
+// parameter nor `result`, or one that is not a comparison, is an error: a postcondition has no compile-time discharge.
+bool collectEnsureContractChecks(const Definition &definition,
+                                 std::vector<RequirementContractCheck> &checksOut,
+                                 std::string &error);
+
+// Emits the postcondition checks of a definition after its body, with the returned value in the local named
+// `result` of the caller's locals. A failed check prints `ensure contract failed on <definition>: <predicate>` to
+// stderr and fails with exit code 3, as a failed require(...) does.
+bool emitEnsureContractChecks(const Definition &definition,
+                              IrFunction &function,
+                              const std::function<bool(const Expr &)> &emitPredicateExpr,
+                              const InternRuntimeErrorStringFn &internString,
+                              std::string &error);
+
+// The postcondition checks of an inlined call, after its body: the returned value (`returnLocal`, -1 for a void
+// result, of kind `returnKind`) is bound to the name `result` in `calleeLocals` while the predicates run. A definition
+// without ensure(...) costs nothing. A result that is not an integer or a bool is an error.
+bool lowerEnsureContracts(const Definition &callee,
+                          LocalMap &calleeLocals,
+                          int32_t returnLocal,
+                          LocalInfo::ValueKind returnKind,
+                          IrFunction &function,
+                          const std::function<bool(const Expr &)> &emitPredicateExpr,
+                          const InternRuntimeErrorStringFn &internString,
+                          std::string &error);
 
 } // namespace primec::ir_lowerer

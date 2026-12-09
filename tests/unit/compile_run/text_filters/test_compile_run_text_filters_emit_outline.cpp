@@ -437,6 +437,32 @@ TEST_CASE("emit-outline hashes agree for a respelling and differ for a change") 
         hashOf(asMethod, "/main", "body"));
 }
 
+// `require` and `ensure` predicates are listed as `contracts`, and they are part of the signature hash: a changed or
+// added contract moves it and leaves the body hash alone.
+TEST_CASE("emit-outline lists contracts and a contract change moves the signature hash") {
+  const OutlineRun run =
+      checkOutlineGolden(fixturePath("contracts.prime"), "contracts", "contracts.outline.json");
+  CHECK(run.out.find(
+            "\"contracts\": [{\"kind\": \"require\", \"text\": \"greater_than(n, 0i32)\"}, "
+            "{\"kind\": \"ensure\", \"text\": \"greater_equal(result, 0i32)\"}, "
+            "{\"kind\": \"ensure\", \"text\": \"less_equal(result, n)\"}]") != std::string::npos);
+  CHECK(run.out.find("\"contracts\": []") != std::string::npos);
+
+  const std::string none =
+      outlineOfFunction("contract_none", "[return<i32> effects(none)]", "  return(a + b)");
+  const std::string ensured = outlineOfFunction(
+      "contract_ensure", "[return<i32> ensure(result > 0) effects(none)]", "  return(a + b)");
+  const std::string changed = outlineOfFunction(
+      "contract_changed", "[return<i32> ensure(result > 1) effects(none)]", "  return(a + b)");
+  CHECK(hashOf(ensured, "/f", "signature") != hashOf(none, "/f", "signature"));
+  CHECK(hashOf(changed, "/f", "signature") != hashOf(ensured, "/f", "signature"));
+  CHECK(hashOf(changed, "/f", "body") == hashOf(none, "/f", "body"));
+  CHECK(none.find("\"contracts\": []") != std::string::npos);
+  CHECK(ensured.find(
+            "\"contracts\": [{\"kind\": \"ensure\", \"text\": \"greater_than(result, 0i32)\"}]") !=
+        std::string::npos);
+}
+
 // A return type the source leaves out is part of the signature, so a body that infers another type changes it.
 TEST_CASE("emit-outline hashes follow an inferred return type, templates and namespaces") {
   const std::string inferredInt =

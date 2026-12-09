@@ -634,7 +634,7 @@ AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
   if (definitionHasTransform(def, "compute")) {
     return AddressAbiBlocker::ComputeDefinition;
   }
-  if (definitionHasTransform(def, "require")) {
+  if (definitionHasTransform(def, "require") || definitionHasTransform(def, "ensure")) {
     return AddressAbiBlocker::RequireContract;
   }
   if (def.fullPath.rfind(collection_helpers::kCanonicalCollectionsRoot, 0) == 0 &&
@@ -855,8 +855,8 @@ bool resolveTaskSpawnShape(const Definition &def,
     reasonOut = "it has an `on_error` handler";
     return false;
   }
-  if (definitionHasTransform(def, "require")) {
-    reasonOut = "it has a `require` contract";
+  if (definitionHasTransform(def, "require") || definitionHasTransform(def, "ensure")) {
+    reasonOut = "it has a `require` or `ensure` contract";
     return false;
   }
   if (definitionUsesTry(def)) {

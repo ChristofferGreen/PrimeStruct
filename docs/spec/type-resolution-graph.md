@@ -1013,6 +1013,42 @@ Procedural compile-time genericity contract:
   the program entry definition, in `restrict<...>` position, and in `ct_if`
   conditions, and non-checkable operands such as float parameters remain
   compile-time diagnostics.
+- `ensure(...)` is the postcondition form next to `require(...)` (docs/AiWorkflowPlan.md, section 5.3). It is a
+  definition transform with a comma-separated predicate list, at most one per definition, on a function that returns
+  a value. A predicate is a comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`) whose operands are integer literals,
+  integer or `bool` parameters, `count(parameter)` and `result`, the name of the returned value; a function with a
+  parameter called `result` is a diagnostic. The returned value must be an integer or a `bool`. The check runs after
+  the body, once, at the end of the inlined call, and a failed one prints
+  `ensure contract failed on <definition>: <predicate text>` to stderr and fails with exit code 3, the way a failed
+  `require(...)` does. Nothing is discharged at compile time: an operand the lowering cannot read (an unknown name, a
+  float, a call) is an error, so a contract never loses its check silently. Every backend lowers from the IR, so the
+  VM, the native backend, Wasm and the optimized C++ emitters check it alike; `ensure` on a `[compute]`, struct, enum
+  or sum definition, on the program entry definition, or on a function with no returned value is refused with a named
+  diagnostic. Contracts are part of a definition's public signature: they are in the signature text that
+  `hash.signature` covers, and the outline lists them as `contracts` (docs/spec/integration-and-tooling.md).
+
+  ```prime
+  [i32 ensure(result >= 0, result <= n)]
+  clamp_to([i32] value, [i32] n) {
+    if(value < 0) {
+      return(0)
+    }
+    if(value > n) {
+      return(n)
+    }
+    return(value)
+  }
+
+  [i32]
+  main() {
+    return(clamp_to(7, 5))
+  }
+  ```
+
+  Expected: exit code 5. Changing the body to `return(value + 100)` makes the run print
+  `ensure contract failed on /clamp_to: less_equal(result, n)` to stderr and exit with 3. A definition with `ensure(...)`
+  lowers to the same IR as the body followed by the checks (`JumpIfZero` over a `PrintString` and a `ReturnI32 3`),
+  so no backend needs a new opcode.
 - The v1 compile-time requirement grammar should stay intentionally small:
   equality, inequality, comma-separated conjunction through `require<...>`,
   builtin predicates, user-defined compile-time predicates, and simple

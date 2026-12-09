@@ -436,6 +436,13 @@ bool runLowerEntrySetup(const Program &program,
             entryDefOut->fullPath + ": " + entryContractChecks.front().sourceText;
     return false;
   }
+  for (const Transform &transform : entryDefOut->transforms) {
+    if (transform.name == "ensure") {
+      error = "ensure(...) contracts are not supported on the program entry definition: " +
+              entryDefOut->fullPath;
+      return false;
+    }
+  }
   if (!validateWholeProgramForLowering(program,
                                        *entryDefOut,
                                        semanticProgram,

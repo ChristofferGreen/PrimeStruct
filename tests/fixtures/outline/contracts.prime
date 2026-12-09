@@ -1,0 +1,21 @@
+// A function with a precondition and postconditions: the outline lists them as `contracts`.
+[return<i32> require(n > 0) ensure(result >= 0, result <= n) effects(none)]
+clamp_to([i32] value, [i32] n) {
+  if(value < 0) {
+    return(0)
+  }
+  if(value > n) {
+    return(n)
+  }
+  return(value)
+}
+
+[return<i32> effects(none)]
+plain_double([i32] value) {
+  return(value * 2)
+}
+
+[return<i32>]
+main() {
+  return(clamp_to(plain_double(2), 3))
+}

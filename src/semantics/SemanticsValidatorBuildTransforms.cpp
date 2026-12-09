@@ -30,6 +30,32 @@ bool isUnsupportedSumPayloadEnvelope(const Transform &transform) {
          transform.name == "align_kbytes" || isStructTransformName(transform.name);
 }
 
+// Why `ensure(...)` cannot sit on this definition, or empty: it is a postcondition of a function that returns a
+// value, and it names that value `result`, so no parameter may.
+std::string ensureTransformDefinitionError(const Definition &def) {
+  for (const Transform &transform : def.transforms) {
+    if (isStructTransformName(transform.name) || transform.name == "sum" ||
+        transform.name == "compute") {
+      return "ensure applies to functions that run on the host, not to " + transform.name +
+             " definitions: " + def.fullPath;
+    }
+  }
+  for (const Expr &parameter : def.parameters) {
+    if (parameter.name() == "result") {
+      return "ensure names the returned value `result`, so no parameter of " + def.fullPath +
+             " may be called `result`";
+    }
+  }
+  for (const Transform &transform : def.transforms) {
+    if (transform.name == "return" && transform.templateArgs.size() == 1 &&
+        (transform.templateArgs.front() == "void" || transform.templateArgs.front() == "never")) {
+      return "ensure needs a returned value to check, but " + def.fullPath + " returns " +
+             transform.templateArgs.front();
+    }
+  }
+  return {};
+}
+
 bool isLowerCamelIdentifier(const std::string &name) {
   return !name.empty() && name.front() >= 'a' && name.front() <= 'z';
 }
@@ -95,6 +121,7 @@ bool TypeChecker::validateDefinitionBuildTransforms(
   bool sawCompute = false;
   bool sawUnsafe = false;
   bool sawRequire = false;
+  bool sawEnsure = false;
   bool sawRestrict = false;
   bool sawWorkgroupSize = false;
   bool sawNoPadding = false;
@@ -370,6 +397,36 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
       if (transform.arguments.empty()) {
         if (addTransformDiagnostic("require transform requires at least one predicate on " + def.fullPath)) {
+          return false;
+        }
+        break;
+      }
+    } else if (transform.name == "ensure") {
+      if (sawEnsure) {
+        if (addTransformDiagnostic(
+                "duplicate ensure transform; combine predicates into one ensure(...)")) {
+          return false;
+        }
+        break;
+      }
+      sawEnsure = true;
+      if (!transform.templateArgs.empty()) {
+        if (addTransformDiagnostic("ensure transform does not accept template arguments on " +
+                                   def.fullPath)) {
+          return false;
+        }
+        break;
+      }
+      if (transform.arguments.empty()) {
+        if (addTransformDiagnostic("ensure transform requires at least one predicate on " +
+                                   def.fullPath)) {
+          return false;
+        }
+        break;
+      }
+      if (const std::string ensureError = ensureTransformDefinitionError(def);
+          !ensureError.empty()) {
+        if (addTransformDiagnostic(ensureError)) {
           return false;
         }
         break;

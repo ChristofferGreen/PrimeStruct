@@ -134,6 +134,27 @@ Good generic examples follow these conventions:
 - Use `require(...)` only for pure runtime-capable contracts that the compiler
   should prove statically when possible and otherwise lower to deterministic
   precondition checks when the predicate can be checked at runtime.
+- Use `ensure(...)` for the postcondition of a function: the predicate may name
+  the returned value `result` and the parameters, and a failed check is a
+  runtime fault that names the definition and the predicate text. It is a
+  definition transform next to `require(...)`, never a body statement:
+
+  ```prime
+  [i32 ensure(result >= 0, result <= n)]
+  clamp_to([i32] value, [i32] n) {
+    if(value < 0) {
+      return(0)
+    }
+    if(value > n) {
+      return(n)
+    }
+    return(value)
+  }
+  ```
+
+  Write the plain-literal comparison (`result > 0`) and keep the predicate to
+  values the function already shows; a contract that needs a helper call belongs
+  in the body as an ordinary check.
 - Use `ct_if(...)` only when one branch must disappear before validation or
   lowering. Ordinary runtime `if` is clearer when both branches are valid
   runtime code.
