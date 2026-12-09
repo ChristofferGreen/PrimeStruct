@@ -184,7 +184,7 @@ of sync with them.
 | TODO-7134 | `[test]` marks a definition as a test and `primec --test` runs the tests on the VM | blocked | dev-ide-10 |
 | TODO-7135 | A test run counts instruction hits per definition | blocked | dev-ide-10 |
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | blocked | dev-ide-10 |
-| TODO-7137 | `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time | blocked | dev-ide-11 |
+| TODO-7137 | `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time | ready | dev-ide-11 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
 | TODO-7140 | A formatter writes one canonical surface spelling | blocked | dev-ide-12 |
@@ -354,10 +354,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the coverage merge and the lens; no trust ladder.
 
-- [ ] TODO-7137: `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time
+- [~] TODO-7137: `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7134
+  - status: ready
+  - claimed_by: lang-b (worktree-agent-af80988508a1bdf08), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 11)
   - parallel_track: dev-ide-11
