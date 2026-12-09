@@ -289,10 +289,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: two rules and the delivery; no further rules, no fix-all, no lens.
 
-- [ ] TODO-7132: The raise lint covers indexing, control flow, call spelling, binding types and template arguments
+- [~] TODO-7132: The raise lint covers indexing, control flow, call spelling, binding types and template arguments
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7131
+  - claimed_by: lang-a (worktree-agent-a0c57d2163f9d6e51), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
   - parallel_track: dev-ide-9
