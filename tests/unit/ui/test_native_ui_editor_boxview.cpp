@@ -103,6 +103,7 @@ struct Def {
   std::string children = "[]";
   std::string hash = ""; // "" for none, else the whole-definition hash
   std::string unit = "primary";
+  int instances = 0;
 };
 
 std::string outlineJson(const std::vector<Def> &defs) {
@@ -116,7 +117,8 @@ std::string outlineJson(const std::vector<Def> &defs) {
            "\", \"file\": \"" + d.file + "\", \"line\": " + std::to_string(d.line) +
            ", \"column\": 1}, \"effects\": {\"declared\": null, \"inferred\": " + d.effects +
            "}, \"callees\": " + d.callees + ", \"callers\": " + d.callers +
-           ", \"children\": " + d.children + ", \"descendants\": 0, \"instances\": 0, \"hash\": " +
+           ", \"children\": " + d.children +
+           ", \"descendants\": 0, \"instances\": " + std::to_string(d.instances) + ", \"hash\": " +
            (d.hash.empty() ? std::string("null")
                            : "{\"scheme\": \"canonical-ast-1\", \"signature\": \"s\", \"body\": "
                              "\"b\", \"whole\": \"" +
@@ -915,6 +917,139 @@ TEST_CASE("a base run that fails shows no base and keeps the other lenses") {
   CHECK(lineWith(nodes, "pure id=/app/open_port") > 0);
 }
 
+namespace {
+std::string
+loweredStart(const std::string &root, const std::string &path, const std::string &instance = "") {
+  return startOf("primec",
+                 "--emit=vm\\n--dump-stage\\nir-lowered\\n--dump-definition\\n" + path +
+                     (instance.empty() ? "" : "\\n--dump-instance\\n" + instance) +
+                     "\\n--import-path\\n" + root + "\\n" + root + "/main.prime",
+                 root);
+}
+
+headless::ProcessAnswer lowered(const std::string &text) {
+  return succeeds(text);
+}
+
+headless::ProcessAnswer loweredFails() {
+  headless::ProcessAnswer answer;
+  answer.status = 2;
+  answer.errors = "Dump definition error: no lowered function\n";
+  return answer;
+}
+} // namespace
+
+TEST_CASE("the lowered pane asks for the chosen definition, a choice of another replaces it and a "
+          "failing run keeps the text") {
+  const std::string root = makeProject("lowered");
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushProcessAnswer(
+      lowered("function 1 /app/open_port parameters=1\n  0000  PushI32 1\n"));
+  headless::pushProcessAnswer(lowered("function 2 /app/serve parameters=0\n  0000  PushI32 7\n"));
+  headless::pushProcessAnswer(loweredFails());
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "/app");
+  // Nothing is chosen yet: the pane says so and no process runs.
+  headless::pushDisplayClick(display, "lowered-toggle");
+  headless::pushDisplayClick(display, "lowered-toggle");
+  headless::pushDisplayClick(display, "/app/open_port");
+  headless::pushDisplayClick(display, "lowered-toggle");
+  pushIdleTurns(display, 6);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(countCalls("ps_ui_process_start(") == 2);
+  CHECK(countCalls(loweredStart(root, "/app/open_port")) == 1);
+  CHECK(lineWith(nodes, "title \"/app/open_port\"") > 0);
+  CHECK(lineWith(nodes, "muted \"function 1 /app/open_port parameters=1\"") > 0);
+  CHECK(lineWith(nodes, "0000  PushI32 1\"") > 0);
+  CHECK(lineWith(nodes, "title \"lowered\"") > 0);
+  // Another definition replaces the text.
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushProcessAnswer(
+      lowered("function 1 /app/open_port parameters=1\n  0000  PushI32 1\n"));
+  headless::pushProcessAnswer(lowered("function 2 /app/serve parameters=0\n  0000  PushI32 7\n"));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "/app");
+  headless::pushDisplayClick(display, "/app/open_port");
+  headless::pushDisplayClick(display, "lowered-toggle");
+  pushIdleTurns(display, 6);
+  headless::pushDisplayClick(display, "lowered-toggle");
+  headless::pushDisplayClick(display, "/app/serve");
+  headless::pushDisplayClick(display, "lowered-toggle");
+  pushIdleTurns(display, 6);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  nodes = headless::displayNodes(display);
+  CHECK(countCalls(loweredStart(root, "/app/serve")) == 1);
+  CHECK(lineWith(nodes, "title \"/app/serve\"") > 0);
+  CHECK(lineWith(nodes, "muted \"function 2 /app/serve parameters=0\"") > 0);
+  CHECK(lineWith(nodes, "/app/open_port parameters=1") < 0);
+  // A run that fails keeps the text of the last one and says so.
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushProcessAnswer(lowered("function 2 /app/serve parameters=0\n  0000  PushI32 7\n"));
+  headless::pushProcessAnswer(loweredFails());
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "/app");
+  headless::pushDisplayClick(display, "/app/serve");
+  headless::pushDisplayClick(display, "lowered-toggle");
+  pushIdleTurns(display, 6);
+  headless::pushDisplayClick(display, "lowered-toggle");
+  headless::pushDisplayClick(display, "/app/open_port");
+  headless::pushDisplayClick(display, "lowered-toggle");
+  pushIdleTurns(display, 6);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "title \"/app/open_port\"") > 0);
+  CHECK(lineWith(nodes, "muted \"function 2 /app/serve parameters=0\"") > 0);
+  CHECK(lineWith(nodes, "The last run failed") > 0);
+}
+
+TEST_CASE("the lowered pane of a template lists its instances and asks for the one chosen") {
+  const std::string root = makeProject("lowered_instances");
+  Def larger{"/app/larger",
+             "function",
+             "public",
+             "",
+             "main.prime",
+             3,
+             "{\"parameters\": [\"[i32] a\"], \"returns\": \"i32\"}",
+             "[]"};
+  larger.instances = 2;
+  const std::string outline = outlineJson({larger});
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushProcessAnswer(lowered("function 1 /app/larger__ta parameters=1\n"));
+  headless::pushProcessAnswer(lowered("function 1 /app/larger__tb parameters=1\n"));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "/app/larger");
+  headless::pushDisplayClick(display, "lowered-toggle");
+  pushIdleTurns(display, 6);
+  headless::pushDisplayClick(display, "instance-1");
+  pushIdleTurns(display, 6);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(countCalls(loweredStart(root, "/app/larger")) == 1);
+  CHECK(countCalls(loweredStart(root, "/app/larger", "1")) == 1);
+  CHECK(lineWith(nodes, "link id=instance-0") > 0);
+  CHECK(lineWith(nodes, "title \"instance 1\"") > 0);
+  CHECK(lineWith(nodes, "muted \"function 1 /app/larger__tb parameters=1\"") > 0);
+}
+
 TEST_CASE("a launch with no folder and a folder that is no project make no display call") {
   headless::reset();
   headless::pushCloseWindow(EditorWindow);
@@ -936,6 +1071,8 @@ TEST_CASE("a launch with no folder and a folder that is no project make no displ
   runEditor();
   CHECK(countCalls("ps_ui_tree_create(") == 1);
   CHECK(countCalls("ps_ui_display") == 0);
+  // Without a project there is no pane and so no process for it.
+  CHECK(countCalls("ps_ui_process_start(") == 0);
 }
 
 TEST_SUITE_END();

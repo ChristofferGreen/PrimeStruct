@@ -613,3 +613,8 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   `<path>: <class>` (a namespace names the child that makes its class). Edit a function body and save: its box turns yellow;
   respell it (`a + b` to `plus(a, b)`) and it stays gray. A folder that is not a git repository shows `no base: not a git
   repository`. The colors are in src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge.
+- 2026-12-09 (lang-a, TODO-7130 lowered pane): hand check pending (a person, in a real window): open a PrimeStruct project
+  in PrimeScroll, click a function that the entry point calls for real (a recursive one) in the box view, then choose
+  `lowered` in the first row. The area shows `function <n> <path> ...` and one muted line per instruction; choosing
+  `lowered` again goes back to the boxes. A function that is inlined everywhere shows the note that it has no lowered
+  form; a template lists `instance 0`, `instance 1` and the text follows the choice.

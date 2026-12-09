@@ -1148,6 +1148,10 @@ Editor() {
   // either changes (`changesKey` is the outline run and base version it was made for).
   [public BaseOutline mut] baseOutline{BaseOutline{}}
   [public String mut] changesText{String{}}
+  // The lowered pane (docs/AiWorkflowPlan.md section 5.6): the lowered form of the definition last chosen in the box view,
+  // in place of the boxes while it is on; `loweredSeen` is the version of it the windows last drew.
+  [public LoweredPane mut] lowered{LoweredPane{}}
+  [public i32 mut] loweredSeen{0}
   [public i32 mut] changesKey{-1}
   // The project metadata (`.ps/metadata.json`, docs/AiWorkflowPlan.md section 4.3): read when the first outline of a project
   // arrives, written only when a person marks a definition reviewed or a summary stamp changes. `reviewNotes` is what
@@ -1193,6 +1197,7 @@ Editor() {
     this.reviewNotes = String{}
     this.reviewSeenRuns = -1
     this.baseOutline.reset()
+    this.lowered.reset()
     this.changesText = String{}
     this.changesKey = -1
   }
@@ -1334,6 +1339,25 @@ Editor() {
     return(x + width + 8)
   }
 
+  // The row of choices at the top of the view: the lenses, then the lowered pane.
+  [mut effects(heap_alloc)]
+  drawChoices([Display] shown, [String] lens) {
+    [i32 mut] choiceX{8}
+    choiceX = this.drawLensChoice(shown, "effects", lens.equalsText("effects"), choiceX)
+    choiceX = this.drawLensChoice(shown, "structure", lens.equalsText("structure"), choiceX)
+    choiceX = this.drawLensChoice(shown, "purity", lens.equalsText("purity"), choiceX)
+    choiceX = this.drawLensChoice(shown, "change", lens.equalsText("change"), choiceX)
+    [String mut] id{owned_text("lowered-toggle")}
+    [String] label{owned_text("lowered")}
+    [i32] width{label.count() * 8 + 16}
+    [u64] choice{shown.addBox(0u64, choiceX, 8, width, 20, owned_text("link"), id)}
+    [String mut] tone{owned_text("link")}
+    if(this.lowered.on) {
+      tone = owned_text("title")
+    }
+    [u64] text{shown.addLabel(choice, choiceX + 8, 10, label.count() * 8, 16, tone, label)}
+  }
+
   // Draws the box view in `shown`: the outline's description of the box entered, with a row at the top that goes back up
   // when a box is entered (the description has its header report on top); until the first outline arrives, a note.
   [mut effects(heap_alloc)]
@@ -1349,6 +1373,11 @@ Editor() {
       if(!entered.found) {
         this.boxEntered = String{}
       }
+    }
+    if(this.lowered.on) {
+      this.drawChoices(shown, this.lensName())
+      this.lowered.draw(shown, instanceCount(latest.view(), this.lowered.path.view()))
+      return()
     }
     // The lens choice is the first row; the row that goes back up, when a box is entered, is the second.
     [i32 mut] offset{28}
@@ -1381,11 +1410,7 @@ Editor() {
     painter.paint(root, 0u64, 0)
     [i32] width{painter.number(root, "width")}
     [i32] height{painter.number(root, "height")}
-    [i32 mut] choiceX{8}
-    choiceX = this.drawLensChoice(shown, "effects", lens.equalsText("effects"), choiceX)
-    choiceX = this.drawLensChoice(shown, "structure", lens.equalsText("structure"), choiceX)
-    choiceX = this.drawLensChoice(shown, "purity", lens.equalsText("purity"), choiceX)
-    choiceX = this.drawLensChoice(shown, "change", lens.equalsText("change"), choiceX)
+    this.drawChoices(shown, lens)
     [bool] sized{shown.setSize(width, height + offset)}
   }
 
@@ -1404,6 +1429,10 @@ Editor() {
     }
     this.refreshReview()
     [i32] key{this.boxStateKey()}
+    if(this.lowered.version != this.loweredSeen) {
+      this.loweredSeen = this.lowered.version
+      this.boxVersion = this.boxVersion + 1
+    }
     if(key != this.boxSeenKey) {
       this.boxSeenKey = key
       this.boxVersion = this.boxVersion + 1
@@ -1454,6 +1483,14 @@ Editor() {
       this.markReviewed(id.view().slice(13, id.count()))
       return()
     }
+    if(id.equalsText("lowered-toggle")) {
+      this.lowered.toggle(this.app, this.projectFolder)
+      return()
+    }
+    if(id.view().startsWith(textOf("instance-"))) {
+      this.lowered.chooseInstance(this.app, this.projectFolder, id.view().slice(9, id.count()).parseI32Or(0))
+      return()
+    }
     if(id.view().startsWith(textOf("lens-"))) {
       [String] chosen{id.substr(5, id.count())}
       if(chosen.equalsText("effects") || chosen.equalsText("structure") || chosen.equalsText("purity") ||
@@ -1477,6 +1514,7 @@ Editor() {
       this.boxVersion = this.boxVersion + 1
       return()
     }
+    this.lowered.choose(this.app, this.projectFolder, id)
     [String mut] source{String{}}
     if(place.file.count() > 0 && convert<i32>(place.file.byteAt(0)) == 47) {
       source.appendString(place.file)
@@ -1698,6 +1736,9 @@ Editor() {
       }
     } else {
       mine = this.baseOutline.take(this.app, event)
+      if(!mine) {
+        mine = this.lowered.take(event)
+      }
     }
   }
 

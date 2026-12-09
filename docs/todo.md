@@ -179,8 +179,8 @@ of sync with them.
 | TODO-7064 | `File<Mode>(path)` in a template instance in the `/File` namespace is not lowered | ready | file-surface |
 | TODO-7065 | Opening a `File` with `/std/result` imported fails on the VM | ready | file-surface |
 | TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
-| TODO-7130 | The editor shows the lowered form of the leaf under the cursor | ready | dev-ide-8 |
-| TODO-7131 | The raise lint reports literal suffixes and canonical operator calls with a safe fix | blocked | dev-ide-9 |
+| TODO-7175 | The lowered pane follows the text cursor (a cursor line in `TextView`) | ready | dev-ide-8 |
+| TODO-7131 | The raise lint reports literal suffixes and canonical operator calls with a safe fix | ready | dev-ide-9 |
 | TODO-7132 | The raise lint covers indexing, control flow, call spelling, binding types and template arguments | blocked | dev-ide-9 |
 | TODO-7133 | The outline counts raisable constructs and the level lens colors boxes by them | blocked | dev-ide-9 |
 | TODO-7134 | `[test]` marks a definition as a test and `primec --test` runs the tests on the VM | blocked | dev-ide-10 |
@@ -242,6 +242,20 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
+- [ ] TODO-7175: The lowered pane follows the text cursor (a cursor line in `TextView`)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8; left open by TODO-7130)
+  - parallel_track: dev-ide-8
+  - scope: TODO-7130 shows the lowered form of the leaf the person chose in the box view; the definition under the text cursor is not read because `TextView` has no cursor position. Add `TextView.cursorLine()` (host call `ps_ui_text_cursor_line`, AppKit, headless and the compiled mirrors), a lookup `definitionAt(outlineText, file, line)` in /std/outline (the innermost definition whose `source` line range holds the line), and make the editor choose that definition for the pane when the cursor moves to another one (checked on selection change, not per key). Docs: docs/NativeUiPlan.md (Lowered pane).
+  - acceptance:
+    - headless editor tests: a move of the cursor into another definition replaces the pane's definition; a move inside the same one starts no process
+    - unit test of `definitionAt` with nested definitions
+    - `ps_ui_text_cursor_line` on the VM, optexe and native mirrors
+    - full release gate green
+  - stop_rule: the cursor line and the pane following it; no inferred-types view.
+
 - [ ] TODO-7170: `App.writeText` with an empty text returns false in the natively compiled editor
   - owner: ai
   - status: ready
@@ -256,25 +270,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the workaround comment in base_outline.prime is removed
   - stop_rule: the empty text of host calls that take text; no other host-call type.
 
-- [~] TODO-7130: The editor shows the lowered form of the leaf under the cursor
-  - claimed_by: lang-a (worktree-agent-a2e8d122b10645e49), 2026-12-09
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8)
-  - parallel_track: dev-ide-8
-  - scope: Zoom on a leaf (section 4) gains the lowered form: a side pane or toggle in the development area shows `primec --dump-stage ir-lowered --dump-definition <path>` of the definition under the cursor or the selected leaf, produced through the process call of TODO-6382 off the event loop, replaced when the cursor moves to another definition and kept when a run fails. For a template a chooser lists the instances (`instances` in the outline). Inline inferred types are not in this leaf: they need per-expression spans (docs/spec/integration-and-tooling.md, source-map phase). UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
-  - acceptance:
-    - headless editor tests with scripted process answers: the pane asks for the definition at the cursor; a move to another definition replaces it; a failing run keeps the last text; a template shows an instance chooser
-    - a launch without a project makes no process call
-    - the pane in a real window is checked by a person
-    - full release gate green
-  - stop_rule: the lowered pane; no inferred-types view.
-
 - [ ] TODO-7131: The raise lint reports literal suffixes and canonical operator calls with a safe fix
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7130
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
   - parallel_track: dev-ide-9

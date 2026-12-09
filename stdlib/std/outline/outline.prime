@@ -344,6 +344,12 @@ namespace outline {
       return(place)
     }
 
+    // The instances of the template at index `i` the compiler made (0 for a definition that is no template).
+    [return<i32> effects(none)]
+    instancesAt([i32] i) {
+      return(convert<i32>(this.outline.asI64Or(this.outline.get(this.nodes[i], "instances"), 0i64)))
+    }
+
     // ---- sizes ----
 
     [return<i32> effects(none)]
@@ -1347,6 +1353,21 @@ namespace outline {
       }
     }
     return(Location{})
+  }
+
+  // How many instances the template at `path` has in `outlineText` (0 for a definition that is no template, a path with
+  // no definition or a text that is not an outline).
+  [public return<i32> effects(heap_alloc)]
+  instanceCount([StringView] outlineText, [StringView] path) {
+    [Describer mut] describer{Describer{}}
+    describer.load(outlineText)
+    if(describer.valid()) {
+      [i32] at{describer.indexOf(path)}
+      if(at >= 0i32) {
+        return(describer.instancesAt(at))
+      }
+    }
+    return(0i32)
   }
 
   // The description of `outlineText` (the output of `primec --emit=outline`) as JSON text, one node per line, laid out

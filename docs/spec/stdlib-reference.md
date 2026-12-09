@@ -2376,6 +2376,13 @@ A text that is not an outline of version 1 (its parse error is the text) or an `
 description with the view box and one `error` text, so a renderer has one thing to draw. A cycle in `children` is cut at
 64 levels.
 
+### Instance count (`/std/outline`)
+
+`instanceCount(outlineText, path) -> i32` gives how many instances the compiler made of the template at `path` (the
+outline's `instances`; 0 for a definition that is no template, an unknown path or a text that is not an outline). The
+editor's lowered pane uses it to list the instances `--dump-instance` can select
+(docs/spec/integration-and-tooling.md, Dump one definition).
+
 ### Outline changes (`/std/outline`)
 
 `changes(baseText, currentText) -> String` (`import /std/outline/*`, stdlib/std/outline/changes.prime) compares two program

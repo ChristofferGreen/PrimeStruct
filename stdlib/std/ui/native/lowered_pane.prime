@@ -1,0 +1,176 @@
+// The lowered form of a definition in the development area (docs/AiWorkflowPlan.md section 5.6): `primec --dump-stage
+// ir-lowered --dump-definition <path>` run in a background process for the definition the person chose, shown as text lines
+// in place of the box view while the pane is on. A run that fails (the definition is not reached from the entry point, or
+// is inlined at every call) leaves the last text in place; nothing runs while the pane is off.
+import /std/outline/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace ui {
+namespace native {
+
+  [public struct]
+  LoweredPane() {
+    [public bool mut] on{false}
+    // The definition shown and the instance of it (-1: the first), and the run that produces its text.
+    [public String mut] path{stringFrom("")}
+    [public i32 mut] instance{-1i32}
+    [public BackgroundRun mut] run{BackgroundRun{}}
+    // Goes up whenever what the pane draws changes.
+    [public i32 mut] version{0i32}
+
+    // Forgets everything (another project opened).
+    [public mut effects(heap_alloc)]
+    reset() {
+      this.run.forget()
+      this.path = stringFrom("")
+      this.instance = -1i32
+      this.version = this.version + 1i32
+    }
+
+    // Turns the pane on or off; turning it on starts the run for the definition already chosen.
+    [public mut effects(heap_alloc)]
+    toggle([App] app, [/std/text/String] project) {
+      this.on = !this.on
+      this.version = this.version + 1i32
+      if(this.on) {
+        this.start(app, project)
+      } else {
+        [bool] stopped{this.run.cancel()}
+      }
+    }
+
+    // The person chose the definition `chosen` (its first instance): the text is made again while the pane is on.
+    [public mut effects(heap_alloc)]
+    choose([App] app, [/std/text/String] project, [/std/text/String] chosen) {
+      this.path = stringFrom("")
+      this.path.appendString(chosen)
+      this.instance = -1i32
+      this.version = this.version + 1i32
+      this.start(app, project)
+    }
+
+    // The person chose instance `n` of the template shown.
+    [public mut effects(heap_alloc)]
+    chooseInstance([App] app, [/std/text/String] project, [i32] n) {
+      this.instance = n
+      this.version = this.version + 1i32
+      this.start(app, project)
+    }
+
+    // Starts the compiler on the project's entry file for the definition chosen. Nothing starts while the pane is off,
+    // without a definition or without a `.prime` file to build.
+    [mut effects(heap_alloc)]
+    start([App] app, [/std/text/String] project) {
+      if(!this.on || this.path.count() == 0i32) {
+        return()
+      }
+      [String] chosen{app.projectEntry(project)}
+      if(chosen.count() == 0i32) {
+        return()
+      }
+      [String mut] arguments{stringFrom("--emit=vm\n--dump-stage\nir-lowered\n--dump-definition\n")}
+      arguments.appendString(this.path)
+      if(this.instance >= 0i32) {
+        arguments.append("\n--dump-instance\n")
+        arguments.appendI64(convert<i64>(this.instance))
+      }
+      arguments.append("\n--import-path\n")
+      arguments.appendString(project)
+      arguments.append("\n")
+      arguments.appendString(project)
+      arguments.append("/")
+      arguments.appendString(chosen)
+      [bool] started{this.run.start(app, stringFrom("primec"), arguments, project, 60000)}
+    }
+
+    // The end or output of a process: true when it is the pane's run.
+    [public mut return<bool> effects(heap_alloc)]
+    take([ProcessEvent] event) {
+      [bool] mine{this.run.take(event)}
+      if(mine) {
+        this.version = this.version + 1i32
+      }
+      return(mine)
+    }
+
+    // Draws the pane in `shown` below the row of choices at the top (y 36): the definition, the choice of instance of a
+    // template (`instances` of them), and the text.
+    [public mut effects(heap_alloc)]
+    draw([Display] shown, [i32] instances) {
+      [i32 mut] y{36i32}
+      if(this.path.count() == 0i32) {
+        [String] hint{stringFrom("Choose a definition in the box view to see its lowered form.")}
+        [u64] hinted{shown.addLabel(0u64, 8, y, hint.count() * 8, 16, stringFrom("muted"), hint)}
+        [bool] sized{shown.setSize(hint.count() * 8 + 16, y + 24)}
+        return()
+      }
+      [String mut] head{stringFrom("")}
+      head.appendString(this.path)
+      [u64] headed{shown.addLabel(0u64, 8, y, head.count() * 8, 16, stringFrom("title"), head)}
+      [i32 mut] width{head.count() * 8 + 16}
+      y = y + 24
+      if(instances > 1i32) {
+        [i32 mut] x{8i32}
+        [i32 mut] shownInstance{this.instance}
+        if(shownInstance < 0i32) {
+          shownInstance = 0i32
+        }
+        for([i32 mut] n{0i32}; n < instances; ++n) {
+          [String mut] id{stringFrom("instance-")}
+          id.appendI64(convert<i64>(n))
+          [String mut] label{stringFrom("instance ")}
+          label.appendI64(convert<i64>(n))
+          [u64] choice{shown.addBox(0u64, x, y, label.count() * 8 + 16, 20, stringFrom("link"), id)}
+          [String mut] tone{stringFrom("link")}
+          if(n == shownInstance) {
+            tone = stringFrom("title")
+          }
+          [u64] text{shown.addLabel(choice, x + 8, y + 2, label.count() * 8, 16, tone, label)}
+          x = x + label.count() * 8 + 24
+        }
+        y = y + 28
+        if(x > width) {
+          width = x
+        }
+      }
+      if(this.run.result.count() == 0i32) {
+        [String mut] note{stringFrom("No lowered form: the definition is not reached from the entry point, or it is inlined at every call.")}
+        if(this.run.running()) {
+          note = stringFrom("Lowering...")
+        }
+        [u64] noted{shown.addLabel(0u64, 8, y, note.count() * 8, 16, stringFrom("muted"), note)}
+        y = y + 24
+        if(note.count() * 8 + 16 > width) {
+          width = note.count() * 8 + 16
+        }
+      } else {
+        if(this.run.failedLast) {
+          [String] stale{stringFrom("The last run failed; this is the text of the one before.")}
+          [u64] stated{shown.addLabel(0u64, 8, y, stale.count() * 8, 16, stringFrom("error"), stale)}
+          y = y + 20
+        }
+        [StringView] text{this.run.result.view()}
+        [StringView] newline{textOf("\n")}
+        [i32] lines{text.splitCount(newline)}
+        for([i32 mut] n{0i32}; n < lines && n < 400i32; ++n) {
+          [StringView] line{text.splitPart(newline, n)}
+          if(line.count() > 0i32) {
+            [String mut] copy{stringFrom("")}
+            appendView(copy, line)
+            [u64] row{shown.addLabel(0u64, 8, y, line.count() * 8, 16, stringFrom("muted"), copy)}
+            if(line.count() * 8 + 16 > width) {
+              width = line.count() * 8 + 16
+            }
+          }
+          y = y + 18
+        }
+      }
+      [bool] sized{shown.setSize(width, y + 8)}
+    }
+  }
+
+}
+}
+}

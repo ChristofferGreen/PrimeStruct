@@ -1001,6 +1001,15 @@ file icons, and watches it (`App.watchFolder`).
   `ps_ui_window_set_development_area`; the placeholder of the box view), and a later folder that is no project
   takes it away. There is no menu item for it and nothing is created for a folder that is no project. AppKit adds
   one more subview to the sidebar's split view, so nothing of it exists before a project opens.
+- **Lowered pane (TODO-7130).** A `lowered` choice in the first row of the box view turns the development area into the
+  lowered form of the definition last chosen: a click on a leaf of the box view chooses it (and still opens its source),
+  and with the pane on `primec --emit=vm --dump-stage ir-lowered --dump-definition <path>` runs in a background process
+  (`LoweredPane`, stdlib/std/ui/native/lowered_pane.prime, a `BackgroundRun`) for the project's entry file; the text
+  shows as muted lines, a template (`instances` of the outline, `instanceCount`) lists `instance <n>` choices that ask for
+  `--dump-instance <n>`, and a run that fails (a definition that the entry point does not reach, or one inlined at every
+  call) keeps the last text with a note. Nothing runs while the pane is off, and a folder that is no project has no pane.
+  The definition under the text cursor is not read yet (TODO-7175, no cursor line in `TextView`); the pane in a real window
+  is a hand check (docs/todo_log.md).
 - **Box view (TODO-6337).** In development mode every document window draws the display description of the outline
   (`/std/outline` `describe`, 640 layout units wide) in its development area with native components
   (`Window.developmentDisplay`, `Display.addBox`, `addLabel`, `addBadge`; a `BoxPainter` in the editor walks the
