@@ -256,9 +256,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [ ] TODO-7120: The outline carries canonical-form hashes
+- [~] TODO-7120: The outline carries canonical-form hashes
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-aaff8680d029a82a7), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
   - parallel_track: dev-ide-5
