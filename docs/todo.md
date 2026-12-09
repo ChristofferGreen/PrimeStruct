@@ -270,9 +270,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the workaround comment in base_outline.prime is removed
   - stop_rule: the empty text of host calls that take text; no other host-call type.
 
-- [ ] TODO-7131: The raise lint reports literal suffixes and canonical operator calls with a safe fix
+- [~] TODO-7131: The raise lint reports literal suffixes and canonical operator calls with a safe fix
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a0c57d2163f9d6e51), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
   - parallel_track: dev-ide-9
