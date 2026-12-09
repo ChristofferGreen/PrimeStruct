@@ -2347,6 +2347,49 @@ A text that is not an outline of version 1 (its parse error is the text) or an `
 description with the view box and one `error` text, so a renderer has one thing to draw. A cycle in `children` is cut at
 64 levels.
 
+### Project metadata (`/std/outline_metadata`)
+
+`import /std/outline_metadata/*` reads and writes `ProjectRoot/.ps/metadata.json`: the facts about a project that are not
+in its source (docs/AiWorkflowPlan.md section 4.3). It is a module of its own, so a program that does not review
+definitions never loads it. It uses `/std/os` (`makeDirectories`) and `/std/text/view` (`readTextInto`, `writeText`), so
+it runs on the VM (`primevm`, `primec --emit=vm`) and the optimized C++ backends.
+
+A `Metadata` holds one `Mark` per definition path: the Reviewed mark (`hash`, `scheme`, `date`; `hash` is empty when there
+is none) and the summary stamp (`summary` text and `summaryHash`, the hash the definition had when that text last
+changed). `load_metadata(folder)` reads `folder/.ps/metadata.json`; a missing file is an empty value, and a file that
+cannot be read, is not JSON or has another `formatVersion` is a value whose `problem` text names why. `save_metadata(folder,
+metadata)` writes it, making `.ps` when needed, and returns 0, `-1` when the value has a `problem` (nothing is written, so
+a newer or damaged file is never overwritten) or the code of the failed write; it leaves a file alone that already holds
+the bytes. Methods of `Metadata`:
+
+- `markReviewed(path, hash, scheme, date)` and `clearReview(path)` set and remove a Reviewed mark.
+- `isReviewed(path, hash)` is true when the mark's hash is the given one. An edit that changes the canonical hash of a
+  definition (docs/spec/integration-and-tooling.md, Program Outline, `hash`) therefore clears the mark in effect, and a
+  respelling that keeps the hash does not.
+- `reviewState(path, hash, scheme)` is `unreviewed`, `reviewed`, `changed` (a mark at another hash) or `scheme changed`
+  (a mark made under another hash scheme: its hash cannot be compared, so it is reported, neither trusted nor cleared
+  silently).
+- `stampSummary(path, summary, hash)` stores the summary text with `hash` and returns true when the text is new; the same
+  text keeps its older stamp, so a summary is stale when its stamp differs from the definition's hash now.
+  `summaryStamp(path)` reads the stamp.
+
+The file is JSON with sorted keys and one definition per line:
+
+```
+{
+"definitions": {
+"/a/one": {"reviewed": {"date": "2026-12-08", "hash": "...", "scheme": "..."}, "summary": {"hash": "...", "text": "..."}},
+"/b/two": {"reviewed": {"date": "2026-12-09", "hash": "...", "scheme": "..."}}
+},
+"formatVersion": 1
+}
+```
+
+Definitions are in path order and the keys of every object in key order, so the file is the same whatever order the calls
+came in, a round trip is byte-identical, and two people's edits to different definitions change different lines and
+merge as plain text. `formatVersion` is 1; a reader of another version reports it and does not write. The file is
+committed with the project; `.ps/cache` is not.
+
 ### Paths (`/std/path`)
 
 `import /std/path/*` provides textual path functions for POSIX paths: the separator is `/`, and a path that starts with

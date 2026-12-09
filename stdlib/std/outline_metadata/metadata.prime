@@ -1,0 +1,314 @@
+// /std/outline_metadata (docs/spec/stdlib-reference.md, docs/AiWorkflowPlan.md section 4.3): the facts about a project
+// that are not in its source, kept in `ProjectRoot/.ps/metadata.json`: which definitions a person marked Reviewed (the
+// canonical-form hash, the hash scheme and the date) and the text of each summary with the hash the definition had when
+// that text last changed. The file is JSON with a `formatVersion`, sorted keys and one definition per line, so two
+// people's edits to different definitions merge as plain text. It is a module of its own: only code that reads or
+// writes the metadata imports it.
+import /std/collections/*
+import /std/json/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace outline_metadata {
+
+  // The metadata format this module reads and writes.
+  [public i32 effects(none)]
+  format_version() {
+    return(1)
+  }
+
+  // What is known about one definition: its Reviewed mark (`hash` empty when there is none) and its summary stamp
+  // (`summaryHash` empty when none).
+  [public struct]
+  Mark() {
+    [public String mut] path{String{}}
+    [public String mut] hash{String{}}
+    [public String mut] scheme{String{}}
+    [public String mut] date{String{}}
+    [public String mut] summary{String{}}
+    [public String mut] summaryHash{String{}}
+  }
+
+  [effects(heap_alloc)]
+  assign_view([String mut] target, [StringView] value) {
+    target.clear()
+    target.appendBytes(value.data, value.count())
+  }
+
+  [effects(heap_alloc)]
+  append_view([String mut] out, [StringView] value) {
+    out.appendBytes(value.data, value.count())
+  }
+
+  [effects(heap_alloc)]
+  append_quoted([String mut] out, [StringView] text) {
+    [Writer mut] writer{Writer{}}
+    writer.quoted(text)
+    out.appendBytes(writer.out.data, writer.out.count())
+  }
+
+  // The marks of a project. `problem` is empty for a usable value; otherwise it says why the file could not be read
+  // and `save_metadata` writes nothing, so a file that is newer or damaged is never overwritten.
+  [public struct]
+  Metadata() {
+    [public vector<Mark> mut] marks{vector<Mark>{}}
+    [public String mut] problem{String{}}
+
+    // The position of the definition `path` in `marks`, or -1.
+    [i32 effects(none)]
+    find([StringView] path) {
+      for([i32 mut] i{0}, i < this.marks.count(), i++) {
+        if(this.marks[i].path.view().equals(path)) {
+          return(i)
+        }
+      }
+      return(-1)
+    }
+
+    // The position of the definition `path`, which is added with no facts when it is new.
+    [i32 mut effects(heap_alloc)]
+    slot([StringView] path) {
+      [i32] at{this.find(path)}
+      if(at >= 0) {
+        return(at)
+      }
+      this.marks.push(Mark{[path] path.toOwned()})
+      return(this.marks.count() - 1)
+    }
+
+    // Records that a person reviewed the definition `path` while its hash was `hash` under `scheme`, on `date`.
+    [mut effects(heap_alloc)]
+    markReviewed([StringView] path, [StringView] hash, [StringView] scheme, [StringView] date) {
+      [i32] at{this.slot(path)}
+      assign_view(this.marks[at].hash, hash)
+      assign_view(this.marks[at].scheme, scheme)
+      assign_view(this.marks[at].date, date)
+    }
+
+    // Removes the Reviewed mark of `path`.
+    [mut effects(heap_alloc)]
+    clearReview([StringView] path) {
+      [i32] at{this.find(path)}
+      if(at >= 0) {
+        this.marks[at].hash.clear()
+        this.marks[at].scheme.clear()
+        this.marks[at].date.clear()
+      }
+    }
+
+    // Whether `path` has a Reviewed mark made at `hash`: an edit that changes the hash clears it, a respelling that
+    // keeps the hash does not.
+    [bool effects(none)]
+    isReviewed([StringView] path, [StringView] hash) {
+      [i32] at{this.find(path)}
+      if(at < 0) {
+        return(false)
+      }
+      return(!this.marks[at].hash.empty() && this.marks[at].hash.view().equals(hash))
+    }
+
+    // `unreviewed` (no mark), `reviewed`, `changed` (a mark at another hash) or `scheme changed` (a mark made under
+    // another hash scheme, so its hash cannot be compared and is neither trusted nor cleared silently).
+    [String effects(heap_alloc)]
+    reviewState([StringView] path, [StringView] hash, [StringView] scheme) {
+      [i32] at{this.find(path)}
+      if(at < 0 || this.marks[at].hash.empty()) {
+        return(stringFrom("unreviewed"))
+      }
+      if(!this.marks[at].scheme.view().equals(scheme)) {
+        return(stringFrom("scheme changed"))
+      }
+      if(this.marks[at].hash.view().equals(hash)) {
+        return(stringFrom("reviewed"))
+      }
+      return(stringFrom("changed"))
+    }
+
+    // Records the summary text of `path` with the hash the definition has now. Returns true when the stamp changed
+    // (a new text, or the first one) and false when the text is the one already stored, which keeps its older hash.
+    [bool mut effects(heap_alloc)]
+    stampSummary([StringView] path, [StringView] summary, [StringView] hash) {
+      [i32] at{this.slot(path)}
+      if(!this.marks[at].summaryHash.empty() && this.marks[at].summary.view().equals(summary)) {
+        return(false)
+      }
+      assign_view(this.marks[at].summary, summary)
+      assign_view(this.marks[at].summaryHash, hash)
+      return(true)
+    }
+
+    // The hash `path` had when its summary text last changed; empty when there is no stamp.
+    [String effects(heap_alloc)]
+    summaryStamp([StringView] path) {
+      [i32] at{this.find(path)}
+      if(at < 0) {
+        return(String{})
+      }
+      return(this.marks[at].summaryHash.view().toOwned())
+    }
+
+    // The marks in path order, which is the order of the file.
+    [vector<i32> effects(heap_alloc)]
+    sortedOrder() {
+      [vector<i32> mut] order{vector<i32>{}}
+      for([i32 mut] i{0}, i < this.marks.count(), i++) {
+        order.push(i)
+      }
+      for([i32 mut] i{1}, i < order.count(), i++) {
+        [i32] moving{order[i]}
+        [i32 mut] j{i - 1}
+        while(j >= 0 && this.marks[order[j]].path.view().compare(this.marks[moving].path.view()) > 0) {
+          order[j + 1] = order[j]
+          j = j - 1
+        }
+        order[j + 1] = moving
+      }
+      return(order)
+    }
+
+    // The file text: sorted keys, one definition per line, a newline at the end.
+    [String effects(heap_alloc)]
+    toJson() {
+      [String mut] out{String{}}
+      out.append("{\n\"definitions\": {\n")
+      [vector<i32>] order{this.sortedOrder()}
+      [i32 mut] written{0}
+      for([i32 mut] i{0}, i < order.count(), i++) {
+        [i32] at{order[i]}
+        [bool] reviewed{!this.marks[at].hash.empty()}
+        [bool] stamped{!this.marks[at].summaryHash.empty()}
+        if(reviewed || stamped) {
+          if(written > 0) {
+            out.append(",\n")
+          }
+          written = written + 1
+          append_quoted(out, this.marks[at].path.view())
+          out.append(": {")
+          if(reviewed) {
+            out.append("\"reviewed\": {\"date\": ")
+            append_quoted(out, this.marks[at].date.view())
+            out.append(", \"hash\": ")
+            append_quoted(out, this.marks[at].hash.view())
+            out.append(", \"scheme\": ")
+            append_quoted(out, this.marks[at].scheme.view())
+            out.append("}")
+          }
+          if(reviewed && stamped) {
+            out.append(", ")
+          }
+          if(stamped) {
+            out.append("\"summary\": {\"hash\": ")
+            append_quoted(out, this.marks[at].summaryHash.view())
+            out.append(", \"text\": ")
+            append_quoted(out, this.marks[at].summary.view())
+            out.append("}")
+          }
+          out.append("}")
+        }
+      }
+      out.append("\n},\n\"formatVersion\": ")
+      out.appendDigits(convert<u64>(format_version()), 10, false)
+      out.append("\n}\n")
+      return(out)
+    }
+  }
+
+  // Reads the text of a metadata file. The result has a `problem` when the text is not JSON, is not an object, or
+  // has another `formatVersion` than `format_version()`.
+  [public Metadata effects(heap_alloc)]
+  parse_metadata([StringView] text) {
+    [Metadata mut] metadata{Metadata{}}
+    [Document] document{parse(text)}
+    if(!document.parsed()) {
+      metadata.problem = document.describeError()
+      return(metadata)
+    }
+    [i32] root{document.root()}
+    [i64] version{document.asI64Or(document.get(root, "formatVersion"), 0i64)}
+    if(!document.isObject(root) || version != convert<i64>(format_version())) {
+      metadata.problem.append("metadata.json has formatVersion ")
+      metadata.problem.appendDigits(convert<u64>(version), 10, false)
+      metadata.problem.append(", this program reads formatVersion ")
+      metadata.problem.appendDigits(convert<u64>(format_version()), 10, false)
+      return(metadata)
+    }
+    [i32 mut] node{document.firstChild(document.get(root, "definitions"))}
+    while(node >= 0) {
+      [i32] at{metadata.slot(document.key(node))}
+      [i32] reviewed{document.get(node, "reviewed")}
+      [i32] summary{document.get(node, "summary")}
+      if(reviewed >= 0) {
+        assign_view(metadata.marks[at].hash, document.text(document.get(reviewed, "hash")))
+        assign_view(metadata.marks[at].scheme, document.text(document.get(reviewed, "scheme")))
+        assign_view(metadata.marks[at].date, document.text(document.get(reviewed, "date")))
+      }
+      if(summary >= 0) {
+        assign_view(metadata.marks[at].summaryHash, document.text(document.get(summary, "hash")))
+        assign_view(metadata.marks[at].summary, document.text(document.get(summary, "text")))
+      }
+      node = document.nextSibling(node)
+    }
+    return(metadata)
+  }
+
+  // The path of the metadata file of the project folder `folder`.
+  [public String effects(heap_alloc)]
+  metadata_path([StringView] folder) {
+    [String mut] path{String{}}
+    append_view(path, folder)
+    path.append("/.ps/metadata.json")
+    return(path)
+  }
+
+  // Reads `folder/.ps/metadata.json`. A missing file is an empty value; a file that cannot be read or is of another
+  // version is a value with a `problem` (see `Metadata`).
+  [public Metadata effects(file_read, heap_alloc)]
+  load_metadata([StringView] folder) {
+    [String] path{metadata_path(folder)}
+    [String mut] text{String{}}
+    [i32] code{readTextInto(path.view(), text)}
+    if(code == 2) {
+      return(Metadata{})
+    }
+    if(code != 0) {
+      [Metadata mut] failed{Metadata{}}
+      failed.problem.append("cannot read ")
+      append_view(failed.problem, path.view())
+      if(code < 0) {
+        failed.problem.append(": the text is not UTF-8")
+      } else {
+        failed.problem.append(": error ")
+        failed.problem.appendDigits(convert<u64>(code), 10, false)
+      }
+      return(failed)
+    }
+    return(parse_metadata(text.view()))
+  }
+
+  // Writes `metadata` to `folder/.ps/metadata.json`, making `.ps` when needed. Returns 0, -1 when the value has a
+  // `problem` (nothing is written), or the code of the failed folder or file write. The file is not touched when it
+  // already holds these bytes.
+  [public i32 effects(file_read, file_write, heap_alloc)]
+  save_metadata([StringView] folder, [Metadata] metadata) {
+    if(!metadata.problem.empty()) {
+      return(-1)
+    }
+    [String] path{metadata_path(folder)}
+    [String] text{metadata.toJson()}
+    [String mut] current{String{}}
+    if(readTextInto(path.view(), current) == 0 && current.view().equals(text.view())) {
+      return(0)
+    }
+    [String mut] directory{String{}}
+    append_view(directory, folder)
+    directory.append("/.ps")
+    [i32] made{makeDirectories(directory)}
+    if(made != 0) {
+      return(made)
+    }
+    return(writeText(path.view(), text.view()))
+  }
+}
+}

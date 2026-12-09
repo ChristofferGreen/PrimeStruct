@@ -183,8 +183,7 @@ of sync with them.
 | TODO-7112 | A `Mutex` of a struct that is not public fails with `unknown return type` in its own namespace | ready | sync-templates |
 | TODO-7113 | Closures passed to `locked` on a `Mutex` field are mistaken for each other | ready | sync-templates |
 | TODO-7114 | A struct in a namespace cannot have a `Mutex` field | ready | sync-templates |
-| TODO-7122 | Project metadata is read and written as sorted JSON | ready | dev-ide-5 |
-| TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | blocked | dev-ide-5 |
+| TODO-7123 | A person marks a definition Reviewed in the box view and stale summaries are listed | ready | dev-ide-5 |
 | TODO-7124 | The outline carries a purity level per definition | blocked | dev-ide-6 |
 | TODO-7125 | The purity lens colors boxes and names the definition responsible | blocked | dev-ide-6 |
 | TODO-7126 | `[pure]` asserts the first purity level and the compiler checks it | blocked | dev-ide-6 |
@@ -209,16 +208,16 @@ of sync with them.
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
 - TODO-7151 (emit-size): The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
-- TODO-7122 (dev-ide-5): Project metadata is read and written as sorted JSON
 - TODO-7152 (dev-ide-5): The native display cannot show the tooltip of a box
+- TODO-7123 (dev-ide-5): A person marks a definition Reviewed in the box view and stale summaries are listed
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
 3. TODO-7151
-4. TODO-7122
-5. TODO-7152
+4. TODO-7152
+5. TODO-7123
 
 ### Priority Lanes
 
@@ -258,25 +257,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [~] TODO-7122: Project metadata is read and written as sorted JSON
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-aaff8680d029a82a7), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
-  - parallel_track: dev-ide-5
-  - scope: Section 4.3: `ProjectRoot/.ps/metadata.json` holds, per definition path, the Reviewed mark (canonical-form hash, hash scheme and date) and the summary stamp (the hash when the summary text last changed). Add to `stdlib/std/outline/` (stdlib-owned PrimeStruct code, not C++; the folder ABI of TODO-6334 and `/std/file` do the file work, `/std/json` the JSON) a `Metadata` value with `load(folder)`, `save(folder, metadata)`, `mark_reviewed(path, hash, date)`, `is_reviewed(path, hash)` and `stamp_summary(path, summary, hash)`. The file has a `formatVersion`, sorted keys and one entry per line so it merges and diffs; a missing file is an empty value; an unknown version is a named error and nothing is overwritten. A mark whose hash differs from the definition's current hash does not count as reviewed (a real change clears it, a respelling does not); a mark whose scheme differs reports `scheme changed` instead of clearing silently. Specify the file in docs/spec/stdlib-reference.md and docs/spec/integration-and-tooling.md.
-  - acceptance:
-    - tests on the VM with fixture folders: a round trip is byte-identical, keys are sorted, a respelled definition stays reviewed, an edited one is not, a different scheme reports `scheme changed`, an unknown `formatVersion` is an error that leaves the file alone
-    - two metadata files that differ in separate paths merge with plain text merge (shown by the sorted layout in a fixture)
-    - nothing imports the module at launch
-    - full release gate green
-  - stop_rule: the metadata module and its spec; no editor change, no outline key.
-
 - [ ] TODO-7123: A person marks a definition Reviewed in the box view and stale summaries are listed
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7122
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 5)
   - parallel_track: dev-ide-5

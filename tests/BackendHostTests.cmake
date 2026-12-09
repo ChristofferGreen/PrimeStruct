@@ -12,6 +12,7 @@ add_executable(PrimeStruct_cpp_host_call_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_file_writes.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_json.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_outline_display.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_outline_metadata.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_path.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_file_listing.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_embed_file.cpp
@@ -346,6 +347,17 @@ add_test(
   NAME PrimeStruct_outline_display_vm
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_outline_display_vm
+                     PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
+
+# /std/outline_metadata: `.ps/metadata.json` as sorted JSON (tests/unit/backend_host/test_outline_metadata.cpp). The
+# cases run a program on primevm over scratch project folders.
+primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+          "--test-suite=primestruct.backend.outline_metadata"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_outline_metadata_vm
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_outline_metadata_vm
                      PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
 
 # /std/file/listing: listDirectory over a fixture directory (tests/unit/backend_host/test_file_listing.cpp). The VM
