@@ -180,8 +180,7 @@ of sync with them.
 | TODO-7175 | The lowered pane follows the text cursor (a cursor line in `TextView`) | ready | dev-ide-8 |
 | TODO-7186 | The raise lint proves binding types and template arguments that inference gives anyway | ready | dev-ide-9 |
 | TODO-7187 | The raise lint reports a free call that reads as a method call | ready | dev-ide-9 |
-| TODO-7134 | `[test]` marks a definition as a test and `primec --test` runs the tests on the VM | ready | dev-ide-10 |
-| TODO-7135 | A test run counts instruction hits per definition | blocked | dev-ide-10 |
+| TODO-7135 | A test run counts instruction hits per definition | ready | dev-ide-10 |
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | blocked | dev-ide-10 |
 | TODO-7137 | `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time | ready | dev-ide-11 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
@@ -295,24 +294,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this rule only.
   - repro: `[i32 effects(heap_alloc)] main() { [vector<i32>] v{1, 2} return(count(v)) }` with `import /std/collections/*` is not reported although `v.count()` lowers identically.
 
-- [~] TODO-7134: `[test]` marks a definition as a test and `primec --test` runs the tests on the VM
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a1e95b2255b464cec), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)
-  - parallel_track: dev-ide-10
-  - scope: Sections 5.2 and 6.3: a `[test]` transform on a parameterless definition marks it as a test (checked transform, docs/spec/transforms.md; published in the semantic product and as `test: true` in the outline). `primec --test <program.prime>` compiles the program, runs every test of the program's own definitions (not the stdlib's) in sorted path order on the VM's deterministic scheduler, reports `pass` or `fail` with the fault text or the failed `require`, and exits non-zero on a failure. A test lowers to nothing in a normal compile or run. Assertion is the existing `require(...)` and faults; no new assertion library. Register the pass in `semanticValidationPassManifest()` with runner coverage if one is added.
-  - acceptance:
-    - tests: a passing test, a failing `require`, a fault, a test with parameters is a diagnostic, a program without tests says so and exits 0, tests are absent from a normal compile's IR, the stdlib's own `[test]` definitions are not run
-    - output order and text are deterministic
-    - full release gate green
-  - stop_rule: the transform and `--test`; no coverage, no outline numbers.
-
 - [~] TODO-7135: A test run counts instruction hits per definition
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7134
+  - status: ready
   - claimed_by: lang-a (worktree-agent-a1e95b2255b464cec), 2026-12-09
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 10)

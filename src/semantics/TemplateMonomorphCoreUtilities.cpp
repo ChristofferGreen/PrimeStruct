@@ -25,7 +25,7 @@ bool isNonTypeTransformName(const std::string &name) {
          name == "static" || name == "ctor_only" || name == "single_type_to_return" ||
          name == "stack" || name == "heap" || name == "buffer" || name == "spawn" ||
          name == "Additive" || name == "Multiplicative" || name == "Comparable" ||
-         name == "Indexable" || name == "sendable" || name == "pure";
+         name == "Indexable" || name == "sendable" || name == "pure" || name == "test";
 }
 
 

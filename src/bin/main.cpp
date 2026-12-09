@@ -9,6 +9,7 @@
 #include "primec/pipeline/CompilePipeline.h"
 #include "primec/pipeline/LibraryBuild.h"
 #include "primec/pipeline/RaiseLintCommand.h"
+#include "primec/pipeline/TestCommand.h"
 #include "primec/support/Diagnostics.h"
 #include "primec/support/EmitKind.h"
 #include "primec/backend/IrBackends.h"
@@ -575,6 +576,14 @@ int main(int argc, char **argv) {
   primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
   if (options.lintRaise) {
     return primec::runRaiseLintCommand(options, std::cout, std::cerr);
+  }
+  if (options.runTests) {
+    const primec::IrBackend *vmBackend = primec::findIrBackend("vm");
+    if (vmBackend == nullptr) {
+      std::cerr << "primec --test: the VM backend is not available\n";
+      return 2;
+    }
+    return primec::runTestCommand(options, *vmBackend, std::cout, std::cerr);
   }
 
   // The compiled script of `primec build --dry-run` is cached in the project (include/primec/pipeline/BuildScriptCache.h):

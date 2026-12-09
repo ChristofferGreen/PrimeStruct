@@ -2,6 +2,7 @@
 #include "primec/support/Hash.h"
 
 #include "PurityAssertions.h"
+#include "TestTransform.h"
 #include "RequirementPredicateFacts.h"
 #include "SemanticsSummaryTransform.h"
 #include "StdlibCollectionSurfaceHelpers.h"
@@ -296,6 +297,7 @@ void initializeSemanticProgramPublicationShell(SemanticPublicationBuilderState &
       definition.templatePackBindings = def.templatePackBindings;
       definition.summary = definitionSummaryText(def.transforms);
       definition.declaredPure = isDeclaredPure(def);
+      definition.declaredTest = isDeclaredTest(def);
       definition.sourceLine = def.sourceLine;
       definition.sourceColumn = def.sourceColumn;
       definition.semanticNodeId = def.semanticNodeId;

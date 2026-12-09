@@ -30,7 +30,7 @@
   - **Struct/tag only (definitions):** `struct`, `pod`, `handle`, `gpu_lane`, `align_bytes(n)`, `align_kbytes(n)`,
     `sendable` (asserts that a struct holding a `Pointer` may cross to a task; outside `/std/` it needs `unsafe` on
     the same definition, `[unsafe sendable struct]`; `docs/spec/language-core.md`, Sendable spawn arguments).
-  - **Functions and methods only:** `pure` (asserts the purity level `pure`, below).
+  - **Functions and methods only:** `pure` (asserts the purity level `pure`, below); `test` (marks a test, below).
   - **Definitions/bindings:** access/visibility markers (`public`, `private`). `static` is valid on bindings and struct
     helpers (disables implicit `this` on helpers).
   - **Reserved/rejected in v1:** `stack`, `heap`, `buffer` placement transforms (diagnostic).
@@ -96,6 +96,12 @@ or a semicolon if you intended to index.
   (`pure definition /f writes through the parameter `value``, at the write). A write to a local, and a call that hands a
   local to a writer, are pure. `--dump-stage semantic-product` prints `pure` on the definition, the outline has
   `"pure": true`, and the transform lowers to nothing: the IR is that of the plain definition.
+- **`test` transform:** `[test]` marks a parameterless, non-generic function as a test that `primec --test` runs on the VM
+  (docs/spec/integration-and-tooling.md, Tests). It takes no arguments and may appear once; a parameter, a template
+  argument, a namespace, a struct or a sum is a named diagnostic (`test definition takes no parameters: /f`). A body of
+  only bindings reads as a struct, so a test names its return type (`[test void]`). Nothing calls a test, so a normal
+  compile, dump or run lowers nothing of it; `--dump-stage semantic-product` prints `test` on the definition and the
+  outline has `"test": true` (only on a test).
 - **`summary` transform:** `[summary("One line of text.")]` carries a text for tools and has no effect on generated
   code. It takes exactly one string literal (`--dump-stage semantic-product` publishes it as `summary="..."` on the
   definition), appears at most once per transform list, and is valid on every definition (functions, structs, enums

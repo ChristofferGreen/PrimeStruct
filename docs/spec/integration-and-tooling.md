@@ -778,6 +778,23 @@ Without it each finding prints as `file:line:column: warning: message [code]`.
 primec --lint=raise --emit-diagnostics app.prime
 ```
 
+### Tests
+
+`primec --test <file>` compiles the program as a module, finds the `[test]` definitions (docs/spec/transforms.md) of the
+program's own files (not the stdlib's), and runs each on the VM in sorted path order, compiling the program once per test
+with that test as the entry point. A test passes when it ends normally and fails when it faults or returns a non-zero
+`i32`. The assertion is the existing `require(...)` contract of a helper and the VM's faults; there is no assertion
+library. Output, in this order and nothing else besides what the tests print:
+
+```
+pass /a_first
+fail /fails_require: requirement contract failed on /checked: greater_than(n, 0i32)
+2 passed, 1 failed
+```
+
+A program without tests prints `no tests` and exits 0. The exit status is 1 when a test failed, 2 when the program does
+not compile (including a malformed `[test]`) and 0 otherwise. No coverage and no outline numbers come from the run yet.
+
 ### Lowering diagnostics
 
 A lowering error names the target that lowers, in the words of the emit kind: `vm backend`, `native backend`,

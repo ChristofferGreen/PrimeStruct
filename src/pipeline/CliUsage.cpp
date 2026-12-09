@@ -50,6 +50,9 @@ void printDiagnosticsSection(std::ostream &err) {
            "Warn, with a replacement, about constructs a plainer spelling lowers identically; with "
            "--emit=outline "
            "write the outline with the raisable and low-level counts");
+  flagLine(err,
+           "--test",
+           "Run every [test] definition of the program on the VM and report pass or fail");
   blankLine(err);
 }
 

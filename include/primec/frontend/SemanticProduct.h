@@ -75,6 +75,8 @@ struct SemanticProgramDefinition {
   std::string summary = {};
   // Whether the definition carries `[pure]` (the check is the purity-assertions pass).
   bool declaredPure = false;
+  // Whether the definition carries `[test]` (run by `primec --test`).
+  bool declaredTest = false;
 };
 
 struct SemanticProgramExecution {

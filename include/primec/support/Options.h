@@ -42,6 +42,8 @@ struct Options {
   // `--lint=raise`: report the constructs a plainer spelling lowers identically (docs/spec/integration-and-tooling.md,
   // Raise lint) instead of emitting code.
   bool lintRaise = false;
+  // `--test`: run the `[test]` definitions of the program on the VM instead of its entry point.
+  bool runTests = false;
   bool debugJson = false;
   bool debugDap = false;
   // --debug-json-state: a `state` member on each stop event, the typed state snapshot of VmStateSnapshot.h.

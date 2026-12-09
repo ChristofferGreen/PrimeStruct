@@ -697,6 +697,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.emitKind = emitKind;
     } else if (arg == "--emit-diagnostics") {
       out.emitDiagnostics = true;
+    } else if (isPrimecMode && arg == "--test") {
+      out.runTests = true;
     } else if (isPrimecMode && arg == "--lint=raise") {
       out.lintRaise = true;
     } else if (!isPrimecMode && arg == "--debug-json") {

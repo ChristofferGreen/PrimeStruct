@@ -2,6 +2,7 @@
 
 #include "../semantics/PurityAnalysis.h"
 #include "../semantics/PurityAssertions.h"
+#include "../semantics/TestTransform.h"
 #include "../semantics/SemanticsSummaryTransform.h"
 #include "../semantics/SemanticsValidateTransforms.h"
 #include "DeclarationText.h"
@@ -143,6 +144,8 @@ struct OutlineNode {
   std::string purityCause;
   // Whether the definition carries `[pure]`.
   bool declaredPure = false;
+  // Whether the definition carries `[test]`.
+  bool declaredTest = false;
   std::set<std::string> callees;
   std::set<std::string> callers;
   std::set<std::string> children;
@@ -311,6 +314,7 @@ void foldPurity(OutlineNode &node, int level, const std::string &cause) {
 void foldInto(OutlineNode &node, const OutlineNode &other) {
   foldPurity(node, other.purity, other.purityCause);
   node.declaredPure = node.declaredPure || other.declaredPure;
+  node.declaredTest = node.declaredTest || other.declaredTest;
   node.declaredEffects.insert(other.declaredEffects.begin(), other.declaredEffects.end());
   node.declaresEffects = node.declaresEffects || other.declaresEffects;
   node.inferredEffects.insert(other.inferredEffects.begin(), other.inferredEffects.end());
@@ -402,6 +406,7 @@ std::map<std::string, OutlineNode> collectDefinitionNodes(const Program &program
       node.inferredEffects.insert(inferred->second.begin(), inferred->second.end());
     }
     node.declaredPure = semantics::isDeclaredPure(*definition);
+    node.declaredTest = semantics::isDeclaredTest(*definition);
     if (const auto purity = program.purity.find(definition->fullPath);
         purity != program.purity.end()) {
       foldPurity(node, purity->second.level, purity->second.cause);
@@ -729,6 +734,9 @@ void writeNode(JsonWriter &json, const OutlineNode &node, bool withLevel) {
     json.raw("null");
   }
   json.raw(std::string(",\n      \"pure\": ") + (node.declaredPure ? "true" : "false"));
+  if (node.declaredTest) {
+    json.raw(",\n      \"test\": true");
+  }
   if (withLevel) {
     json.raw(",\n      \"raisable\": " + std::to_string(node.raisable) +
              ",\n      \"lowLevel\": " + std::to_string(node.lowLevel));

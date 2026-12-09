@@ -1,4 +1,5 @@
 #include "PurityAssertions.h"
+#include "TestTransform.h"
 #include "SemanticsSummaryTransform.h"
 #include "TypeChecker.h"
 #include "NameResolver.h"
@@ -558,6 +559,14 @@ bool TypeChecker::validateDefinitionBuildTransforms(
         break;
       }
       firstSummary = &transform;
+    } else if (transform.name == "test") {
+      const std::string testError = testTransformError(def);
+      if (!testError.empty()) {
+        if (addTransformDiagnostic(testError)) {
+          return false;
+        }
+        break;
+      }
     } else if (transform.name == "pure") {
       const std::string pureError = pureTransformError(def);
       if (!pureError.empty()) {

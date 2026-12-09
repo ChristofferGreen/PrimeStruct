@@ -47,6 +47,9 @@ std::string formatSemanticProgram(const SemanticProgram &semanticProgram) {
     if (entry.declaredPure) {
       definitionText += " pure";
     }
+    if (entry.declaredTest) {
+      definitionText += " test";
+    }
     if (!entry.summary.empty()) {
       definitionText += " summary=" + quoteSemanticString(entry.summary);
     }
