@@ -779,6 +779,27 @@ Without it each finding prints as `file:line:column: warning: message [code]`.
 primec --lint=raise --emit-diagnostics app.prime
 ```
 
+### Formatter
+
+`primec --format <file>` writes the file in the canonical layout of docs/CodeExamples.md (Formatter) to standard output;
+`primec --format --write <file>` rewrites the file in place when its text changes and prints nothing. The layout is
+`formatSourceText` in `src/pipeline/SourceFormatter.cpp`: it reads the file as tokens (`Lexer`) and writes only the
+whitespace between them, so it is idempotent and keeps every token. `src/pipeline/FormatCommand.cpp` compiles the program
+as a module (as `--lint=raise` does), formats the named file, compiles the program again with the formatted text in
+place of the file (`ScopedSourceOverrides`) and compares the canonical form (`CanonicalProgramText.h`, the text the
+outline hashes come from) with the first compile's; a different form is an error and nothing is printed or written, so
+every output of the formatter keeps `hash.whole`, `hash.signature` and `hash.body` of every definition. A program that
+does not compile and a file that does not lex are diagnostics with exit status 2, as is a file with a comment: the lexer
+keeps comments out of the token stream and the language documents with `summary(...)`
+(docs/AiWorkflowPlan.md, section 6.2), so the first version names the comment (`file:line:column`) instead of dropping
+it. Only the named file is formatted. The raise lint's fixes (`--lint=raise`) are separate: the formatter never rewrites a
+spelling.
+
+```
+primec --format app.prime
+primec --format --write app.prime
+```
+
 ### Tests
 
 `primec --test <file>` compiles the program as a module, finds the `[test]` definitions (docs/spec/transforms.md) of the

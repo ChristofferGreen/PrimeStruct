@@ -97,6 +97,34 @@ Mixed-directory rule:
 - `stdlib/std/gfx` is intentionally mixed; treat `gfx.prime` as the
   style-aligned wrapper layer and `experimental.prime` as bridge-oriented code.
 
+## Formatter
+
+`primec --format <file>` prints a file in one canonical layout and `primec --format --write <file>` rewrites it, so a diff
+shows only what a change meant, whoever wrote the code. The formatter reads the file as tokens and rewrites only the
+whitespace between them, so it keeps every token and the order of every transform: it cannot change what the program
+means, and the command compiles the program again with the formatted text and refuses to print or write anything when
+the canonical form (the text the definition hashes of the outline come from) differs. Spellings that the compiler can
+prove equal, such as `0i32` for `0`, `plus(a, b)` for `a + b` or `at(values, i)` for `values[i]`, are the raise lint's
+(`primec --lint=raise`, which prints each fix); write the plain spelling the sections above prefer and the two tools
+agree. The layout rules:
+
+- Two spaces of indentation for each open `(`, `[` or `{`; a line that starts with a closing bracket is indented as the
+  line that opened it. Line breaks are the file's own: the formatter never joins or splits lines.
+- No space after `(` or `[`, none before `)`, `]`, `,` or `;`, one space after a comma, none around a `.`.
+- A call has no space before its parenthesis: `add_all(1, 2)`, `return(total)`, `if(done) {`.
+- A binary `+`, `-`, `*` or `/` between two operands on one line has one space on each side (`a + b * 2`); a unary
+  operator keeps its operand attached (`-x`, `*p`). A block opens after one space (`) {`); spacing around `<`, `>`, `=` and other braces
+  is kept as written, one space at most.
+- A type list is written `[i32] x` with one space after the closing bracket; the transforms inside the brackets keep
+  their order.
+- At most one blank line anywhere, exactly one between two top-level definitions, no trailing whitespace, LF line ends and
+  one final newline.
+- A file with a comment is refused with a diagnostic naming the comment's position, because the lexer drops comments and
+  the formatter would lose them; the language documents a definition with `summary(...)`. A file that does not compile
+  is a diagnostic as for any compile.
+- Only the named file is formatted: files that this guide classes as bridge or substrate code (Stdlib Style Boundary)
+  keep their layout unless they are named.
+
 ## Code Conventions
 
 - Prefer snake_case for free-standing user-defined functions in examples.

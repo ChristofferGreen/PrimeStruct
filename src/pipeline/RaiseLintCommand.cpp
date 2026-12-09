@@ -1,6 +1,6 @@
 #include "primec/pipeline/RaiseLintCommand.h"
 
-#include "primec/ast/AstPrinter.h"
+#include "primec/pipeline/CanonicalProgramText.h"
 #include "primec/frontend/ExpandedSource.h"
 #include "primec/frontend/SourceOverrides.h"
 #include "primec/pipeline/CliDriver.h"
@@ -16,14 +16,6 @@
 
 namespace primec {
 namespace {
-
-// The canonical form of a compiled program: the validated AST and the generic definitions as parsed.
-std::string canonicalProgramText(const CompilePipelineOutput &output) {
-  const AstPrinter printer;
-  Program generics;
-  generics.definitions = output.parsedDefinitions;
-  return printer.print(output.program) + std::string(1, '\0') + printer.print(generics);
-}
 
 bool underStdlibRoot(const std::string &file, const std::vector<std::string> &importPaths) {
   for (const std::string &importPath : importPaths) {

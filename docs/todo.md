@@ -134,6 +134,8 @@ of sync with them.
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | blocked | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
+| TODO-7210 | `--emit=interface` drops the `require(...)` and `ensure(...)` contracts of a public function | ready | dev-ide-11 |
+| TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | deferred | dev-ide-12 |
 | TODO-7160 | `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe | ready | emit-size |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -184,8 +186,7 @@ of sync with them.
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | ready | dev-ide-10 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
-| TODO-7140 | A formatter writes one canonical surface spelling | ready | dev-ide-12 |
-| TODO-7141 | The formatter reports through diagnostics and the editor can format a document | blocked | dev-ide-12 |
+| TODO-7141 | The formatter reports through diagnostics and the editor can format a document | ready | dev-ide-12 |
 
 ### Ready Now
 
@@ -363,25 +364,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the queue; no instructing the AI from a box (slice 13).
 
-- [~] TODO-7140: A formatter writes one canonical surface spelling
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-af80988508a1bdf08), 2026-12-09
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 12)
-  - parallel_track: dev-ide-12
-  - scope: Section 8: one canonical surface spelling (transform placement, method or free call, spacing, the readable surface form of docs/CodeExamples.md) so diffs and reading are uniform whoever wrote the code. Settle the rules in docs/CodeExamples.md first (the style authority), then add `primec --format <file>` (prints) and `--format --write`, built on the parser and a source printer. The lexer drops comments today (section 2): see decision_needed. Formatting is idempotent and preserves the canonical hash of TODO-7120 (a test asserts both). Files classed as bridge or substrate code are formatted only when named. It reuses the rules of the raise lint (TODO-7131, TODO-7132) where the spellings overlap.
-  - decision_needed: comments. The lexer drops them and section 6.2 chose `[summary]` over comments, so the owner decides whether the formatter refuses a file that has comments or the lexer retains them for the formatter. Until then the first version refuses such files with a named diagnostic.
-  - acceptance:
-    - tests: idempotence over the surface-code files of examples/ that docs/CodeExamples.md names, hash preservation, `--format` of invalid source is a diagnostic, a file with comments is handled as the decision below says
-    - docs/CodeExamples.md lists the spelling rules
-    - full release gate green
-  - stop_rule: the printer, the flags and the rules; no editor integration, no format on save.
-
 - [ ] TODO-7141: The formatter reports through diagnostics and the editor can format a document
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7140
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 12)
   - parallel_track: dev-ide-12
@@ -999,6 +984,33 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the optcpp emitter's function shape; no IR or lowerer changes.
   - progress: 2026-12-09 (lang-b), first acceptance line: the `-ftime-trace` result is in docs/todo_log.md (## TODO-7151): 52.7 s of optimizer (InstCombine 18.1 s, module inliner 19.5 s) and about 45 s of code generation, spread over many functions; the largest single function costs 6.2 s of optimizer time and the ten largest about 20 s. Left: an emitter change (for example `noinline` on emitted functions above a size, measured for compile time and run time) and the before/after measurement with the optexe tests and benchmarks.
   - progress: 2026-12-09 (lang-b), after TODO-6427 (runs of struct field copies written as one `PS_COPY_FIELDS` statement): the tutor's optcpp output is 20,732,542 bytes and 639,070 lines (25,399,247 and 729,181 before), and `clang++ -O2 -c` of it takes 111 s user CPU instead of 168 s (same machine, same load; wall time is useless here, the machine is shared). `--emit=optexe` wall time of base and new was 204 s and 601 s in one run, which is machine load, not a result. TODO-7151 stays open: the time is still the -O2 back end.
+
+- [ ] TODO-7210: `--emit=interface` drops the `require(...)` and `ensure(...)` contracts of a public function
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-09
+  - phase: Development mode follow-up (found by TODO-7137)
+  - parallel_track: dev-ide-11
+  - scope: `primec --emit=interface` prints a public function with its effects, capabilities and return type but not its contract transforms, so a library built from the interface (`--emit=lib`, `--library`) has callers that see no `require` or `ensure` and an interface text whose signature hash does not cover the contract (docs/spec/integration-and-tooling.md, outline hashes). Print the contract transforms in `functionHeader` (src/pipeline/ModuleInterface.cpp) in the order written, read them back in the interface parser, and let a library caller's inlined call check them as a source import does.
+  - repro: a file with `[public i32 require(n > 0) ensure(result > 0)] half([i32] n) { return(n) }` and `primec --emit=interface file.prime` prints `[public, return<i32>, imported(p)] half([i32] n) {}`: no contract.
+  - acceptance:
+    - the interface of the repro lists `require(...)` and `ensure(...)` and reads back to the same definition
+    - a library compiled from it checks the contract at a caller's call, on the VM
+    - interface golden and tests for the round trip
+  - stop_rule: contracts in the interface text; no change to what a contract may say.
+
+- [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
+  - owner: ai
+  - status: deferred
+  - created_at: 2026-12-09
+  - phase: Development mode follow-up (left by TODO-7140)
+  - parallel_track: dev-ide-12
+  - scope: `primec --format` refuses a file that has a comment (the lexer drops comments, TODO-7140's decision). Once the owner decides how comments are kept (the lexer hands them to the formatter as trivia, or comments stay out of the language in favor of `summary(...)`), keep them in the layout: a comment stays on its line and moves with its statement. Separately, `--format` could apply the raise lint's findings (`--lint=raise`) with the layout in one pass, each already proven to keep the canonical form.
+  - decision_needed: comments (docs/AiWorkflowPlan.md, section 10): refuse, or retain them.
+  - acceptance:
+    - a file with `//` and `/* */` comments formats with the comments in place, idempotently, and keeps its canonical hash
+    - or the decision is to refuse, and this leaf is archived
+  - stop_rule: comments and the combined pass; no new layout rules.
 
 - [ ] TODO-7160: `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe
   - owner: ai

@@ -723,6 +723,7 @@ set(PrimeStructIrOptimizerTestSuites
   primestruct.ir.optimizer_random
   primestruct.ir.optimizer_cli
   primestruct.ir.dump_definition_cli
+  primestruct.ir.format_cli
   primestruct.ir.raise_lint_cli
   primestruct.ir.raise_lint_rules_cli
   primestruct.ir.test_command_cli

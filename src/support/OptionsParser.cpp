@@ -620,7 +620,7 @@ bool applyPrimecOutputDefaults(Options &out) {
   if (out.emitKind.empty()) {
     out.emitKind = "native";
   }
-  if (out.outputPath.empty() && !out.runTests) {
+  if (out.outputPath.empty() && !out.runTests && !out.formatSource) {
     std::filesystem::path inputPath(out.inputPath);
     std::string stem = inputPath.stem().string();
     if (stem.empty()) {
@@ -643,7 +643,7 @@ bool applyPrimecOutputDefaults(Options &out) {
       out.outputPath = stem;
     }
   }
-  return !out.emitKind.empty() && (!out.outputPath.empty() || out.runTests);
+  return !out.emitKind.empty() && (!out.outputPath.empty() || out.runTests || out.formatSource);
 }
 
 // Plain runs and executables are optimized unless the user chose a level:
@@ -693,8 +693,7 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.emitKind = emitKind;
     } else if (arg == "--emit-diagnostics") {
       out.emitDiagnostics = true;
-    } else if (isPrimecMode && (arg == "--test" || arg == "--emit-coverage")) {
-      (arg == "--test" ? out.runTests : out.emitCoverage) = true;
+    } else if (isPrimecMode && out.setActionFlag(arg)) {
     } else if (isPrimecMode && arg == "--lint=raise") {
       out.lintRaise = true;
     } else if (!isPrimecMode && arg == "--debug-json") {

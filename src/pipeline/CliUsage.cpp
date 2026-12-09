@@ -51,6 +51,10 @@ void printDiagnosticsSection(std::ostream &err) {
            "--emit=outline "
            "write the outline with the raisable and low-level counts");
   flagLine(err,
+           "--format",
+           "Print the file in its canonical layout (with --write, rewrite it); refuses a file with "
+           "comments");
+  flagLine(err,
            "--test",
            "Run every [test] definition of the program on the VM and report pass or fail");
   flagLine(

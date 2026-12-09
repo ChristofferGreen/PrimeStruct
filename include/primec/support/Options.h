@@ -42,6 +42,21 @@ struct Options {
   // `--lint=raise`: report the constructs a plainer spelling lowers identically (docs/spec/integration-and-tooling.md,
   // Raise lint) instead of emitting code.
   bool lintRaise = false;
+  // `--format` prints the file in its canonical layout, `--format --write` rewrites it (docs/CodeExamples.md, Formatter).
+  bool formatSource = false;
+  bool formatWrite = false;
+  // Sets the flag that `arg` names among `--test`, `--emit-coverage`, `--format` and `--write`; false for any other.
+  bool setActionFlag(const std::string &arg) {
+    bool *const flag = arg == "--test"            ? &runTests
+                       : arg == "--emit-coverage" ? &emitCoverage
+                       : arg == "--format"        ? &formatSource
+                       : arg == "--write"         ? &formatWrite
+                                                  : nullptr;
+    if (flag != nullptr) {
+      *flag = true;
+    }
+    return flag != nullptr;
+  }
   // `--test`: run the `[test]` definitions of the program on the VM instead of its entry point.
   bool runTests = false;
   // `--emit-coverage` (with `--test`): write the per-definition instruction hit counts of the test run.
