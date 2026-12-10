@@ -52,6 +52,7 @@ set(_primestruct_ir_lowerer_sources
   IrLowererTaskSpawnBinding.cpp
   IrLowererNativeTailArrayVectorTarget.cpp
   IrLowererOperatorExprRules.cpp
+  IrLowererDirectDefinitionCall.cpp
   IrLowererStructAssign.cpp
   IrLowererStructInitializerCallee.cpp
   IrLowererLower.cpp

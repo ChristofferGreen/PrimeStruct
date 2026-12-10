@@ -34,6 +34,7 @@
 #include "IrLowererBindingVectorTail.h"
 #include "IrLowererStructInitializerCallee.h"
 #include "IrLowererStructAssign.h"
+#include "IrLowererDirectDefinitionCall.h"
 #include "IrLowererOperatorExprRules.h"
 #include "IrLowererLowerEmitExprCollectionHelpers.h"
 #include "IrLowererLocalDebugNames.h"
@@ -798,6 +799,15 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       [&](const Expr &e) { return resolveExprPath(e); },
       semanticProgram,
       &callResolutionAdapters.semanticProductTargets.semanticIndex};
+
+  const ir_lowerer::DirectDefinitionCallServices directDefinitionCallServices{
+      keyValueCallServices,
+      defMap,
+      function.instructions,
+      error,
+      resolveDefinitionCall,
+      inferStructExprPath,
+      resolveStructTypeName};
 
 #include "IrLowererLowerStatementsExpr.h"
 #include "IrLowererLowerStatementsExprContinued.h"
