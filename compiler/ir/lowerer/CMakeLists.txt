@@ -55,6 +55,7 @@ set(_primestruct_ir_lowerer_sources
   IrLowererDirectDefinitionCall.cpp
   IrLowererMethodDefinitionCall.cpp
   IrLowererFieldAccessEmit.cpp
+  IrLowererPackedResultPayload.cpp
   IrLowererCallHeadRules.cpp
   IrLowererNameLiteralEmit.cpp
   IrLowererStatementTemporaryReads.cpp

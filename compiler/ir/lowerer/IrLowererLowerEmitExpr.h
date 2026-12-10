@@ -91,6 +91,18 @@
                                                             entryArgsName,
                                                             getMathConstantName};
 
+  const ir_lowerer::PackedResultPayloadServices packedResultPayloadServices{
+      function.name,
+      error,
+      callResolutionAdapters.semanticProductTargets,
+      resolveExprPath,
+      resolveDefinitionCall,
+      inferExprKind,
+      inferStructExprPath,
+      valueKindFromTypeName,
+      resolveStructTypeName,
+      resolveStructSlotLayout};
+
   emitExpr = [&, semanticProgram](const Expr &expr, const LocalMap &localsIn) -> bool {
     if (expr.isLambda) {
       error = "IR backends do not support lambdas";
@@ -134,15 +146,6 @@
           callHeadResult.has_value()) {
         return *callHeadResult;
       }
-      auto appendTypeTextCandidate = [&](std::vector<std::string> &candidateTypeTexts,
-                                         const std::string &typeText,
-                                         SymbolId typeTextId) {
-        ir_lowerer::appendSemanticProductTypeTextCandidate(
-            callResolutionAdapters.semanticProductTargets,
-            candidateTypeTexts,
-            typeText,
-            typeTextId);
-      };
       if (expr.isFieldAccess) {
         return ir_lowerer::emitFieldAccess(fieldAccessServices, expr, localsIn);
       }
@@ -157,13 +160,6 @@
           tryHelperResult.has_value()) {
         return *tryHelperResult;
       }
-      auto isFileHandleExpr = [&](const Expr &valueExpr, const LocalMap &valueLocals) {
-        if (valueExpr.kind() != Expr::Kind::Name) {
-          return false;
-        }
-        auto localIt = valueLocals.find(valueExpr.name());
-        return localIt != valueLocals.end() && localIt->second.isFileHandle;
-      };
       auto resolveResultLambdaValueExpr = [&](const Expr &lambdaExpr,
                                               LocalMap &lambdaLocals,
                                               const std::string &builtinName,
@@ -208,72 +204,6 @@
                                                 const LocalMap &valueLocals,
                                                 LocalInfo::ValueKind &packedKindOut,
                                                 std::string &structTypeOut) -> bool {
-          packedKindOut = LocalInfo::ValueKind::Unknown;
-          structTypeOut.clear();
-          auto isBufferHandleCall = [&](const Expr &candidate) {
-            if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
-                candidate.isBinding) {
-              return false;
-            }
-            const std::string scopedName = resolveExprPath(candidate);
-            return scopedName == "Buffer" || scopedName == "/std/gfx/Buffer" ||
-                   scopedName == "/std/gfx/experimental/Buffer" ||
-                   scopedName.rfind("/std/gfx/Buffer__t", 0) == 0 ||
-                   scopedName.rfind("/std/gfx/experimental/Buffer__t", 0) == 0;
-          };
-          auto resolveCollectionPayload = [&](LocalInfo::Kind &collectionKindOut,
-                                             LocalInfo::ValueKind &collectionValueKindOut) {
-            collectionKindOut = LocalInfo::Kind::Value;
-            collectionValueKindOut = LocalInfo::ValueKind::Unknown;
-            if (valueExpr.kind() == Expr::Kind::Name) {
-              auto localIt = valueLocals.find(valueExpr.name());
-              if (localIt == valueLocals.end() ||
-                  (!ir_lowerer::isSupportedPackedResultCollectionKind(localIt->second.kind) &&
-                   !hasKeyValueKinds(localIt->second))) {
-                return false;
-              }
-              collectionKindOut = localIt->second.kind;
-              collectionValueKindOut = localIt->second.valueKind;
-              return collectionValueKindOut != LocalInfo::ValueKind::Unknown;
-            }
-            if (valueExpr.kind() != Expr::Kind::Call) {
-              return false;
-            }
-            std::string collectionName;
-            if (!valueExpr.isMethodCall && getBuiltinCollectionName(valueExpr, collectionName) &&
-                ((((collectionName == "array" || collectionName == "vector") &&
-                   valueExpr.templateArgs().size() == 1) ||
-                  (collectionName == "Buffer" && valueExpr.templateArgs().size() == 1) ||
-                  (collectionName == "map" && valueExpr.templateArgs().size() == 2)))) {
-              if (collectionName == "array") {
-                collectionKindOut = LocalInfo::Kind::Array;
-              } else if (collectionName == "vector") {
-                collectionKindOut = LocalInfo::Kind::Vector;
-              } else if (collectionName == "Buffer") {
-                collectionKindOut = LocalInfo::Kind::Buffer;
-              } else if (collectionName == "map") {
-                if (valueKindFromTypeName(trimTemplateTypeText(valueExpr.templateArgs().front())) ==
-                    LocalInfo::ValueKind::Unknown) {
-                  return false;
-                }
-                collectionKindOut = LocalInfo::Kind::Value;
-              } else {
-                return false;
-              }
-              collectionValueKindOut = valueKindFromTypeName(
-                  trimTemplateTypeText(collectionName == "map" ? valueExpr.templateArgs().back()
-                                                               : valueExpr.templateArgs().front()));
-              return collectionValueKindOut != LocalInfo::ValueKind::Unknown;
-            }
-            if (!valueExpr.isMethodCall && isBufferHandleCall(valueExpr) &&
-                valueExpr.templateArgs().size() == 1) {
-              collectionKindOut = LocalInfo::Kind::Buffer;
-              collectionValueKindOut =
-                  valueKindFromTypeName(trimTemplateTypeText(valueExpr.templateArgs().front()));
-              return collectionValueKindOut != LocalInfo::ValueKind::Unknown;
-            }
-            if (!valueExpr.isMethodCall) {
-              std::string normalized = resolveExprPath(valueExpr);
-              if (!normalized.empty() && normalized.front() == '/') {
-                normalized.erase(normalized.begin());
-              }
+        return ir_lowerer::resolvePackedResultPayloadInfo(
+            packedResultPayloadServices, valueExpr, valueLocals, packedKindOut, structTypeOut);
+      };
