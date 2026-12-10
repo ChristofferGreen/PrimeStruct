@@ -79,6 +79,7 @@
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.vm.outputs|--source-file=*test_compile_run_vm_outputs_part2.cpp": 67,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.vm.reference_capability|--source-file=*test_compile_run_vm_reference_capability.cpp": 10,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.vm.slice_capability|--source-file=*test_compile_run_vm_slice_capability.cpp": 13,
+    "PrimeStruct_cpp_host_call_tests|--test-suite=primestruct.backend.outline_display": 27,
     "PrimeStruct_misc_tests|--test-suite=primestruct.dumps.ast_ir": 28,
     "PrimeStruct_misc_tests|--test-suite=primestruct.imports.errors": 41,
     "PrimeStruct_misc_tests|--test-suite=primestruct.imports.resolver": 44,

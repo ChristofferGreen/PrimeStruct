@@ -3236,6 +3236,7 @@ are left unarchived.
 | TODO-7222 | A new debug session starts with the breakpoints of one file only | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7223 | A compiled program passes no pointer for an empty text argument of a UI call, the VM an empty string | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7228 | `primec --emit=optcpp` of the StepByStep tutor takes 52 s of CPU before clang++ starts | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-7233 | `PrimeStruct_outline_display_vm` takes 108 s alone and reaches its 600 s cap in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 
 <!-- INDEX-END -->
 

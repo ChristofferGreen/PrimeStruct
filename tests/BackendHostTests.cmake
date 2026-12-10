@@ -342,14 +342,13 @@ set_tests_properties(PrimeStruct_json_wasm
 
 # /std/outline: the display description of an outline (tests/unit/backend_host/test_outline_display.cpp). The cases run
 # the description on the VM and compare it with the snapshots in tests/fixtures/display/; no window is opened.
-primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
-          "--test-suite=primestruct.backend.outline_display"
-          "--order-by=file")
-add_test(
-  NAME PrimeStruct_outline_display_vm
-  COMMAND ${testCommand})
-set_tests_properties(PrimeStruct_outline_display_vm
-                     PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
+# Each case compiles its own program with the standard library (about 3 s) and a few also build outlines with primec, so the
+# suite is cut into entries of two cases (TODO-7233): none takes more than about 15 s alone (it took 108 s as one entry).
+addPrimeStructManagedDoctestSuite("primestruct.backend.outline_display"
+                                  TARGET PrimeStruct_cpp_host_call_tests
+                                  CASES_PER_SHARD 2
+                                  TIMEOUT 120
+                                  LABEL "parallel-safe")
 
 # /std/outline changes: two outlines compared into change classes (tests/unit/backend_host/test_outline_changes.cpp). The
 # cases run the comparison on the VM over outlines of tests/fixtures/outline/changes/ and small written ones.

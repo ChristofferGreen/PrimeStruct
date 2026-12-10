@@ -166,7 +166,6 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-6872 | Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`) | ready | repo-architecture |
 | TODO-6873 | Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints | ready | repo-architecture |
-| TODO-7233 | `PrimeStruct_outline_display_vm` takes 108 s alone and reaches its 600 s cap in a loaded gate | ready | test-runtime |
 | TODO-6876 | Unify top-level `compiler/` and `runtime/` component topology (`compiler/{support,syntax,sema,ir,backends,driver,bin}` and `runtime/{vm,embed,ui}`) | ready | repo-architecture |
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
@@ -931,20 +930,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - all script self-tests under `tests/scripts/` and all CTest script checks pass
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: script categorization and caller path updates only; no changes to check thresholds or build behavior.
-
-- [~] TODO-7233: `PrimeStruct_outline_display_vm` takes 108 s alone and reaches its 600 s cap in a loaded gate
-  - claimed_by: lang-a (worktree-agent-a0e72cacc4929c876), 2026-12-10
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-10
-  - parallel_track: test-runtime
-  - scope: the suite `primestruct.backend.outline_display` (tests/unit/backend_host/test_outline_display.cpp, registered in tests/BackendHostTests.cmake with `TIMEOUT 600`) runs as one CTest entry. Measured on 2026-12-10 on base `5034cd942`: 108 s alone, and `Failed` after 596 s in a loaded gate (the one failure of a 3594-test gate whose total time was 1248 s). Split it into focused entries: register the suite through `addPrimeStructManagedDoctestSuite` (TODO-6874 made the shard counts automatic) with `CASES_PER_SHARD` chosen so each entry stays under about 10 s alone, or make the cases cheaper (a shared compile of the outline program per process).
-  - acceptance:
-    - no entry of the suite takes more than 15 s alone, and none reaches half of its timeout in a gate
-    - every case still runs once (`PrimeStruct_test_registration` passes), no assertion changes
-    - full release gate green
-  - stop_rule: registration and test fixture cost of this suite only; no change to the outline display itself.
-  - repro: `ctest --test-dir build-release -R PrimeStruct_outline_display_vm` takes about 108 s on a quiet machine; in a gate run beside other workers it failed at 595.96 s (2026-12-10, `.lang-a/base_gate.log`).
 
 - [~] TODO-6876: Unify top-level `compiler/` and `runtime/` component topology (`compiler/{support,syntax,sema,ir,backends,driver,bin}` and `runtime/{vm,embed,ui}`)
   - claimed_by: lang-a (worktree-agent-a0e72cacc4929c876), 2026-12-10
