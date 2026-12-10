@@ -486,9 +486,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: breakpoints set from a command at the caret line; the gutter click is TODO-7181.
 
-- [ ] TODO-7181: A click in the editor's gutter toggles a breakpoint of the inspected project
+- [~] TODO-7181: A click in the editor's gutter toggles a breakpoint of the inspected project
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a6837dfd919314980), 2026-12-10
   - created_at: 2026-12-09
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12; split from TODO-6340)
   - parallel_track: dev-vm-inspector
