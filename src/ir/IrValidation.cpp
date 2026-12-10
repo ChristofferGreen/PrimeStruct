@@ -382,7 +382,11 @@ bool validateFunction(const IrModule &module,
       const NativeTextHost nativeText = nativeHost && inst.imm < module.hostImports.size()
                                             ? nativeTextHost(module.hostImports[static_cast<size_t>(inst.imm)].name)
                                             : NativeTextHost::NotText;
-      if (nativeText == NativeTextHost::Unsupported) {
+      const bool nativeFile =
+          nativeHost && inst.imm < module.hostImports.size() &&
+          nativeFileHost(module.hostImports[static_cast<size_t>(inst.imm)].name) !=
+              NativeFileHost::None;
+      if (nativeText == NativeTextHost::Unsupported && !nativeFile) {
         return failInstruction(functionIndex,
                                function.name,
                                instructionIndex,

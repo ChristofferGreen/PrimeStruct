@@ -135,7 +135,6 @@ of sync with them.
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
 | TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | deferred | dev-ide-12 |
-| TODO-7160 | `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe | ready | emit-size |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
@@ -880,20 +879,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a file with `//` and `/* */` comments formats with the comments in place, idempotently, and keeps its canonical hash
     - or the decision is to refuse, and this leaf is archived
   - stop_rule: comments and the combined pass; no new layout rules.
-
-- [~] TODO-7160: `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe
-  - owner: ai
-  - claimed_by: lang-b (worktree-agent-a0be6d7b2383b4693), 2026-12-10
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Compiled backends (found by TODO-7123)
-  - parallel_track: emit-size
-  - scope: `/std/text/view` `readTextInto` and `writeText` and `/std/os` `makeDirectories` work on the VM (`primevm`, `primec --emit=vm`) but not in a compiled program: `primec --emit=native` refuses `readTextInto` (`string heap function is not available on the native backend yet`) and an optexe build links `_ps_os_make_directories`, which the headless/UI link does not provide (`Undefined symbols ... _ps_os_make_directories`). A program such as the editor, which is also built as a compiled program (tests/NativeUiTests.cmake), therefore cannot call `/std/outline_metadata` `load_metadata` and `save_metadata`; TODO-7123 reads and writes `.ps/metadata.json` with `ps_ui_read_text` and `ps_ui_write_text` instead. Make the file functions of those two modules available to the native backend and to an optexe link (the shim `stdlib/std/os/os_posix.cpp` already holds the `ps_os_*` functions), or document which backends have them in docs/spec/stdlib-reference.md.
-  - repro: a program that calls `load_metadata(folder.view())` (import /std/outline_metadata/*) and is built with `primec --emit=native` or `scripts/build_native_app.sh --backend headless`; the editor of TODO-7123 with `load_metadata` in `refreshReview` fails in `native_ui_compiled_editor_native` and `native_ui_compiled_editor_headless` with the two messages above.
-  - acceptance:
-    - the repro compiles and runs on the VM, the native backend and optexe with the same output
-    - the stdlib reference says which backends the file functions have
-  - stop_rule: the file functions named above; no other string-heap function.
 
 - [~] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
   - owner: ai

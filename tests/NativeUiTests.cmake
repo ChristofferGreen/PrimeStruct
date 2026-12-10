@@ -13,6 +13,7 @@ add_executable(PrimeStruct_native_ui_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_boxview.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_inspector.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_format.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_os_files.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_breakpoints.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_display.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_process.cpp
@@ -49,6 +50,25 @@ add_custom_command(
   VERBATIM
 )
 add_custom_target(native_ui_compiled_editor_headless DEPENDS ${PRIMESTRUCT_COMPILED_EDITOR})
+# The file functions of /std/os and /std/text/view in a program compiled by optexe against the headless backend
+# (tests/unit/ui/test_native_ui_os_files.cpp).
+set(PRIMESTRUCT_OS_FILES_PROBE ${CMAKE_BINARY_DIR}/native_ui_compiled/os_files_headless)
+add_custom_command(
+  OUTPUT ${PRIMESTRUCT_OS_FILES_PROBE}
+  COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/build_native_app.sh
+          ${CMAKE_SOURCE_DIR}/tests/fixtures/ui/os_files_probe.prime ${PRIMESTRUCT_OS_FILES_PROBE}
+          --backend headless --build-dir ${CMAKE_BINARY_DIR}
+  DEPENDS primec primec_ui_headless_lib primec_ui_highlight_lib
+          ${CMAKE_SOURCE_DIR}/scripts/build_native_app.sh
+          ${CMAKE_SOURCE_DIR}/tests/fixtures/ui/os_files_probe.prime
+          ${CMAKE_SOURCE_DIR}/stdlib/std/os/os_posix.cpp
+          ${PRIMESTRUCT_STDLIB_PRIME_FILES}
+  VERBATIM
+)
+add_custom_target(native_ui_os_files_headless DEPENDS ${PRIMESTRUCT_OS_FILES_PROBE})
+add_dependencies(PrimeStruct_native_ui_tests native_ui_os_files_headless)
+target_compile_definitions(PrimeStruct_native_ui_tests PRIVATE
+  PRIMESTRUCT_OS_FILES_PROBE="${PRIMESTRUCT_OS_FILES_PROBE}")
 add_dependencies(PrimeStruct_native_ui_tests native_ui_compiled_editor_headless)
 target_compile_definitions(PrimeStruct_native_ui_tests PRIVATE
   PRIMESTRUCT_COMPILED_EDITOR="${PRIMESTRUCT_COMPILED_EDITOR}")
@@ -64,6 +84,7 @@ if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
                                 ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessDisplay.cpp
                                               ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessProcess.cpp
                                               ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessInput.cpp
+                                              ${CMAKE_SOURCE_DIR}/stdlib/std/os/os_posix.cpp
                                               ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp)
   set_target_properties(primec_ui_headless_dylib PROPERTIES OUTPUT_NAME ps_ui_headless)
   target_include_directories(primec_ui_headless_dylib PRIVATE ${CMAKE_SOURCE_DIR}/include
@@ -79,6 +100,20 @@ if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
             ${PRIMESTRUCT_STDLIB_PRIME_FILES}
     VERBATIM
   )
+  set(PRIMESTRUCT_OS_FILES_PROBE_NATIVE ${CMAKE_BINARY_DIR}/native_ui_compiled/os_files_headless_native)
+  add_custom_command(
+    OUTPUT ${PRIMESTRUCT_OS_FILES_PROBE_NATIVE}
+    COMMAND $<TARGET_FILE:primec> --emit=native ${CMAKE_SOURCE_DIR}/tests/fixtures/ui/os_files_probe.prime
+            -o ${PRIMESTRUCT_OS_FILES_PROBE_NATIVE} --link-arg $<TARGET_FILE:primec_ui_headless_dylib>
+    DEPENDS primec primec_ui_headless_dylib
+            ${CMAKE_SOURCE_DIR}/tests/fixtures/ui/os_files_probe.prime
+            ${PRIMESTRUCT_STDLIB_PRIME_FILES}
+    VERBATIM
+  )
+  add_custom_target(native_ui_os_files_native DEPENDS ${PRIMESTRUCT_OS_FILES_PROBE_NATIVE})
+  add_dependencies(PrimeStruct_native_ui_tests native_ui_os_files_native)
+  target_compile_definitions(PrimeStruct_native_ui_tests PRIVATE
+    PRIMESTRUCT_OS_FILES_PROBE_NATIVE="${PRIMESTRUCT_OS_FILES_PROBE_NATIVE}")
   add_custom_target(native_ui_compiled_editor_native DEPENDS ${PRIMESTRUCT_COMPILED_EDITOR_NATIVE})
   add_dependencies(PrimeStruct_native_ui_tests native_ui_compiled_editor_native)
   target_compile_definitions(PrimeStruct_native_ui_tests PRIVATE
@@ -209,6 +244,15 @@ add_test(
   NAME PrimeStruct_native_ui_editor_format
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_editor_format
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# The file functions of /std/os and /std/text/view in compiled programs (TODO-7160).
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.os_files"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_os_files
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_os_files
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
 # Run > Toggle Breakpoint: the caret line becomes a line breakpoint of the inspected program (docs/VmInspectorPlan.md
 # section 12); scripted transcripts of the adapter, the compiled editors run each case too.

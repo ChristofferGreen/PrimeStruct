@@ -87,6 +87,27 @@ inline NativeTextHost nativeTextHost(std::string_view importName) {
   return NativeTextHost::Unsupported;
 }
 
+// The whole-file text functions (`__pstext_file_size`, `_file_read`, `_file_write`) the arm64 native backend answers
+// with calls of the C library (`fopen`, `fread`, `fwrite`, ...), as the VM answers them; `nativeTextHost` keeps naming
+// them `Unsupported` for the targets that do not answer them.
+enum class NativeFileHost { None, Size, Read, Write };
+
+inline NativeFileHost nativeFileHost(std::string_view importName) {
+  const size_t slash = importName.rfind('/');
+  const std::string_view leaf =
+      slash == std::string_view::npos ? importName : importName.substr(slash + 1);
+  if (leaf == "__pstext_file_size") {
+    return NativeFileHost::Size;
+  }
+  if (leaf == "__pstext_file_read") {
+    return NativeFileHost::Read;
+  }
+  if (leaf == "__pstext_file_write") {
+    return NativeFileHost::Write;
+  }
+  return NativeFileHost::None;
+}
+
 // The float text functions of the string heap (`__pstext_format_f64`, `__pstext_f64_ok`, `__pstext_parse_f64`) that the
 // Wasm emitter answers with helper functions of the module (no host import, in both profiles). The native backends do
 // not answer them, so `nativeTextHost` keeps naming them `Unsupported`.

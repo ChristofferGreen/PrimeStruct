@@ -87,6 +87,8 @@ case "$BACKEND" in
     require "$BUILD_DIR/libprimec_ui_headless_lib.a" primec_ui_headless_lib
     LINK+=("--link-arg" "-I$ROOT_DIR/include")
     LINK+=("--link-arg" "$BUILD_DIR/libprimec_ui_headless_lib.a")
+    # The OS functions (`makeDirectories` and the others of /std/os); the AppKit link adds them in bundle_macos_app.sh.
+    LINK+=("--link-arg" "$ROOT_DIR/stdlib/std/os/os_posix.cpp")
     LINK+=("--link-arg" "$BUILD_DIR/libprimec_ui_highlight_lib.a")
     ;;
   *) usage ;;

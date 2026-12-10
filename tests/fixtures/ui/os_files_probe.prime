@@ -1,0 +1,26 @@
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+// Makes a folder, writes a file into it and reads it back with the file functions of /std/os and /std/text/view, in a
+// program compiled by optexe (linked with the headless backend) or by the native backend (bound to its dylib).
+[i32 effects(heap_alloc, file_read, file_write)]
+main() {
+  [String] folder{stringFrom("os_files_probe_out/nested")}
+  if(makeDirectories(folder) != 0) {
+    return(10)
+  }
+  [String] path{stringFrom("os_files_probe_out/nested/a.txt")}
+  [String] text{stringFrom("made\nand read")}
+  if(writeText(path.view(), text.view()) != 0) {
+    return(11)
+  }
+  [String mut] back{String{}}
+  if(readTextInto(path.view(), back) != 0) {
+    return(12)
+  }
+  if(!back.view().equals(text.view())) {
+    return(13)
+  }
+  return(0)
+}

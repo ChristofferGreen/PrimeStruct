@@ -489,6 +489,12 @@ to compile the view code. `TextView` is taken by the native-UI widget.
   (radix 2 to 36; floats as `std::to_chars` writes them) and passed as views.
 - **Files:** `readTextInto(path, out)`, `writeText(path, text)`, `appendText(path, text)` take a view as the path and
   return 0 or the C errno (`readTextInto` also -1 for invalid UTF-8); they need the `file_read` / `file_write` effects.
+  They run on the VM, on the optimized C++ emitters (`optcpp`, `optexe`) and on the arm64 native backend (which answers
+  the three whole-file string heap functions with `fopen`, `fread`, `fwrite` and `fclose` of the C library, as the VM
+  does); the Wasm, simple C++ and x86_64 native targets refuse them. The `/std/os` `makeDirectories` is a host function
+  of the `ps_os_*` shim (`stdlib/std/os/os_posix.cpp`): an optexe program links the shim (`scripts/build_native_app.sh`
+  does for the headless backend, `scripts/bundle_macos_app.sh` for AppKit), and a native program binds it from the UI
+  dylib, which carries it.
 - **Hashing and keys:** `hash()` and `hashSeeded(seed)` on a view, `hash()` on a `String` (SipHash-1-3, a 64-bit seed, 0 by
   default; the same value on every backend). `import /std/text/string_map/*` gives `StringMap<V>`, a hash table
   from text keys to Copy values: `insert`, `at`, `getOr`, `tryGet`, `contains`, `indexOf`, `erase`, `clear`, `count`,

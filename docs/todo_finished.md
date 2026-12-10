@@ -3211,6 +3211,7 @@ are left unarchived.
 | TODO-7153 | `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7156 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | [2026-12.md](todo_archive/2026-12.md) | - |
 | TODO-7157 | The branches of an `if` inside `i64` arithmetic keep `i32` for plain literals | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7160 | `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7165 | A `?` exit with a `Mutex` of a namespaced struct live fails with `cannot resolve struct layout` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7175 | The lowered pane follows the text cursor (a cursor line in `TextView`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |

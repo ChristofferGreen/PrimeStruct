@@ -11,7 +11,7 @@ list(APPEND PrimeStructManagedCompileRunSuites
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.native_backend.argv"
                                   TIMEOUT 300
                                   SHARD_PREFIX "argv"
-                                  TOTAL_CASES 18
+                                  TOTAL_CASES 19
                                   CASES_PER_SHARD 5)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.native_backend.control"
                                   TIMEOUT 300

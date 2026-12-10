@@ -415,6 +415,10 @@ class Arm64Emitter {
   size_t emitHostSlotLoad(uint8_t reg);
   void emitHostTextResult();
   void emitTextCopyOfReg13();
+  // `__pstext_file_size`, `_file_read` and `_file_write` (NativeFileHost) as calls of the C library through
+  // `bindSymbol(name, slotLoadWordIndex)`, which the caller records as an imported symbol with its slot fixup.
+  void emitTextFileHost(NativeFileHost kind,
+                        const std::function<void(const char *, size_t)> &bindSymbol);
   void emitTextArgument(uint32_t argcLocalIndex, uint32_t argvLocalIndex);
   // The string heap functions (`__pstext_*`, primec/ir/IrNativeTextHost.h): a text block is a byte
   // region sized by the VM's size classes, with its capacity in the block header.
@@ -936,6 +940,7 @@ class Arm64Emitter {
 #include "NativeEmitterInternalsArm64Core.h"
 #include "NativeEmitterInternalsArm64Io.h"
 #include "NativeEmitterInternalsArm64Host.h"
+#include "NativeEmitterInternalsArm64FileHost.h"
 #include "NativeEmitterInternalsArm64Heap.h"
 #include "NativeEmitterInternalsArm64Arena.h"
 #include "NativeEmitterInternalsArm64Tasks.h"

@@ -379,6 +379,24 @@ bool emitNativeFunctions(const IrModule &module,
             hostImports.fixups.push_back({slotFixup, slot});
             break;
           }
+          case NativeTextHost::Unsupported: {
+            const NativeFileHost fileHost = nativeFileHost(hostImport.name);
+            if (fileHost == NativeFileHost::None) {
+              error = "unsupported host function for native backend: " + hostImport.name;
+              return false;
+            }
+            emitter.emitTextFileHost(fileHost, [&](const char *symbol, size_t slotFixup) {
+              size_t slot = 0;
+              while (slot < hostImports.symbols.size() && hostImports.symbols[slot] != symbol) {
+                ++slot;
+              }
+              if (slot == hostImports.symbols.size()) {
+                hostImports.symbols.push_back(symbol);
+              }
+              hostImports.fixups.push_back({slotFixup, slot});
+            });
+            break;
+          }
           default:
             error = "unsupported host function for native backend: " + hostImport.name;
             return false;

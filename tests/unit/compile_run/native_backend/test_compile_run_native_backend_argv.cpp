@@ -352,6 +352,8 @@ main([array<string>] args) {
   CHECK(err.find("^") != std::string::npos);
 }
 
+// Host calls and the whole-file text functions are emitted by the arm64 backend only.
+#if defined(__APPLE__) && (defined(__arm64__) || defined(__aarch64__))
 TEST_CASE("native host call passes an empty text as an empty C string, not null") {
   const std::string source = R"(
 import /std/text/*
@@ -379,6 +381,61 @@ main() {
   // The empty text has length 0 (a null pointer would crash in strlen); a text with bytes keeps its length.
   CHECK(runCommand(exePath) == 3);
 }
+
+TEST_CASE("native exe writes, appends and reads whole files like the vm") {
+  const std::string probePath =
+      (testScratchPath("") / "primec_native_whole_file_probe.txt").string();
+  const std::string source = R"(
+import /std/text/*
+import /std/text/view/*
+
+[i32 effects(heap_alloc, file_read, file_write)]
+main() {
+  [String] path{stringFrom(")" +
+                             probePath + R"(")}
+  [String] text{stringFrom("hello\nfile")}
+  if(writeText(path.view(), text.view()) != 0) {
+    return(10)
+  }
+  [String mut] back{String{}}
+  if(readTextInto(path.view(), back) != 0) {
+    return(11)
+  }
+  if(!back.view().equals(text.view())) {
+    return(12)
+  }
+  if(appendText(path.view(), stringFrom("!").view()) != 0) {
+    return(13)
+  }
+  [String mut] more{String{}}
+  if(readTextInto(path.view(), more) != 0) {
+    return(14)
+  }
+  if(more.view().count() != 11) {
+    return(15)
+  }
+  [String] missing{stringFrom("/nonexistent/folder/file.txt")}
+  [String mut] none{String{}}
+  if(readTextInto(missing.view(), none) != 2) {
+    return(16)
+  }
+  if(writeText(missing.view(), text.view()) != 2) {
+    return(17)
+  }
+  return(0)
+}
+)";
+  const std::string srcPath = writeTemp("compile_native_whole_file.prime", source);
+  const std::string exePath = (testScratchPath("") / "primec_native_whole_file_exe").string();
+
+  const std::string compileCmd =
+      "./primec --emit=native " + srcPath + " -o " + exePath + " --entry /main";
+  CHECK(runCommand(compileCmd) == 0);
+  CHECK(runCommand(exePath) == 0);
+  CHECK(readFile(probePath) == "hello\nfile!");
+}
+
+#endif
 
 TEST_SUITE_END();
 #endif

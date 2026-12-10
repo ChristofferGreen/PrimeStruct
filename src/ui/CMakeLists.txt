@@ -77,7 +77,10 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
 
   # The same backend as a dynamic library, for programs compiled by `primec --emit=native` (which has no
   # linker): the executable loads it and binds its `ps_ui_*` host functions at launch.
-  add_library(primec_ui_appkit_dylib SHARED ${PRIMESTRUCT_UI_APPKIT_SOURCES})
+  # The OS functions (`ps_os_*`, such as `makeDirectories`) are part of the dylib, as a compiled program binds them by
+  # name from the one library it loads.
+  add_library(primec_ui_appkit_dylib SHARED ${PRIMESTRUCT_UI_APPKIT_SOURCES}
+                                            ${CMAKE_SOURCE_DIR}/stdlib/std/os/os_posix.cpp)
   set_target_properties(primec_ui_appkit_dylib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON
                                                           OUTPUT_NAME ps_ui_appkit)
   target_compile_options(primec_ui_appkit_dylib PRIVATE -fobjc-arc)
