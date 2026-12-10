@@ -314,7 +314,7 @@ if [[ $RUN_OPTEXE -eq 1 ]]; then
 fi
 # Calls (recursive fib) and floating point (an alternating series): the code the native register
 # allocator still hands to its templates.
-for name in call_fib float_series; do
+for name in call_fib float_series struct_copy; do
   "$CC" -O3 -DNDEBUG -std=c11 "$ROOT_DIR/benchmarks/$name.c" -o "$BENCH_DIR/${name}_c"
   "$CXX" -O3 -DNDEBUG -std=c++23 "$ROOT_DIR/benchmarks/$name.cpp" -o "$BENCH_DIR/${name}_cpp"
   "$RUSTC" -O "$ROOT_DIR/benchmarks/$name.rs" -o "$BENCH_DIR/${name}_rust"
@@ -418,7 +418,7 @@ benchmarks = [
         ("cpp", f"./{name}_cpp"),
         ("rust", f"./{name}_rust"),
     ] + primestruct_entries(name))
-    for name in ("call_fib", "float_series")
+    for name in ("call_fib", "float_series", "struct_copy")
 ]
 
 print("Benchmark runs:", runs)

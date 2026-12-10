@@ -101,6 +101,20 @@ Files:
 - `benchmarks/float_series.rs`
 - `benchmarks/float_series.prime`
 
+## Struct Copy (struct values copied field by field)
+
+This benchmark keeps four structs of 2, 3, 4 and 6 `i64` fields and, 3,000,000 times, copies each into a
+mutable copy, changes one field of the copy, copies it back, and folds one field of each struct into a
+checksum (all modulo 1000003, so the result is the same in every language). It measures the run time of a
+struct copy in a hot loop: the `optexe` emitter writes each copy as a run of field copies
+(`PS_COPY_FIELDS`, compiler/backends/opt_cpp/src/IrToOptCppFieldCopies.cpp).
+
+Files:
+- `benchmarks/struct_copy.c`
+- `benchmarks/struct_copy.cpp`
+- `benchmarks/struct_copy.rs`
+- `benchmarks/struct_copy.prime`
+
 ## Vector Sum (indexed reads of a vector)
 
 This benchmark fills a `vector<i64>` with 1,000 values and sums it by index

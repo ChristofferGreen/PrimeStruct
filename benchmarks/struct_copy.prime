@@ -1,0 +1,72 @@
+import /std/collections/*
+
+[struct]
+Pair {
+  [u64 mut] a{0}
+  [u64 mut] b{0}
+}
+
+[struct]
+Trio {
+  [u64 mut] a{0}
+  [u64 mut] b{0}
+  [u64 mut] c{0}
+}
+
+[struct]
+Quad {
+  [u64 mut] a{0}
+  [u64 mut] b{0}
+  [u64 mut] c{0}
+  [u64 mut] d{0}
+}
+
+[struct]
+Hexad {
+  [u64 mut] a{0}
+  [u64 mut] b{0}
+  [u64 mut] c{0}
+  [u64 mut] d{0}
+  [u64 mut] e{0}
+  [u64 mut] f{0}
+}
+
+[effects(io_out, heap_alloc)]
+main() {
+  [u64 mut] sum{0}
+  [Vector<Pair> mut] pairs{Vector<Pair>{}}
+  pairs.push(Pair{1, 2})
+  pairs.push(Pair{3, 4})
+  [Vector<Trio> mut] trios{Vector<Trio>{}}
+  trios.push(Trio{1, 2, 3})
+  trios.push(Trio{4, 5, 6})
+  [Vector<Quad> mut] quads{Vector<Quad>{}}
+  quads.push(Quad{1, 2, 3, 4})
+  quads.push(Quad{5, 6, 7, 8})
+  [Vector<Hexad> mut] hexads{Vector<Hexad>{}}
+  hexads.push(Hexad{1, 2, 3, 4, 5, 6})
+  hexads.push(Hexad{7, 8, 9, 10, 11, 12})
+  [u64 mut] i{0}
+  while(i < 500000) {
+    [Pair mut] pairCopy{pairs[0]}
+    [Trio mut] trioCopy{trios[0]}
+    [Quad mut] quadCopy{quads[0]}
+    [Hexad mut] hexadCopy{hexads[0]}
+    pairCopy.a = pairCopy.a + pairCopy.b + i
+    trioCopy.b = trioCopy.a + trioCopy.c + i
+    quadCopy.c = quadCopy.b + quadCopy.d + i
+    hexadCopy.f = hexadCopy.a + hexadCopy.e + i
+    pairs[0] = pairs[1]
+    trios[0] = trios[1]
+    quads[0] = quads[1]
+    hexads[0] = hexads[1]
+    pairs[1] = pairCopy
+    trios[1] = trioCopy
+    quads[1] = quadCopy
+    hexads[1] = hexadCopy
+    sum = sum + pairs[1].a + trios[1].b + quads[1].c + hexads[1].f
+    i = i + 1
+  }
+  print_line(sum)
+  return(0)
+}

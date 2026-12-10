@@ -220,6 +220,37 @@
     },
     {
       "phase": "runtime",
+      "benchmark": "struct_copy",
+      "entry": "primestruct_cpp",
+      "max_mean_seconds": 1.2,
+      "max_artifact_size_bytes": 300000
+    },
+    {
+      "phase": "runtime",
+      "benchmark": "struct_copy",
+      "entry": "primestruct_vm",
+      "max_mean_seconds": 6.0,
+      "max_artifact_size_bytes": 6000
+    },
+    {
+      "phase": "runtime",
+      "benchmark": "struct_copy",
+      "entry": "primestruct_optexe",
+      "optional": true,
+      "max_mean_seconds": 1.2,
+      "max_artifact_size_bytes": 300000
+    },
+    {
+      "phase": "runtime",
+      "benchmark": "struct_copy",
+      "entry": "primestruct_native",
+      "platform": "Darwin/arm64",
+      "optional": true,
+      "max_mean_seconds": 0.8,
+      "max_artifact_size_bytes": 200000
+    },
+    {
+      "phase": "runtime",
       "benchmark": "startup",
       "entry": "bytecode_small",
       "max_mean_seconds": 0.1,
