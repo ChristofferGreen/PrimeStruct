@@ -365,8 +365,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
 
-- [ ] TODO-7223: A compiled program passes no pointer for an empty text argument of a UI call, the VM an empty string
+- [~] TODO-7223: A compiled program passes no pointer for an empty text argument of a UI call, the VM an empty string
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-a0be6d7b2383b4693), 2026-12-10
   - status: ready
   - created_at: 2026-12-10
   - phase: Native UI ABI (found by TODO-7181)
