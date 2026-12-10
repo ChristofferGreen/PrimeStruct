@@ -169,6 +169,12 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           [](uint64_t view, bool monospace) { return ps_ui_text_view_set_monospace(view, monospace); });
   bindOne("ps_ui_text_view_set_line_numbers",
           [](uint64_t view, bool visible) { return ps_ui_text_view_set_line_numbers(view, visible); });
+  bindOne("ps_ui_text_view_set_gutter_marks", [](uint64_t view, embed::HostTextView lines) {
+    return ps_ui_text_view_set_gutter_marks(view, text(lines).c_str());
+  });
+  bindOne("ps_ui_text_view_watch_selection", [](uint64_t view, bool enabled) {
+    return ps_ui_text_view_watch_selection(view, enabled);
+  });
   bindOne("ps_ui_text_view_set_wrapping",
           [](uint64_t view, bool wrap) { return ps_ui_text_view_set_wrapping(view, wrap); });
   bindOne("ps_ui_text_view_is_modified", [](uint64_t view) { return ps_ui_text_view_is_modified(view); });

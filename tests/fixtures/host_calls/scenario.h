@@ -78,6 +78,12 @@ inline void applyHeadlessScenario(std::string_view scenario) {
                                  std::atoi(rest.substr(second + 1, third - second - 1).c_str()),
                                  std::atoi(rest.substr(third + 1).c_str()));
       }
+    } else if (key == "gutter") {
+      const size_t second = rest.find(':');
+      if (second != std::string::npos) {
+        headless::pushGutterClick(static_cast<uint64_t>(std::atoll(rest.substr(0, second).c_str())),
+                                  std::atoi(rest.substr(second + 1).c_str()));
+      }
     } else if (key == "scroll") {
       const size_t second = rest.find(':');
       if (second != std::string::npos) {

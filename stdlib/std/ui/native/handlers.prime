@@ -101,6 +101,12 @@ namespace native {
     [public Function<void, Reference<State>, TextFieldEvent> mut] handler
   }
 
+  // The handler of the user clicking the gutter of a text view.
+  [public struct]
+  NativeGutterHandler<State>() {
+    [public Function<void, Reference<State>, GutterEvent> mut] handler
+  }
+
   // The handler of a table row selection or double-click activation event.
   [public struct]
   NativeTableRowHandler<State>() {
@@ -168,6 +174,9 @@ namespace native {
     [public vector<NativeFileHandler<State>> mut] treeFiles{vector<NativeFileHandler<State>>()}
     // The handlers of the user clicking a box of a display; the last one registered is called.
     [public vector<NativeFileHandler<State>> mut] displayClicks{vector<NativeFileHandler<State>>()}
+    // The handlers of gutter clicks and of the selection of a watched text view moving; the last one registered is called.
+    [public vector<NativeGutterHandler<State>> mut] gutterClicks{vector<NativeGutterHandler<State>>()}
+    [public vector<NativeFileHandler<State>> mut] selectionMoves{vector<NativeFileHandler<State>>()}
     // The handlers of changes under watched folders; the last one registered is called.
     [public vector<NativeFolderHandler<State>> mut] folders{vector<NativeFolderHandler<State>>()}
     // The handlers of the events of started processes; the last one registered is called.
@@ -442,6 +451,19 @@ namespace native {
     [mut effects(heap_alloc)]
     onProcessEvent([Function<void, Reference<State>, ProcessEvent> move] handler) {
       this.processes.push(NativeProcessHandler<State>{[handler] handler})
+    }
+
+    // Registers the handler of the user clicking the line-number gutter of a text view.
+    [mut effects(heap_alloc)]
+    onGutterClick([Function<void, Reference<State>, GutterEvent> move] handler) {
+      this.gutterClicks.push(NativeGutterHandler<State>{[handler] handler})
+    }
+
+    // Registers the handler of the selection of a text view moving (only a view that asked with `TextView.watchSelection`);
+    // like `onDisplayClick` it gets a text, here the empty one.
+    [mut effects(heap_alloc)]
+    onSelectionChange([Function<void, Reference<State>, /std/text/String> move] handler) {
+      this.selectionMoves.push(NativeFileHandler<State>{[handler] handler})
     }
 
     // Registers the handler of editable text field / search field text changes.
@@ -730,7 +752,19 @@ namespace native {
             this.progressEvents[this.progressEvents.count() - 1i32].handler(state, progressEvent)
           }
         }
-        if(kind == 4i32 || kind < 1i32 || kind > 25i32) {
+        if(kind == 26i32) {
+          if(this.selectionMoves.count() > 0i32) {
+            [/std/text/String] none{ps_ui_event_text()}
+            this.selectionMoves[this.selectionMoves.count() - 1i32].handler(state, none)
+          }
+        }
+        if(kind == 27i32) {
+          if(this.gutterClicks.count() > 0i32) {
+            [GutterEvent] gutterEvent{GutterEvent{[widget] ps_ui_event_widget(), [line] ps_ui_event_command()}}
+            this.gutterClicks[this.gutterClicks.count() - 1i32].handler(state, gutterEvent)
+          }
+        }
+        if(kind == 4i32 || kind < 1i32 || kind > 27i32) {
           quitting = true
         }
 

@@ -30,8 +30,6 @@ constexpr int32_t CommandNewTab = 1000000;
 constexpr int32_t CommandOpenFolder = 1000073;
 constexpr uint64_t EditorWindow = 1;
 constexpr uint64_t EditorView = 2;
-// A command no menu has: the editor ignores it, but it is an event, so `afterEvent` runs after the cursor moved.
-constexpr int32_t CommandAfterMove = 9999;
 
 Script compileEditor() {
   static const Script compiled = [] {
@@ -1252,15 +1250,12 @@ TEST_CASE("the lowered pane follows the text cursor into another definition and 
   pushIdleTurns(display, 6);
   // Line 4 is still /open_port: nothing starts.
   headless::pushSelectText(EditorView, 9, 9);
-  headless::pushCommand(CommandAfterMove);
   pushIdleTurns(display, 6);
   // Line 5 is /serve.
   headless::pushSelectText(EditorView, 12, 12);
-  headless::pushCommand(CommandAfterMove);
   pushIdleTurns(display, 6);
   // Line 1 is in no definition: the pane keeps /serve and starts nothing.
   headless::pushSelectText(EditorView, 0, 0);
-  headless::pushCommand(CommandAfterMove);
   pushIdleTurns(display, 6);
   headless::pushCloseWindow(EditorWindow);
   runEditor();
@@ -1284,7 +1279,6 @@ TEST_CASE("the lowered pane does not follow the cursor while it is off") {
   pushIdleTurns(display, 12);
   headless::pushDisplayClick(display, "/open_port");
   headless::pushSelectText(EditorView, 12, 12);
-  headless::pushCommand(CommandAfterMove);
   pushIdleTurns(display, 6);
   headless::pushCloseWindow(EditorWindow);
   runEditor();

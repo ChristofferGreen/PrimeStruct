@@ -50,7 +50,7 @@ TEST_CASE("headless backend reports its version and platform") {
 TEST_CASE("headless backend delivers pointer and key events only for watched widgets") {
   startApp();
   CHECK(ps_ui_supports(PS_UI_FEATURE_INPUT_EVENTS));
-  CHECK_FALSE(ps_ui_supports(7));
+  CHECK_FALSE(ps_ui_supports(8));
   const uint64_t window = ps_ui_window_create("W", 200, 100);
   const uint64_t view = ps_ui_text_view_create();
   REQUIRE(ps_ui_window_set_content(window, view));
@@ -1981,4 +1981,46 @@ TEST_CASE("cursor_line counts the line that holds the start of the selection") {
   CHECK(ps_ui_text_view_cursor_line(view) == 3);
   // A view that does not exist has no line.
   CHECK(ps_ui_text_view_cursor_line(9999) == 0);
+}
+
+TEST_CASE("a watched text view raises an event when its selection moves, and a gutter click names "
+          "its line") {
+  startApp();
+  CHECK(ps_ui_supports(PS_UI_FEATURE_TEXT_MARKS));
+  const uint64_t window = ps_ui_window_create("Marks", 400, 300);
+  const uint64_t view = ps_ui_text_view_create();
+  REQUIRE(ps_ui_window_set_content(window, view));
+  ps_ui_text_view_set_text(view, "one\ntwo\nthree");
+  // Not watched: a selection that moves raises nothing, so the command is the next event.
+  headless::pushSelectText(view, 4, 4);
+  headless::pushCommand(7);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_COMMAND);
+  REQUIRE(ps_ui_text_view_watch_selection(view, true));
+  headless::pushSelectText(view, 8, 8);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_SELECTION_CHANGED);
+  CHECK(ps_ui_event_widget() == view);
+  CHECK(ps_ui_event_window() == window);
+  CHECK(ps_ui_text_view_cursor_line(view) == 3);
+  // The same selection again is no move; the program's own go-to-line raises none.
+  headless::pushSelectText(view, 8, 8);
+  headless::pushCommand(7);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_COMMAND);
+  REQUIRE(ps_ui_text_view_goto_line(view, 1));
+  headless::pushCommand(7);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_COMMAND);
+  // Marks: numbers and commas only; a view that does not exist takes none.
+  CHECK(ps_ui_text_view_set_gutter_marks(view, "2,3"));
+  CHECK(ps_ui_text_view_set_gutter_marks(view, ""));
+  CHECK_FALSE(ps_ui_text_view_set_gutter_marks(view, "2;3"));
+  CHECK_FALSE(ps_ui_text_view_set_gutter_marks(9999, "2"));
+  CHECK_FALSE(ps_ui_text_view_watch_selection(9999, true));
+  // A click in the gutter needs the line numbers to be shown.
+  headless::pushGutterClick(view, 2);
+  headless::pushCommand(7);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_COMMAND);
+  REQUIRE(ps_ui_text_view_set_line_numbers(view, true));
+  headless::pushGutterClick(view, 2);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_GUTTER_CLICKED);
+  CHECK(ps_ui_event_widget() == view);
+  CHECK(ps_ui_event_command() == 2);
 }

@@ -188,6 +188,10 @@ std::string previewPage(uint64_t window);
 // The user selects bytes [start, end) of a text view (no event; `select:H:S:E` in pushedScenario), and the selection
 // as {start, end}. Typing moves the caret to the end of the text.
 void pushSelectText(uint64_t textView, int32_t start, int32_t end);
+// The user clicks line `line` (from 1) in the gutter of a text view that shows line numbers (PS_UI_EVENT_GUTTER_CLICKED;
+// `gutter:H:L` in pushedScenario). A selection that moves in a view that asked for it (ps_ui_text_view_watch_selection)
+// raises PS_UI_EVENT_SELECTION_CHANGED.
+void pushGutterClick(uint64_t textView, int32_t line);
 std::pair<int32_t, int32_t> selection(uint64_t textView);
 // The user scrolls a text view so that line `line` (from 1) is at the top (no event; `scroll:H:L` in pushedScenario).
 void pushScrollTo(uint64_t textView, int32_t line);

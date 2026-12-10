@@ -141,6 +141,14 @@ ps_ui_text_view_set_line_numbers([u64] view, [bool] visible) {
 }
 
 [host return<bool>]
+ps_ui_text_view_set_gutter_marks([u64] view, [/std/text/String] lines) {
+}
+
+[host return<bool>]
+ps_ui_text_view_watch_selection([u64] view, [bool] enabled) {
+}
+
+[host return<bool>]
 ps_ui_text_view_set_wrapping([u64] view, [bool] wrap) {
 }
 
@@ -1235,6 +1243,19 @@ TextView() {
     return(ps_ui_text_view_set_line_numbers(this.handle, visible))
   }
 
+  // Marks lines in the gutter of line numbers: `lines` is a comma separated list of line numbers from 1 ("24,30"; "" for
+  // none). Presentation only. False for a view that does not exist or a list that is not numbers.
+  [public return<bool> effects(none)]
+  setGutterMarks([/std/text/String] lines) {
+    return(ps_ui_text_view_set_gutter_marks(this.handle, lines))
+  }
+
+  // Asks for the selection moves of the view (the `onSelectionChange` handler of `App.run`) while `enabled`.
+  [public return<bool> effects(none)]
+  watchSelection([bool] enabled) {
+    return(ps_ui_text_view_watch_selection(this.handle, enabled))
+  }
+
   // Wraps long lines at the view's width (the default) or lets them run to the right.
   [public return<bool> effects(none)]
   setWrapping([bool] wrap) {
@@ -1988,6 +2009,13 @@ TextArea() {
 TextFieldEvent() {
   [public u64] widget{0u64}
   [public String] text{stringFrom("")}
+}
+
+// Event payload for a click in the gutter of a text view: the view and the line (from 1).
+[public struct]
+GutterEvent() {
+  [public u64] widget{0u64}
+  [public i32] line{0i32}
 }
 
 // Event payload for table selection change and row double-click activation.

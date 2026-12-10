@@ -314,6 +314,19 @@ using namespace primec::ui::appkit::detail;
   NSTextView *view = notification.object;
   if ([view isKindOfClass:[NSTextView class]]) {
     syncWebToCursor(view);
+    // A move the user makes: one event per turn of the run loop, however many moves it holds (typing moves the
+    // selection too, and the program's own moves raise none).
+    const uint64_t widget = handleOf(view);
+    State &s = state();
+    if (s.programSelecting == 0 && s.watchSelection[widget] && !s.selectionPending[widget]) {
+      s.selectionPending[widget] = true;
+      dispatch_async(dispatch_get_main_queue(), ^{
+        state().selectionPending[widget] = false;
+        if (state().watchSelection[widget]) {
+          enqueue(PS_UI_EVENT_SELECTION_CHANGED, handleOf(view.window), widget);
+        }
+      });
+    }
   }
 }
 @end
@@ -549,7 +562,8 @@ bool ps_ui_supports(int32_t feature) {
   requireOwnerThread("ps_ui_supports");
   return feature == PS_UI_FEATURE_INPUT_EVENTS || feature == PS_UI_FEATURE_FIRST_FRAME ||
          feature == PS_UI_FEATURE_FOLDER_WATCH || feature == PS_UI_FEATURE_FOLDER_TREE ||
-         feature == PS_UI_FEATURE_PROCESS || feature == PS_UI_FEATURE_DISPLAY;
+         feature == PS_UI_FEATURE_PROCESS || feature == PS_UI_FEATURE_DISPLAY ||
+         feature == PS_UI_FEATURE_TEXT_MARKS;
 }
 
 bool ps_ui_watch_first_frame(void) {

@@ -442,7 +442,7 @@ functions (`primec/ui/NativeUiBindings.h`) to a backend (headless in tests, AppK
   right after this window, neither shown nor selected: the platform builds it when it is first picked; for a restored
   session), and the document path kept with the window:
   `setPath(file)`, `path()`, `hasPath()`, `tabCount()`, `tabAt(index)` (tab-bar order) and `select()`. `App` adds `activeWindow()`, `windowCount()`, `windowAt(index)`.
-- `TextView`: `text()`, `setText(text)`, `widget()` (for the pointer and key handlers), `setMonospace(bool)`, `setLineNumbers(bool)` (a bar of line numbers, one per paragraph, left of the text), `setWrapping(bool)` (wrap long lines, the default), `isModified()`, `clearModified()`, and
+- `TextView`: `text()`, `setText(text)`, `widget()` (for the pointer and key handlers), `setMonospace(bool)`, `setLineNumbers(bool)` (a bar of line numbers, one per paragraph, left of the text), `setGutterMarks(lines)` (a red dot beside the numbered lines of a comma separated list, `"24,30"`), `watchSelection(bool)` (the selection moving then reaches `AppHandlers.onSelectionChange`; a click on a line number reaches `onGutterClick` with a `GutterEvent` of the view and the line), `setWrapping(bool)` (wrap long lines, the default), `isModified()`, `clearModified()`, and
   `loadFile(path)` / `saveFile(path)` (the backend reads or writes the UTF-8 file itself; `false` means see
   `app.lastError()`; a successful load leaves the view unmodified, a save does not clear the modified flag), and
   `clearStyles()` / `addStyle(startByte, endByte, rgb, flags)` (colour and bold/italic over UTF-8 byte ranges), and `highlight(path)` (syntax highlighting chosen by the file
@@ -2582,7 +2582,8 @@ process and draws nothing; the editor's development mode (`examples/apps/text_ed
 The editor adds Run > Inspect Program (the project's entry under `primevm --debug-dap`, in a process of its own; only for
 an opened project), Continue, Step and Stop Debugging, with the controls of the description as the same actions, and
 Run > Toggle Breakpoint (cmd+shift+b), which sets the line breakpoint at the caret line of the current tab (a tab that has a
-file; development mode only) or removes it, starts each later session with the breakpoints and, while a session goes, sends
+file; development mode only) or removes it (a click on a line number in the gutter of that tab does the same for that line,
+and every tab with a file shows a red dot beside the lines that have a breakpoint), starts each later session with the breakpoints and, while a session goes, sends
 them. The client sends the breakpoints of one file at a time (the adapter keeps each file's until that file is sent again), so a
 new session starts with those of the file toggled last. A crash
 or a hang of the program ends or holds only the session; the editor goes on.

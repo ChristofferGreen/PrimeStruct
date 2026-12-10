@@ -163,6 +163,8 @@ struct TextView {
   size_t selectionEnd = 0;
   int32_t firstLine = 1; // the line at the top of the visible text (ps_ui_text_view_set_first_line)
   bool markdownEditing = false; // ps_ui_text_view_set_markdown_editing
+  std::string gutterMarks;      // ps_ui_text_view_set_gutter_marks
+  bool watchSelection = false;  // ps_ui_text_view_watch_selection
   uint64_t window = 0;
   std::vector<StyleRun> styles;
   std::string
@@ -232,7 +234,8 @@ struct Action {
     OpenFile,
     Rows,
     Selection,
-    ScrollTo, // the user scrolls the text view `handle` so that line `command` is at the top
+    GutterClick, // the user clicks line `command` in the gutter of the text view `handle`
+    ScrollTo,    // the user scrolls the text view `handle` so that line `command` is at the top
     TextChanged,
     WaitScript,
     Input,
@@ -504,6 +507,10 @@ inline const char *eventName(int32_t kind) {
     return "table_context_menu";
   case PS_UI_EVENT_PROGRESS:
     return "progress";
+  case PS_UI_EVENT_SELECTION_CHANGED:
+    return "selection_changed";
+  case PS_UI_EVENT_GUTTER_CLICKED:
+    return "gutter_clicked";
   default:
     return "none";
   }
@@ -840,8 +847,22 @@ inline bool deliverNextEvent() {
       TextView *view = textView(action.handle);
       if (view != nullptr) {
         const size_t size = view->text.size();
+        const size_t start = view->selectionStart;
+        const size_t end = view->selectionEnd;
         view->selectionStart = std::min(static_cast<size_t>(action.command), size);
         view->selectionEnd = std::min(static_cast<size_t>(std::atoll(action.text.c_str())), size);
+        if (view->watchSelection && (start != view->selectionStart || end != view->selectionEnd)) {
+          setEvent(PS_UI_EVENT_SELECTION_CHANGED, view->window, action.handle);
+          return true;
+        }
+      }
+      break;
+    }
+    case Action::Kind::GutterClick: {
+      const TextView *view = textView(action.handle);
+      if (view != nullptr && view->lineNumbers) {
+        setEvent(PS_UI_EVENT_GUTTER_CLICKED, view->window, action.handle, action.command);
+        return true;
       }
       break;
     }

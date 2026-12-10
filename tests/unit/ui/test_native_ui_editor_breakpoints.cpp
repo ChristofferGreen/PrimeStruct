@@ -108,7 +108,8 @@ std::string writtenToProcess() {
 // How often `part` occurs in `text`.
 int occurrences(const std::string &text, const std::string &part) {
   int count = 0;
-  for (size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + part.size())) {
+  for (size_t at = text.find(part); at != std::string::npos;
+       at = text.find(part, at + part.size())) {
     ++count;
   }
   return count;
@@ -155,7 +156,8 @@ void toggleSession(const std::string &root,
 }
 } // namespace
 
-TEST_CASE("Toggle Breakpoint sends the caret line, the stop shows its reason and a second toggle removes it") {
+TEST_CASE("Toggle Breakpoint sends the caret line, the stop shows its reason and a second toggle "
+          "removes it") {
   const std::string root = makeProject("toggle");
   toggleSession(root,
                 session({{2, framesOf("bp_stop.frames")}}),
@@ -192,7 +194,47 @@ TEST_CASE("a line the adapter calls ambiguous is sent again with the first colum
   toggleSession(root, session({{1, framesOf("bp_ambiguous.frames")}}), {CommandToggleBreakpoint});
   const std::string written = writtenToProcess();
   CHECK(occurrences(written, "\\\"command\\\":\\\"setBreakpoints\\\"") == 2);
-  CHECK(written.find("\\\"breakpoints\\\":[{\\\"line\\\":24,\\\"column\\\":3}]") != std::string::npos);
+  CHECK(written.find("\\\"breakpoints\\\":[{\\\"line\\\":24,\\\"column\\\":3}]") !=
+        std::string::npos);
+}
+
+TEST_CASE("a click in the gutter toggles the breakpoint of its line and marks it") {
+  constexpr int32_t CommandLineNumbers = 1000005;
+  const std::string root = makeProject("gutter");
+  headless::reset();
+  headless::pushProcessAnswer(outlineRuns());
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCommand(CommandLineNumbers);
+  headless::pushCommand(CommandInspect);
+  headless::pushGutterClick(EditorView, 24);
+  headless::pushGutterClick(EditorView, 24);
+  headless::pushGutterClick(EditorView, 25);
+  headless::pushCloseWindow(EditorWindow);
+  headless::pushProcessAnswer(session({}));
+  runEditor({root + "/main.prime"});
+  const std::string written = writtenToProcess();
+  // The first click sets line 24, the second removes it, the third sets line 25: three requests.
+  CHECK(occurrences(written, "\\\"command\\\":\\\"setBreakpoints\\\"") == 3);
+  CHECK(written.find("\\\"breakpoints\\\":[{\\\"line\\\":24}]") != std::string::npos);
+  CHECK(written.find("\\\"breakpoints\\\":[]") != std::string::npos);
+  CHECK(written.find("\\\"breakpoints\\\":[{\\\"line\\\":25}]") != std::string::npos);
+  // The gutter shows what is set: line 24, then none, then line 25.
+  CHECK(countCalls("ps_ui_text_view_set_gutter_marks(2, \"24\")") == 1);
+  CHECK(countCalls("ps_ui_text_view_set_gutter_marks(2, \"\")") >= 1);
+  CHECK(countCalls("ps_ui_text_view_set_gutter_marks(2, \"25\")") == 1);
+}
+
+TEST_CASE("a click in the gutter outside development mode sends nothing") {
+  constexpr int32_t CommandLineNumbers = 1000005;
+  const std::string root = makeProject("gutter_plain");
+  headless::reset();
+  headless::pushCommand(CommandLineNumbers);
+  headless::pushGutterClick(EditorView, 24);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor({root + "/main.prime"});
+  CHECK(countCalls("ps_ui_process_start(") == 0);
+  CHECK(countCalls("ps_ui_text_view_set_gutter_marks(") == 0);
 }
 
 TEST_CASE("Toggle Breakpoint on a tab with no file or outside development mode sends nothing") {

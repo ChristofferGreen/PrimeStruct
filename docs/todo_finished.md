@@ -3217,9 +3217,11 @@ are left unarchived.
 | TODO-7177 | `setBreakpoints` for a second source clears the line breakpoints of the first | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7178 | A method named `write` on a struct (`Process.write(text)`) fails with `binding initializer type mismatch` w... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7180 | Run > Toggle Breakpoint sets a line breakpoint at the caret line of the inspected project | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-7181 | A click in the editor's gutter toggles a breakpoint of the inspected project | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7186 | The raise lint proves binding types and template arguments that inference gives anyway | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7187 | The raise lint reports a free call that reads as a method call | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7193 | The headless script run guard is a 20 s wall clock, which a loaded machine passes with seconds of compile CPU | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7198 | The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7199 | The coverage document has no size for a definition no test reaches | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7205 | `PrimeStruct_native_ui_stdlib` and `PrimeStruct_native_ui_process` reach the hard cap in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7210 | `--emit=interface` drops the `require(...)` and `ensure(...)` contracts of a public function | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |

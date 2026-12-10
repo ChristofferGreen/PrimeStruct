@@ -625,6 +625,12 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   <t> instructions reached by <tests>`, and entering a box lists the tests that reach it and the functions nothing reaches.
   Break a test and run again: the row says `tests failed, coverage of the last good run` and the colors stay. The colors
   are in src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge.
+- 2026-12-10 (lang-a, TODO-7181 gutter, TODO-7198 selection event): hand check pending (a person, in a real window): open a
+  PrimeStruct project, show the line numbers (View > Show Line Numbers) and click a line number of a file in the project:
+  a red dot appears beside the number and a click on it again removes the dot; with Run > Inspect Program the program stops
+  at that line. The dot is `PSLineNumberRuler` in src/ui/appkit/NativeUiAppKitText.mm (position, size and color are for a
+  person to judge, as is whether a click on the number's right edge hits the line). With the lowered pane shown, move the
+  cursor into another function with the arrow keys or a click in the text: the pane follows at once, without typing.
 - 2026-12-10 (lang-a, TODO-7180 breakpoint at the caret): hand check pending (a person, in a real window): open a PrimeStruct
   project, open a file in it, put the caret on a line that holds code and choose Run > Toggle Breakpoint (cmd+shift+b); then
   Run > Inspect Program, Continue: the program stops at that line ("Stopped at a breakpoint") and the inspector lists

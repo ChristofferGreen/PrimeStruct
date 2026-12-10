@@ -178,6 +178,13 @@ struct State {
   std::unordered_map<uint64_t, NSScrollView *> scrollViews;
   std::unordered_map<uint64_t, NSMenu *> menus;
   std::unordered_map<uint64_t, bool> modified;
+  // ps_ui_text_view_set_gutter_marks and ps_ui_text_view_watch_selection, per text view; `selectionPending` is set from the
+  // first selection move of a turn of the run loop until its event is queued; `programSelecting` is above 0 while the
+  // program itself moves a selection (it raises no event).
+  std::unordered_map<uint64_t, std::string> gutterMarks;
+  std::unordered_map<uint64_t, bool> watchSelection;
+  std::unordered_map<uint64_t, bool> selectionPending;
+  int programSelecting = 0;
   bool prefOverridesActive = false;
   std::unordered_map<std::string, int32_t> intOverrides;
   std::unordered_map<std::string, std::vector<std::string>> listOverrides;

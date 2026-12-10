@@ -80,6 +80,14 @@ void pushSelectText(uint64_t view, int32_t start, int32_t end) {
   recordScenario("select:" + std::to_string(view) + ":" + std::to_string(start) + ":" + std::to_string(end));
   enqueueAction(std::move(a));
 }
+void pushGutterClick(uint64_t view, int32_t line) {
+  Action a;
+  a.kind = Action::Kind::GutterClick;
+  a.handle = view;
+  a.command = line;
+  recordScenario("gutter:" + std::to_string(view) + ":" + std::to_string(line));
+  enqueueAction(std::move(a));
+}
 void pushScrollTo(uint64_t view, int32_t line) {
   Action a;
   a.kind = Action::Kind::ScrollTo;

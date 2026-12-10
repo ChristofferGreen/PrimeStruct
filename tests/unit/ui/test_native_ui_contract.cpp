@@ -113,7 +113,7 @@ TEST_CASE(
   const bool inputEvents = ps_ui_supports(PS_UI_FEATURE_INPUT_EVENTS);
   const bool firstFrame = ps_ui_supports(PS_UI_FEATURE_FIRST_FRAME);
   CHECK_FALSE(ps_ui_supports(0));
-  CHECK_FALSE(ps_ui_supports(7));
+  CHECK_FALSE(ps_ui_supports(8));
   CHECK_FALSE(ps_ui_supports(-1));
   CHECK_FALSE(ps_ui_supports(1000));
   // A backend without a feature fails the calls of that feature (docs/NativeUiPlan.md section 4).

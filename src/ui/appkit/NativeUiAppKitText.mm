@@ -52,6 +52,9 @@ using namespace primec::ui::appkit::detail;
 // of the characters.
 @interface PSLineNumberRuler : NSRulerView
 - (instancetype)initForTextView:(NSTextView *)textView scrollView:(NSScrollView *)scrollView;
+// The lines that carry a dot, and what a click on the bar does with the line it hit (from 1).
+@property(nonatomic, copy) NSSet<NSNumber *> *marks;
+@property(nonatomic, copy) void (^onClick)(NSUInteger line);
 @end
 
 @implementation PSLineNumberRuler {
@@ -117,6 +120,22 @@ static NSUInteger countNewlines(NSString *text, NSUInteger from, NSUInteger to) 
   self.needsDisplay = YES;
 }
 
+// A click on the bar names the line (a paragraph, as the numbers count) it hit.
+- (void)mouseDown:(NSEvent *)event {
+  NSTextView *textView = _textView;
+  if (textView == nil || self.onClick == nil) {
+    [super mouseDown:event];
+    return;
+  }
+  NSPoint point = [textView convertPoint:[self convertPoint:event.locationInWindow fromView:nil]
+                                fromView:self];
+  point.x = textView.textContainerOrigin.x + 1;
+  NSString *text = textView.string;
+  const NSUInteger index =
+      std::min<NSUInteger>([textView characterIndexForInsertionAtPoint:point], text.length);
+  self.onClick(1 + countNewlines(text, 0, index));
+}
+
 - (void)storageEdited:(NSNotification *)note {
   NSTextStorage *storage = note.object;
   if ((storage.editedMask & NSTextStorageEditedCharacters) != 0) {
@@ -172,6 +191,10 @@ static NSUInteger countNewlines(NSString *text, NSUInteger from, NSUInteger to) 
     }
     [label drawAtPoint:NSMakePoint(NSMaxX(self.bounds) - 7 - size.width, y + (height - size.height) / 2)
         withAttributes:attributes];
+    if ([self.marks containsObject:@(number)]) {
+      [NSColor.systemRedColor setFill];
+      [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(6, y + (height - 8) / 2, 8, 8)] fill];
+    }
   };
   // The viewport controller has laid out what is visible; forcing layout from a draw would disturb it.
   const NSTextLayoutFragmentEnumerationOptions options =
@@ -216,6 +239,16 @@ namespace primec::ui::appkit::detail {
 
 namespace {
 
+// While it lives, a selection that moves is the program's own: it raises no PS_UI_EVENT_SELECTION_CHANGED.
+struct ProgramSelection {
+  ProgramSelection() {
+    ++state().programSelecting;
+  }
+  ~ProgramSelection() {
+    --state().programSelecting;
+  }
+};
+
 CGFloat textScrollRange(NSScrollView *scroll) {
   return scroll.documentView.frame.size.height - scroll.contentView.bounds.size.height;
 }
@@ -235,6 +268,21 @@ CGFloat textLineY(NSTextView *view, NSUInteger lineStart, double through) {
   }
   const NSRect screen = [view firstRectForCharacterRange:NSMakeRange(lineStart, 0) actualRange:nil];
   return [view convertRect:[view.window convertRectFromScreen:screen] fromView:nil].origin.y;
+}
+
+// The line numbers of a comma separated list.
+NSSet<NSNumber *> *gutterMarkSet(const std::string &lines) {
+  NSMutableSet<NSNumber *> *set = [NSMutableSet set];
+  size_t at = 0;
+  while (at < lines.size()) {
+    size_t end = lines.find(',', at);
+    end = end == std::string::npos ? lines.size() : end;
+    if (end > at) {
+      [set addObject:@(std::atoi(lines.substr(at, end - at).c_str()))];
+    }
+    at = end + 1;
+  }
+  return set;
 }
 
 // Byte offsets of the library and UTF-16 offsets of NSTextView.
@@ -484,11 +532,47 @@ bool ps_ui_text_view_set_line_numbers(uint64_t view, bool visible) {
   @autoreleasepool {
     NSScrollView *scroll = state().scrollViews[view];
     if (visible && ![scroll.verticalRulerView isKindOfClass:PSLineNumberRuler.class]) {
-      scroll.verticalRulerView = [[PSLineNumberRuler alloc] initForTextView:v scrollView:scroll];
+      PSLineNumberRuler *ruler = [[PSLineNumberRuler alloc] initForTextView:v scrollView:scroll];
+      ruler.marks = gutterMarkSet(state().gutterMarks[view]);
+      ruler.onClick = ^(NSUInteger line) {
+        enqueue(PS_UI_EVENT_GUTTER_CLICKED, handleOf(v.window), view, static_cast<int32_t>(line));
+      };
+      scroll.verticalRulerView = ruler;
       scroll.hasVerticalRuler = YES;
     }
     scroll.rulersVisible = visible;
   }
+  return true;
+}
+
+bool ps_ui_text_view_set_gutter_marks(uint64_t view, const char *lines) {
+  requireOwnerThread("ps_ui_text_view_set_gutter_marks");
+  NSTextView *v = usable() ? textView(view) : nil;
+  lines = lines != nullptr ? lines : ""; // a compiled program passes no pointer for an empty text
+  if (v == nil) {
+    return false;
+  }
+  for (const char *c = lines; *c != '\0'; ++c) {
+    if ((*c < '0' || *c > '9') && *c != ',') {
+      return false;
+    }
+  }
+  state().gutterMarks[view] = lines;
+  NSScrollView *scroll = state().scrollViews[view];
+  if ([scroll.verticalRulerView isKindOfClass:PSLineNumberRuler.class]) {
+    PSLineNumberRuler *ruler = (PSLineNumberRuler *)scroll.verticalRulerView;
+    ruler.marks = gutterMarkSet(lines);
+    ruler.needsDisplay = YES;
+  }
+  return true;
+}
+
+bool ps_ui_text_view_watch_selection(uint64_t view, bool enabled) {
+  requireOwnerThread("ps_ui_text_view_watch_selection");
+  if (!usable() || textView(view) == nil) {
+    return false;
+  }
+  state().watchSelection[view] = enabled;
   return true;
 }
 
@@ -691,7 +775,10 @@ bool ps_ui_text_view_goto_line(uint64_t view, int32_t line) {
     [text getLineStart:&start end:&end contentsEnd:&contentsEnd forRange:NSMakeRange(end, 0)];
   }
   const NSRange range = NSMakeRange(start, contentsEnd - start);
-  [v setSelectedRange:range];
+  {
+    const ProgramSelection program;
+    [v setSelectedRange:range];
+  }
   [v scrollRangeToVisible:range];
   return true;
 }
@@ -776,7 +863,10 @@ bool ps_ui_text_view_load_file(uint64_t view, const char *path) {
       return false;
     }
     v.string = contents;
-    v.selectedRange = NSMakeRange(0, 0); // a document opens with its cursor at the start
+    {
+      const ProgramSelection program;
+      v.selectedRange = NSMakeRange(0, 0); // a document opens with its cursor at the start
+    }
     s.modified[view] = false;
     [v.undoManager removeAllActions];
     s.diskRecords[view] = State::DiskRecord{path, stamped ? stamp : primec::ui::FileStamp{}};
@@ -851,7 +941,10 @@ bool ps_ui_text_view_markdown_edit(uint64_t view, int32_t operation, int32_t a, 
   const std::string now = primec::ui::applyMarkdownEdit(text, result);
   const NSUInteger start = utf16Offset(now, result.selectionStart);
   const NSUInteger end = utf16Offset(now, result.selectionEnd);
-  v.selectedRange = NSMakeRange(start, end - start);
+  {
+    const ProgramSelection program;
+    v.selectedRange = NSMakeRange(start, end - start);
+  }
   [v scrollRangeToVisible:v.selectedRange];
   return true;
 }

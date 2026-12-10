@@ -119,8 +119,8 @@ of sync with them.
 | TODO-6389 | Each document window draws its own copy of the box view | ready | dev-box-view |
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
-| TODO-7181 | A click in the editor's gutter toggles a breakpoint of the inspected project | ready | dev-vm-inspector |
 | TODO-7216 | A new debug session starts with the breakpoints of one file only | ready | dev-vm-inspector |
+| TODO-7217 | A compiled program passes no pointer for an empty text argument of a UI call, the VM an empty string | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -178,7 +178,6 @@ of sync with them.
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
-| TODO-7198 | The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key | ready | dev-ide-8 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | ready | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
 
@@ -246,21 +245,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a unit test of `ps_ui_write_text` with an empty text on the compiled backends
     - the workaround comment in base_outline.prime is removed
   - stop_rule: the empty text of host calls that take text; no other host-call type.
-
-- [~] TODO-7198: The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a6837dfd919314980), 2026-12-10
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8; left open by TODO-7175)
-  - parallel_track: dev-ide-8
-  - scope: The editor checks `TextView.cursorLine()` after every event it gets (`followCursor` in examples/apps/text_editor/main.prime), but the UI ABI raises no event when only the selection moves (an arrow key, a click in the text), so the lowered pane follows the cursor only when something else happens. Add a `PS_UI_EVENT_SELECTION_CHANGED` (feature-gated like the input events, coalesced to one per run loop turn, AppKit through `textViewDidChangeSelection:`, headless from `pushSelectText`), bind it in `/std/ui/events`, and let the editor call `followCursor` on it.
-  - acceptance:
-    - headless: `pushSelectText` alone (no other event) makes the lowered pane choose the definition under the new line
-    - the event is not raised for the edits the program makes itself (`replaceRange`, `gotoLine` raise none beyond the one selection event, or none, documented)
-    - full release gate green
-  - stop_rule: the event and the editor use of it; no change to how the definition is found.
-  - repro: open a project, show the lowered pane, move the cursor into another function with the arrow keys: the pane stays until a character is typed or a command runs (`tests/unit/ui/test_native_ui_editor_boxview.cpp` needs a `CommandAfterMove` command after each `pushSelectText` for this reason).
 
 
 - [ ] TODO-7138: The trust lens colors boxes up to Contracted
@@ -380,20 +364,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
 
-- [~] TODO-7181: A click in the editor's gutter toggles a breakpoint of the inspected project
+- [ ] TODO-7217: A compiled program passes no pointer for an empty text argument of a UI call, the VM an empty string
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-a6837dfd919314980), 2026-12-10
-  - created_at: 2026-12-09
-  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12; split from TODO-6340)
+  - created_at: 2026-12-10
+  - phase: Native UI ABI (found by TODO-7181)
   - parallel_track: dev-vm-inspector
-  - depends_on: TODO-7180
-  - scope: A line-number gutter beside the text of a PrimeStruct file with a clickable red dot per breakpoint (AppKit ruler view; the headless backend takes a scripted gutter click as `ps_ui_event_gutter_line`), calling the same toggle as TODO-7180. Needs a window to judge the look, so the acceptance has a hand check (docs/todo_log.md).
+  - scope: A `const char *` argument of a `ps_ui_*` call that is the empty `String` reaches the backend as a null pointer when the program is compiled (`primec --emit=optcpp` editor) and as `""` when the VM runs it. A call that rejects a null pointer (`ps_ui_display_set_tooltip`, and any `text != nullptr` check) therefore answers differently for the same program. Make both pass a pointer to an empty string (the compiled host-call shim), then drop the null checks that exist only for this (`ps_ui_text_view_set_gutter_marks` accepts null as empty meanwhile).
   - acceptance:
-    - headless test: a scripted gutter click on line 24 toggles the breakpoint as Run > Toggle Breakpoint does
-    - a person checks the gutter on a real project; no test opens a window
+    - a mirror test: a UI call given an empty `String` logs the same line and result on the VM and in the compiled editor
     - full release gate green
-  - stop_rule: gutter and click event; no conditional breakpoints.
+  - stop_rule: the shim and the argument; no new ABI call.
+  - repro: a program that calls `ps_ui_display_set_tooltip(display, node, String{})`: `true` or `false` by VM or compiled run (the mirror of tests/unit/ui/CompiledEditorMirror.h shows it as a differing call log line).
 
 - [ ] TODO-7216: A new debug session starts with the breakpoints of one file only
   - owner: ai

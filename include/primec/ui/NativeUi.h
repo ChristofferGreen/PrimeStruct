@@ -126,7 +126,17 @@ enum {
    * ps_ui_event_command() is stepIndex, ps_ui_event_text() is detail, and
    * ps_ui_event_progress_percent() / ps_ui_event_progress_done() / ps_ui_event_progress_ok() read
    * percent, done and ok. */
-  PS_UI_EVENT_PROGRESS = 25
+  PS_UI_EVENT_PROGRESS = 25,
+  /* The selection of a text view moved without a change of its characters (an arrow key, a click in the text), after the
+   * program asked for it with ps_ui_text_view_watch_selection (PS_UI_FEATURE_TEXT_MARKS): ps_ui_event_widget() is the
+   * view and ps_ui_event_window() its window. Moves that come before the program reads the first make one event. A
+   * selection the program sets itself (ps_ui_text_view_goto_line, a replaced range) raises none, and neither does an
+   * edit: that is PS_UI_EVENT_TEXT_CHANGED. */
+  PS_UI_EVENT_SELECTION_CHANGED = 26,
+  /* The user clicked the line-number gutter of a text view (PS_UI_FEATURE_TEXT_MARKS): ps_ui_event_widget() is the view,
+   * ps_ui_event_window() its window and ps_ui_event_command() the line (from 1) that was clicked. The gutter exists
+   * while the line numbers are shown (ps_ui_text_view_set_line_numbers). */
+  PS_UI_EVENT_GUTTER_CLICKED = 27
 };
 
 /* ps_ui_supports() features. */
@@ -145,7 +155,10 @@ enum {
   PS_UI_FEATURE_PROCESS = 5,
   /* ps_ui_display_create and the other ps_ui_display_* calls, and the PS_UI_EVENT_DISPLAY_CLICK and
    * PS_UI_EVENT_DISPLAY_RESIZE events. */
-  PS_UI_FEATURE_DISPLAY = 6
+  PS_UI_FEATURE_DISPLAY = 6,
+  /* ps_ui_text_view_set_gutter_marks, ps_ui_text_view_watch_selection and the PS_UI_EVENT_SELECTION_CHANGED and
+   * PS_UI_EVENT_GUTTER_CLICKED events. */
+  PS_UI_FEATURE_TEXT_MARKS = 7
 };
 
 /* ps_ui_event_process_stream() results. */
@@ -738,6 +751,12 @@ bool ps_ui_text_view_replace_range(uint64_t view,
  * paragraph; wrapped lines are not numbered). Presentation only: it never marks the
  * view modified or produces events. Views start without the bar. */
 bool ps_ui_text_view_set_line_numbers(uint64_t view, bool visible);
+/* Marks lines in the gutter of line numbers (PS_UI_FEATURE_TEXT_MARKS): `lines` is a comma separated list of line numbers
+ * from 1 ("24,30"; "" for none), each drawn with a dot beside its number. Replaces the marks before. Presentation only:
+ * it never marks the view modified or produces events. False for a bad view or a list that is not numbers. */
+bool ps_ui_text_view_set_gutter_marks(uint64_t view, const char *lines);
+/* Asks for PS_UI_EVENT_SELECTION_CHANGED of the view (PS_UI_FEATURE_TEXT_MARKS) while `enabled`; views start without. */
+bool ps_ui_text_view_watch_selection(uint64_t view, bool enabled);
 /* Wraps long lines at the view's width (the default) or lets them run to the right with a
  * horizontal scroll bar. Presentation only. */
 bool ps_ui_text_view_set_wrapping(uint64_t view, bool wrap);

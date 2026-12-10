@@ -125,6 +125,8 @@ apply_preferences([App] app, [TextView] view) {
   view.setWrapping(app.boolPref("wrapLines", true))
   view.setFontSize(app.intPref("fontSize", 13))
   view.setMarkdownEditing(true)
+  // The selection moving is an event (`afterEvent` follows the cursor on it).
+  view.watchSelection(true)
   return(true)
 }
 
@@ -1658,21 +1660,50 @@ Editor() {
   [mut effects(heap_alloc)]
   toggleBreakpoint() {
     this.commanded = true
-    if(!this.developmentMode) {
+    [Window] tab{this.app.activeWindow()}
+    if(tab.handle == this.settings.window) {
+      return()
+    }
+    [TextView] view{tab.content()}
+    this.toggleBreakpointAt(view.cursorLine())
+  }
+
+  // The same for `line` (from 1) of the current tab: a click in its gutter.
+  [mut effects(heap_alloc)]
+  toggleBreakpointAt([i32] line) {
+    if(!this.developmentMode || line < 1) {
       return()
     }
     [Window] tab{this.app.activeWindow()}
     if(tab.handle == this.settings.window || !tab.hasPath()) {
       return()
     }
-    [TextView] view{tab.content()}
-    [i32] line{view.cursorLine()}
-    if(line < 1) {
-      return()
-    }
     [String] file{tab.path()}
     [bool] added{this.breakpoints.toggle(file.view(), line)}
     this.sendBreakpoints()
+  }
+
+  // Shows the breakpoints in the gutter of every tab that has a file: a dot beside each line that has one.
+  [mut effects(heap_alloc)]
+  syncGutterMarks() {
+    [i32 mut] index{0}
+    while(index < this.app.windowCount()) {
+      [Window] each{this.app.windowAt(index)}
+      if(each.handle != this.settings.window && each.hasPath()) {
+        [String] file{each.path()}
+        [vector<i32>] marked{this.breakpoints.linesOf(file.view())}
+        [String mut] list{String{}}
+        for([i32 mut] at{0}; at < marked.count(); ++at) {
+          if(at > 0) {
+            list.append(",")
+          }
+          list.appendI64(convert<i64>(marked[at]))
+        }
+        [TextView] eachView{each.content()}
+        [bool] shown{eachView.setGutterMarks(list)}
+      }
+      index = index + 1
+    }
   }
 
   // Gives the client the breakpoints of the file toggled last and writes the request when a session goes.
@@ -1683,6 +1714,7 @@ Editor() {
       this.debug.setBreakpoints(file.view(), this.breakpoints.linesOf(file.view()))
       this.sendDebugRequests()
     }
+    this.syncGutterMarks()
     this.boxVersion = this.boxVersion + 1
   }
 
@@ -1964,8 +1996,8 @@ Editor() {
   }
 
   // The lowered pane follows the text cursor: when the cursor of the active tab is in another definition than the one the pane
-  // shows, the pane shows that one (nothing else of the box view changes). Checked after every event, since the native UI
-  // has no event for a moved cursor; a cursor that did not move since the last check starts nothing, and neither does one that
+  // shows, the pane shows that one (nothing else of the box view changes). Checked after every event, among them the
+  // selection of a text view moving; a cursor that did not move since the last check starts nothing, and neither does one that
   // moves inside the definition shown or outside every definition.
   [mut effects(heap_alloc)]
   followCursor() {
@@ -2756,6 +2788,7 @@ main([array<string>] args) {
     editor.formatDocument()
   })
   commands.runTests = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.runTests() })
+  handlers.onGutterClick([]([Reference<Editor>] editor, [GutterEvent] event) { editor.toggleBreakpointAt(event.line) })
   commands.toggleBreakpoint = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
     editor.toggleBreakpoint()
   })

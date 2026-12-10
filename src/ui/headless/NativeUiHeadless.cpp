@@ -514,6 +514,32 @@ bool ps_ui_text_view_set_line_numbers(uint64_t view, bool visible) {
   return loggedFlag(call, v != nullptr);
 }
 
+bool ps_ui_text_view_set_gutter_marks(uint64_t view, const char *lines) {
+  // A compiled program passes no pointer for an empty text: it is the empty list.
+  lines = lines != nullptr ? lines : "";
+  const std::string call =
+      "ps_ui_text_view_set_gutter_marks(" + std::to_string(view) + ", " + quote(lines) + ")";
+  TextView *v = usable() ? textView(view) : nullptr;
+  bool ok = v != nullptr;
+  for (const char *c = lines; ok && *c != '\0'; ++c) {
+    ok = (*c >= '0' && *c <= '9') || *c == ',';
+  }
+  if (ok) {
+    v->gutterMarks = lines;
+  }
+  return loggedFlag(call, ok);
+}
+
+bool ps_ui_text_view_watch_selection(uint64_t view, bool enabled) {
+  const std::string call =
+      "ps_ui_text_view_watch_selection(" + std::to_string(view) + ", " + flag(enabled) + ")";
+  TextView *v = usable() ? textView(view) : nullptr;
+  if (v != nullptr) {
+    v->watchSelection = enabled;
+  }
+  return loggedFlag(call, v != nullptr);
+}
+
 bool ps_ui_text_view_set_wrapping(uint64_t view, bool wrap) {
   const std::string call = "ps_ui_text_view_set_wrapping(" + std::to_string(view) + ", " + flag(wrap) + ")";
   TextView *v = usable() ? textView(view) : nullptr;
