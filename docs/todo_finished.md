@@ -3256,6 +3256,7 @@ are left unarchived.
 | TODO-7264 | VM modules keep code that the program never reaches | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7269 | A lambda passed straight to a `Function` parameter inside a generic method is rejected | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7270 | A `vector<String>` index fails after unrelated template instances disappear | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-7275 | The table selection, activation and context menu handlers use `AppHandlers.addEvent` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 
 <!-- INDEX-END -->
 

@@ -135,7 +135,6 @@ of sync with them.
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
-| TODO-7275 | The table selection, activation and context menu handlers use `AppHandlers.addEvent` | ready | native-ui-events |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
@@ -781,20 +780,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - progress: 2026-12-10 (lang-a), step twenty-three: the classification of the value a packed `Result` carries (the semantic product's recorded type first; else a collection, a buffer call, a call returning a collection, an inferred scalar, a file handle or a struct) is resolvePackedResultPayloadInfo in IrLowererPackedResultPayload.{h,cpp}, a class with one function per case over PackedResultPayloadServices; the 330 lines of lambda are gone from IrLowererLowerEmitExpr.h (276 to 209 lines) and IrLowererLowerEmitExprContinued.h (552 to 329 lines). IR dumps (--dump-stage ir_lowered, _ms= lines removed) of all six example apps, hsk1_tutor included, are byte-identical to the baseline primec. Left: the Result combinators (IrLowererLowerEmitExprResultHelpers.h), the Result ok, error and why calls and the file calls in IrLowererLowerEmitExprContinued.h, and the other fragments listed in step twenty-one.
   - progress: 2026-12-10 (lang-a), step twenty-four: `Result.map`, `Result.and_then` and `Result.map2` over packed Results are tryEmitResultCombinatorCall in IrLowererResultCombinators.{h,cpp}: three named rules over ResultCombinatorServices that share one function each for the source checks, the error branch, the payload-to-parameter binding, the lambda value and the error passthrough (the three copies of the parameter binding and of the error branch are one function each); the 490-line IrLowererLowerEmitExprResultHelpers.h is deleted, IrLowererLowerEmitExpr.h is 172 lines and IrLowererLowerEmitExprContinued.h 301. IR dumps (--dump-stage ir_lowered, _ms= lines removed) of all six example apps, hsk1_tutor included, are byte-identical to the baseline primec. Left: the Result ok, error and why calls, the file calls and the call-family chain in IrLowererLowerEmitExprContinued.h, IrLowererLowerEmitExprStorageHelpers.h, and the other fragments listed in step twenty-one.
   - progress: 2026-12-10 (lang-a), step twenty-five: `take`/`borrow` of uninitialized storage and calls with a body are tryEmitStorageTakeOrBorrow and tryEmitCallWithBody in IrLowererStorageAccess.{h,cpp} over StorageAccessServices (take from a local, a field and a pointer target are one function each, sharing one record allocation); the include-only IrLowererLowerEmitExprStorageHelpers.h is deleted. IR dumps of all six example apps are byte-identical to the baseline. Left: the Result ok/error/why, file, gpu and buffer calls in IrLowererLowerEmitExprContinued.h, the statement fragments (Bindings, BindingsContinued, StatementsExpr, StatementsLoops, ReturnInfo), TryHelpersBody, InlineCallsBody, InlineNativeCallDispatchBody and the Setup fragments; the leaf stays open.
-
-- [~] TODO-7275: The table selection, activation and context menu handlers use `AppHandlers.addEvent`
-  - claimed_by: lang-b (worktree-agent-aae650b7ed42ed023), 2026-12-10
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-10
-  - phase: Native UI
-  - parallel_track: native-ui-events
-  - scope: `onTableSelectionChange`, `onTableRowActivate` and `onTableContextMenu` in stdlib/std/ui/native/handlers.prime keep three typed vectors (`tableSelections`, `tableActivations`, `tableContextMenus`) and the run loop reads their payloads (kinds 22 to 24) for every app; move them onto `AppHandlers.addEvent` like the other payload kinds (TODO-7264), so the code that reads a table payload is compiled only for an app that registers one. TODO-7264 measured hello_button going from 295,435 to about 231,700 bytes with them moved. Drop the typed-`Function`-local workaround of the registrations if TODO-7269 makes it unnecessary, and lower the `bytecode_medium` limit in benchmarks/benchmark_baseline.json to the new size.
-  - repro: `primec --emit=ir examples/apps/hello_button/main.prime` and its size.
-  - acceptance:
-    - the three handlers use `addEvent` kinds 22 to 24 and the typed vectors, `NativeTableRowHandler` and `NativeTableContextMenuHandler` are gone
-    - every UI test passes, examples/apps/text_editor and hello_button compile, and the `bytecode_medium` limit follows the measured size
-  - stop_rule: the three table handlers and the limit; no change to the event kinds of the C ABI.
 
 - [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
   - owner: ai
