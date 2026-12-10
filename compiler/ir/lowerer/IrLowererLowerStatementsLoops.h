@@ -1,5 +1,7 @@
-for (const auto &loopRule : {&ir_lowerer::tryEmitLoopStatement, &ir_lowerer::tryEmitWhileStatement,
-                              &ir_lowerer::tryEmitForStatement, &ir_lowerer::tryEmitRepeatStatement}) {
+for (const auto &loopRule : {&ir_lowerer::tryEmitLoopStatement,
+                             &ir_lowerer::tryEmitWhileStatement,
+                             &ir_lowerer::tryEmitForStatement,
+                             &ir_lowerer::tryEmitRepeatStatement}) {
   if (const std::optional<bool> loopResult = loopRule(stmt, localsIn, loopStatementServices);
       loopResult.has_value()) {
     return *loopResult;

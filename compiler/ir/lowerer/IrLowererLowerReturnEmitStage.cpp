@@ -26,7 +26,9 @@
 #include "IrLowererKeyValueDirectHelper.h"
 #include "IrLowererEmitTailCallDispatch.h"
 #include "IrLowererEmitTailRules.h"
+#include "IrLowererBindingLocalInfo.h"
 #include "IrLowererLoopStatements.h"
+#include "IrLowererScopeCleanup.h"
 #include "IrLowererTaskSpawnBinding.h"
 #include "IrLowererNativeTailArrayVectorTarget.h"
 #include "IrLowererBindingVectorTail.h"
@@ -256,6 +258,13 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   emitStatement = {};
 
   ir_lowerer::SumHelpersContext sumHelpers(setupStage, stateOut, callResolutionAdapters, error);
+
+  const ir_lowerer::ScopeCleanupServices scopeCleanupServices{setupStage,
+                                                              error,
+                                                              sumHelpers,
+                                                              resolveStructSlotLayout,
+                                                              stateOut.allocTempLocal,
+                                                              stateOut.emitInlineDefinitionCall};
 
 #include "IrLowererLowerReturnInfo.h"
 
@@ -682,19 +691,18 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       resolveStructSlotLayout,
       resolveStructFieldSlot,
       inferStructExprPath};
-  const ir_lowerer::TailCallServices tailCallServices{
-      emitTailRuleContext,
-      nativeTailArrayVectorServices,
-      emitInlineDefinitionCall,
-      resolveMethodCallDefinition,
-      hasEntryArgs,
-      entryArgsName,
-      isEntryArgsName,
-      resolveStringTableTarget,
-      stringTable,
-      setupStage.allowDynamicStrings,
-      emitStringIndexOutOfBounds,
-      emitMapKeyNotFound};
+  const ir_lowerer::TailCallServices tailCallServices{emitTailRuleContext,
+                                                      nativeTailArrayVectorServices,
+                                                      emitInlineDefinitionCall,
+                                                      resolveMethodCallDefinition,
+                                                      hasEntryArgs,
+                                                      entryArgsName,
+                                                      isEntryArgsName,
+                                                      resolveStringTableTarget,
+                                                      stringTable,
+                                                      setupStage.allowDynamicStrings,
+                                                      emitStringIndexOutOfBounds,
+                                                      emitMapKeyNotFound};
   const ir_lowerer::ReturnPrepServices returnPrepServices{
       sumHelpers,
       defMap,
@@ -754,6 +762,24 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       applyStructArrayInfo,
       applyStructValueInfo};
 
+  const ir_lowerer::BindingLocalInfoServices bindingLocalInfoServices{
+      callResolutionAdapters,
+      error,
+      defMap,
+      isBindingMutable,
+      hasExplicitBindingTypeTransform,
+      resolveMethodCallDefinition,
+      resolveDefinitionCall,
+      getReturnInfo,
+      inferExprKind,
+      inferStructExprPath,
+      resolveStructTypeName,
+      resolveStructSlotLayout,
+      setReferenceArrayInfo,
+      applyStructArrayInfo,
+      applyStructValueInfo,
+      isFileErrorBinding,
+      valueKindFromTypeName};
   const ir_lowerer::TaskSpawnBindingServices taskSpawnBindingServices{
       setupStage,
       error,

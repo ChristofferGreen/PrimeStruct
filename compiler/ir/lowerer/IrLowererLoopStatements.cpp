@@ -33,29 +33,20 @@ bool isLoopBlockEnvelope(const Expr &candidate) {
 bool declareForConditionBinding(const Expr &cond,
                                 LocalMap &loopLocals,
                                 const LoopStatementServices &services) {
-  [[maybe_unused]] IrFunction &function = services.function;
-  [[maybe_unused]] std::string &error = services.error;
-  [[maybe_unused]] const auto &emitExpr = services.emitExpr;
-  [[maybe_unused]] const auto &emitScopedValueExpr = services.emitScopedValueExpr;
-  [[maybe_unused]] const auto &inferExprKind = services.inferExprKind;
-  [[maybe_unused]] const auto &allocTempLocal = services.allocTempLocal;
-  [[maybe_unused]] const auto &emitLoopCountNegative = services.emitLoopCountNegative;
-  [[maybe_unused]] const auto &pushFileScope = services.pushFileScope;
-  [[maybe_unused]] const auto &popFileScope = services.popFileScope;
-  [[maybe_unused]] const auto &emitFileScopeCleanup = services.emitFileScopeCleanup;
-  [[maybe_unused]] const auto &fileScopeStack = services.fileScopeStack;
-  [[maybe_unused]] const auto &emitStatement = services.emitStatement;
-  [[maybe_unused]] int32_t &nextLocal = services.nextLocal;
-  [[maybe_unused]] const auto &callResolutionAdapters = services.callResolutionAdapters;
-  [[maybe_unused]] const auto &isBindingMutable = services.isBindingMutable;
-  [[maybe_unused]] const auto &bindingKind = services.bindingKind;
+  IrFunction &function = services.function;
+  std::string &error = services.error;
+  const auto &inferExprKind = services.inferExprKind;
+  int32_t &nextLocal = services.nextLocal;
+  const auto &callResolutionAdapters = services.callResolutionAdapters;
+  const auto &isBindingMutable = services.isBindingMutable;
+  const auto &bindingKind = services.bindingKind;
   [[maybe_unused]] const auto &hasExplicitBindingTypeTransform =
       services.hasExplicitBindingTypeTransform;
-  [[maybe_unused]] const auto &bindingValueKind = services.bindingValueKind;
-  [[maybe_unused]] const auto &inferStructExprPath = services.inferStructExprPath;
-  [[maybe_unused]] const auto &applyStructArrayInfo = services.applyStructArrayInfo;
-  [[maybe_unused]] const auto &applyStructValueInfo = services.applyStructValueInfo;
-  [[maybe_unused]] const auto *const &activeInlineContext = services.activeInlineContext;
+  const auto &bindingValueKind = services.bindingValueKind;
+  const auto &inferStructExprPath = services.inferStructExprPath;
+  const auto &applyStructArrayInfo = services.applyStructArrayInfo;
+  const auto &applyStructValueInfo = services.applyStructValueInfo;
+  const auto *const &activeInlineContext = services.activeInlineContext;
   auto isSemanticForConditionBindingCandidate = [&](const Expr &bindingExpr) {
     std::string explicitTypeName;
     std::vector<std::string> explicitTemplateArgs;
@@ -144,18 +135,17 @@ bool declareForConditionBinding(const Expr &cond,
 std::optional<bool> tryEmitLoopStatement(const Expr &stmt,
                                          const LocalMap &localsIn,
                                          const LoopStatementServices &services) {
-  [[maybe_unused]] IrFunction &function = services.function;
-  [[maybe_unused]] std::string &error = services.error;
-  [[maybe_unused]] const auto &emitExpr = services.emitExpr;
-  [[maybe_unused]] const auto &emitScopedValueExpr = services.emitScopedValueExpr;
-  [[maybe_unused]] const auto &inferExprKind = services.inferExprKind;
-  [[maybe_unused]] const auto &allocTempLocal = services.allocTempLocal;
-  [[maybe_unused]] const auto &emitLoopCountNegative = services.emitLoopCountNegative;
-  [[maybe_unused]] const auto &pushFileScope = services.pushFileScope;
-  [[maybe_unused]] const auto &popFileScope = services.popFileScope;
-  [[maybe_unused]] const auto &emitFileScopeCleanup = services.emitFileScopeCleanup;
-  [[maybe_unused]] const auto &fileScopeStack = services.fileScopeStack;
-  [[maybe_unused]] const auto &emitStatement = services.emitStatement;
+  IrFunction &function = services.function;
+  std::string &error = services.error;
+  const auto &emitExpr = services.emitExpr;
+  const auto &inferExprKind = services.inferExprKind;
+  const auto &allocTempLocal = services.allocTempLocal;
+  const auto &emitLoopCountNegative = services.emitLoopCountNegative;
+  const auto &pushFileScope = services.pushFileScope;
+  const auto &popFileScope = services.popFileScope;
+  const auto &emitFileScopeCleanup = services.emitFileScopeCleanup;
+  const auto &fileScopeStack = services.fileScopeStack;
+  const auto &emitStatement = services.emitStatement;
   if (!isLoopCall(stmt)) {
     return std::nullopt;
   }
@@ -220,18 +210,15 @@ std::optional<bool> tryEmitLoopStatement(const Expr &stmt,
 std::optional<bool> tryEmitWhileStatement(const Expr &stmt,
                                           const LocalMap &localsIn,
                                           const LoopStatementServices &services) {
-  [[maybe_unused]] IrFunction &function = services.function;
-  [[maybe_unused]] std::string &error = services.error;
-  [[maybe_unused]] const auto &emitExpr = services.emitExpr;
-  [[maybe_unused]] const auto &emitScopedValueExpr = services.emitScopedValueExpr;
-  [[maybe_unused]] const auto &inferExprKind = services.inferExprKind;
-  [[maybe_unused]] const auto &allocTempLocal = services.allocTempLocal;
-  [[maybe_unused]] const auto &emitLoopCountNegative = services.emitLoopCountNegative;
-  [[maybe_unused]] const auto &pushFileScope = services.pushFileScope;
-  [[maybe_unused]] const auto &popFileScope = services.popFileScope;
-  [[maybe_unused]] const auto &emitFileScopeCleanup = services.emitFileScopeCleanup;
-  [[maybe_unused]] const auto &fileScopeStack = services.fileScopeStack;
-  [[maybe_unused]] const auto &emitStatement = services.emitStatement;
+  IrFunction &function = services.function;
+  std::string &error = services.error;
+  const auto &emitScopedValueExpr = services.emitScopedValueExpr;
+  const auto &inferExprKind = services.inferExprKind;
+  const auto &pushFileScope = services.pushFileScope;
+  const auto &popFileScope = services.popFileScope;
+  const auto &emitFileScopeCleanup = services.emitFileScopeCleanup;
+  const auto &fileScopeStack = services.fileScopeStack;
+  const auto &emitStatement = services.emitStatement;
   if (!isWhileCall(stmt)) {
     return std::nullopt;
   }
@@ -285,18 +272,16 @@ std::optional<bool> tryEmitWhileStatement(const Expr &stmt,
 std::optional<bool> tryEmitForStatement(const Expr &stmt,
                                         const LocalMap &localsIn,
                                         const LoopStatementServices &services) {
-  [[maybe_unused]] IrFunction &function = services.function;
-  [[maybe_unused]] std::string &error = services.error;
-  [[maybe_unused]] const auto &emitExpr = services.emitExpr;
-  [[maybe_unused]] const auto &emitScopedValueExpr = services.emitScopedValueExpr;
-  [[maybe_unused]] const auto &inferExprKind = services.inferExprKind;
-  [[maybe_unused]] const auto &allocTempLocal = services.allocTempLocal;
-  [[maybe_unused]] const auto &emitLoopCountNegative = services.emitLoopCountNegative;
-  [[maybe_unused]] const auto &pushFileScope = services.pushFileScope;
-  [[maybe_unused]] const auto &popFileScope = services.popFileScope;
-  [[maybe_unused]] const auto &emitFileScopeCleanup = services.emitFileScopeCleanup;
-  [[maybe_unused]] const auto &fileScopeStack = services.fileScopeStack;
-  [[maybe_unused]] const auto &emitStatement = services.emitStatement;
+  IrFunction &function = services.function;
+  std::string &error = services.error;
+  const auto &emitExpr = services.emitExpr;
+  const auto &emitScopedValueExpr = services.emitScopedValueExpr;
+  const auto &inferExprKind = services.inferExprKind;
+  const auto &pushFileScope = services.pushFileScope;
+  const auto &popFileScope = services.popFileScope;
+  const auto &emitFileScopeCleanup = services.emitFileScopeCleanup;
+  const auto &fileScopeStack = services.fileScopeStack;
+  const auto &emitStatement = services.emitStatement;
   if (!isForCall(stmt)) {
     return std::nullopt;
   }
@@ -386,18 +371,16 @@ std::optional<bool> tryEmitForStatement(const Expr &stmt,
 std::optional<bool> tryEmitRepeatStatement(const Expr &stmt,
                                            const LocalMap &localsIn,
                                            const LoopStatementServices &services) {
-  [[maybe_unused]] IrFunction &function = services.function;
-  [[maybe_unused]] std::string &error = services.error;
-  [[maybe_unused]] const auto &emitExpr = services.emitExpr;
-  [[maybe_unused]] const auto &emitScopedValueExpr = services.emitScopedValueExpr;
-  [[maybe_unused]] const auto &inferExprKind = services.inferExprKind;
-  [[maybe_unused]] const auto &allocTempLocal = services.allocTempLocal;
-  [[maybe_unused]] const auto &emitLoopCountNegative = services.emitLoopCountNegative;
-  [[maybe_unused]] const auto &pushFileScope = services.pushFileScope;
-  [[maybe_unused]] const auto &popFileScope = services.popFileScope;
-  [[maybe_unused]] const auto &emitFileScopeCleanup = services.emitFileScopeCleanup;
-  [[maybe_unused]] const auto &fileScopeStack = services.fileScopeStack;
-  [[maybe_unused]] const auto &emitStatement = services.emitStatement;
+  IrFunction &function = services.function;
+  std::string &error = services.error;
+  const auto &emitExpr = services.emitExpr;
+  const auto &inferExprKind = services.inferExprKind;
+  const auto &allocTempLocal = services.allocTempLocal;
+  const auto &pushFileScope = services.pushFileScope;
+  const auto &popFileScope = services.popFileScope;
+  const auto &emitFileScopeCleanup = services.emitFileScopeCleanup;
+  const auto &fileScopeStack = services.fileScopeStack;
+  const auto &emitStatement = services.emitStatement;
   if (!isRepeatCall(stmt)) {
     return std::nullopt;
   }

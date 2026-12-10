@@ -343,83 +343,17 @@
           &callResolutionAdapters.semanticProductTargets.semanticIndex);
       LocalInfo::Kind kind = bindingTypeInfo.kind;
       LocalInfo::ValueKind valueKind = bindingTypeInfo.valueKind;
-      LocalInfo::ValueKind keyValueKeyKind = bindingTypeInfo.keyValueKeyKind;
-      LocalInfo::ValueKind keyValueValueKind = bindingTypeInfo.keyValueValueKind;
       std::string structTypeName = bindingTypeInfo.structTypeName;
       LocalInfo info;
-      auto extractDeclaredResultValueType = [&](const std::string &typeText, std::string &valueTypeOut) {
-        valueTypeOut.clear();
-        std::string base;
-        std::string argList;
-        std::vector<std::string> args;
-        if (!splitTemplateTypeName(trimTemplateTypeText(typeText), base, argList) ||
-            normalizeCollectionBindingTypeName(base) != "Result" ||
-            !splitTemplateArgs(argList, args) || args.size() != 2) {
-          return false;
-        }
-        valueTypeOut = trimTemplateTypeText(args.front());
-        return true;
-      };
-      auto assignDeclaredResultStructType = [&](const std::string &typeText) {
-        if (!info.resultHasValue || info.resultValueCollectionKind != LocalInfo::Kind::Value) {
-          return;
-        }
-        std::string structPath;
-        const std::string normalizedTypeText = trimTemplateTypeText(typeText);
-        if (resolveStructTypeName(normalizedTypeText, stmt.namespacePrefix(), structPath)) {
-          info.resultValueStructType = std::move(structPath);
-          info.resultValueKind = LocalInfo::ValueKind::Unknown;
-        } else if (normalizedTypeText == "ContainerError" ||
-                   normalizedTypeText == primec::collection_helpers::kCanonicalContainerErrorType) {
-          info.resultValueStructType = primec::collection_helpers::kCanonicalContainerErrorType;
-          info.resultValueKind = LocalInfo::ValueKind::Unknown;
-        } else if (normalizedTypeText == "ImageError" ||
-                   normalizedTypeText == "/std/image/ImageError") {
-          info.resultValueStructType = "/std/image/ImageError";
-          info.resultValueKind = LocalInfo::ValueKind::Unknown;
-        } else if (normalizedTypeText == "GfxError" || normalizedTypeText == "/std/gfx/GfxError" ||
-                   normalizedTypeText == "/std/gfx/experimental/GfxError") {
-          info.resultValueStructType = normalizedTypeText == "/std/gfx/experimental/GfxError"
-                                           ? "/std/gfx/experimental/GfxError"
-                                           : "/std/gfx/GfxError";
-          info.resultValueKind = LocalInfo::ValueKind::Unknown;
-        }
-      };
-      auto assignDeclaredResultFileHandle = [&](const std::string &typeText) {
-        std::string base;
-        std::string arg;
-        info.resultValueIsFileHandle =
-            info.resultHasValue && splitTemplateTypeName(trimTemplateTypeText(typeText), base, arg) &&
-            normalizeCollectionBindingTypeName(base) == "File";
-      };
-      auto assignDeclaredResultCollection = [&](const std::string &typeText) {
-        info.resultValueCollectionKind = LocalInfo::Kind::Value;
-        info.resultValueMapKeyKind = LocalInfo::ValueKind::Unknown;
-        if (!info.resultHasValue) {
-          return;
-        }
-        resolveSupportedResultCollectionType(
-            typeText, info.resultValueCollectionKind, info.resultValueKind, &info.resultValueMapKeyKind);
-      };
-      info.isMutable = isBindingMutable(stmt);
-      info.kind = kind;
-      info.valueKind = valueKind;
-      info.keyValueKeyKind = keyValueKeyKind;
-      info.keyValueValueKind = keyValueValueKind;
-      info.structTypeName = structTypeName;
-      info.referenceToArray = bindingTypeInfo.referenceToArray;
-      info.pointerToArray = bindingTypeInfo.pointerToArray;
-      info.referenceToVector = bindingTypeInfo.referenceToVector;
-      info.pointerToVector = bindingTypeInfo.pointerToVector;
-      info.referenceToBuffer = bindingTypeInfo.referenceToBuffer;
-      info.pointerToBuffer = bindingTypeInfo.pointerToBuffer;
-      info.isSoaVector = bindingTypeInfo.isSoaVector;
-      info.usesBuiltinCollectionLayout = bindingTypeInfo.usesBuiltinCollectionLayout;
-      const bool semanticLocalAutoBinding = bindingTypeExpr != &stmt;
+      if (!ir_lowerer::buildBindingLocalInfo(
+              {stmt, *bindingTypeExpr, init, localsIn, bindingTypeExpr != &stmt},
+              bindingTypeInfo,
+              bindingLocalInfoServices,
+              info)) {
+        return false;
+      }
+      valueKind = info.valueKind;
       const Expr &bindingTypeExprRef = *bindingTypeExpr;
-#include "IrLowererLowerStatementsBindingLocalInfo.h"
-#include "primec/ir/StdlibCollectionPaths.h"
-#include "primec/support/CollectionHelperNames.h"
       auto applyWrappedStdlibResultSumBindingInfo = [&]() {
         if (info.kind != LocalInfo::Kind::Reference &&
             info.kind != LocalInfo::Kind::Pointer) {
