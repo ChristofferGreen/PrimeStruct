@@ -6,7 +6,7 @@ any shard whose measured wall time exceeds a fraction of its ctest TIMEOUT
 (default 50%, matching TODO-4738's acceptance bar in docs/todo.md). For a
 flagged shard, also proposes a duration-balanced resharding of its cases
 (bin-packing by measured per-case duration rather than raw case count) so
-a human can decide how to rewrite the CASES_PER_SHARD/TOTAL_CASES call in
+a human can decide how to rewrite the CASES_PER_SHARD (or add a RANGE_FIRST/RANGE_LAST tuning split) of the call in
 the owning cmake/PrimeStructManaged*Suites.cmake file.
 
 Waivers: some shards are known, already-investigated exceptions to the

@@ -10,7 +10,6 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.imports"
                                   TIMEOUT 300
                                   SHARD_PREFIX "versioned_import_resolution"
                                   SOURCE_FILE "*test_compile_run_imports_versions.cpp"
-                                  TOTAL_CASES 14
                                   CASES_PER_SHARD 1)
 # TODO-5354: the archive-import cases live in a header included by the
 # versions file, so the *_versions.cpp SOURCE_FILE glob never matched them.
@@ -18,13 +17,11 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.imports"
                                   TIMEOUT 300
                                   SHARD_PREFIX "versioned_archive_imports"
                                   SOURCE_FILE "*test_compile_run_imports_versions_archive.h"
-                                  TOTAL_CASES 8
                                   CASES_PER_SHARD 2)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.imports"
                                   TIMEOUT 300
                                   SHARD_PREFIX "block_and_operator_rewrites"
                                   SOURCE_FILE "*test_compile_run_imports_blocks.cpp"
-                                  TOTAL_CASES 26
                                   CASES_PER_SHARD 1)
 # The map conformance shards (roughly 83-132) compile and run real programs on
 # vm/native/exe; a 2-case shard takes up to ~30s alone and doubles under
@@ -33,10 +30,9 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.imports"
                                   TIMEOUT 300
                                   SHARD_PREFIX "operations_and_collections"
                                   SOURCE_FILE "*test_compile_run_imports_operations.cpp"
-                                  TOTAL_CASES 58
                                   CASES_PER_SHARD 2)
 # Cases 29 to 32 and 67 to 70 took 61 to 127 s per pair in a loaded gate, so they are single-case shards.
-foreach(importsPart2Range "1;28;2" "29;32;1" "33;66;2" "67;70;1" "71;131;2")
+foreach(importsPart2Range "1;28;2" "29;32;1" "33;66;2" "67;70;1" "71;END;2")
   list(GET importsPart2Range 0 importsPart2First)
   list(GET importsPart2Range 1 importsPart2Last)
   list(GET importsPart2Range 2 importsPart2PerShard)
@@ -53,18 +49,15 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "flag_and_transform_basics"
                                   SOURCE_FILE "*test_compile_run_text_filters_core_lists.cpp"
-                                  TOTAL_CASES 27
                                   CASES_PER_SHARD 1)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "semantic_transform_rules"
-                                  SOURCE_FILE "*test_compile_run_text_filters_semantic_rules.cpp"
-                                  TOTAL_CASES 25)
+                                  SOURCE_FILE "*test_compile_run_text_filters_semantic_rules.cpp")
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "text_transform_rules"
                                   SOURCE_FILE "*test_compile_run_text_filters_text_rules.cpp"
-                                  TOTAL_CASES 32
                                   CASES_PER_SHARD 1)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
@@ -78,7 +71,6 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   SHARD_PREFIX "misc_language_and_diagnostics_extended"
                                   SOURCE_FILE "*test_compile_run_text_filters_misc.cpp"
                                   RANGE_FIRST 19
-                                  RANGE_LAST 30
                                   CASES_PER_SHARD 2)
 
 # These text_filters files were compiled into the compile-run binary but never
@@ -88,109 +80,91 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "dumps"
                                   SOURCE_FILE "*test_compile_run_text_filters_dumps.cpp"
-                                  TOTAL_CASES 27
                                   CASES_PER_SHARD 10)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "dumps_part2"
                                   SOURCE_FILE "*test_compile_run_text_filters_dumps_part2.cpp"
-                                  TOTAL_CASES 42
                                   CASES_PER_SHARD 10)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "allow_effects"
                                   SOURCE_FILE "*test_compile_run_text_filters_allow_effects.cpp"
-                                  TOTAL_CASES 11
                                   CASES_PER_SHARD 5)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "allow_import"
                                   SOURCE_FILE "*test_compile_run_text_filters_allow_import.cpp"
-                                  TOTAL_CASES 10
                                   CASES_PER_SHARD 5)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "emit_deps"
                                   SOURCE_FILE "*test_compile_run_text_filters_emit_deps.cpp"
-                                  TOTAL_CASES 7
                                   CASES_PER_SHARD 5)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "emit_interface"
                                   SOURCE_FILE "*test_compile_run_text_filters_emit_interface.cpp"
-                                  TOTAL_CASES 16
                                   CASES_PER_SHARD 4)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "emit_outline"
                                   SOURCE_FILE "*test_compile_run_text_filters_emit_outline.cpp"
-                                  TOTAL_CASES 20
                                   CASES_PER_SHARD 4)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "library_consume"
                                   SOURCE_FILE "*test_compile_run_text_filters_library_consume.cpp"
-                                  TOTAL_CASES 13
                                   CASES_PER_SHARD 2)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "library_link"
                                   SOURCE_FILE "*test_compile_run_text_filters_library_link.cpp"
-                                  TOTAL_CASES 19
                                   CASES_PER_SHARD 1)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "library_uses"
                                   SOURCE_FILE "*test_compile_run_text_filters_library_uses.cpp"
-                                  TOTAL_CASES 7
                                   CASES_PER_SHARD 2)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "library_corpus"
                                   SOURCE_FILE "*test_compile_run_text_filters_library_corpus.cpp"
-                                  TOTAL_CASES 38
                                   CASES_PER_SHARD 1)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "library_stdlib"
                                   SOURCE_FILE "*test_compile_run_text_filters_library_stdlib.cpp"
-                                  TOTAL_CASES 14
                                   CASES_PER_SHARD 1)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "emit_lib"
                                   SOURCE_FILE "*test_compile_run_text_filters_emit_lib.cpp"
-                                  TOTAL_CASES 7
                                   CASES_PER_SHARD 2)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "profile"
                                   SOURCE_FILE "*test_compile_run_text_filters_profile.cpp"
-                                  TOTAL_CASES 8
                                   CASES_PER_SHARD 4)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "namespace_definitions"
                                   SOURCE_FILE "*test_compile_run_text_filters_namespace_definitions.cpp"
-                                  TOTAL_CASES 14
                                   CASES_PER_SHARD 7)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "summary_transform"
                                   SOURCE_FILE "*test_compile_run_text_filters_summary_transform.cpp"
-                                  TOTAL_CASES 9
                                   CASES_PER_SHARD 5)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "runtime_if"
                                   SOURCE_FILE "*test_compile_run_text_filters_runtime_if.cpp"
-                                  TOTAL_CASES 19
                                   CASES_PER_SHARD 10)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
                                   TIMEOUT 300
                                   SHARD_PREFIX "diagnostics"
                                   SOURCE_FILE "*test_compile_run_text_filters_diagnostics_*.cpp"
-                                  TOTAL_CASES 253
                                   CASES_PER_SHARD 25)
 
 # TODO-4711: reverted to the original 900s -
@@ -204,7 +178,6 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.text_filters"
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.bindings"
                                   TIMEOUT 900
                                   SHARD_PREFIX "bindings"
-                                  TOTAL_CASES 11
                                   CASES_PER_SHARD 1)
 
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.examples"
@@ -267,7 +240,6 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.examples"
                                   SHARD_PREFIX "metal_pipeline_and_borrow_checker"
                                   SOURCE_FILE "*test_compile_run_examples_*.cpp"
                                   RANGE_FIRST 81
-                                  RANGE_LAST 82
                                   CASES_PER_SHARD 1)
 
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.math_conformance"
@@ -388,8 +360,7 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.math_conformance"
                                   LABEL "math-conformance"
                                   SHARD_PREFIX "float64_rounding"
                                   SOURCE_FILE "*test_compile_run_math_conformance.cpp"
-                                  RANGE_FIRST 24
-                                  RANGE_LAST 24)
+                                  RANGE_FIRST 24)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.math_conformance"
                                   TIMEOUT 300
                                   LABEL "math-conformance"
@@ -497,5 +468,4 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.math_conformance"
                                   SHARD_PREFIX "policy_and_edge_cases_part2"
                                   SOURCE_FILE "*test_compile_run_math_conformance_part2.cpp"
                                   RANGE_FIRST 21
-                                  RANGE_LAST 23
                                   CASES_PER_SHARD 1)

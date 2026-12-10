@@ -20,8 +20,8 @@ native files behind a PRIMESTRUCT_NATIVE_*_ENABLED guard (macOS arm64 only).
 --report prints the reconciliation (old vm + old native - merged = new) and which
 suites change. --apply writes tests/unit/program_matrix/test_program_matrix_shared_programs[_a..].cpp,
 removes the merged cases from their source files. Afterwards rebuild, run
-scripts/check_test_registration.py, and pass its output to --fix-registration to shrink the
-managed shards of the suites that lost cases (the doctest registration guard checks them).
+python3 scripts/generate_test_shard_counts.py --build-dir <build dir> so the shard manifest follows the
+new case counts (nothing in cmake/PrimeStructManaged*.cmake changes), and run scripts/check_test_registration.py.
 """
 
 from __future__ import annotations
@@ -229,64 +229,13 @@ def apply(root: Path, pairs, chunk: int) -> list[Path]:
     return written
 
 
-SHARD_PAST_END = re.compile(
-    r"--test-suite=(\S+)(?: --source-file=(\S+))?: shard \d+\.\.\d+ starts past the last case \((\d+)\)"
-)
-
-
-def fix_registration(root: Path, check_output: str) -> list[str]:
-    """Shrinks the managed shards of suites that lost cases.
-
-    `check_output` is the output of scripts/check_test_registration.py. A suite
-    whose shards start past its real last case gets TOTAL_CASES lowered, its
-    RANGE_LAST clamped, or the empty shard block removed. Returns the files changed.
-    """
-    counts = {}
-    for line in check_output.splitlines():
-        match = SHARD_PAST_END.search(line)
-        if match:
-            counts[(match.group(1), match.group(2))] = int(match.group(3))
-    changed = []
-    for path in sorted((root / "cmake").glob("PrimeStructManaged*.cmake")):
-        text = path.read_text()
-        edits = []
-        for match in re.finditer(r'addPrimeStructManagedDoctestSuite\("([^"]+)"([^)]*)\)\n', text):
-            source_file = re.search(r'SOURCE_FILE "([^"]+)"', match.group(2))
-            key = (match.group(1), source_file.group(1) if source_file else None)
-            if key not in counts:
-                continue
-            real = counts[key]
-            body = match.group(2)
-            first = re.search(r"RANGE_FIRST (\d+)", body)
-            last = re.search(r"RANGE_LAST (\d+)", body)
-            if first and last:
-                if int(first.group(1)) > real:
-                    edits.append((match.start(), match.end(), ""))
-                elif int(last.group(1)) > real:
-                    edits.append((match.start(2), match.end(2), re.sub(r"RANGE_LAST \d+", f"RANGE_LAST {real}", body)))
-            elif re.search(r"TOTAL_CASES \d+", body):
-                edits.append((match.start(2), match.end(2), re.sub(r"TOTAL_CASES \d+", f"TOTAL_CASES {real}", body)))
-        for start, end, replacement in sorted(edits, reverse=True):
-            text = text[:start] + replacement + text[end:]
-        if edits:
-            path.write_text(text)
-            changed.append(str(path.relative_to(root)))
-    return changed
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--report", action="store_true")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--chunk", type=int, default=30)
-    parser.add_argument("--fix-registration", type=Path, metavar="CHECK_OUTPUT",
-                        help="file with the output of scripts/check_test_registration.py")
     args = parser.parse_args()
-    if args.fix_registration:
-        for name in fix_registration(args.root, args.fix_registration.read_text()):
-            print("updated", name)
-        return 0
     found, totals, suite_cases = collect(args.root)
     pairs = keep_suites_populated(pair_up(found), suite_cases)
     report(found, totals, pairs)

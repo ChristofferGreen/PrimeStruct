@@ -92,6 +92,8 @@ function(addPrimeStructDoctestSuite suite)
     set(shardId "${PrimeStructSuite_SHARD_NAME}")
   elseif (PrimeStructSuite_FIRST AND PrimeStructSuite_LAST)
     set(shardId "cases${PrimeStructSuite_FIRST}_${PrimeStructSuite_LAST}")
+  elseif (PrimeStructSuite_FIRST)
+    set(shardId "cases${PrimeStructSuite_FIRST}_end")
   endif()
   if (shardId)
     set(testName "${testName}_${shardId}")
@@ -110,6 +112,9 @@ function(addPrimeStructDoctestSuite suite)
   if (PrimeStructSuite_FIRST AND PrimeStructSuite_LAST)
     list(APPEND commandArgs "--first=${PrimeStructSuite_FIRST}"
                             "--last=${PrimeStructSuite_LAST}")
+  elseif (PrimeStructSuite_FIRST)
+    # Open-ended: runs from FIRST to the group's last case.
+    list(APPEND commandArgs "--first=${PrimeStructSuite_FIRST}")
   endif()
 
   primestructDoctestTimeout(PrimeStructSuite_TIMEOUT ${PrimeStructSuite_TIMEOUT})
@@ -122,25 +127,88 @@ function(addPrimeStructDoctestSuite suite)
   endif()
 endfunction()
 
+# TODO-6874: the case count of a managed group comes from tests/test_shard_counts.json, which
+# scripts/generate_test_shard_counts.py rewrites from the built doctest binaries. Every configure lists the groups it
+# asked about in <build dir>/test_shard_queries.txt; scripts/check_test_registration.py fails while the manifest differs
+# from the binaries. A group missing from the manifest is registered as one unsharded entry until the manifest is regenerated.
+set(PrimeStructShardManifestFile "${CMAKE_CURRENT_SOURCE_DIR}/test_shard_counts.json")
+set(PrimeStructShardQueriesFile "${CMAKE_BINARY_DIR}/test_shard_queries.txt")
+file(WRITE "${PrimeStructShardQueriesFile}" "")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PrimeStructShardManifestFile}")
+if (EXISTS "${PrimeStructShardManifestFile}")
+  file(READ "${PrimeStructShardManifestFile}" PrimeStructShardManifestJson)
+else()
+  set(PrimeStructShardManifestJson "{\"counts\": {}}")
+endif()
+
+# Sets ${outVar} to the manifest's case count for `key`, or to the empty string when the manifest has none.
+function(primeStructShardCount outVar key)
+  file(APPEND "${PrimeStructShardQueriesFile}" "${key}\n")
+  string(JSON count ERROR_VARIABLE countError GET "${PrimeStructShardManifestJson}" counts "${key}")
+  if (countError AND NOT countError STREQUAL "NOTFOUND")
+    message(WARNING "tests/test_shard_counts.json has no entry for '${key}'; run scripts/generate_test_shard_counts.py")
+    set(count "")
+  endif()
+  set(${outVar} "${count}" PARENT_SCOPE)
+endfunction()
+
+# Cuts the cases of one doctest filter group into CTest shards of CASES_PER_SHARD (default 10).
+# RANGE_FIRST/RANGE_LAST restrict the group to a case range (a hand-tuned boundary between shard sizes);
+# RANGE_LAST is clamped to the group's case count, and omitting it or passing END runs to the last case.
 function(addPrimeStructManagedDoctestSuite suite)
   set(options)
-  set(oneValueArgs TARGET TIMEOUT LABEL SOURCE_FILE TEST_CASE TEST_CASE_EXCLUDE TOTAL_CASES SHARD_PREFIX CASES_PER_SHARD RANGE_FIRST RANGE_LAST)
+  set(oneValueArgs TARGET TIMEOUT LABEL SOURCE_FILE TEST_CASE TEST_CASE_EXCLUDE SHARD_PREFIX CASES_PER_SHARD RANGE_FIRST RANGE_LAST)
   cmake_parse_arguments(PrimeStructManaged "${options}" "${oneValueArgs}" "" ${ARGN})
+  if (PrimeStructManaged_UNPARSED_ARGUMENTS)
+    message(FATAL_ERROR "addPrimeStructManagedDoctestSuite(${suite}): unknown arguments "
+            "${PrimeStructManaged_UNPARSED_ARGUMENTS} (case counts come from tests/test_shard_counts.json)")
+  endif()
   if (NOT PrimeStructManaged_CASES_PER_SHARD)
     set(PrimeStructManaged_CASES_PER_SHARD 10)
+  endif()
+  if (PrimeStructManaged_RANGE_LAST STREQUAL "END")
+    set(PrimeStructManaged_RANGE_LAST "")
+  endif()
+  set(hasRange FALSE)
+  if (PrimeStructManaged_RANGE_FIRST OR PrimeStructManaged_RANGE_LAST)
+    set(hasRange TRUE)
   endif()
   if (NOT PrimeStructManaged_RANGE_FIRST)
     set(PrimeStructManaged_RANGE_FIRST 1)
   endif()
-  if (PrimeStructManaged_RANGE_LAST AND NOT PrimeStructManaged_TOTAL_CASES)
-    math(EXPR PrimeStructManaged_TOTAL_CASES
-         "${PrimeStructManaged_RANGE_LAST} - ${PrimeStructManaged_RANGE_FIRST} + 1")
+
+  if (PrimeStructManaged_TARGET)
+    set(shardTarget "${PrimeStructManaged_TARGET}")
+  else()
+    primeStructSelectDoctestTarget(shardTarget "${suite}")
   endif()
-  if (PrimeStructManaged_RANGE_LAST)
+  set(shardKey "${shardTarget}|--test-suite=${suite}")
+  if (PrimeStructManaged_SOURCE_FILE)
+    string(APPEND shardKey "|--source-file=${PrimeStructManaged_SOURCE_FILE}")
+  endif()
+  if (PrimeStructManaged_TEST_CASE)
+    string(APPEND shardKey "|--test-case=${PrimeStructManaged_TEST_CASE}")
+  endif()
+  if (PrimeStructManaged_TEST_CASE_EXCLUDE)
+    string(APPEND shardKey "|--test-case-exclude=${PrimeStructManaged_TEST_CASE_EXCLUDE}")
+  endif()
+  primeStructShardCount(groupTotal "${shardKey}")
+
+  if (groupTotal STREQUAL "")
+    # Unknown count: one entry that runs the whole group (or from RANGE_FIRST to the end).
+    set(PrimeStructManaged_TOTAL_CASES "")
     set(rangeMax "${PrimeStructManaged_RANGE_LAST}")
   else()
-    math(EXPR rangeMax
-         "${PrimeStructManaged_RANGE_FIRST} + ${PrimeStructManaged_TOTAL_CASES} - 1")
+    if (PrimeStructManaged_RANGE_LAST AND PrimeStructManaged_RANGE_LAST LESS groupTotal)
+      set(rangeMax "${PrimeStructManaged_RANGE_LAST}")
+    else()
+      set(rangeMax "${groupTotal}")
+    endif()
+    if (PrimeStructManaged_RANGE_FIRST GREATER rangeMax)
+      return()
+    endif()
+    math(EXPR PrimeStructManaged_TOTAL_CASES
+         "${rangeMax} - ${PrimeStructManaged_RANGE_FIRST} + 1")
   endif()
 
   set(commonArgs)
@@ -165,10 +233,12 @@ function(addPrimeStructManagedDoctestSuite suite)
   if (NOT PrimeStructManaged_TOTAL_CASES OR
       PrimeStructManaged_TOTAL_CASES LESS_EQUAL PrimeStructManaged_CASES_PER_SHARD)
     set(singleShardArgs ${commonArgs})
-    if (PrimeStructManaged_RANGE_LAST)
+    if (hasRange AND rangeMax)
       list(APPEND singleShardArgs
            FIRST "${PrimeStructManaged_RANGE_FIRST}"
-           LAST "${PrimeStructManaged_RANGE_LAST}")
+           LAST "${rangeMax}")
+    elseif (hasRange)
+      list(APPEND singleShardArgs FIRST "${PrimeStructManaged_RANGE_FIRST}")
     endif()
     if (PrimeStructManaged_SHARD_PREFIX)
       addPrimeStructDoctestSuite("${suite}" ${singleShardArgs}

@@ -119,13 +119,11 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.vm.core"
                                   SHARD_PREFIX "core_newly_exposed_2026_07_16"
                                   SOURCE_FILE "*test_compile_run_vm_core_*.cpp"
                                   RANGE_FIRST 84
-                                  RANGE_LAST 104
                                   CASES_PER_SHARD 5)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.vm.core"
                                   TIMEOUT 300
                                   SHARD_PREFIX "result_exit_codes"
                                   SOURCE_FILE "*test_compile_run_vm_result_exit_codes.cpp"
-                                  TOTAL_CASES 12
                                   CASES_PER_SHARD 4)
 
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.vm.math"
@@ -140,7 +138,6 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.vm.math"
                                   SHARD_PREFIX "math_helpers_11_12"
                                   SOURCE_FILE "*test_compile_run_vm_math.cpp"
                                   RANGE_FIRST 11
-                                  RANGE_LAST 17
                                   CASES_PER_SHARD 1)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.vm.outputs"
                                   TIMEOUT 300
@@ -174,8 +171,7 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.vm.outputs"
                                   TIMEOUT 300
                                   SHARD_PREFIX "ir_and_output_modes_emitters_33_44"
                                   SOURCE_FILE "*test_compile_run_vm_outputs.cpp"
-                                  RANGE_FIRST 33
-                                  RANGE_LAST 37)
+                                  RANGE_FIRST 33)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.vm.outputs"
                                   TIMEOUT 300
                                   SHARD_PREFIX "ir_and_output_modes_emitters_33_44_part2"
@@ -221,7 +217,6 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.vm.outputs"
                                   SHARD_PREFIX "outputs_newly_exposed_2026_07_16_part2"
                                   SOURCE_FILE "*test_compile_run_vm_outputs_part2.cpp"
                                   RANGE_FIRST 52
-                                  RANGE_LAST 67
                                   CASES_PER_SHARD 10)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.vm.collections"
                                   TIMEOUT 300
@@ -303,5 +298,4 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.vm.collections"
                                   SHARD_PREFIX "collections_newly_exposed_2026_07_16"
                                   SOURCE_FILE "*test_compile_run_vm_collections_*.cpp"
                                   RANGE_FIRST 353
-                                  RANGE_LAST 611
                                   CASES_PER_SHARD 4)

@@ -59,8 +59,20 @@ def main() -> int:
     good = [doctest_test(1, 5), doctest_test(6, 10)]
     expect(reg.check_shards(good, counter) == [], "correct shard registration passes")
     expect(reg.check_shards([doctest_test(1, 5), doctest_test(6, 20)] + [doctest_test(21, 25)], counter) != [],
-           "a wrong TOTAL_CASES (empty trailing shard) is reported")
+           "a wrong case count (empty trailing shard) is reported")
     expect(reg.check_shards([doctest_test(1, 5)], counter) != [], "uncovered cases are reported")
+
+    # --- shard count manifest (TODO-6874) ----------------------------------
+    mf = load(repo_root, "test_shard_manifest")
+    stale = mf.find_stale({"T|--test-suite=a": 5, "T|--test-suite=b": 3}, {"T|--test-suite=a": 6, "T|--test-suite=b": 3, "T|--test-suite=c": 1})
+    expect(len(stale) == 2 and "'T|--test-suite=a'" in stale[0] and "no entry" in stale[1], f"stale and missing manifest entries are reported: {stale}")
+    expect(mf.find_stale({"T|--test-suite=a": 5}, {"T|--test-suite=a": 5}) == [], "a matching manifest passes")
+    expect(mf.split_key("T|--test-suite=a|--source-file=*x.cpp") == ("T", ["--test-suite=a", "--source-file=*x.cpp"]), "key splits into target and filters")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "counts.json"
+        expect(mf.write_manifest(path, {"b|x": 2, "a|y": 1}), "a new manifest is written")
+        expect(not mf.write_manifest(path, {"a|y": 1, "b|x": 2}), "rewriting identical counts changes nothing")
+        expect(list(mf.read_manifest(path)) == ["a|y", "b|x"] and mf.read_manifest(path)["b|x"] == 2, "keys are written sorted and read back")
 
     # --- the test watchdog wrapper prefix (docs/TestWatchdog.md) ---------
     wrapped = {"command": ["/usr/bin/python3", "/repo/scripts/test_watchdog.py", "--silence", "60", "--hard-cap", "290", "--",

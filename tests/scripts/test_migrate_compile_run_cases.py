@@ -119,28 +119,6 @@ def main() -> int:
         report = run_script(script, root, "--report")
         check("merged pairs: 0" in report.stdout, f"gated native file must not pair:\n{report.stdout}")
 
-    # --fix-registration lowers TOTAL_CASES and clamps ranges of suites that lost cases.
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        (root / "cmake").mkdir()
-        cmake = root / "cmake" / "PrimeStructManagedSample.cmake"
-        cmake.write_text(
-            'addPrimeStructManagedDoctestSuite("s.total"\n    SHARD_PREFIX "a"\n    TOTAL_CASES 10\n    CASES_PER_SHARD 5)\n'
-            'addPrimeStructManagedDoctestSuite("s.range"\n    SHARD_PREFIX "b"\n    SOURCE_FILE "*x.cpp"\n'
-            "    RANGE_FIRST 1\n    RANGE_LAST 5)\n"
-            'addPrimeStructManagedDoctestSuite("s.range"\n    SHARD_PREFIX "c"\n    SOURCE_FILE "*x.cpp"\n'
-            "    RANGE_FIRST 6\n    RANGE_LAST 9)\n")
-        output = root / "check.log"
-        output.write_text(
-            "  T --test-suite=s.total: shard 9..10 starts past the last case (7) and selects nothing\n"
-            "  T --test-suite=s.range --source-file=*x.cpp: shard 6..9 starts past the last case (4) and selects nothing\n")
-        fixed = run_script(script, root, "--fix-registration", str(output))
-        check(fixed.returncode == 0, f"fix-registration failed: {fixed.stderr}")
-        text = cmake.read_text()
-        check("TOTAL_CASES 7" in text, "TOTAL_CASES not lowered")
-        check("RANGE_LAST 4" in text, "RANGE_LAST not clamped")
-        check('SHARD_PREFIX "c"' not in text, "empty shard block not removed")
-
     if failures:
         print("migrate_compile_run_cases self-test failed:", file=sys.stderr)
         for failure in failures:

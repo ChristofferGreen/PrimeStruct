@@ -220,10 +220,18 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   registered shards (`cmake/PrimeStructManaged*.cmake`), checks that shard
   ranges tile the real case count (no gaps, no empty shards), and that every
   `tests/unit/` file with a `TEST_CASE` is part of a built target. A new test
-  file needs a `TEST_SUITE_BEGIN("...")` whose suite is registered, and
-  `TOTAL_CASES`/`RANGE_LAST` must match the real count. After adding or
-  removing test cases run `scripts/generate_test_inventory.py`; ctest
-  `PrimeStruct_test_inventory` fails when `tests/TEST_INVENTORY.md` is stale.
+  file needs a `TEST_SUITE_BEGIN("...")` whose suite is registered. Shard
+  sizes are not edited by hand: CMake cuts each group into shards of
+  `CASES_PER_SHARD` cases from the counts in `tests/test_shard_counts.json`.
+  After adding or removing test cases build the doctest binaries and run
+  `python3 scripts/generate_test_shard_counts.py --build-dir build-release`
+  (it rewrites that manifest deterministically; `PrimeStruct_test_registration`
+  fails while it is stale) and `scripts/generate_test_inventory.py` (ctest
+  `PrimeStruct_test_inventory` fails when `tests/TEST_INVENTORY.md` is stale).
+  A new group needs one `addPrimeStructManagedDoctestSuite(...)` call with no
+  counts (`SHARD_PREFIX`, optional `SOURCE_FILE`, `CASES_PER_SHARD`, `TIMEOUT`),
+  then the same generator run; a `RANGE_LAST` boundary is only a tuning split
+  between shard sizes, the group's last range leaves it out.
 - **Dump comparisons:** dump output can contain wall-clock values (`*_ms=`,
   `*_over=`). A test that compares two `--dump-stage` outputs must wrap both
   sides in `primec::testing::stripDumpTimings` (`primec/testing/DumpNormalization.h`);

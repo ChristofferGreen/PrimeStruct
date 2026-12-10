@@ -329,7 +329,7 @@ endif()
 # shards are registered only there; they do not exist in Linux/x86_64 builds.
 if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
   # Cases 71 to 100 took 78 to 108 s per ten in a loaded gate, so they are shards of five.
-  foreach(appleCoreRange "1;70;10" "71;100;5" "101;190;10")
+  foreach(appleCoreRange "1;70;10" "71;100;5" "101;END;10")
     list(GET appleCoreRange 0 appleCoreFirst)
     list(GET appleCoreRange 1 appleCoreLast)
     list(GET appleCoreRange 2 appleCorePerShard)
@@ -343,12 +343,11 @@ if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
   addPrimeStructManagedDoctestSuite("primestruct.compile.run.native_backend.math_numeric"
                                     TIMEOUT 300
                                     SHARD_PREFIX "apple_math_numeric"
-                                    TOTAL_CASES 50
                                     CASES_PER_SHARD 10)
   # The one case in test_compile_run_native_backend_collections.cpp has its own
   # shard (array_slice) in PrimeStructManagedCompileRunNativeOtherSuites.cmake.
   # Cases 221 to 230 took 11 s alone (TODO-6027): shards of five there, of ten elsewhere.
-  foreach(appleCollectionsRange "1;220;10" "221;230;5" "231;508;10")
+  foreach(appleCollectionsRange "1;220;10" "221;230;5" "231;END;10")
     list(GET appleCollectionsRange 0 appleCollectionsFirst)
     list(GET appleCollectionsRange 1 appleCollectionsLast)
     list(GET appleCollectionsRange 2 appleCollectionsPerShard)
@@ -376,7 +375,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "core_03a"
                                SOURCE_FILE "*test_compile_run_vm_core_*.cpp" FIRST 57 LAST 70)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "core_03b"
-                               SOURCE_FILE "*test_compile_run_vm_core_*.cpp" FIRST 71 LAST 83)
+                               SOURCE_FILE "*test_compile_run_vm_core_*.cpp" FIRST 71)
   elseif(suite STREQUAL "primestruct.compile.run.vm.collections")
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "alias_and_basics"
                                SOURCE_FILE "*test_compile_run_vm_collections_*.cpp" FIRST 1 LAST 60)
@@ -388,7 +387,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
                                SHARD_NAME "user_shadow_and_receiver_precedence"
                                SOURCE_FILE "*test_compile_run_vm_collections_*.cpp" FIRST 255 LAST 331)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "growth_limits_and_syntax"
-                               SOURCE_FILE "*test_compile_run_vm_collections_*.cpp" FIRST 332 LAST 352)
+                               SOURCE_FILE "*test_compile_run_vm_collections_*.cpp" FIRST 332)
   elseif(suite STREQUAL "primestruct.compile.run.vm.bounds")
     # TODO-5838: one 35-case entry took 2.7 s alone and 10 s in a loaded gate (30 s timeout).
     # Cases 1 to 18 took 18 s in a loaded gate (30 s timeout) and two shards of six timed out in the TODO-5981 gate
@@ -405,37 +404,28 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
                                SOURCE_FILE "*test_compile_run_vm_bounds.cpp" FIRST 13 LAST 15)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 30 SHARD_NAME "bounds_and_safety_16_18"
                                SOURCE_FILE "*test_compile_run_vm_bounds.cpp" FIRST 16 LAST 18)
-    addPrimeStructDoctestSuite("${suite}" TIMEOUT 30 SHARD_NAME "bounds_and_safety_19_35"
-                               SOURCE_FILE "*test_compile_run_vm_bounds.cpp" FIRST 19 LAST 35)
+    addPrimeStructDoctestSuite("${suite}" TIMEOUT 30 SHARD_NAME "bounds_and_safety_19_end"
+                               SOURCE_FILE "*test_compile_run_vm_bounds.cpp" FIRST 19)
   elseif(suite STREQUAL "primestruct.compile.run.vm.cursor")
     # 14 cases, 21 s in a loaded gate and past the 60 s timeout in a heavier one: two shards.
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 60 SHARD_NAME "forward_traversal_1_3"
                                SOURCE_FILE "*test_compile_run_vm_cursor.cpp" FIRST 1 LAST 3)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 60 SHARD_NAME "forward_traversal_4_7"
                                SOURCE_FILE "*test_compile_run_vm_cursor.cpp" FIRST 4 LAST 7)
-    addPrimeStructDoctestSuite("${suite}" TIMEOUT 60 SHARD_NAME "forward_traversal_8_14"
-                               SOURCE_FILE "*test_compile_run_vm_cursor.cpp" FIRST 8 LAST 14)
+    addPrimeStructDoctestSuite("${suite}" TIMEOUT 60 SHARD_NAME "forward_traversal_8_end"
+                               SOURCE_FILE "*test_compile_run_vm_cursor.cpp" FIRST 8)
   elseif(suite STREQUAL "primestruct.compile.run.vm.reference_capability")
     # 10 cases, 41 s in a loaded gate (30 s timeout): shards of two.
-    foreach(firstCase RANGE 1 9 2)
-      math(EXPR lastCase "${firstCase} + 1")
-      addPrimeStructDoctestSuite("${suite}" TIMEOUT 30
-                                 SHARD_NAME "capability_parameterized_references_${firstCase}_${lastCase}"
-                                 SOURCE_FILE "*test_compile_run_vm_reference_capability.cpp"
-                                 FIRST ${firstCase} LAST ${lastCase})
-    endforeach()
+    addPrimeStructManagedDoctestSuite("${suite}" TIMEOUT 30
+                                      SHARD_PREFIX "capability_parameterized_references"
+                                      SOURCE_FILE "*test_compile_run_vm_reference_capability.cpp"
+                                      CASES_PER_SHARD 2)
   elseif(suite STREQUAL "primestruct.compile.run.vm.slice_capability")
     # 13 cases, 31 s in a loaded gate (30 s timeout): shards of three.
-    foreach(firstCase RANGE 1 13 3)
-      math(EXPR lastCase "${firstCase} + 2")
-      if(lastCase GREATER 13)
-        set(lastCase 13)
-      endif()
-      addPrimeStructDoctestSuite("${suite}" TIMEOUT 30
-                                 SHARD_NAME "capability_parameterized_slices_${firstCase}_${lastCase}"
-                                 SOURCE_FILE "*test_compile_run_vm_slice_capability.cpp"
-                                 FIRST ${firstCase} LAST ${lastCase})
-    endforeach()
+    addPrimeStructManagedDoctestSuite("${suite}" TIMEOUT 30
+                                      SHARD_PREFIX "capability_parameterized_slices"
+                                      SOURCE_FILE "*test_compile_run_vm_slice_capability.cpp"
+                                      CASES_PER_SHARD 3)
   elseif(suite STREQUAL "primestruct.compile.run.vm.maps")
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 60 SHARD_NAME "map_helpers_1"
                                SOURCE_FILE "*test_compile_run_vm_maps.cpp" FIRST 1 LAST 4)
@@ -444,7 +434,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 60 SHARD_NAME "map_helpers_3"
                                SOURCE_FILE "*test_compile_run_vm_maps.cpp" FIRST 10 LAST 13)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 60 SHARD_NAME "map_helpers_4"
-                               SOURCE_FILE "*test_compile_run_vm_maps.cpp" FIRST 14 LAST 18)
+                               SOURCE_FILE "*test_compile_run_vm_maps.cpp" FIRST 14)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 300 SHARD_NAME "map_wrapper"
                                SOURCE_FILE "*test_compile_run_vm_map_wrapper.cpp")
   elseif(suite STREQUAL "primestruct.compile.run.vm.math")
@@ -458,7 +448,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "ir_and_output_modes_exe_backend"
                                SOURCE_FILE "*test_compile_run_vm_outputs.cpp" FIRST 45 LAST 66)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "ir_and_output_modes_argv_arrays"
-                               SOURCE_FILE "*test_compile_run_vm_outputs.cpp" FIRST 67 LAST 88)
+                               SOURCE_FILE "*test_compile_run_vm_outputs.cpp" FIRST 67)
   elseif(suite STREQUAL "primestruct.compile.run.native_backend.core")
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 1800 SHARD_NAME "01a"
                                SOURCE_FILE "*test_compile_run_native_backend_core_*.cpp" FIRST 1 LAST 10)
@@ -493,7 +483,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 1800 SHARD_NAME "08b1"
                                SOURCE_FILE "*test_compile_run_native_backend_core_*.cpp" FIRST 148 LAST 151)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 1800 SHARD_NAME "08b2"
-                               SOURCE_FILE "*test_compile_run_native_backend_core_*.cpp" FIRST 152 LAST 154)
+                               SOURCE_FILE "*test_compile_run_native_backend_core_*.cpp" FIRST 152)
   elseif(suite STREQUAL "primestruct.compile.run.emitters.cpp")
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "lambda_and_mutator_resolution"
                                SOURCE_FILE "*test_compile_run_emitters_*.cpp" FIRST 1 LAST 45)
@@ -506,7 +496,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "numeric_math_and_control_flow_core"
                                SOURCE_FILE "*test_compile_run_emitters_*.cpp" FIRST 161 LAST 176)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "numeric_math_and_control_flow_loops"
-                               SOURCE_FILE "*test_compile_run_emitters_*.cpp" FIRST 177 LAST 192)
+                               SOURCE_FILE "*test_compile_run_emitters_*.cpp" FIRST 177)
   elseif(suite STREQUAL "primestruct.compile.run.math_conformance")
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 30 LABEL "math-conformance"
                                SHARD_NAME "harness_and_docs"
@@ -603,7 +593,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
                                SOURCE_FILE "*test_compile_run_math_conformance.cpp" FIRST 42 LAST 44)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 600 LABEL "math-conformance"
                                SHARD_NAME "policy_and_edge_cases"
-                               SOURCE_FILE "*test_compile_run_math_conformance.cpp" FIRST 45 LAST 49)
+                               SOURCE_FILE "*test_compile_run_math_conformance.cpp" FIRST 45)
   elseif(suite STREQUAL "primestruct.compile.run.native_backend.collections")
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "core_aliases_and_wrappers"
                                SOURCE_FILE "*test_compile_run_native_backend_collections_*.cpp"
@@ -630,7 +620,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
                                FIRST 297 LAST 335)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "growth_limits_and_map_access"
                                SOURCE_FILE "*test_compile_run_native_backend_collections_*.cpp"
-                               FIRST 336 LAST 380)
+                               FIRST 336)
   elseif(suite STREQUAL "primestruct.compile.run.native_backend.math_numeric")
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "math_builtins"
                                SOURCE_FILE "*test_compile_run_native_backend_math_numeric.cpp"
@@ -640,7 +630,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
                                FIRST 23 LAST 34)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "conversions_and_rejections"
                                SOURCE_FILE "*test_compile_run_native_backend_math_numeric.cpp"
-                               FIRST 35 LAST 45)
+                               FIRST 35)
   elseif(suite STREQUAL "primestruct.compile.run.imports")
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "versioned_import_resolution"
                                SOURCE_FILE "*test_compile_run_imports_versions.cpp")
@@ -651,7 +641,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
                                SOURCE_FILE "*test_compile_run_imports_operations.cpp")
   elseif(suite STREQUAL "primestruct.compile.run.text_filters")
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "flag_and_transform_basics"
-                               SOURCE_FILE "*test_compile_run_text_filters_core_lists.cpp" FIRST 1 LAST 28)
+                               SOURCE_FILE "*test_compile_run_text_filters_core_lists.cpp" FIRST 1)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "semantic_transform_rules"
                                SOURCE_FILE "*test_compile_run_text_filters_semantic_rules.cpp")
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "text_transform_rules"
@@ -661,7 +651,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
                                SOURCE_FILE "*test_compile_run_text_filters_misc.cpp" FIRST 1 LAST 18)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900
                                SHARD_NAME "misc_language_and_diagnostics_extended"
-                               SOURCE_FILE "*test_compile_run_text_filters_misc.cpp" FIRST 19 LAST 35)
+                               SOURCE_FILE "*test_compile_run_text_filters_misc.cpp" FIRST 19)
   elseif(suite STREQUAL "primestruct.compile.run.examples")
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900
                                SHARD_NAME "spinning_cube_pipeline_and_scripts"
@@ -678,7 +668,7 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 900
                                SHARD_NAME "metal_pipeline_and_borrow_checker"
                                SOURCE_FILE "*test_compile_run_examples_*.cpp"
-                               FIRST 63 LAST 68)
+                               FIRST 63)
   elseif(suite STREQUAL "primestruct.compile.run.benchmark_harness")
     # TODO-6027: one entry of 61 cases took 13 s alone; one entry per source file.
     foreach(harnessPart "" "_part2" "_part3")

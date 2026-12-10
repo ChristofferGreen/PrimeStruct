@@ -505,14 +505,19 @@ set_tests_properties(PrimeStruct_vm_threads_host
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
 # serveWorkers on the VM over a scripted net: the eager schedule, seeds 1 to 3 and task threads. Each case compiles
 # programs with primec, so the suite is three shards that a loaded gate finishes well inside the watchdog's cap.
-foreach(primestructServeShard "1;4" "5;9" "10;13")
+# The last shard has no upper bound, so adding a case needs no edit here (END).
+foreach(primestructServeShard "1;4" "5;9" "10;END")
   list(GET primestructServeShard 0 primestructServeFirst)
   list(GET primestructServeShard 1 primestructServeLast)
+  set(primestructServeLastArg "--last=${primestructServeLast}")
+  if (primestructServeLast STREQUAL "END")
+    set(primestructServeLastArg)
+  endif()
   primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_vm_byte_tests>
             "--test-suite=primestruct.runtime.vm_serve_workers"
             "--order-by=file"
             "--first=${primestructServeFirst}"
-            "--last=${primestructServeLast}")
+            ${primestructServeLastArg})
   add_test(
     NAME PrimeStruct_vm_serve_workers_${primestructServeFirst}_${primestructServeLast}
     COMMAND ${testCommand})

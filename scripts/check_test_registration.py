@@ -7,10 +7,13 @@ Two checks:
    (`--test-suite=...`, `--source-file=...`, `--test-case=...`), the
    `--first/--last` shard ranges must tile 1..N with no gaps or overlaps, where
    N is what the binary itself reports for that filter (`--count`). A wrong
-   `TOTAL_CASES`/`RANGE_LAST` in cmake/PrimeStructManaged*.cmake therefore
-   fails here. For every (binary, suite) the registered filter groups must also
+   count in tests/test_shard_counts.json or a bad tuning boundary in
+   cmake/PrimeStructManaged*.cmake therefore fails here. For every (binary, suite) the registered filter groups must also
    add up to the suite's full case count, so a `SOURCE_FILE` group that was
    never registered cannot hide cases.
+   The case counts CMake shards by come from the checked-in manifest `tests/test_shard_counts.json` (TODO-6874);
+   it must match what the binaries report, or the shards CMake cut no longer tile the group. Regenerate it with
+   `python3 scripts/generate_test_shard_counts.py --build-dir <build dir>`; no shard range is edited by hand.
    Finally the union of everything CTest runs must equal everything each doctest
    binary defines (`--list-test-cases`), so a suite or file nobody registered is
    reported by name.
@@ -37,6 +40,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_shard_manifest  # noqa: E402
 from ctest_scratch import scratch_ctest_dir  # noqa: E402
 
 # Cases that are intentionally not registered as their own CTest shard.
@@ -108,7 +112,7 @@ def find_range_problems(ranges: list[tuple[int, int]], total: int) -> list[str]:
         expected = max(expected, last + 1)
     if expected - 1 < total:
         problems.append(f"cases {expected}..{total} are not covered by any shard")
-    # A last shard that is only partly filled is just rounding of TOTAL_CASES up to
+    # A last shard that is only partly filled is just rounding of the group's case count up to
     # CASES_PER_SHARD; a shard that starts past the last case selects nothing.
     for first, last in sorted(ranges):
         if first > total:
@@ -192,6 +196,20 @@ def check_coverage(tests: list[dict], lister) -> list[str]:
         missing = [case for case in everything if case not in covered and case[2] not in INTENTIONALLY_UNREGISTERED_CASE_NAMES]
         for suite, filename, name in missing:
             findings.append(f"{Path(binary).name}: case '{name}' ({suite}) in {Path(filename).name} is not run by any CTest entry")
+    return findings
+
+
+def check_shard_manifest(root: Path, build_dir: Path) -> list[str]:
+    """The manifest CMake shards by must equal the case counts of the built binaries (TODO-6874)."""
+    try:
+        keys = test_shard_manifest.read_queries(build_dir)
+        counts = test_shard_manifest.count_keys(build_dir, keys)
+    except (FileNotFoundError, RuntimeError) as error:
+        return [f"shard manifest check could not run: {error}"]
+    manifest = test_shard_manifest.read_manifest(root / test_shard_manifest.MANIFEST_RELATIVE)
+    findings = test_shard_manifest.find_stale(manifest, counts)
+    if findings:
+        findings.append(f"regenerate it with: {test_shard_manifest.REGENERATE_HINT}")
     return findings
 
 
@@ -318,6 +336,7 @@ def main() -> int:
     prefetch(tests, cache, list_cache)
     findings = check_shards(tests, lambda binary, filters: count_cases(binary, filters, cache))
     findings += check_coverage(tests, lambda binary, args: list_cases(binary, args, list_cache))
+    findings += check_shard_manifest(root, build_dir)
     units, include_dirs = translation_units_from_compile_commands(build_dir)
     findings += check_unregistered_files(root, units, include_dirs)
 

@@ -11,31 +11,26 @@ list(APPEND PrimeStructManagedCompileRunSuites
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.native_backend.argv"
                                   TIMEOUT 300
                                   SHARD_PREFIX "argv"
-                                  TOTAL_CASES 19
                                   CASES_PER_SHARD 5)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.native_backend.control"
                                   TIMEOUT 300
                                   SHARD_PREFIX "control"
-                                  TOTAL_CASES 9
                                   CASES_PER_SHARD 4)
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.native_backend.pointers"
                                   TIMEOUT 300
                                   SHARD_PREFIX "pointers"
-                                  TOTAL_CASES 14
                                   CASES_PER_SHARD 2)
 
 
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.native_backend.collections"
                                   TIMEOUT 300
                                   SHARD_PREFIX "array_slice"
-                                  SOURCE_FILE "*test_compile_run_native_backend_collections.cpp"
-                                  TOTAL_CASES 1)
+                                  SOURCE_FILE "*test_compile_run_native_backend_collections.cpp")
 
 
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.native_backend.imports"
                                   TIMEOUT 300
                                   SHARD_PREFIX "imports"
-                                  TOTAL_CASES 24
                                   CASES_PER_SHARD 5)
 # TODO-4711: measured ~68.5s real worst case for this shard (single-case
 # shards, TOTAL_CASES 27/CASES_PER_SHARD 1; the SoaSchema storage case is three, one
@@ -44,5 +39,4 @@ addPrimeStructManagedDoctestSuite("primestruct.compile.run.native_backend.import
 addPrimeStructManagedDoctestSuite("primestruct.compile.run.reflection_codegen"
                                   TIMEOUT 300
                                   SHARD_PREFIX "reflection_codegen"
-                                  TOTAL_CASES 28
                                   CASES_PER_SHARD 1)
