@@ -612,7 +612,6 @@ void normalizeEntryPath(Options &out) {
 
 // Level used when none is given and the output is optimized by default.
 constexpr uint8_t DefaultOptimizationLevel = 2;
-
 bool applyPrimecOutputDefaults(Options &out) {
   if (!out.dumpStage.empty()) {
     return true;
