@@ -312,9 +312,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the two rules and the comparison they need; no new rule.
   - repro: `primec --emit=outline` on `[i32] step{2}` against `step{2}` in one function gives different `body` hashes; `twice<i32>(4)` against `twice(4)` likewise.
 
-- [ ] TODO-7187: The raise lint reports a free call that reads as a method call
+- [~] TODO-7187: The raise lint reports a free call that reads as a method call
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a4e8858b63d75dd31), 2026-12-10
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
   - parallel_track: dev-ide-9
