@@ -215,51 +215,21 @@ if (!ir_lowerer::resolveStructInitializerSurface(
         localsIn.emplace(stmt.name(), info);
         return true;
       }
-      const bool fileHandleStartsClosed = info.isFileHandle && !fileScopeStack.empty();
-      if (fileHandleStartsClosed) {
-        info.index = ir_lowerer::emitClosedFileHandleLocal(function.instructions, nextLocal);
-      }
-      {
-        // A `Reference` binding of a call that returns a `Reference<T>` is the address the call yields.
-        std::optional<ir_lowerer::ReferenceCallAddressScope> addressScope;
-        if (info.kind == LocalInfo::Kind::Reference &&
-            ir_lowerer::callReturnsReference(
-                init,
-                resolveDefinitionCall,
-                [&](const Expr &call) { return resolveMethodCallDefinition(call, localsIn); },
-                error)) {
-          addressScope.emplace();
-        }
-        if (!emitExpr(init, localsIn)) {
-          return false;
-        }
-      }
-      info.index = fileHandleStartsClosed ? info.index : nextLocal++;
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
-      ir_lowerer::bindOwnedArrayLocal(info,
-                                      init,
-                                      localsIn,
-                                      isTemporaryStructCopySource(init, localsIn),
-                                      resolveDefinitionCall,
-                                      function.instructions,
-                                      allocTempLocal,
-                                      setupStage);
-      // A `soa<T>` local that makes or is handed a soa of its own destroys it, freeing its column, at scope end.
-      if (initializerMakesFreshSoa(info, init)) {
-        info.dropFlagLocal = allocTempLocal();
-        ir_lowerer::emitSetI32Local(function.instructions, info.dropFlagLocal, 1);
-        setupStage.addScopeDrop({info.index, info.dropFlagLocal, info.structTypeName});
-      }
-      if (!ir_lowerer::lowerBuiltinVectorBindingTail(
-              stmt,
-              init,
-              bindingTypeExprRef,
-              info,
-              localsIn,
-              initializerMakesFreshBuiltinVector(info, init),
-              nextLocal,
-              function.instructions,
-              setupStage,
+      return ir_lowerer::lowerValueBindingInit(
+          stmt,
+          init,
+          bindingTypeExprRef,
+          info,
+          localsIn,
+          setupStage,
+          ir_lowerer::ValueBindingServices{
+              [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
+              [&](const Expr &e) { return resolveDefinitionCall(e); },
+              [&](const Expr &e, const LocalMap &m) { return resolveMethodCallDefinition(e, m); },
+              [&](const Expr &e, const LocalMap &m) { return isTemporaryStructCopySource(e, m); },
+              [&]() { return allocTempLocal(); },
+              initializerMakesFreshSoa,
+              initializerMakesFreshBuiltinVector,
               ir_lowerer::BuiltinVectorBindingServices{defMap,
                                                        resolveStructTypeName,
                                                        resolveStructSlotLayout,
@@ -272,16 +242,9 @@ if (!ir_lowerer::resolveStructInitializerSurface(
                                                        [&](const Expr &e, const LocalMap &m) {
                                                          return isPlaceInStatementVectorTemporary(
                                                              e, m);
-                                                       }},
-              error)) {
-        return false;
+                                                       }}},
+          error);
       }
-      localsIn.emplace(stmt.name(), info);
-      if (info.isFileHandle && !fileScopeStack.empty()) {
-        fileScopeStack.back().push_back(info.index);
-      }
-      return true;
-    }
     if (isSimpleCallName(stmt, "init") && stmt.args().size() == 2 &&
         stmt.args()[1].kind() == Expr::Kind::Name) {
       // The initialized storage (a container slot, for example) owns the value now.
@@ -434,40 +397,8 @@ if (!ir_lowerer::resolveStructInitializerSurface(
       return emitStatement(bareReturn, localsIn);
     }
     if (isReturnCall(stmt) && stmt.args().size() == 1) {
-      // A local whose value the return hands to the caller (returned itself, wrapped by
-      // Result.ok or a variant helper, or as an if branch's value) must not be destroyed by its
-      // scope. Anything only read (a field, an operand, a borrowed argument) or copied (a
-      // struct field initializer) stays owned here.
-      std::function<void(const Expr &)> releaseReturnedLocals = [&](const Expr &returnedExpr) {
-        if (returnedExpr.kind() == Expr::Kind::Name) {
-          ir_lowerer::emitReleaseDropFlag(
-              localsIn, returnedExpr.name(), [&](IrOpcode op, uint64_t imm) {
-                function.instructions.push_back({op, imm});
-              });
-          return;
-        }
-        if (returnedExpr.kind() != Expr::Kind::Call) {
-          return;
-        }
-        if (sumHelpers.isLegacyResultOkCall(returnedExpr) ||
-            sumHelpers.isStdlibResultVariantHelperCall(returnedExpr, "ok") ||
-            sumHelpers.isStdlibResultVariantHelperCall(returnedExpr, "error")) {
-          for (const Expr &arg : returnedExpr.args()) {
-            releaseReturnedLocals(arg);
-          }
-          return;
-        }
-        if (isIfCall(returnedExpr) && returnedExpr.args().size() == 3) {
-          releaseReturnedLocals(returnedExpr.args()[1]);
-          releaseReturnedLocals(returnedExpr.args()[2]);
-          return;
-        }
-        // An if branch's block envelope yields its last statement.
-        if (returnedExpr.args().empty() && !returnedExpr.bodyArguments().empty()) {
-          releaseReturnedLocals(returnedExpr.bodyArguments().back());
-        }
-      };
-      releaseReturnedLocals(stmt.args().front());
+      ir_lowerer::releaseReturnedLocals(
+          stmt.args().front(), localsIn, function.instructions, sumHelpers);
     }
     const std::optional<ir_lowerer::ReturnStatementInlineContext> returnInlineContext = [&]()
         -> std::optional<ir_lowerer::ReturnStatementInlineContext> {
@@ -482,10 +413,21 @@ if (!ir_lowerer::resolveStructInitializerSurface(
           &activeInlineContext->returnJumps,
       };
     }();
-    Expr rewrittenReturnStmt;
+    ir_lowerer::ReturnRewrite returnRewrite;
     const Expr *emittedReturnStmt = &stmt;
-    LocalMap rewrittenReturnLocals;
     const LocalMap *emittedReturnLocals = &localsIn;
+    const ir_lowerer::ReturnPrepServices returnPrepServices{
+        sumHelpers,
+        defMap,
+        resolveStructTypeName,
+        resolveStructSlotLayout,
+        emitStructCopySlots,
+        emitStructCopyFromPtrs,
+        [&]() { return allocTempLocal(); },
+        emitInlineDefinitionCall,
+        [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
+        [&](const Expr &e, const LocalMap &m) { return isTemporaryStructCopySource(e, m); },
+        [&](const Expr &e, const LocalMap &m) { return inferStructExprPath(e, m); }};
     // `return(holder.values)` or `return(holders[i].values)` of a builtin vector that a place owns hands the caller a
     // vector of its own: the elements are copied into a new buffer, like a `mut` binding of the same place, and the
     // place keeps its vector (docs/spec/value-lifecycle.md, Copies). `return(local)` moves the local instead.
@@ -494,74 +436,21 @@ if (!ir_lowerer::resolveStructInitializerSurface(
         (stmt.args().front().isFieldAccess ||
          ir_lowerer::isElementAccessCopySourceExpr(stmt.args().front())) &&
         !isTemporaryStructCopySource(stmt.args().front(), localsIn)) {
-      const std::string &returnDefinitionPath =
-          activeInlineContext != nullptr ? activeInlineContext->defPath : function.name;
-      const auto returnDefIt = defMap.find(returnDefinitionPath);
-      const std::string returnedElementText =
-          returnDefIt != defMap.end() && returnDefIt->second != nullptr
-              ? ir_lowerer::builtinVectorResultElementText(*returnDefIt->second,
-                                                           &setupStage.inferredVectorResults)
-              : std::string{};
-      std::string returnedElementStructPath;
-      if (!returnedElementText.empty() &&
-          ir_lowerer::resolveBuiltinVectorElementStructPath(
-              returnedElementText,
-              returnDefIt->second->namespacePrefix,
-              [&](const std::string &typeName,
-                  const std::string &namespacePrefix,
-                  std::string &pathOut) {
-                return resolveStructTypeName(typeName, namespacePrefix, pathOut);
-              },
-              returnedElementStructPath)) {
-        constexpr int32_t VectorRecordSlots = 5;
-        const int32_t sourceRecordLocal = allocTempLocal();
-        if (!emitExpr(stmt.args().front(), localsIn)) {
-          return false;
-        }
-        function.instructions.push_back(
-            {IrOpcode::StoreLocal, static_cast<uint64_t>(sourceRecordLocal)});
-        const int32_t recordBaseLocal = nextLocal;
-        nextLocal += VectorRecordSlots;
-        if (!emitStructCopySlots(recordBaseLocal, sourceRecordLocal, VectorRecordSlots)) {
-          return false;
-        }
-        const int32_t recordPtrLocal = allocTempLocal();
-        function.instructions.push_back(
-            {IrOpcode::AddressOfLocal, static_cast<uint64_t>(recordBaseLocal)});
-        function.instructions.push_back(
-            {IrOpcode::StoreLocal, static_cast<uint64_t>(recordPtrLocal)});
-        if (!ir_lowerer::emitBuiltinVectorCopyFromPtrs(
-                recordPtrLocal,
-                sourceRecordLocal,
-                returnedElementStructPath,
-                [&](const std::string &path) -> const Definition * {
-                  auto copyIt = defMap.find(path + "/Copy");
-                  return copyIt == defMap.end() ? nullptr : copyIt->second;
-                },
-                [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
-                  return resolveStructSlotLayout(path, layoutOut);
-                },
-                [&]() { return allocTempLocal(); },
-                function.instructions,
-                localsIn,
-                emitInlineDefinitionCall,
-                error)) {
-          return false;
-        }
-        rewrittenReturnLocals = localsIn;
-        LocalInfo copiedVectorInfo;
-        copiedVectorInfo.kind = LocalInfo::Kind::Vector;
-        copiedVectorInfo.index = recordPtrLocal;
-        const std::string copiedVectorName =
-            "__native_return_vector_" + std::to_string(recordPtrLocal);
-        rewrittenReturnLocals.emplace(copiedVectorName, copiedVectorInfo);
-        rewrittenReturnStmt = stmt;
-        Expr copiedVectorExpr;
-        copiedVectorExpr.setKind(Expr::Kind::Name);
-        copiedVectorExpr.setName(copiedVectorName);
-        rewrittenReturnStmt.mutableArgs().front() = std::move(copiedVectorExpr);
-        emittedReturnStmt = &rewrittenReturnStmt;
-        emittedReturnLocals = &rewrittenReturnLocals;
+      bool rewrittenVectorPlace = false;
+      if (!ir_lowerer::rewriteReturnedVectorPlace(
+              stmt,
+              localsIn,
+              activeInlineContext != nullptr ? activeInlineContext->defPath : function.name,
+              setupStage,
+              returnPrepServices,
+              returnRewrite,
+              rewrittenVectorPlace,
+              error)) {
+        return false;
+      }
+      if (rewrittenVectorPlace) {
+        emittedReturnStmt = &returnRewrite.stmt;
+        emittedReturnLocals = &returnRewrite.locals;
       }
     }
     // Stdlib Result sums are returned as sum storage pointers and never packed.
@@ -605,184 +494,38 @@ if (!ir_lowerer::resolveStructInitializerSurface(
           inferExprKind);
     };
     if (isReturnCall(stmt) && stmt.args().size() == 1) {
-      const Expr &returnValueExpr = emittedReturnStmt->args().front();
-      if (const Definition *returnSumDef = extractDeclaredSumReturnDefinition();
-          returnSumDef != nullptr &&
-          sumHelpers.isStdlibResultSumDefinition(*returnSumDef) &&
-          (sumHelpers.isLegacyResultOkCall(returnValueExpr) ||
-           sumHelpers.isStdlibResultVariantHelperCall(returnValueExpr, "ok") ||
-           sumHelpers.isStdlibResultVariantHelperCall(returnValueExpr, "error") ||
-           sumHelpers.isLegacyResultMapCall(returnValueExpr) ||
-           sumHelpers.isLegacyResultAndThenCall(returnValueExpr) || sumHelpers.isLegacyResultMap2Call(returnValueExpr))) {
-        int32_t totalSlots = 0;
-        if (!sumHelpers.loweredSumSlotCount(*returnSumDef, totalSlots)) {
-          if (!error.empty()) {
-            return false;
-          }
-          error = "native backend does not support sum payload type on " +
-                  returnSumDef->fullPath;
-          return false;
-        }
-        const int32_t baseLocal = nextLocal;
-        nextLocal += totalSlots;
-        const int32_t ptrLocal = nextLocal++;
-        sumHelpers.emitLoweredSumHeader(baseLocal, totalSlots);
-        function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-        function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
-        if (!sumHelpers.emitLoweredSumConstructionIntoLocal(baseLocal, *returnSumDef, returnValueExpr, localsIn)) {
-          return false;
-        }
-        return emitReturnSumStorage(ptrLocal, totalSlots);
-      }
-      if (returnsStdlibResultSum && returnValueIsPackedResult(returnValueExpr)) {
-        // A hand-packed Result (the stdlib error helpers, legacy producers) is decoded into sum
-        // storage so callers still read one representation.
-        const Definition *returnSumDef = extractDeclaredSumReturnDefinition();
-        int32_t totalSlots = 0;
-        if (!sumHelpers.loweredSumSlotCount(*returnSumDef, totalSlots)) {
-          if (error.empty()) {
-            error = "native backend does not support sum payload type on " + returnSumDef->fullPath;
-          }
-          return false;
-        }
-        const int32_t baseLocal = nextLocal;
-        const std::optional<bool> decoded =
-            sumHelpers.emitPackedResultIntoSum(*returnSumDef, baseLocal, [&]() {
-              nextLocal += totalSlots;
-              sumHelpers.emitLoweredSumHeader(baseLocal, totalSlots);
-              return emitExpr(returnValueExpr, localsIn);
-            });
-        if (decoded.has_value()) {
-          if (!*decoded) {
-            return false;
-          }
-          const int32_t ptrLocal = nextLocal++;
-          function.instructions.push_back(
-              {IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-          function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
-          return emitReturnSumStorage(ptrLocal, totalSlots);
-        }
-      }
-      const Expr &stableReturnValueExpr = emittedReturnStmt->args().front();
-      const bool stableReturnValueIsPackedResult =
-          stableReturnValueExpr.kind() == Expr::Kind::Name && [&]() {
-            auto localIt = emittedReturnLocals->find(stableReturnValueExpr.name());
-            return localIt != emittedReturnLocals->end() &&
-                   localIt->second.isResult &&
-                   localIt->second.structTypeName.empty();
-          }();
-      StructSlotLayout layout;
-      std::string aggregateStructPath;
-      const std::string inferredStructPath = inferStructExprPath(stableReturnValueExpr, *emittedReturnLocals);
-      if (!inferredStructPath.empty() && resolveStructSlotLayout(inferredStructPath, layout)) {
-        aggregateStructPath = inferredStructPath;
-      }
-      if (aggregateStructPath.empty() && !stableReturnValueIsPackedResult) {
-        const std::string declaredStructPath = extractDeclaredStructReturnPath();
-        if (!declaredStructPath.empty() && resolveStructSlotLayout(declaredStructPath, layout)) {
-          aggregateStructPath = declaredStructPath;
-        }
-      }
-      const bool shouldStabilizeAggregateReturn =
-          !aggregateStructPath.empty() && !declaredReturnIsPointerLikeHandle &&
-          (stableReturnValueExpr.kind() == Expr::Kind::Call ||
-           stableReturnValueExpr.kind() == Expr::Kind::Name);
-      if (realCallStructReturnLocal >= 0 && !returnInlineContext.has_value() &&
-          ir_lowerer::definitionReturnsBuiltinVector(defMap, function.name)) {
-        if (!ir_lowerer::emitRealCallVectorReturn(*emittedReturnStmt,
-                                                  *emittedReturnLocals,
-                                                  realCallStructReturnLocal,
-                                                  emitExpr,
-                                                  allocTempLocal,
-                                                  function.instructions,
-                                                  rewrittenReturnStmt,
-                                                  rewrittenReturnLocals,
-                                                  error)) {
-          return false;
-        }
-        emittedReturnStmt = &rewrittenReturnStmt;
-        emittedReturnLocals = &rewrittenReturnLocals;
-      } else if (realCallStructReturnLocal >= 0 && !returnInlineContext.has_value() &&
-                 !shouldStabilizeAggregateReturn && packedResultBlockSlots == 0) {
-        error = "a real call that returns a struct needs a struct value to return: " + function.name;
+      const Definition *returnSumDef = extractDeclaredSumReturnDefinition();
+      const ir_lowerer::SumReturnResult sumReturn =
+          ir_lowerer::tryEmitResultSumReturn(emittedReturnStmt->args().front(),
+                                             localsIn,
+                                             returnSumDef,
+                                             returnsStdlibResultSum,
+                                             returnValueIsPackedResult,
+                                             emitReturnSumStorage,
+                                             setupStage,
+                                             returnPrepServices,
+                                             error);
+      if (sumReturn == ir_lowerer::SumReturnResult::Failed) {
         return false;
       }
-      if (shouldStabilizeAggregateReturn) {
-        // A real call copies the struct straight into the caller's result block, its last parameter.
-        const bool intoCallerBlock = realCallStructReturnLocal >= 0 && !returnInlineContext.has_value();
-        int32_t baseLocal = -1;
-        int32_t ptrLocal = realCallStructReturnLocal;
-        if (!intoCallerBlock) {
-          baseLocal = nextLocal;
-          nextLocal += layout.totalSlots;
-          ptrLocal = nextLocal++;
-          function.instructions.push_back(
-              {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1))});
-          function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
-          function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-          function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
-        }
-        const int32_t srcPtrLocal = allocTempLocal();
-        if (!emitExpr(stableReturnValueExpr, *emittedReturnLocals)) {
-          return false;
-        }
-        function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
-        sumHelpers.emitKeepSumBlockInFrame(intoCallerBlock ? aggregateStructPath : std::string());
-        if (intoCallerBlock ? !emitStructCopyFromPtrs(ptrLocal, srcPtrLocal, layout.totalSlots)
-                            : !emitStructCopySlots(baseLocal, srcPtrLocal, layout.totalSlots)) {
-          return false;
-        }
-        if (stableReturnValueExpr.kind() == Expr::Kind::Name ||
-            isTemporaryStructCopySource(stableReturnValueExpr, *emittedReturnLocals)) {
-          ir_lowerer::emitDisarmTemporaryStructAfterCopy(
-              [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
-              srcPtrLocal,
-              aggregateStructPath);
-        } else {
-          // A value returned from a place (a field, an element) is the caller's own copy; the
-          // place keeps owning its value.
-          bool ranCopyHelper = false;
-          if (!ir_lowerer::emitStructCopyHelpersFromPtrs(
-                  ptrLocal,
-                  srcPtrLocal,
-                  aggregateStructPath,
-                  [&](const std::string &path) -> const Definition * {
-                    auto copyIt = defMap.find(path + "/Copy");
-                    return copyIt == defMap.end() ? nullptr : copyIt->second;
-                  },
-                  [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
-                    return resolveStructSlotLayout(path, layoutOut);
-                  },
-                  [&]() { return allocTempLocal(); },
-                  function.instructions,
-                  *emittedReturnLocals,
-                  emitInlineDefinitionCall,
-                  ranCopyHelper,
-                  error)) {
-            return false;
-          }
-        }
-        const int32_t returnedAddressLocal = ptrLocal;
-        rewrittenReturnLocals = localsIn;
-        LocalInfo returnInfo;
-        returnInfo.kind = LocalInfo::Kind::Value;
-        returnInfo.valueKind = LocalInfo::ValueKind::Int64;
-        returnInfo.structTypeName = aggregateStructPath;
-        returnInfo.index = returnedAddressLocal;
-        if (const Definition *returnSumDef =
-                sumHelpers.resolveSumDefinitionByPath(aggregateStructPath);
-            returnSumDef != nullptr && sumHelpers.isStdlibResultSumDefinition(*returnSumDef)) {
-          sumHelpers.applyStdlibResultSumInfoToLocal(*returnSumDef, returnInfo);
-        }
-        const std::string tempReturnName = "__native_return_struct_" + std::to_string(ptrLocal);
-        rewrittenReturnLocals.emplace(tempReturnName, returnInfo);
-        rewrittenReturnStmt = *emittedReturnStmt;
-        Expr stableReturnValueExpr;
-        stableReturnValueExpr.setKind(Expr::Kind::Name);
-        stableReturnValueExpr.setName(tempReturnName);
-        rewrittenReturnStmt.mutableArgs().front() = std::move(stableReturnValueExpr);
-        emittedReturnStmt = &rewrittenReturnStmt;
-        emittedReturnLocals = &rewrittenReturnLocals;
+      if (sumReturn == ir_lowerer::SumReturnResult::Emitted) {
+        return true;
+      }
+      if (!ir_lowerer::stabilizeAggregateReturn(
+              localsIn,
+              ir_lowerer::AggregateReturnInputs{function.name,
+                                                realCallStructReturnLocal,
+                                                returnInlineContext.has_value(),
+                                                declaredReturnIsPointerLikeHandle,
+                                                packedResultBlockSlots,
+                                                extractDeclaredStructReturnPath},
+              setupStage,
+              returnPrepServices,
+              returnRewrite,
+              emittedReturnStmt,
+              emittedReturnLocals,
+              error)) {
+        return false;
       }
     }
     const auto returnResult = ir_lowerer::tryEmitReturnStatement(
@@ -843,19 +586,12 @@ if (!ir_lowerer::resolveStructInitializerSurface(
     if (returnResult == ir_lowerer::ReturnStatementEmitResult::Emitted) {
       // A return from a block nested in an inlined callee jumps to the call's exit, which only
       // cleans the callee body's scope: clean the scopes in between before the jump.
-      if (activeInlineContext != nullptr &&
-          fileScopeStack.size() > activeInlineContext->bodyScopeDepth &&
-          !function.instructions.empty() && function.instructions.back().op == IrOpcode::Jump &&
-          !activeInlineContext->returnJumps.empty() &&
-          activeInlineContext->returnJumps.back() + 1 == function.instructions.size()) {
-        const IrInstruction returnJump = function.instructions.back();
-        function.instructions.pop_back();
-        for (size_t depth = fileScopeStack.size(); depth > activeInlineContext->bodyScopeDepth;
-             --depth) {
-          emitFileScopeCleanup(fileScopeStack[depth - 1]);
-        }
-        activeInlineContext->returnJumps.back() = function.instructions.size();
-        function.instructions.push_back(returnJump);
+      if (activeInlineContext != nullptr) {
+        ir_lowerer::cleanNestedScopesBeforeInlineReturn(
+            setupStage,
+            activeInlineContext->bodyScopeDepth,
+            activeInlineContext->returnJumps,
+            [&](const std::vector<int32_t> &scope) { emitFileScopeCleanup(scope); });
       }
       return true;
     }

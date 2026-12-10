@@ -21,6 +21,8 @@
 #include "primec/ir_lowerer/IrLowererInlineStructArgHelpers.h"
 #include "primec/ir_lowerer/IrLowererBindingCopyInit.h"
 #include "primec/ir_lowerer/IrLowererBindingInit.h"
+#include "primec/ir_lowerer/IrLowererBindingValueInit.h"
+#include "IrLowererReturnStatementPrep.h"
 #include "primec/ir_lowerer/IrLowererBindingVectorTail.h"
 #include "primec/ir_lowerer/IrLowererStructInitializerCallee.h"
 #include "IrLowererLowerEmitExprCollectionHelpers.h"
