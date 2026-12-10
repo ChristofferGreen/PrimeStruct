@@ -792,7 +792,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the repro compiles without the typed local and a test pins it
   - stop_rule: the Function-value rewrite for method calls in template bodies; no change to the closure layout.
 
-- [ ] TODO-7270: A `vector<String>` index fails after unrelated template instances disappear
+- [~] TODO-7270: A `vector<String>` index fails after unrelated template instances disappear
+  - claimed_by: lang-b (worktree-agent-aae650b7ed42ed023), 2026-12-10
   - owner: ai
   - status: ready
   - created_at: 2026-12-10
