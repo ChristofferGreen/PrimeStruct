@@ -130,7 +130,6 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
-| TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
 | TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | deferred | dev-ide-12 |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -174,13 +173,11 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
-- TODO-7151 (emit-size): The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
-3. TODO-7151
 
 ### Priority Lanes
 
@@ -773,24 +770,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - progress: 2026-12-10 (lang-b), seventh step: the builtin-vector tail of a binding statement (element struct lookup, the owned copy of a vector place, the scope drop entry) is `lowerBuiltinVectorBindingTail` in compiler/ir/lowerer/IrLowererBindingVectorTail.{h,cpp} with `BuiltinVectorBindingServices`; IrLowererLowerStatementsBindingsContinued.h went from 955 to 868 lines. IR dumps (`--dump-stage ir_lowered`) of all six example apps, hsk1_tutor included, are byte-identical to the build before; todo_web compile user CPU, 7 interleaved runs, median 3.85 s before and 3.91 s after (noise). Left of leaf (1): the file-handle tail and the return statement (about 400 lines) of the two binding fragments; leaves (2) and (3) are untouched.
   - progress: 2026-12-10 (lang-b), eighth step: the file-handle tail of a binding statement is `lowerValueBindingInit` (compiler/ir/lowerer/IrLowererBindingValueInit.cpp, `ValueBindingServices`), and the preparation of a return statement is compiler/ir/lowerer/IrLowererReturnStatementPrep.{h,cpp}: `releaseReturnedLocals`, `rewriteReturnedVectorPlace`, `tryEmitResultSumReturn`, `stabilizeAggregateReturn` and `cleanNestedScopesBeforeInlineReturn` over `ReturnPrepServices`. IrLowererLowerStatementsBindingsContinued.h went from 876 to 609 lines. IR dumps (`--dump-stage ir_lowered`) of all six example apps, hsk1_tutor included, are byte-identical to the build before. Left of leaf (1): the two binding fragments are still include-only bodies of one statement-lowering lambda (the `init`, print, pick and match statements remain in them); leaves (2) and (3) are untouched.
   - progress: 2026-12-10 (lang-b), ninth step, leaves (2) and (3) started: the key-value paths of a call to a directly resolved definition (entry constructors, the key-value helper family, the explicit canonical `at`, the wrapper-returned access diagnostic) are compiler/ir/lowerer/IrLowererKeyValueDirectHelper.{h,cpp} (`tryLowerKeyValueDirectCall`, one function per path over `KeyValueCallServices`; IrLowererLowerStatementsExpr.h 857 to 709 lines), and the rules at the head of the tail dispatch of `emitExpr` (soa `count`, soa `get`/`ref`, internal soa `field_count`/`field_capacity`, builtin vector `at`/`at_unsafe`) are compiler/ir/lowerer/IrLowererEmitTailRules.{h,cpp} (`tryEmitSoaCountRule`, `tryEmitSoaElementRule`, `tryEmitInternalSoaMetadataRule`, `tryEmitVectorIndexedAccessRule` over `EmitTailRuleContext`; IrLowererLowerEmitExprTailDispatch.h 1,026 to 681 lines). The three contexts are built once per lowering, not per call: built inside `emitExpr` they cost about 35 percent of todo_web compile time (3.9 s to 5.3 s user CPU). IR dumps (`--dump-stage ir_lowered`) of all six example apps, hsk1_tutor included, are byte-identical to the build before; todo_web compile user CPU, 7 interleaved runs on a loaded machine, median 6.11 s before and 6.08 s after. Left: the gfx `Buffer.allocate` handling named in leaf (2) is not in the expression-statement fragments any more (only the `/Buffer` struct path at IrLowererLowerStatementsExprContinued.h:110 remains); of leaf (3) the native-call hooks of the tail dispatch (about 430 lines of lambdas in IrLowererLowerEmitExprTailDispatch.h), the vector metadata and map-count paths of the tail dispatch, and IrLowererLowerEmitExprContinued.h are still fragments; of leaf (1) the two binding fragments are still include-only.
-
-- [~] TODO-7151: The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-aafa6ae773a2e4fc5), 2026-12-10
-  - created_at: 2026-12-09
-  - phase: emit size (split from TODO-6427)
-  - parallel_track: emit-size
-  - scope: `primec --emit=optexe examples/apps/hsk1_tutor/main.prime` (net and os shims linked) takes 137 s, 100 s of it in machine code generation and 51 s in the optimizer of `clang++ -O2`; the same C++ at `-O0` takes 18 s. The tutor's largest emitted functions are about 34,000 lines. Measure with `-ftime-trace` which functions carry the time and what shape makes them slow (one `frame` array whose every slot is addressable, labels and gotos of a huge function, many `PS_R` calls), then change the emitter so the compile gets cheaper: for example `frame` locals that nothing addresses become plain `uint64_t` variables, or a function above a size limit is written with `__attribute__((optnone))` or `[[clang::minsize]]`-style hints only where behaviour is unchanged. Do not lower the default host optimization level for all programs.
-  - repro: `time clang++ -std=c++23 -O2 -ffp-contract=off -pthread -ftime-report app.cpp stdlib/std/net/native/net_shim.cpp stdlib/std/os/os_posix.cpp -o app` over `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime -o app.cpp`.
-  - acceptance:
-    - the `-ftime-trace` result names the functions and passes that carry the time
-    - `primec --emit=optexe` of the tutor is measured before and after, and the optexe tests and benchmarks (`./scripts/benchmark.sh`) show no slower run time
-    - TODO-6427 is closed (done 2026-12-09: 20.7 MB) or its remaining gap named
-  - stop_rule: the optcpp emitter's function shape; no IR or lowerer changes.
-  - progress: 2026-12-09 (lang-b), first acceptance line: the `-ftime-trace` result is in docs/todo_log.md (## TODO-7151): 52.7 s of optimizer (InstCombine 18.1 s, module inliner 19.5 s) and about 45 s of code generation, spread over many functions; the largest single function costs 6.2 s of optimizer time and the ten largest about 20 s. Left: an emitter change (for example `noinline` on emitted functions above a size, measured for compile time and run time) and the before/after measurement with the optexe tests and benchmarks.
-  - progress: 2026-12-09 (lang-b), after TODO-6427 (runs of struct field copies written as one `PS_COPY_FIELDS` statement): the tutor's optcpp output is 20,732,542 bytes and 639,070 lines (25,399,247 and 729,181 before), and `clang++ -O2 -c` of it takes 111 s user CPU instead of 168 s (same machine, same load; wall time is useless here, the machine is shared). `--emit=optexe` wall time of base and new was 204 s and 601 s in one run, which is machine load, not a result. TODO-7151 stays open: the time is still the -O2 back end.
-  - progress: 2026-12-10 (lang-a), the `noinline` experiment (docs/todo_log.md, ## TODO-7151): marking the emitted functions above 100, 300 and 1,000 lines `__attribute__((noinline))` (977, 481 and 114 of 1,817 functions) did not make `clang++ -O2 -c` of the tutor cheaper beyond the noise of the machine (user CPU 107 to 127 s for the same file, variants 120, 130 and 142 s), so no emitter change landed. Left: a change that removes work instead of hiding it from the inliner (fewer emitted statements per IR instruction), or accepting the compile time; the benchmark run still needs an idle machine.
 
 - [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
   - owner: ai

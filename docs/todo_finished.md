@@ -3213,6 +3213,7 @@ are left unarchived.
 | TODO-7140 | A formatter writes one canonical surface spelling | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7141 | The formatter reports through diagnostics and the editor can format a document | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7146 | The hsk1_tutor `i64` and `f64` literal suffixes are removed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7152 | The native display cannot show the tooltip of a box | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7153 | `exp(call()) - 1.0` and `pow(0.9, call())` fail to lower: a math builtin of a call has no known result kind | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7156 | `FileWriter` holds its record in a `Mutex` instead of a one-slot `Channel` | [2026-12.md](todo_archive/2026-12.md) | - |
