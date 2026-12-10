@@ -100,6 +100,19 @@ bool NameResolver::hasImportedDefinitionPath(const std::string &path) const {
   if (canonicalPath.rfind("/File/", 0) == 0 || canonicalPath.rfind("/FileError/", 0) == 0) {
     canonicalPath.insert(0, "/std/file");
   }
+  // The import spellings the loop below compares against are the same for every call.
+  static const std::string vectorCompatibilityPrefix = canonicalVectorCompatibilityPrefixOrFallback();
+  static const std::string vectorModuleRoot = collection_paths::moduleRoot(collection_paths::kVectorFolder);
+  static const std::string vectorModuleWildcard =
+      collection_paths::modulePrefix(collection_paths::kVectorFolder) + "*";
+  static const std::string keyValueHelperRoot = canonicalKeyValueHelperRootPathLocal();
+  std::optional<bool> vectorCompatibilityPathCache;
+  const auto vectorCompatibilityPath = [&]() {
+    if (!vectorCompatibilityPathCache.has_value()) {
+      vectorCompatibilityPathCache = isCanonicalVectorCompatibilityPath(canonicalPath);
+    }
+    return *vectorCompatibilityPathCache;
+  };
   auto isImportedBy = [&](const std::vector<std::string> &importPaths) {
     for (const auto &importPath : importPaths) {
       if (importPath == canonicalPath) {
@@ -108,66 +121,82 @@ bool NameResolver::hasImportedDefinitionPath(const std::string &path) const {
       if (const auto *metadata = findStdlibSurfaceMetadataBySpelling(importPath);
           metadata != nullptr &&
           metadata->shape != StdlibSurfaceShape::ConstructorFamily &&
-          canonicalPath.rfind(std::string(metadata->canonicalPath) + "/", 0) == 0) {
+          canonicalPath.size() > metadata->canonicalPath.size() &&
+          canonicalPath.compare(0, metadata->canonicalPath.size(), metadata->canonicalPath) == 0 &&
+          canonicalPath[metadata->canonicalPath.size()] == '/') {
         return true;
       }
-      if (importPath == canonicalVectorCompatibilityPrefixOrFallback() &&
-          isCanonicalVectorCompatibilityPath(canonicalPath)) {
+      if ((importPath == vectorCompatibilityPrefix || importPath == vectorModuleRoot ||
+           importPath == vectorModuleWildcard) &&
+          vectorCompatibilityPath()) {
         return true;
       }
-      if ((importPath == collection_paths::moduleRoot(collection_paths::kVectorFolder) ||
-           importPath ==
-               collection_paths::modulePrefix(collection_paths::kVectorFolder) + "*") &&
-          isCanonicalVectorCompatibilityPath(canonicalPath)) {
-        return true;
-      }
-      if (importPath == canonicalKeyValueHelperRootPathLocal() &&
-          canonicalPath.rfind(importPath + "/", 0) == 0) {
+      if (importPath == keyValueHelperRoot && canonicalPath.size() > importPath.size() &&
+          canonicalPath.compare(0, importPath.size(), importPath) == 0 &&
+          canonicalPath[importPath.size()] == '/') {
         return true;
       }
       if (importPath.size() >= 2 && importPath.compare(importPath.size() - 2, 2, "/*") == 0) {
-        const std::string prefix = importPath.substr(0, importPath.size() - 2);
-        if (canonicalPath == prefix || canonicalPath.rfind(prefix + "/", 0) == 0) {
+        const size_t prefixSize = importPath.size() - 2;
+        if (canonicalPath.size() >= prefixSize &&
+            canonicalPath.compare(0, prefixSize, importPath, 0, prefixSize) == 0 &&
+            (canonicalPath.size() == prefixSize || canonicalPath[prefixSize] == '/')) {
           return true;
         }
       }
     }
     return false;
   };
-  const auto &importPaths =
-      state_.program.sourceImports.empty() ? state_.program.imports : state_.program.sourceImports;
-  if (isImportedBy(importPaths)) {
+  // Each answer is a function of the canonical path and the import lists, which do not change while a program is
+  // validated, so a path scans the imports once.
+  const std::vector<std::string> *const sourceImportList = &state_.program.sourceImports;
+  const std::vector<std::string> *const importList = &state_.program.imports;
+  if (importedPathCacheSourceImports_ != sourceImportList || importedPathCacheImports_ != importList ||
+      importedPathCacheSourceImportCount_ != sourceImportList->size() ||
+      importedPathCacheImportCount_ != importList->size()) {
+    importedPathCache_.clear();
+    importedPathCacheSourceImports_ = sourceImportList;
+    importedPathCacheImports_ = importList;
+    importedPathCacheSourceImportCount_ = sourceImportList->size();
+    importedPathCacheImportCount_ = importList->size();
+  }
+  const bool inStdDefinition = state_.currentValidationState.context.definitionPath.rfind("/std/", 0) == 0;
+  const bool consultsStdImports = !sourceImportList->empty() && inStdDefinition;
+  const auto cached = importedPathCache_.find(canonicalPath);
+  if (cached != importedPathCache_.end()) {
+    const ImportedPathAnswer &answer = cached->second;
+    if (answer.byMainImports) {
+      return true;
+    }
+    if (!consultsStdImports) {
+      return false;
+    }
+    if (answer.byProgramImports.has_value()) {
+      return *answer.byProgramImports;
+    }
+    const bool imported = isImportedBy(state_.program.imports);
+    importedPathCache_[canonicalPath].byProgramImports = imported;
+    return imported;
+  }
+  const auto &importPaths = sourceImportList->empty() ? *importList : *sourceImportList;
+  ImportedPathAnswer answer;
+  answer.byMainImports = isImportedBy(importPaths);
+  if (answer.byMainImports) {
+    importedPathCache_.emplace(canonicalPath, answer);
     return true;
   }
-  if (!state_.program.sourceImports.empty() &&
-      state_.currentValidationState.context.definitionPath.rfind("/std/", 0) == 0 &&
-      isImportedBy(state_.program.imports)) {
-    return true;
+  bool result = false;
+  if (consultsStdImports) {
+    answer.byProgramImports = isImportedBy(state_.program.imports);
+    result = *answer.byProgramImports;
   }
-  return false;
+  importedPathCache_.emplace(canonicalPath, answer);
+  return result;
 }
 
 bool NameResolver::hasDefinitionPath(const std::string &path) const {
-  std::string canonicalPath = path;
-  const size_t suffix = canonicalPath.find("__");
-  if (suffix != std::string::npos) {
-    canonicalPath.erase(suffix);
-  }
-  const std::string templatedPrefix = canonicalPath + "<";
-  for (const auto &[resolvedPath, definition] : state_.defMap) {
-    (void)definition;
-    if (matchesResolvedPath(resolvedPath, canonicalPath) ||
-        resolvedPath.rfind(templatedPrefix, 0) == 0) {
-      return true;
-    }
-  }
-  for (const auto &definition : state_.program.definitions) {
-    if (matchesResolvedPath(definition.fullPath, canonicalPath) ||
-        definition.fullPath.rfind(templatedPrefix, 0) == 0) {
-      return true;
-    }
-  }
-  return false;
+  // Every key of the definition map is the path of a declared definition.
+  return hasDeclaredDefinitionPath(path);
 }
 
 bool NameResolver::typeHasCollectionCategoryTrait(const std::string &typeName,
@@ -558,7 +587,7 @@ std::string NameResolver::keyValueNamespacedMethodCompatibilityPath(
   if (removedPath.empty()) {
     return "";
   }
-  if (hasExplicitDefinitionFamilyPath(state_.program, state_.defMap, removedPath)) {
+  if (declaredDefinitionPathFamilyExists(removedPath)) {
     return "";
   }
   if (!resolveAnyKeyValueTarget(candidate.args().front())) {

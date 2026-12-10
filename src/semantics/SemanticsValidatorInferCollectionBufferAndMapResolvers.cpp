@@ -254,9 +254,10 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       if (state_.defMap.find(rootedAlias) != state_.defMap.end()) {
         return true;
       }
+      const std::string rootedAliasOverloadPrefix = rootedAlias + "__";
       for (const auto &[path, defPtr] : state_.defMap) {
         (void)defPtr;
-        if (path.rfind(rootedAlias + "__", 0) == 0) {
+        if (path.rfind(rootedAliasOverloadPrefix, 0) == 0) {
           return true;
         }
       }
@@ -333,17 +334,19 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
           mapConstructorMetadata != nullptr &&
           hasVisibleDefinitionPathForCurrentImports(
               std::string(mapConstructorMetadata->canonicalPath));
-      const bool allowRootKeyValueConstructorAlias =
-          hasVisibleCanonicalKeyValueConstructor && !hasRootKeyValueDefinitionFamily();
+      // Only a call spelled with the root alias asks, and the answer scans every definition.
+      const auto allowRootKeyValueConstructorAlias = [&]() {
+        return hasVisibleCanonicalKeyValueConstructor && !hasRootKeyValueDefinitionFamily();
+      };
       const std::string resolvedTarget = resolveCalleePath(target);
       if (isDirectMapConstructorPath(resolvedTarget) && target.templateArgs().size() == 2 &&
-          (!isRootMapConstructorAliasPath(resolvedTarget) || allowRootKeyValueConstructorAlias)) {
+          (!isRootMapConstructorAliasPath(resolvedTarget) || allowRootKeyValueConstructorAlias())) {
         keyTypeOut = target.templateArgs()[0];
         valueTypeOut = target.templateArgs()[1];
         return true;
       }
       if (isDirectMapConstructorPath(resolvedTarget) &&
-          (!isRootMapConstructorAliasPath(resolvedTarget) || allowRootKeyValueConstructorAlias)) {
+          (!isRootMapConstructorAliasPath(resolvedTarget) || allowRootKeyValueConstructorAlias())) {
         std::vector<std::string> args;
         const std::string collectionAlias = mapCollectionAliasToken();
         if (!collectionAlias.empty() &&
@@ -358,7 +361,7 @@ void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       const std::string collectionAlias = mapCollectionAliasToken();
       if (getBuiltinCollectionName(target, builtinCollectionName) && !collectionAlias.empty() &&
           builtinCollectionName == collectionAlias && target.templateArgs().size() == 2 &&
-          (!isRootMapConstructorAliasPath(resolvedTarget) || allowRootKeyValueConstructorAlias)) {
+          (!isRootMapConstructorAliasPath(resolvedTarget) || allowRootKeyValueConstructorAlias())) {
         keyTypeOut = target.templateArgs()[0];
         valueTypeOut = target.templateArgs()[1];
         return true;

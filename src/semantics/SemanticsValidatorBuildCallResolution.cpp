@@ -133,6 +133,16 @@ std::string NameResolver::resolveCalleePath(const Expr &expr) const {
   };
   auto caseInsensitiveRootStructPathForName =
       [&](std::string_view name) -> std::string {
+    // The answer scans every struct name and only depends on the name and the set of structs.
+    if (caseInsensitiveRootStructCacheSize_ != state_.structNames.size()) {
+      caseInsensitiveRootStructCache_.clear();
+      caseInsensitiveRootStructCacheSize_ = state_.structNames.size();
+    }
+    const std::string nameText(name);
+    if (const auto cached = caseInsensitiveRootStructCache_.find(nameText);
+        cached != caseInsensitiveRootStructCache_.end()) {
+      return cached->second;
+    }
     std::string match;
     for (const std::string &structPath : state_.structNames) {
       if (structPath.empty() || structPath.front() != '/') {
@@ -148,10 +158,12 @@ std::string NameResolver::resolveCalleePath(const Expr &expr) const {
         continue;
       }
       if (!match.empty() && match != structPath) {
+        caseInsensitiveRootStructCache_.emplace(nameText, std::string{});
         return {};
       }
       match = structPath;
     }
+    caseInsensitiveRootStructCache_.emplace(nameText, match);
     return match;
   };
   auto normalizedPrefixPath = [&](std::string_view namespacePrefix) -> std::string {

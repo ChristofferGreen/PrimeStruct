@@ -55,7 +55,9 @@ enum class RemovedCollectionHelperFamily {
 [[maybe_unused]] bool matchesResolvedPath(std::string_view resolvedPath,
                                           std::string_view basePath) {
   return resolvedPath == basePath ||
-         resolvedPath.rfind(std::string(basePath) + "__", 0) == 0;
+         (resolvedPath.size() >= basePath.size() + 2 &&
+          resolvedPath.compare(0, basePath.size(), basePath) == 0 &&
+          resolvedPath[basePath.size()] == '_' && resolvedPath[basePath.size() + 1] == '_');
 }
 
 [[maybe_unused]] const StdlibSurfaceMetadata *vectorHelperSurfaceMetadata() {

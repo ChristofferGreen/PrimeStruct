@@ -25,11 +25,12 @@ bool TypeCheckerExprs::matchesResolvedFamilyPath([[maybe_unused]] ExprCallContex
                                                  std::string_view candidate,
                                                  std::string_view familyPath) {
 
-  const std::string templatedPrefix = std::string(familyPath) + "<";
-  const std::string specializedPrefix = std::string(familyPath) + "__t";
-  const std::string overloadPrefix = std::string(familyPath) + "__ov";
-  return candidate == familyPath || candidate.rfind(templatedPrefix, 0) == 0 ||
-         candidate.rfind(specializedPrefix, 0) == 0 || candidate.rfind(overloadPrefix, 0) == 0;
+  // `familyPath`, or `familyPath` followed by `<`, `__t` or `__ov`.
+  if (candidate.size() < familyPath.size() || candidate.compare(0, familyPath.size(), familyPath) != 0) {
+    return false;
+  }
+  const std::string_view rest = candidate.substr(familyPath.size());
+  return rest.empty() || rest.front() == '<' || rest.rfind("__t", 0) == 0 || rest.rfind("__ov", 0) == 0;
 }
 
 PhaseStatus TypeCheckerExprs::resolveCallee(ExprCallContext &cc) {

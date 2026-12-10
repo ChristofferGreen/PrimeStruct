@@ -37,6 +37,9 @@ void NameResolver::invalidateDefinitionIndexes() {
   declaredDefinitionPathIndex_.clear();
   declaredDefinitionPathIndexValid_ = false;
   definitionFamilyPathAnswerCache_.clear();
+  caseInsensitiveRootStructCache_.clear();
+  importedPathCache_.clear();
+  caseInsensitiveRootStructCacheSize_ = static_cast<size_t>(-1);
   containerErrorHelperTargetCache_.clear();
 }
 

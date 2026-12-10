@@ -28,7 +28,7 @@ bool NameResolver::isStaticHelperDefinition(const Definition &def) const {
   return false;
 }
 
-bool NameResolver::hasDeclaredDefinitionPath(const std::string &path) const {
+const std::set<std::string> &NameResolver::declaredDefinitionPathIndex() const {
   if (!declaredDefinitionPathIndexValid_) {
     declaredDefinitionPathIndex_.clear();
     for (const auto &def : state_.program.definitions) {
@@ -36,20 +36,28 @@ bool NameResolver::hasDeclaredDefinitionPath(const std::string &path) const {
     }
     declaredDefinitionPathIndexValid_ = true;
   }
+  return declaredDefinitionPathIndex_;
+}
+
+bool NameResolver::declaredDefinitionPathFamilyExists(const std::string &path) const {
+  const std::set<std::string> &index = declaredDefinitionPathIndex();
+  // The paths starting with `path` sort contiguously from lower_bound(path): the path itself, then the `<` and `__`
+  // continuations among them. Other continuations ('/' children, longer names) sort in between, so each
+  // continuation is looked up on its own.
+  const auto startsWith = [&](const std::string &prefix) {
+    const auto it = index.lower_bound(prefix);
+    return it != index.end() && it->compare(0, prefix.size(), prefix) == 0;
+  };
+  return index.count(path) > 0 || startsWith(path + "<") || startsWith(path + "__");
+}
+
+bool NameResolver::hasDeclaredDefinitionPath(const std::string &path) const {
   std::string canonicalPath = path;
   const size_t generatedSuffix = canonicalPath.find("__");
   if (generatedSuffix != std::string::npos) {
     canonicalPath.erase(generatedSuffix);
   }
-  // The paths starting with `canonicalPath` sort contiguously from lower_bound(canonicalPath): the path itself, then
-  // the `<` and `__` continuations among them. Other continuations ('/' children, longer names) sort in between,
-  // so each continuation is looked up on its own.
-  const auto startsWith = [&](const std::string &prefix) {
-    const auto it = declaredDefinitionPathIndex_.lower_bound(prefix);
-    return it != declaredDefinitionPathIndex_.end() && it->compare(0, prefix.size(), prefix) == 0;
-  };
-  return declaredDefinitionPathIndex_.count(canonicalPath) > 0 || startsWith(canonicalPath + "<") ||
-         startsWith(canonicalPath + "__");
+  return declaredDefinitionPathFamilyExists(canonicalPath);
 }
 
 bool NameResolver::resolveExplicitOrCanonicalCollectionMethodTarget(

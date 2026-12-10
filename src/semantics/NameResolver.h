@@ -135,6 +135,9 @@ public:
   definitionsMatchingPathOrSpecialization(const std::string &path) const;
   bool hasDefinitionPath(const std::string &path) const;
   bool hasImportedDefinitionPath(const std::string &path) const;
+  // Whether a definition is declared at `path` or at one of its `<` or `__` continuations (no canonicalization).
+  bool declaredDefinitionPathFamilyExists(const std::string &path) const;
+  const std::set<std::string> &declaredDefinitionPathIndex() const;
   bool hasDeclaredDefinitionPath(const std::string &path) const;
   bool hasDefinitionFamilyPath(std::string_view path) const;
   const std::set<std::string> &definitionFamilyPathIndex() const;
@@ -788,6 +791,17 @@ private:
   mutable std::set<std::string> declaredDefinitionPathIndex_;
   mutable bool declaredDefinitionPathIndexValid_ = false;
   mutable std::unordered_map<std::string, bool> definitionFamilyPathAnswerCache_;
+  struct ImportedPathAnswer {
+    bool byMainImports = false;
+    std::optional<bool> byProgramImports;
+  };
+  mutable std::unordered_map<std::string, ImportedPathAnswer> importedPathCache_;
+  mutable const std::vector<std::string> *importedPathCacheSourceImports_ = nullptr;
+  mutable const std::vector<std::string> *importedPathCacheImports_ = nullptr;
+  mutable size_t importedPathCacheSourceImportCount_ = 0;
+  mutable size_t importedPathCacheImportCount_ = 0;
+  mutable std::unordered_map<std::string, std::string> caseInsensitiveRootStructCache_;
+  mutable size_t caseInsensitiveRootStructCacheSize_ = static_cast<size_t>(-1);
   mutable std::unordered_map<std::string, std::string> containerErrorHelperTargetCache_;
   std::unordered_set<std::string> overloadFamilyBasePaths_;
   std::unordered_map<std::string, std::string> uniqueSpecializationPathByBase_;

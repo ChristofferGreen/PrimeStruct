@@ -431,6 +431,7 @@ private:
   TypeResolutionGraph graph_;
   std::unordered_set<std::string> definedPaths_;
   std::unordered_set<std::string> callableDefinitionPaths_;
+  mutable std::unordered_map<std::string, std::string> uniqueMethodTargetByName_;
   std::unordered_set<std::string> publicDefinitions_;
   std::unordered_map<std::string, std::string> importAliases_;
   std::unordered_map<std::string, uint32_t> definitionReturnNodeIds_;
@@ -645,8 +646,14 @@ private:
       return importIt->second;
     }
     if (expr.isMethodCall && !expr.isFieldAccess) {
+      // The callable definition paths are fixed once the builder is made, so each method name scans them once.
+      if (const auto cached = uniqueMethodTargetByName_.find(expr.name());
+          cached != uniqueMethodTargetByName_.end()) {
+        return cached->second;
+      }
       const std::string suffix = "/" + expr.name();
       std::string uniqueMethodTarget;
+      bool ambiguous = false;
       for (const auto &def : program_.definitions) {
         if (callableDefinitionPaths_.count(def.fullPath) == 0 ||
             def.fullPath.size() < suffix.size() ||
@@ -656,14 +663,16 @@ private:
           continue;
         }
         if (!uniqueMethodTarget.empty()) {
-          return {};
+          ambiguous = true;
+          break;
         }
         uniqueMethodTarget = def.fullPath;
       }
-      if (!uniqueMethodTarget.empty()) {
-        return uniqueMethodTarget;
+      if (ambiguous) {
+        uniqueMethodTarget.clear();
       }
-      return {};
+      uniqueMethodTargetByName_.emplace(expr.name(), uniqueMethodTarget);
+      return uniqueMethodTarget;
     }
     return "/" + expr.name();
   }

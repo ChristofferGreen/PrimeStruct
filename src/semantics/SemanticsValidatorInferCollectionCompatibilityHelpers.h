@@ -67,26 +67,6 @@ inline std::string explicitCallPathForCandidate(const Expr &candidate) {
   return namespacePrefix + "/" + candidate.name();
 }
 
-inline bool hasExplicitDefinitionFamilyPath(
-    const Program &program,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    std::string_view path) {
-  const std::string pathText(path);
-  if (defMap.find(pathText) != defMap.end()) {
-    return true;
-  }
-  const std::string templatedPrefix = pathText + "<";
-  const std::string specializedPrefix = pathText + "__";
-  for (const Definition &definition : program.definitions) {
-    if (definition.fullPath == pathText ||
-        definition.fullPath.rfind(templatedPrefix, 0) == 0 ||
-        definition.fullPath.rfind(specializedPrefix, 0) == 0) {
-      return true;
-    }
-  }
-  return false;
-}
-
 inline std::string canonicalKeyValueHelperRootPathLocal() {
   const StdlibSurfaceMetadata *metadata = keyValueHelperSurfaceMetadataLocal();
   return metadata == nullptr ? std::string{} : std::string(metadata->canonicalPath);

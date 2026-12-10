@@ -93,6 +93,8 @@ struct SemanticPublicationBuilderState {
   const SemanticProductBuildConfig *buildConfig = nullptr;
   SemanticProgram semanticProgram;
   std::unordered_map<std::string, std::size_t> moduleIndexByKey;
+  // The module of a scope path is a function of the path and the imports, which are fixed while facts are published.
+  std::unordered_map<std::string, std::size_t> moduleIndexByScopePath;
 
   SemanticPublicationBuilderState(const Program &programIn,
                                   const std::string &entryPathIn,
@@ -115,14 +117,20 @@ struct SemanticPublicationBuilderState {
   }
 
   SemanticProgramModuleResolvedArtifacts &ensureModuleResolvedArtifacts(std::string_view scopePath) {
+    const std::string scopeKey(scopePath);
+    if (const auto cached = moduleIndexByScopePath.find(scopeKey); cached != moduleIndexByScopePath.end()) {
+      return semanticProgram.moduleResolvedArtifacts[cached->second];
+    }
     const std::string moduleKey = semanticSourceUnitModuleKeyForPath(
         scopePath, semanticProgram.sourceImports, semanticProgram.imports);
     const auto it = moduleIndexByKey.find(moduleKey);
     if (it != moduleIndexByKey.end()) {
+      moduleIndexByScopePath.emplace(scopeKey, it->second);
       return semanticProgram.moduleResolvedArtifacts[it->second];
     }
     const std::size_t moduleIndex = semanticProgram.moduleResolvedArtifacts.size();
     moduleIndexByKey.emplace(moduleKey, moduleIndex);
+    moduleIndexByScopePath.emplace(scopeKey, moduleIndex);
     semanticProgram.moduleResolvedArtifacts.push_back(SemanticProgramModuleResolvedArtifacts{});
     auto &module = semanticProgram.moduleResolvedArtifacts.back();
     module.identity.moduleKey = moduleKey;

@@ -83,7 +83,7 @@ std::string NameResolver::directKeyValueHelperCompatibilityPath(
   if (removedPath.empty()) {
     return "";
   }
-  if (hasExplicitDefinitionFamilyPath(state_.program, state_.defMap, removedPath) ||
+  if (declaredDefinitionPathFamilyExists(removedPath) ||
       candidate.args().empty()) {
     return "";
   }
@@ -212,7 +212,7 @@ std::string NameResolver::methodRemovedCollectionCompatibilityPath(
   if (family == RemovedCollectionHelperFamily::Map) {
     const std::string removedPath = removedCollectionMethodPath(family, helperName, preserveArrayPath);
     if (removedPath.empty() ||
-        hasExplicitDefinitionFamilyPath(state_.program, state_.defMap, removedPath)) {
+        declaredDefinitionPathFamilyExists(removedPath)) {
       return "";
     }
     std::string keyType;

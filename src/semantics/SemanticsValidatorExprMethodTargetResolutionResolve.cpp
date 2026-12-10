@@ -1,3 +1,4 @@
+#include <optional>
 #include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
@@ -349,9 +350,11 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
     return resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
         directCandidate, params, locals, resolveSoaVectorTargetFn, directElemTypeOut);
   };
+  // Classifying the receiver tries every collection resolver, so only a rooted vector helper spelling asks for it.
+  const bool explicitRootedVectorHelperPath = startsWithRootedVectorMethodPrefix(explicitVectorHelperPath);
   const std::string explicitRemovedVectorReceiverFamily =
-      classifyExplicitVectorHelperReceiver(receiver, params, locals);
-  if (startsWithRootedVectorMethodPrefix(explicitVectorHelperPath) &&
+      explicitRootedVectorHelperPath ? classifyExplicitVectorHelperReceiver(receiver, params, locals) : std::string{};
+  if (explicitRootedVectorHelperPath &&
       (explicitRemovedVectorReceiverFamily == "string" ||
        explicitRemovedVectorReceiverFamily == "array" ||
        explicitRemovedVectorReceiverFamily == "map")) {
@@ -487,13 +490,18 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
     }
     return setPreferredKeyValueMethodTarget(receiver, normalizedMethodName);
   }
-  auto explicitVectorReceiverFamily =
-      classifyExplicitVectorHelperReceiver(receiver, params, locals);
-  const bool isExplicitVectorFamilyReceiver =
-      explicitVectorReceiverFamily == "vector" ||
-      explicitVectorReceiverFamily ==
-          legacyExperimentalVectorCompatibilityFamilyName() ||
-      isInternalSoaCollectionTypeName(explicitVectorReceiverFamily);
+  std::optional<bool> explicitVectorFamilyReceiverCache;
+  const auto isExplicitVectorFamilyReceiver = [&]() {
+    if (!explicitVectorFamilyReceiverCache.has_value()) {
+      const std::string explicitVectorReceiverFamily =
+          classifyExplicitVectorHelperReceiver(receiver, params, locals);
+      explicitVectorFamilyReceiverCache =
+          explicitVectorReceiverFamily == "vector" ||
+          explicitVectorReceiverFamily == legacyExperimentalVectorCompatibilityFamilyName() ||
+          isInternalSoaCollectionTypeName(explicitVectorReceiverFamily);
+    }
+    return *explicitVectorFamilyReceiverCache;
+  };
   const std::string_view explicitRootedVectorHelperName =
       startsWithRootedVectorMethodPrefix(explicitVectorHelperPath)
           ? stripRootedVectorMethodPrefix(explicitVectorHelperPath)
@@ -501,7 +509,7 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
   const bool isExplicitRootedVectorMethod =
       !explicitRootedVectorHelperName.empty() &&
       classifierRemovedVectorCompatibilityHelper(explicitRootedVectorHelperName);
-  if (isExplicitRootedVectorMethod && isExplicitVectorFamilyReceiver) {
+  if (isExplicitRootedVectorMethod && isExplicitVectorFamilyReceiver()) {
     if (hasReceiverCompatibleExplicitVectorHelperPath(
             explicitVectorHelperPath, receiver, params, locals)) {
       resolvedOut = explicitVectorHelperPath;
@@ -514,7 +522,7 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
   // receiver.isMethodCall here means "was this call written with dot-call
   // syntax" (see Ast.h), not "does this resolve to a method" - it does not
   // rule out a bare-call-syntax vector-compatibility-helper call below.
-  if (receiver.isMethodCall && !explicitVectorHelperPath.empty() && !isExplicitVectorFamilyReceiver &&
+  if (receiver.isMethodCall && !explicitVectorHelperPath.empty() && !isExplicitVectorFamilyReceiver() &&
       isVectorCompatibilityHelperName(normalizedMethodName)) {
     if (hasDeclaredDefinitionPath(explicitVectorHelperPath) ||
         hasImportedDefinitionPath(explicitVectorHelperPath)) {
