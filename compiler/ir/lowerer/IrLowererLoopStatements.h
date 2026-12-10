@@ -1,0 +1,69 @@
+#pragma once
+
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "IrLowererCallHelpers.h"
+#include "IrLowererLowerReturnEmitStage.h"
+#include "IrLowererSharedTypes.h"
+#include "primec/ast/Ast.h"
+#include "primec/ir/Ir.h"
+
+namespace primec::ir_lowerer {
+
+// What the lowering of `loop`, `while`, `for` and `repeat` statements needs from the statement lowerer: the
+// expression emitters, the file-scope stack for the cleanup of each iteration, and the binding queries for the
+// binding a `for` condition may declare. Built once per lowering; `emitStatement` is a reference because the
+// statement lowerer assigns it after the services exist.
+struct LoopStatementServices {
+  IrFunction &function;
+  std::string &error;
+  std::function<bool(const Expr &, const LocalMap &)> emitExpr;
+  std::function<bool(const Expr &, const LocalMap &)> emitScopedValueExpr;
+  std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> inferExprKind;
+  std::function<int32_t()> allocTempLocal;
+  std::function<void()> emitLoopCountNegative;
+  std::function<void()> pushFileScope;
+  std::function<void()> popFileScope;
+  LowerReturnEmitFileScopeCleanupFn emitFileScopeCleanup;
+  const std::vector<std::vector<int32_t>> &fileScopeStack;
+  const LowerReturnEmitStatementFn &emitStatement;
+  int32_t &nextLocal;
+  const CallResolutionAdapters &callResolutionAdapters;
+  LowerReturnEmitInlineContext *const &activeInlineContext;
+  std::function<bool(const Expr &)> isBindingMutable;
+  std::function<LocalInfo::Kind(const Expr &)> bindingKind;
+  std::function<bool(const Expr &)> hasExplicitBindingTypeTransform;
+  std::function<LocalInfo::ValueKind(const Expr &, LocalInfo::Kind)> bindingValueKind;
+  std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
+  std::function<void(const Expr &, LocalInfo &)> applyStructArrayInfo;
+  std::function<void(const Expr &, LocalInfo &)> applyStructValueInfo;
+};
+
+// Each rule returns no value when the statement is not the loop it handles, true when it emitted the loop and false
+// when emitting failed (`error` set).
+
+// `loop(count) { body }`: runs the body `count` times, `count` an integer.
+std::optional<bool> tryEmitLoopStatement(const Expr &stmt,
+                                         const LocalMap &localsIn,
+                                         const LoopStatementServices &services);
+
+// `while(condition) { body }`: each iteration's body is its own scope.
+std::optional<bool> tryEmitWhileStatement(const Expr &stmt,
+                                          const LocalMap &localsIn,
+                                          const LoopStatementServices &services);
+
+// `for(init condition step) { body }`: the init (and a binding the condition declares) lives in a scope of the loop.
+std::optional<bool> tryEmitForStatement(const Expr &stmt,
+                                        const LocalMap &localsIn,
+                                        const LoopStatementServices &services);
+
+// `repeat(count) { body }`: like `loop`, and the count may be a bool.
+std::optional<bool> tryEmitRepeatStatement(const Expr &stmt,
+                                           const LocalMap &localsIn,
+                                           const LoopStatementServices &services);
+
+} // namespace primec::ir_lowerer

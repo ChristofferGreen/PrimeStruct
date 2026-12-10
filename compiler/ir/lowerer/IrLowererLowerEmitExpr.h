@@ -334,8 +334,6 @@
         return emitExpr(methodExpr, readLocals);
       }
     }
-    const auto matchesGeneratedSpecializedType =
-        &ir_lowerer::matchesGeneratedSpecializedCollectionType;
     const auto moveResult = ir_lowerer::runLowerExprEmitMovePassthroughStep(
         expr,
         localsIn,

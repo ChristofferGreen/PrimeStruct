@@ -24,7 +24,11 @@
 #include "IrLowererBindingValueInit.h"
 #include "IrLowererReturnStatementPrep.h"
 #include "IrLowererKeyValueDirectHelper.h"
+#include "IrLowererEmitTailCallDispatch.h"
 #include "IrLowererEmitTailRules.h"
+#include "IrLowererLoopStatements.h"
+#include "IrLowererTaskSpawnBinding.h"
+#include "IrLowererNativeTailArrayVectorTarget.h"
 #include "IrLowererBindingVectorTail.h"
 #include "IrLowererStructInitializerCallee.h"
 #include "IrLowererLowerEmitExprCollectionHelpers.h"
@@ -669,6 +673,28 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       [&](const Expr &e) { return resolveExprPath(e); },
       resolveStructTypeName,
       resolveStructSlotLayout};
+  ir_lowerer::NativeTailArrayVectorServices nativeTailArrayVectorServices{
+      tailDispatchHelpers,
+      semanticProgram,
+      tailDispatchSemanticIndexPtr,
+      resolveDefinitionCall,
+      resolveStructTypeName,
+      resolveStructSlotLayout,
+      resolveStructFieldSlot,
+      inferStructExprPath};
+  const ir_lowerer::TailCallServices tailCallServices{
+      emitTailRuleContext,
+      nativeTailArrayVectorServices,
+      emitInlineDefinitionCall,
+      resolveMethodCallDefinition,
+      hasEntryArgs,
+      entryArgsName,
+      isEntryArgsName,
+      resolveStringTableTarget,
+      stringTable,
+      setupStage.allowDynamicStrings,
+      emitStringIndexOutOfBounds,
+      emitMapKeyNotFound};
   const ir_lowerer::ReturnPrepServices returnPrepServices{
       sumHelpers,
       defMap,
@@ -703,6 +729,42 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     return ir_lowerer::emitPrintArgImpl(setupStage, stateOut, callResolutionAdapters, printArgExpr,
                                         printArgLocals, printBuiltin, error);
   };
+
+  const ir_lowerer::LoopStatementServices loopStatementServices{
+      setupStage.function,
+      error,
+      emitExpr,
+      [&](const Expr &e, const LocalMap &m) { return emitScopedValueExpr(e, m); },
+      inferExprKind,
+      allocTempLocal,
+      emitLoopCountNegative,
+      pushFileScope,
+      popFileScope,
+      emitFileScopeCleanup,
+      fileScopeStack,
+      emitStatement,
+      nextLocal,
+      callResolutionAdapters,
+      activeInlineContext,
+      isBindingMutable,
+      bindingKind,
+      hasExplicitBindingTypeTransform,
+      bindingValueKind,
+      inferStructExprPath,
+      applyStructArrayInfo,
+      applyStructValueInfo};
+
+  const ir_lowerer::TaskSpawnBindingServices taskSpawnBindingServices{
+      setupStage,
+      error,
+      sumHelpers,
+      resolveDefinitionCall,
+      resolveMethodCallDefinition,
+      emitExpr,
+      emitStatement,
+      allocTempLocal,
+      stateOut.isTemporaryStructCopySource,
+      resolveStructSlotLayout};
 
 #include "IrLowererLowerStatementsBindings.h"
 #include "IrLowererLowerStatementsBindingsContinued.h"

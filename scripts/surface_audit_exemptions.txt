@@ -17,10 +17,11 @@ compiler/ir/lowerer/IrLowererHelpers.cpp collection
 compiler/ir/lowerer/IrLowererInlineNativeCallDispatch.cpp collection,soa
 compiler/ir/lowerer/IrLowererInlineParamHelpers.cpp soa
 compiler/ir/lowerer/IrLowererInlineStructArgHelpers.cpp collection,soa
-compiler/ir/lowerer/IrLowererLowerEmitExprTailDispatch.h collection,soa
+compiler/ir/lowerer/IrLowererEmitTailCallDispatch.cpp collection,soa
 compiler/ir/lowerer/IrLowererLowerEmitExprTailDispatchHelpers.cpp collection,soa
 compiler/ir/lowerer/IrLowererLowerStatementsExpr.h collection,soa
 compiler/ir/lowerer/IrLowererLowerStatementsExprHelpers.cpp collection,soa
+compiler/ir/lowerer/IrLowererNativeTailArrayVectorTarget.cpp collection,soa
 compiler/ir/lowerer/IrLowererNativeTailDispatch.cpp collection,soa
 compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp collection,soa
 compiler/ir/lowerer/IrLowererSetupTypeDeclaredCollectionInference.cpp soa

@@ -540,4 +540,8 @@ if (auto collectionHelpersResult =
     collectionHelpersResult.has_value()) {
   return *collectionHelpersResult;
 }
-#include "IrLowererLowerEmitExprTailDispatch.h"
+if (const std::optional<bool> tailDispatchResult =
+        ir_lowerer::emitCallTailDispatch(expr, localsIn, tailCallServices);
+    tailDispatchResult.has_value()) {
+  return *tailDispatchResult;
+}
