@@ -59,8 +59,15 @@ primestructAddDoctestShards(PrimeStruct_string_conformance_vm PrimeStruct_cpp_ho
 primestructAddDoctestShards(PrimeStruct_string_conformance_optexe PrimeStruct_cpp_host_call_tests 43 2 600
                             "--test-suite=primestruct.backend.string_conformance"
                             "--test-case=*through optexe*")
-primestructAddDoctestShards(PrimeStruct_cpp_native_ui PrimeStruct_cpp_host_call_tests 9 1 600
-                            "--test-suite=primestruct.backend.cpp_native_ui")
+# The five editor cases build the same optexe editor program (about 25 s of host compiler time) and a process caches
+# it, so they are two entries of up to three cases that compile once each (TODO-7242..7246); one entry per case
+# compiled it five times (131 s each in a loaded gate), and one entry for all five took 49 s alone.
+primestructAddDoctestShards(PrimeStruct_cpp_native_ui PrimeStruct_cpp_host_call_tests 4 1 600
+                            "--test-suite=primestruct.backend.cpp_native_ui"
+                            "--test-case-exclude=the editor*")
+primestructAddDoctestShards(PrimeStruct_cpp_native_ui_editor PrimeStruct_cpp_host_call_tests 5 3 600
+                            "--test-suite=primestruct.backend.cpp_native_ui"
+                            "--test-case=the editor*")
 # The net_io effect and /std/net over loopback sockets (tests/unit/backend_host/test_net.cpp). Each web example's
 # loopback test builds one optexe program, which takes about 4 minutes alone for todo_web and over 15 in a gate on a
 # loaded machine, so every example case is a CTest entry of its own with a long timeout (TODO-5729) and
@@ -374,14 +381,9 @@ set_tests_properties(PrimeStruct_outline_metadata_vm
 
 # /std/inspector: the debug-session client and the description of a stopped program (tests/unit/backend_host/test_inspector.cpp).
 # The cases run a program on primevm over the recorded frames and snapshots of tests/fixtures/; no window is opened.
-primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
-          "--test-suite=primestruct.backend.inspector"
-          "--order-by=file")
-add_test(
-  NAME PrimeStruct_inspector_vm
-  COMMAND ${testCommand})
-set_tests_properties(PrimeStruct_inspector_vm
-                     PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
+# TODO-7249: eight cases of 2 to 4 s each took 19 s alone and 120 s in a loaded gate as one entry: shards of three.
+primestructAddDoctestShards(PrimeStruct_inspector_vm PrimeStruct_cpp_host_call_tests 8 3 600
+                            "--test-suite=primestruct.backend.inspector")
 
 # /std/file/listing: listDirectory over a fixture directory (tests/unit/backend_host/test_file_listing.cpp). The VM
 # cases and the optexe builds are CTest entries of their own.

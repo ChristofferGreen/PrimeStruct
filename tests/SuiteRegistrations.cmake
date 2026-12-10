@@ -406,6 +406,15 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
                                SOURCE_FILE "*test_compile_run_vm_bounds.cpp" FIRST 16 LAST 18)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 30 SHARD_NAME "bounds_and_safety_19_end"
                                SOURCE_FILE "*test_compile_run_vm_bounds.cpp" FIRST 19)
+  elseif(suite STREQUAL "primestruct.compile.run.vm.temporaries")
+    # TODO-7239: nine cases of 2.3 to 2.8 s each (a VM run and an optexe build) took 24 s alone and 154 s in a loaded
+    # gate as one entry: shards of three.
+    addPrimeStructDoctestSuite("${suite}" TIMEOUT 300 SHARD_NAME "temporaries_1_3"
+                               SOURCE_FILE "*test_compile_run_vm_temporaries.cpp" FIRST 1 LAST 3)
+    addPrimeStructDoctestSuite("${suite}" TIMEOUT 300 SHARD_NAME "temporaries_4_6"
+                               SOURCE_FILE "*test_compile_run_vm_temporaries.cpp" FIRST 4 LAST 6)
+    addPrimeStructDoctestSuite("${suite}" TIMEOUT 300 SHARD_NAME "temporaries_7_end"
+                               SOURCE_FILE "*test_compile_run_vm_temporaries.cpp" FIRST 7)
   elseif(suite STREQUAL "primestruct.compile.run.vm.cursor")
     # 14 cases, 21 s in a loaded gate and past the 60 s timeout in a heavier one: two shards.
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 60 SHARD_NAME "forward_traversal_1_3"
@@ -845,6 +854,9 @@ endforeach()
 # PrimeStructProgramMatrixSlowShardCases cases, each under the liveness watchdog like the entries above, so ctest's
 # parallelism spreads them. A program that fails to compile or runs wrong on either config fails its shard.
 set(PrimeStructProgramMatrixSlowShardCases 3)
+# Suites whose slow cases cost more than 4 s each alone take one case per shard (TODO-7240: closures_routers cases
+# 7 to 9 took 13 s alone and 151 s in a loaded gate, over half of the 300 s timeout).
+set(PrimeStructProgramMatrixSlowSingleCaseSuites closures_routers)
 foreach(suite IN LISTS PrimeStructProgramMatrixTestSuites)
   string(REPLACE "." "_" suiteId "${suite}")
   string(REPLACE "primestruct.program_matrix." "" suiteShort "${suite}")
@@ -854,10 +866,14 @@ foreach(suite IN LISTS PrimeStructProgramMatrixTestSuites)
       set(suiteCases "${CMAKE_MATCH_1}")
     endif()
   endforeach()
-  math(EXPR lastSlowShard "(${suiteCases} + ${PrimeStructProgramMatrixSlowShardCases} - 1) / ${PrimeStructProgramMatrixSlowShardCases} - 1")
+  set(slowShardCases ${PrimeStructProgramMatrixSlowShardCases})
+  if(suiteShort IN_LIST PrimeStructProgramMatrixSlowSingleCaseSuites)
+    set(slowShardCases 1)
+  endif()
+  math(EXPR lastSlowShard "(${suiteCases} + ${slowShardCases} - 1) / ${slowShardCases} - 1")
   foreach(index RANGE ${lastSlowShard})
-    math(EXPR first "${index} * ${PrimeStructProgramMatrixSlowShardCases} + 1")
-    math(EXPR last "${first} + ${PrimeStructProgramMatrixSlowShardCases} - 1")
+    math(EXPR first "${index} * ${slowShardCases} + 1")
+    math(EXPR last "${first} + ${slowShardCases} - 1")
     if(last GREATER suiteCases)
       set(last ${suiteCases})
     endif()

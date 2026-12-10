@@ -334,14 +334,13 @@ add_test(
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_editor_reload
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
-primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
-          "--test-suite=primestruct.ui.editor_acceptance"
-          "--order-by=file")
-add_test(
-  NAME PrimeStruct_native_ui_editor_acceptance
-  COMMAND ${testCommand})
-set_tests_properties(PrimeStruct_native_ui_editor_acceptance
-                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# TODO-7248: the suite holds the seven acceptance cases and the 27 highlight cases of
+# test_native_ui_editor_highlight.cpp (it has no suite of its own); one case of each builds an editor program, so the
+# 18 s the entry took alone, and 121 s in a loaded gate, are two entries of 9 s.
+primestructAddDoctestShards(PrimeStruct_native_ui_editor_acceptance PrimeStruct_native_ui_tests 7 7 300
+                            "--test-suite=primestruct.ui.editor_acceptance" "--test-case=acceptance:*")
+primestructAddDoctestShards(PrimeStruct_native_ui_editor_highlight PrimeStruct_native_ui_tests 27 27 300
+                            "--test-suite=primestruct.ui.editor_acceptance" "--test-case=highlight:*")
 if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   # Bundles an example, runs it against AppKit in snapshot mode and checks the
   # PNG of the laid-out window (needs a window-server session). The windows are invisible and never take the
