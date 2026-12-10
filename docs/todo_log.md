@@ -672,6 +672,15 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   each other. Not done: counting how many of those 34,000-line functions are called once (the inliner's cheapest
   cases) and whether `__attribute__((noinline))` on emitted functions above a line count keeps run time equal; each trial is a
   100 s compile, and the benchmark run for the acceptance needs an idle machine.
+- 2026-12-10 (lang-a): `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` is 639,070 lines and 20.7 MB (70.8 s user, 1.5 GB);
+  1,817 emitted functions `ps_fN`, 631,583 lines in them: 977 functions are above 100 lines (595,162 lines), 481 above 300
+  (502,629), 114 above 1,000 (303,951), 22 above 3,000 and 4 above 10,000 (82,558 lines; the largest, `ps_f229`, is 29,528
+  lines); 571 functions are called from at most one place. Experiment: the same file with `__attribute__((noinline))` put on
+  every definition above N lines, `clang++ -std=c++23 -O2 -ffp-contract=off -pthread -c`, user CPU on a shared machine (the
+  unmarked file twice: 126.7 s and 107.0 s, so the noise is about 15 %): N=300 129.9 s, N=100 120.4 s, N=1000 142.2 s; object
+  sizes 18.59 MB (base), 18.31, 18.22 and 18.46 MB; peak memory 3.1 to 3.8 GB (base) against 2.6 to 3.2 GB. No variant is
+  measurably faster to compile, so the inliner's time is not in the calls to the big functions; no emitter change was made and
+  the run time of the variants was not measured. The post-processing scripts were in the worktree only (`.lang-a/`, not committed).
 
 ## 2026-12-09: raise lint over examples (TODO-7131, TODO-7132)
 
