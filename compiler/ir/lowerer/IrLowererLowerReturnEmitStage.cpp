@@ -42,6 +42,7 @@
 #include "IrLowererResultCombinators.h"
 #include "IrLowererResultFileCalls.h"
 #include "IrLowererEmitExprDispatch.h"
+#include "IrLowererExprStatements.h"
 #include "IrLowererStorageAccess.h"
 #include "IrLowererPackedResultPayload.h"
 #include "IrLowererCallHeadRules.h"
@@ -119,7 +120,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   int32_t &nextLocal = setupStage.nextLocal;
   auto &instructionSourceRangesByFunction = setupStage.instructionSourceRangesByFunction;
   auto &fileScopeStack = setupStage.fileScopeStack;
-  auto &currentOnError = setupStage.currentOnError;
   auto &currentReturnResult = setupStage.currentReturnResult;
   auto &setupLocalsOrchestration = setupStage.setupLocalsOrchestration;
 
@@ -932,6 +932,31 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       inferStructExprPath,
       applyStructArrayInfo,
       applyStructValueInfo};
+
+  const ir_lowerer::ExprStatementServices exprStatementServices{
+      setupStage,
+      error,
+      sumHelpers,
+      returnedArrayHoistInput,
+      emitExpr,
+      emitStatement,
+      allocTempLocal,
+      resolveDefinitionCall,
+      emitInlineDefinitionCall,
+      pushFileScope,
+      popFileScope,
+      emitFileScopeCleanup,
+      resolveMethodCallDefinition,
+      resolveExprPath,
+      getReturnInfo,
+      isArrayCountCall,
+      isStringCountCall,
+      isVectorCapacityCall,
+      discardedTemporaryStructPath,
+      discardedTemporarySumPath,
+      resolveStructTypeName,
+      resolveStructSlotLayout,
+      emitBuiltinVectorDrop};
 
   const ir_lowerer::BindingLocalInfoServices bindingLocalInfoServices{
       callResolutionAdapters,
