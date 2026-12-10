@@ -978,9 +978,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes with no wall-time regression
   - stop_rule: test-shard registration automation only; no changes to test assertions.
 
-- [ ] TODO-6875: Firewall public vs. private headers by moving 78 internal `include/primec/ir_lowerer/` headers into `src/ir_lowerer/` and `include/primec/testing/` into `tests/support/`
+- [~] TODO-6875: Firewall public vs. private headers by moving 78 internal `include/primec/ir_lowerer/` headers into `src/ir_lowerer/` and `include/primec/testing/` into `tests/support/`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-abe34f463c604b96f), 2026-12-10
   - created_at: 2026-12-06
   - phase: Repo architecture moonshot — Phase 3 (header firewall)
   - parallel_track: repo-architecture
