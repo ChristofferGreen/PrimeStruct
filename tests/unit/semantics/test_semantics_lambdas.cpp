@@ -1213,8 +1213,7 @@ main() {
 )";
 } // namespace
 
-TEST_CASE(
-    "a lambda converts to a Function parameter of a method called on this in a generic struct") {
+TEST_CASE("a lambda converts to a Function parameter of a generic method on this") {
   const std::string source = std::string(GenericMethodFunctionHead) + R"(
     this.add([mut handler]([Reference<State>] state, [i32] kind) {
       handler(state, Ev{})
@@ -1224,8 +1223,7 @@ TEST_CASE(
   CHECK_MESSAGE(validateProgram(source, "/main", error), error);
 }
 
-TEST_CASE("a named lambda converts to a Function parameter of a method called on this in a generic "
-          "struct") {
+TEST_CASE("a named lambda converts to a Function parameter of a generic method on this") {
   const std::string source = std::string(GenericMethodFunctionHead) + R"(
     [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
       handler(state, Ev{})
@@ -1236,8 +1234,7 @@ TEST_CASE("a named lambda converts to a Function parameter of a method called on
   CHECK_MESSAGE(validateProgram(source, "/main", error), error);
 }
 
-TEST_CASE("a lambda with the wrong arity is rejected for a Function parameter of a method on this "
-          "in a generic struct") {
+TEST_CASE("a wrong-arity lambda is rejected for a Function parameter of a generic method") {
   const std::string source = std::string(GenericMethodFunctionHead) + R"(
     this.add([mut handler]([Reference<State>] state, [i32] kind, [i32] extra) {
       handler(state, Ev{})

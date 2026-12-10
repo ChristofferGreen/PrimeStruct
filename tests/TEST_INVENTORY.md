@@ -13461,9 +13461,9 @@ Total: 12554 test cases across 735 files.
 - function address markers are checked as declarations
 - a lambda that states its own effects is checked against them
 - a call through a Function needs the effects its lambda states
-- a lambda converts to a Function parameter of a method called on this in a generic struct
-- a named lambda converts to a Function parameter of a method called on this in a generic struct
-- a lambda with the wrong arity is rejected for a Function parameter of a method on this in a generic struct
+- a lambda converts to a Function parameter of a generic method on this
+- a named lambda converts to a Function parameter of a generic method on this
+- a wrong-arity lambda is rejected for a Function parameter of a generic method
 
 ### test_semantics_math_names.cpp
 
