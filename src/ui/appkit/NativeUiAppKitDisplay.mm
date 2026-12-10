@@ -99,6 +99,14 @@ NSColor *plateColor(const std::string &token) {
     return NSColor.systemRedColor;
   if (token == "unknown")
     return NSColor.systemGrayColor;
+  // The trust lens: no evidence beyond compiling, reached by a test, checked by a contract at run time. A namespace or type
+  // with no function beneath it is `unknown` (above).
+  if (token == "none")
+    return NSColor.systemRedColor;
+  if (token == "tested")
+    return NSColor.systemYellowColor;
+  if (token == "contracted")
+    return NSColor.systemGreenColor;
   // The review marks of a box (a reviewed definition, one changed since its review).
   if (token == "reviewed")
     return NSColor.systemGreenColor;

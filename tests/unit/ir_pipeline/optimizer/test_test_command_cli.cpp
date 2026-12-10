@@ -224,10 +224,15 @@ std::string coverageOf(const std::string &outline, const std::string &path) {
   if (entry == std::string::npos) {
     return {};
   }
-  const size_t end = outline.find("\n    }", entry);
+  size_t end = outline.find("\n    }", entry);
   const size_t at = outline.find("\"coverage\": ", entry);
-  return at == std::string::npos || at > end ? std::string()
-                                             : outline.substr(at + 12, end - at - 12);
+  if (at == std::string::npos || at > end) {
+    return {};
+  }
+  // The member after it, `trust`, is not part of it.
+  const size_t next = outline.find(",\n      \"trust\"", at);
+  end = next != std::string::npos && next < end ? next : end;
+  return outline.substr(at + 12, end - at - 12);
 }
 
 // The number after `key` in `text`.
@@ -269,6 +274,57 @@ TEST_CASE(
   // What the document does not list (a test) has `null`.
   CHECK(coverageOf(merged.out, "/reaches_first") == "null");
   // Byte-identical across runs.
+  const RunResult again =
+      runCommand("./primec --emit=outline --coverage '" + document + "' '" + source.string() + "'");
+  CHECK(again.out == merged.out);
+}
+
+namespace {
+// The text of the string member `key` of the entry of `path` in `outline` (`null` for a null one); empty without the entry.
+std::string memberOf(const std::string &outline, const std::string &path, const std::string &key) {
+  const size_t entry = outline.find("\"path\": \"" + path + "\"");
+  if (entry == std::string::npos) {
+    return {};
+  }
+  const size_t end = outline.find("\n    }", entry);
+  const size_t at = outline.find("\"" + key + "\": ", entry);
+  if (at == std::string::npos || at > end) {
+    return {};
+  }
+  const size_t from = at + key.size() + 4;
+  if (outline.compare(from, 4, "null") == 0) {
+    return "null";
+  }
+  return outline.substr(from + 1, outline.find('"', from + 1) - from - 1);
+}
+} // namespace
+
+TEST_CASE(
+    "--emit=outline --coverage gives each function a trust level and a namespace the lowest") {
+  const std::filesystem::path source = coverageFixtureDirectory() / "trust" / "main.prime";
+  const std::string document = writeSource("outline_trust/coverage.json", "");
+  REQUIRE(
+      runCommand("./primec --test --emit-coverage -o '" + document + "' '" + source.string() + "'")
+          .exitCode == 0);
+  const RunResult merged =
+      runCommand("./primec --emit=outline --coverage '" + document + "' '" + source.string() + "'");
+  REQUIRE(merged.exitCode == 0);
+  CHECK(matchesOutlineGolden(merged.out, "trust.outline.json"));
+  // A function with contracts is contracted whether or not a test reaches it; one a test reaches is tested; else none.
+  CHECK(memberOf(merged.out, "/app/guarded", "trust") == "contracted");
+  CHECK(memberOf(merged.out, "/app/reached", "trust") == "tested");
+  CHECK(memberOf(merged.out, "/app/bare", "trust") == "none");
+  CHECK(memberOf(merged.out, "/app/bare", "trustCause") == "null");
+  // A namespace takes the lowest level beneath it and names the function that sets it.
+  CHECK(memberOf(merged.out, "/app", "trust") == "none");
+  CHECK(memberOf(merged.out, "/app", "trustCause") == "/app/bare");
+  CHECK(memberOf(merged.out, "/safe", "trust") == "contracted");
+  // A test has no trust.
+  CHECK(memberOf(merged.out, "/reaches_one", "trust") == "null");
+  // Without a coverage document `tested` is unknown, so the outline carries no trust at all.
+  const RunResult plain = runCommand("./primec --emit=outline '" + source.string() + "'");
+  REQUIRE(plain.exitCode == 0);
+  CHECK_FALSE(has(plain.out, "\"trust\""));
   const RunResult again =
       runCommand("./primec --emit=outline --coverage '" + document + "' '" + source.string() + "'");
   CHECK(again.out == merged.out);

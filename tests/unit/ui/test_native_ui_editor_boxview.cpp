@@ -1299,7 +1299,7 @@ std::string coverageDocument(int reached) {
 
 // An outline of /app/f (src/lib.prime line 1) made with `--coverage`: `reached` of 4 instructions, reached by /t1; /app has
 // the sum.
-std::string coverageOutlineJson(int reached) {
+std::string coverageOutlineJson(int reached, bool withTrust = false) {
   const std::string coverage =
       "{\"reached\": " + std::to_string(reached) + ", \"total\": 4, \"tests\": [\"/t1\"]}";
   const std::string tail =
@@ -1310,7 +1310,7 @@ std::string coverageOutlineJson(int reached) {
          tail +
          "\"children\": [\"/app/f\"], \"descendants\": 1, \"instances\": 0, \"hash\": null, "
          "\"coverage\": " +
-         coverage +
+         coverage + (withTrust ? ", \"trust\": \"tested\", \"trustCause\": \"/app/f\"" : "") +
          "},\n"
          "{\"path\": \"/app/f\", \"kind\": \"function\", \"visibility\": \"public\", "
          "\"signature\": {\"parameters\": [], "
@@ -1319,7 +1319,7 @@ std::string coverageOutlineJson(int reached) {
          "\"line\": 1, \"column\": 1, \"endLine\": 1, \"endColumn\": 9}, " +
          tail +
          "\"children\": [], \"descendants\": 0, \"instances\": 0, \"hash\": null, \"coverage\": " +
-         coverage +
+         coverage + (withTrust ? ", \"trust\": \"tested\", \"trustCause\": null" : "") +
          "}\n"
          "]}\n";
 }
@@ -1367,6 +1367,52 @@ TEST_CASE("Run Tests runs the tests once, writes the coverage and the coverage l
             "ps_ui_process_start(\"primec\", \"--test\\n--emit-coverage\\n--import-path\\n") == 1);
   CHECK(countCalls("ps_ui_process_start(\"primec\", \"--emit=outline\\n--coverage\\n") == 1);
   CHECK(coverageFileText(root) == coverageDocument(2));
+}
+
+TEST_CASE(
+    "the trust lens runs the tests on Run Tests only and colors by the trust of the outline") {
+  const std::string root = makeProject("trust_lens");
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushProcessAnswer(succeeds(coverageDocument(2)));
+  headless::pushProcessAnswer(succeeds(coverageOutlineJson(2, true)));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  // Before any test run the lens says there is no coverage, and nothing ran for it.
+  headless::pushDisplayClick(display, "lens-trust");
+  pushIdleTurns(display, 4);
+  headless::pushCommand(CommandRunTests);
+  pushIdleTurns(display, 12);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "title \"trust\"") > 0);
+  CHECK(lineWith(nodes, "tested id=/app/f tooltip=\"/app/f: tested\"") > 0);
+  CHECK(lineWith(nodes, "tested id=/app tooltip=\"/app: tested, lowered by /app/f\"") > 0);
+  CHECK(countCalls("ps_ui_process_start(\"primec\"") == 3);
+  CHECK(countCalls("ps_ui_process_start(\"primec\", \"--emit=outline\\n--coverage\\n") == 1);
+}
+
+TEST_CASE("the trust lens before any test run says there is no coverage and starts no test run") {
+  const std::string root = makeProject("trust_idle");
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-trust");
+  pushIdleTurns(display, 6);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "no coverage") > 0);
+  CHECK(lineWith(nodes, "tooltip=\"/app/f: tested\"") < 0);
+  CHECK(countCalls("ps_ui_process_start(") == 1);
 }
 
 TEST_CASE("opening a project and choosing the coverage lens start no test run") {

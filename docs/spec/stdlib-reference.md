@@ -2305,7 +2305,7 @@ the state tokens `ok`, `large`, `duplicate` and `dead`, and the purity lens the 
 `mutates_arguments`, `mutates_global` and `touches_world`, and the change lens the class tokens `unchanged`, `reinstantiated`,
 `added`, `body_changed`, `signature_changed`, `effects_changed`, `contract_changed` and `removed`, and the level lens
 the tokens `raisable`, `low_level` and `plain`, and the coverage lens the tokens `covered`, `partial`, `uncovered` and
-`unknown`. The review notes (below) add `reviewed` and `changed` (badges), `stale` and
+`unknown`, and the trust lens the tokens `none`, `tested` and `contracted` (`unknown` for a box with no function beneath it). The review notes (below) add `reviewed` and `changed` (badges), `stale` and
 `missing` (summary texts).
 
 Lenses (docs/AiWorkflowPlan.md section 5): one lens is active at a time, and it decides what colors the boxes of the
@@ -2349,7 +2349,7 @@ tooltip is `<path>: <r> of <t> instructions reached by <tests>` (the first three
 reaches it` for none; `<path>: no coverage` for `unknown`). The report of an entered box (and of the program) has a
 `coverage <r> of <t> instructions reached` row (the sum over the functions inside), the tests that reach the entered box
 under `reached by` and the functions no test reaches under `not reached in`, each a link row. A lens name that is not
-`effects`, `structure`, `purity`, `change`, `level` or `coverage` gives a description with one `error` text (`no such lens`). The editor chooses the lens in the
+`effects`, `structure`, `purity`, `change`, `level`, `coverage` or `trust` gives a description with one `error` text (`no such lens`). `trust` needs the same outline as `coverage` (`no coverage` otherwise) and colors each box by its `trust` member: `contracted`, `tested` or `none`, `unknown` when it is `null`. The tooltip is `<path>: <level>`, with `, lowered by <function>` for a namespace or type whose level is below `contracted`, and `, reviewed` when the review notes mark it, so Reviewed shows next to the machine level (the badge and the `mark-reviewed` action come from the notes as in every lens). The report has a `trust <level>` row (`trust` for the program), a row counting the functions inside by level, and a link to the function that lowers an entered namespace. The editor chooses the lens in the
 development area (below).
 
 Review notes: `describe(outline, entered, width, lens, notes)` takes the text `review_notes` of `/std/outline_metadata` makes

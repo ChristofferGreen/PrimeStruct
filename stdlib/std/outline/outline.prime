@@ -142,6 +142,9 @@ namespace outline {
     // Whether the coverage lens is on: then every node has a `tooltip` and a definition's box is colored by the share of its
     // instructions the tests reached, as an outline made with `--coverage` records it.
     [bool mut] covering{false}
+    // Whether the trust lens is on: then every node has a `tooltip` and a definition's box is colored by its machine trust
+    // (`none`, `tested`, `contracted`), as an outline made with `--coverage` records it.
+    [bool mut] trusting{false}
     // The change lens (`changes` in changes.prime): the comparison with a base outline, read by `loadChanges`; `changeOf` is
     // the node of the comparison's entry for each definition (-1 for none). Then every node has a `tooltip` and a
     // definition's box is colored by its change class.
@@ -441,7 +444,7 @@ namespace outline {
       this.out.i64Value(convert<i64>(height))
       this.out.key("color")
       this.out.stringValue(color)
-      if(this.structure || this.purity || this.changing || this.leveling || this.covering) {
+      if(this.structure || this.purity || this.changing || this.leveling || this.covering || this.trusting) {
         this.out.key("tooltip")
         if(this.tip.empty()) {
           this.out.nullValue()
@@ -847,6 +850,99 @@ namespace outline {
       return(this.outline.count(this.childrenAt(j)) == 0i32)
     }
 
+    // ---- the trust lens ----
+
+    // Whether the outline carries the trust of its definitions: an outline made with `--coverage` has a `trust` member.
+    [return<bool> effects(none)]
+    hasTrust() {
+      return(this.nodes.count() > 0i32 && this.outline.get(this.nodes[0], "trust") >= 0i32)
+    }
+
+    // The machine trust of definition `i`: `none`, `tested` or `contracted` (the lowest of what is beneath a namespace or a
+    // type), `unknown` when nothing beneath it is a function.
+    [return<StringView> effects(none)]
+    trustAt([i32] i) {
+      [StringView] level{this.outline.text(this.outline.get(this.nodes[i], "trust"))}
+      if(level.empty()) {
+        return("unknown")
+      }
+      return(level)
+    }
+
+    // The function that sets the trust of a namespace or a type; empty for a function.
+    [return<StringView> effects(none)]
+    trustCauseAt([i32] i) {
+      return(this.outline.text(this.outline.get(this.nodes[i], "trustCause")))
+    }
+
+    // The tooltip of a box in the trust lens: the level, the function that lowers a namespace's, and the review mark.
+    [String effects(heap_alloc)]
+    trustTip([i32] i) {
+      [String mut] line{String{}}
+      appendView(line, this.pathAt(i))
+      if(this.trustAt(i).equalsText("unknown")) {
+        line.append(": no function")
+        return(line)
+      }
+      line.append(": ")
+      appendView(line, this.trustAt(i))
+      [StringView] cause{this.trustCauseAt(i)}
+      if(!cause.empty() && !this.trustAt(i).equalsText("contracted")) {
+        line.append(", lowered by ")
+        appendView(line, cause)
+      }
+      if(this.noteAt(i, "review").equalsText("reviewed")) {
+        line.append(", reviewed")
+      }
+      return(line)
+    }
+
+    // In the trust lens: the level of the entered box (of the program, when none is entered) with the function that lowers it
+    // (a link to enter it), and how many functions inside it have each level.
+    [mut effects(heap_alloc)]
+    trustRows([i32] x) {
+      if(!this.trusting) {
+        return()
+      }
+      [i32 mut] contracted{0i32}
+      [i32 mut] tested{0i32}
+      [i32 mut] bare{0i32}
+      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
+        if(this.counted(j) && this.trustCauseAt(j).empty()) {
+          if(this.trustAt(j).equalsText("contracted")) {
+            contracted = contracted + 1i32
+          }
+          if(this.trustAt(j).equalsText("tested")) {
+            tested = tested + 1i32
+          }
+          if(this.trustAt(j).equalsText("none")) {
+            bare = bare + 1i32
+          }
+        }
+      }
+      [String mut] line{String{}}
+      line.append("trust")
+      if(this.entered >= 0i32) {
+        line.append(" ")
+        appendView(line, this.trustAt(this.entered))
+      }
+      this.reportRow("", 0i32, x, "text", line.view())
+      [String mut] counts{String{}}
+      counts.appendI64(convert<i64>(contracted))
+      counts.append(" contracted, ")
+      counts.appendI64(convert<i64>(tested))
+      counts.append(" tested, ")
+      counts.appendI64(convert<i64>(bare))
+      counts.append(" none")
+      this.reportRow("", 0i32, x, "muted", counts.view())
+      if(this.entered >= 0i32) {
+        [StringView] cause{this.trustCauseAt(this.entered)}
+        if(!cause.empty() && !this.trustAt(this.entered).equalsText("contracted") && this.indexOf(cause) >= 0i32) {
+          this.reportRow(cause, 1i32, x, "link", cause)
+        }
+      }
+    }
+
     // ---- the change lens ----
 
     // Reads the comparison text (`changes`); true when it is one of version 1 without a `problem`.
@@ -959,6 +1055,10 @@ namespace outline {
     // The box of definition `i` at `x`, `y`, `width` wide, with the boxes of its children inside.
     [mut effects(heap_alloc)]
     definitionBox([i32] i, [StringView] parent, [i32] x, [i32] y, [i32] width, [i32] depth) {
+      if(this.trusting) {
+        this.tip = this.trustTip(i)
+        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.trustAt(i))
+      } else {
       if(this.covering) {
         this.tip = this.coverageTip(i)
         this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.coverageAt(i))
@@ -982,6 +1082,7 @@ namespace outline {
             this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.kindAt(i))
           }
         }
+      }
       }
       }
       }
@@ -1162,6 +1263,7 @@ namespace outline {
         }
         this.levelRows(x)
         this.coverageRows(x)
+        this.trustRows(x)
         this.effectRows(x)
         this.summaryListRows(x)
         return()
@@ -1195,6 +1297,7 @@ namespace outline {
       this.changeRows(x)
       this.levelRows(x)
       this.coverageRows(x)
+      this.trustRows(x)
       this.effectRows(x)
       this.summaryListRows(x)
       this.pathRows("calls", this.calleesAt(this.entered), x)
@@ -1676,7 +1779,9 @@ namespace outline {
   // code, duplicates, large definitions, as tall as their code; every node has a `tooltip`) or `purity` (boxes colored
   // by purity level; the tooltip names the definition that makes it, and the report of an entered box gives the level) or
   // `level` (boxes colored by the raisable and low-level constructs of an outline made with `--lint=raise`, which a plain
-  // outline lacks: the description is then one `error` text). Another name gives a description with one `error` text.
+  // outline lacks: the description is then one `error` text), `coverage` or `trust` (boxes colored by the share of
+  // instructions the tests reached, or by machine trust; both need an outline made with `--coverage`, else the description
+  // is one `error` text). Another name gives a description with one `error` text.
   [public return<String> effects(heap_alloc)]
   describe([StringView] outlineText, [StringView] entered, [i32] width, [StringView] lens) {
     return(describe(outlineText, entered, width, lens, ""))
@@ -1714,13 +1819,14 @@ namespace outline {
         describer.entered = describer.indexOf(entered)
       }
       if(!lens.equalsText("effects") && !lens.equalsText("structure") && !lens.equalsText("purity") &&
-         !lens.equalsText("change") && !lens.equalsText("level") && !lens.equalsText("coverage")) {
+         !lens.equalsText("change") && !lens.equalsText("level") && !lens.equalsText("coverage") &&
+         !lens.equalsText("trust")) {
         describer.describeProblem("no such lens")
       } else {
         if(lens.equalsText("level") && !describer.hasLevel()) {
           describer.describeProblem("no lint counts")
         } else {
-        if(lens.equalsText("coverage") && !describer.hasCoverage()) {
+        if((lens.equalsText("coverage") && !describer.hasCoverage()) || (lens.equalsText("trust") && !describer.hasTrust())) {
           describer.describeProblem("no coverage")
         } else {
         if(lens.equalsText("change") && !describer.hasChanges()) {
@@ -1744,6 +1850,9 @@ namespace outline {
           }
           if(lens.equalsText("coverage")) {
             describer.covering = true
+          }
+          if(lens.equalsText("trust")) {
+            describer.trusting = true
           }
           describer.describeAll()
         }

@@ -487,11 +487,12 @@ TEST_CASE(
 
 namespace {
 // The outline of tests/fixtures/outline/coverage/main.prime with the coverage of its tests merged in, or without it.
-std::string coverageOutline(const std::string &name, bool covered) {
+std::string
+coverageOutline(const std::string &name, bool covered, const std::string &fixture = "coverage") {
   const std::string document = scratch(name + ".coverage.json");
   const std::string out = scratch(name);
   const std::string primec = std::string(PRIMESTRUCT_PRIMEC_PATH);
-  const std::string directory = "cd '" + Fixtures + "outline/coverage' && '" + primec + "' ";
+  const std::string directory = "cd '" + Fixtures + "outline/" + fixture + "' && '" + primec + "' ";
   REQUIRE_MESSAGE(std::system((directory + "--test --emit-coverage -o '" + document +
                                "' main.prime > '" + out + ".log' 2>&1")
                                   .c_str()) == 0,
@@ -539,6 +540,52 @@ TEST_CASE("the coverage lens of an outline made without coverage says so") {
   CHECK(described[0].find("\"color\":\"error\"") != std::string::npos);
   CHECK(described[0].find("no coverage") != std::string::npos);
   CHECK(described[0].find("\"color\":\"covered\"") == std::string::npos);
+}
+
+TEST_CASE("the trust lens colors boxes by machine trust and a namespace by its lowest function") {
+  const std::string outline = coverageOutline("trust.outline.json", true, "trust");
+  const auto descriptions = describeOnVm({{outline, "", "trust"}, {outline, "/app", "trust"}});
+  checkGolden(descriptions[0], "trust_trust.display.json");
+  const std::string &whole = descriptions[0];
+  CHECK(whole.find("\"color\":\"contracted\",\"tooltip\":\"/app/guarded: contracted\"") !=
+        std::string::npos);
+  CHECK(whole.find("\"color\":\"tested\",\"tooltip\":\"/app/reached: tested\"") !=
+        std::string::npos);
+  CHECK(whole.find("\"color\":\"none\",\"tooltip\":\"/app/bare: none\"") != std::string::npos);
+  CHECK(whole.find("\"color\":\"none\",\"tooltip\":\"/app: none, lowered by /app/bare\"") !=
+        std::string::npos);
+  CHECK(whole.find("\"color\":\"contracted\",\"tooltip\":\"/safe: contracted\"") !=
+        std::string::npos);
+  // A test is no function that trust speaks of.
+  CHECK(whole.find("\"color\":\"unknown\",\"tooltip\":\"/reaches_one: no function\"") !=
+        std::string::npos);
+  CHECK(whole.find("\"text\":\"3 contracted, 1 tested, 2 none\"") != std::string::npos);
+  // The report of an entered namespace gives the level and links the function that sets it.
+  CHECK(descriptions[1].find("\"text\":\"trust none\"") != std::string::npos);
+  CHECK(descriptions[1].find("\"id\":\"/app/bare\"") != std::string::npos);
+}
+
+TEST_CASE("the trust lens shows Reviewed next to the machine level") {
+  const std::string outline = coverageOutline("trust_review.outline.json", true, "trust");
+  const std::string notes = Fixtures + "outline/trust.review_notes.json";
+  const std::string text = describeOnVm({{outline, "", "trust", notes}})[0];
+  checkGolden(text, "trust_review.display.json");
+  // Tested but unreviewed: the level without the mark, and the action that makes one.
+  CHECK(text.find("\"color\":\"tested\",\"tooltip\":\"/app/reached: tested\"") !=
+        std::string::npos);
+  CHECK(text.find("\"id\":\"mark-reviewed/app/reached\"") != std::string::npos);
+  // Contracted and reviewed: both are said, the level in the color and the mark in the tooltip and a badge.
+  CHECK(text.find("\"color\":\"contracted\",\"tooltip\":\"/app/guarded: contracted, reviewed\"") !=
+        std::string::npos);
+  CHECK(text.find("\"id\":\"mark-reviewed/app/guarded\"") == std::string::npos);
+}
+
+TEST_CASE("the trust lens of an outline made without coverage says so") {
+  const auto described =
+      describeOnVm({{coverageOutline("trust_plain.outline.json", false, "trust"), "", "trust"}});
+  CHECK(described[0].find("\"color\":\"error\"") != std::string::npos);
+  CHECK(described[0].find("no coverage") != std::string::npos);
+  CHECK(described[0].find("\"color\":\"tested\"") == std::string::npos);
 }
 
 TEST_CASE(

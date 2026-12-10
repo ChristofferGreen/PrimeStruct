@@ -687,3 +687,4 @@ No code of the plain step path changed: `VmDebugSession` already tested `hooks_.
 plain `Vm::execute` (what `--test` without coverage and every other run take) does not use the session, so the per-step
 cost of a run that does not ask is the one of TODO-6338 unchanged; no new timing was taken. A test of the cost of the
 hook itself was not measured. Limitation: an unreached definition is not lowered, so `total` is `null` for it.
+- 2026-12-10 (lang-a, TODO-7138 trust lens): hand check pending (a person, in a real window): open a PrimeStruct project, press Run > Run Tests, choose the `trust` lens: boxes are red (none), yellow (tested) or green (contracted), a namespace shows the lowest and its tooltip names the function; a reviewed box shows the badge and `, reviewed` in the tooltip.

@@ -12,6 +12,7 @@
 #include "OutlineLevel.h"
 
 #include "primec/pipeline/OutlineCoverage.h"
+#include "primec/pipeline/OutlineTrust.h"
 #include "primec/support/Json.h"
 #include "primec/support/SourceLocationMapper.h"
 
@@ -158,6 +159,11 @@ struct OutlineNode {
   // The instructions reached by the tests (OutlineCoverage.h); an entry with children also counts what is beneath it.
   // Set only when the outline was made with a coverage document, and for a definition or namespace the document knows.
   std::optional<OutlineCoverageEntry> coverage;
+  // The machine trust (OutlineTrust.h) of a function or method, or of the lowest one beneath an entry, and the function that
+  // sets it. -1 when nothing here has one (a test, a type without methods). Set only with a coverage document, which `tested`
+  // needs.
+  int trust = -1;
+  std::string trustCause;
   // True for a stdlib definition: it is listed when the program's own definitions reach it.
   bool isStdlib = false;
   // The template instances reported under this entry.
@@ -611,6 +617,9 @@ void aggregateNamespaces(std::map<std::string, OutlineNode> &nodes) {
         }
         addOutlineCoverage(*node.coverage, *childNode.coverage);
       }
+      if (node.kind != "function" && node.kind != "method") {
+        foldOutlineTrust(node.trust, node.trustCause, childNode.trust, childNode.trustCause);
+      }
       if (node.kind == "namespace") {
         node.inferredEffects.insert(childNode.inferredEffects.begin(),
                                     childNode.inferredEffects.end());
@@ -655,6 +664,17 @@ void applyCoverage(std::map<std::string, OutlineNode> &nodes, const OutlineCover
     const auto found = coverage.definitions.find(path);
     if (found != coverage.definitions.end() && node.kind != "namespace") {
       node.coverage = found->second;
+    }
+  }
+}
+
+// The trust of each function and method that is not a test; the function that sets it is itself.
+void applyTrust(std::map<std::string, OutlineNode> &nodes) {
+  for (auto &[path, node] : nodes) {
+    if ((node.kind == "function" || node.kind == "method") && !node.declaredTest) {
+      const bool tested = node.coverage.has_value() && !node.coverage->tests.empty();
+      node.trust = static_cast<int>(outlineTrustOf(!node.contracts.empty(), tested));
+      node.trustCause = path;
     }
   }
 }
@@ -709,6 +729,23 @@ void writeCoverage(JsonWriter &json, const std::optional<OutlineCoverageEntry> &
            ", \"tests\": ");
   json.stringArray(coverage->tests);
   json.raw("}");
+}
+
+// The `trust` member of a node (`none`, `tested`, `contracted`, or null for what has no function beneath it) and, for a
+// namespace or type, the function that sets its level (null for a function itself).
+void writeTrust(JsonWriter &json, const OutlineNode &node) {
+  json.raw(",\n      \"trust\": ");
+  if (node.trust < 0) {
+    json.raw("null");
+  } else {
+    json.string(outlineTrustName(static_cast<OutlineTrust>(node.trust)));
+  }
+  json.raw(",\n      \"trustCause\": ");
+  if (node.trust < 0 || node.kind == "function" || node.kind == "method") {
+    json.raw("null");
+  } else {
+    json.string(node.trustCause);
+  }
 }
 
 void writeNode(JsonWriter &json, const OutlineNode &node, bool withLevel, bool withCoverage) {
@@ -806,6 +843,7 @@ void writeNode(JsonWriter &json, const OutlineNode &node, bool withLevel, bool w
   }
   if (withCoverage) {
     writeCoverage(json, node.coverage);
+    writeTrust(json, node);
   }
   json.raw("\n    }");
 }
@@ -868,6 +906,7 @@ bool buildProgramOutline(const Program &program,
   }
   if (options.coverage != nullptr) {
     applyCoverage(nodes, *options.coverage);
+    applyTrust(nodes);
   }
   aggregateNamespaces(nodes);
 

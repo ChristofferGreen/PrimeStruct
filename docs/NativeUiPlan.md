@@ -1050,5 +1050,9 @@ file icons, and watches it (`App.watchFolder`).
   new outline while the lens is chosen). A run that fails (a failing test ends with status 1) keeps the coverage of the last
   good run, and the lens row says `tests failed, coverage of the last good run`; `running tests...` shows while one runs.
   Before the first good run the lens says `no coverage`.
+- **Trust lens.** `lens-trust` follows `lens-coverage` and reads the same outline (`primec --emit=outline --coverage`, which
+  carries `trust`): boxes are `none`, `tested` or `contracted`, a namespace the lowest of its functions with a tooltip naming
+  the function, and Reviewed shows as the badge and in the tooltip. Like the coverage lens it starts no test run and says
+  `no coverage` before the first good Run Tests.
 - **Not here.** The outline rebuild (TODO-6382), a Close Folder item, a "reveal in tree" for the active tab, and a
   drawn "changed on disk" bar: the mark is the tab's title.

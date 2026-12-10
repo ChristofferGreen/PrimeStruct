@@ -21,7 +21,9 @@
       "purityCause": null,
       "pure": false,
       "contracts": [],
-      "coverage": {"reached": 9, "total": 18, "tests": ["/reaches_both", "/reaches_first"]}
+      "coverage": {"reached": 9, "total": 18, "tests": ["/reaches_both", "/reaches_first"]},
+      "trust": "none",
+      "trustCause": "/app/never"
     },
     {
       "path": "/app/first",
@@ -42,7 +44,9 @@
       "purityCause": null,
       "pure": false,
       "contracts": [],
-      "coverage": {"reached": 2, "total": 2, "tests": ["/reaches_both", "/reaches_first"]}
+      "coverage": {"reached": 2, "total": 2, "tests": ["/reaches_both", "/reaches_first"]},
+      "trust": "tested",
+      "trustCause": null
     },
     {
       "path": "/app/never",
@@ -63,7 +67,9 @@
       "purityCause": null,
       "pure": false,
       "contracts": [],
-      "coverage": {"reached": 0, "total": 2, "tests": []}
+      "coverage": {"reached": 0, "total": 2, "tests": []},
+      "trust": "none",
+      "trustCause": null
     },
     {
       "path": "/app/second",
@@ -84,7 +90,9 @@
       "purityCause": null,
       "pure": false,
       "contracts": [],
-      "coverage": {"reached": 7, "total": 14, "tests": ["/reaches_both"]}
+      "coverage": {"reached": 7, "total": 14, "tests": ["/reaches_both"]},
+      "trust": "tested",
+      "trustCause": null
     },
     {
       "path": "/main",
@@ -105,7 +113,9 @@
       "purityCause": null,
       "pure": false,
       "contracts": [],
-      "coverage": {"reached": 0, "total": 2, "tests": []}
+      "coverage": {"reached": 0, "total": 2, "tests": []},
+      "trust": "none",
+      "trustCause": null
     },
     {
       "path": "/reaches_both",
@@ -127,7 +137,9 @@
       "pure": false,
       "contracts": [],
       "test": true,
-      "coverage": null
+      "coverage": null,
+      "trust": null,
+      "trustCause": null
     },
     {
       "path": "/reaches_first",
@@ -149,7 +161,9 @@
       "pure": false,
       "contracts": [],
       "test": true,
-      "coverage": null
+      "coverage": null,
+      "trust": null,
+      "trustCause": null
     }
   ]
 }

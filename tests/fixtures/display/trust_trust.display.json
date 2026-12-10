@@ -1,0 +1,48 @@
+{"displayVersion":1,"entered":"","width":960,"height":630,"root":
+{"type":"box","id":null,"x":0,"y":0,"width":960,"height":630,"color":"background","tooltip":null,"text":null,"children":[
+{"type":"box","id":null,"x":8,"y":8,"width":944,"height":96,"color":"header","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":16,"y":16,"width":56,"height":16,"color":"title","tooltip":null,"text":"program","children":[]},
+{"type":"text","id":null,"x":16,"y":36,"width":88,"height":16,"color":"muted","tooltip":null,"text":"entry /main","children":[]},
+{"type":"text","id":null,"x":16,"y":56,"width":40,"height":16,"color":"text","tooltip":null,"text":"trust","children":[]},
+{"type":"text","id":null,"x":16,"y":76,"width":240,"height":16,"color":"muted","tooltip":null,"text":"3 contracted, 1 tested, 2 none","children":[]}]},
+{"type":"box","id":"/app","x":8,"y":110,"width":944,"height":222,"color":"none","tooltip":"/app: none, lowered by /app/bare","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":118,"width":24,"height":16,"color":"title","tooltip":null,"text":"app","children":[]},
+{"type":"text","id":null,"x":46,"y":118,"width":72,"height":16,"color":"muted","tooltip":null,"text":"namespace","children":[]},
+{"type":"box","id":"/app/bare","x":16,"y":144,"width":928,"height":56,"color":"none","tooltip":"/app/bare: none","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":152,"width":32,"height":16,"color":"title","tooltip":null,"text":"bare","children":[]},
+{"type":"text","id":null,"x":62,"y":152,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":132,"y":152,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":24,"y":172,"width":104,"height":16,"color":"text","tooltip":null,"text":"bare() -> i32","children":[]}]},
+{"type":"box","id":"/app/guarded","x":16,"y":206,"width":928,"height":56,"color":"contracted","tooltip":"/app/guarded: contracted","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":214,"width":56,"height":16,"color":"title","tooltip":null,"text":"guarded","children":[]},
+{"type":"text","id":null,"x":86,"y":214,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":156,"y":214,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":24,"y":234,"width":216,"height":16,"color":"text","tooltip":null,"text":"guarded([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/app/reached","x":16,"y":268,"width":928,"height":56,"color":"tested","tooltip":"/app/reached: tested","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":276,"width":56,"height":16,"color":"title","tooltip":null,"text":"reached","children":[]},
+{"type":"text","id":null,"x":86,"y":276,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":156,"y":276,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":24,"y":296,"width":128,"height":16,"color":"text","tooltip":null,"text":"reached() -> i32","children":[]}]}]},
+{"type":"box","id":"/main","x":8,"y":338,"width":944,"height":56,"color":"none","tooltip":"/main: none","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":346,"width":32,"height":16,"color":"title","tooltip":null,"text":"main","children":[]},
+{"type":"text","id":null,"x":54,"y":346,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":124,"y":346,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":366,"width":104,"height":16,"color":"text","tooltip":null,"text":"main() -> i32","children":[]}]},
+{"type":"box","id":"/reaches_one","x":8,"y":400,"width":944,"height":56,"color":"unknown","tooltip":"/reaches_one: no function","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":408,"width":88,"height":16,"color":"title","tooltip":null,"text":"reaches_one","children":[]},
+{"type":"text","id":null,"x":110,"y":408,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":180,"y":408,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":428,"width":168,"height":16,"color":"text","tooltip":null,"text":"reaches_one() -> void","children":[]}]},
+{"type":"box","id":"/safe","x":8,"y":462,"width":944,"height":160,"color":"contracted","tooltip":"/safe: contracted","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":470,"width":32,"height":16,"color":"title","tooltip":null,"text":"safe","children":[]},
+{"type":"text","id":null,"x":54,"y":470,"width":72,"height":16,"color":"muted","tooltip":null,"text":"namespace","children":[]},
+{"type":"box","id":"/safe/first","x":16,"y":496,"width":928,"height":56,"color":"contracted","tooltip":"/safe/first: contracted","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":504,"width":40,"height":16,"color":"title","tooltip":null,"text":"first","children":[]},
+{"type":"text","id":null,"x":70,"y":504,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":140,"y":504,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":24,"y":524,"width":200,"height":16,"color":"text","tooltip":null,"text":"first([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/safe/second","x":16,"y":558,"width":928,"height":56,"color":"contracted","tooltip":"/safe/second: contracted","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":566,"width":48,"height":16,"color":"title","tooltip":null,"text":"second","children":[]},
+{"type":"text","id":null,"x":78,"y":566,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":148,"y":566,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":24,"y":586,"width":120,"height":16,"color":"text","tooltip":null,"text":"second() -> i32","children":[]}]}]}]}}

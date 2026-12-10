@@ -174,20 +174,21 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
-| TODO-7138 | The trust lens colors boxes up to Contracted | ready | dev-ide-11 |
-| TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
+| TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | ready | dev-ide-11 |
 
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
 - TODO-7151 (emit-size): The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines
+- TODO-7139 (dev-ide-11): The review queue lists impure, unreviewed boxes with trust None or Tested
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
 3. TODO-7151
+4. TODO-7139
 
 ### Priority Lanes
 
@@ -228,25 +229,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 ### Task Blocks
 
 
-- [~] TODO-7138: The trust lens colors boxes up to Contracted
-  - claimed_by: lang-a (worktree-agent-ac84afe127c753d76), 2026-12-10
+- [~] TODO-7139: The review queue lists impure, unreviewed boxes with trust None or Tested
   - owner: ai
   - status: ready
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 11)
-  - parallel_track: dev-ide-11
-  - scope: Section 5.3: the outline gains `trust` per definition, the machine level: `none` (it compiles), `tested` (the coverage of TODO-7136 lists at least one test) or `contracted` (has `require` or `ensure`, checked at run time), with `reviewed` as a separate flag (the stored mark of TODO-7122 matches the current hash), because Reviewed is tracked next to the machine evidence, not instead of it: a box can be both tested and unreviewed. A namespace takes the lowest level (section 3). The trust lens on the selector of TODO-7121 colors by the machine level with a Reviewed mark and a tooltip naming the definition that lowers the namespace. `property_tested` and `proved` are not produced here. UI note: agents may not open windows; every test goes through the headless or snapshot paths, and anything that can only be checked in a visible window is listed in the acceptance as "checked by a person".
-  - acceptance:
-    - outline goldens for each level and for tested-but-unreviewed; display snapshots; headless editor test
-    - the lens in a real window is checked by a person
-    - full release gate green
-  - stop_rule: the ladder up to Contracted and its lens; no property testing, no proof.
-
-- [~] TODO-7139: The review queue lists impure, unreviewed boxes with trust None or Tested
-  - claimed_by: lang-a (worktree-agent-ac84afe127c753d76), 2026-12-10
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7138
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 11)
   - parallel_track: dev-ide-11

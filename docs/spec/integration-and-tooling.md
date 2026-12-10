@@ -347,6 +347,14 @@ is an error and no outline is written. A plain `--emit=outline` writes no `cover
 development area colors by it (docs/spec/stdlib-reference.md, Outline display description); the editor makes the document
 on a `Run tests` action only, never at launch or when a project is opened.
 
+**Trust.** An outline made with `--coverage` also gives every definition `trust` and `trustCause` (docs/AiWorkflowPlan.md
+section 5.3), the machine level of the ladder: a function or method (not a `[test]`) is `contracted` when it has a `require`
+or an `ensure`, else `tested` when its `coverage` lists a test, else `none` (it compiles); `trustCause` is `null` for it. A
+namespace, struct or sum takes the lowest level of the functions beneath it (ties: the path that sorts first) and names that
+function in `trustCause`; one with no function beneath it, and a test, has `trust` `null`. Reviewed is the person's mark
+(`/std/outline_metadata`) and is not part of the level, so a box can be tested and unreviewed. A plain outline has neither
+member, because `tested` is unknown without the coverage document. `property_tested` and `proved` are not produced.
+
 A namespace entry answers for what is inside it: its `effects.inferred` is the union of the effects beneath it and its
 `descendants` the count beneath it. A namespace is an entry when it is written (`[namespace]`) or when a definition
 lies beneath it.

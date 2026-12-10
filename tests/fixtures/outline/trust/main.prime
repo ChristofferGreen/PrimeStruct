@@ -1,0 +1,40 @@
+// A program for the trust lens: a function nothing reaches, one a test reaches, one with contracts that no test reaches, and a
+// namespace whose functions all have contracts (`primec --test --emit-coverage`, then `primec --emit=outline --coverage`).
+namespace app {
+  [i32 effects(none)]
+  bare() {
+    return(9)
+  }
+
+  [i32 effects(none)]
+  reached() {
+    return(1)
+  }
+
+  [i32 require(value > 0) ensure(result > 0) effects(none)]
+  guarded([i32] value) {
+    return(value)
+  }
+}
+
+namespace safe {
+  [i32 require(value > 0) effects(none)]
+  first([i32] value) {
+    return(value)
+  }
+
+  [i32 ensure(result > 0) effects(none)]
+  second() {
+    return(2)
+  }
+}
+
+[test void effects(none)]
+reaches_one() {
+  [i32] unused{/app/reached()}
+}
+
+[i32 effects(none)]
+main() {
+  return(/app/reached())
+}

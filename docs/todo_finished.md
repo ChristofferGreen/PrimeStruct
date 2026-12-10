@@ -3204,6 +3204,7 @@ are left unarchived.
 | TODO-7135 | A test run counts instruction hits per definition | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7137 | `ensure(...)` is the postcondition form next to `require(...)` and is checked at run time | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
+| TODO-7138 | The trust lens colors boxes up to Contracted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7140 | A formatter writes one canonical surface spelling | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7141 | The formatter reports through diagnostics and the editor can format a document | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7146 | The hsk1_tutor `i64` and `f64` literal suffixes are removed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
