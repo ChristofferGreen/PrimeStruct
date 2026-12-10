@@ -3253,6 +3253,7 @@ are left unarchived.
 | TODO-7249 | `PrimeStruct_inspector_vm` takes 120 s in a loaded gate, under half of its 600 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7254 | Struct field copies in a hot optexe loop run no slower after the out-of-line copy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7259 | The startup benchmark's bytecode_medium and bytecode_large sizes are over their baseline limits | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-7264 | VM modules keep code that the program never reaches | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 
 <!-- INDEX-END -->
 

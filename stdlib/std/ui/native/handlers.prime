@@ -77,36 +77,6 @@ namespace native {
     [public Function<void, Reference<State>, Window> mut] handler
   }
 
-  // The handler of the system's request to open a file (`AppEvent.openFile`): it gets the file's path.
-  [public struct]
-  NativeFileHandler<State>() {
-    [public Function<void, Reference<State>, /std/text/String> mut] handler
-  }
-
-  // The handler of a change under a watched folder (`App.watchFolder`): it gets the watch, what happened and the path.
-  [public struct]
-  NativeFolderHandler<State>() {
-    [public Function<void, Reference<State>, FolderChange> mut] handler
-  }
-
-  // The handler of an event of a process (`App.startProcess`): it gets the `ProcessEvent`.
-  [public struct]
-  NativeProcessHandler<State>() {
-    [public Function<void, Reference<State>, ProcessEvent> mut] handler
-  }
-
-  // The handler of a text field / search field change or submit event.
-  [public struct]
-  NativeTextFieldHandler<State>() {
-    [public Function<void, Reference<State>, TextFieldEvent> mut] handler
-  }
-
-  // The handler of the user clicking the gutter of a text view.
-  [public struct]
-  NativeGutterHandler<State>() {
-    [public Function<void, Reference<State>, GutterEvent> mut] handler
-  }
-
   // The handler of a table row selection or double-click activation event.
   [public struct]
   NativeTableRowHandler<State>() {
@@ -119,10 +89,17 @@ namespace native {
     [public Function<void, Reference<State>, TableContextMenuEvent> mut] handler
   }
 
-  // The handler of a background progress event (`PS_UI_EVENT_PROGRESS`).
+  // The handler of an event that carries a payload the handler reads from the platform (a file, a folder change, a
+  // process event, a text field edit, progress, a gutter click, a selection move). Registering one wraps the app's
+  // handler in a closure that reads the payload, so the code that reads a kind of payload is compiled only for the
+  // kinds an app registers. The closure is bound to a typed `Function` local before it is passed on: inside a generic
+  // method a lambda passed straight to a `Function` parameter is rejected (TODO-7269).
+  // `kind` is the event kind of the C ABI; the closure gets it, as the output and the end of a process share one
+  // handler.
   [public struct]
-  NativeProgressHandler<State>() {
-    [public Function<void, Reference<State>, ProgressEvent> mut] handler
+  NativeEventHandler<State>() {
+    [public i32] kind{0i32}
+    [public Function<void, Reference<State>, i32> mut] handler
   }
 
   // The handler of a request to quit: true lets the app quit, false keeps it running. An `afterEvent` handler has the
@@ -169,27 +146,13 @@ namespace native {
     [public i32 mut] closeHandler{-1i32}
     [public i32 mut] textHandler{-1i32}
     [public i32 mut] firstFrameHandler{-1i32}
-    [public vector<NativeFileHandler<State>> mut] opens{vector<NativeFileHandler<State>>()}
-    // The handlers of the user choosing a file in a folder tree; the last one registered is called.
-    [public vector<NativeFileHandler<State>> mut] treeFiles{vector<NativeFileHandler<State>>()}
-    // The handlers of the user clicking a box of a display; the last one registered is called.
-    [public vector<NativeFileHandler<State>> mut] displayClicks{vector<NativeFileHandler<State>>()}
-    // The handlers of gutter clicks and of the selection of a watched text view moving; the last one registered is called.
-    [public vector<NativeGutterHandler<State>> mut] gutterClicks{vector<NativeGutterHandler<State>>()}
-    [public vector<NativeFileHandler<State>> mut] selectionMoves{vector<NativeFileHandler<State>>()}
-    // The handlers of changes under watched folders; the last one registered is called.
-    [public vector<NativeFolderHandler<State>> mut] folders{vector<NativeFolderHandler<State>>()}
-    // The handlers of the events of started processes; the last one registered is called.
-    [public vector<NativeProcessHandler<State>> mut] processes{vector<NativeProcessHandler<State>>()}
-    // The handlers of text field / search field changes and submits.
-    [public vector<NativeTextFieldHandler<State>> mut] textFieldChanges{vector<NativeTextFieldHandler<State>>()}
-    [public vector<NativeTextFieldHandler<State>> mut] textFieldSubmits{vector<NativeTextFieldHandler<State>>()}
+    // The handlers of the events with a payload (see `NativeEventHandler`); for each kind the last one registered is
+    // called.
+    [public vector<NativeEventHandler<State>> mut] events{vector<NativeEventHandler<State>>()}
     // The handlers of table selection, activation, and context menu actions.
     [public vector<NativeTableRowHandler<State>> mut] tableSelections{vector<NativeTableRowHandler<State>>()}
     [public vector<NativeTableRowHandler<State>> mut] tableActivations{vector<NativeTableRowHandler<State>>()}
     [public vector<NativeTableContextMenuHandler<State>> mut] tableContextMenus{vector<NativeTableContextMenuHandler<State>>()}
-    // The handlers of background progress events (`PS_UI_EVENT_PROGRESS`).
-    [public vector<NativeProgressHandler<State>> mut] progressEvents{vector<NativeProgressHandler<State>>()}
     // The quit and after-event handlers, and which one of each is called.
     [public vector<NativeQuitHandler<State>> mut] decisions{vector<NativeQuitHandler<State>>()}
     [public i32 mut] quitHandler{-1i32}
@@ -443,39 +406,69 @@ namespace native {
     // it gets the `FolderChange`. A later handler replaces an earlier one.
     [mut effects(heap_alloc)]
     onFolderChange([Function<void, Reference<State>, FolderChange> move] handler) {
-      this.folders.push(NativeFolderHandler<State>{[handler] handler})
+      [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
+        [FolderChange] payload{folder_change()}
+        handler(state, payload)
+      }}
+      [Function<void, Reference<State>, i32> mut] boxed{reader}
+      this.addEvent(14i32, boxed)
     }
 
     // Registers the handler of the output and the end of the processes `App.startProcess` starts; it gets the
     // `ProcessEvent`. A later handler replaces an earlier one.
     [mut effects(heap_alloc)]
     onProcessEvent([Function<void, Reference<State>, ProcessEvent> move] handler) {
-      this.processes.push(NativeProcessHandler<State>{[handler] handler})
+      [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
+        [ProcessEvent] payload{process_event(kind)}
+        handler(state, payload)
+      }}
+      [Function<void, Reference<State>, i32> mut] boxed{reader}
+      this.addEvent(16i32, boxed)
     }
 
     // Registers the handler of the user clicking the line-number gutter of a text view.
     [mut effects(heap_alloc)]
     onGutterClick([Function<void, Reference<State>, GutterEvent> move] handler) {
-      this.gutterClicks.push(NativeGutterHandler<State>{[handler] handler})
+      [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
+        [GutterEvent] payload{GutterEvent{[widget] ps_ui_event_widget(), [line] ps_ui_event_command()}}
+        handler(state, payload)
+      }}
+      [Function<void, Reference<State>, i32> mut] boxed{reader}
+      this.addEvent(27i32, boxed)
     }
 
     // Registers the handler of the selection of a text view moving (only a view that asked with `TextView.watchSelection`);
     // like `onDisplayClick` it gets a text, here the empty one.
     [mut effects(heap_alloc)]
     onSelectionChange([Function<void, Reference<State>, /std/text/String> move] handler) {
-      this.selectionMoves.push(NativeFileHandler<State>{[handler] handler})
+      [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
+        [/std/text/String] payload{ps_ui_event_text()}
+        handler(state, payload)
+      }}
+      [Function<void, Reference<State>, i32> mut] boxed{reader}
+      this.addEvent(26i32, boxed)
     }
 
     // Registers the handler of editable text field / search field text changes.
     [mut effects(heap_alloc)]
     onTextFieldChange([Function<void, Reference<State>, TextFieldEvent> move] handler) {
-      this.textFieldChanges.push(NativeTextFieldHandler<State>{[handler] handler})
+      [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
+        [TextFieldEvent] payload{TextFieldEvent{[widget] ps_ui_event_widget(), [text] ps_ui_event_text()}}
+        handler(state, payload)
+      }}
+      [Function<void, Reference<State>, i32> mut] boxed{reader}
+      this.addEvent(20i32, boxed)
     }
 
     // Registers the handler of editable text field / search field Enter submissions.
     [mut effects(heap_alloc)]
     onTextFieldSubmit([Function<void, Reference<State>, TextFieldEvent> move] handler) {
-      this.textFieldSubmits.push(NativeTextFieldHandler<State>{[handler] handler})
+      [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
+        [TextFieldEvent] payload{TextFieldEvent{[widget] ps_ui_event_widget(), [text] ps_ui_event_text()}}
+        handler(state, payload)
+      }}
+      [Function<void, Reference<State>, i32> mut] boxed{reader}
+      this.addEvent(21i32, boxed)
     }
 
     // Registers the handler of multi-column table row selection changes.
@@ -499,28 +492,60 @@ namespace native {
     // Registers the handler of background progress events (`PS_UI_EVENT_PROGRESS`).
     [mut effects(heap_alloc)]
     onProgress([Function<void, Reference<State>, ProgressEvent> move] handler) {
-      this.progressEvents.push(NativeProgressHandler<State>{[handler] handler})
+      [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
+        [ProgressEvent] payload{ProgressEvent{
+          [opId] ps_ui_event_widget(),
+          [stepIndex] ps_ui_event_command(),
+          [percent] ps_ui_event_progress_percent(),
+          [detail] ps_ui_event_text(),
+          [done] ps_ui_event_progress_done(),
+          [ok] ps_ui_event_progress_ok()}}
+        handler(state, payload)
+      }}
+      [Function<void, Reference<State>, i32> mut] boxed{reader}
+      this.addEvent(25i32, boxed)
+    }
+
+    // Adds a handler of the events of kind `kind` that carry a payload (the last one added is called).
+    [mut effects(heap_alloc)]
+    addEvent([i32] kind, [Function<void, Reference<State>, i32> move] handler) {
+      this.events.push(NativeEventHandler<State>{[kind] kind, [handler] handler})
     }
 
     // Registers the handler of the user choosing a file in a folder tree (`App.folderTree`); it gets the file's path.
     // A later handler replaces an earlier one.
     [mut effects(heap_alloc)]
     onTreeFile([Function<void, Reference<State>, /std/text/String> move] handler) {
-      this.treeFiles.push(NativeFileHandler<State>{[handler] handler})
+      [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
+        [/std/text/String] payload{ps_ui_event_text()}
+        handler(state, payload)
+      }}
+      [Function<void, Reference<State>, i32> mut] boxed{reader}
+      this.addEvent(15i32, boxed)
     }
 
     // Registers the handler of the user clicking a box of a display (`Window.developmentDisplay`); it gets the box's id.
     // A later handler replaces an earlier one.
     [mut effects(heap_alloc)]
     onDisplayClick([Function<void, Reference<State>, /std/text/String> move] handler) {
-      this.displayClicks.push(NativeFileHandler<State>{[handler] handler})
+      [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
+        [/std/text/String] payload{ps_ui_event_text()}
+        handler(state, payload)
+      }}
+      [Function<void, Reference<State>, i32> mut] boxed{reader}
+      this.addEvent(18i32, boxed)
     }
 
     // Registers the handler of the system's request to open a file (a file dropped on the app's icon, or opened
     // with it); it gets the path.
     [mut effects(heap_alloc)]
     onOpenFile([Function<void, Reference<State>, /std/text/String> move] handler) {
-      this.opens.push(NativeFileHandler<State>{[handler] handler})
+      [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
+        [/std/text/String] payload{ps_ui_event_text()}
+        handler(state, payload)
+      }}
+      [Function<void, Reference<State>, i32> mut] boxed{reader}
+      this.addEvent(6i32, boxed)
     }
 
     // Registers the handler of a request to quit (the Quit item, or the system's): `run` returns when it gives
@@ -580,6 +605,7 @@ namespace native {
         [i32 mut] windowHandler{-1i32}
         [Window mut] window{Window{}}
         [i32 mut] key{-1i32}
+        [i32 mut] payloadHandler{-1i32}
         [bool mut] quitting{false}
         if(kind == 1i32) {
           [i32] id{ps_ui_event_command()}
@@ -635,40 +661,6 @@ namespace native {
           }
           changed = widget
         }
-        if(kind == 6i32) {
-          if(this.opens.count() > 0i32) {
-            [/std/text/String] path{ps_ui_event_text()}
-            this.opens[this.opens.count() - 1i32].handler(state, path)
-          }
-        }
-        if(kind == 14i32) {
-          // A change under a watched folder (only after `App.watchFolder`).
-          if(this.folders.count() > 0i32) {
-            [FolderChange] folderEvent{folder_change()}
-            this.folders[this.folders.count() - 1i32].handler(state, folderEvent)
-          }
-        }
-        if(kind == 16i32 || kind == 17i32) {
-          // The output or the end of a process (only after `App.startProcess`).
-          if(this.processes.count() > 0i32) {
-            [ProcessEvent] processEvent{process_event(kind)}
-            this.processes[this.processes.count() - 1i32].handler(state, processEvent)
-          }
-        }
-        if(kind == 15i32) {
-          // The user chose a file in a folder tree (only for a tree made with `App.folderTree`).
-          if(this.treeFiles.count() > 0i32) {
-            [/std/text/String] chosen{ps_ui_event_text()}
-            this.treeFiles[this.treeFiles.count() - 1i32].handler(state, chosen)
-          }
-        }
-        if(kind == 18i32) {
-          // The user clicked a box of a display (only for a display made with `Window.developmentDisplay`).
-          if(this.displayClicks.count() > 0i32) {
-            [/std/text/String] boxId{ps_ui_event_text()}
-            this.displayClicks[this.displayClicks.count() - 1i32].handler(state, boxId)
-          }
-        }
         if(kind >= 7i32 && kind <= 10i32) {
           // The pointer entering (7) or leaving (8) a widget, a press (9) or release (10) on it; they come only for
           // widgets with such handlers. The last handler registered for the event of the widget is called (the
@@ -710,18 +702,6 @@ namespace native {
           window = shown
           windowHandler = this.firstFrameHandler
         }
-        if(kind == 20i32) {
-          if(this.textFieldChanges.count() > 0i32) {
-            [TextFieldEvent] tfEvent{TextFieldEvent{[widget] ps_ui_event_widget(), [text] ps_ui_event_text()}}
-            this.textFieldChanges[this.textFieldChanges.count() - 1i32].handler(state, tfEvent)
-          }
-        }
-        if(kind == 21i32) {
-          if(this.textFieldSubmits.count() > 0i32) {
-            [TextFieldEvent] tfEvent{TextFieldEvent{[widget] ps_ui_event_widget(), [text] ps_ui_event_text()}}
-            this.textFieldSubmits[this.textFieldSubmits.count() - 1i32].handler(state, tfEvent)
-          }
-        }
         if(kind == 22i32) {
           if(this.tableSelections.count() > 0i32) {
             [TableRowEvent] rowEvent{TableRowEvent{[table] ps_ui_event_widget(), [rowId] ps_ui_event_text()}}
@@ -740,28 +720,15 @@ namespace native {
             this.tableContextMenus[this.tableContextMenus.count() - 1i32].handler(state, ctxEvent)
           }
         }
-        if(kind == 25i32) {
-          if(this.progressEvents.count() > 0i32) {
-            [ProgressEvent] progressEvent{ProgressEvent{
-              [opId] ps_ui_event_widget(),
-              [stepIndex] ps_ui_event_command(),
-              [percent] ps_ui_event_progress_percent(),
-              [detail] ps_ui_event_text(),
-              [done] ps_ui_event_progress_done(),
-              [ok] ps_ui_event_progress_ok()}}
-            this.progressEvents[this.progressEvents.count() - 1i32].handler(state, progressEvent)
-          }
-        }
-        if(kind == 26i32) {
-          if(this.selectionMoves.count() > 0i32) {
-            [/std/text/String] none{ps_ui_event_text()}
-            this.selectionMoves[this.selectionMoves.count() - 1i32].handler(state, none)
-          }
-        }
-        if(kind == 27i32) {
-          if(this.gutterClicks.count() > 0i32) {
-            [GutterEvent] gutterEvent{GutterEvent{[widget] ps_ui_event_widget(), [line] ps_ui_event_command()}}
-            this.gutterClicks[this.gutterClicks.count() - 1i32].handler(state, gutterEvent)
+        if(has_payload_event(kind)) {
+          // The last handler registered for the kind (the output and the end of a process share one).
+          [i32] wanted{event_handler_kind(kind)}
+          [i32 mut] index{this.events.count() - 1i32}
+          while(payloadHandler < 0i32 && index >= 0i32) {
+            if(this.events[index].kind == wanted) {
+              payloadHandler = index
+            }
+            index = index - 1i32
           }
         }
         if(kind == 4i32 || kind < 1i32 || kind > 27i32) {
@@ -770,6 +737,9 @@ namespace native {
 
         if(click >= 0i32) {
           this.clicks[click].handler(state, pointer)
+        }
+        if(payloadHandler >= 0i32) {
+          this.events[payloadHandler].handler(state, kind)
         }
         if(range >= 0i32) {
           this.ranges[range].handler(state, offset)
@@ -828,6 +798,27 @@ namespace native {
   has_watch_bit([i32] mask, [i32] bit) {
     [i32] above{mask / bit}
     return(above - (above / 2i32) * 2i32 == 1i32)
+  }
+
+  // Whether the event kind carries a payload that `AppHandlers.addEvent` handlers read: an opened file (6), a folder
+  // change (14), a folder tree file (15), the output or the end of a process (16, 17), a display click (18), and the
+  // events of text fields (20, 21), progress (25), selection moves (26) and gutter clicks (27). The table events (22 to
+  // 24) keep their own vectors (TODO-7270).
+  [return<bool> effects(none)]
+  has_payload_event([i32] kind) {
+    if(kind >= 14i32 && kind <= 18i32) {
+      return(true)
+    }
+    return(kind == 6i32 || kind == 20i32 || kind == 21i32 || (kind >= 25i32 && kind <= 27i32))
+  }
+
+  // The kind that the handler of the event kind `kind` is registered under: the end of a process (17) is the output's (16).
+  [return<i32> effects(none)]
+  event_handler_kind([i32] kind) {
+    if(kind == 17i32) {
+      return(16i32)
+    }
+    return(kind)
   }
 
   // The watch bit of a pointer event kind: 1 for the pointer entering (7), 2 for a press (9), 4 for a release (10);

@@ -133,7 +133,8 @@ of sync with them.
 | TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | deferred | dev-ide-12 |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
-| TODO-7264 | VM modules keep code that the program never reaches | ready | vm-module-size |
+| TODO-7269 | A lambda passed straight to a `Function` parameter inside a generic method is rejected | ready | lambda-generic |
+| TODO-7270 | A `vector<String>` index fails after unrelated template instances disappear | ready | vector-instance-spelling |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
@@ -779,18 +780,29 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - progress: 2026-12-10 (lang-a), step eighteen: the collection access calls that end the lowering of a call (the variadic entry constructor error, vector capacity, key-value insert, method and plain element access of vectors, arrays and key-value maps, bare key-value access, vector count and capacity, and the unsupported-call error) are lowerCollectionAccessCall in compiler/ir/lowerer/IrLowererCollectionAccessCalls.{h,cpp}: a class with one named rule per call family over CollectionAccessServices; IrLowererLowerStatementsExprContinued.h went from 686 to 182 lines. IR dumps (--dump-stage ir_lowered, --emit=vm and --emit=optcpp, _ms= lines removed) of all six example apps, hsk1_tutor included, are byte-identical to the baseline primec.
   - progress: 2026-12-10 (lang-a), step nineteen: the primitive default value, the builtin element access, the string and collection count and capacity paths that start the lowering of a call (the rest of IrLowererLowerStatementsExpr.h and the first 170 lines of IrLowererLowerStatementsExprContinued.h) are tryLowerCountAccessCall in compiler/ir/lowerer/IrLowererCountAccessCalls.{h,cpp}: a class with five named rules over CountAccessServices; IrLowererLowerStatementsExprContinued.h is deleted and IrLowererLowerStatementsExpr.h is 23 lines (the rule calls and the default case of emitExpr). IR dumps (--dump-stage ir_lowered, --emit=vm and --emit=optcpp, _ms= lines removed) of all six example apps, hsk1_tutor included, are byte-identical to the baseline primec. Left: still include-only fragments: IrLowererLowerEmitExpr.h (1,148 lines) and IrLowererLowerEmitExprContinued.h (547, with EmitExprResultHelpers.h and EmitExprStorageHelpers.h), IrLowererLowerStatementsBindings.h (569) and ...BindingsContinued.h (600), IrLowererLowerStatementsExpr.h (23, the rule calls), IrLowererLowerStatementsLoops.h (217), IrLowererLowerReturnInfo.h (211), IrLowererLowerEmitExprTryHelpersBody.h, IrLowererLowerInlineCallsBody.h, IrLowererInlineNativeCallDispatchBody.h and IrLowererLowerSetup*.h; the leaf stays open.
 
-- [~] TODO-7264: VM modules keep code that the program never reaches
+- [ ] TODO-7269: A lambda passed straight to a `Function` parameter inside a generic method is rejected
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-a2177d54d0f29bc6b), 2026-12-10
   - created_at: 2026-12-10
-  - phase: Startup
-  - parallel_track: vm-module-size
-  - scope: `primec --emit=ir` of examples/apps/hello_button is 432 KB with 36 functions, 150 KB of it the `/std/ui` event loop `AppHandlers.run`, which handles TextField, SearchField, TableView, sheets, containers and ProcessHost although hello_button uses one button; text_editor is 5.8 MB. Measure which functions of the two modules no call path from the entry reaches and how much of `AppHandlers.run` serves widget kinds the program never creates (record under this id in docs/todo_log.md); then cut what is waste in order of bytes saved: unreachable functions kept in emitted modules, and an event loop that is one function pulling every widget kind's handling in (split in stdlib/std/ui so each kind's handler is its own function reached only when the program uses that kind). Behaviour unchanged.
+  - phase: Language
+  - parallel_track: lambda-generic
+  - scope: in a method of a generic struct a lambda, or a struct with `call`, passed directly to a `Function<...>` parameter reports `argument type mismatch for .../add parameter f: expected /__Function2__... got /onEv__lambda0__...`; the same lambda bound first to a typed `Function` local converts, and the same code in a non-generic struct converts. The conversion that the call site of a non-generic caller gets is missing when the callee is a method of `this` in a template body.
+  - repro: `Reg<State>` with `[mut effects(heap_alloc)] onEv([Function<void, Reference<State>, Ev> move] handler) { [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) { handler(state, Ev{}) }} this.add(reader) }` and `add([Function<void, Reference<State>, i32> move] f)`, used as `Reg<St>` from `main` (St a struct): `primec --emit=ir` fails; `[Function<void, Reference<State>, i32> mut] boxed{reader}` before `this.add(boxed)` compiles. The workaround is in stdlib/std/ui/native/handlers.prime (`addEvent` callers).
   - acceptance:
-    - the log holds the measurement (unreachable functions and bytes, the share of the event loop per widget kind) for both apps
-    - what is waste is cut or the leaf says why not; every UI and native_ui test, and the startup benchmark rows, pass; the bytecode limits in benchmarks/benchmark_baseline.json are lowered to the new sizes plus the usual margin
-  - stop_rule: measure first; no bytecode format change, no change to the lowerer beyond a small one that is named in the log.
+    - the repro compiles without the typed local and a test pins it
+  - stop_rule: the Function-value rewrite for method calls in template bodies; no change to the closure layout.
+
+- [ ] TODO-7270: A `vector<String>` index fails after unrelated template instances disappear
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-10
+  - phase: Language
+  - parallel_track: vector-instance-spelling
+  - scope: with `AppHandlers<Greeter>` instantiated, `names[0]` on a `[vector<String> mut] names` fails semantic validation (`argument type mismatch for /std/collections/vector/at parameter values: expected /std/collections/vector/Vector__tf25186461204c207 got vector<String>`) when stdlib/std/ui/native/handlers.prime no longer holds the vectors of table handlers (`tableSelections`, `tableActivations`, `tableContextMenus`) and the run-loop blocks for the payload kinds 6, 14 to 18 and 20 to 27; with any of them the program compiles, and examples/apps/text_editor/main.prime (`startDebug`, `breakpointFiles[at]`) fails the same way. Removing any one block alone does not trigger it. The expected instance is `Vector</std/text/String>`; a change of `isCompatibleCanonicalVectorReceiver` (compiler/sema/src/SemanticsValidatorExprArgumentValidation.cpp) to compare element types by resolved struct path did not cure it, so the cause is elsewhere (which spelling the instance is registered under, or the order of instantiation). After the cure, `onTableSelectionChange`, `onTableRowActivate` and `onTableContextMenu` move to `AppHandlers.addEvent` kinds 22 to 24 and hello_button's bytecode drops by about 64 KB more (295,435 to about 232,000 bytes).
+  - repro: apply the payload-kind change of TODO-7264 with the table vectors removed too (git history of stdlib/std/ui/native/handlers.prime) and compile this: `import /std/text/*`, `import /std/collections/*`, `import /std/ui/native/*`, a struct `Greeter() { [i32] n{0i32} }`, `main` holding `[AppHandlers<Greeter> mut] handlers{AppHandlers<Greeter>{[state] Greeter{}}}`, `[vector<String> mut] names{vector<String>{}}`, `names.push(stringFrom("a"))` and `[String] shown{names[0]}`.
+  - acceptance:
+    - the repro and the editor compile with the table vectors gone, a test pins the vector case, and TODO-7264's table follow-up is done
+  - stop_rule: find the cause with a smaller repro first; no change to vector semantics.
 
 - [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
   - owner: ai
