@@ -40,6 +40,7 @@
 #include "IrLowererMethodDefinitionCall.h"
 #include "IrLowererFieldAccessEmit.h"
 #include "IrLowererResultCombinators.h"
+#include "IrLowererResultFileCalls.h"
 #include "IrLowererStorageAccess.h"
 #include "IrLowererPackedResultPayload.h"
 #include "IrLowererCallHeadRules.h"
@@ -115,7 +116,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   IrFunction &function = setupStage.function;
   bool &sawReturn = setupStage.sawReturn;
   int32_t &nextLocal = setupStage.nextLocal;
-  int32_t &onErrorTempCounter = setupStage.onErrorTempCounter;
   auto &instructionSourceRangesByFunction = setupStage.instructionSourceRangesByFunction;
   auto &fileScopeStack = setupStage.fileScopeStack;
   auto &currentOnError = setupStage.currentOnError;
