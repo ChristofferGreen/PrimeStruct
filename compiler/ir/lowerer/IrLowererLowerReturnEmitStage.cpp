@@ -33,6 +33,7 @@
 #include "IrLowererNativeTailArrayVectorTarget.h"
 #include "IrLowererBindingVectorTail.h"
 #include "IrLowererStructInitializerCallee.h"
+#include "IrLowererStructAssign.h"
 #include "IrLowererLowerEmitExprCollectionHelpers.h"
 #include "IrLowererLocalDebugNames.h"
 #include "IrLowererLowerEmitExprPrintArg.h"
@@ -715,6 +716,23 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
       [&](const Expr &e, const LocalMap &m) { return isTemporaryStructCopySource(e, m); },
       [&](const Expr &e, const LocalMap &m) { return inferStructExprPath(e, m); }};
+
+  const ir_lowerer::StructAssignServices structAssignServices{
+      setupStage,
+      sumHelpers,
+      defMap,
+      error,
+      resolveStructSlotLayout,
+      resolveStructFieldSlot,
+      resolveDefinitionCall,
+      resolveMethodCallDefinition,
+      [&]() { return allocTempLocal(); },
+      emitStructCopySlots,
+      emitStructCopyFromPtrs,
+      [&](const LowerSetupStageState::DropEntry &entry) { return emitBuiltinVectorDrop(entry); },
+      emitInlineDefinitionCall,
+      [&](const Expr &e, const LocalMap &m) { return isTemporaryStructCopySource(e, m); },
+      [&]() { emitArrayIndexOutOfBounds(); }};
 
 #include "IrLowererLowerEmitExpr.h"
 #include "IrLowererLowerEmitExprContinued.h"
