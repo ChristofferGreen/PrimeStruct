@@ -129,9 +129,6 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
-| TODO-7238 | `PrimeStruct_hsk1_routes` takes 156 s in a loaded gate, under half of its 1800 s timeout | ready | test-runtime |
-| TODO-7241 | `PrimeStruct_native_ui_startup_guard_editor` takes 150 s in a loaded gate, under half of its 600 s timeout | ready | test-runtime |
-| TODO-7247 | `PrimeStruct_hsk1_native_build` takes 127 s in a loaded gate, under half of its 1800 s timeout | ready | test-runtime |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
 | TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | deferred | dev-ide-12 |
@@ -971,47 +968,5 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
-
-- [~] TODO-7238: `PrimeStruct_hsk1_routes` takes 156 s in a loaded gate, under half of its 1800 s timeout
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
-  - created_at: 2026-12-10
-  - parallel_track: test-runtime
-  - scope: `PrimeStruct_hsk1_routes` (examples/apps/hsk1_tutor checks (tests/RepoPolicyChecks.cmake, one CTest entry running check_hsk1_routes.py; the app sources are not edited here)) took 156.1 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 1800 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
-  - acceptance:
-    - the entry, or every entry it is split into, takes at most 30 s alone and stays under a quarter of its timeout in a gate
-    - every case still runs once (`PrimeStruct_test_registration` passes), no assertion changes
-    - full release gate green
-  - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
-  - repro: `ctest --test-dir build-release -R '^PrimeStruct_hsk1_routes$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 156.1 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
-
-- [~] TODO-7241: `PrimeStruct_native_ui_startup_guard_editor` takes 150 s in a loaded gate, under half of its 600 s timeout
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
-  - created_at: 2026-12-10
-  - parallel_track: test-runtime
-  - scope: `PrimeStruct_native_ui_startup_guard_editor` (native UI startup guard of the editor app (cmake/NativeUiStartupGuardTest.cmake)) took 150.1 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 600 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
-  - acceptance:
-    - the entry, or every entry it is split into, takes at most 30 s alone and stays under a quarter of its timeout in a gate
-    - every case still runs once (`PrimeStruct_test_registration` passes), no assertion changes
-    - full release gate green
-  - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
-  - repro: `ctest --test-dir build-release -R '^PrimeStruct_native_ui_startup_guard_editor$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 150.1 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
-
-- [~] TODO-7247: `PrimeStruct_hsk1_native_build` takes 127 s in a loaded gate, under half of its 1800 s timeout
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
-  - created_at: 2026-12-10
-  - parallel_track: test-runtime
-  - scope: `PrimeStruct_hsk1_native_build` (build of the HSK 1 tutor as a native app (tests/RepoPolicyChecks.cmake)) took 126.8 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 1800 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
-  - acceptance:
-    - the entry, or every entry it is split into, takes at most 30 s alone and stays under a quarter of its timeout in a gate
-    - every case still runs once (`PrimeStruct_test_registration` passes), no assertion changes
-    - full release gate green
-  - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
-  - repro: `ctest --test-dir build-release -R '^PrimeStruct_hsk1_native_build$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 126.8 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
 

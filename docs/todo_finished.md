@@ -3238,13 +3238,16 @@ are left unarchived.
 | TODO-7223 | A compiled program passes no pointer for an empty text argument of a UI call, the VM an empty string | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7228 | `primec --emit=optcpp` of the StepByStep tutor takes 52 s of CPU before clang++ starts | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7233 | `PrimeStruct_outline_display_vm` takes 108 s alone and reaches its 600 s cap in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-7238 | `PrimeStruct_hsk1_routes` takes 156 s in a loaded gate, under half of its 1800 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7239 | `PrimeStruct_primestruct_compile_run_vm_temporaries` takes 154 s in a loaded gate, under half of its 900 s... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7240 | `PrimeStruct_primestruct_program_matrix_closures_routers_slow_7_9` takes 151 s in a loaded gate, over half... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-7241 | `PrimeStruct_native_ui_startup_guard_editor` takes 150 s in a loaded gate, under half of its 600 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7242 | `PrimeStruct_cpp_native_ui_5_5` takes 131 s in a loaded gate, under half of its 600 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7243 | `PrimeStruct_cpp_native_ui_6_6` takes 131 s in a loaded gate, under half of its 600 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7244 | `PrimeStruct_cpp_native_ui_7_7` takes 131 s in a loaded gate, under half of its 600 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7245 | `PrimeStruct_cpp_native_ui_8_8` takes 130 s in a loaded gate, under half of its 600 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7246 | `PrimeStruct_cpp_native_ui_9_9` takes 129 s in a loaded gate, under half of its 600 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-7247 | `PrimeStruct_hsk1_native_build` takes 127 s in a loaded gate, under half of its 1800 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7248 | `PrimeStruct_native_ui_editor_acceptance` takes 121 s in a loaded gate, under half of its 300 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7249 | `PrimeStruct_inspector_vm` takes 120 s in a loaded gate, under half of its 600 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 
