@@ -175,8 +175,10 @@ private-definition diagnostic.
   prints its inferred type. The effects are the ones the definition declares, sorted: a caller needs the effects a callee declares, and a function that declares none needs nothing of its caller, whatever its body does under the default effects. `mut`
   and `static` are kept, because they decide how a method is called. The `require(...)` and `ensure(...)` contracts are
   printed in the order written, as the compiler holds the predicates (`require(greater_than(n, 0i32))`), so the signature
-  hash covers them; a public non-generic function with a contract cannot be compiled into a library (a contract is
-  checked at each inlined call), while a generic keeps its contracts in its full text. The body is empty, and `imported(<library>)`
+  hash covers them; a public non-generic function with a contract is a real function of the library that checks
+  its `require` at entry and its `ensure` before each return (a failed contract prints the same text as an inlined
+  call and ends the program with exit code 3; `ensure` needs an integer or bool result), while a generic keeps its
+  contracts in its full text and is checked at each inlined call. The body is empty, and `imported(<library>)`
   marks it a declaration (see Compiling against a library); the library name is the root file's name without its
   extension, with every character that is not a letter, a digit or `_` written as `_`. A method nested in a struct is
   printed inside the struct, so its implicit `this` stays implicit; a lifecycle helper written beside the struct is

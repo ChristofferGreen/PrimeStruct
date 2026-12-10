@@ -126,6 +126,10 @@ struct RealCallShapeContext {
   // A `ReadSlice<T>` or `WriteSlice<T>` parameter of a scalar element: the data address and element count of a
   // borrowed view, passed as the address of the caller's record. For the functions of a library.
   bool allowSliceParams = false;
+  // A function with a `require` or `ensure` contract: the real function checks its `require` at entry and its
+  // `ensure` before each return, so a caller that cannot inline it (a library's root, a function a library declares)
+  // still has its contracts checked. For the functions of a library; any other contract function stays inline.
+  bool allowContracts = false;
   // The definitions without a `return<T>` transform whose inferred result is a struct, a collection or another
   // multi-slot value: the shape rules read the declared result type, so these stay inline at every call site.
   const std::unordered_set<std::string> *inferredNonScalarResults = nullptr;

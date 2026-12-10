@@ -468,8 +468,7 @@ bool emitContractChecks(const Definition &definition,
     function.instructions.push_back(
         {IrOpcode::PrintString,
          encodePrintStringImm(static_cast<uint64_t>(messageIndex), flags)});
-    function.instructions.push_back({IrOpcode::PushI32, 3});
-    function.instructions.push_back({IrOpcode::ReturnI32, 0});
+    RuntimeErrorsTrapScope::emitExitWithCodeThree(function);
     function.instructions[jumpOverFailIndex].imm =
         static_cast<uint64_t>(function.instructions.size());
   }
@@ -566,6 +565,54 @@ bool lowerEnsureContracts(const Definition &callee,
     calleeLocals.erase("result");
   }
   return ok;
+}
+
+bool lowerRealCallEnsureContracts(const Definition &callee,
+                                  LocalMap &calleeLocals,
+                                  size_t bodyStart,
+                                  int32_t resultLocal,
+                                  LocalInfo::ValueKind returnKind,
+                                  IrFunction &function,
+                                  const std::function<bool(const Expr &)> &emitPredicateExpr,
+                                  const InternRuntimeErrorStringFn &internString,
+                                  std::string &error) {
+  bool hasEnsure = false;
+  for (const Transform &transform : callee.transforms) {
+    hasEnsure = hasEnsure || transform.name == "ensure";
+  }
+  if (!hasEnsure) {
+    return true;
+  }
+  const bool wide =
+      returnKind == LocalInfo::ValueKind::Int64 || returnKind == LocalInfo::ValueKind::UInt64;
+  const bool narrow = returnKind == LocalInfo::ValueKind::Int32 ||
+                      returnKind == LocalInfo::ValueKind::UInt8 ||
+                      returnKind == LocalInfo::ValueKind::Bool;
+  if (!wide && !narrow) {
+    error = "ensure(...) on " + callee.fullPath + " needs an integer or bool result";
+    return false;
+  }
+  const uint64_t epilogue = function.instructions.size();
+  for (size_t i = bodyStart; i < function.instructions.size(); ++i) {
+    IrInstruction &inst = function.instructions[i];
+    if (inst.op == IrOpcode::ReturnI32 || inst.op == IrOpcode::ReturnI64) {
+      inst = {IrOpcode::Jump, epilogue};
+    }
+  }
+  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
+  if (!lowerEnsureContracts(callee,
+                            calleeLocals,
+                            resultLocal,
+                            returnKind,
+                            function,
+                            emitPredicateExpr,
+                            internString,
+                            error)) {
+    return false;
+  }
+  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
+  function.instructions.push_back({wide ? IrOpcode::ReturnI64 : IrOpcode::ReturnI32, 0});
+  return true;
 }
 
 } // namespace primec::ir_lowerer

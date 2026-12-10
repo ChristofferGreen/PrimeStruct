@@ -23,6 +23,11 @@ void emitRuntimeError(IrFunction &function, const std::string &message, const In
     function.instructions.push_back(
         {IrOpcode::PrintString, encodePrintStringImm(static_cast<uint64_t>(msgIndex), flags)});
   }
+  RuntimeErrorsTrapScope::emitExitWithCodeThree(function);
+}
+} // namespace
+
+void RuntimeErrorsTrapScope::emitExitWithCodeThree(IrFunction &function) {
   if (runtimeErrorsTrap) {
     function.instructions.push_back({IrOpcode::Trap, 3});
     return;
@@ -33,9 +38,10 @@ void emitRuntimeError(IrFunction &function, const std::string &message, const In
   function.instructions.push_back({IrOpcode::PushI32, 3});
   function.instructions.push_back({IrOpcode::ReturnI32, 0});
 }
-} // namespace
 
-RuntimeErrorsTrapScope::RuntimeErrorsTrapScope(bool trap) : saved_(runtimeErrorsTrap) {
+RuntimeErrorsTrapScope::RuntimeErrorsTrapScope(bool trap)
+    : saved_(runtimeErrorsTrap), savedInCallScope_(runtimeErrorsInCallScope),
+      savedFault_(faultThatDoesNotEndProgram) {
   runtimeErrorsTrap = trap;
   runtimeErrorsInCallScope = true;
   faultThatDoesNotEndProgram = false;
@@ -43,7 +49,8 @@ RuntimeErrorsTrapScope::RuntimeErrorsTrapScope(bool trap) : saved_(runtimeErrors
 
 RuntimeErrorsTrapScope::~RuntimeErrorsTrapScope() {
   runtimeErrorsTrap = saved_;
-  runtimeErrorsInCallScope = false;
+  runtimeErrorsInCallScope = savedInCallScope_;
+  faultThatDoesNotEndProgram = faultThatDoesNotEndProgram || savedFault_;
 }
 
 bool RuntimeErrorsTrapScope::takeFaultThatDoesNotEndProgram() {

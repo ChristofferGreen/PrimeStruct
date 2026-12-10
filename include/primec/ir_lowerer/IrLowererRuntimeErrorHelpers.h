@@ -24,11 +24,16 @@ public:
   // from the called function, so the program would carry on. The caller refuses such a program (GLSL has no host to
   // report to and no way to end the program from a callee).
   static bool takeFaultThatDoesNotEndProgram();
+  // Ends `function` with exit code 3 as a runtime error does: a `Trap` inside a scope with `trap` set, else a return
+  // of 3 from the function. The message is the caller's to print.
+  static void emitExitWithCodeThree(IrFunction &function);
   RuntimeErrorsTrapScope(const RuntimeErrorsTrapScope &) = delete;
   RuntimeErrorsTrapScope &operator=(const RuntimeErrorsTrapScope &) = delete;
 
 private:
   bool saved_ = false;
+  bool savedInCallScope_ = false;
+  bool savedFault_ = false;
 };
 
 // A runtime error prints its message to stderr unless the target has no output (the browser Wasm profile, which only

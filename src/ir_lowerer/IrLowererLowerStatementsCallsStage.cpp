@@ -14,6 +14,7 @@
 #include "primec/ir_lowerer/IrLowererLowerStatementsFunctionTableStep.h"
 #include "primec/ir_lowerer/IrLowererRuntimeErrorHelpers.h"
 #include "IrLowererRecursionAnalysis.h"
+#include "IrLowererRequirementContractHelpers.h"
 #include "primec/ir_lowerer/IrLowererSemanticProductTargetAdapters.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
 
@@ -433,6 +434,22 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
         continue;
       }
 
+      const auto emitContractPredicate = [&](const Expr &predicate) {
+        return input.emitExpr(predicate, *input.locals);
+      };
+      // A contract function that a caller cannot inline checks its `require` at entry and its `ensure` at exit.
+      // A failed contract ends the program wherever it runs, also in a library, which is lowered for a target that
+      // returns a runtime error's code from the callee (a target without `Trap` keeps the callee's return).
+      const bool contractsTrap = input.runtimeErrorsTrap || !input.refuseRuntimeErrorsInCalls;
+      {
+        const RuntimeErrorsTrapScope contractTrapScope(contractsTrap);
+        if (!emitRequirementContractChecks(
+                def, *input.function, emitContractPredicate, input.internString, errorOut)) {
+          return false;
+        }
+      }
+      const size_t bodyStart = input.function->instructions.size();
+
       auto emitBodyStatement = [&](const Expr &stmt) -> bool {
         return runLowerStatementsEntryStatementStep(
             {
@@ -487,6 +504,21 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
           errorOut = "lower statements entry execution failed without diagnostic for real-call target " + path;
         }
         return false;
+      }
+
+      {
+        const RuntimeErrorsTrapScope contractTrapScope(contractsTrap);
+        if (!lowerRealCallEnsureContracts(def,
+                                          *input.locals,
+                                          bodyStart,
+                                          (*input.nextLocal)++,
+                                          returnInfo.kind,
+                                          *input.function,
+                                          emitContractPredicate,
+                                          input.internString,
+                                          errorOut)) {
+          return false;
+        }
       }
 
       if (RuntimeErrorsTrapScope::takeFaultThatDoesNotEndProgram() &&

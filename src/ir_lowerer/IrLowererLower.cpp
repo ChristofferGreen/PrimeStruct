@@ -375,6 +375,8 @@ bool IrLowerer::lower(const Program &program,
                                 },
                             .allocTempLocal = [&]() { return allocTempLocal(); },
                             .appendInstructionSourceRange = appendInstructionSourceRange,
+                            .internString =
+                                runtimeErrorAndStringLiteralSetup.stringLiteralHelpers.internString,
                             .pushFileScope = [&]() { pushFileScope(); },
                             .emitCurrentFileScopeCleanup =
                                 [&]() { emitFileScopeCleanup(fileScopeStack.back()); },

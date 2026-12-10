@@ -634,7 +634,8 @@ AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
   if (definitionHasTransform(def, "compute")) {
     return AddressAbiBlocker::ComputeDefinition;
   }
-  if (definitionHasTransform(def, "require") || definitionHasTransform(def, "ensure")) {
+  if (!context.allowContracts &&
+      (definitionHasTransform(def, "require") || definitionHasTransform(def, "ensure"))) {
     return AddressAbiBlocker::RequireContract;
   }
   if (def.fullPath.rfind(collection_helpers::kCanonicalCollectionsRoot, 0) == 0 &&
@@ -1059,6 +1060,7 @@ std::unordered_set<std::string> computeRealCallEligibleDefinitionPaths(
       definitionContext.allowVectorResults = true;
       definitionContext.narrowCollectionsRoot = true;
       definitionContext.allowSliceParams = true;
+      definitionContext.allowContracts = true;
     }
     if (defIt == byPath.end() || !isRealCallShapeEligible(*defIt->second, definitionContext)) {
       continue;

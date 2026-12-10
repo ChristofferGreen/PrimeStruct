@@ -63,4 +63,18 @@ bool lowerEnsureContracts(const Definition &callee,
                           const InternRuntimeErrorStringFn &internString,
                           std::string &error);
 
+// The postcondition checks of a real function (a library's root, a function a library declares), once its body is
+// emitted from `bodyStart` on: every return of the body (a scalar or bool value on the stack) jumps to one epilogue
+// that stores the value in `resultLocal`, runs the checks with that value bound to `result`, and returns it. A
+// definition without ensure(...) costs nothing; a result that is not an integer or a bool is an error.
+bool lowerRealCallEnsureContracts(const Definition &callee,
+                                  LocalMap &calleeLocals,
+                                  size_t bodyStart,
+                                  int32_t resultLocal,
+                                  LocalInfo::ValueKind returnKind,
+                                  IrFunction &function,
+                                  const std::function<bool(const Expr &)> &emitPredicateExpr,
+                                  const InternRuntimeErrorStringFn &internString,
+                                  std::string &error);
+
 } // namespace primec::ir_lowerer

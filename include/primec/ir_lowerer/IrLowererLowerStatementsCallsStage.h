@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "primec/ir_lowerer/IrLowererOnErrorHelpers.h"
+#include "primec/ir_lowerer/IrLowererRuntimeErrorHelpers.h"
 #include "primec/ir_lowerer/IrLowererLowerStatementsSourceMapStep.h"
 #include "primec/ir_lowerer/IrLowererStatementCallHelpers.h"
 #include "primec/support/CallbackTypes.h"
@@ -51,6 +52,8 @@ struct LowerStatementsCallsStageInput {
   Int32ProviderFn allocTempLocal;
   std::function<void(const std::string &, const Expr &, size_t, size_t)> appendInstructionSourceRange;
 
+  // Interns the text of a failed contract (a real function checks its `require` and `ensure` contracts itself).
+  InternRuntimeErrorStringFn internString;
   ActionFn pushFileScope;
   ActionFn emitCurrentFileScopeCleanup;
   // The shared exit path of a body (IrLowererSharedReturnExits.h); empty: bodies keep their inline cleanups.

@@ -134,7 +134,6 @@ of sync with them.
 | TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | blocked | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
-| TODO-7216 | A public non-generic function with a `require` or `ensure` contract cannot be compiled into a library | ready | lang-lib |
 | TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | deferred | dev-ide-12 |
 | TODO-7160 | `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe | ready | emit-size |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -884,21 +883,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the optcpp emitter's function shape; no IR or lowerer changes.
   - progress: 2026-12-09 (lang-b), first acceptance line: the `-ftime-trace` result is in docs/todo_log.md (## TODO-7151): 52.7 s of optimizer (InstCombine 18.1 s, module inliner 19.5 s) and about 45 s of code generation, spread over many functions; the largest single function costs 6.2 s of optimizer time and the ten largest about 20 s. Left: an emitter change (for example `noinline` on emitted functions above a size, measured for compile time and run time) and the before/after measurement with the optexe tests and benchmarks.
   - progress: 2026-12-09 (lang-b), after TODO-6427 (runs of struct field copies written as one `PS_COPY_FIELDS` statement): the tutor's optcpp output is 20,732,542 bytes and 639,070 lines (25,399,247 and 729,181 before), and `clang++ -O2 -c` of it takes 111 s user CPU instead of 168 s (same machine, same load; wall time is useless here, the machine is shared). `--emit=optexe` wall time of base and new was 204 s and 601 s in one run, which is machine load, not a result. TODO-7151 stays open: the time is still the -O2 back end.
-
-- [~] TODO-7216: A public non-generic function with a `require` or `ensure` contract cannot be compiled into a library
-  - owner: ai
-  - claimed_by: lang-b (worktree-agent-a0be6d7b2383b4693), 2026-12-10
-  - status: ready
-  - created_at: 2026-12-10
-  - phase: Libraries (found by TODO-7210)
-  - parallel_track: lang-lib
-  - scope: `primec --emit=lib` refuses a public function that has a `require` or `ensure` contract (`it has a \`require\` contract`, src/ir_lowerer/IrLowererLowerSetupStage.cpp, the real-call blocker of IrLowererRealCallBlockerText.cpp), because a contract is checked only where a call is inlined. The interface now prints the contracts (TODO-7210), so a caller could check them: either lower a contract function as a real function that checks its `require` at entry and its `ensure` before the return, or make the caller of an imported declaration check the declared contracts around the import call. Pick one, and keep the fault text the same (`requirement contract failed on /half: ...`).
-  - repro: `primec --emit=lib half.prime -o half.psa` over `[public i32 require(n > 0)] half([i32] n) { return(n) }` prints `public function /half cannot be compiled into a library: it has a \`require\` contract` and exits 2.
-  - acceptance:
-    - the repro builds, and a program that calls `half(0)` against the archive fails on the VM with exit code 3 and the contract text; `half(1)` runs
-    - `ensure` is checked likewise; a program without contracts is unchanged
-    - full release gate green
-  - stop_rule: contract functions in libraries; no change to what a contract may say.
 
 - [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
   - owner: ai

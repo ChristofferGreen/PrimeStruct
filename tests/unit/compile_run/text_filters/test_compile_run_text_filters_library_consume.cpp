@@ -140,8 +140,7 @@ TEST_CASE("library: a program validates against the printed interface, methods i
   CHECK(run.err.empty());
 }
 
-TEST_CASE("library: a generic with contracts is checked at the caller's call, a plain public one "
-          "is refused") {
+TEST_CASE("library: a generic with contracts is checked at the caller's call") {
   const std::filesystem::path dir = testScratchPath("library_consume_contracts");
   const std::string keep = buildLibrary(dir,
                                         "keep",
@@ -156,13 +155,45 @@ TEST_CASE("library: a generic with contracts is checked at the caller's call, a 
                                     quoteShellArg((dir / "app.prime").string()));
   CHECK(failing.exitCode == 3);
   CHECK(failing.err.find("requirement contract failed on /keep") != std::string::npos);
+}
 
-  writeIn(dir, "half.prime", "[public i32 require(n > 0)]\nhalf([i32] n) { return(n) }\n");
+TEST_CASE("library: a plain public function checks its require and ensure contracts itself") {
+  const std::filesystem::path dir = testScratchPath("library_consume_real_contracts");
+  const std::string half = buildLibrary(dir,
+                                        "half",
+                                        "[public i32 require(n > 0)]\n"
+                                        "half([i32] n) { return(n) }\n\n"
+                                        "[public i32 ensure(result > 1)]\n"
+                                        "twice([i32] n) {\n"
+                                        "  if(n > 5) {\n    return(n + n)\n  }\n"
+                                        "  return(n)\n}\n");
+  const auto runApp = [&](const std::string &call) {
+    writeIn(
+        dir, "app.prime", "import</half>\n\n[return<i32>]\nmain() {\n  return(" + call + ")\n}\n");
+    return runPrimec(dir,
+                     "--emit=vm " + libraryArgument(half) + " " +
+                         quoteShellArg((dir / "app.prime").string()));
+  };
+  const Run passing = runApp("half(1i32) + twice(7i32)");
+  CHECK(passing.exitCode == 15);
+  const Run requireFailing = runApp("half(0i32)");
+  CHECK(requireFailing.exitCode == 3);
+  CHECK(requireFailing.err.find("requirement contract failed on /half: greater_than(n, 0i32)") !=
+        std::string::npos);
+  const Run ensureFailing = runApp("twice(1i32)");
+  CHECK(ensureFailing.exitCode == 3);
+  CHECK(ensureFailing.err.find("ensure contract failed on /twice: greater_than(result, 1i32)") !=
+        std::string::npos);
+
+  // An ensure on a result that is not an integer or a bool has no check a real function can run.
+  writeIn(
+      dir, "ratio.prime", "[public f32 ensure(result > 1.0f32)]\nratio([f32] n) { return(n) }\n");
   const Run refused = runPrimec(dir,
-                                "--emit=lib " + quoteShellArg((dir / "half.prime").string()) +
-                                    " -o " + quoteShellArg((dir / "half.psa").string()));
+                                "--emit=lib " + quoteShellArg((dir / "ratio.prime").string()) +
+                                    " -o " + quoteShellArg((dir / "ratio.psa").string()));
   CHECK(refused.exitCode == 2);
-  CHECK(refused.err.find("it has a `require` contract") != std::string::npos);
+  CHECK(refused.err.find("ensure(...) on /ratio needs an integer or bool result") !=
+        std::string::npos);
 }
 
 TEST_CASE("library: an import of a root no library owns is not found") {

@@ -3225,6 +3225,7 @@ are left unarchived.
 | TODO-7199 | The coverage document has no size for a definition no test reaches | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7205 | `PrimeStruct_native_ui_stdlib` and `PrimeStruct_native_ui_process` reach the hard cap in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7210 | `--emit=interface` drops the `require(...)` and `ensure(...)` contracts of a public function | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-7216 | A public non-generic function with a `require` or `ensure` contract cannot be compiled into a library | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 
 <!-- INDEX-END -->
 

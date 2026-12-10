@@ -212,6 +212,7 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
     shapeContext.allowVectorResults = true;
     shapeContext.narrowCollectionsRoot = true;
     shapeContext.allowSliceParams = true;
+    shapeContext.allowContracts = true;
     for (const std::string &root : *input.libraryRoots) {
       if (stateOut.realCallReservationIndex.count(root) != 0 || input.skipUnloweredLibraryRoots) {
         continue;
@@ -251,6 +252,7 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
       shapeContext.allowVectorResults = true;
       shapeContext.narrowCollectionsRoot = true;
       shapeContext.allowSliceParams = true;
+      shapeContext.allowContracts = true;
       for (const std::string &path : importedPaths) {
         if (reachable.count(path) == 0) {
           continue;
