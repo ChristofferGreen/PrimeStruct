@@ -21,24 +21,6 @@
     return false;
   }
 
-  // Lowers a scalar expression that runs conditionally or repeatedly inside one statement (a loop condition,
-  // the right side of `and`/`or`) in a scope of its own, so the hidden locals it makes are destroyed each
-  // time it has run instead of at the end of the statement.
-  auto emitScopedValueExpr = [&](const Expr &valueExpr, const LocalMap &valueLocals) -> bool {
-    pushFileScope();
-    if (!emitExpr(valueExpr, valueLocals)) {
-      return false;
-    }
-    if (!fileScopeStack.back().empty()) {
-      const int32_t resultLocal = allocTempLocal();
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
-      emitFileScopeCleanup(fileScopeStack.back());
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
-    }
-    popFileScope();
-    return true;
-  };
-
   // An element read from a fresh builtin vector inside a statement: the vector becomes a hidden local that
   // lives to the end of the statement (see `emitExpr`), so the element is a place like any other.
   auto readsStatementVectorTemporary = [&](const Expr &candidate, const LocalMap &localsIn) {

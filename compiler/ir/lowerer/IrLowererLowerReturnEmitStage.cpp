@@ -34,6 +34,7 @@
 #include "IrLowererBindingVectorTail.h"
 #include "IrLowererStructInitializerCallee.h"
 #include "IrLowererStructAssign.h"
+#include "IrLowererOperatorExprRules.h"
 #include "IrLowererLowerEmitExprCollectionHelpers.h"
 #include "IrLowererLocalDebugNames.h"
 #include "IrLowererLowerEmitExprPrintArg.h"
@@ -99,7 +100,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   LowerSetupStageState &setupStage = *input.setupStage;
   auto &defMap = setupStage.defMap;
   auto &structNames = setupStage.structNames;
-  auto &structFieldInfoByName = setupStage.structFieldInfoByName;
   IrFunction &function = setupStage.function;
   bool &sawReturn = setupStage.sawReturn;
   int32_t &nextLocal = setupStage.nextLocal;
@@ -188,7 +188,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
 
   auto &applyStructValueInfo = setupLocalsOrchestration.applyStructValueInfo;
   stateOut.hasMathImport = setupStage.hasMathImport;
-  const bool &hasMathImport = stateOut.hasMathImport;
   auto &combineNumericKinds = setupTypeAndStructTypeAdapters.combineNumericKinds;
   auto &stringTable = setupStage.stringTable;
 
@@ -734,9 +733,62 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       [&](const Expr &e, const LocalMap &m) { return isTemporaryStructCopySource(e, m); },
       [&]() { emitArrayIndexOutOfBounds(); }};
 
+  // Lowers a scalar expression that runs conditionally or repeatedly inside one statement (a loop condition,
+  // the right side of `and`/`or`) in a scope of its own, so the hidden locals it makes are destroyed each
+  // time it has run instead of at the end of the statement.
+  auto emitScopedValueExpr = [&](const Expr &valueExpr, const LocalMap &valueLocals) -> bool {
+    pushFileScope();
+    if (!emitExpr(valueExpr, valueLocals)) {
+      return false;
+    }
+    if (!fileScopeStack.back().empty()) {
+      const int32_t resultLocal = allocTempLocal();
+      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
+      emitFileScopeCleanup(fileScopeStack.back());
+      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
+    }
+    popFileScope();
+    return true;
+  };
+
+  const ir_lowerer::OperatorExprServices operatorExprServices{
+      setupStage,
+      error,
+      &callResolutionAdapters.semanticProductTargets,
+      structAssignServices,
+      [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
+      [&](const Expr &e, const LocalMap &m) { return emitScopedValueExpr(e, m); },
+      [&](const Expr &e, LocalMap &m) { return emitStatement(e, m); },
+      inferExprKind,
+      inferStructExprPath,
+      combineNumericKinds,
+      emitCompareToZero,
+      [&]() { return allocTempLocal(); },
+      emitPowNegativeExponent,
+      emitPointerIndexOutOfBounds,
+      emitArrayIndexOutOfBounds,
+      resolveStringTableTarget,
+      valueKindFromTypeName,
+      getMathConstantName,
+      resolveStructTypeName,
+      resolveStructSlotLayout,
+      resolveStructFieldSlot,
+      emitStructCopyFromPtrs,
+      resolveDefinitionCall,
+      [&]() { return activeInlineContext != nullptr ? activeInlineContext->defPath : function.name; },
+      resolveExprPath,
+      isBindingMutable,
+      hasExplicitBindingTypeTransform,
+      bindingKind,
+      bindingValueKind,
+      applyStructArrayInfo,
+      applyStructValueInfo,
+      [&]() { pushFileScope(); },
+      [&]() { popFileScope(); },
+      [&](const std::vector<int32_t> &scope) { emitFileScopeCleanup(scope); }};
+
 #include "IrLowererLowerEmitExpr.h"
 #include "IrLowererLowerEmitExprContinued.h"
-#include "IrLowererLowerOperators.h"
 
   ir_lowerer::StatementsExprContext statementsExprHelpers(setupStage, stateOut, callResolutionAdapters, error);
   const ir_lowerer::KeyValueCallServices keyValueCallServices{

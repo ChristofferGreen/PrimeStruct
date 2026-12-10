@@ -545,3 +545,8 @@ if (const std::optional<bool> tailDispatchResult =
     tailDispatchResult.has_value()) {
   return *tailDispatchResult;
 }
+if (const std::optional<bool> operatorResult =
+        ir_lowerer::tryEmitOperatorExpr(operatorExprServices, expr, localsIn);
+    operatorResult.has_value()) {
+  return *operatorResult;
+}
