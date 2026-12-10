@@ -947,8 +947,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - progress: 2026-12-09 (lang-b), first acceptance line: the `-ftime-trace` result is in docs/todo_log.md (## TODO-7151): 52.7 s of optimizer (InstCombine 18.1 s, module inliner 19.5 s) and about 45 s of code generation, spread over many functions; the largest single function costs 6.2 s of optimizer time and the ten largest about 20 s. Left: an emitter change (for example `noinline` on emitted functions above a size, measured for compile time and run time) and the before/after measurement with the optexe tests and benchmarks.
   - progress: 2026-12-09 (lang-b), after TODO-6427 (runs of struct field copies written as one `PS_COPY_FIELDS` statement): the tutor's optcpp output is 20,732,542 bytes and 639,070 lines (25,399,247 and 729,181 before), and `clang++ -O2 -c` of it takes 111 s user CPU instead of 168 s (same machine, same load; wall time is useless here, the machine is shared). `--emit=optexe` wall time of base and new was 204 s and 601 s in one run, which is machine load, not a result. TODO-7151 stays open: the time is still the -O2 back end.
 
-- [ ] TODO-7216: A public non-generic function with a `require` or `ensure` contract cannot be compiled into a library
+- [~] TODO-7216: A public non-generic function with a `require` or `ensure` contract cannot be compiled into a library
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-a0be6d7b2383b4693), 2026-12-10
   - status: ready
   - created_at: 2026-12-10
   - phase: Libraries (found by TODO-7210)
