@@ -54,6 +54,7 @@ set(_primestruct_ir_lowerer_sources
   IrLowererOperatorExprRules.cpp
   IrLowererDirectDefinitionCall.cpp
   IrLowererMethodDefinitionCall.cpp
+  IrLowererCollectionAccessCalls.cpp
   IrLowererStructAssign.cpp
   IrLowererStructInitializerCallee.cpp
   IrLowererLower.cpp
