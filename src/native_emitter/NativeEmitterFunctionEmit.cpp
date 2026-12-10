@@ -358,14 +358,6 @@ bool emitNativeFunctions(const IrModule &module,
             break;
           case NativeTextHost::NotText: {
             // Any other host function is a C function the image imports by name.
-            size_t slot = 0;
-            while (slot < hostImports.symbols.size() &&
-                   hostImports.symbols[slot] != hostImport.name) {
-              ++slot;
-            }
-            if (slot == hostImports.symbols.size()) {
-              hostImports.symbols.push_back(hostImport.name);
-            }
             typename EmitterT::HostCallSite site;
             site.parameters = &hostImport.parameters;
             site.returnKind = hostImport.returnKind;
@@ -376,7 +368,7 @@ bool emitNativeFunctions(const IrModule &module,
             if (!emitter.emitHostCall(site, error)) {
               return false;
             }
-            hostImports.fixups.push_back({slotFixup, slot});
+            hostImports.bind(hostImport.name, slotFixup);
             break;
           }
           case NativeTextHost::Unsupported: {
@@ -386,14 +378,7 @@ bool emitNativeFunctions(const IrModule &module,
               return false;
             }
             emitter.emitTextFileHost(fileHost, [&](const char *symbol, size_t slotFixup) {
-              size_t slot = 0;
-              while (slot < hostImports.symbols.size() && hostImports.symbols[slot] != symbol) {
-                ++slot;
-              }
-              if (slot == hostImports.symbols.size()) {
-                hostImports.symbols.push_back(symbol);
-              }
-              hostImports.fixups.push_back({slotFixup, slot});
+              hostImports.bind(symbol, slotFixup);
             });
             break;
           }

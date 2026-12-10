@@ -52,6 +52,17 @@ struct NativeEmitterHostFixup {
 struct NativeEmitterHostImports {
   std::vector<std::string> symbols;
   std::vector<NativeEmitterHostFixup> fixups;
+  // Imports `symbol` once and records the slot load at `slotFixup` as needing its address.
+  void bind(const std::string &symbol, size_t slotFixup) {
+    size_t slot = 0;
+    while (slot < symbols.size() && symbols[slot] != symbol) {
+      ++slot;
+    }
+    if (slot == symbols.size()) {
+      symbols.push_back(symbol);
+    }
+    fixups.push_back({slotFixup, slot});
+  }
 };
 
 // Templated so the exact same IR-dispatch logic drives whichever
