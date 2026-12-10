@@ -92,6 +92,20 @@ void dropWrittenTypes(std::vector<Definition> &definitions, bool dropTemplateArg
   }
 }
 
+// Reads a method call `x.f(a)` as the free call `f(x, a)` in every definition that is not generic: the validated
+// definitions say which target each call resolved to, so the parsed ones only need to agree on the shape.
+void unifyMethodCalls(Expr &expr) {
+  if (expr.isMethodCall && !expr.isFieldAccess && !expr.args().empty()) {
+    expr.isMethodCall = false;
+  }
+  for (Expr &argument : expr.mutableArgsSpan()) {
+    unifyMethodCalls(argument);
+  }
+  for (Expr &statement : expr.mutableBodyArgumentsSpan()) {
+    unifyMethodCalls(statement);
+  }
+}
+
 // The text of a published string: the field when the fact holds it, else the interned one.
 std::string factText(const SemanticProgram &program, const std::string &text, SymbolId id) {
   if (!text.empty() || id == InvalidSymbolId) {
@@ -101,6 +115,34 @@ std::string factText(const SemanticProgram &program, const std::string &text, Sy
 }
 
 } // namespace
+
+std::string callCanonicalProgramText(const CompilePipelineOutput &output) {
+  const AstPrinter printer;
+  std::string text;
+  // The definitions with every call printed through the path it resolved to, so `count(v)` and `v.count()` agree when
+  // they reach the same target and differ when they do not.
+  for (const Definition &definition : output.program.definitions) {
+    text += definition.fullPath + printer.printDefinitionSignature(definition) + "\n" +
+            printer.printDefinitionBody(definition) + "\n";
+  }
+  Program executions;
+  executions.executions = output.program.executions;
+  text += printer.print(executions);
+  Program generics;
+  generics.definitions = output.parsedDefinitions;
+  for (Definition &definition : generics.definitions) {
+    if (!definition.templateArgs.empty()) {
+      continue;
+    }
+    for (Expr &statement : definition.statements) {
+      unifyMethodCalls(statement);
+    }
+    if (definition.returnExpr.has_value()) {
+      unifyMethodCalls(*definition.returnExpr);
+    }
+  }
+  return text + std::string(1, '\0') + printer.print(generics);
+}
 
 std::string canonicalProgramText(const CompilePipelineOutput &output) {
   const AstPrinter printer;

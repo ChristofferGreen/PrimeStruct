@@ -41,4 +41,7 @@ std::vector<RaiseCandidate> scanInferredBindingTypes(const RaiseScan &scan);
 // A call `name<T>(...)` whose template arguments may be left out.
 std::vector<RaiseCandidate> scanInferredTemplateArguments(const RaiseScan &scan);
 
+// A free call `name(x, ...)` that reaches the same target as the method call `x.name(...)`.
+std::vector<RaiseCandidate> scanMethodCalls(const RaiseScan &scan);
+
 } // namespace primec

@@ -21,4 +21,10 @@ std::string canonicalProgramText(const CompilePipelineOutput &output);
 // (its fields) and the generic definitions as written keep their types and arguments.
 std::string inferredCanonicalProgramText(const CompilePipelineOutput &output);
 
+// The canonical form in which a method call `x.f(a)` and the free call `f(x, a)` are the same exactly when the validator
+// resolved both to one target: the validated definitions with each call printed through its resolved path (as the
+// outline's definition hashes do), and the definitions as parsed with method calls read as free calls. The raise lint's
+// `method-call` rule compares in it.
+std::string callCanonicalProgramText(const CompilePipelineOutput &output);
+
 } // namespace primec

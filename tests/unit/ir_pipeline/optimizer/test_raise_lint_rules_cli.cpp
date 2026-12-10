@@ -216,4 +216,47 @@ main() {
   CHECK(countOf(result.err, "PSL0007") == 0);
 }
 
+TEST_CASE("the raise lint writes a free call as the method call that reaches the same target") {
+  const std::string path = writeSource("method_call/app.prime", R"(import /std/collections/*
+
+[i32 effects(heap_alloc)]
+main() {
+  [vector<i32>] v{1, 2}
+  return(count(v))
+}
+)");
+  const RunResult result = lint(path);
+  CHECK(result.exitCode == 0);
+  CHECK(countOf(result.err, "\"code\":\"PSL0008\"") == 1);
+  CHECK(has(result.err, "\"line\":6,\"column\":10"));
+  CHECK(has(result.err, "\"replacement\":\"v.count()\""));
+}
+
+TEST_CASE("the raise lint keeps a free call whose method form reaches another target") {
+  const std::string path = writeSource("method_other/app.prime", R"([struct]
+Shape() {
+  [i32] sides{3}
+}
+
+[i32]
+area([Shape] shape) {
+  return(100)
+}
+
+[i32]
+/Shape/area([Shape] self) {
+  return(7)
+}
+
+[i32]
+main() {
+  [Shape] shape{Shape{}}
+  return(area(shape))
+}
+)");
+  const RunResult result = lint(path);
+  CHECK(result.exitCode == 0);
+  CHECK(countOf(result.err, "PSL0008") == 0);
+}
+
 TEST_SUITE_END();

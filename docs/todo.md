@@ -181,7 +181,6 @@ of sync with them.
 | TODO-7198 | The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key | ready | dev-ide-8 |
 | TODO-7199 | The coverage document has no size for a definition no test reaches | ready | dev-ide-10 |
 | TODO-7205 | `PrimeStruct_native_ui_stdlib` and `PrimeStruct_native_ui_process` reach the hard cap in a loaded gate | ready | gate-stability |
-| TODO-7187 | The raise lint reports a free call that reads as a method call | ready | dev-ide-9 |
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | ready | dev-ide-10 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
@@ -294,20 +293,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: these two suites; no change to the watchdog or to timeouts.
   - repro: full `./scripts/compile.sh --release` on a machine at load 100 or more: both entries end with `test_watchdog: killed ... hard cap`.
-
-- [~] TODO-7187: The raise lint reports a free call that reads as a method call
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a4e8858b63d75dd31), 2026-12-10
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
-  - parallel_track: dev-ide-9
-  - scope: `size(values)` for `values.size()` and the like: the rewrite is only equal when the call resolves to the same target, which needs the call target of each expression (the semantic product names it per definition, not per source span). Add the rule once a call can be mapped to its source span, keeping the compare guarantee of TODO-7131.
-  - acceptance:
-    - a positive finding with the replacement and a negative case where the method names another target
-    - full release gate green
-  - stop_rule: this rule only.
-  - repro: `[i32 effects(heap_alloc)] main() { [vector<i32>] v{1, 2} return(count(v)) }` with `import /std/collections/*` is not reported although `v.count()` lowers identically.
 
 - [~] TODO-7136: The outline merges coverage and the coverage lens shows the tests that reach a box
   - owner: ai

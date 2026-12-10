@@ -147,9 +147,10 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
     CompilePipelineResult variant =
         runCompilePipelineResult(compileOptions, variantStage, variantError);
     if (const auto *success = std::get_if<CompilePipelineSuccessResult>(&variant)) {
-      digest = sha256Hex(comparison == RaiseComparison::Inferred
-                             ? inferredCanonicalProgramText(success->output)
-                             : canonicalProgramText(success->output));
+      digest = sha256Hex(
+          comparison == RaiseComparison::Inferred ? inferredCanonicalProgramText(success->output)
+          : comparison == RaiseComparison::Calls  ? callCanonicalProgramText(success->output)
+                                                  : canonicalProgramText(success->output));
       return true;
     }
     return false;

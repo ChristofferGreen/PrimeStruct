@@ -67,6 +67,7 @@ const std::vector<RaiseRule> &raiseRules() {
        "inferred-template-arguments",
        scanInferredTemplateArguments,
        RaiseComparison::Inferred},
+      {"PSL0008", "method-call", scanMethodCalls, RaiseComparison::Calls},
   };
   return rules;
 }

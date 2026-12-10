@@ -762,6 +762,7 @@ hold costs two compiles per rule and each rejected candidate adds about two more
 | `PSL0004` | `control-call` | an `if`, `while` or `loop` call in statement position with closure arguments, which has the block form `if(c) { ... } else { ... }`; an `if` whose value is used stays a call |
 | `PSL0006` | `inferred-binding-type` | a local binding `[T] name{init}` whose written type is the type inference gives (`[T mut]` becomes `[mut]`); a parameter, a field, `[i64] wide{9}` (inference gives `i32`) and a binding inside a generic keep their type |
 | `PSL0007` | `inferred-template-arguments` | a call `name<T>(...)` that resolves to the same instance without its template arguments; `convert<T>`, a declaration and `twice<i64>(5)` (inference gives `twice<i32>`) are left alone |
+| `PSL0008` | `method-call` | a free call `name(x, ...)` written as `x.name(...)` when the validator resolves both to one target (`count(v)` and `v.count()` for a vector); a call whose method form reaches another target, such as a free `area(shape)` next to a `/Shape/area`, is left alone |
 
 The two inference rules need a comparison that the other rules do not: the canonical form keeps the written type of a
 binding and the template arguments of a call, so `[i32] step{2}` and `step{2}` never print equal. For these rules the
@@ -771,6 +772,11 @@ their calls left out (the validated AST holds what a call resolved to, so `twice
 when both name the same instance), and the type the compiler resolved for each local binding (the `local` binding facts
 of the semantic product, `int` and `float` read as `i32` and `f32`). A rewrite is reported when that text is equal with and
 without it; generics keep their written types and arguments, so nothing in a generic body is reported.
+
+`method-call` compares `callCanonicalProgramText` (same file): the validated definitions with every call printed through
+the path it resolved to, as the outline's definition hashes do, and the definitions as parsed with method calls read as free
+calls. `count(v)` and `v.count()` give one text when both reach `/std/collections/vector/count`, and different text when
+the method form finds another function.
 
 The files linted are the primary file and the user files it imports (the standard library is not). Files that
 docs/CodeExamples.md (Stdlib Style Boundary) classes as bridge or substrate code are exempt wherever they are; the list

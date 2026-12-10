@@ -39,7 +39,9 @@ struct RaiseLintFile {
 // written (canonicalProgramText); `Inferred` leaves the written type of every local binding out and adds the type the
 // compiler resolved for it (inferredCanonicalProgramText), so a rule that leaves a type or the template arguments of a call out
 // can show that inference gives the same ones.
-enum class RaiseComparison { Canonical, Inferred };
+//
+// `Calls` is callCanonicalProgramText: a free call and the method call that reaches the same target are equal.
+enum class RaiseComparison { Canonical, Inferred, Calls };
 
 // Compiles the program with the text of the files in `overrides` (keyed by sourceOverrideKey) and returns a digest of
 // its canonical form in `comparison`; false when the compile fails. The lint calls it with no overrides for the program
