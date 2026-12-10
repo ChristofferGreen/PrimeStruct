@@ -380,7 +380,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the shim and the argument; no new ABI call.
   - repro: a program that calls `ps_ui_display_set_tooltip(display, node, String{})`: `true` or `false` by VM or compiled run (the mirror of tests/unit/ui/CompiledEditorMirror.h shows it as a differing call log line).
 
-- [ ] TODO-7222: A new debug session starts with the breakpoints of one file only
+- [~] TODO-7222: A new debug session starts with the breakpoints of one file only
+  - claimed_by: lang-a (worktree-agent-ac84afe127c753d76), 2026-12-10
   - owner: ai
   - status: ready
   - created_at: 2026-12-10
