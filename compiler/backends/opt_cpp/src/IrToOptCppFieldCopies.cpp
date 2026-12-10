@@ -6,11 +6,12 @@
 
 namespace primec::optcpp {
 
+// A run of field copies is one call: written as a loop, every copy inlined two resolves of its own and the -O2
+// compile of a large program spent its time in them. The frame is named by PS_FRAME_ARGS, which the emitter defines
+// beside PS_R for the function.
 const char *const FieldCopyMacro =
     "#define PS_COPY_FIELDS(dst, src, dstFirst, srcFirst, step, count) \\\n"
-    "  for (uint64_t psI = 0; psI < (count); ++psI) { \\\n"
-    "    *PS_R((dst) + (dstFirst) + psI * (step)) = *PS_R((src) + (srcFirst) + psI * (step)); \\\n"
-    "  }\n";
+    "  ps_copy_fields(rt, PS_FRAME_ARGS, (dst), (src), (dstFirst), (srcFirst), (step), (count))\n";
 
 namespace {
 

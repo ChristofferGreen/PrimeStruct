@@ -580,6 +580,9 @@ TEST_CASE("optexe writes a run of field copies as one statement") {
   CHECK(contains(source, "#define PS_COPY_FIELDS(dst, src, dstFirst, srcFirst, step, count)"));
   CHECK(contains(source, "  PS_COPY_FIELDS(frame[0], frame[1], 8u, 8u, 8u, 3u);\n"));
   CHECK_FALSE(contains(source, "  *PS_R((frame[0] + 16u))"));
+  // The copies run in one out-of-line function, so the C++ compiler does not inline two resolves per copy.
+  CHECK(contains(source, "ps_copy_fields(rt, PS_FRAME_ARGS, (dst), (src)"));
+  CHECK(contains(source, "#define PS_FRAME_ARGS frame, "));
   expectMatchesVm(module, "field_copy_run", 13);
 }
 

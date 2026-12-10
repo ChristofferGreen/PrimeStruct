@@ -283,6 +283,17 @@ inline uint64_t *ps_resolve(Rt &rt, uint64_t *frame, uint64_t base, size_t frame
   return slot;
 }
 
+// `count` slot copies, each `step` bytes after the one before (PS_COPY_FIELDS). Out of line: inlined at every copy
+// run of a program, the two resolves of each copy cost the C++ compiler more than the call costs the program.
+[[gnu::noinline]] void ps_copy_fields(Rt &rt, uint64_t *frame, uint64_t base, size_t frameCount, uint64_t dst,
+                                      uint64_t src, uint64_t dstFirst, uint64_t srcFirst, uint64_t step,
+                                      uint64_t count) {
+  for (uint64_t i = 0; i < count; ++i) {
+    *ps_resolve(rt, frame, base, frameCount, dst + dstFirst + i * step) =
+        *ps_resolve(rt, frame, base, frameCount, src + srcFirst + i * step);
+  }
+}
+
 [[noreturn]] void ps_byte_fault(uint64_t address) {
   if ((address & PsHeapTag) != 0 && !VmHeapCore::isByteAddress(address)) {
     ps_fault("byte access to a slot region in IR: " + std::to_string(address));

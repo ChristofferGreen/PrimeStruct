@@ -264,6 +264,7 @@ public:
       out_ << "  uint64_t frame[" << std::max<uint32_t>(localCount_, 1) << "] = {};\n";
       // The slot an address names, for the loads and stores of the folded statements.
       out_ << "#define PS_R(address) ps_resolve(rt, " << frameArgs() << ", (address))\n";
+      out_ << "#define PS_FRAME_ARGS " << frameArgs() << "\n";
     } else if (localCount_ > 0) {
       out_ << "  uint64_t ";
       for (uint32_t local = 0; local < localCount_; ++local) {
@@ -325,7 +326,7 @@ public:
     }
     out_ << "  ps_fault(\"missing return in IR function " << function_.name << "\");\n";
     if (frameMode_) {
-      out_ << "#undef PS_R\n";
+      out_ << "#undef PS_R\n#undef PS_FRAME_ARGS\n";
     }
     out_ << "}\n\n";
     return true;
