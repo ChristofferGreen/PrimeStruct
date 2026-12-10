@@ -224,7 +224,7 @@ private:
               },
               error);
         }
-        // TODO-5301: a genuine named-local `Reference<map<K,V>>`
+        // A genuine named-local `Reference<map<K,V>>`
         // receiver's bracket-index access (`ref[key]`) is desugared by
         // SemanticsValidatorExprDirectCollectionFallbacks.cpp's generic
         // resolveMethodTarget fallback into this same isMethodCall
@@ -296,8 +296,7 @@ private:
         // native indexed-access fast path below - otherwise a
         // struct-returning override's call sites get the builtin
         // scalar-element access pattern instead of the user's own
-        // body, corrupting the IR for any subsequent struct handling
-        // (see TODO-4804). Mirrors the same guard already applied to
+        // body, corrupting the IR for any subsequent struct handling. Mirrors the same guard already applied to
         // the method-call form immediately above.
         std::string borrowedAccessName;
         if (const Definition *directVectorAccessCallee =

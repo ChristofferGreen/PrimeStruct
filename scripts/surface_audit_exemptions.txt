@@ -93,7 +93,8 @@ compiler/sema/src/TemplateMonomorphReferenceHelperRules.cpp soa
 compiler/ir/lowerer/IrLowererCountAccessHelpersEmit.cpp collection,soa
 compiler/ir/lowerer/IrLowererSetupTypeMethodCallResolutionFileLocal.h soa
 compiler/ir/lowerer/IrLowererInlineNativeCallDispatchBody.h collection,soa
-compiler/ir/lowerer/IrLowererLowerStatementsExprContinued.h collection
+compiler/ir/lowerer/IrLowererCollectionAccessCalls.cpp collection
+compiler/ir/lowerer/IrLowererCountAccessCalls.cpp collection
 compiler/ir/lowerer/IrLowererAccessLoadHelpersFileLocal.h collection
 compiler/support/src/StdlibSurfaceScan.cpp collection
 compiler/support/src/StdlibSurfaceTables.h collection

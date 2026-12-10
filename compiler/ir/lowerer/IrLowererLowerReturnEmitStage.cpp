@@ -35,6 +35,7 @@
 #include "IrLowererStructInitializerCallee.h"
 #include "IrLowererStructAssign.h"
 #include "IrLowererDirectDefinitionCall.h"
+#include "IrLowererCountAccessCalls.h"
 #include "IrLowererCollectionAccessCalls.h"
 #include "IrLowererMethodDefinitionCall.h"
 #include "IrLowererOperatorExprRules.h"
@@ -829,8 +830,24 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       resolveMethodCallDefinition,
       resolveDefinitionCall};
 
+  const ir_lowerer::CountAccessServices countAccessServices{
+      keyValueCallServices,
+      function.instructions,
+      error,
+      inferExprKind,
+      inferStructExprPath,
+      valueKindFromTypeName,
+      resolveStringTableTarget,
+      resolveMethodCallDefinition,
+      isArrayCountCall,
+      isVectorCapacityCall,
+      isStringCountCall,
+      isEntryArgsName,
+      [&]() { emitArrayIndexOutOfBounds(); },
+      [&]() { return allocTempLocal(); },
+      [&]() { emitStringIndexOutOfBounds(); }};
+
 #include "IrLowererLowerStatementsExpr.h"
-#include "IrLowererLowerStatementsExprContinued.h"
 
   emitPrintArg = [&](const Expr &printArgExpr, const LocalMap &printArgLocals,
                      const PrintBuiltin &printBuiltin) -> bool {
