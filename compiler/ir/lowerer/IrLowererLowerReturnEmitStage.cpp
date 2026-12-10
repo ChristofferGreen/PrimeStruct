@@ -39,6 +39,8 @@
 #include "IrLowererCollectionAccessCalls.h"
 #include "IrLowererMethodDefinitionCall.h"
 #include "IrLowererFieldAccessEmit.h"
+#include "IrLowererCallHeadRules.h"
+#include "IrLowererNameLiteralEmit.h"
 #include "IrLowererSemanticTypeText.h"
 #include "IrLowererStatementTemporaryReads.h"
 #include "IrLowererOperatorExprRules.h"
