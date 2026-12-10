@@ -103,6 +103,17 @@
       resolveStructTypeName,
       resolveStructSlotLayout};
 
+  const ir_lowerer::ResultCombinatorServices resultCombinatorServices{setupStage,
+                                                                      error,
+                                                                      nextLocal,
+                                                                      emitExpr,
+                                                                      emitStatement,
+                                                                      allocTempLocal,
+                                                                      emitStructCopyFromPtrs,
+                                                                      resolveResultExprInfo,
+                                                                      resolveStructSlotLayout,
+                                                                      packedResultPayloadServices};
+
   emitExpr = [&, semanticProgram](const Expr &expr, const LocalMap &localsIn) -> bool {
     if (expr.isLambda) {
       error = "IR backends do not support lambdas";
@@ -160,50 +171,3 @@
           tryHelperResult.has_value()) {
         return *tryHelperResult;
       }
-      auto resolveResultLambdaValueExpr = [&](const Expr &lambdaExpr,
-                                              LocalMap &lambdaLocals,
-                                              const std::string &builtinName,
-                                              const Expr *&mappedValueExprOut) -> bool {
-        mappedValueExprOut = nullptr;
-        for (size_t i = 0; i < lambdaExpr.bodyArguments().size(); ++i) {
-          const Expr &bodyExpr = lambdaExpr.bodyArguments()[i];
-          const bool isLast = (i + 1 == lambdaExpr.bodyArguments().size());
-          if (bodyExpr.isBinding) {
-            if (!emitStatement(bodyExpr, lambdaLocals)) {
-              return false;
-            }
-            continue;
-          }
-          if (isSimpleCallName(bodyExpr, "return")) {
-            if (bodyExpr.args().size() != 1) {
-              error = "IR backends require " + builtinName + " lambda returns with a value";
-              return false;
-            }
-            if (!isLast) {
-              error = "IR backends require " + builtinName + " lambda returns to be final";
-              return false;
-            }
-            mappedValueExprOut = &bodyExpr.args().front();
-            break;
-          }
-          if (!isLast) {
-            if (!emitStatement(bodyExpr, lambdaLocals)) {
-              return false;
-            }
-            continue;
-          }
-          mappedValueExprOut = &bodyExpr;
-        }
-        if (mappedValueExprOut == nullptr) {
-          error = "IR backends require " + builtinName + " lambdas to produce a value";
-          return false;
-        }
-        return true;
-      };
-      auto resolvePackedResultPayloadInfo = [&](const Expr &valueExpr,
-                                                const LocalMap &valueLocals,
-                                                LocalInfo::ValueKind &packedKindOut,
-                                                std::string &structTypeOut) -> bool {
-        return ir_lowerer::resolvePackedResultPayloadInfo(
-            packedResultPayloadServices, valueExpr, valueLocals, packedKindOut, structTypeOut);
-      };

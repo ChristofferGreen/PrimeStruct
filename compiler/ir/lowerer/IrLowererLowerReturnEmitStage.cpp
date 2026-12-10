@@ -39,6 +39,7 @@
 #include "IrLowererCollectionAccessCalls.h"
 #include "IrLowererMethodDefinitionCall.h"
 #include "IrLowererFieldAccessEmit.h"
+#include "IrLowererResultCombinators.h"
 #include "IrLowererPackedResultPayload.h"
 #include "IrLowererCallHeadRules.h"
 #include "IrLowererNameLiteralEmit.h"

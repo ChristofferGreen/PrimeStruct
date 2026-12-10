@@ -1,36 +1,8 @@
-auto materializePackedResultStructLocal =
-    [&](int32_t payloadLocal, const std::string &structType, LocalInfo &paramInfo) -> bool {
-  ir_lowerer::PackedResultStructPayloadInfo payloadInfo;
-  if (!ir_lowerer::resolvePackedResultStructPayloadInfo(
-          structType,
-          [&](const std::string &structPath, StructSlotLayoutInfo &layoutOut) {
-            return resolveStructSlotLayout(structPath, layoutOut);
-          },
-          payloadInfo)) {
-    return false;
-  }
-  const int32_t baseLocal = nextLocal;
-  nextLocal += payloadInfo.slotCount;
-  const int32_t ptrLocal = nextLocal++;
-  function.instructions.push_back(
-      {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(payloadInfo.slotCount - 1))});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
-  function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
-  if (payloadInfo.isPackedSingleSlot) {
-    function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(payloadLocal)});
-    function.instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + payloadInfo.fieldOffset)});
-  } else if (!emitStructCopyFromPtrs(ptrLocal, payloadLocal, payloadInfo.slotCount)) {
-    return false;
-  }
-  paramInfo.index = ptrLocal;
-  paramInfo.kind = LocalInfo::Kind::Value;
-  paramInfo.valueKind = LocalInfo::ValueKind::Int64;
-  paramInfo.structTypeName = structType;
-  return true;
-};
-#include "IrLowererLowerEmitExprResultHelpers.h"
+if (const std::optional<bool> resultCombinatorResult =
+        ir_lowerer::tryEmitResultCombinatorCall(resultCombinatorServices, expr, localsIn);
+    resultCombinatorResult.has_value()) {
+  return *resultCombinatorResult;
+}
 const auto resultOkCallResult = ir_lowerer::tryEmitResultOkCall(
     expr,
     localsIn,
