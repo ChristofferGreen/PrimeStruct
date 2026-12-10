@@ -1,5 +1,5 @@
 #include "primec/embed/ScriptEngine.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 #include "primec/ui/NativeUi.h"
 #include "primec/ui/NativeUiBindings.h"
 #include "primec/ui/NativeUiHeadless.h"

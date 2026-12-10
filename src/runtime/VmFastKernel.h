@@ -47,7 +47,7 @@ VM_FAST_LOOP_ATTRIBUTES bool runVmFastTask(const IrModule &module,
 // Counts a run with tasks that the scheduler gave to the fast loop (testing::vmFastTaskRunCount).
 void noteVmFastTaskRun();
 
-// False when tests turned the fast kernel off (primec/testing/VmKernelSelection.h).
+// False when tests turned the fast kernel off (VmKernelSelection.h).
 bool vmFastKernelEnabled();
 
 } // namespace primec::vm_detail

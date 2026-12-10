@@ -5,7 +5,7 @@
 #include <fstream>
 #include <string>
 
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include <filesystem>
 

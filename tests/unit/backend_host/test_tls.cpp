@@ -13,7 +13,7 @@
 #include "primec/runtime/VmHost.h"
 #include "primec/support/Options.h"
 #include "primec/support/ProgressBeat.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "tests/unit/backend_host/tls_test_support.h"
 

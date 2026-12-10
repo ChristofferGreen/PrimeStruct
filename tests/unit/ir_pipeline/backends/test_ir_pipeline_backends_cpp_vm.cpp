@@ -19,7 +19,7 @@
 #include "primec/frontend/Parser.h"
 #include "primec/support/ProcessRunner.h"
 #include "primec/semantics/Semantics.h"
-#include "primec/testing/IrLowererTestHelpers.h"
+#include "tests/support/IrLowererTestHelpers.h"
 
 #include "test_ir_pipeline_backends_helpers.h"
 

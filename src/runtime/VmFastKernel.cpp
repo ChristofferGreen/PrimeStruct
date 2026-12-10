@@ -5,7 +5,7 @@
 #include "primec/ir/IrPureSemantics.h"
 #include "primec/runtime/VmHeapCore.h"
 #include "primec/runtime/VmStringLookup.h"
-#include "primec/testing/VmKernelSelection.h"
+#include "VmKernelSelection.h"
 
 #include <algorithm>
 #include <atomic>

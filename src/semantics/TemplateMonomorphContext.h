@@ -10,7 +10,7 @@
 
 #include "SemanticsHelpers.h"
 #include "primec/ast/Ast.h"
-#include "primec/testing/SemanticsGraphHelpers.h"
+#include "SemanticsGraphHelpers.h"
 
 namespace primec {
 

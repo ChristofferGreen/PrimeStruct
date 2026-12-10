@@ -1,6 +1,6 @@
 #include "third_party/doctest.h"
 
-#include "src/semantics/EffectChecker.h"
+#include "tests/support/semantics/EffectChecker.h"
 
 #include <set>
 #include <string>

@@ -617,7 +617,7 @@ Planned pipeline-facing semantic-product conformance matrix:
   - C++/VM/native compile-pipeline cases prove that lowering uses published semantic-product facts rather than hidden
     AST-side caches.
   - graph-backed SCC, condensation-DAG, and type-resolution snapshot assertions now live in
-    `primec/testing/SemanticsGraphHelpers.h`, while `primec/testing/SemanticsValidationHelpers.h`
+    `tests/support/SemanticsGraphHelpers.h`, while `tests/support/SemanticsValidationHelpers.h`
     is reduced to syntax-owned canonicalization/assertion helpers only.
 
 Planned testing-only snapshot removal contract:
@@ -630,7 +630,7 @@ Planned testing-only snapshot removal contract:
   - migrate lowering-facing fact assertions onto the semantic-product dump or pipeline-facing conformance matrix
   - leave AST/testing helpers only where the asserted fact is intentionally syntax-owned or provenance-owned
   - delete redundant snapshot transport/plumbing once no lowering-facing test depends on it
-- `primec/testing/SemanticsValidationHelpers.h` and related helper surfaces should survive only for syntax-owned or
+- `tests/support/SemanticsValidationHelpers.h` and related helper surfaces should survive only for syntax-owned or
   provenance-owned assertions that are intentionally not part of the semantic product.
 - Completion criteria:
   - lowering-facing tests no longer require testing-only semantic snapshot transport
@@ -641,7 +641,7 @@ Planned testing-only snapshot removal contract:
 
 Planned testing-helper migration contract:
 - Public testing helpers should be split by ownership boundary rather than by current implementation history.
-- Current status: `primec/testing/CompilePipelineDumpHelpers.h` now provides the semantic-product-aware dump helper for
+- Current status: `tests/support/CompilePipelineDumpHelpers.h` now provides the semantic-product-aware dump helper for
   compile-pipeline boundary tests plus the shared backend-conformance helper, and lowering-facing dump/compile-pipeline
   assertions now route through that helper surface rather than direct CLI shell dumps or ad hoc test-local
   compile-pipeline wiring. The earlier public prepared-IR helper has been internalized behind the backend-conformance
@@ -652,15 +652,15 @@ Planned testing-helper migration contract:
   tests now also lower through a semantic-product-aware local helper instead of the raw-`Program` overload directly.
   The conversions-heavy remainder plus the remaining serialization-calls, serialization-control-flow-metadata, and
   validation IR families are now cut over as well, and the raw overload plus its last fallback-parity case are gone.
-  `primec/testing/SemanticsValidationHelpers.h` is now reduced to syntax-owned canonicalization/assertion helpers,
-  while graph/type-resolution snapshots live in `primec/testing/SemanticsGraphHelpers.h`. The old diagnostic-string
+  `tests/support/SemanticsValidationHelpers.h` is now reduced to syntax-owned canonicalization/assertion helpers,
+  while graph/type-resolution snapshots live in `tests/support/SemanticsGraphHelpers.h`. The old diagnostic-string
   capture layer, serialized-IR transport, and dedicated type-resolution parity fixture header are now gone, so no
   separate testing-only semantic snapshot transport layer remains; the helper migration cleanup is complete and the remaining public
   backend-oriented helpers
-  (`primec/testing/CompilePipelineDumpHelpers.h` and
-  `primec/testing/IrLowererTestHelpers.h`) are now pinned as intentional stable testing APIs rather than temporary
+  (`tests/support/CompilePipelineDumpHelpers.h` and
+  `tests/support/IrLowererTestHelpers.h`) are now pinned as intentional stable testing APIs rather than temporary
   compatibility wrappers.
-- `primec/testing/SemanticsValidationHelpers.h` and related helpers should migrate in this order:
+- `tests/support/SemanticsValidationHelpers.h` and related helpers should migrate in this order:
   - move lowering-facing assertions onto semantic-product dump helpers or pipeline-facing conformance helpers
   - retain AST-facing helpers only for syntax-owned, provenance-owned, parser-facing, or canonicalization-facing checks
   - delete or narrow helper entrypoints whose only purpose was exposing lowering facts before the semantic product
@@ -672,7 +672,7 @@ Planned testing-helper migration contract:
 - Migration should prefer moving existing tests rather than creating duplicate assertion paths that keep both helper
   surfaces alive for the same lowering-facing fact.
 - Completion criteria:
-  - lowering-facing tests no longer need public snapshot helpers from `primec/testing/SemanticsValidationHelpers.h`
+  - lowering-facing tests no longer need public snapshot helpers from `tests/support/SemanticsValidationHelpers.h`
   - any remaining public testing helpers in that surface are clearly syntax/provenance scoped
   - helper consumers can tell from the API which facts are semantic-product-owned versus AST-owned
 

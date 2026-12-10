@@ -703,9 +703,9 @@ the specific repro is stale - so no gdb session was needed this round.
 
 Running the sharded audit anyway (to check for other hazards) surfaced a
 different, genuine bug: an ODR violation causing a real stack-buffer-
-overflow. `include/primec/testing/ir_lowerer_helpers/*.h` fragments are
+overflow. `tests/support/ir_lowerer_helpers/*.h` fragments are
 `#include`d *inside* `namespace primec::ir_lowerer { ... }` by
-`include/primec/testing/IrLowererTestHelpers.h`, so a struct declared there is
+`tests/support/IrLowererTestHelpers.h`, so a struct declared there is
 the SAME type as its identically-named `src/ir_lowerer/` counterpart, not
 an independent testing copy. `ArrayVectorAccessTargetInfo` gained a
 `bool isStructBoxedRecordTarget` member on the `src/` side (TODO-4628) that

@@ -6,7 +6,7 @@ raw `CHECK(dumpA == dumpB)` is an intermittent failure waiting to happen. In eve
 test file that mentions `--dump-stage`, a `CHECK(<lhs> == <rhs>)` whose operands
 both look like dump/file contents (no string literal, and each side is a
 `readFile(...)` call or a variable whose name contains "dump") must wrap both
-sides in `stripDumpTimings(...)` from primec/testing/DumpNormalization.h.
+sides in `stripDumpTimings(...)` from tests/support/DumpNormalization.h.
 
 Usage: check_dump_comparisons.py [--root DIR]
 """

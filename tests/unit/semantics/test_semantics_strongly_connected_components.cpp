@@ -1,4 +1,4 @@
-#include "primec/testing/SemanticsGraphHelpers.h"
+#include "tests/support/SemanticsGraphHelpers.h"
 
 #include "test_semantics_helpers.h"
 

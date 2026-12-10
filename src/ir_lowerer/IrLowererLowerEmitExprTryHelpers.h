@@ -3,8 +3,8 @@
 #include <optional>
 #include <string>
 
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererLowerReturnEmitStage.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererLowerReturnEmitStage.h"
 #include "IrLowererLowerSumHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"

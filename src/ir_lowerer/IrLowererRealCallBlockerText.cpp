@@ -1,6 +1,6 @@
 #include "IrLowererRealCallBlockerText.h"
 
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 
 #include <unordered_set>
 

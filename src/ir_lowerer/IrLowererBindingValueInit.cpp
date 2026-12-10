@@ -1,11 +1,11 @@
-#include "primec/ir_lowerer/IrLowererBindingValueInit.h"
+#include "IrLowererBindingValueInit.h"
 
 #include <optional>
 
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererInlineParamHelpers.h"
-#include "primec/ir_lowerer/IrLowererOwnedArrayLocal.h"
-#include "primec/ir_lowerer/IrLowererReferenceCallAddress.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererInlineParamHelpers.h"
+#include "IrLowererOwnedArrayLocal.h"
+#include "IrLowererReferenceCallAddress.h"
 
 namespace primec::ir_lowerer {
 

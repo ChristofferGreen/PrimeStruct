@@ -1,6 +1,6 @@
 #include "primec/embed/Script.h"
 #include "primec/embed/ScriptEngine.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

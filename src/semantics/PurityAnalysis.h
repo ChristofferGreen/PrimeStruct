@@ -5,7 +5,7 @@
 // outline, the purity lens and the `[pure]` check all read this one computation, so they cannot disagree.
 
 #include "primec/ast/Ast.h"
-#include "primec/testing/EffectInference.h"
+#include "EffectInference.h"
 
 #include <map>
 #include <optional>

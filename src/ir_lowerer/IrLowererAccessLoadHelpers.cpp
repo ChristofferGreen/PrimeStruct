@@ -1,8 +1,8 @@
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererStringPushMarks.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererStringPushMarks.h"
 
-#include "primec/ir_lowerer/IrLowererIndexKindHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererIndexKindHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "IrLowererAccessLoadHelpersFileLocal.h"
 

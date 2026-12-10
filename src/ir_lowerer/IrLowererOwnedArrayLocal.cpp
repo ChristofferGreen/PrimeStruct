@@ -1,10 +1,10 @@
-#include "primec/ir_lowerer/IrLowererOwnedArrayLocal.h"
+#include "IrLowererOwnedArrayLocal.h"
 
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererReturnedArray.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererOwnedArrayField.h"
+#include "IrLowererBindingTypeHelpers.h"
+#include "IrLowererReturnedArray.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/TypeText.h"
 

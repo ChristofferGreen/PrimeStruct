@@ -1,9 +1,9 @@
-#include "primec/ir_lowerer/IrLowererOperatorArithmeticHelpers.h"
+#include "IrLowererOperatorArithmeticHelpers.h"
 
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSemanticProductTargetAdapters.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererBindingTypeHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 
 #include <functional>
 #include <optional>

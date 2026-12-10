@@ -71,7 +71,7 @@ in `CMakeLists.txt`, about lines 607-664) but no production path reaches them.
 
 Test dependents:
 
-- `include/primec/testing/EmitterHelpers.h` exposes emitter internals to tests.
+- `tests/support/EmitterHelpers.h` exposes emitter internals to tests.
   33 test files include it and 14 use `primec::emitter::` names, most often
   `BindingInfo` (127 uses), `ReturnKind` (90), `resolveMethodCallPath` (76),
   `isSimpleCallName` (33) and the `runEmitterExprControl*Step` functions.

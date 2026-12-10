@@ -1,7 +1,7 @@
-#include "primec/ir_lowerer/IrLowererOperatorConversionsAndCallsHelpers.h"
-#include "primec/ir_lowerer/IrLowererStatementBindingHelpers.h"
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererOperatorConversionsAndCallsHelpers.h"
+#include "IrLowererStatementBindingHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererHelpers.h"
 
 namespace primec::ir_lowerer {
 

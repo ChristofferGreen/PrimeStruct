@@ -2,7 +2,7 @@
 
 // Helpers shared by the IrLowererInlineNativeCallDispatch*.cpp units (split out of
 // IrLowererInlineNativeCallDispatch.cpp without changes).
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
+#include "IrLowererCallHelpers.h"
 #include <algorithm>
 #include <cctype>
 #include <functional>
@@ -11,11 +11,11 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSemanticProductTargetAdapters.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/ast/AstCallPathHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/ir/StdlibCollectionPaths.h"

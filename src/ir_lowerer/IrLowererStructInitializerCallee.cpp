@@ -1,12 +1,12 @@
-#include "primec/ir_lowerer/IrLowererStructInitializerCallee.h"
+#include "IrLowererStructInitializerCallee.h"
 
 #include <array>
 #include <string>
 
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererStructReturnPathHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererStructReturnPathHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/TypeText.h"
 
 namespace primec::ir_lowerer {

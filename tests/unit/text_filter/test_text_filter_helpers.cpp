@@ -1,4 +1,4 @@
-#include "primec/testing/TextFilterHelpers.h"
+#include "tests/support/TextFilterHelpers.h"
 
 #include "primec/frontend/Lexer.h"
 #include "primec/frontend/TokenTree.h"

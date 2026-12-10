@@ -3,15 +3,15 @@
 #include <string_view>
 
 #include "primec/ir/StdlibCollectionPaths.h"
-#include "primec/ir_lowerer/IrLowererBindingTransformHelpers.h"
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSemanticProductTargetAdapters.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererBindingTransformHelpers.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
+#include "IrLowererStructTypeHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::ir_lowerer {

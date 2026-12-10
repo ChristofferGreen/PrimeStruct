@@ -1,4 +1,4 @@
-#include "primec/testing/SemanticsGraphHelpers.h"
+#include "tests/support/SemanticsGraphHelpers.h"
 
 namespace {
 

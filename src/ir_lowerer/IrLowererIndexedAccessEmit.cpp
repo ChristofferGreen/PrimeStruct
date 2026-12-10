@@ -1,10 +1,10 @@
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererStringPushMarks.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererStringPushMarks.h"
 
 #include <limits>
 
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::ir_lowerer {

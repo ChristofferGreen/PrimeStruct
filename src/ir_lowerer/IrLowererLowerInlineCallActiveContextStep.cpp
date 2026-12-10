@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererLowerInlineCallActiveContextStep.h"
+#include "IrLowererLowerInlineCallActiveContextStep.h"
 
 namespace primec::ir_lowerer {
 

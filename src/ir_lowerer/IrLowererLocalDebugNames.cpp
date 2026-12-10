@@ -1,7 +1,7 @@
-#include "primec/ir_lowerer/IrLowererLocalDebugNames.h"
+#include "IrLowererLocalDebugNames.h"
 
-#include "primec/ir_lowerer/IrLowererBindingTransformHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
+#include "IrLowererBindingTransformHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
 
 #include <algorithm>
 #include <string>

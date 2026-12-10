@@ -1,7 +1,7 @@
 #include "third_party/doctest.h"
 
-#include "src/semantics/NameResolver.h"
-#include "src/semantics/TypeChecker.h"
+#include "tests/support/semantics/NameResolver.h"
+#include "tests/support/semantics/TypeChecker.h"
 
 #include <memory>
 #include <string>

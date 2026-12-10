@@ -3,7 +3,7 @@
 #include "test_semantics_helpers.h"
 
 #include "primec/semantics/SemanticsBenchmark.h"
-#include "primec/testing/EffectInference.h"
+#include "tests/support/EffectInference.h"
 
 #include <cstdint>
 #include <map>

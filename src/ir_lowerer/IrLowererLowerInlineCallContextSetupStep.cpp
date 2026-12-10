@@ -1,6 +1,6 @@
-#include "primec/ir_lowerer/IrLowererLowerInlineCallContextSetupStep.h"
+#include "IrLowererLowerInlineCallContextSetupStep.h"
 
-#include "primec/ir_lowerer/IrLowererReturnedArray.h"
+#include "IrLowererReturnedArray.h"
 
 namespace primec::ir_lowerer {
 

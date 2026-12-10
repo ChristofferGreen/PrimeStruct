@@ -4,8 +4,8 @@
 #include "primec/semantics/SemanticsBenchmark.h"
 #include "primec/semantics/SemanticValidationPlan.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
-#include "primec/testing/SemanticsGraphHelpers.h"
-#include "primec/testing/SemanticsValidationHelpers.h"
+#include "SemanticsGraphHelpers.h"
+#include "SemanticsValidationHelpers.h"
 
 #include "SemanticsValidateBuiltinSoaMetadata.h"
 #include "SemanticsValidateBuiltinSoaRewrites.h"

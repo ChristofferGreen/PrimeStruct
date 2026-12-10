@@ -4,7 +4,7 @@
 
 #include "third_party/doctest.h"
 
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 #include "primec/support/ProgressBeat.h"
 
 #include <cstdlib>

@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererLowerInlineCallReturnValueStep.h"
+#include "IrLowererLowerInlineCallReturnValueStep.h"
 
 namespace primec::ir_lowerer {
 

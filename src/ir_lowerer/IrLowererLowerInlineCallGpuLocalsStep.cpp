@@ -1,6 +1,6 @@
-#include "primec/ir_lowerer/IrLowererLowerInlineCallGpuLocalsStep.h"
+#include "IrLowererLowerInlineCallGpuLocalsStep.h"
 
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererHelpers.h"
 
 namespace primec::ir_lowerer {
 

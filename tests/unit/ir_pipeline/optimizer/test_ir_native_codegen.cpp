@@ -1,6 +1,6 @@
 #include "primec/backend/NativeEmitter.h"
-#include "primec/testing/NativeEmitterEncodings.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/NativeEmitterEncodings.h"
+#include "tests/support/TestScratch.h"
 
 #include "test_ir_optimizer_helpers.h"
 #include "test_ir_random_programs.h"

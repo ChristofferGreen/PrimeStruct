@@ -1,9 +1,9 @@
-#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
+#include "IrLowererOwnedArrayField.h"
 
 #include <algorithm>
 
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 

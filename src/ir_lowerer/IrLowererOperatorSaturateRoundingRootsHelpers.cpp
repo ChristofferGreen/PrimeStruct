@@ -1,6 +1,6 @@
-#include "primec/ir_lowerer/IrLowererOperatorSaturateRoundingRootsHelpers.h"
+#include "IrLowererOperatorSaturateRoundingRootsHelpers.h"
 
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererHelpers.h"
 #include "IrLowererMathEmitter.h"
 
 namespace primec::ir_lowerer {

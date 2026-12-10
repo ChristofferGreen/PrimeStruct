@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "primec/ir/Ir.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 // Build-local scratch directory for backend outputs; never the repo root.
 static inline std::filesystem::path irBackendScratchDir() {

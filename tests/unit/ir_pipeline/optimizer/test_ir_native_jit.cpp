@@ -1,6 +1,6 @@
 #include "primec/backend/NativeJit.h"
 #include "primec/ir/IrOptimizer.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "test_ir_optimizer_helpers.h"
 #include "test_ir_random_programs.h"

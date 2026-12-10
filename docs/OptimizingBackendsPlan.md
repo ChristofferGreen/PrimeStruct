@@ -814,7 +814,7 @@ it is executed (a backend configuration), and let one declaration run under
 every applicable configuration.
 
 ```cpp
-// include/primec/testing/ProgramMatrix.h (new)
+// tests/support/ProgramMatrix.h (new)
 struct ProgramCase {
   std::string_view name;
   std::string_view source;        // .prime text; "{scratch}" is substituted per run

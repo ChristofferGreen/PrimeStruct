@@ -2,9 +2,9 @@
 
 TEST_SUITE_BEGIN("primestruct.compile.run.text_filters");
 
-#include "primec/testing/CompilePipelineDumpHelpers.h"
+#include "tests/support/CompilePipelineDumpHelpers.h"
 
-#include "primec/testing/DumpNormalization.h"
+#include "tests/support/DumpNormalization.h"
 
 using primec::testing::stripDumpTimings;
 

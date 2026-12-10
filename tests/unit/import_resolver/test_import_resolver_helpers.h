@@ -2,7 +2,7 @@
 
 #include "primec/frontend/ImportResolver.h"
 #include "primec/support/ProcessRunner.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

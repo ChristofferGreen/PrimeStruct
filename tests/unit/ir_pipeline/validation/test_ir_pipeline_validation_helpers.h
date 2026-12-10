@@ -1,6 +1,6 @@
 #pragma once
 
-#include "primec/ir_lowerer/IrLowererStringPushMarks.h"
+#include "tests/support/ir_lowerer/IrLowererStringPushMarks.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -36,18 +36,18 @@
 #include "primec/runtime/Vm.h"
 #include "primec/runtime/VmDebugAdapter.h"
 #include "primec/backend/WasmEmitter.h"
-#include "primec/testing/SemanticsControlFlowProbes.h"
-#include "primec/testing/IrLowererTestHelpers.h"
-#include "primec/testing/IrLowererStageContracts.h"
-#include "primec/testing/SemanticsValidationHelpers.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/SemanticsControlFlowProbes.h"
+#include "tests/support/IrLowererTestHelpers.h"
+#include "tests/support/IrLowererStageContracts.h"
+#include "tests/support/SemanticsValidationHelpers.h"
+#include "tests/support/TestScratch.h"
 #include "../test_ir_pipeline_helpers.h"
 
-#include "primec/ir_lowerer/IrLowererLowerStatementsCallsStep.h"
-#include "primec/ir_lowerer/IrLowererLowerStatementsEntryExecutionStep.h"
-#include "primec/ir_lowerer/IrLowererLowerStatementsEntryStatementStep.h"
-#include "primec/ir_lowerer/IrLowererLowerStatementsFunctionTableStep.h"
-#include "primec/ir_lowerer/IrLowererLowerStatementsSourceMapStep.h"
+#include "tests/support/ir_lowerer/IrLowererLowerStatementsCallsStep.h"
+#include "tests/support/ir_lowerer/IrLowererLowerStatementsEntryExecutionStep.h"
+#include "tests/support/ir_lowerer/IrLowererLowerStatementsEntryStatementStep.h"
+#include "tests/support/ir_lowerer/IrLowererLowerStatementsFunctionTableStep.h"
+#include "tests/support/ir_lowerer/IrLowererLowerStatementsSourceMapStep.h"
 
 #if defined(__unix__) || defined(__APPLE__)
 #include <sys/wait.h>

@@ -1,6 +1,6 @@
 #include "validation/test_ir_pipeline_validation_helpers.h"
 
-#include "src/ir_lowerer/IrLowererRecursionAnalysis.h"
+#include "tests/support/ir_lowerer/IrLowererRecursionAnalysis.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 

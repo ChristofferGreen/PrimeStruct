@@ -1,8 +1,8 @@
-#include "primec/ir_lowerer/IrLowererLowerLocalsSetup.h"
+#include "IrLowererLowerLocalsSetup.h"
 
 #include <memory>
 
-#include "primec/ir_lowerer/IrLowererUninitializedTypeHelpers.h"
+#include "IrLowererUninitializedTypeHelpers.h"
 
 namespace primec::ir_lowerer {
 

@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/Hash.h"
 
 #include <algorithm>
@@ -6,9 +6,9 @@
 #include <cstdint>
 #include <sstream>
 
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
+#include "IrLowererBindingTypeHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
 
 namespace primec::ir_lowerer {
 

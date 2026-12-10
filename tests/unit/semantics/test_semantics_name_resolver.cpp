@@ -1,6 +1,6 @@
 #include "third_party/doctest.h"
 
-#include "src/semantics/NameResolver.h"
+#include "tests/support/semantics/NameResolver.h"
 
 #include <memory>
 #include <string>

@@ -1,9 +1,9 @@
 #include "third_party/doctest.h"
 
 #include "primec/ast/Ast.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "tests/support/ir_lowerer/IrLowererHelpers.h"
 #include "primec/support/CallNames.h"
-#include "primec/testing/SemanticsValidationHelpers.h"
+#include "tests/support/SemanticsValidationHelpers.h"
 
 #include <string>
 

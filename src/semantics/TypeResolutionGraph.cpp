@@ -4,7 +4,7 @@
 #include "SemanticsHelpers.h"
 #include "TypeResolutionGraphPreparation.h"
 #include "primec/ir/StdlibCollectionPaths.h"
-#include "primec/testing/SemanticsGraphHelpers.h"
+#include "SemanticsGraphHelpers.h"
 
 #include <algorithm>
 #include <cerrno>

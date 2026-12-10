@@ -4,19 +4,19 @@
 #include <cctype>
 #include <cstdint>
 
-#include "primec/ir_lowerer/IrLowererBindingTransformHelpers.h"
-#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
+#include "IrLowererBindingTransformHelpers.h"
+#include "IrLowererOwnedArrayField.h"
+#include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererCountAccessClassifiers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSemanticProductTargetAdapters.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/CollectionSpellingClassifier.h"
-#include "primec/ir_lowerer/IrLowererStructInitializerCallee.h"
+#include "IrLowererStructInitializerCallee.h"
 
 namespace primec::ir_lowerer {
 

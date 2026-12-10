@@ -1,4 +1,4 @@
-#include "primec/testing/EffectInference.h"
+#include "EffectInference.h"
 
 #include <vector>
 

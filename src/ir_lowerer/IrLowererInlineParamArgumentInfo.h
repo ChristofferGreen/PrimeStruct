@@ -1,6 +1,6 @@
 #pragma once
 
-#include "primec/ir_lowerer/IrLowererSharedTypes.h"
+#include "IrLowererSharedTypes.h"
 
 namespace primec::ir_lowerer {
 

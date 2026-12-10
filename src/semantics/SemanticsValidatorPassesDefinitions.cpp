@@ -10,7 +10,7 @@
 #include "primec/semantics/SemanticsDefinitionPartitioner.h"
 
 #include "primec/support/BenchmarkSink.h"
-#include "primec/testing/SemanticsDefinitionWorkerProbes.h"
+#include "SemanticsDefinitionWorkerProbes.h"
 
 #include <algorithm>
 #include <atomic>

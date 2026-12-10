@@ -1,8 +1,8 @@
-#include "primec/ir_lowerer/IrLowererInlineCallContextHelpers.h"
+#include "IrLowererInlineCallContextHelpers.h"
 
 #include <string_view>
 
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 

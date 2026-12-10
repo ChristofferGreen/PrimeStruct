@@ -1,6 +1,6 @@
 #include "validation/test_ir_pipeline_validation_helpers.h"
 
-#include "primec/ir_lowerer/IrLowererDefinitionPathIndex.h"
+#include "tests/support/ir_lowerer/IrLowererDefinitionPathIndex.h"
 
 #include <string>
 #include <unordered_map>

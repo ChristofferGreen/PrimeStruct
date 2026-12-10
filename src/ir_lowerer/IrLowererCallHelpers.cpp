@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
+#include "IrLowererCallHelpers.h"
 #include "primec/support/CallNames.h"
 
 #include <algorithm>
@@ -6,12 +6,12 @@
 #include <string_view>
 #include <utility>
 
-#include "primec/ir_lowerer/IrLowererBindingTransformHelpers.h"
-#include "primec/ir_lowerer/IrLowererCountAccessHelpers.h"
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
+#include "IrLowererBindingTransformHelpers.h"
+#include "IrLowererCountAccessHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
 #include <cstdio>
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/ir/StdlibCollectionPaths.h"

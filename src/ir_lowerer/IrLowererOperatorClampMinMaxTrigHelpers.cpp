@@ -1,7 +1,7 @@
-#include "primec/ir_lowerer/IrLowererOperatorClampMinMaxTrigHelpers.h"
+#include "IrLowererOperatorClampMinMaxTrigHelpers.h"
 #include "IrLowererOperatorAngleTrigHelpers.h"
 
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererHelpers.h"
 #include "IrLowererMathEmitter.h"
 
 namespace primec::ir_lowerer {

@@ -2,10 +2,10 @@
 """Guard against header mirrors between src/ir_lowerer and the public include tree.
 
 The lowerer helper headers used to exist twice (src/ir_lowerer/X.h and a hand-kept
-copy under include/primec/testing/ir_lowerer_helpers/X.h) and an ODR bug came from the
-copies drifting apart. The real headers now live once in include/primec/ir_lowerer/;
+copy under tests/support/ir_lowerer_helpers/X.h) and an ODR bug came from the
+copies drifting apart. The private headers now live once in src/ir_lowerer/ (the one public entry point stays in include/primec/ir_lowerer/);
 this check fails if a header basename ever appears again in two of the trees
-src/ir_lowerer, include/primec/ir_lowerer and include/primec/testing.
+src/ir_lowerer, include/primec/ir_lowerer and tests/support.
 """
 
 from __future__ import annotations
@@ -14,7 +14,9 @@ import argparse
 import sys
 from pathlib import Path
 
-TREES = ("src/ir_lowerer", "include/primec/ir_lowerer", "include/primec/testing")
+# A tests/support/ header that only forwards to the private header (TODO-6875) is a seam, not a mirror.
+SEAM_MARKER = "Test seam (TODO-6875)"
+TREES = ("src/ir_lowerer", "include/primec/ir_lowerer", "tests/support")
 
 
 def find_duplicates(root: Path) -> list[str]:
@@ -23,6 +25,8 @@ def find_duplicates(root: Path) -> list[str]:
     for tree in TREES:
         for path in sorted((root / tree).rglob("*.h")):
             name = path.name
+            if SEAM_MARKER in path.read_text(encoding="utf-8", errors="replace"):
+                continue
             rel = path.relative_to(root).as_posix()
             if name in seen:
                 problems.append(f"header basename {name} exists twice: {seen[name]} and {rel}")

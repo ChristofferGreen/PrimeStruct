@@ -1,6 +1,6 @@
 #pragma once
 
-#include "primec/ir_lowerer/IrLowererStatementBindingHelpers.h"
+#include "IrLowererStatementBindingHelpers.h"
 
 namespace primec {
 struct SemanticProgram;

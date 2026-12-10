@@ -1,15 +1,15 @@
 #include "IrLowererStatementBindingInternal.h"
 
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererIndexKindHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererStringCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererStringLiteralHelpers.h"
-#include "primec/ir_lowerer/IrLowererUninitializedTypeHelpers.h"
+#include "IrLowererBindingTypeHelpers.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererIndexKindHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
+#include "IrLowererStructTypeHelpers.h"
+#include "IrLowererStringCallHelpers.h"
+#include "IrLowererStringLiteralHelpers.h"
+#include "IrLowererUninitializedTypeHelpers.h"
 
 #include <optional>
 

@@ -2,7 +2,7 @@
 
 #include "primec/backend/WasmEmitter.h"
 #include "primec/ir/IrValidation.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "test_ir_optimizer_helpers.h"
 #include "test_ir_runtime_programs.h"

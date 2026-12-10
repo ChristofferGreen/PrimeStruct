@@ -5,7 +5,7 @@
 
 #include "IrLowererRecursionAnalysis.h"
 #include "primec/ast/Ast.h"
-#include "primec/ir_lowerer/IrLowererLowerSetupStage.h"
+#include "IrLowererLowerSetupStage.h"
 
 namespace primec::ir_lowerer {
 

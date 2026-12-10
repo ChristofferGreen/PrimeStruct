@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererSetupLocalsHelpers.h"
+#include "IrLowererSetupLocalsHelpers.h"
 
 namespace primec::ir_lowerer {
 

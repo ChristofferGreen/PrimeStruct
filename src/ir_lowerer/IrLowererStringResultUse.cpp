@@ -2,7 +2,7 @@
 
 #include "IrLowererRecursionAnalysis.h"
 #include "IrLowererStringParameterUse.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 
 #include <string_view>
 

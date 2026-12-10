@@ -1,4 +1,4 @@
-#include "primec/testing/DumpNormalization.h"
+#include "tests/support/DumpNormalization.h"
 
 #include "third_party/doctest.h"
 

@@ -1,7 +1,7 @@
 #include "test_parser_basic_helpers.h"
 #include "primec/support/Ascii.h"
 
-#include "primec/testing/ParserHelpers.h"
+#include "tests/support/ParserHelpers.h"
 
 TEST_SUITE_BEGIN("primestruct.parser.basic");
 

@@ -1,5 +1,5 @@
 #include "TextFilterTokenTreePasses.h"
-#include "primec/testing/TextFilterHelpers.h"
+#include "TextFilterHelpers.h"
 
 #include "primec/frontend/Lexer.h"
 #include "primec/frontend/StringLiteral.h"

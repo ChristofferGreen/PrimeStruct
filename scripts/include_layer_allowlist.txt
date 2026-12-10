@@ -1,20 +1,7 @@
 # Existing private include-layer dependencies.
 # Keep entries narrow and remove them when a stable public or shared API replaces them.
 # A target ending with "/" allows the source file to include any header under that prefix.
+# Tests reach private src/ headers only through the forwarding headers of tests/support/ (TODO-6875), which
+# check_include_layers.py lets include src/; no direct dependency is left.
 
 # No current lowerer -> private semantics helper dependencies.
-
-tests/unit/ir_pipeline/test_ir_pipeline_recursion_analysis.cpp -> src/ir_lowerer/IrLowererRecursionAnalysis.h
-
-# TODO-4694: direct unit-test coverage of the new shared trait wrapper
-# helpers' behavior-preserving equivalence to the old collection/key-value
-# type-name classification helpers.
-tests/unit/semantics/test_semantics_trait_wrapper_helpers.cpp -> src/semantics/SemanticsHelpers.h
-tests/unit/semantics/test_semantics_trait_wrapper_helpers.cpp -> src/semantics/StdlibCollectionSurfaceHelpers.h
-tests/unit/semantics/test_semantics_collection_path_predicates.cpp -> src/semantics/StdlibCollectionSurfaceHelpers.h
-tests/unit/semantics/test_semantics_type_text.cpp -> src/semantics/SemanticsHelpers.h
-tests/unit/semantics/test_semantics_effect_checker.cpp -> src/semantics/EffectChecker.h
-tests/unit/semantics/test_semantics_borrow_checker.cpp -> src/semantics/BorrowChecker.h
-tests/unit/semantics/test_semantics_name_resolver.cpp -> src/semantics/NameResolver.h
-tests/unit/semantics/test_semantics_type_checker.cpp -> src/semantics/NameResolver.h
-tests/unit/semantics/test_semantics_type_checker.cpp -> src/semantics/TypeChecker.h

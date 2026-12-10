@@ -4,8 +4,8 @@
 #include "IrLowererRecursionAnalysis.h"
 
 #include "primec/ir/StdlibCollectionPaths.h"
-#include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererStructTypeHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <string_view>

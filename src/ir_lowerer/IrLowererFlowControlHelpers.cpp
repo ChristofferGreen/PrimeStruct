@@ -1,11 +1,11 @@
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererOwnedArrayField.h"
 
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererBindingTypeHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererStructTypeHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 
 #include <string_view>
 #include "primec/ir/StdlibCollectionPaths.h"

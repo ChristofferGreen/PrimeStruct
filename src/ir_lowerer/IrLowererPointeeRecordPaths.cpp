@@ -1,9 +1,9 @@
-#include "primec/ir_lowerer/IrLowererPointeeRecordPaths.h"
+#include "IrLowererPointeeRecordPaths.h"
 
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererBindingTypeHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 
 #include <vector>
 

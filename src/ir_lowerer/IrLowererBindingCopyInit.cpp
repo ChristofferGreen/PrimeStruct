@@ -1,8 +1,8 @@
-#include "primec/ir_lowerer/IrLowererBindingCopyInit.h"
+#include "IrLowererBindingCopyInit.h"
 
 #include "IrLowererReturnShapes.h"
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererHelpers.h"
 
 namespace primec::ir_lowerer {
 

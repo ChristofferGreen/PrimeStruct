@@ -1,10 +1,10 @@
-#include "primec/ir_lowerer/IrLowererDefinitionPathIndex.h"
+#include "IrLowererDefinitionPathIndex.h"
 
 #include <algorithm>
 #include <string_view>
 
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererLowerSetupStage.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererLowerSetupStage.h"
 
 namespace primec::ir_lowerer {
 

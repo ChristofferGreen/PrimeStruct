@@ -2,7 +2,7 @@
 
 #include "primec/support/TransformRegistry.h"
 #include "primec/support/TransformRules.h"
-#include "primec/testing/TextFilterHelpers.h"
+#include "TextFilterHelpers.h"
 
 #include <algorithm>
 #include <unordered_set>

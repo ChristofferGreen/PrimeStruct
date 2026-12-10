@@ -230,7 +230,7 @@ class Arm64Emitter {
   // constant without such an encoding.
   bool tryEmitImmediateOperand(IrOpcode op, uint64_t constant);
 
-  // For encoder tests (primec/testing/NativeEmitterEncodings.h).
+  // For encoder tests (tests/support/NativeEmitterEncodings.h).
   void emitMovImm64Public(uint8_t rd, uint64_t value) {
     emitMovImm64(rd, value);
   }

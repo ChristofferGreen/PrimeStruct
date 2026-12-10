@@ -3,7 +3,7 @@
 // and read the diff.
 #include "test_compile_run_text_filters_helpers.h"
 
-#include "primec/testing/DumpNormalization.h"
+#include "tests/support/DumpNormalization.h"
 
 #include <cstdlib>
 #include <map>

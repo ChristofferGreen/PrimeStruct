@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererSharedReturnExits.h"
+#include "IrLowererSharedReturnExits.h"
 
 #include <algorithm>
 

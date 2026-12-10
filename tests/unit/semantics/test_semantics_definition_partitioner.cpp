@@ -5,7 +5,7 @@
 #include "primec/semantics/SemanticsBenchmark.h"
 #include "primec/semantics/SemanticsDefinitionPartitioner.h"
 #include "primec/semantics/SemanticsDefinitionPrepass.h"
-#include "primec/testing/SemanticsDefinitionWorkerProbes.h"
+#include "tests/support/SemanticsDefinitionWorkerProbes.h"
 
 #include <algorithm>
 #include <array>

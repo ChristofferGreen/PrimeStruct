@@ -8,8 +8,8 @@
 
 #include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
-#include "primec/ir_lowerer/IrLowererSemanticProductTargetAdapters.h"
-#include "primec/ir_lowerer/IrLowererSharedTypes.h"
+#include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSharedTypes.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {

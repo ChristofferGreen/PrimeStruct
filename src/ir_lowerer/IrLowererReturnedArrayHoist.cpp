@@ -1,11 +1,11 @@
-#include "primec/ir_lowerer/IrLowererReturnedArrayHoist.h"
+#include "IrLowererReturnedArrayHoist.h"
 
 #include <algorithm>
 #include <optional>
 
-#include "primec/ir_lowerer/IrLowererReturnedArray.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererReturnedArray.h"
+#include "IrLowererSetupTypeHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 

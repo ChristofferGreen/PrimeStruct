@@ -1,9 +1,9 @@
 #include "IrLowererKeyValueDirectHelper.h"
 
 #include "IrLowererCountAccessClassifiers.h"
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 

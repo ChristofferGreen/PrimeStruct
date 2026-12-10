@@ -2,10 +2,10 @@
 
 // Helpers shared by the IrLowererAccessLoadHelpers*.cpp units (split out of
 // IrLowererAccessLoadHelpers.cpp without changes).
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererStringPushMarks.h"
-#include "primec/ir_lowerer/IrLowererIndexKindHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererStringPushMarks.h"
+#include "IrLowererIndexKindHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 
 namespace primec::ir_lowerer {

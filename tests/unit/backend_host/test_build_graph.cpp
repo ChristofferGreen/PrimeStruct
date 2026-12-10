@@ -3,7 +3,7 @@
 // checks the problem report and that the String heap is balanced, and prints the export, which this test compares with
 // tests/fixtures/build/build_graph.golden.json. The script tests/fixtures/build/build_script.prime is a build script
 // that runs under `--profile build` (effect ceiling file_read and heap_alloc, stdlib import allowlist).
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

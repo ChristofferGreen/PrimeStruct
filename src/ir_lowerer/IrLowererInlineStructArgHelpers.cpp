@@ -1,9 +1,9 @@
-#include "primec/ir_lowerer/IrLowererInlineStructArgHelpers.h"
+#include "IrLowererInlineStructArgHelpers.h"
 
 #include "primec/ast/AstFieldModifiers.h"
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererOwnedArrayField.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
 
 #include <limits>
 #include <string_view>

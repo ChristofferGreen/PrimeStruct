@@ -5,7 +5,7 @@
 // project, so the later runs of a case cost a fraction of that. Each case is a CTest entry of its own (CMakeLists.txt).
 #include "primec/pipeline/BuildCommand.h"
 #include "primec/pipeline/BuildGraphJson.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

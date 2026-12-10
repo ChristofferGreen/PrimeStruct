@@ -3,8 +3,8 @@
 #include <string>
 #include <vector>
 
-#include "src/semantics/SemanticsHelpers.h"
-#include "src/semantics/StdlibCollectionSurfaceHelpers.h"
+#include "tests/support/semantics/SemanticsHelpers.h"
+#include "tests/support/semantics/StdlibCollectionSurfaceHelpers.h"
 
 // TODO-4694: isKeyValueSurfaceTypeName is a behavior-preserving,
 // generically-named wrapper unioning today's key-value type-name

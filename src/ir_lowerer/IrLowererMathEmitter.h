@@ -8,7 +8,7 @@
 
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
-#include "primec/ir_lowerer/IrLowererSharedTypes.h"
+#include "IrLowererSharedTypes.h"
 
 namespace primec::ir_lowerer {
 

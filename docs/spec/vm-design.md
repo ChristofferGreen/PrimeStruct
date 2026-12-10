@@ -960,7 +960,7 @@
   syntactically, nested blocks included) shares the destruction of its owning locals between them. A `return` whose
   live scope entries include a drop entry (an owning struct, sum or builtin vector local) stores its value in a local
   of the body (one per return opcode), jumps to a cleanup chain and does not expand the destruction itself. The chains
-  are emitted once, after the body (`SharedReturnExits`, `include/primec/ir_lowerer/IrLowererSharedReturnExits.h`): the
+  are emitted once, after the body (`SharedReturnExits`, `src/ir_lowerer/IrLowererSharedReturnExits.h`): the
   chain of one exit is its live entries last declared first, so an exit shares the chain of every exit whose live
   entries are a prefix of its own, and each chain node is the destruction of one entry (the same drop-flag check, flag
   clear and destroy helpers that a scope's own exit emits) followed by its parent, ending in the load of the stored value
@@ -978,5 +978,5 @@
 - Struct copies: a struct of fewer than 16 slots is copied by one load/store sequence per slot. A struct of 16 slots
   or more (a `Request` is about 23) is copied by a loop over chunks of 8 slots through advancing copies of the two
   addresses, then the remaining slots in line (`emitStructCopyFromPtrs`, `StructCopyLoopMinSlots` and
-  `StructCopyLoopUnrollSlots` in `include/primec/ir_lowerer/IrLowererFlowHelpers.h`); the loop takes three
+  `StructCopyLoopUnrollSlots` in `src/ir_lowerer/IrLowererFlowHelpers.h`); the loop takes three
   temporary locals per copy site. Every backend sees ordinary `Jump`/`JumpIfZero` IR.

@@ -34,10 +34,10 @@
 #include "primec/runtime/Vm.h"
 #include "primec/runtime/VmDebugAdapter.h"
 #include "primec/backend/WasmEmitter.h"
-#include "primec/testing/CompilePipelineDumpHelpers.h"
-#include "primec/testing/IrLowererTestHelpers.h"
-#include "primec/testing/SemanticsValidationHelpers.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/CompilePipelineDumpHelpers.h"
+#include "tests/support/IrLowererTestHelpers.h"
+#include "tests/support/SemanticsValidationHelpers.h"
+#include "tests/support/TestScratch.h"
 #include "test_ir_pipeline_helpers.h"
 #if defined(__unix__) || defined(__APPLE__)
 #include <sys/wait.h>

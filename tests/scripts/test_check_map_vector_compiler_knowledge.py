@@ -87,7 +87,7 @@ def main() -> int:
             "fn map() -> void {}\n",
         )
         write(
-            clean_root / "include" / "primec" / "testing" / "BadTestingTrace.h",
+            clean_root / "src" / "semantics" / "SemanticsGraphHelpers.h",
             "bool isMapValue();\n",
         )
         clean = run_checker(repo_root, clean_root)

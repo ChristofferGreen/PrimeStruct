@@ -10,7 +10,7 @@
 //   const auto result = script.run(args);      // the VM run
 //   mirror.expectSame(result.exitCode, args);  // the compiled run, from the same starting files
 
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 #include "primec/ui/NativeUiHeadless.h"
 
 #include "third_party/doctest.h"

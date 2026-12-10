@@ -1,6 +1,6 @@
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
 
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
 
 namespace primec::ir_lowerer {
 

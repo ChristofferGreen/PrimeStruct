@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererInlineExpansionCounter.h"
+#include "IrLowererInlineExpansionCounter.h"
 
 namespace primec::ir_lowerer {
 

@@ -1,6 +1,6 @@
-#include "primec/ir_lowerer/IrLowererGpuEffects.h"
+#include "IrLowererGpuEffects.h"
 
-#include "primec/ir_lowerer/IrLowererLowerEffects.h"
+#include "IrLowererLowerEffects.h"
 
 namespace primec::ir_lowerer {
 

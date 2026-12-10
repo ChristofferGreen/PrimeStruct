@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererLowerStatementsEntryExecutionStep.h"
+#include "IrLowererLowerStatementsEntryExecutionStep.h"
 
 namespace primec::ir_lowerer {
 

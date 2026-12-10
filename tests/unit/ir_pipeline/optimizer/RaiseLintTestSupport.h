@@ -3,7 +3,7 @@
 // Shared by the raise-lint CLI tests: run the primec binary of the build directory on a program written under the test
 // scratch root and read what it printed.
 
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include <cstdlib>
 #include <filesystem>

@@ -1,6 +1,6 @@
-#include "primec/ir_lowerer/IrLowererOperatorComparisonHelpers.h"
+#include "IrLowererOperatorComparisonHelpers.h"
 
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererHelpers.h"
 
 namespace primec::ir_lowerer {
 

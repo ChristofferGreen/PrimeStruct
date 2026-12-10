@@ -6,7 +6,7 @@
 // once, about 1.2 s, and keeps the compiled script in the project (BuildScriptCache.h), so a run of an unchanged script
 // is a fraction of that and only a case that rewrites make.prime compiles again.
 #include "primec/pipeline/BuildCache.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

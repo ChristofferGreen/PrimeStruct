@@ -1,3 +1,3 @@
 #pragma once
 
-#include "primec/testing/ParserHelpers.h"
+#include "ParserTestHooks.h"

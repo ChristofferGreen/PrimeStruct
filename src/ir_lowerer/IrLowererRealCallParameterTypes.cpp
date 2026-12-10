@@ -3,9 +3,9 @@
 #include "IrLowererCollectionRecordShapes.h"
 #include "IrLowererRecursionAnalysis.h"
 
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
+#include "IrLowererStructTypeHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <string_view>

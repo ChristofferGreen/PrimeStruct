@@ -1,6 +1,6 @@
 #include "third_party/doctest.h"
 
-#include "src/semantics/BorrowChecker.h"
+#include "tests/support/semantics/BorrowChecker.h"
 
 #include <string>
 #include <unordered_map>

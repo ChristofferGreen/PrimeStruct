@@ -2,7 +2,7 @@
 
 #include "IrLowererRecursionAnalysis.h"
 #include "primec/ir/Ir.h"
-#include "primec/ir_lowerer/IrLowererInlineExpansionCounter.h"
+#include "IrLowererInlineExpansionCounter.h"
 
 #include <cstddef>
 #include <cstdint>

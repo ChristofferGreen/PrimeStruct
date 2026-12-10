@@ -2,9 +2,9 @@
 
 #include "IrLowererRealCallBlockerText.h"
 #include "IrLowererRecursionAnalysis.h"
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererBindingTransformHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererBindingTransformHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 

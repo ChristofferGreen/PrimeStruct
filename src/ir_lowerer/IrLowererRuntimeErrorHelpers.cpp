@@ -1,7 +1,7 @@
-#include "primec/ir_lowerer/IrLowererRuntimeErrorHelpers.h"
-#include "primec/ir_lowerer/IrLowererStringPushMarks.h"
+#include "IrLowererRuntimeErrorHelpers.h"
+#include "IrLowererStringPushMarks.h"
 
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererHelpers.h"
 
 #include <cerrno>
 #include <unordered_set>

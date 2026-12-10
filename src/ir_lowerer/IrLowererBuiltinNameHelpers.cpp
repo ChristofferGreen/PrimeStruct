@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererHelpers.h"
 #include "primec/support/MathNames.h"
 
 #include <algorithm>
@@ -9,7 +9,7 @@
 #include <iostream>
 #include <string_view>
 
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/BuiltinArrayAccessNameClassifier.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/ir/StdlibCollectionPaths.h"

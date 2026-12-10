@@ -3064,6 +3064,7 @@ are left unarchived.
 | TODO-6869 | Isolate or extract the HSK1 Mandarin tutor app and `docs/Hsk1*` docs out of the compiler repository | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6870 | Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6874 | Replace hand-maintained `PrimeStructManaged*Suites.cmake` shard ranges with automated test-shard generation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-6875 | Firewall public vs. private headers by moving 78 internal `include/primec/ir_lowerer/` headers into `src/ir... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexi... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6881 | Opening some words takes about 5 s for a learner who has met every word | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6886 | The gap report counts the particles and 些 as words no sentence targets | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |

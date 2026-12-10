@@ -6,7 +6,7 @@
 
 #include "third_party/doctest.h"
 
-#include "primec/testing/IrLowererCountAccessContracts.h"
+#include "tests/support/IrLowererCountAccessContracts.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 

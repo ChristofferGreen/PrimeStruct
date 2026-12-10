@@ -8,8 +8,8 @@
 
 #include "primec/ir/IrLowerer.h"
 #include "primec/ir/IrSerializer.h"
-#include "primec/testing/CompilePipelineDumpHelpers.h"
-#include "primec/testing/SemanticsGraphHelpers.h"
+#include "tests/support/CompilePipelineDumpHelpers.h"
+#include "tests/support/SemanticsGraphHelpers.h"
 
 #include "third_party/doctest.h"
 #include "../test_semantics_helpers.h"

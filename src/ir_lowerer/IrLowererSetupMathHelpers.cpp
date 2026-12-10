@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererSetupMathHelpers.h"
+#include "IrLowererSetupMathHelpers.h"
 #include "primec/support/MathNames.h"
 
 namespace primec::ir_lowerer {

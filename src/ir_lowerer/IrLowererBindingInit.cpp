@@ -1,9 +1,9 @@
-#include "primec/ir_lowerer/IrLowererBindingInit.h"
+#include "IrLowererBindingInit.h"
 
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererBindingTypeHelpers.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererHelpers.h"
 
 namespace primec::ir_lowerer {
 

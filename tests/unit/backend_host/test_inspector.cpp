@@ -4,7 +4,7 @@
 // are the goldens of tests/fixtures/vm_snapshot/. One small program runs on `primevm` per scenario and prints what the
 // cases check; run with PRIMESTRUCT_UPDATE_INSPECTOR_GOLDENS set to rewrite the descriptions under
 // tests/fixtures/inspector/ and read the diff. No window is opened: a description is text.
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

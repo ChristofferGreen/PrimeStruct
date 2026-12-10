@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererErrorLocator.h"
+#include "IrLowererErrorLocator.h"
 
 #include "primec/support/DiagnosticNames.h"
 #include "primec/support/InternalError.h"

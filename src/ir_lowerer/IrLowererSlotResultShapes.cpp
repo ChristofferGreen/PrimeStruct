@@ -3,7 +3,7 @@
 #include "IrLowererPackedErrorTypes.h"
 #include "IrLowererRecursionAnalysis.h"
 
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/TypeText.h"
 
 #include <string>

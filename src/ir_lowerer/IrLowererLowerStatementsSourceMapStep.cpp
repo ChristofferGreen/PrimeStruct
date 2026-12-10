@@ -1,6 +1,6 @@
-#include "primec/ir_lowerer/IrLowererLowerStatementsSourceMapStep.h"
+#include "IrLowererLowerStatementsSourceMapStep.h"
 
-#include "primec/ir_lowerer/IrLowererStringPushMarks.h"
+#include "IrLowererStringPushMarks.h"
 
 #include <algorithm>
 #include <limits>

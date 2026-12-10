@@ -2,7 +2,7 @@
 // write lock and the writer's task writes it after, in the order queued. The fixture tests/fixtures/http/file_writes.prime
 // queues 80 writes of one file from two tasks under an `RwLock` write and one write into a missing folder; it is built
 // with optexe and the /std/os shim and run in a scratch folder.
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererCountAccessHelpers.h"
+#include "IrLowererCountAccessHelpers.h"
 #include "IrLowererCountAccessClassifiers.h"
 
 #include <algorithm>
@@ -11,14 +11,14 @@
 #include <utility>
 #include <vector>
 
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererBindingTransformHelpers.h"
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSemanticProductTargetAdapters.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererBindingTypeHelpers.h"
+#include "IrLowererBindingTransformHelpers.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/ir/SoaPathHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"

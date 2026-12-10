@@ -1,7 +1,7 @@
 #include "primec/ir/IrOptimizer.h"
 #include "primec/runtime/VmHeapCore.h"
-#include "primec/testing/TestScratch.h"
-#include "primec/testing/VmKernelSelection.h"
+#include "tests/support/TestScratch.h"
+#include "tests/support/VmKernelSelection.h"
 
 #include "test_ir_optimizer_helpers.h"
 #include "test_ir_random_programs.h"

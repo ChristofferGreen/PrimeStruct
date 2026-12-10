@@ -1,6 +1,6 @@
 #include "StronglyConnectedComponents.h"
 
-#include "primec/testing/SemanticsGraphHelpers.h"
+#include "SemanticsGraphHelpers.h"
 
 #include <algorithm>
 #include <cstdint>

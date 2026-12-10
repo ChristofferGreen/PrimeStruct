@@ -1,6 +1,6 @@
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
+#include "IrLowererFlowHelpers.h"
 
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererHelpers.h"
 
 // GPU builtin loads, counted loops and body/condition helpers of the flow lowering (split from
 // IrLowererFlowControlHelpers.cpp).

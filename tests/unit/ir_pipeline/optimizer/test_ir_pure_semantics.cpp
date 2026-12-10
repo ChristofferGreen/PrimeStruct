@@ -2,7 +2,7 @@
 #include "primec/ir/IrPureSemantics.h"
 #include "primec/runtime/Vm.h"
 #include "primec/runtime/VmKernelBoundary.h"
-#include "primec/testing/VmKernelSelection.h"
+#include "tests/support/VmKernelSelection.h"
 
 #include "third_party/doctest.h"
 

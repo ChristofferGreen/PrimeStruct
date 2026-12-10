@@ -5,7 +5,7 @@
 // `resolveBuildLibraryLinks` on hand-made graphs. Nothing depends on timestamps or sleeps.
 #include "primec/pipeline/BuildGraphJson.h"
 #include "primec/pipeline/BuildLibraryLinks.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

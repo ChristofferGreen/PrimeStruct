@@ -15,8 +15,17 @@ import surface_audit_exemptions  # noqa: E402
 
 SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
 SCANNED_ROOTS = ("include", "src")
+# Test hooks (TODO-6875: declared beside their implementation, formerly include/primec/testing/) are not compiler knowledge.
 IGNORED_PREFIXES = (
-    "include/primec/testing/",
+    "src/native_emitter/NativeEmitterEncodings.h",
+    "src/parser/ParserTestHooks.h",
+    "src/runtime/VmKernelSelection.h",
+    "src/semantics/EffectInference.h",
+    "src/semantics/SemanticsControlFlowProbes.h",
+    "src/semantics/SemanticsDefinitionWorkerProbes.h",
+    "src/semantics/SemanticsGraphHelpers.h",
+    "src/semantics/SemanticsValidationHelpers.h",
+    "src/text_filter/TextFilterHelpers.h",
 )
 
 

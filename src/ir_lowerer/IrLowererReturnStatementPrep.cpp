@@ -1,9 +1,9 @@
 #include "IrLowererReturnStatementPrep.h"
 
 #include "IrLowererReturnShapes.h"
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererStructTypeHelpers.h"
 
 namespace primec::ir_lowerer {
 

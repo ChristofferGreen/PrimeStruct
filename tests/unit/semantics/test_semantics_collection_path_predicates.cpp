@@ -1,6 +1,6 @@
 #include "third_party/doctest.h"
 
-#include "src/semantics/StdlibCollectionSurfaceHelpers.h"
+#include "tests/support/semantics/StdlibCollectionSurfaceHelpers.h"
 
 #include <string>
 

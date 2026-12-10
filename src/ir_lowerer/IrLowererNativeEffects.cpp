@@ -1,6 +1,6 @@
-#include "primec/ir_lowerer/IrLowererNativeEffects.h"
+#include "IrLowererNativeEffects.h"
 
-#include "primec/ir_lowerer/IrLowererLowerEffects.h"
+#include "IrLowererLowerEffects.h"
 
 namespace primec::ir_lowerer {
 

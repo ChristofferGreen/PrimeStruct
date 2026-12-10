@@ -35,8 +35,8 @@
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/ast/Ast.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
-#include "primec/testing/SemanticsGraphHelpers.h"
-#include "primec/testing/SemanticsValidationHelpers.h"
+#include "SemanticsGraphHelpers.h"
+#include "SemanticsValidationHelpers.h"
 
 #include <algorithm>
 #include <cctype>

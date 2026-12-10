@@ -1,10 +1,10 @@
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
+#include "IrLowererFlowHelpers.h"
 
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererBindingTypeHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererStructTypeHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 
 #include <algorithm>
 #include <string>

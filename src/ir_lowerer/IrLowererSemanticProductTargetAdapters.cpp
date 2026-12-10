@@ -1,6 +1,6 @@
-#include "primec/ir_lowerer/IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSemanticProductTargetAdapters.h"
 
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 
 #include <optional>
 

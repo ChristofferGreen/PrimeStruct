@@ -2,7 +2,7 @@
 #include "primec/ir/Ir.h"
 #include "primec/support/ExternalTooling.h"
 #include "primec/support/ProcessRunner.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "test_ir_vm_run.h"
 

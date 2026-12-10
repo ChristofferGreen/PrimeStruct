@@ -7,7 +7,7 @@
 #include "primec/pipeline/BuildCopyStep.h"
 #include "primec/pipeline/BuildGraphJson.h"
 #include "primec/pipeline/BuildStepScheduler.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

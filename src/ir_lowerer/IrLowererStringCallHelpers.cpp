@@ -1,5 +1,5 @@
-#include "primec/ir_lowerer/IrLowererStringCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererStringPushMarks.h"
+#include "IrLowererStringCallHelpers.h"
+#include "IrLowererStringPushMarks.h"
 
 #include "primec/frontend/StringLiteral.h"
 

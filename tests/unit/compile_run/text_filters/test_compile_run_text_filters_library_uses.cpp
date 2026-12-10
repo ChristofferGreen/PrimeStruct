@@ -2,7 +2,7 @@
 // the hashes of the library's symbol table, sorted, and without any effect on the other outputs.
 #include "test_compile_run_text_filters_helpers.h"
 
-#include "primec/testing/DumpNormalization.h"
+#include "tests/support/DumpNormalization.h"
 
 using primec::testing::stripDumpTimings;
 

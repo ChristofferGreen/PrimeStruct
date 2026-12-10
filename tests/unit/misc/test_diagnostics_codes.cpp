@@ -1,5 +1,5 @@
 #include "primec/ast/Ast.h"
-#include "primec/ir_lowerer/IrLowererErrorLocator.h"
+#include "tests/support/ir_lowerer/IrLowererErrorLocator.h"
 #include "primec/support/DiagnosticNames.h"
 #include "primec/support/Diagnostics.h"
 

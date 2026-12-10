@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererLowerExprEmitSetup.h"
+#include "IrLowererLowerExprEmitSetup.h"
 
 namespace primec::ir_lowerer {
 

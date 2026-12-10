@@ -234,7 +234,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   between shard sizes, the group's last range leaves it out.
 - **Dump comparisons:** dump output can contain wall-clock values (`*_ms=`,
   `*_over=`). A test that compares two `--dump-stage` outputs must wrap both
-  sides in `primec::testing::stripDumpTimings` (`primec/testing/DumpNormalization.h`);
+  sides in `primec::testing::stripDumpTimings` (`tests/support/DumpNormalization.h`);
   ctest `PrimeStruct_dump_comparison_audit` fails on a raw comparison.
 - **No flaky tests:** a test that fails nondeterministically is fixed or
   deleted in the same change that finds it. A test that fails in the gate
@@ -316,16 +316,25 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   routing it through one of the broader backend binaries (`PrimeStruct_backend_ir_tests`,
   `PrimeStruct_backend_runtime_tests`, `PrimeStruct_compile_run_tests`) or the `primec_lib`
   compatibility umbrella.
-- **Include-layer guardrails:** `ctest` now runs `scripts/check_include_layers.py`. Public headers
-  must not include `src/` or `tests/` files, production sources must not include `tests/`, and any
-  remaining direct `tests -> src/` includes or `src/ir_lowerer -> src/semantics` private includes
-  must be listed narrowly in `scripts/include_layer_allowlist.txt` until a stable testing, public,
-  or shared API replaces them.
-- **Testing helper APIs:** when a test needs stable access to parser/text-filter helper logic, add
-  declarations under `include/primec/testing/` and move tests to that header before allowlisting a
-  new `tests -> src/` include. When adding lowerer validation tests, prefer narrow
-  `primec/testing/IrLowerer*Contracts.h` headers over the full
-  `primec/testing/IrLowererTestHelpers.h` umbrella whenever the shard only needs one contract family.
+- **Include-layer guardrails:** `ctest` runs `scripts/check_include_layers.py`. `include/` holds only public
+  headers: private lowerer headers live beside their `.cpp` files in `src/ir_lowerer/` (the one public entry point
+  there is `include/primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h`; `IrLowerer.h` is
+  `include/primec/ir/IrLowerer.h`), and `include/primec/testing/` no longer exists. Public headers must not include
+  `src/` or `tests/` files, production sources must not include `tests/`, `src/ir_lowerer` must not include
+  `src/semantics` headers, and no library may expose the repository root, `src/` or `tests/` as a `PUBLIC` or
+  `INTERFACE` include directory (only `include/` is public; test targets add the repository root `PRIVATE`). Tests
+  reach private `src/` headers only through `tests/support/`: an entry of `scripts/include_layer_allowlist.txt` is
+  the exception, and the file is empty today.
+- **Testing helper APIs:** `tests/support/` is the one test seam. Pure test helpers (`TestScratch.h`,
+  `DumpNormalization.h`, `IrLowerer*Contracts.h`, ...) live there and tests include them as
+  `tests/support/<Name>.h`. A test hook that production code implements (declared in a header such as
+  `src/semantics/SemanticsGraphHelpers.h`) is declared beside its implementation, and `tests/support/<Name>.h`
+  forwards to it (`tests/support/semantics/`, `tests/support/ir_lowerer/` forward the private headers tests use
+  directly); `src/` may not include `tests/support/`. When a test needs stable access to parser/text-filter helper
+  logic, add a declaration beside the implementation plus a forwarding header there instead of allowlisting a
+  `tests -> src/` include. When adding lowerer validation tests, prefer narrow
+  `tests/support/IrLowerer*Contracts.h` headers over the full `tests/support/IrLowererTestHelpers.h` umbrella
+  whenever the shard only needs one contract family.
 - **Visibility transforms:** `public`/`private` are valid on definitions (controls import
   visibility) and bindings (field visibility). Executions still reject them.
 - **VM/native strings:** a `string` value is a `u64` index into the immutable module string table, read through

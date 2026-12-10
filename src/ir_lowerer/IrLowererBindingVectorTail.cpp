@@ -1,10 +1,10 @@
-#include "primec/ir_lowerer/IrLowererBindingVectorTail.h"
+#include "IrLowererBindingVectorTail.h"
 
 #include <algorithm>
 
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
+#include "IrLowererBindingTypeHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererStructTypeHelpers.h"
 
 namespace primec::ir_lowerer {
 

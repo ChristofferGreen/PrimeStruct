@@ -1,5 +1,5 @@
-#include "primec/ir_lowerer/IrLowererFileWriteHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererFileWriteHelpers.h"
+#include "IrLowererHelpers.h"
 #include "primec/support/BuiltinGenericTypes.h"
 
 namespace primec::ir_lowerer {

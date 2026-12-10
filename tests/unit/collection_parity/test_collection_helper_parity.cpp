@@ -13,7 +13,7 @@
 #include "primec/runtime/Vm.h"
 #include "primec/semantic_product/DirectCallFacts.h"
 #include "primec/semantic_product/MethodCallFacts.h"
-#include "primec/testing/CompilePipelineDumpHelpers.h"
+#include "tests/support/CompilePipelineDumpHelpers.h"
 
 #include "third_party/doctest.h"
 

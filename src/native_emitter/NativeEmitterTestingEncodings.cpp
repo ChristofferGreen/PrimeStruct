@@ -1,4 +1,4 @@
-#include "primec/testing/NativeEmitterEncodings.h"
+#include "NativeEmitterEncodings.h"
 
 #include "NativeEmitterInternals.h"
 

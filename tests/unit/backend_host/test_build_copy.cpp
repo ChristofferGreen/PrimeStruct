@@ -2,7 +2,7 @@
 // A project in a scratch directory has one IR compile step and `b.copy` steps; a run prints `built <id>` or
 // `up to date <id>` per step. The cases compare those lines and the files in the output directory. No case depends on
 // timestamps or sleeps: the cache compares content hashes only.
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

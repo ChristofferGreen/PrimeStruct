@@ -2,7 +2,7 @@
 
 #include "test_semantics_helpers.h"
 
-#include "src/semantics/SemanticsHelpers.h"
+#include "tests/support/semantics/SemanticsHelpers.h"
 
 #include <string>
 #include <vector>

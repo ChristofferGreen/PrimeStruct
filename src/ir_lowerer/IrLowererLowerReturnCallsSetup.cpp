@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererLowerReturnCallsSetup.h"
+#include "IrLowererLowerReturnCallsSetup.h"
 
 #include "primec/ir/Ir.h"
 

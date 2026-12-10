@@ -2,7 +2,7 @@
 // case runs `primec build --dry-run` on a copy of that folder and compares the graph with
 // tests/fixtures/build/primescroll_dry_run.golden.json, then checks the headless backend's link arguments. Nothing
 // is built: linking the editor needs the UI backend libraries.
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

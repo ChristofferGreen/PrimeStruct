@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererLowerInlineCallCleanupStep.h"
+#include "IrLowererLowerInlineCallCleanupStep.h"
 
 #include "primec/ir/IrCfg.h"
 #include "primec/ir/IrOpcodeTable.h"

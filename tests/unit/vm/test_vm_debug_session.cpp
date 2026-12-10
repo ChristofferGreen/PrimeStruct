@@ -17,7 +17,7 @@
 
 #include "primec/runtime/Vm.h"
 #include "primec/runtime/VmDebugAdapter.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 TEST_SUITE_BEGIN("primestruct.vm.debug.session");
 

@@ -1,6 +1,6 @@
 #include "test_ir_pipeline_validation_helpers.h"
 #include "primec/ir/IrOpcodeTable.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "tests/support/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 
 // TODO-5291 (see docs/todo_finished.md): these two test cases are this

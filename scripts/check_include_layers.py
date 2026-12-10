@@ -9,6 +9,14 @@ import sys
 from pathlib import Path
 
 
+# The lowerer entry point other components may include; every other lowerer header is private to src/ir_lowerer/
+# (TODO-6875). IrLowerer.h itself is public under include/primec/ir/.
+PUBLIC_LOWERER_HEADERS = {"IrLowererLegacyCollectionBranchCounters.h"}
+# tests/support/ is the one test seam that may reach into src/: it forwards private headers to the tests, which
+# include them only through tests/support/ (anything else under tests/ needs an allowlist entry).
+TEST_SEAM_PREFIX = "tests/support/"
+TARGET_INCLUDE_RE = re.compile(r"target_include_directories\s*\(\s*(\S+)\s+([^)]*)\)")
+INCLUDE_KEYWORDS = {"PUBLIC", "PRIVATE", "INTERFACE", "SYSTEM", "BEFORE", "AFTER"}
 INCLUDE_RE = re.compile(r'^\s*#include\s*[<"]([^">]+)[">]')
 SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
 
@@ -71,13 +79,58 @@ def resolve_repo_include_path(rel_path: str, include_path: str) -> str:
     return include_path
 
 
+def check_layout(root: Path) -> list[str]:
+    """Private headers must not sit in the public include root."""
+    violations: list[str] = []
+    testing = root / "include" / "primec" / "testing"
+    if testing.exists() and any(testing.rglob("*.h")):
+        violations.append("include/primec/testing/ must not hold headers: test helpers live in tests/support/")
+    lowerer = root / "include" / "primec" / "ir_lowerer"
+    if lowerer.is_dir():
+        for header in sorted(lowerer.rglob("*")):
+            if header.is_file() and header.name not in PUBLIC_LOWERER_HEADERS:
+                violations.append(
+                    f"{normalize_path(header.relative_to(root))}: private lowerer header in the public include root; "
+                    "move it beside its .cpp under src/ir_lowerer/"
+                )
+    return violations
+
+
+def check_cmake_include_dirs(root: Path) -> list[str]:
+    """No library may propagate the repository root, src/ or tests/ (PUBLIC/INTERFACE); only include/ is public."""
+    violations: list[str] = []
+    cmake_files = [root / "CMakeLists.txt", *sorted(root.glob("cmake/*.cmake")), *sorted(root.glob("tests/*.cmake")),
+                   *sorted(root.glob("tests/CMakeLists.txt")), *sorted(root.glob("src/**/CMakeLists.txt"))]
+    for cmake_file in cmake_files:
+        if not cmake_file.is_file():
+            continue
+        text = re.sub(r"#[^\n]*", "", cmake_file.read_text(encoding="utf-8"))
+        for match in TARGET_INCLUDE_RE.finditer(text):
+            scope = None
+            for token in match.group(2).split():
+                if token in INCLUDE_KEYWORDS:
+                    scope = token if token in {"PUBLIC", "PRIVATE", "INTERFACE"} else scope
+                    continue
+                if scope not in {"PUBLIC", "INTERFACE"}:
+                    continue
+                path = re.sub(r"^\$<BUILD_INTERFACE:|>$", "", token).rstrip("/")
+                if path in {"${CMAKE_SOURCE_DIR}", "${PROJECT_SOURCE_DIR}"} or re.search(
+                    r"\$\{CMAKE_SOURCE_DIR\}/(src|tests)(/|$)", path
+                ):
+                    violations.append(
+                        f"{normalize_path(cmake_file.relative_to(root))}: target {match.group(1)} exposes {path} "
+                        f"as a {scope} include directory; only include/ may be public"
+                    )
+    return violations
+
+
 def main() -> int:
     args = parse_args()
     root = args.root.resolve()
     allowlist_path = args.allowlist.resolve()
     allowlist = load_allowlist(allowlist_path)
     used_allowlist: set[tuple[str, str]] = set()
-    violations: list[str] = []
+    violations: list[str] = check_layout(root) + check_cmake_include_dirs(root)
 
     for rel_path, lineno, include_path in iter_includes(root):
         repo_include_path = resolve_repo_include_path(rel_path, include_path)
@@ -110,6 +163,9 @@ def main() -> int:
                         f"{rel_path}:{lineno}: lowerer sources must not include private semantics headers: "
                         f"{include_path}"
                     )
+            continue
+
+        if rel_path.startswith(TEST_SEAM_PREFIX):
             continue
 
         if rel_path.startswith("tests/") and repo_include_path.startswith("src/"):

@@ -1,7 +1,7 @@
 // The `net_io` effect (docs/spec/language-core.md, Effects) and /std/net (docs/spec/stdlib-reference.md, Network).
 #include "primec/embed/Script.h"
 #include "primec/embed/ScriptEngine.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

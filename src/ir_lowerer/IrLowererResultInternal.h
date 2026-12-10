@@ -1,8 +1,8 @@
 #pragma once
 
 #include "primec/frontend/SemanticProduct.h"
-#include "primec/ir_lowerer/IrLowererResultHelpers.h"
-#include "primec/ir_lowerer/IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererResultHelpers.h"
+#include "IrLowererSemanticProductTargetAdapters.h"
 
 namespace primec::ir_lowerer {
 

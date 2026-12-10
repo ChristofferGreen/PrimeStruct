@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "primec/semantics/SemanticReturnDependencyOrder.h"
-#include "primec/testing/SemanticsGraphHelpers.h"
+#include "tests/support/SemanticsGraphHelpers.h"
 
 #include "third_party/doctest.h"
 #include "../test_semantics_helpers.h"

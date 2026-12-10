@@ -1,7 +1,7 @@
 // /std/os on the VM (docs/spec/stdlib-reference.md): `primevm` and `primec --emit=vm` bind the file and environment
 // host functions (src/runtime/VmOsHost.cpp), so a program that makes a folder, writes a file atomically, sizes it,
 // reads it back and reads the environment runs there as it does through optexe with the POSIX shim.
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

@@ -6,7 +6,7 @@ add_test(
 )
 set_tests_properties(PrimeStruct_include_layers PROPERTIES TIMEOUT 60)
 
-# The lowerer helper headers live once under include/primec/ir_lowerer; this fails if a
+# The lowerer helper headers live once under src/ir_lowerer; this fails if a
 # second copy of one appears (the old hand-kept mirrors caused an ODR bug).
 add_test(
   NAME PrimeStruct_testing_mirror_structs

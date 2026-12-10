@@ -1,20 +1,20 @@
 #include "IrLowererLowerEmitExprTryHelpers.h"
 
-#include "primec/ir_lowerer/IrLowererBindingTransformHelpers.h"
+#include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererCountAccessClassifiers.h"
-#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererInlineCallContextHelpers.h"
-#include "primec/ir_lowerer/IrLowererLowerInlineCallCleanupStep.h"
-#include "primec/ir_lowerer/IrLowererInlineParamHelpers.h"
-#include "primec/ir_lowerer/IrLowererInlineStructArgHelpers.h"
-#include "primec/ir_lowerer/IrLowererOnErrorHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererInlineCallContextHelpers.h"
+#include "IrLowererLowerInlineCallCleanupStep.h"
+#include "IrLowererInlineParamHelpers.h"
+#include "IrLowererInlineStructArgHelpers.h"
+#include "IrLowererOnErrorHelpers.h"
 #include "IrLowererRequirementContractHelpers.h"
 #include "IrLowererReturnShapes.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererStructLayoutHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
+#include "IrLowererStructLayoutHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 #include "IrLowererVectorRecordLayoutHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/Diagnostics.h"
@@ -22,7 +22,7 @@
 #include "primec/support/CollectionHelperNames.h"
 
 #include <limits>
-#include "primec/ir_lowerer/IrLowererStructInitializerCallee.h"
+#include "IrLowererStructInitializerCallee.h"
 
 namespace primec::ir_lowerer {
 

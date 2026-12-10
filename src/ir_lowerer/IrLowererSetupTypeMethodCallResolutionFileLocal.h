@@ -2,17 +2,17 @@
 
 // Helpers shared by the IrLowererSetupTypeMethodCallResolution*.cpp units (split out of
 // IrLowererSetupTypeMethodCallResolution.cpp without changes).
-#include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
 #include <cctype>
 #include <functional>
 #include <string_view>
 #include <utility>
-#include "primec/ir_lowerer/IrLowererCallHelpers.h"
-#include "primec/ir_lowerer/IrLowererHelpers.h"
-#include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererCallHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeReceiverTargetHelpers.h"
-#include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererStructTypeHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h"
 #include "primec/support/CollectionHelperNames.h"

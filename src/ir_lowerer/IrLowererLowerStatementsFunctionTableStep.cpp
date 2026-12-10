@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererLowerStatementsFunctionTableStep.h"
+#include "IrLowererLowerStatementsFunctionTableStep.h"
 
 namespace primec::ir_lowerer {
 

@@ -1,10 +1,10 @@
-#include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
+#include "IrLowererStructTypeHelpers.h"
 
 #include <algorithm>
 
-#include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
-#include "primec/ir_lowerer/IrLowererSumFieldLayout.h"
-#include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererBindingTypeHelpers.h"
+#include "IrLowererSumFieldLayout.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 

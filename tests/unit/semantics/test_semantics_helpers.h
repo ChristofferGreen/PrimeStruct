@@ -12,7 +12,7 @@
 #include "primec/frontend/Lexer.h"
 #include "primec/frontend/Parser.h"
 #include "primec/semantics/Semantics.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 #include "third_party/doctest.h"
 
 namespace {

@@ -1,4 +1,4 @@
-#include "primec/ir_lowerer/IrLowererIndexKindHelpers.h"
+#include "IrLowererIndexKindHelpers.h"
 
 namespace primec::ir_lowerer {
 

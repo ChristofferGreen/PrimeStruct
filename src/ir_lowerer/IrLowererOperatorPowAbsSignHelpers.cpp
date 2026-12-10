@@ -1,6 +1,6 @@
-#include "primec/ir_lowerer/IrLowererOperatorPowAbsSignHelpers.h"
+#include "IrLowererOperatorPowAbsSignHelpers.h"
 
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererHelpers.h"
 #include "IrLowererMathEmitter.h"
 #include "IrLowererPreciseMath.h"
 

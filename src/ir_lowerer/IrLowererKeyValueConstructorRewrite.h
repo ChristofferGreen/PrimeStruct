@@ -3,8 +3,8 @@
 #include <string>
 
 #include "primec/ast/Ast.h"
-#include "primec/ir_lowerer/IrLowererResultHelpers.h"
-#include "primec/ir_lowerer/IrLowererSharedTypes.h"
+#include "IrLowererResultHelpers.h"
+#include "IrLowererSharedTypes.h"
 
 namespace primec::ir_lowerer {
 

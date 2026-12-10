@@ -1,7 +1,7 @@
 #include "primec/support/CompilerSourceId.h"
 #include "primec/support/ExecutableBuildId.h"
 #include "primec/support/Sha256.h"
-#include "primec/testing/TestScratch.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 

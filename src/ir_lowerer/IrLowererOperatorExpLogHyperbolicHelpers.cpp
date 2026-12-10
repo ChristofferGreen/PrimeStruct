@@ -1,6 +1,6 @@
 #include "IrLowererOperatorExpLogHyperbolicHelpers.h"
 
-#include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "IrLowererHelpers.h"
 #include "IrLowererMathEmitter.h"
 #include "IrLowererPreciseMath.h"
 
