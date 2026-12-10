@@ -39,6 +39,7 @@ set(_primestruct_ir_lowerer_sources
   IrLowererInlineParamHelpers.cpp
   IrLowererInlineStructArgHelpers.cpp
   IrLowererBindingInit.cpp
+  IrLowererBindingVectorTail.cpp
   IrLowererBindingCopyInit.cpp
   IrLowererStructInitializerCallee.cpp
   IrLowererLower.cpp

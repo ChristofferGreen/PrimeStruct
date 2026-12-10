@@ -250,110 +250,31 @@ if (!ir_lowerer::resolveStructInitializerSurface(
         ir_lowerer::emitSetI32Local(function.instructions, info.dropFlagLocal, 1);
         setupStage.addScopeDrop({info.index, info.dropFlagLocal, info.structTypeName});
       }
-      // The element struct of a `vector<T>` binding, when `T` is a struct.
-      std::string vectorElementStructPath;
-      bool vectorElementTypeFound = false;
-      if (info.kind == LocalInfo::Kind::Vector && !info.isSoaVector) {
-        // The declared type, or the one semantics inferred for a binding without one.
-        for (const auto &transform : bindingTypeExprRef.transforms()) {
-          if (transform.templateArgs.size() == 1 &&
-              normalizeCollectionBindingTypeName(transform.name) == "vector") {
-            // A struct, a builtin vector ("/vector<E>") or a scalar; another collection has no
-            // known element copy.
-            vectorElementTypeFound = ir_lowerer::resolveBuiltinVectorElementStructPath(
-                transform.templateArgs.front(),
-                stmt.namespacePrefix(),
-                [&](const std::string &typeName,
-                    const std::string &namespacePrefix,
-                    std::string &pathOut) {
-                  return resolveStructTypeName(typeName, namespacePrefix, pathOut);
-                },
-                vectorElementStructPath);
-            break;
-          }
-        }
-      }
-      // A mutable `vector<T>` binding initialized from another vector local, a field or an element
-      // of a vector of vectors owns a copy of its elements (docs/spec/value-lifecycle.md, Copies);
-      // a read-only one stays a view of it, unless the place is in a vector temporary that ends with the
-      // statement.
-      bool copiedNamedVector = false;
-      if (vectorElementTypeFound && info.isMutable && !fileScopeStack.empty() &&
-          init.kind() == Expr::Kind::Name) {
-        const auto sourceIt = localsIn.find(init.name());
-        copiedNamedVector = sourceIt != localsIn.end() &&
-                            sourceIt->second.kind == LocalInfo::Kind::Vector &&
-                            !sourceIt->second.isSoaVector;
-      } else if (vectorElementTypeFound &&
-                 (info.isMutable || isPlaceInStatementVectorTemporary(init, localsIn)) &&
-                 !fileScopeStack.empty() && init.kind() == Expr::Kind::Call &&
-                 (init.isFieldAccess || ir_lowerer::isElementAccessCopySourceExpr(init)) &&
-                 !isTemporaryStructCopySource(init, localsIn)) {
-        copiedNamedVector = true;
-      }
-      if (copiedNamedVector) {
-        constexpr int32_t VectorRecordSlots = 5;
-        const int32_t recordBaseLocal = nextLocal;
-        nextLocal += VectorRecordSlots;
-        if (!emitStructCopySlots(recordBaseLocal, info.index, VectorRecordSlots)) {
-          return false;
-        }
-        const int32_t recordPtrLocal = allocTempLocal();
-        function.instructions.push_back(
-            {IrOpcode::AddressOfLocal, static_cast<uint64_t>(recordBaseLocal)});
-        function.instructions.push_back(
-            {IrOpcode::StoreLocal, static_cast<uint64_t>(recordPtrLocal)});
-        if (!ir_lowerer::emitBuiltinVectorCopyFromPtrs(
-                recordPtrLocal,
-                info.index,
-                vectorElementStructPath,
-                [&](const std::string &path) -> const Definition * {
-                  auto copyIt = defMap.find(path + "/Copy");
-                  return copyIt == defMap.end() ? nullptr : copyIt->second;
-                },
-                [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
-                  return resolveStructSlotLayout(path, layoutOut);
-                },
-                [&]() { return allocTempLocal(); },
-                function.instructions,
-                localsIn,
-                emitInlineDefinitionCall,
-                error)) {
-          return false;
-        }
-        function.instructions.push_back(
-            {IrOpcode::LoadLocal, static_cast<uint64_t>(recordPtrLocal)});
-        function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
-      }
-      // A builtin vector local that owns its record destroys its elements and frees its buffer
-      // at scope end, like a stdlib Vector local (docs/spec/value-lifecycle.md).
-      if (copiedNamedVector || initializerMakesFreshBuiltinVector(info, init)) {
-        std::string elementStructPath;
-        if (!vectorElementStructPath.empty() &&
-            ir_lowerer::structNeedsDestroyHelpers(
-                vectorElementStructPath,
-                [&](const std::string &path) {
-                  return ir_lowerer::findStackDestroyHelper(defMap, path);
-                },
-                [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
-                  return resolveStructSlotLayout(path, layoutOut);
-                })) {
-          elementStructPath = vectorElementStructPath;
-        }
-        info.dropFlagLocal = allocTempLocal();
-        ir_lowerer::emitSetI32Local(function.instructions, info.dropFlagLocal, 1);
-        LowerSetupStageState::DropEntry entry{info.index, info.dropFlagLocal, elementStructPath};
-        entry.builtinVectorElementSlots = std::max<int32_t>(1, info.vectorStructElementSlotCount);
-        if (vectorElementTypeFound) {
-          entry.builtinVectorElementCopyPath = vectorElementStructPath;
-        } else if (info.valueKind != LocalInfo::ValueKind::Unknown && info.structTypeName.empty() &&
-                   info.vectorStructElementSlotCount == 0) {
-          // A vector of scalars whose type text names no element.
-          entry.builtinVectorElementCopyPath = std::string{};
-        }
-        info.vectorElementLifecyclePath = entry.builtinVectorElementCopyPath;
-        setupStage.dropEntries.push_back(std::move(entry));
-        fileScopeStack.back().push_back(-static_cast<int32_t>(setupStage.dropEntries.size()));
+      if (!ir_lowerer::lowerBuiltinVectorBindingTail(
+              stmt,
+              init,
+              bindingTypeExprRef,
+              info,
+              localsIn,
+              initializerMakesFreshBuiltinVector(info, init),
+              nextLocal,
+              function.instructions,
+              setupStage,
+              ir_lowerer::BuiltinVectorBindingServices{defMap,
+                                                       resolveStructTypeName,
+                                                       resolveStructSlotLayout,
+                                                       emitStructCopySlots,
+                                                       [&]() { return allocTempLocal(); },
+                                                       emitInlineDefinitionCall,
+                                                       [&](const Expr &e, const LocalMap &m) {
+                                                         return isTemporaryStructCopySource(e, m);
+                                                       },
+                                                       [&](const Expr &e, const LocalMap &m) {
+                                                         return isPlaceInStatementVectorTemporary(
+                                                             e, m);
+                                                       }},
+              error)) {
+        return false;
       }
       localsIn.emplace(stmt.name(), info);
       if (info.isFileHandle && !fileScopeStack.empty()) {
