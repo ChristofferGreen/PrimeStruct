@@ -963,7 +963,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: script categorization and caller path updates only; no changes to check thresholds or build behavior.
 
-- [ ] TODO-7233: `PrimeStruct_outline_display_vm` takes 108 s alone and reaches its 600 s cap in a loaded gate
+- [~] TODO-7233: `PrimeStruct_outline_display_vm` takes 108 s alone and reaches its 600 s cap in a loaded gate
+  - claimed_by: lang-a (worktree-agent-a0e72cacc4929c876), 2026-12-10
   - owner: ai
   - status: ready
   - created_at: 2026-12-10
