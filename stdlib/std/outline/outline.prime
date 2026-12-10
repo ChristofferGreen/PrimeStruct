@@ -145,6 +145,9 @@ namespace outline {
     // Whether the trust lens is on: then every node has a `tooltip` and a definition's box is colored by its machine trust
     // (`none`, `tested`, `contracted`), as an outline made with `--coverage` records it.
     [bool mut] trusting{false}
+    // Whether the review queue is listed in the report: the trust lens, and the functions that are impure, not reviewed and
+    // have trust `none` or `tested`.
+    [bool mut] queueing{false}
     // The change lens (`changes` in changes.prime): the comparison with a base outline, read by `loadChanges`; `changeOf` is
     // the node of the comparison's entry for each definition (-1 for none). Then every node has a `tooltip` and a
     // definition's box is colored by its change class.
@@ -943,6 +946,114 @@ namespace outline {
       }
     }
 
+    // ---- the review queue ----
+
+    // Whether definition `j` is in the review queue: a function of the program's own code (not of the stdlib, not a test)
+    // that is not `pure`, is not reviewed (never, or changed since) and has machine trust `none` or `tested`.
+    [return<bool> effects(none)]
+    queued([i32] j) {
+      if(!this.trustCauseAt(j).empty()) {
+        return(false)
+      }
+      if(!this.trustAt(j).equalsText("none") && !this.trustAt(j).equalsText("tested")) {
+        return(false)
+      }
+      if(this.purityAt(j).equalsText("pure") || this.noteAt(j, "review").equalsText("reviewed")) {
+        return(false)
+      }
+      [i32] source{this.outline.get(this.nodes[j], "source")}
+      return(!this.outline.text(this.outline.get(source, "unit")).equalsText("stdlib"))
+    }
+
+    // What the notes say of the review of definition `j`, as a reason it is queued.
+    [return<StringView> effects(none)]
+    reviewWords([i32] j) {
+      if(this.noteAt(j, "review").equalsText("changed")) {
+        return("changed since review")
+      }
+      if(this.noteAt(j, "review").equalsText("scheme changed")) {
+        return("review scheme changed")
+      }
+      return("unreviewed")
+    }
+
+    // The reasons definition `j` is queued, as one line: its purity level, its trust and its review state.
+    [String effects(heap_alloc)]
+    queueReasons([i32] j) {
+      [String mut] line{String{}}
+      line.append("impure: ")
+      appendView(line, this.purityAt(j))
+      line.append(", trust ")
+      appendView(line, this.trustAt(j))
+      line.append(", ")
+      appendView(line, this.reviewWords(j))
+      return(line)
+    }
+
+    // In the trust lens: the review queue of the entered box (of the program, when none is entered), each definition a link to
+    // enter it with its reasons below and, when the notes allow it, the `mark-reviewed<path>` action that removes it.
+    [mut effects(heap_alloc)]
+    queueRows([i32] x) {
+      if(!this.queueing) {
+        return()
+      }
+      [i32 mut] count{0i32}
+      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
+        if(this.counted(j) && this.queued(j)) {
+          count = count + 1i32
+        }
+      }
+      [String mut] heading{String{}}
+      heading.append("review queue ")
+      heading.appendI64(convert<i64>(count))
+      this.reportRow("", 0i32, x, "text", heading.view())
+      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
+        if(this.counted(j) && this.queued(j)) {
+          this.reportRow(this.pathAt(j), 1i32, x, "link", this.pathAt(j))
+          [String] reasons{this.queueReasons(j)}
+          this.reportRow("", 2i32, x, "muted", reasons.view())
+          if(this.markable(j)) {
+            [String mut] id{String{}}
+            id.append("mark-reviewed")
+            appendView(id, this.pathAt(j))
+            this.reportRow(id.view(), 2i32, x, "link", "mark reviewed")
+          }
+        }
+      }
+    }
+
+    // The queue as JSON: `{"queueVersion": 1, "entries": [{"path": ..., "reasons": [...]}]}`, sorted by path.
+    [mut effects(heap_alloc)]
+    writeQueue() {
+      this.out.beginObject()
+      this.out.key("queueVersion")
+      this.out.i64Value(1i64)
+      this.out.key("entries")
+      this.out.beginArray()
+      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
+        if(this.queued(j)) {
+          this.out.beginObject()
+          this.out.key("path")
+          this.out.stringValue(this.pathAt(j))
+          this.out.key("reasons")
+          this.out.beginArray()
+          [String mut] purity{String{}}
+          purity.append("impure: ")
+          appendView(purity, this.purityAt(j))
+          this.out.stringValue(purity.view())
+          [String mut] trust{String{}}
+          trust.append("trust ")
+          appendView(trust, this.trustAt(j))
+          this.out.stringValue(trust.view())
+          this.out.stringValue(this.reviewWords(j))
+          this.out.endArray()
+          this.out.endObject()
+        }
+      }
+      this.out.endArray()
+      this.out.endObject()
+    }
+
     // ---- the change lens ----
 
     // Reads the comparison text (`changes`); true when it is one of version 1 without a `problem`.
@@ -1264,6 +1375,7 @@ namespace outline {
         this.levelRows(x)
         this.coverageRows(x)
         this.trustRows(x)
+        this.queueRows(x)
         this.effectRows(x)
         this.summaryListRows(x)
         return()
@@ -1298,6 +1410,7 @@ namespace outline {
       this.levelRows(x)
       this.coverageRows(x)
       this.trustRows(x)
+      this.queueRows(x)
       this.effectRows(x)
       this.summaryListRows(x)
       this.pathRows("calls", this.calleesAt(this.entered), x)
@@ -1781,7 +1894,7 @@ namespace outline {
   // `level` (boxes colored by the raisable and low-level constructs of an outline made with `--lint=raise`, which a plain
   // outline lacks: the description is then one `error` text), `coverage` or `trust` (boxes colored by the share of
   // instructions the tests reached, or by machine trust; both need an outline made with `--coverage`, else the description
-  // is one `error` text). Another name gives a description with one `error` text.
+  // is one `error` text) or `queue` (the trust lens with the review queue listed in the report). Another name gives a description with one `error` text.
   [public return<String> effects(heap_alloc)]
   describe([StringView] outlineText, [StringView] entered, [i32] width, [StringView] lens) {
     return(describe(outlineText, entered, width, lens, ""))
@@ -1820,13 +1933,13 @@ namespace outline {
       }
       if(!lens.equalsText("effects") && !lens.equalsText("structure") && !lens.equalsText("purity") &&
          !lens.equalsText("change") && !lens.equalsText("level") && !lens.equalsText("coverage") &&
-         !lens.equalsText("trust")) {
+         !lens.equalsText("trust") && !lens.equalsText("queue")) {
         describer.describeProblem("no such lens")
       } else {
         if(lens.equalsText("level") && !describer.hasLevel()) {
           describer.describeProblem("no lint counts")
         } else {
-        if((lens.equalsText("coverage") && !describer.hasCoverage()) || (lens.equalsText("trust") && !describer.hasTrust())) {
+        if((lens.equalsText("coverage") && !describer.hasCoverage()) || ((lens.equalsText("trust") || lens.equalsText("queue")) && !describer.hasTrust())) {
           describer.describeProblem("no coverage")
         } else {
         if(lens.equalsText("change") && !describer.hasChanges()) {
@@ -1851,8 +1964,11 @@ namespace outline {
           if(lens.equalsText("coverage")) {
             describer.covering = true
           }
-          if(lens.equalsText("trust")) {
+          if(lens.equalsText("trust") || lens.equalsText("queue")) {
             describer.trusting = true
+          }
+          if(lens.equalsText("queue")) {
+            describer.queueing = true
           }
           describer.describeAll()
         }
@@ -1862,6 +1978,32 @@ namespace outline {
       }
     }
     return(describer.out.out.view().replaceAll(textOf("{\"type\""), textOf("\n{\"type\"")))
+  }
+
+  // The review queue of an outline made with `--coverage` (docs/spec/stdlib-reference.md, Review queue) as JSON text: the
+  // functions that are not `pure`, not reviewed (`notes`, the text `/std/outline_metadata` `review_notes` makes; empty for
+  // none, then nothing is reviewed) and have machine trust `none` or `tested`, sorted by path, each with its reasons. A
+  // text that is not an outline, or one without trust, gives `{"queueVersion": 1, "problem": ...}`.
+  [public return<String> effects(heap_alloc)]
+  reviewQueue([StringView] outlineText, [StringView] notes) {
+    [Describer mut] describer{Describer{}}
+    if(!notes.empty()) {
+      describer.loadNotes(notes)
+    }
+    describer.load(outlineText)
+    if(!describer.valid() || !describer.hasTrust()) {
+      [String mut] problem{String{}}
+      problem.append("{\"queueVersion\": 1, \"problem\": \"")
+      if(!describer.valid()) {
+        appendView(problem, describer.problem())
+      } else {
+        problem.append("no coverage")
+      }
+      problem.append("\"}")
+      return(problem)
+    }
+    describer.writeQueue()
+    return(describer.out.out.view().toOwned())
   }
 
 }

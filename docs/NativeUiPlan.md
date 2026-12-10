@@ -1054,5 +1054,9 @@ file icons, and watches it (`App.watchFolder`).
   carries `trust`): boxes are `none`, `tested` or `contracted`, a namespace the lowest of its functions with a tooltip naming
   the function, and Reviewed shows as the badge and in the tooltip. Like the coverage lens it starts no test run and says
   `no coverage` before the first good Run Tests.
+- **Review queue.** `lens-queue` follows `lens-trust`, reads the same outline and lists in the report of the development area
+  the impure, unreviewed functions with trust `none` or `tested` (`/std/outline` `reviewQueue`); a click on an entry is a
+  click on the box (a function opens its source), `mark reviewed` on an entry stores the mark and the entry leaves the
+  list. No test run starts for it; before the first good Run Tests it says `no coverage`.
 - **Not here.** The outline rebuild (TODO-6382), a Close Folder item, a "reveal in tree" for the active tab, and a
   drawn "changed on disk" bar: the mark is the tab's title.

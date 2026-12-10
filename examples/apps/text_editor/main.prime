@@ -1410,6 +1410,7 @@ Editor() {
     choiceX = this.drawLensChoice(shown, "level", lens.equalsText("level"), choiceX)
     choiceX = this.drawLensChoice(shown, "coverage", lens.equalsText("coverage"), choiceX)
     choiceX = this.drawLensChoice(shown, "trust", lens.equalsText("trust"), choiceX)
+    choiceX = this.drawLensChoice(shown, "queue", lens.equalsText("queue"), choiceX)
     [String mut] id{owned_text("lowered-toggle")}
     [String] label{owned_text("lowered")}
     [i32] width{label.count() * 8 + 16}
@@ -1483,7 +1484,7 @@ Editor() {
       shownOutline = levelText
     }
     [String] coverageText{this.coverageOutline.latest()}
-    if((lens.equalsText("coverage") || lens.equalsText("trust")) && !coverageText.empty()) {
+    if(this.usesCoverage(lens) && !coverageText.empty()) {
       shownOutline = coverageText
     }
     [String] description{describe(shownOutline.view(), this.boxEntered.view(), box_view_width(shown.areaWidth()), lens.view(),
@@ -1836,13 +1837,13 @@ Editor() {
       [String] chosen{id.substr(5, id.count())}
       if(chosen.equalsText("effects") || chosen.equalsText("structure") || chosen.equalsText("purity") ||
          chosen.equalsText("change") || chosen.equalsText("level") || chosen.equalsText("coverage") ||
-         chosen.equalsText("trust")) {
+         chosen.equalsText("trust") || chosen.equalsText("queue")) {
         this.boxLens = chosen
         this.boxVersion = this.boxVersion + 1
         if(chosen.equalsText("level")) {
           this.rebuildLevel()
         }
-        if(chosen.equalsText("coverage") || chosen.equalsText("trust")) {
+        if(this.usesCoverage(chosen)) {
           this.rebuildCoverage()
         }
         if(chosen.equalsText("change")) {
@@ -2132,6 +2133,12 @@ Editor() {
     }
   }
 
+  // True for the lenses that read the outline made with the coverage of the last test run: `coverage`, `trust` and `queue`.
+  [bool effects(none)]
+  usesCoverage([String] lens) {
+    return(lens.equalsText("coverage") || lens.equalsText("trust") || lens.equalsText("queue"))
+  }
+
   // Run > Run Tests: runs the project's tests with the instruction counts in a background process (a run still going is
   // replaced). Nothing runs until a person asks, so opening a project and choosing the lens cost no test run.
   [mut effects(heap_alloc)]
@@ -2365,7 +2372,7 @@ Editor() {
       if(this.outline.runs != before && this.lensName().equalsText("level")) {
         this.rebuildLevel()
       }
-      if(this.outline.runs != before && (this.lensName().equalsText("coverage") || this.lensName().equalsText("trust"))) {
+      if(this.outline.runs != before && this.usesCoverage(this.lensName())) {
         this.rebuildCoverage()
       }
     } else {

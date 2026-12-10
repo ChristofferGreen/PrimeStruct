@@ -62,6 +62,13 @@ std::vector<std::string> describeOnVm(const std::vector<Job> &jobs, int runs = 1
       "    return(1i32)\n"
       "  }\n"
       "  [String mut] text{String{}}\n"
+      "  if(lens.equalsText(\"queue-json\")) {\n"
+      "    [String mut] queueNotes{String{}}\n"
+      "    if(!notesPath.empty() && readTextInto(notesPath, queueNotes) != 0i32) {\n"
+      "      return(1i32)\n"
+      "    }\n"
+      "    return(writeText(resultPath, reviewQueue(outline.view(), queueNotes.view()).view()))\n"
+      "  }\n"
       "  if(lens.empty()) {\n"
       "    text = describe(outline.view(), entered, 960i32)\n"
       "  } else {\n"
@@ -578,6 +585,48 @@ TEST_CASE("the trust lens shows Reviewed next to the machine level") {
   CHECK(text.find("\"color\":\"contracted\",\"tooltip\":\"/app/guarded: contracted, reviewed\"") !=
         std::string::npos);
   CHECK(text.find("\"id\":\"mark-reviewed/app/guarded\"") == std::string::npos);
+}
+
+TEST_CASE("the review queue lists impure, unreviewed functions with trust none or tested") {
+  const std::string outline = coverageOutline("queue.outline.json", true, "queue");
+  const std::string notes = Fixtures + "outline/queue.review_notes.json";
+  const std::string text = describeOnVm({{outline, "", "queue", notes}})[0];
+  checkGolden(text, "queue_queue.display.json");
+  CHECK(text.find("\"text\":\"review queue 3\"") != std::string::npos);
+  // Impure and not contracted: the allocating function (never reached) and the one a test reaches; main is impure too.
+  CHECK(text.find("\"text\":\"impure: allocates, trust none, unreviewed\"") != std::string::npos);
+  CHECK(text.find("\"text\":\"impure: touches_world, trust tested, changed since review\"") !=
+        std::string::npos);
+  // Left out: contracted, reviewed, pure, a test and the namespace; each entry has one line of reasons.
+  size_t reasons = 0;
+  for (size_t at = text.find("\"text\":\"impure: "); at != std::string::npos;
+       at = text.find("\"text\":\"impure: ", at + 1)) {
+    ++reasons;
+  }
+  CHECK(reasons == 3);
+  CHECK(text.find("\"id\":\"mark-reviewed/app/count_items\"") != std::string::npos);
+  CHECK(text.find("\"id\":\"mark-reviewed/app/signed_off\"") == std::string::npos);
+}
+
+TEST_CASE("the review queue entries are sorted by path with their reasons, and without notes all "
+          "are unreviewed") {
+  const std::string outline = coverageOutline("queue_json.outline.json", true, "queue");
+  const std::string notes = Fixtures + "outline/queue.review_notes.json";
+  const auto queues =
+      describeOnVm({{outline, "", "queue-json", notes}, {outline, "", "queue-json"}});
+  CHECK(queues[0] ==
+        "{\"queueVersion\":1,\"entries\":[{\"path\":\"/app/count_items\",\"reasons\":[\"impure: "
+        "allocates\","
+        "\"trust none\",\"unreviewed\"]},{\"path\":\"/app/report\",\"reasons\":[\"impure: "
+        "touches_world\","
+        "\"trust tested\",\"changed since review\"]},{\"path\":\"/main\",\"reasons\":[\"impure: "
+        "touches_world\",\"trust none\",\"unreviewed\"]}]}");
+  // No notes: the reviewed one is listed too.
+  CHECK(queues[1].find("/app/signed_off") != std::string::npos);
+  // A plain outline has no trust: a problem, no entries.
+  const auto plain = describeOnVm(
+      {{coverageOutline("queue_plain.outline.json", false, "queue"), "", "queue-json"}});
+  CHECK(plain[0] == "{\"queueVersion\": 1, \"problem\": \"no coverage\"}");
 }
 
 TEST_CASE("the trust lens of an outline made without coverage says so") {

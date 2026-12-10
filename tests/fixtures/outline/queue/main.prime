@@ -1,0 +1,44 @@
+// A program for the review queue: impure functions at each trust level, one that notes mark reviewed, and a pure one
+// (`primec --test --emit-coverage`, then `primec --emit=outline --coverage`; the notes are tests/fixtures/outline/queue.review_notes.json).
+import /std/collections/*
+
+namespace app {
+  [i32 effects(heap_alloc)]
+  count_items() {
+    [Vector<i32> mut] items{vector<i32>(1, 2, 3)}
+    return(items.count())
+  }
+
+  [i32]
+  report([i32] value) {
+    print_line(value)
+    return(value)
+  }
+
+  [i32 require(value > 0)]
+  checked([i32] value) {
+    print_line(value)
+    return(value)
+  }
+
+  [i32]
+  signed_off([i32] value) {
+    print_line(value)
+    return(value)
+  }
+
+  [i32 effects(none)]
+  plain([i32] value) {
+    return(value)
+  }
+}
+
+[test void effects(io_out)]
+reaches_report() {
+  [i32] unused{/app/report(1)}
+}
+
+[int effects(heap_alloc, io_out)]
+main() {
+  return(/app/count_items() + /app/report(1) + /app/checked(1) + /app/signed_off(1) + /app/plain(1))
+}

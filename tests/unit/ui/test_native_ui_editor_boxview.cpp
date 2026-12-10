@@ -1415,6 +1415,86 @@ TEST_CASE("the trust lens before any test run says there is no coverage and star
   CHECK(countCalls("ps_ui_process_start(") == 1);
 }
 
+namespace {
+// `base` (one node per line) with the members `--coverage` adds: every function allocates and has trust `none`, the
+// namespace the same through /app/open_port.
+std::string withQueueMembers(const std::string &base) {
+  std::string out;
+  size_t from = 0;
+  while (from < base.size()) {
+    size_t end = base.find('\n', from);
+    end = end == std::string::npos ? base.size() : end;
+    std::string line = base.substr(from, end - from);
+    const size_t at = line.find("\"descendants\"");
+    if (at != std::string::npos) {
+      const bool space = line.find("\"kind\": \"namespace\"") != std::string::npos;
+      line.insert(at,
+                  std::string("\"purity\": \"allocates\", \"trust\": \"none\", \"trustCause\": ") +
+                      (space ? "\"/app/open_port\"" : "null") + ", ");
+    }
+    out += line + "\n";
+    from = end + 1;
+  }
+  return out;
+}
+} // namespace
+
+TEST_CASE("the review queue lists impure, unreviewed functions and Mark reviewed removes one") {
+  const std::string root = makeProject("review_queue");
+  const std::string base = reviewOutline("h1", "Opens the port.");
+  const uint64_t display = displayHandleOf(root, base);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(base));
+  headless::pushProcessAnswer(succeeds(coverageDocument(2)));
+  headless::pushProcessAnswer(succeeds(withQueueMembers(base)));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-queue");
+  headless::pushCommand(CommandRunTests);
+  pushIdleTurns(display, 12);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  std::vector<std::string> nodes = headless::displayNodes(display);
+  // The two functions of the project are listed with their reasons; the standard library's helper and the namespace are not.
+  CHECK(lineWith(nodes, "title \"queue\"") > 0);
+  CHECK(lineWith(nodes, "text \"review queue 2\"") > 0);
+  CHECK(lineWith(nodes, "link id=/app/open_port") > 0);
+  CHECK(lineWith(nodes, "link id=/app/serve") > 0);
+  CHECK(lineWith(nodes, "link id=/std/helper") < 0);
+  CHECK(lineWith(nodes, "muted \"impure: allocates, trust none, unreviewed\"") > 0);
+  CHECK(lineWith(nodes, "link id=mark-reviewed/app/open_port") > 0);
+  // Marking one reviewed removes it from the queue on the next description.
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(base));
+  headless::pushProcessAnswer(succeeds(coverageDocument(2)));
+  headless::pushProcessAnswer(succeeds(withQueueMembers(base)));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "lens-queue");
+  headless::pushCommand(CommandRunTests);
+  pushIdleTurns(display, 12);
+  headless::pushDisplayClick(display, "mark-reviewed/app/open_port");
+  pushIdleTurns(display, 4);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "text \"review queue 1\"") > 0);
+  CHECK(lineWith(nodes, "link id=/app/open_port") < 0);
+  CHECK(lineWith(nodes, "link id=/app/serve") > 0);
+}
+
+TEST_CASE("the review queue before any test run says there is no coverage") {
+  const std::string root = makeProject("review_queue_idle");
+  const std::string base = reviewOutline("h1", "Opens the port.");
+  const uint64_t display = displayHandleOf(root, base);
+  REQUIRE(display != 0);
+  openAgain(root, base, display, {"lens-queue"});
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(lineWith(nodes, "no coverage") > 0);
+  CHECK(lineWith(nodes, "review queue") < 0);
+}
+
 TEST_CASE("opening a project and choosing the coverage lens start no test run") {
   const std::string root = makeProject("coverage_idle");
   const std::string outline = appOutline("open_port");

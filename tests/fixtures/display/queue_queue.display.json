@@ -1,0 +1,83 @@
+{"displayVersion":1,"entered":"","width":960,"height":908,"root":
+{"type":"box","id":null,"x":0,"y":0,"width":960,"height":908,"color":"background","tooltip":null,"text":null,"children":[
+{"type":"box","id":null,"x":8,"y":8,"width":944,"height":416,"color":"header","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":16,"y":16,"width":56,"height":16,"color":"title","tooltip":null,"text":"program","children":[]},
+{"type":"text","id":null,"x":16,"y":36,"width":88,"height":16,"color":"muted","tooltip":null,"text":"entry /main","children":[]},
+{"type":"text","id":null,"x":16,"y":56,"width":40,"height":16,"color":"text","tooltip":null,"text":"trust","children":[]},
+{"type":"text","id":null,"x":16,"y":76,"width":240,"height":16,"color":"muted","tooltip":null,"text":"1 contracted, 1 tested, 4 none","children":[]},
+{"type":"text","id":null,"x":16,"y":96,"width":112,"height":16,"color":"text","tooltip":null,"text":"review queue 3","children":[]},
+{"type":"box","id":"/app/count_items","x":32,"y":116,"width":128,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":32,"y":116,"width":128,"height":16,"color":"link","tooltip":null,"text":"/app/count_items","children":[]}]},
+{"type":"text","id":null,"x":48,"y":136,"width":328,"height":16,"color":"muted","tooltip":null,"text":"impure: allocates, trust none, unreviewed","children":[]},
+{"type":"box","id":"mark-reviewed/app/count_items","x":48,"y":156,"width":104,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":48,"y":156,"width":104,"height":16,"color":"link","tooltip":null,"text":"mark reviewed","children":[]}]},
+{"type":"box","id":"/app/report","x":32,"y":176,"width":88,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":32,"y":176,"width":88,"height":16,"color":"link","tooltip":null,"text":"/app/report","children":[]}]},
+{"type":"text","id":null,"x":48,"y":196,"width":456,"height":16,"color":"muted","tooltip":null,"text":"impure: touches_world, trust tested, changed since review","children":[]},
+{"type":"box","id":"mark-reviewed/app/report","x":48,"y":216,"width":104,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":48,"y":216,"width":104,"height":16,"color":"link","tooltip":null,"text":"mark reviewed","children":[]}]},
+{"type":"box","id":"/main","x":32,"y":236,"width":40,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":32,"y":236,"width":40,"height":16,"color":"link","tooltip":null,"text":"/main","children":[]}]},
+{"type":"text","id":null,"x":48,"y":256,"width":360,"height":16,"color":"muted","tooltip":null,"text":"impure: touches_world, trust none, unreviewed","children":[]},
+{"type":"box","id":"mark-reviewed/main","x":48,"y":276,"width":104,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":48,"y":276,"width":104,"height":16,"color":"link","tooltip":null,"text":"mark reviewed","children":[]}]},
+{"type":"text","id":null,"x":16,"y":296,"width":80,"height":16,"color":"text","tooltip":null,"text":"heap_alloc","children":[]},
+{"type":"box","id":"/app/count_items","x":32,"y":316,"width":128,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":32,"y":316,"width":128,"height":16,"color":"link","tooltip":null,"text":"/app/count_items","children":[]}]},
+{"type":"text","id":null,"x":16,"y":336,"width":48,"height":16,"color":"text","tooltip":null,"text":"io_out","children":[]},
+{"type":"box","id":"/app/checked","x":32,"y":356,"width":96,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":32,"y":356,"width":96,"height":16,"color":"link","tooltip":null,"text":"/app/checked","children":[]}]},
+{"type":"box","id":"/app/report","x":32,"y":376,"width":88,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":32,"y":376,"width":88,"height":16,"color":"link","tooltip":null,"text":"/app/report","children":[]}]},
+{"type":"box","id":"/app/signed_off","x":32,"y":396,"width":120,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":32,"y":396,"width":120,"height":16,"color":"link","tooltip":null,"text":"/app/signed_off","children":[]}]}]},
+{"type":"box","id":"/app","x":8,"y":430,"width":944,"height":346,"color":"none","tooltip":"/app: none, lowered by /app/count_items","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":438,"width":24,"height":16,"color":"title","tooltip":null,"text":"app","children":[]},
+{"type":"text","id":null,"x":46,"y":438,"width":72,"height":16,"color":"muted","tooltip":null,"text":"namespace","children":[]},
+{"type":"box","id":"/app/checked","x":16,"y":464,"width":928,"height":56,"color":"contracted","tooltip":"/app/checked: contracted","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":472,"width":56,"height":16,"color":"title","tooltip":null,"text":"checked","children":[]},
+{"type":"text","id":null,"x":86,"y":472,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":156,"y":472,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"box","id":"mark-reviewed/app/checked","x":226,"y":472,"width":104,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":226,"y":472,"width":104,"height":16,"color":"link","tooltip":null,"text":"mark reviewed","children":[]}]},
+{"type":"text","id":null,"x":24,"y":492,"width":216,"height":16,"color":"text","tooltip":null,"text":"checked([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/app/count_items","x":16,"y":526,"width":928,"height":56,"color":"none","tooltip":"/app/count_items: none","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":534,"width":88,"height":16,"color":"title","tooltip":null,"text":"count_items","children":[]},
+{"type":"text","id":null,"x":118,"y":534,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":188,"y":534,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"box","id":"mark-reviewed/app/count_items","x":258,"y":534,"width":104,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":258,"y":534,"width":104,"height":16,"color":"link","tooltip":null,"text":"mark reviewed","children":[]}]},
+{"type":"text","id":null,"x":24,"y":554,"width":160,"height":16,"color":"text","tooltip":null,"text":"count_items() -> i32","children":[]}]},
+{"type":"box","id":"/app/plain","x":16,"y":588,"width":928,"height":56,"color":"none","tooltip":"/app/plain: none","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":596,"width":40,"height":16,"color":"title","tooltip":null,"text":"plain","children":[]},
+{"type":"text","id":null,"x":70,"y":596,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":140,"y":596,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"box","id":"mark-reviewed/app/plain","x":210,"y":596,"width":104,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":210,"y":596,"width":104,"height":16,"color":"link","tooltip":null,"text":"mark reviewed","children":[]}]},
+{"type":"text","id":null,"x":24,"y":616,"width":200,"height":16,"color":"text","tooltip":null,"text":"plain([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/app/report","x":16,"y":650,"width":928,"height":56,"color":"tested","tooltip":"/app/report: tested","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":658,"width":48,"height":16,"color":"title","tooltip":null,"text":"report","children":[]},
+{"type":"text","id":null,"x":78,"y":658,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":148,"y":658,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"badge","id":null,"x":218,"y":658,"width":168,"height":16,"color":"changed","tooltip":null,"text":"changed since review","children":[]},
+{"type":"box","id":"mark-reviewed/app/report","x":392,"y":658,"width":104,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":392,"y":658,"width":104,"height":16,"color":"link","tooltip":null,"text":"mark reviewed","children":[]}]},
+{"type":"text","id":null,"x":24,"y":678,"width":208,"height":16,"color":"text","tooltip":null,"text":"report([i32] value) -> i32","children":[]}]},
+{"type":"box","id":"/app/signed_off","x":16,"y":712,"width":928,"height":56,"color":"none","tooltip":"/app/signed_off: none, reviewed","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":720,"width":80,"height":16,"color":"title","tooltip":null,"text":"signed_off","children":[]},
+{"type":"text","id":null,"x":110,"y":720,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":180,"y":720,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"badge","id":null,"x":250,"y":720,"width":72,"height":16,"color":"reviewed","tooltip":null,"text":"reviewed","children":[]},
+{"type":"text","id":null,"x":24,"y":740,"width":240,"height":16,"color":"text","tooltip":null,"text":"signed_off([i32] value) -> i32","children":[]}]}]},
+{"type":"box","id":"/main","x":8,"y":782,"width":944,"height":56,"color":"none","tooltip":"/main: none","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":790,"width":32,"height":16,"color":"title","tooltip":null,"text":"main","children":[]},
+{"type":"text","id":null,"x":54,"y":790,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":124,"y":790,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"box","id":"mark-reviewed/main","x":194,"y":790,"width":104,"height":16,"color":"link","tooltip":null,"text":null,"children":[
+{"type":"text","id":null,"x":194,"y":790,"width":104,"height":16,"color":"link","tooltip":null,"text":"mark reviewed","children":[]}]},
+{"type":"text","id":null,"x":16,"y":810,"width":104,"height":16,"color":"text","tooltip":null,"text":"main() -> i32","children":[]}]},
+{"type":"box","id":"/reaches_report","x":8,"y":844,"width":944,"height":56,"color":"unknown","tooltip":"/reaches_report: no function","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":852,"width":112,"height":16,"color":"title","tooltip":null,"text":"reaches_report","children":[]},
+{"type":"text","id":null,"x":134,"y":852,"width":64,"height":16,"color":"muted","tooltip":null,"text":"function","children":[]},
+{"type":"badge","id":null,"x":204,"y":852,"width":64,"height":16,"color":"private","tooltip":null,"text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":872,"width":192,"height":16,"color":"text","tooltip":null,"text":"reaches_report() -> void","children":[]}]}]}}
