@@ -1173,4 +1173,80 @@ main() {
   }
 }
 
+namespace {
+// A method of a generic struct that passes a lambda straight to another method of the struct that takes a `Function`.
+const char *const GenericMethodFunctionHead = R"(
+import /std/collections/*
+
+[struct]
+Ev() {
+  [i32] kind{0}
+}
+
+[struct]
+St() {
+  [i32 mut] total{0}
+}
+
+[struct]
+Reg<State>() {
+  [public State mut] state
+  [public vector<Function<void, Reference<State>, i32>> mut] fs{vector<Function<void, Reference<State>, i32>>()}
+
+  [mut effects(heap_alloc)]
+  add([Function<void, Reference<State>, i32> move] f) {
+    this.fs.push(f)
+  }
+
+  [mut effects(heap_alloc)]
+  onEv([Function<void, Reference<State>, Ev> move] handler) {
+)";
+const char *const GenericMethodFunctionTail = R"(
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [Reg<St> mut] reg{Reg<St>{[state] St{}}}
+  return(0)
+}
+)";
+} // namespace
+
+TEST_CASE(
+    "a lambda converts to a Function parameter of a method called on this in a generic struct") {
+  const std::string source = std::string(GenericMethodFunctionHead) + R"(
+    this.add([mut handler]([Reference<State>] state, [i32] kind) {
+      handler(state, Ev{})
+    })
+)" + GenericMethodFunctionTail;
+  std::string error;
+  CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+}
+
+TEST_CASE("a named lambda converts to a Function parameter of a method called on this in a generic "
+          "struct") {
+  const std::string source = std::string(GenericMethodFunctionHead) + R"(
+    [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) {
+      handler(state, Ev{})
+    }}
+    this.add(reader)
+)" + GenericMethodFunctionTail;
+  std::string error;
+  CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+}
+
+TEST_CASE("a lambda with the wrong arity is rejected for a Function parameter of a method on this "
+          "in a generic struct") {
+  const std::string source = std::string(GenericMethodFunctionHead) + R"(
+    this.add([mut handler]([Reference<State>] state, [i32] kind, [i32] extra) {
+      handler(state, Ev{})
+    })
+)" + GenericMethodFunctionTail;
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK(error.find("cannot hold") != std::string::npos);
+  CHECK(error.find("it takes 3 arguments, the Function passes 2") != std::string::npos);
+}
+
 TEST_SUITE_END();

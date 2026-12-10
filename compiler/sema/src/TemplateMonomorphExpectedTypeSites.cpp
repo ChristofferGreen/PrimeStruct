@@ -151,6 +151,16 @@ std::vector<const Definition *> conversionCallees(const Expr &expr, const Expect
       return {};
     }
     path = receiverPath + "/" + expr.name();
+    // Inside an instance of a generic struct the receiver `this` is the instance (`/Reg__t1a2b`), whose methods are
+    // still the source struct's (`/Reg/add`).
+    const bool isThis =
+        expr.args().front().kind() == Expr::Kind::Name && expr.args().front().name() == "this";
+    const size_t instance = receiverPath.rfind("__t");
+    if (isThis && instance != std::string::npos && instance > receiverPath.rfind('/') + 1 &&
+        ctx.sourceDefs.find(path) == ctx.sourceDefs.end() &&
+        ctx.helperOverloads.find(path) == ctx.helperOverloads.end()) {
+      path = receiverPath.substr(0, instance) + "/" + expr.name();
+    }
   } else {
     path = resolveCalleePath(expr, scope.namespacePrefix, ctx, &scope.locals, &scope.params);
   }
@@ -179,7 +189,14 @@ std::vector<const Definition *> conversionCallees(const Expr &expr, const Expect
 }
 
 // The parameter type `callee` expects of each argument of `expr`; unset where it is not known.
-std::vector<std::optional<ExpectedType>> expectedParameterTypes(const Expr &expr, const Definition &callee) {
+//
+// `receiverScope` is set for a call on `this`: the callee is then a method of the struct whose instance the scope is
+// rewriting, so its parameter types name the template parameters the scope's mapping resolves.
+std::vector<std::optional<ExpectedType>> expectedParameterTypes(
+    const Expr &expr, const Definition &callee, const ExpectedTypeScope *receiverScope) {
+  const SubstMap *mapping = receiverScope == nullptr ? nullptr : &receiverScope->mapping;
+  const std::unordered_set<std::string> *allowedParams =
+      receiverScope == nullptr ? nullptr : &receiverScope->allowedParams;
   std::vector<std::optional<ExpectedType>> expected(expr.args().size());
   size_t offset = 0;
   if (expr.isMethodCall &&
@@ -205,7 +222,7 @@ std::vector<std::optional<ExpectedType>> expectedParameterTypes(const Expr &expr
         }
       }
     } else if (variadic.has_value() && positional + 1 >= callee.parameters.size()) {
-      expected[i] = ExpectedType{*variadic, callee.namespacePrefix};
+      expected[i] = ExpectedType{*variadic, callee.namespacePrefix, mapping, allowedParams};
       ++positional;
       continue;
     } else if (positional < callee.parameters.size()) {
@@ -213,7 +230,7 @@ std::vector<std::optional<ExpectedType>> expectedParameterTypes(const Expr &expr
     }
     const Transform *type = param == nullptr ? nullptr : bindingTypeTransform(*param);
     if (type != nullptr) {
-      expected[i] = ExpectedType{*type, callee.namespacePrefix};
+      expected[i] = ExpectedType{*type, callee.namespacePrefix, mapping, allowedParams};
     }
   }
   return expected;
@@ -246,13 +263,15 @@ bool rewriteCallSite(Expr &expr,
   if (!anyTarget) {
     return true;
   }
+  const bool callsThis = expr.isMethodCall && expr.args().front().kind() == Expr::Kind::Name &&
+                         expr.args().front().name() == "this";
   std::vector<std::vector<std::optional<ExpectedType>>> perCallee;
   perCallee.reserve(callees.size());
   for (const Definition *callee : callees) {
     if (callee == nullptr || isStructDefinition(*callee)) {
       perCallee.emplace_back(expr.args().size());
     } else {
-      perCallee.push_back(expectedParameterTypes(expr, *callee));
+      perCallee.push_back(expectedParameterTypes(expr, *callee, callsThis ? &scope : nullptr));
     }
   }
   for (size_t i = expr.isMethodCall ? 1 : 0; i < expr.args().size(); ++i) {

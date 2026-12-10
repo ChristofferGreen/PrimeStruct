@@ -133,7 +133,6 @@ of sync with them.
 | TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | deferred | dev-ide-12 |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
-| TODO-7269 | A lambda passed straight to a `Function` parameter inside a generic method is rejected | ready | lambda-generic |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-7275 | The table selection, activation and context menu handlers use `AppHandlers.addEvent` | ready | native-ui-events |
@@ -796,19 +795,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the three handlers use `addEvent` kinds 22 to 24 and the typed vectors, `NativeTableRowHandler` and `NativeTableContextMenuHandler` are gone
     - every UI test passes, examples/apps/text_editor and hello_button compile, and the `bytecode_medium` limit follows the measured size
   - stop_rule: the three table handlers and the limit; no change to the event kinds of the C ABI.
-
-- [~] TODO-7269: A lambda passed straight to a `Function` parameter inside a generic method is rejected
-  - claimed_by: lang-b (worktree-agent-aae650b7ed42ed023), 2026-12-10
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-10
-  - phase: Language
-  - parallel_track: lambda-generic
-  - scope: in a method of a generic struct a lambda, or a struct with `call`, passed directly to a `Function<...>` parameter reports `argument type mismatch for .../add parameter f: expected /__Function2__... got /onEv__lambda0__...`; the same lambda bound first to a typed `Function` local converts, and the same code in a non-generic struct converts. The conversion that the call site of a non-generic caller gets is missing when the callee is a method of `this` in a template body.
-  - repro: `Reg<State>` with `[mut effects(heap_alloc)] onEv([Function<void, Reference<State>, Ev> move] handler) { [mut] reader{[mut handler]([Reference<State>] state, [i32] kind) { handler(state, Ev{}) }} this.add(reader) }` and `add([Function<void, Reference<State>, i32> move] f)`, used as `Reg<St>` from `main` (St a struct): `primec --emit=ir` fails; `[Function<void, Reference<State>, i32> mut] boxed{reader}` before `this.add(boxed)` compiles. The workaround is in stdlib/std/ui/native/handlers.prime (`addEvent` callers).
-  - acceptance:
-    - the repro compiles without the typed local and a test pins it
-  - stop_rule: the Function-value rewrite for method calls in template bodies; no change to the closure layout.
 
 - [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
   - owner: ai

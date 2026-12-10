@@ -120,7 +120,7 @@
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.executions": 23,
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.imports": 87,
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.intra_body_call_diagnostics": 9,
-    "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.lambdas": 51,
+    "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.lambdas": 54,
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.math_imports": 32,
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.math_names": 4,
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.maybe": 17,
