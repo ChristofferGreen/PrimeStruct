@@ -120,7 +120,6 @@ of sync with them.
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-7222 | A new debug session starts with the breakpoints of one file only | ready | dev-vm-inspector |
-| TODO-7223 | A compiled program passes no pointer for an empty text argument of a UI call, the VM an empty string | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -347,20 +346,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
-
-- [~] TODO-7223: A compiled program passes no pointer for an empty text argument of a UI call, the VM an empty string
-  - owner: ai
-  - claimed_by: lang-b (worktree-agent-a0be6d7b2383b4693), 2026-12-10
-  - status: ready
-  - created_at: 2026-12-10
-  - phase: Native UI ABI (found by TODO-7181)
-  - parallel_track: dev-vm-inspector
-  - scope: A `const char *` argument of a `ps_ui_*` call that is the empty `String` reaches the backend as a null pointer when the program is compiled (`primec --emit=optcpp` editor) and as `""` when the VM runs it. A call that rejects a null pointer (`ps_ui_display_set_tooltip`, and any `text != nullptr` check) therefore answers differently for the same program. Make both pass a pointer to an empty string (the compiled host-call shim), then drop the null checks that exist only for this (`ps_ui_text_view_set_gutter_marks` accepts null as empty meanwhile).
-  - acceptance:
-    - a mirror test: a UI call given an empty `String` logs the same line and result on the VM and in the compiled editor
-    - full release gate green
-  - stop_rule: the shim and the argument; no new ABI call.
-  - repro: a program that calls `ps_ui_display_set_tooltip(display, node, String{})`: `true` or `false` by VM or compiled run (the mirror of tests/unit/ui/CompiledEditorMirror.h shows it as a differing call log line).
 
 - [~] TODO-7222: A new debug session starts with the breakpoints of one file only
   - claimed_by: lang-a (worktree-agent-ac84afe127c753d76), 2026-12-10

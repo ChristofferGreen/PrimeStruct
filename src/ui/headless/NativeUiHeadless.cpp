@@ -515,8 +515,6 @@ bool ps_ui_text_view_set_line_numbers(uint64_t view, bool visible) {
 }
 
 bool ps_ui_text_view_set_gutter_marks(uint64_t view, const char *lines) {
-  // A compiled program passes no pointer for an empty text: it is the empty list.
-  lines = lines != nullptr ? lines : "";
   const std::string call =
       "ps_ui_text_view_set_gutter_marks(" + std::to_string(view) + ", " + quote(lines) + ")";
   TextView *v = usable() ? textView(view) : nullptr;

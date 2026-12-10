@@ -548,7 +548,6 @@ bool ps_ui_text_view_set_line_numbers(uint64_t view, bool visible) {
 bool ps_ui_text_view_set_gutter_marks(uint64_t view, const char *lines) {
   requireOwnerThread("ps_ui_text_view_set_gutter_marks");
   NSTextView *v = usable() ? textView(view) : nil;
-  lines = lines != nullptr ? lines : ""; // a compiled program passes no pointer for an empty text
   if (v == nil) {
     return false;
   }

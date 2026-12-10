@@ -6,13 +6,14 @@
 // the negated errno (EIO when a failure left none). Every value that has to live across a call of the C library is
 // a slot of a 96-byte area of the machine stack; the emitter's own registers (x19 to x28) survive the calls.
 
-inline void Arm64Emitter::emitTextFileHost(NativeFileHost kind,
-                                           const std::function<void(const char *, size_t)> &bindSymbol) {
+inline void
+Arm64Emitter::emitTextFileHost(NativeFileHost kind,
+                               const std::function<void(const char *, size_t)> &bindSymbol) {
   constexpr uint16_t AreaBytes = 96;
   constexpr uint16_t PathSlot = 0;
   constexpr uint16_t PathCountSlot = 8;
-  constexpr uint16_t FirstSlot = 16;    // the destination of a read, the source of a write
-  constexpr uint16_t SecondSlot = 24;   // the capacity of a read, the count of a write
+  constexpr uint16_t FirstSlot = 16;  // the destination of a read, the source of a write
+  constexpr uint16_t SecondSlot = 24; // the capacity of a read, the count of a write
   constexpr uint16_t AppendSlot = 32;
   constexpr uint16_t FileSlot = 40;
   constexpr uint16_t CStringSlot = 48;
@@ -20,8 +21,8 @@ inline void Arm64Emitter::emitTextFileHost(NativeFileHost kind,
   constexpr uint16_t ResultSlot = 64;
   constexpr uint16_t ScratchSlot = 72;
   constexpr uint16_t ErrnoSlot = 80;
-  constexpr uint64_t ModeRead = 0x6272;  // "rb"
-  constexpr uint64_t ModeWrite = 0x6277; // "wb"
+  constexpr uint64_t ModeRead = 0x6272;   // "rb"
+  constexpr uint64_t ModeWrite = 0x6277;  // "wb"
   constexpr uint64_t ModeAppend = 0x6261; // "ab"
   constexpr uint8_t StackPointer = 31;
 
@@ -30,8 +31,12 @@ inline void Arm64Emitter::emitTextFileHost(NativeFileHost kind,
     emit(0xD63F0200u); // BLR x16
     bindSymbol(symbol, slotFixup);
   };
-  const auto store = [&](uint8_t reg, uint16_t offset) { emit(encodeStrRegBase(reg, StackPointer, offset)); };
-  const auto load = [&](uint8_t reg, uint16_t offset) { emit(encodeLdrRegBase(reg, StackPointer, offset)); };
+  const auto store = [&](uint8_t reg, uint16_t offset) {
+    emit(encodeStrRegBase(reg, StackPointer, offset));
+  };
+  const auto load = [&](uint8_t reg, uint16_t offset) {
+    emit(encodeLdrRegBase(reg, StackPointer, offset));
+  };
   const auto branchHere = [&](size_t index, CondCode cond) {
     patchCondBranch(index, static_cast<int32_t>(currentWordIndex() - index), cond);
   };
