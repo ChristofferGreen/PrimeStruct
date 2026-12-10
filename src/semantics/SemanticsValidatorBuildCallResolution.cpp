@@ -131,8 +131,7 @@ std::string NameResolver::resolveCalleePath(const Expr &expr) const {
     }
     return true;
   };
-  auto caseInsensitiveRootStructPathForName =
-      [&](std::string_view name) -> std::string {
+  auto caseInsensitiveRootStructPathForName = [&](std::string_view name) -> std::string {
     // The answer scans every struct name and only depends on the name and the set of structs.
     if (caseInsensitiveRootStructCacheSize_ != state_.structNames.size()) {
       caseInsensitiveRootStructCache_.clear();

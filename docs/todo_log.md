@@ -698,3 +698,38 @@ cost of a run that does not ask is the one of TODO-6338 unchanged; no new timing
 hook itself was not measured. Limitation: an unreached definition is not lowered, so `total` is `null` for it.
 - 2026-12-10 (lang-a, TODO-7138 trust lens): hand check pending (a person, in a real window): open a PrimeStruct project, press Run > Run Tests, choose the `trust` lens: boxes are red (none), yellow (tested) or green (contracted), a namespace shows the lowest and its tooltip names the function; a reviewed box shows the badge and `, reviewed` in the tooltip.
 - 2026-12-10 (lang-a, TODO-7139 review queue): hand check pending (a person, in a real window): after Run > Run Tests choose the `queue` lens in a project with impure functions: the report lists them with their reasons, a click enters the box (a function opens its source) and `mark reviewed` removes the entry.
+
+## 2026-12-10: the primec time of the StepByStep tutor (TODO-7228)
+
+`primec --emit=optcpp examples/apps/hsk1_tutor/main.prime`, user CPU, alone and then interleaved with a baseline built from
+origin/master (the machine was loaded by other workers, so only the ratio is stable). Phase table before the change, from
+temporary timers in a scratch build (CPU seconds, one run, not committed):
+
+| phase | seconds | share |
+| --- | --- | --- |
+| import, parse, transforms | 0.3 | 0.5 % |
+| template monomorphization | 2.1 | 4 % |
+| semantic validation of definitions | 28.5 | 52 % |
+| semantic product publication | 10.8 | 20 % |
+| IR lowering and passes (`prepareIrModule`) | 12.6 | 23 % |
+| optcpp emitter (`backend.emit`) | 0.3 | 0.5 % |
+| total | 55 | |
+
+The TODO-7018 notes put 24 s on the emitter; that was a mix-up (`--dump-stage ir_lowered` of the same program takes as long
+as the emit). Inside validation 74,080 calls are validated by 149,849 `validateExpr` visits and each of the eight call rules
+costs 2 to 6 s, so the cost is per call, not per definition. A statistical profile (a `SIGPROF` handler in a scratch build)
+showed `classifyExplicitVectorHelperReceiver` (six collection resolvers on the receiver) at 15 % of the run although only a
+rooted vector helper spelling uses its answer, `hasImportedDefinitionPath` and `hasDefinitionPath` at about 14 % (a scan of
+every import or definition per call, building strings per element), `matchesResolvedFamilyPath` building three strings per
+candidate, the case-insensitive struct lookup scanning all struct names per call, and the module of a scope path scanning all
+imports per published fact.
+
+After the change: 27.2, 31.8 and 26.7 s against 59.4, 66.7 and 62.5 s for the baseline in the same loop (ratio 0.43 to
+0.48); the baseline alone is 52 to 55 s, so the new compiler is about 25 s alone. Emitted C++ of all six example apps and
+their `--dump-stage ir_lowered` output (lines with `_ms=` removed) are byte-identical to the baseline.
+
+What is left, in the order of the last profile (share of samples): per-call construction of the builtin collection dispatch
+resolvers (about 9 %: some twenty closures with heap-allocated captures built for every validated call and for every
+`inferQueryExprTypeText`), the semantic-product snapshot pass that infers every call again (about 13 %), and the IR
+lowerer's input structs of `std::function` members copied per inlined call (`runLowerReturnEmitStage`, about 5 %). The
+lowerer part waits for the header move in `src/ir_lowerer`.

@@ -26,11 +26,13 @@ bool TypeCheckerExprs::matchesResolvedFamilyPath([[maybe_unused]] ExprCallContex
                                                  std::string_view familyPath) {
 
   // `familyPath`, or `familyPath` followed by `<`, `__t` or `__ov`.
-  if (candidate.size() < familyPath.size() || candidate.compare(0, familyPath.size(), familyPath) != 0) {
+  if (candidate.size() < familyPath.size() ||
+      candidate.compare(0, familyPath.size(), familyPath) != 0) {
     return false;
   }
   const std::string_view rest = candidate.substr(familyPath.size());
-  return rest.empty() || rest.front() == '<' || rest.rfind("__t", 0) == 0 || rest.rfind("__ov", 0) == 0;
+  return rest.empty() || rest.front() == '<' || rest.rfind("__t", 0) == 0 ||
+         rest.rfind("__ov", 0) == 0;
 }
 
 PhaseStatus TypeCheckerExprs::resolveCallee(ExprCallContext &cc) {

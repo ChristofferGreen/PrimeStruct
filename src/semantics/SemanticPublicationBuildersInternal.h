@@ -118,7 +118,8 @@ struct SemanticPublicationBuilderState {
 
   SemanticProgramModuleResolvedArtifacts &ensureModuleResolvedArtifacts(std::string_view scopePath) {
     const std::string scopeKey(scopePath);
-    if (const auto cached = moduleIndexByScopePath.find(scopeKey); cached != moduleIndexByScopePath.end()) {
+    if (const auto cached = moduleIndexByScopePath.find(scopeKey);
+        cached != moduleIndexByScopePath.end()) {
       return semanticProgram.moduleResolvedArtifacts[cached->second];
     }
     const std::string moduleKey = semanticSourceUnitModuleKeyForPath(

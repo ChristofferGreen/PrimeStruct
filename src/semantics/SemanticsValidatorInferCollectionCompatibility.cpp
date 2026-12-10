@@ -101,8 +101,10 @@ bool NameResolver::hasImportedDefinitionPath(const std::string &path) const {
     canonicalPath.insert(0, "/std/file");
   }
   // The import spellings the loop below compares against are the same for every call.
-  static const std::string vectorCompatibilityPrefix = canonicalVectorCompatibilityPrefixOrFallback();
-  static const std::string vectorModuleRoot = collection_paths::moduleRoot(collection_paths::kVectorFolder);
+  static const std::string vectorCompatibilityPrefix =
+      canonicalVectorCompatibilityPrefixOrFallback();
+  static const std::string vectorModuleRoot =
+      collection_paths::moduleRoot(collection_paths::kVectorFolder);
   static const std::string vectorModuleWildcard =
       collection_paths::modulePrefix(collection_paths::kVectorFolder) + "*";
   static const std::string keyValueHelperRoot = canonicalKeyValueHelperRootPathLocal();
@@ -119,8 +121,7 @@ bool NameResolver::hasImportedDefinitionPath(const std::string &path) const {
         return true;
       }
       if (const auto *metadata = findStdlibSurfaceMetadataBySpelling(importPath);
-          metadata != nullptr &&
-          metadata->shape != StdlibSurfaceShape::ConstructorFamily &&
+          metadata != nullptr && metadata->shape != StdlibSurfaceShape::ConstructorFamily &&
           canonicalPath.size() > metadata->canonicalPath.size() &&
           canonicalPath.compare(0, metadata->canonicalPath.size(), metadata->canonicalPath) == 0 &&
           canonicalPath[metadata->canonicalPath.size()] == '/') {
@@ -151,7 +152,8 @@ bool NameResolver::hasImportedDefinitionPath(const std::string &path) const {
   // validated, so a path scans the imports once.
   const std::vector<std::string> *const sourceImportList = &state_.program.sourceImports;
   const std::vector<std::string> *const importList = &state_.program.imports;
-  if (importedPathCacheSourceImports_ != sourceImportList || importedPathCacheImports_ != importList ||
+  if (importedPathCacheSourceImports_ != sourceImportList ||
+      importedPathCacheImports_ != importList ||
       importedPathCacheSourceImportCount_ != sourceImportList->size() ||
       importedPathCacheImportCount_ != importList->size()) {
     importedPathCache_.clear();
@@ -160,7 +162,8 @@ bool NameResolver::hasImportedDefinitionPath(const std::string &path) const {
     importedPathCacheSourceImportCount_ = sourceImportList->size();
     importedPathCacheImportCount_ = importList->size();
   }
-  const bool inStdDefinition = state_.currentValidationState.context.definitionPath.rfind("/std/", 0) == 0;
+  const bool inStdDefinition =
+      state_.currentValidationState.context.definitionPath.rfind("/std/", 0) == 0;
   const bool consultsStdImports = !sourceImportList->empty() && inStdDefinition;
   const auto cached = importedPathCache_.find(canonicalPath);
   if (cached != importedPathCache_.end()) {

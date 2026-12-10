@@ -351,13 +351,15 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
         directCandidate, params, locals, resolveSoaVectorTargetFn, directElemTypeOut);
   };
   // Classifying the receiver tries every collection resolver, so only a rooted vector helper spelling asks for it.
-  const bool explicitRootedVectorHelperPath = startsWithRootedVectorMethodPrefix(explicitVectorHelperPath);
+  const bool explicitRootedVectorHelperPath =
+      startsWithRootedVectorMethodPrefix(explicitVectorHelperPath);
   const std::string explicitRemovedVectorReceiverFamily =
-      explicitRootedVectorHelperPath ? classifyExplicitVectorHelperReceiver(receiver, params, locals) : std::string{};
-  if (explicitRootedVectorHelperPath &&
-      (explicitRemovedVectorReceiverFamily == "string" ||
-       explicitRemovedVectorReceiverFamily == "array" ||
-       explicitRemovedVectorReceiverFamily == "map")) {
+      explicitRootedVectorHelperPath
+          ? classifyExplicitVectorHelperReceiver(receiver, params, locals)
+          : std::string{};
+  if (explicitRootedVectorHelperPath && (explicitRemovedVectorReceiverFamily == "string" ||
+                                         explicitRemovedVectorReceiverFamily == "array" ||
+                                         explicitRemovedVectorReceiverFamily == "map")) {
     const std::string helperName =
         std::string(stripRootedVectorMethodPrefix(explicitVectorHelperPath));
     if ((explicitRemovedVectorReceiverFamily == "string" ||
@@ -522,8 +524,8 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
   // receiver.isMethodCall here means "was this call written with dot-call
   // syntax" (see Ast.h), not "does this resolve to a method" - it does not
   // rule out a bare-call-syntax vector-compatibility-helper call below.
-  if (receiver.isMethodCall && !explicitVectorHelperPath.empty() && !isExplicitVectorFamilyReceiver() &&
-      isVectorCompatibilityHelperName(normalizedMethodName)) {
+  if (receiver.isMethodCall && !explicitVectorHelperPath.empty() &&
+      !isExplicitVectorFamilyReceiver() && isVectorCompatibilityHelperName(normalizedMethodName)) {
     if (hasDeclaredDefinitionPath(explicitVectorHelperPath) ||
         hasImportedDefinitionPath(explicitVectorHelperPath)) {
       resolvedOut = explicitVectorHelperPath;
