@@ -235,8 +235,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 ### Task Blocks
 
-- [ ] TODO-7170: `App.writeText` with an empty text returns false in the natively compiled editor
+- [~] TODO-7170: `App.writeText` with an empty text returns false in the natively compiled editor
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-a0be6d7b2383b4693), 2026-12-10
   - status: ready
   - created_at: 2026-12-09
   - phase: Compiled backends (found by TODO-7128)
