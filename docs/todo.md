@@ -909,8 +909,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - or the decision is to refuse, and this leaf is archived
   - stop_rule: comments and the combined pass; no new layout rules.
 
-- [ ] TODO-7160: `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe
+- [~] TODO-7160: `readTextInto`, `writeText` and `makeDirectories` do not run in a program compiled with the native backend or optexe
   - owner: ai
+  - claimed_by: lang-b (worktree-agent-a0be6d7b2383b4693), 2026-12-10
   - status: ready
   - created_at: 2026-12-09
   - phase: Compiled backends (found by TODO-7123)
