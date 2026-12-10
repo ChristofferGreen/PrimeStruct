@@ -946,9 +946,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: script categorization and caller path updates only; no changes to check thresholds or build behavior.
 
-- [ ] TODO-6874: Replace hand-maintained `PrimeStructManaged*Suites.cmake` shard ranges with automated test-shard generation
+- [~] TODO-6874: Replace hand-maintained `PrimeStructManaged*Suites.cmake` shard ranges with automated test-shard generation
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-abe34f463c604b96f), 2026-12-10
   - created_at: 2026-12-06
   - phase: Repo architecture moonshot — Phase 2 (build & test ergonomics)
   - parallel_track: repo-architecture
